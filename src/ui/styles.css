@@ -350,3 +350,6 @@ main { flex: 1; position: relative; overflow: hidden; }
 .eureka { color: #ffd54f; font-weight: 700; font-size: 12px; }
 .xbtn { min-width: 44px; min-height: 44px; border-radius: 10px; border: 1px solid var(--line); background: var(--panel2); color: var(--ink); font-size: 20px; }
 .rcard .small { font-size: 13px; margin-top: 2px; }
+.prestige { margin-top: 16px; padding: 12px; border: 1px solid #e0a64066; border-radius: 14px; background: color-mix(in srgb, #e0a640 8%, var(--panel)); }
+.prestige p { margin: 6px 0; }
+.btn svg { width: 20px; height: 20px; vertical-align: -4px; }

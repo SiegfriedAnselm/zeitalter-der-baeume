@@ -774,9 +774,76 @@ export class Game {
   activateAbility(id: Id): boolean {
     const def = this.nodeById.get(id);
     if (!def?.ability || this.node(id).level <= 0 || this.abilityCooldown(id) > 0) return false;
-    this.state.abilities[id] = { until: this.state.time + def.ability.duration, ready: this.state.time + def.ability.cooldown };
+    const cd = def.ability.cooldown * Math.max(0.2, 1 + (this.stats['ability.cd%'] ?? 0));
+    this.state.abilities[id] = { until: this.state.time + def.ability.duration, ready: this.state.time + cd };
     this.events.push({ type: 'ability', id });
     this.recompute();
+    return true;
+  }
+
+  // ------------------------------------------------------------ Prestige
+
+  /** Gehört der Knoten / die Kategorie zum Vermächtnis (bleibt beim Prestige)? */
+  isLegacy(id: Id): boolean {
+    const p = this.balance.prestige;
+    if (id === p.realm) return true;
+    const cat = this.catById.get(id) ?? this.catById.get(this.nodeById.get(id)?.category ?? this.choiceById.get(id)?.category ?? '');
+    return cat?.realm === p.realm;
+  }
+
+  prestigeGain(): number {
+    const p = this.balance.prestige;
+    const age = Math.max(this.state.age, 1);
+    if (age < p.minAge) return 0;
+    const best = Math.max(this.state.waves.best, 0);
+    const gain = p.ageBase * Math.pow(age - p.minAge + 1, p.agePow) + best * p.perWave + this.totalLevels / p.perLevels;
+    return Math.floor(gain * (1 + (this.stats['legacy%'] ?? 0)));
+  }
+
+  prestigeInfo(): { ok: boolean; gain: number; minAge: number } {
+    const p = this.balance.prestige;
+    const gain = this.prestigeGain();
+    return { ok: this.state.age >= p.minAge && gain > 0, gain, minAge: p.minAge };
+  }
+
+  /**
+   * „Neues Zeitalter der Menschheit“: alles zurück auf Anfang außer dem Vermächtnis
+   * (dessen Knoten, Punkte und Bestwerte). Startboni des Vermächtnisses wirken sofort.
+   */
+  prestige(): boolean {
+    const info = this.prestigeInfo();
+    if (!info.ok) return false;
+    const p = this.balance.prestige;
+    const old = this.state;
+    const ns = newState(this.content);
+    for (const [id, st] of Object.entries(old.nodes)) if (this.isLegacy(id)) ns.nodes[id] = { ...st, paused: false };
+    for (const [id, t] of Object.entries(old.discovered)) if (this.isLegacy(id) || id === 'res:' + p.resource) ns.discovered[id] = t;
+    for (const [id, v] of Object.entries(old.viewed)) if (this.isLegacy(id)) ns.viewed[id] = v;
+    ns.res[p.resource] = this.res(p.resource).add(info.gain);
+    ns.legacy = {
+      runs: old.legacy.runs + 1,
+      bestAge: Math.max(old.legacy.bestAge, old.age),
+      bestWave: Math.max(old.legacy.bestWave, old.waves.best),
+      earned: old.legacy.earned + info.gain,
+    };
+    ns.flags.prestiged = '1';
+    ns.log = old.log.slice(0, 40);
+    ns.savedAt = old.savedAt;
+    ns.time = old.time; // Spielzeit läuft weiter (Chronik, Statistik)
+    this.state = ns;
+    this.predictCache = null;
+    this.recompute();
+    // Startboni: Zeitalter und Rohstoffe
+    const startAge = Math.min(this.content.ages.length, 1 + Math.floor(this.stats['start.age'] ?? 0));
+    if (startAge > 1) this.state.age = startAge;
+    for (const [k, v] of Object.entries(this.stats)) {
+      const m = /^start:(.+)$/.exec(k);
+      if (m && this.resById.has(m[1])) this.state.res[m[1]] = this.res(m[1]).add(v);
+    }
+    this.recompute();
+    this.log(`Ein neues Zeitalter der Menschheit beginnt (Durchgang ${ns.legacy.runs + 1}). +${info.gain} Vermächtnis.`, 'age');
+    this.checkDiscoveries(true);
+    this.events.push({ type: 'prestige', gain: info.gain, runs: ns.legacy.runs });
     return true;
   }
 

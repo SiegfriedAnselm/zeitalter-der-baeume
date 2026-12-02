@@ -19,6 +19,8 @@ export interface BotOptions {
   thinkEvery?: number;
   /** Abstand der Zeitleisten-Einträge in Sekunden. */
   timelineEvery?: number;
+  /** Prestige, sobald dieses Zeitalter erreicht ist. */
+  prestigeAtAge?: number;
   /** Optional eigener Zug pro Denkschritt (z. B. Entscheidungen treffen, Wellen starten). */
   extra?: (g: Game) => void;
 }
@@ -70,6 +72,12 @@ export function runBot(content: Content, opt: BotOptions): BotReport {
       g.ageUp(ai.def.doctrines[0]?.id ?? '');
       report.ages.push({ t: g.state.time, age: ai.def.n, name: ai.def.name });
     }
+    if (opt.prestigeAtAge && g.state.age >= opt.prestigeAtAge && g.prestigeInfo().ok) {
+      const gain = g.prestigeInfo().gain;
+      g.prestige();
+      report.milestones.push({ t: g.state.time, text: `Prestige: +${gain} Vermächtnis (Durchgang ${g.state.legacy.runs + 1})` });
+      report.ages.push({ t: g.state.time, age: g.state.age, name: `Neubeginn (Durchgang ${g.state.legacy.runs + 1})` });
+    }
     // Sparen fürs Zeitalter: Level reichen, nur Rohstoffe fehlen → nichts kaufen, was diese Rohstoffe kostet.
     const saving = ai.def && ai.levelsOk && !ai.ok ? new Set(ai.missing) : new Set<string>();
     // Fehlt für den Aufstieg ein Rohstoff, den noch niemand herstellt: Hersteller zuerst bauen.
@@ -98,7 +106,7 @@ export function runBot(content: Content, opt: BotOptions): BotReport {
     // Kein Aufstiegs-Sparen nötig? Dann für den günstigsten fehlenden Neubau sparen (öffnet neue Ketten).
     if (!saving.size) {
       const target = content.nodes
-        .filter((n) => g.isVisible(n.id) && g.node(n.id).level === 0)
+        .filter((n) => g.isVisible(n.id) && g.node(n.id).level === 0 && !g.isLegacy(n.id))
         .map((n) => ({ n, info: g.buyInfo(n.id) }))
         .filter((x) => x.info.block?.kind === 'res' && Object.entries(x.info.cost).every(([r, v]) => !g.cap(r) || v.lte(g.cap(r)!)))
         .sort((a, b) => priceScore(g, a.info.cost) - priceScore(g, b.info.cost))[0];

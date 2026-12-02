@@ -1,7 +1,7 @@
 import { D, Decimal } from './num';
 import type { Content, GameState } from './types';
 
-export const SAVE_VERSION = 4;
+export const SAVE_VERSION = 5;
 
 export function newState(content: Content): GameState {
   const res: Record<string, Decimal> = {};
@@ -21,6 +21,7 @@ export function newState(content: Content): GameState {
     abilities: {},
     waves: newWaves(),
     research: newResearch(),
+    legacy: { runs: 0, bestAge: 1, bestWave: 0, earned: 0 },
     log: [],
   };
 }
@@ -66,4 +67,5 @@ export const migrations: Record<number, (s: any) => any> = {
   1: (s) => ({ ...s, version: 2, abilities: s.abilities ?? {} }),
   2: (s) => ({ ...s, version: 3, waves: s.waves ?? newWaves() }),
   3: (s) => ({ ...s, version: 4, research: s.research ?? newResearch() }),
+  4: (s) => ({ ...s, version: 5, legacy: s.legacy ?? { runs: 0, bestAge: s.age ?? 1, bestWave: s.waves?.best ?? 0, earned: 0 } }),
 };

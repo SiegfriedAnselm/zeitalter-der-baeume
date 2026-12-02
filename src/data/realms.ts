@@ -40,4 +40,11 @@ export const realms: RealmDef[] = [
     hint: 'In der Antike suchen die Menschen nach Sinn.',
     discoverText: 'Die Antike bricht an: Tempel und Wunder werden möglich.',
   },
+  {
+    id: 'legacy', name: 'Vermächtnis', desc: 'Bleibt für immer', color: '#e0a640', icon: 'legacy', ring: 1,
+    unlock: { any: [{ age: 4 }, { flag: 'prestiged' }] },
+    tease: { age: 3 },
+    hint: 'Was bleibt, wenn eine Epoche endet?',
+    discoverText: 'Die Antike ist erreicht. Weise Alte sprechen von einem neuen Zeitalter der Menschheit – und davon, was bleibt.',
+  },
 ];

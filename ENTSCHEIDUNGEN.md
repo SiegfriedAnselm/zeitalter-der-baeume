@@ -59,3 +59,8 @@ Eine Zeile pro Entscheidung, mit Begründung.
 - Späte Zeitalter: je Zeitalter ein Satz Bezahl-Rohstoffe (`data/costs.ts`); neue Ketten bootstrappen mit Rohstoffen des Vorzeitalters. Nach Zeitalter 9 wachsen Kosten weiter (×4 je „Zeitalter“ über 9 hinaus, plus ×6 je Stufe).
 - Wunder: je Zeitalter eines, nur Stufe I, Level 1–5, Kostenwachstum 1,4 statt 1,6 je Level.
 - Ziel-Abstände der Zeitalter über Level-Anforderungen gesteuert (Z4 220 … Z9 1200 Level).
+- Vermächtnis ist ein normales Reich mit normalen Knoten (bezahlt mit dem Rohstoff „Vermächtnis“); beim Prestige bleibt alles, was zu diesem Reich gehört. So braucht es keinen zweiten Baum-Typ.
+- „Zusätzliche Fähigkeits-Plätze“ aus dem Design: Es gibt keine Platzbegrenzung für Fähigkeiten, daher als „Meisterschaft“ umgesetzt (Abklingzeit −10 % je Level).
+- „Start in höherem Zeitalter“ überspringt die Doktrin-Wahl der übersprungenen Zeitalter (gewollter Preis für den Vorsprung); höchstens bis Antike (3 Level).
+- Spielzeit läuft über das Prestige weiter (Chronik und Sim bleiben lesbar).
+- Prestige-Punkte bewusst großzügig (≈ 45–55 im ersten Antike-Durchgang), damit der zweite Durchgang spürbar schneller ist.

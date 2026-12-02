@@ -1,7 +1,7 @@
 import { useState } from 'preact/hooks';
 import { content } from '../data';
 import { Game } from '../engine/game';
-import { fmt, fmtInt, fmtTime } from '../engine/num';
+import { D, fmt, fmtInt, fmtTime } from '../engine/num';
 import { deserialize, serialize } from '../engine/state';
 import type { Id } from '../engine/types';
 import { describeEffect, resName } from './describe';
@@ -206,6 +206,7 @@ export function VillageSheet() {
       ) : (
         <p class="mute">Kein weiteres Zeitalter verfügbar.</p>
       )}
+      <PrestigeBlock />
       {Object.keys(g.state.doctrines).length > 0 && (
         <>
           <h3 style={{ marginTop: 16, fontSize: 16 }}>Doktrinen</h3>
@@ -234,6 +235,65 @@ export function VillageSheet() {
         </button>
       </div>
     </>
+  );
+}
+
+/** „Neues Zeitalter der Menschheit“ – Prestige mit Zwei-Schritt-Bestätigung. */
+function PrestigeBlock() {
+  const s = useStore();
+  const g = s.game;
+  const [armed, setArmed] = useState(false);
+  const info = g.prestigeInfo();
+  const lg = g.state.legacy;
+  const minAge = g.content.ages.find((a) => a.n === info.minAge);
+  if (!info.ok && lg.runs === 0 && g.state.age < info.minAge - 1) return null;
+  return (
+    <div class="prestige">
+      <h3 style={{ fontSize: 16 }}>Neues Zeitalter der Menschheit</h3>
+      {lg.runs > 0 && (
+        <p class="mute small">
+          Durchgang {lg.runs + 1} · bisher {fmt(D(lg.earned))} Vermächtnis · bestes Zeitalter {g.content.ages.find((a) => a.n === lg.bestAge)?.name} · beste Welle {lg.bestWave}
+        </p>
+      )}
+      {!info.ok ? (
+        <p class="mute small">Ab der {minAge?.name} kann die Menschheit neu beginnen – mit einem Vermächtnis, das bleibt.</p>
+      ) : (
+        <>
+          <p class="small">
+            Alles beginnt von vorn: Rohstoffe, Knoten, Forschung, Wellen, Held. Es bleiben der <b>Vermächtnis-Baum</b> und seine Punkte.
+            Klasse, Spezialisierungen, Doktrinen und Volk darfst du neu wählen.
+          </p>
+          <p>
+            Du erhältst <b style={{ color: '#e0a640' }}>+{fmt(D(info.gain))} Vermächtnis</b>
+            <span class="mute small"> (Zeitalter, beste Welle {g.state.waves.best}, {g.totalLevels} Level)</span>
+          </p>
+          <div class="row">
+            {!armed ? (
+              <button class="btn wide color" style={{ '--c': '#e0a640' } as any} onClick={() => setArmed(true)}>
+                Neues Zeitalter beginnen …
+              </button>
+            ) : (
+              <>
+                <button class="btn ghost" onClick={() => setArmed(false)}>Abbrechen</button>
+                <button
+                  class="btn color"
+                  style={{ '--c': '#c0504d', flex: 1 } as any}
+                  onClick={() => {
+                    if (g.prestige()) {
+                      s.select(null);
+                      s.go({ level: 1 });
+                      s.save();
+                    }
+                  }}
+                >
+                  Ja, neu beginnen
+                </button>
+              </>
+            )}
+          </div>
+        </>
+      )}
+    </div>
   );
 }
 

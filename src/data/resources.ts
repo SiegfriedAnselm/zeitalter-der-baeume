@@ -66,6 +66,8 @@ export const resources: ResourceDef[] = [
   { id: 'culture', name: 'Kultur', icon: 'star', color: '#c25b8a' },
   // Wissen (unbegrenzt)
   { id: 'knowledge', name: 'Wissen', icon: 'book', color: '#3a78c6' },
+  // Vermächtnis (Prestige, unbegrenzt, bleibt erhalten)
+  { id: 'legacy', name: 'Vermächtnis', icon: 'legacy', color: '#e0a640' },
   // Ruhm aus Wellen (unbegrenzt) – bezahlt die Knoten des Helden
   { id: 'fame', name: 'Ruhm', icon: 'star', color: '#8b5bcb' },
 ];

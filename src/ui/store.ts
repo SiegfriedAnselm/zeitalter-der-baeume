@@ -157,6 +157,10 @@ class Store {
       const r = g.researchById.get(e.id)!;
       const c = g.catById.get(r.category)!;
       this.toast(`Erforscht: ${e.name}`, 'Die Wirkung gilt ab sofort', g.realmById.get(c.realm)?.color, { level: 3, realm: c.realm, cat: c.id });
+    } else if (e.type === 'prestige') {
+      this.toast(`Ein neues Zeitalter der Menschheit`, `+${e.gain} Vermächtnis – Durchgang ${e.runs + 1} beginnt`, '#e0a640', { level: 2, realm: 'legacy' });
+      this.fresh.clear();
+      this.pulse.clear();
     } else if (e.type === 'eureka') {
       const r = g.researchById.get(e.id)!;
       const c = g.catById.get(r.category)!;

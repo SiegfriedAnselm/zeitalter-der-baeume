@@ -69,8 +69,14 @@
 - Bot forscht (Zeitalter-Forschung zuerst) und spart für den günstigsten fehlenden Neubau (sonst baute er nie die Eisenmine). Sim (20 h): Z2 27 min, Z3 2 h 43, Z4 5 h 2, Z5 7 h 10, Z6 10 h 47, Z7 18 h 9, beste Welle 59.
 - Behoben: Entdeckungs-Hinweis für Wahlen (Turm-Spezialisierung) stürzte ab, weil er einen Knoten mit der ID der Wahl suchte.
 
+## Meilenstein 9 – Prestige „Neues Zeitalter der Menschheit“ ✅
+- Ab der Antike im Dorf-Blatt: zeigt die Vermächtnis-Punkte (15 × (Zeitalter − 3)² + beste Welle × 0,5 + Level / 15, plus Chronisten-Bonus), Zwei-Schritt-Bestätigung.
+- Setzt alles zurück (Rohstoffe, Knoten, Forschung, Wellen, Held, Wahlen, Doktrinen); es bleiben Vermächtnis-Knoten, -Punkte, Bestwerte und die Spielzeit. Chronik behält die letzten Einträge.
+- Reich Vermächtnis (radial wie alle Reiche, ab Antike bzw. nach dem ersten Prestige von Anfang an): Wachstum (Fleißige Hände, Vorräte der Ahnen, Überliefertes Handwerk, Treue Verwalter), Erbe (Heldensagen, Kriegerblut, Meisterschaft = schnellere Fähigkeiten, Alte Schriften, Erbe der Ahnen = späteres Start-Zeitalter, Chronisten), Völker (Wahl je Durchgang: Wald-, Berg-, Reiter-, Händlervolk).
+- Spielstand v5 (Vermächtnis-Daten). Bot/Sim: `npm run sim -- --prestige 4` spielt mehrere Durchgänge. Sim (16 h): bis Antike 5 h 2 → 4 h 4 → 2 h 15 → 2 h 28.
+
 ## Offen
-- Meilensteine 9–10.
+- Meilenstein 10.
 - Zeitalter 4–9: Inhalte grob; Abstand Z4→Z5 (≈2 h) knapp kürzer als Z3→Z4 (≈2 h 20). Feinschliff in M10.
 - Ziele-Leiste endet nach der Eisenzeit.
 

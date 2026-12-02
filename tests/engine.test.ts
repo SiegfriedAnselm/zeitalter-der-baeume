@@ -201,12 +201,14 @@ describe('Speichern und Offline', () => {
     delete old.abilities;
     delete old.waves;
     delete old.research;
+    delete old.legacy;
     const s = deserialize(JSON.stringify(old), fixture());
-    expect(s.version).toBe(4);
+    expect(s.version).toBe(5);
     expect(s.viewed).toEqual({});
     expect(s.abilities).toEqual({});
     expect(s.waves.next).toBe(1);
     expect(s.research.queue).toEqual([]);
+    expect(s.legacy.runs).toBe(0);
   });
 
   it('Neuere Version wird abgelehnt', () => {

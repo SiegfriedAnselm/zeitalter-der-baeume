@@ -35,6 +35,9 @@ export const statLabels: Record<string, StatLabel> = {
   'waves.auto': { name: 'Automatische Wellen', fmt: 'num' },
   'fame%': { name: 'Ruhm aus Wellen', fmt: 'pct' },
   'research%': { name: 'Forschungstempo', fmt: 'pct' },
+  'ability.cd%': { name: 'Abklingzeit', fmt: 'pct' },
+  'start.age': { name: 'Start-Zeitalter', fmt: 'num' },
+  'legacy%': { name: 'Vermächtnis-Punkte', fmt: 'pct' },
   'wall.hp%': { name: 'Mauer-Leben', fmt: 'pct' },
   'army.atk%': { name: 'Angriff aller Einheiten', fmt: 'pct' },
   'army.def%': { name: 'Verteidigung aller Einheiten', fmt: 'pct' },
@@ -49,6 +52,8 @@ export function statLabel(key: string, resName: (id: string) => string, groupNam
   const [kind, id] = key.split(':');
   if (kind === 'prod%') return { name: `Produktion ${resName(id)}`, fmt: 'pct' };
   if (kind === 'storage%') return { name: `Lagerplatz ${groupName(id)}`, fmt: 'pct' };
+  const sr = /^start:(\w+)$/.exec(key);
+  if (sr) return { name: `Start: ${resName(sr[1])}`, fmt: 'num' };
   const un = /^unit\.(\w+)\.(\w+%?)$/.exec(key);
   if (un) {
     const what: Record<string, StatLabel> = {

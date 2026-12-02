@@ -8,6 +8,11 @@ export const balance: Balance = {
   /** Lager wachsen je Stufe so stark wie die Kosten, damit höhere Stufen bezahlbar bleiben. */
   storageTierFactor: 6,
   researchQueue: 3,
+  /**
+   * Vermächtnis-Punkte = ageBase × (Zeitalter − minAge + 1)^agePow + beste Welle × perWave + Level / perLevels
+   * (abgerundet). Ab Zeitalter 4.
+   */
+  prestige: { minAge: 4, realm: 'legacy', resource: 'legacy', ageBase: 15, agePow: 2, perWave: 0.5, perLevels: 15 },
   /** Kosten: Basis × 1,6^(L − 1) × 6^(T − 1) */
   costLevelMult: 1.6,
   costTierMult: 6,

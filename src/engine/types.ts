@@ -204,6 +204,8 @@ export interface ResearchDef {
 export interface Balance {
   levelGrowth: number;
   tierFactor: number;
+  /** Prestige: ab welchem Zeitalter, Reich des Vermächtnisses, Punkte-Formel. */
+  prestige: { minAge: number; realm: Id; resource: Id; ageBase: number; agePow: number; perWave: number; perLevels: number };
   /** Plätze in der Forschungs-Warteschlange. */
   researchQueue: number;
   /** Stufenfaktor für Lager-Effekte (hält mit den Kosten Schritt). */
@@ -271,6 +273,8 @@ export interface GameState {
   abilities: Record<Id, { until: number; ready: number }>;
   /** Wellen: nächste Nummer, Bestwert, laufender Kampf, Automatik. */
   waves: WavesState;
+  /** Prestige: bleibt über „Neues Zeitalter der Menschheit“ hinweg erhalten. */
+  legacy: { runs: number; bestAge: number; bestWave: number; earned: number };
   /** Forschung: erledigt (Zeitpunkt), Warteschlange, Fortschritt der ersten, Heureka-Momente. */
   research: { done: Record<Id, number>; queue: Id[]; progress: number; eureka: Record<Id, number> };
   log: LogEntry[];
@@ -291,6 +295,7 @@ export interface WavesState {
 export type GameEvent =
   | { type: 'discover'; id: Id; kind: 'realm' | 'category' | 'node' | 'resource' | 'choice' | 'research'; name: string }
   | { type: 'research'; id: Id; name: string }
+  | { type: 'prestige'; gain: number; runs: number }
   | { type: 'eureka'; id: Id; name: string; text: string }
   | { type: 'choice'; id: Id; option: Id }
   | { type: 'ability'; id: Id }

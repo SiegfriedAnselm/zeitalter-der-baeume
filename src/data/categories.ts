@@ -57,6 +57,10 @@ export const categories: CategoryDef[] = [
   { id: 'f_faith', realm: 'faith', name: 'Glaube', desc: 'Schrein, Tempel, Priester', icon: 'temple', ring: 4, layout: 'list' },
   { id: 'f_culture', realm: 'faith', name: 'Kultur', desc: 'Theater, Kunst, Feste', icon: 'star', ring: 4, layout: 'list' },
   { id: 'f_wonders', realm: 'faith', name: 'Wunder', desc: 'Eines je Zeitalter', icon: 'wonder', ring: 4, layout: 'list' },
+  // Vermächtnis (Prestige)
+  { id: 'lg_growth', realm: 'legacy', name: 'Wachstum', desc: 'Schneller starten', icon: 'sapling', ring: 1, layout: 'list' },
+  { id: 'lg_heritage', realm: 'legacy', name: 'Erbe', desc: 'Kampf, Wissen, Zeitalter', icon: 'crown', ring: 1, layout: 'list' },
+  { id: 'lg_peoples', realm: 'legacy', name: 'Völker', desc: 'Ein Volk je Durchgang', icon: 'village', ring: 1, layout: 'list' },
   // Verteidigung
   { id: 'def_walls', realm: 'defense', name: 'Mauern', desc: 'Mauer, Reparatur, Wache', icon: 'wall', ring: 1, layout: 'list' },
   { id: 'def_towers', realm: 'defense', name: 'Türme', desc: 'Ein neuer Turmtyp je Zeitalter', icon: 'tower', ring: 1, layout: 'list' },

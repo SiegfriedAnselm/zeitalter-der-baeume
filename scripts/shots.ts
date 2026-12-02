@@ -234,6 +234,30 @@ try {
     await sleep(900);
     await shot('dorf-antike');
   }
+  if (scenario === 'prestige') {
+    await page.evaluate(() => {
+      const s = (window as any).__store;
+      const g = s.game;
+      g.state.age = 4;
+      g.state.waves.best = 42;
+      g.state.nodes.forester = { tier: 3, level: 5 };
+      g.recompute();
+      g.checkDiscoveries(true);
+      s.select({ kind: 'village' });
+    });
+    await sleep(800);
+    await page.evaluate(() => document.querySelector('.prestige')?.scrollIntoView());
+    await sleep(300);
+    await shot('prestige-angebot');
+    await clickText('Neues Zeitalter beginnen');
+    await sleep(300);
+    await clickText('Ja, neu beginnen');
+    await sleep(1200);
+    await shot('nach-prestige');
+    await page.evaluate(() => (window as any).__store.go({ level: 3, realm: 'legacy', cat: 'lg_growth' }));
+    await sleep(900);
+    await shot('vermaechtnis');
+  }
   if (scenario === 'age') {
     await page.evaluate(() => {
       const s = (window as any).__store;
