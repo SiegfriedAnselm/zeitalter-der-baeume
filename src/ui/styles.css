@@ -334,3 +334,7 @@ main { flex: 1; position: relative; overflow: hidden; }
 .wavebar svg { color: #e57373; }
 .wavebar .wbar { max-width: 140px; }
 @media (prefers-reduced-motion: reduce) { .foe, .wbar i { transition: none; } .foe.at { animation: none; } }
+.unithead { padding: 0 8px 4px; }
+.groupsep { height: 1px; background: var(--line); margin: 8px 0; }
+.unithead b { font-variant-numeric: tabular-nums; }
+.wbar.army i { background: #2c977a; }

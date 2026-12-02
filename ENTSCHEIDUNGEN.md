@@ -48,3 +48,7 @@ Eine Zeile pro Entscheidung, mit Begründung.
 - Ein Turmtyp je Zeitalter (Ring = Zeitalter); Spezialisierung ab Level 2 über das allgemeine Wahl-System.
 - Nahkampf-Held steckt 50 % des Mauer-Schadens ein, Fernkampf 15 %; verwundeter Held fällt für den Rest der Welle aus.
 - Krümelpfad kürzt lange Einträge mit „…“, damit der Dorf-Knopf auf 390 px sichtbar bleibt.
+- Kaserne und Schießstand ab Bronzezeit (Tabelle Abschnitt 4), Stall und Schmiede ab Eisenzeit; Dorfgebäude schon ab 50 Brettern, damit das Reich beim Erscheinen nicht leer ist. Die Mühle der Nahrungskette bleibt, im Gebäude-Reich heißt der Ausbau „Windmühle“.
+- Einheiten werden aus Daten (`combat.units`) zu je fünf Knoten erzeugt (Trupp + vier Werte), gruppiert über `NodeDef.group`. Werte-Knoten erscheinen nach und nach (Angriff ab Trupp-Level 1, Verteidigung/Leben ab 2, Tempo ab 3).
+- Truppgröße: 2 × (1 + 0,5 × (L−1)), Stufenfaktor 3,5, damit jedes Level mindestens einen Krieger bringt und eine neue Stufe nicht schrumpft.
+- Armee als gemeinsamer Lebens-Pool statt einzelner Soldaten (abstrakt, schnell, gut vorhersagbar).

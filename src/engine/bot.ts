@@ -111,7 +111,8 @@ export function runBot(content: Content, opt: BotOptions): BotReport {
         .filter((n) => g.isVisible(n.id))
         .map((n) => ({ n, info: g.buyInfo(n.id) }))
         .filter((x) => x.info.ok && !Object.keys(x.info.cost).some((r) => saving.has(r)))
-        .sort((a, b) => priceScore(g, a.info.cost) - priceScore(g, b.info.cost));
+        // Neues (Level 0) ist doppelt so attraktiv: öffnet Inhalte
+        .sort((a, b) => priceScore(g, a.info.cost) * (a.info.action === 'hire' ? 0.3 : 1) - priceScore(g, b.info.cost) * (b.info.action === 'hire' ? 0.3 : 1));
       if (!options.length) break;
       const pick = options[0];
       // Nicht das Zeitalter-Ziel verhungern lassen: Nur kaufen, wenn es den Aufstieg nicht verhindert.
@@ -155,7 +156,8 @@ function managePauses(g: Game, content: Content, saving: Set<string>) {
     .map((n) => ({ n, info: g.buyInfo(n.id) }))
     .filter((x) => !x.info.ok && x.info.action === 'hire' && x.info.block?.kind === 'res')
     .sort((a, b) => priceScore(g, a.info.cost) - priceScore(g, b.info.cost))[0];
-  const missing = new Set(saving.size ? saving : wanted?.info.block?.kind === 'res' ? wanted.info.block.missing : []);
+  const missing = new Set(saving);
+  if (wanted?.info.block?.kind === 'res') for (const r of wanted.info.block.missing) missing.add(r);
   for (const n of content.nodes) {
     const st = g.state.nodes[n.id];
     if (!st || st.level <= 0) continue;

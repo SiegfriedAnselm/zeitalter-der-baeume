@@ -51,6 +51,7 @@ export function WavePanel() {
         </div>
         <div class="wrow"><span>Mauer</span><Bar value={b.wallHp} max={b.wallMax} cls="wall" /><span class="num">{fmt(D(b.wallHp))}</span></div>
         <div class="wrow"><span>Held</span><Bar value={b.heroHp} max={b.heroMax} cls="hero" /><span class="num">{b.heroDown ? 'verwundet' : fmt(D(b.heroHp))}</span></div>
+        {(b.armyMax ?? 0) > 0 && <div class="wrow"><span>Truppen</span><Bar value={b.armyHp ?? 0} max={b.armyMax!} cls="army" /><span class="num">{fmt(D(b.armyHp ?? 0))}</span></div>}
         {b.log.length > 1 && <p class="mute small">{b.log[0]}</p>}
       </div>
     );

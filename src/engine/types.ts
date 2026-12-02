@@ -127,6 +127,8 @@ export interface NodeDef {
   ability?: AbilityDef;
   /** Optionale Namen je Stufe (statt "Förster II"). */
   tierNames?: string[];
+  /** Gruppe innerhalb der Kategorie (z. B. eine Einheit mit mehreren Werte-Knoten). */
+  group?: Id;
 
 }
 

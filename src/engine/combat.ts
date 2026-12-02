@@ -27,6 +27,23 @@ export interface TowerDef {
   antiAir: boolean;
 }
 
+/** Einheit des Militärs. Werte je Soldat; Truppgröße kommt aus `unit.<id>.size`. */
+export interface UnitDef {
+  id: Id;
+  name: string;
+  /** Gebäude-Knoten, der die Einheit ausbildet. */
+  building: Id;
+  ring: number;
+  atk: number;
+  def: number;
+  hp: number;
+  speed: number;
+  /** Fernkämpfer mit fester Reichweite (m); Nahkämpfer laufen den Gegnern entgegen. */
+  range?: number;
+  antiAir?: boolean;
+  desc: string;
+}
+
 export interface EnemyTypeDef {
   id: Id;
   /** Namen je Zeitalter (Index Zeitalter−1, letzter gilt weiter). */
@@ -58,6 +75,8 @@ export interface WaveConfig {
   /** Strecke bis zur Mauer in Metern. */
   distance: number;
   metersPerRange: number;
+  /** Anteil des Mauer-Schadens, den die Armee abfängt, solange sie steht. */
+  armyShare: number;
   /** Anteil des Mauer-Schadens, den der Held einsteckt (Nahkampf / Fernkampf). */
   heroShareMelee: number;
   heroShareRanged: number;
@@ -75,6 +94,7 @@ export interface WaveConfig {
 export interface CombatConfig {
   hero: HeroBase;
   towers: TowerDef[];
+  units: UnitDef[];
   enemies: EnemyTypeDef[];
   waves: WaveConfig;
 }
@@ -164,8 +184,49 @@ export function towerStats(g: Game, t: TowerDef): TowerStats {
   };
 }
 
-/** Alle Verteidiger, die in einem Kampf mitwirken. */
-export function defenders(g: Game, heroAlive = true): Defender[] {
+export interface UnitStats {
+  id: Id;
+  name: string;
+  size: number;
+  atk: number;
+  def: number;
+  hp: number;
+  speed: number;
+  range: number;
+  antiAir: boolean;
+  /** Schaden/s der ganzen Truppe. */
+  dps: number;
+}
+
+export function unitStats(g: Game, u: UnitDef): UnitStats {
+  const p = `unit.${u.id}.`;
+  const power = (1 + st(g, 'power%')) * (1 + st(g, 'army%'));
+  const size = Math.floor(st(g, p + 'size'));
+  const atk = u.atk * (1 + st(g, p + 'atk%')) * (1 + st(g, 'army.atk%')) * (1 + st(g, `army.${u.building}%`)) * power;
+  const def = u.def * (1 + st(g, p + 'def%')) * (1 + st(g, 'army.def%'));
+  const hp = u.hp * (1 + st(g, p + 'hp%')) * power;
+  const speed = u.speed * (1 + st(g, p + 'speed%'));
+  const range = u.range ?? 6 + speed * 2;
+  return { id: u.id, name: u.name, size, atk, def, hp, speed, range, antiAir: !!u.antiAir, dps: atk * size };
+}
+
+/** Lebenspunkte und durchschnittliche Verteidigung der ganzen Armee. */
+export function armyTotals(g: Game): { hp: number; def: number; size: number } {
+  let hp = 0;
+  let def = 0;
+  let size = 0;
+  for (const u of g.content.combat.units) {
+    const s = unitStats(g, u);
+    if (s.size <= 0) continue;
+    hp += s.hp * s.size;
+    def += s.def * s.size;
+    size += s.size;
+  }
+  return { hp, def: size ? def / size : 0, size };
+}
+
+/** Alle Verteidiger, die in einem Kampf mitwirken. `armyFrac` = verbliebener Anteil der Armee. */
+export function defenders(g: Game, heroAlive = true, armyFrac = 1): Defender[] {
   const c = g.content.combat;
   const out: Defender[] = [];
   if (heroAlive) {
@@ -193,12 +254,15 @@ export function defenders(g: Game, heroAlive = true): Defender[] {
       id: 'traps', name: 'Fallen', dps: 0, range: c.waves.trapZone, targets: 0, antiAir: false, airMult: 1,
       armorPen: 0, slow: st(g, 'trap.slow%'), aura: trapDps, groundOnly: true,
     });
-  const armyDps = st(g, 'army.dps') * (1 + st(g, 'power%')) * (1 + st(g, 'army%'));
-  if (armyDps > 0)
-    out.push({
-      id: 'army', name: 'Armee', dps: armyDps, range: st(g, 'army.range') || 8, targets: Math.max(1, Math.floor(st(g, 'army.targets'))),
-      antiAir: st(g, 'army.antiAir') > 0, airMult: 1, armorPen: 0, slow: 0, aura: 0,
-    });
+  if (armyFrac > 0)
+    for (const u of c.units) {
+      const us = unitStats(g, u);
+      if (us.size <= 0) continue;
+      out.push({
+        id: 'u:' + u.id, name: u.name, dps: us.dps * (0.3 + 0.7 * armyFrac), range: us.range,
+        targets: Math.max(1, Math.ceil(us.size / 4)), antiAir: us.antiAir, airMult: 1, armorPen: 0, slow: 0, aura: 0,
+      });
+    }
   return out;
 }
 
@@ -232,6 +296,8 @@ export interface BattleState {
   heroHp: number;
   heroMax: number;
   heroDown: boolean;
+  armyHp?: number;
+  armyMax?: number;
   killed: number;
   total: number;
   log: string[];
@@ -322,7 +388,10 @@ export function startBattle(g: Game, wave: number): BattleState {
   const enemies = planWave(g, wave);
   const h = heroStats(g, g.content.combat.hero);
   const wallMax = wallMaxHp(g);
+  const army = armyTotals(g);
   return {
+    armyHp: army.hp,
+    armyMax: army.hp,
     wave,
     t: 0,
     enemies,
@@ -354,7 +423,8 @@ export function stepBattle(g: Game, b: BattleState, dt: number): 'win' | 'lose' 
     e.slow = 0; // wird von Verteidigern in diesem Schritt neu gesetzt
   }
   // Verteidiger
-  const defs = defenders(g, !b.heroDown);
+  const armyFrac = b.armyMax ? Math.max(0, (b.armyHp ?? 0) / b.armyMax) : 1;
+  const defs = defenders(g, !b.heroDown, armyFrac);
   for (const d of defs) {
     const inRange = alive.filter((e) => e.hp > 0 && e.dist <= d.range && (!e.flying || (d.antiAir && !d.groundOnly)));
     if (!inRange.length) continue;
@@ -403,7 +473,14 @@ export function stepBattle(g: Game, b: BattleState, dt: number): 'win' | 'lose' 
         b.log.unshift('Der Held ist schwer verwundet und zieht sich zurück.');
       }
     }
-    b.wallHp -= (atWall - toHero) * dt;
+    let toArmy = 0;
+    if (b.armyHp && b.armyHp > 0) {
+      toArmy = atWall * w.armyShare;
+      const def = armyTotals(g).def;
+      b.armyHp = Math.max(0, b.armyHp - toArmy * Math.max(0.2, 1 - def / (def + 20)) * dt);
+      if (b.armyHp <= 0) b.log.unshift('Die Truppen sind aufgerieben.');
+    }
+    b.wallHp -= Math.max(0, atWall - toHero - toArmy) * dt;
   }
   if (!b.heroDown) b.heroHp = Math.min(b.heroMax, b.heroHp + h.regen * dt);
   b.wallHp = Math.min(b.wallMax, b.wallHp + st(g, 'wall.repair') * dt);

@@ -11,6 +11,7 @@ import { loreNodes } from './nodes/lore';
 import { economyNodes } from './nodes/economy';
 import { heroChoices, heroNodes } from './nodes/hero';
 import { defenseChoices, defenseNodes } from './nodes/defense';
+import { buildingNodes, militaryNodes } from './nodes/military';
 import { ages } from './ages';
 import { combat } from './combat';
 
@@ -20,7 +21,7 @@ export const content: Content = {
   storageGroups,
   realms,
   categories,
-  nodes: [...woodNodes, ...foodNodes, ...stoneNodes, ...bronzeNodes, ...loreNodes, ...ironNodes, ...goldNodes, ...economyNodes, ...heroNodes, ...defenseNodes],
+  nodes: [...woodNodes, ...foodNodes, ...stoneNodes, ...bronzeNodes, ...loreNodes, ...ironNodes, ...goldNodes, ...economyNodes, ...heroNodes, ...defenseNodes, ...buildingNodes, ...militaryNodes],
   choices: [...heroChoices, ...defenseChoices],
   ages,
   combat,

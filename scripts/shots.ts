@@ -165,6 +165,34 @@ try {
     await sleep(600);
     await shot('nach-kampf');
   }
+  if (scenario === 'military') {
+    await page.evaluate(() => {
+      const s = (window as any).__store;
+      const g = s.game;
+      const D = g.res('trees').constructor;
+      g.state.age = 2;
+      g.state.stats['made:planks'] = new D(60);
+      for (const r of ['food', 'planks', 'bronze', 'fame', 'stone']) g.state.res[r] = new D(80);
+      g.state.discovered['res:bronze'] = true; g.state.discovered['res:fame'] = true;
+      g.state.nodes.b_barracks = { tier: 1, level: 1 };
+      g.state.nodes.u_club = { tier: 1, level: 3 };
+      g.recompute();
+      g.simulate(1);
+      s.emit();
+    });
+    await sleep(800);
+    await clickText('Gebäude');
+    await sleep(900);
+    await shot('reich-gebaeude');
+    await clickText('Militärgebäude');
+    await sleep(900);
+    await shot('militaergebaeude');
+    await clickText('Militär');
+    await sleep(400);
+    await page.evaluate(() => (window as any).__store.go({ level: 3, realm: 'military', cat: 'm_infantry' }));
+    await sleep(900);
+    await shot('fusstruppen');
+  }
   if (scenario === 'age') {
     await page.evaluate(() => {
       const s = (window as any).__store;

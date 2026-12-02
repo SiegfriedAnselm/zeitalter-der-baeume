@@ -45,6 +45,14 @@ export const categories: CategoryDef[] = [
   { id: 'def_walls', realm: 'defense', name: 'Mauern', desc: 'Mauer, Reparatur, Wache', icon: 'wall', ring: 1, layout: 'list' },
   { id: 'def_towers', realm: 'defense', name: 'Türme', desc: 'Ein neuer Turmtyp je Zeitalter', icon: 'tower', ring: 1, layout: 'list' },
   { id: 'def_traps', realm: 'defense', name: 'Fallen', desc: 'Verlangsamen und verletzen', icon: 'trap', ring: 1, layout: 'list', unlock: { node: 'd_wall' }, hint: 'Erst eine Mauer, dann Fallen davor.' },
+  // Gebäude
+  { id: 'b_village', realm: 'buildings', name: 'Dorfgebäude', desc: 'Langhaus, Lager, Mühle', icon: 'village', ring: 1, layout: 'list' },
+  { id: 'b_military', realm: 'buildings', name: 'Militärgebäude', desc: 'Kaserne, Schießstand, Stall, Schmiede', icon: 'military', ring: 2, layout: 'list', hint: 'Ab der Bronzezeit.' },
+  // Militär
+  { id: 'm_infantry', realm: 'military', name: 'Fußtruppen', desc: 'Aus der Kaserne', icon: 'sword', ring: 2, layout: 'list', unlock: { node: 'b_barracks' } },
+  { id: 'm_ranged', realm: 'military', name: 'Fernkämpfer', desc: 'Aus dem Schießstand', icon: 'bow', ring: 2, layout: 'list', unlock: { node: 'b_range' }, hint: 'Braucht einen Schießstand.' },
+  { id: 'm_cavalry', realm: 'military', name: 'Reiterei', desc: 'Aus dem Stall', icon: 'horse', ring: 3, layout: 'list', unlock: { node: 'b_stable' }, hint: 'Braucht einen Stall.' },
+  { id: 'm_siege', realm: 'military', name: 'Kriegsgerät', desc: 'Aus der Werkstatt', icon: 'gear', ring: 6, layout: 'list', unlock: { all: [{ node: 'b_workshop' }, { age: 6 }] }, hint: 'Werkstatt und Renaissance.' },
   // Wirtschaft
   { id: 'logistics', realm: 'economy', name: 'Logistik', desc: 'Globale Boni für alle Ketten', icon: 'economy', ring: 1, layout: 'list' },
 ];

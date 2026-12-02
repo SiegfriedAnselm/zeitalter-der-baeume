@@ -34,6 +34,11 @@ export const statLabels: Record<string, StatLabel> = {
   'trap.dps': { name: 'Fallenschaden/s', fmt: 'num' },
   'waves.auto': { name: 'Automatische Wellen', fmt: 'num' },
   'fame%': { name: 'Ruhm aus Wellen', fmt: 'pct' },
+  'army.atk%': { name: 'Angriff aller Einheiten', fmt: 'pct' },
+  'army.def%': { name: 'Verteidigung aller Einheiten', fmt: 'pct' },
+  'army.b_barracks%': { name: 'Angriff der Fußtruppen', fmt: 'pct' },
+  'army.b_range%': { name: 'Angriff der Fernkämpfer', fmt: 'pct' },
+  'army.b_stable%': { name: 'Angriff der Reiterei', fmt: 'pct' },
 };
 
 /** Fallback für prod%:<res> und storage%:<gruppe>. */
@@ -42,6 +47,17 @@ export function statLabel(key: string, resName: (id: string) => string, groupNam
   const [kind, id] = key.split(':');
   if (kind === 'prod%') return { name: `Produktion ${resName(id)}`, fmt: 'pct' };
   if (kind === 'storage%') return { name: `Lagerplatz ${groupName(id)}`, fmt: 'pct' };
+  const un = /^unit\.(\w+)\.(\w+%?)$/.exec(key);
+  if (un) {
+    const what: Record<string, StatLabel> = {
+      size: { name: 'Truppgröße', fmt: 'num' },
+      'atk%': { name: 'Angriff', fmt: 'pct' },
+      'def%': { name: 'Verteidigung', fmt: 'pct' },
+      'hp%': { name: 'Leben', fmt: 'pct' },
+      'speed%': { name: 'Tempo', fmt: 'pct' },
+    };
+    if (what[un[2]]) return what[un[2]];
+  }
   const tw = /^tw\.(\w+)\.(\w+%?)$/.exec(key);
   if (tw) {
     const what: Record<string, StatLabel> = {

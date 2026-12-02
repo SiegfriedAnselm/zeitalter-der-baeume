@@ -14,6 +14,34 @@ export const combat: CombatConfig = {
     { id: 'tesla', name: 'Elektroturm', node: 'tw_tesla', range: 45, targets: 4, antiAir: true },
     { id: 'laser', name: 'Laserturm', node: 'tw_laser', range: 100, targets: 1, antiAir: true },
   ],
+  units: [
+    // Kaserne
+    { id: 'club', name: 'Keulenkrieger', building: 'b_barracks', ring: 2, atk: 3, def: 2, hp: 30, speed: 5, desc: 'Billig und zäh – die ersten Krieger des Dorfes.' },
+    { id: 'spear', name: 'Speerträger', building: 'b_barracks', ring: 3, atk: 6, def: 4, hp: 50, speed: 5, desc: 'Halten Reiter und schnelle Gegner auf Abstand.' },
+    { id: 'sword', name: 'Schwertkämpfer', building: 'b_barracks', ring: 4, atk: 14, def: 8, hp: 90, speed: 5, desc: 'Gut gerüstet, stark im Handgemenge.' },
+    { id: 'pike', name: 'Pikenier', building: 'b_barracks', ring: 5, atk: 30, def: 16, hp: 180, speed: 4, desc: 'Lange Spieße gegen schwere Gegner.' },
+    { id: 'halberd', name: 'Hellebardier', building: 'b_barracks', ring: 6, atk: 70, def: 30, hp: 380, speed: 4, desc: 'Schlägt und sticht zugleich.' },
+    { id: 'infantry', name: 'Infanterie', building: 'b_barracks', ring: 7, atk: 160, def: 60, hp: 800, speed: 6, desc: 'Gedrillte Linien mit Bajonett.' },
+    { id: 'soldier', name: 'Soldaten', building: 'b_barracks', ring: 8, atk: 380, def: 120, hp: 1700, speed: 7, desc: 'Moderne Ausrüstung, Funk, Helme.' },
+    { id: 'exo', name: 'Exo-Soldaten', building: 'b_barracks', ring: 9, atk: 900, def: 260, hp: 3600, speed: 9, desc: 'Kraftanzüge aus der Zukunft.' },
+    // Schießstand
+    { id: 'sling', name: 'Schleuderer', building: 'b_range', ring: 2, atk: 2.5, def: 1, hp: 18, speed: 5, range: 30, antiAir: true, desc: 'Steine treffen auch Vögel.' },
+    { id: 'archer', name: 'Bogenschützen', building: 'b_range', ring: 3, atk: 5, def: 2, hp: 30, speed: 5, range: 45, antiAir: true, desc: 'Große Reichweite, trifft Fliegende.' },
+    { id: 'xbow', name: 'Armbrustschützen', building: 'b_range', ring: 5, atk: 22, def: 6, hp: 80, speed: 4, range: 50, antiAir: true, desc: 'Langsam, aber durchschlagend.' },
+    { id: 'musket', name: 'Musketiere', building: 'b_range', ring: 6, atk: 55, def: 12, hp: 160, speed: 4, range: 55, antiAir: true, desc: 'Pulverdampf und laute Salven.' },
+    { id: 'rifle', name: 'Schützen', building: 'b_range', ring: 7, atk: 130, def: 25, hp: 340, speed: 5, range: 70, antiAir: true, desc: 'Gezogene Läufe, weite Schüsse.' },
+    { id: 'sniper', name: 'Scharfschützen', building: 'b_range', ring: 8, atk: 320, def: 40, hp: 700, speed: 5, range: 100, antiAir: true, desc: 'Ein Schuss, ein Treffer.' },
+    { id: 'drone', name: 'Drohnenpiloten', building: 'b_range', ring: 9, atk: 800, def: 80, hp: 1500, speed: 12, range: 120, antiAir: true, desc: 'Steuern Schwärme aus der Ferne.' },
+    // Stall
+    { id: 'scout', name: 'Späher', building: 'b_stable', ring: 3, atk: 5, def: 2, hp: 40, speed: 14, desc: 'Schnell draußen, fangen Gegner früh ab.' },
+    { id: 'rider', name: 'Reiter', building: 'b_stable', ring: 4, atk: 12, def: 5, hp: 80, speed: 14, desc: 'Wucht des Ansturms.' },
+    { id: 'knight', name: 'Ritter', building: 'b_stable', ring: 5, atk: 28, def: 14, hp: 200, speed: 12, desc: 'Schwer gepanzert, tödlich im Angriff.' },
+    { id: 'cuirassier', name: 'Kürassiere', building: 'b_stable', ring: 6, atk: 65, def: 26, hp: 420, speed: 13, desc: 'Brustpanzer und Pistolen.' },
+    // Werkstatt
+    { id: 'cannon', name: 'Feldkanonen', building: 'b_workshop', ring: 6, atk: 110, def: 10, hp: 250, speed: 2, range: 80, desc: 'Schweres Feuer auf Gruppen. Trifft keine Fliegenden.' },
+    { id: 'tank', name: 'Panzer', building: 'b_workshop', ring: 8, atk: 700, def: 200, hp: 3000, speed: 8, range: 60, desc: 'Stahl auf Ketten.' },
+    { id: 'mech', name: 'Kampfroboter', building: 'b_workshop', ring: 9, atk: 1800, def: 400, hp: 7000, speed: 9, range: 70, antiAir: true, desc: 'Die Zukunft des Krieges.' },
+  ],
   enemies: [
     {
       id: 'normal', share: 3, fromAge: 1, fromWave: 1, hp: 18, speed: 6, dmg: 2.5, armor: 0,
@@ -44,6 +72,7 @@ export const combat: CombatConfig = {
     bossNames: ['Höhlenbär', 'Kriegsherr', 'Eisenkönig', 'Feldherr', 'Schwarzer Ritter', 'Kanonenmeister', 'Panzerzug', 'Kampfpanzer', 'Titan'],
     distance: 100,
     metersPerRange: 5,
+    armyShare: 0.35,
     heroShareMelee: 0.5,
     heroShareRanged: 0.15,
     wallBaseHp: 150,

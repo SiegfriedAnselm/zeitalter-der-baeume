@@ -10,9 +10,8 @@ export const realms: RealmDef[] = [
     discoverText: 'Die ersten Bretter sind gesägt. Jemand muss das alles ordnen – die Wirtschaft beginnt.',
   },
   {
-    id: 'buildings', name: 'Gebäude', desc: 'Mühle, Kaserne, Schmiede', color: '#8a7a64', icon: 'buildings', ring: 1,
-    // Inhalte folgen in Meilenstein 7 – bis dahin über ein nie gesetztes Flag gesperrt.
-    unlock: { all: [{ stat: 'made:planks', gte: 50 }, { flag: 'content:buildings' }] },
+    id: 'buildings', name: 'Gebäude', desc: 'Häuser, Kaserne, Schmiede', color: '#8a7a64', icon: 'buildings', ring: 1,
+    unlock: { stat: 'made:planks', gte: 50 },
     hint: 'Mit genug Brettern ließe sich etwas bauen.',
     discoverText: '50 Bretter! Genug, um an richtige Gebäude zu denken.',
   },
@@ -24,7 +23,8 @@ export const realms: RealmDef[] = [
   },
   {
     id: 'military', name: 'Militär', desc: 'Einheiten aus den Gebäuden', color: '#2c977a', icon: 'military', ring: 1,
-    unlock: { flag: 'barracks' },
+    unlock: { node: 'b_barracks' },
+    discoverText: 'Die Kaserne steht. Das Dorf kann Truppen ausbilden.',
     hint: 'Ohne Kaserne keine Krieger.',
   },
   { id: 'hero', name: 'Held', desc: 'Kampf, Fähigkeiten, Führung', color: '#8b5bcb', icon: 'hero', ring: 1 },

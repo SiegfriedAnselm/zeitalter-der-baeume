@@ -49,8 +49,13 @@
 - Spielstand v3 (Wellen-Zustand, laufender Kampf wird mitgespeichert).
 - Bot: wählt Klasse/Spezialisierungen, startet Wellen nur bei vorhergesagtem Sieg, nutzt Fähigkeiten im Kampf. Sim (4 h): Zeitalter 2 nach ~26 min, Zeitalter 3 nach ~3 h 13 min, Welle 15 nach ~52 min.
 
-## Offen
-- Meilensteine 7–10.
+## Meilenstein 7 – Gebäude und Militär ✅
+- Reich Gebäude (ab 50 Brettern): Dorfgebäude (Langhaus, Holzfällerlager, Lagerhaus, Windmühle ab Z2, Werkstatt ab Z4) und Militärgebäude (Kaserne, Schießstand ab Z2; Stall, Schmiede ab Z3). Gebäude-Level stärken ihre Einheiten.
+- Reich Militär (mit der Kaserne): Fußtruppen, Fernkämpfer, Reiterei, Kriegsgerät – 21 Einheiten über alle 9 Zeitalter (Keulenkrieger … Exo-Soldaten, Schleuderer … Drohnenpiloten, Späher … Kürassiere, Feldkanonen … Kampfroboter).
+- Jede Einheit: Trupp (Truppgröße, levelbar) plus eigene Knoten für Angriff, Verteidigung, Leben, Tempo. Werte-Zeile je Einheit in der Ansicht.
+- Kampf: Truppen kämpfen als eigene Verteidiger (Nahkämpfer: Reichweite aus Tempo; Fernkämpfer: feste Reichweite, treffen Fliegende), fangen 35 % des Mauerschadens ab (gemindert durch Verteidigung) und verlieren mit sinkendem Leben an Schlagkraft. Truppen-Balken in der Wellen-Tafel.
+- Bot bevorzugt neue Knoten (Level 0) und pausiert Verbraucher auch für gewünschte Neukäufe.
+- Bot kauft die Kaserne erst nach dem Eisenzeit-Aufstieg (spart vorher Bronze); Bretter sind im Mittelspiel knapp.
 - Wellen-Balancing: Gegnerschaden wächst mit ×1,15 und überholt die Mauer schnell; Bot bleibt um Welle 18–20 hängen (gewollte weiche Wand, Feinschliff in M10).
 - Feinbalancing: im Bronzezeitalter liegen Getreide/Mehl/Brot/Zinn oft am Lagerlimit, Kupfer und Stämme sind knapp (bewusst grob gelassen, Feinschliff in Meilenstein 10).
 

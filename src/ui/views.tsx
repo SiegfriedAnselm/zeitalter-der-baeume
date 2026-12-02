@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
-import { heroStats } from '../engine/combat';
+import { heroStats, unitStats } from '../engine/combat';
 import type { Game } from '../engine/game';
 import { fmt, fmtInt, D } from '../engine/num';
 import type { Id, NodeDef } from '../engine/types';
@@ -481,13 +481,36 @@ export function CategoryView({ realm, cat }: { realm: Id; cat: Id }) {
       {rest.length > 0 && (
         <>
           {chain.length > 0 && <div class="section">Ausbau</div>}
-          <div class="stack">{rest.map(card)}</div>
+          <div class="stack">
+            {rest.map((n, i) => {
+              const first = n.group && n.group !== rest[i - 1]?.group;
+              const stats = first && g.isVisible(n.id) ? <UnitHead key={'h:' + n.group} id={n.group!} /> : null;
+              const sep = first && i > 0 ? <div key={'s:' + n.group} class="groupsep" /> : null;
+              return [sep, card(n), stats];
+            })}
+          </div>
         </>
       )}
     </div>
   );
 }
 
+
+/** Kopf einer Einheiten-Gruppe: Truppgröße und aktuelle Werte. */
+function UnitHead({ id }: { id: Id }) {
+  const g = store.game;
+  const u = g.content.combat.units.find((x) => x.id === id);
+  if (!u) return null;
+  const us = unitStats(g, u);
+  return (
+    <div class="unithead">
+      <span class="mute small">
+        Trupp <b>{us.size}</b> · Angriff <b>{fmt(D(us.atk))}</b> · Verteidigung <b>{fmt(D(us.def))}</b> · Leben <b>{fmt(D(us.hp))}</b> · Tempo <b>{fmt(D(us.speed))}</b>
+        {u.range ? ` · ${u.range} m` : ''}{u.antiAir ? ' · trifft Fliegende' : ''}
+      </span>
+    </div>
+  );
+}
 
 // ------------------------------------------------------------ Wahlen, Fähigkeiten, Held
 

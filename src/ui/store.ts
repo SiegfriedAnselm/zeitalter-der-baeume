@@ -146,7 +146,11 @@ class Store {
         color = g.realmById.get(c.realm)?.color;
       }
       const kindText = e.kind === 'realm' ? 'Neues Reich' : e.kind === 'category' ? 'Neue Kategorie' : 'Neu';
-      this.toast(`${kindText}: ${e.name}`, 'Antippen zum Ansehen', color, go);
+      let name = e.name;
+      const nd = e.kind === 'node' ? g.nodeById.get(e.id) : undefined;
+      const head = nd?.group ? g.content.nodes.find((x) => x.group === nd.group) : undefined;
+      if (head && head !== nd) name = `${head.name}: ${name}`;
+      this.toast(`${kindText}: ${name}`, 'Antippen zum Ansehen', color, go);
     } else if (e.type === 'level') {
       this.pulse.set(e.id, Date.now());
     } else if (e.type === 'age') {

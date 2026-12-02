@@ -1,0 +1,67 @@
+import { describe, expect, it } from 'vitest';
+import { content } from '../src/data';
+import { Game } from '../src/engine/game';
+import { armyTotals, defenders, startBattle, stepBattle, unitStats } from '../src/engine/combat';
+import { D } from '../src/engine/num';
+
+const club = content.combat.units.find((u) => u.id === 'club')!;
+
+describe('Gebäude und Militär', () => {
+  it('Gebäude-Reich erscheint nach 50 Brettern', () => {
+    const g = new Game(content);
+    expect(g.isVisible('buildings')).toBe(false);
+    g.state.stats['made:planks'] = D(50);
+    g.simulate(1);
+    expect(g.isVisible('buildings')).toBe(true);
+    expect(g.isVisible('b_longhouse')).toBe(true);
+    expect(g.isVisible('b_barracks')).toBe(false);
+  });
+
+  it('Kaserne ab Bronzezeit, Militär-Reich mit der Kaserne', () => {
+    const g = new Game(content);
+    g.state.stats['made:planks'] = D(50);
+    g.state.age = 2;
+    g.recompute();
+    g.simulate(1);
+    expect(g.isVisible('b_barracks')).toBe(true);
+    expect(g.isVisible('military')).toBe(false);
+    g.state.nodes.b_barracks = { tier: 1, level: 1 };
+    g.recompute();
+    g.simulate(1);
+    expect(g.isVisible('military')).toBe(true);
+    expect(g.isVisible('u_club')).toBe(true);
+    expect(g.isVisible('u_spear')).toBe(false); // erst Eisenzeit
+  });
+
+  it('Einheit: Truppgröße und Werte sind einzeln levelbar', () => {
+    const g = new Game(content);
+    g.state.age = 2;
+    g.state.nodes.b_barracks = { tier: 1, level: 1 };
+    g.state.nodes.u_club = { tier: 1, level: 2 };
+    g.recompute();
+    const a = unitStats(g, club);
+    expect(a.size).toBe(3); // 2 × (1 + 0,5)
+    expect(g.isVisible('u_club_atk')).toBe(true);
+    expect(g.isVisible('u_club_def')).toBe(true);
+    expect(g.isVisible('u_club_speed')).toBe(false);
+    g.state.nodes.u_club_atk = { tier: 1, level: 1 };
+    g.recompute();
+    expect(unitStats(g, club).atk).toBeCloseTo(a.atk * 1.2);
+  });
+
+  it('Truppen kämpfen mit und fangen Schaden an der Mauer ab', () => {
+    const g = new Game(content);
+    g.state.age = 2;
+    g.state.flags.waveSeen = '1';
+    g.state.nodes.b_barracks = { tier: 1, level: 1 };
+    g.state.nodes.u_club = { tier: 1, level: 5 };
+    g.recompute();
+    expect(defenders(g).some((d) => d.id === 'u:club')).toBe(true);
+    expect(armyTotals(g).hp).toBeGreaterThan(0);
+    const b = startBattle(g, 12);
+    let r = null;
+    while (!r) r = stepBattle(g, b, 0.1);
+    expect(b.dmgBy['u:club']).toBeGreaterThan(0);
+    expect(b.armyHp!).toBeLessThan(b.armyMax!);
+  });
+});
