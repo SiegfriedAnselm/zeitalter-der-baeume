@@ -180,6 +180,7 @@ function Main() {
 }
 
 export function App() {
+  const s = useStore();
   return (
     <>
       <header class="top">
@@ -191,6 +192,15 @@ export function App() {
       <Main />
       <Sheet />
       <Toasts />
+      {s.banner && (
+        <div class="banner" key={s.banner.id} style={{ '--c': s.banner.color } as any} role="status" onClick={() => { s.banner = null; s.emit(); }}>
+          <div class="banner-in">
+            <span class="banner-ring" />
+            <b>{s.banner.title}</b>
+            <span>{s.banner.sub}</span>
+          </div>
+        </div>
+      )}
     </>
   );
 }

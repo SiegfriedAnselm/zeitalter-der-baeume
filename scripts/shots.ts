@@ -258,6 +258,12 @@ try {
     await sleep(900);
     await shot('vermaechtnis');
   }
+  if (scenario === 'banner') {
+    await page.evaluate(() => (window as any).__store.showBanner('Bronzezeit', 'Neue Ringe öffnen sich', '#b0793a'));
+    await page.evaluate(() => (window as any).__store.emit());
+    await sleep(900);
+    await shot('banner');
+  }
   if (scenario === 'age') {
     await page.evaluate(() => {
       const s = (window as any).__store;

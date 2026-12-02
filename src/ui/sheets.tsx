@@ -1,8 +1,7 @@
 import { useState } from 'preact/hooks';
 import { content } from '../data';
-import { Game } from '../engine/game';
 import { D, fmt, fmtInt, fmtTime } from '../engine/num';
-import { deserialize, serialize } from '../engine/state';
+import { exportText, importText } from '../engine/save';
 import type { Id } from '../engine/types';
 import { describeEffect, resName } from './describe';
 import { Icon } from './icons';
@@ -330,7 +329,7 @@ export function SettingsSheet() {
           class="btn ghost"
           onClick={() => {
             s.save();
-            const t = btoa(unescape(encodeURIComponent(serialize(s.game.state))));
+            const t = exportText(s.game);
             setText(t);
             navigator.clipboard?.writeText(t).then(
               () => setMsg('In die Zwischenablage kopiert.'),
@@ -344,8 +343,7 @@ export function SettingsSheet() {
           class="btn ghost"
           onClick={() => {
             try {
-              const json = decodeURIComponent(escape(atob(text.trim())));
-              s.replaceGame(new Game(content, deserialize(json, content)));
+              s.replaceGame(importText(content, text));
               setMsg('Spielstand geladen.');
             } catch {
               setMsg('Das ist kein gültiger Spielstand.');
@@ -354,6 +352,38 @@ export function SettingsSheet() {
         >
           Importieren
         </button>
+        <button
+          class="btn ghost"
+          onClick={() => {
+            s.save();
+            const blob = new Blob([exportText(s.game)], { type: 'text/plain' });
+            const a = document.createElement('a');
+            a.href = URL.createObjectURL(blob);
+            a.download = `zeitalter-der-baeume-${new Date().toISOString().slice(0, 10)}.txt`;
+            a.click();
+            setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+            setMsg('Datei gespeichert.');
+          }}
+        >
+          Als Datei
+        </button>
+        <label class="btn ghost filebtn">
+          Aus Datei
+          <input
+            type="file"
+            accept=".txt,.json,text/plain"
+            onChange={async (e) => {
+              const f = (e.target as HTMLInputElement).files?.[0];
+              if (!f) return;
+              try {
+                s.replaceGame(importText(content, await f.text()));
+                setMsg('Spielstand geladen.');
+              } catch {
+                setMsg('Die Datei enthält keinen gültigen Spielstand.');
+              }
+            }}
+          />
+        </label>
       </div>
       <textarea
         aria-label="Spielstand als Text"

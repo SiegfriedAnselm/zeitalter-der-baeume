@@ -48,3 +48,21 @@ describe('Kosten passen in die Lager', () => {
     expect(bad).toEqual([]);
   });
 });
+
+describe('Ziele', () => {
+  it('verweisen nur auf vorhandene Knoten, Kategorien und Forschungen', async () => {
+    const { content } = await import('../src/data');
+    const { goals } = await import('../src/data/goals');
+    const nodes = new Set(content.nodes.map((n) => n.id));
+    const cats = new Set(content.categories.map((c) => c.id));
+    const research = new Set(content.research.map((r) => r.id));
+    const choices = new Set(content.choices.map((c) => c.id));
+    for (const goal of goals) {
+      const d = goal.done as any;
+      if (d.node) expect(nodes.has(d.node), d.node).toBe(true);
+      if (d.flag?.startsWith('research:')) expect(research.has(d.flag.slice(9)), d.flag).toBe(true);
+      if (d.flag?.startsWith('choice:')) expect(choices.has(d.flag.slice(7)), d.flag).toBe(true);
+      if (goal.cat) expect(cats.has(goal.cat), goal.cat).toBe(true);
+    }
+  });
+});

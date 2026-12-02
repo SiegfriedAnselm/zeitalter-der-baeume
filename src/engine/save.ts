@@ -57,3 +57,34 @@ export function applyOffline(game: Game, now = Date.now()): OfflineSummary | nul
   game.state.savedAt = now;
   return { seconds, simulated, gains };
 }
+
+const EXPORT_PREFIX = 'ZDB1:';
+
+function toBase64(text: string): string {
+  const bytes = new TextEncoder().encode(text);
+  let bin = '';
+  for (const b of bytes) bin += String.fromCharCode(b);
+  return btoa(bin);
+}
+
+function fromBase64(b64: string): string {
+  const bin = atob(b64);
+  const bytes = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+  return new TextDecoder().decode(bytes);
+}
+
+/** Spielstand als kopierbarer Text (Base64 mit Kennung). */
+export function exportText(game: Game): string {
+  return EXPORT_PREFIX + toBase64(serialize(game.state));
+}
+
+/** Text → Spiel. Akzeptiert auch Text ohne Kennung und rohes JSON. Wirft bei ungültigem Inhalt. */
+export function importText(content: Content, text: string): Game {
+  let t = text.trim();
+  if (t.startsWith(EXPORT_PREFIX)) t = t.slice(EXPORT_PREFIX.length);
+  const json = t.startsWith('{') ? t : fromBase64(t.replace(/\s+/g, ''));
+  const state = deserialize(json, content);
+  if (typeof state.age !== 'number' || typeof state.nodes !== 'object') throw new Error('Kein Spielstand');
+  return new Game(content, state);
+}

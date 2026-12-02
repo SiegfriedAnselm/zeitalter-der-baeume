@@ -50,6 +50,8 @@ class Store {
   navDir: 'in' | 'out' = 'in';
   sel: Selection = null;
   toasts: Toast[] = [];
+  /** Großes Banner (Zeitalter-Aufstieg, Prestige), verschwindet von selbst. */
+  banner: { title: string; sub: string; color: string; id: number } | null = null;
   settings: Settings = loadSettings();
   /** Zuletzt erschienene Knoten (für Ankunfts-Animation). */
   fresh = new Map<Id, number>();
@@ -158,7 +160,7 @@ class Store {
       const c = g.catById.get(r.category)!;
       this.toast(`Erforscht: ${e.name}`, 'Die Wirkung gilt ab sofort', g.realmById.get(c.realm)?.color, { level: 3, realm: c.realm, cat: c.id });
     } else if (e.type === 'prestige') {
-      this.toast(`Ein neues Zeitalter der Menschheit`, `+${e.gain} Vermächtnis – Durchgang ${e.runs + 1} beginnt`, '#e0a640', { level: 2, realm: 'legacy' });
+      this.showBanner('Ein neues Zeitalter der Menschheit', `+${e.gain} Vermächtnis – Durchgang ${e.runs + 1} beginnt`, '#e0a640');
       this.fresh.clear();
       this.pulse.clear();
     } else if (e.type === 'eureka') {
@@ -169,7 +171,7 @@ class Store {
       this.pulse.set(e.id, Date.now());
     } else if (e.type === 'age') {
       const a = g.content.ages.find((x) => x.n === e.age);
-      this.toast(`Neues Zeitalter: ${a?.name ?? e.age}`, 'Neue Ringe öffnen sich', a?.color);
+      this.showBanner(a?.name ?? `Zeitalter ${e.age}`, 'Neue Ringe öffnen sich', a?.color ?? '#b9772a');
     } else if (e.type === 'full') {
       const r = g.resById.get(e.res);
       const grp = g.content.storageGroups.find((x) => x.id === r?.storage);
@@ -188,6 +190,17 @@ class Store {
     } else if (e.type === 'message') {
       this.toast(e.text);
     }
+  }
+
+  showBanner(title: string, sub: string, color: string) {
+    const id = Date.now();
+    this.banner = { title, sub, color, id };
+    setTimeout(() => {
+      if (this.banner?.id === id) {
+        this.banner = null;
+        this.emit();
+      }
+    }, 3200);
   }
 
   toast(text: string, sub?: string, color?: string, go?: Route, open?: Selection) {

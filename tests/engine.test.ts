@@ -238,3 +238,21 @@ describe('Speichern und Offline', () => {
     console.warn = warn;
   });
 });
+
+describe('Export und Import', () => {
+  it('Text-Export ist umkehrbar (auch mit Umlauten in der Chronik)', async () => {
+    const { content } = await import('../src/data');
+    const { Game } = await import('../src/engine/game');
+    const { exportText, importText } = await import('../src/engine/save');
+    const g = new Game(content);
+    g.buy('forester');
+    g.simulate(200);
+    g.state.log.unshift({ t: 1, text: 'Größe – Prüfung ✓', kind: 'info' } as any);
+    const t = exportText(g);
+    expect(t.startsWith('ZDB1:')).toBe(true);
+    const g2 = importText(content, t);
+    expect(g2.res('trees').toNumber()).toBeCloseTo(g.res('trees').toNumber());
+    expect(g2.state.log[0].text).toBe('Größe – Prüfung ✓');
+    expect(() => importText(content, 'Unsinn')).toThrow();
+  });
+});

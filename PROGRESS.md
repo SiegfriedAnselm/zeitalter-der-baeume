@@ -75,10 +75,19 @@
 - Reich Vermächtnis (radial wie alle Reiche, ab Antike bzw. nach dem ersten Prestige von Anfang an): Wachstum (Fleißige Hände, Vorräte der Ahnen, Überliefertes Handwerk, Treue Verwalter), Erbe (Heldensagen, Kriegerblut, Meisterschaft = schnellere Fähigkeiten, Alte Schriften, Erbe der Ahnen = späteres Start-Zeitalter, Chronisten), Völker (Wahl je Durchgang: Wald-, Berg-, Reiter-, Händlervolk).
 - Spielstand v5 (Vermächtnis-Daten). Bot/Sim: `npm run sim -- --prestige 4` spielt mehrere Durchgänge. Sim (16 h): bis Antike 5 h 2 → 4 h 4 → 2 h 15 → 2 h 28.
 
-## Offen
-- Meilenstein 10.
-- Zeitalter 4–9: Inhalte grob; Abstand Z4→Z5 (≈2 h) knapp kürzer als Z3→Z4 (≈2 h 20). Feinschliff in M10.
-- Ziele-Leiste endet nach der Eisenzeit.
+## Meilenstein 10 – Feinschliff ✅
+- PWA: Web-App-Manifest, PNG-Symbole (aus `public/icon.svg` per `npx tsx scripts/icons.ts`), Service Worker mit Offline-Cache (App-Hülle + Schriften, „erst Cache, im Hintergrund aktualisieren“), nur im fertigen Build aktiv. Prüfung: `npm run build && npx tsx scripts/pwa-check.ts` (Worker aktiv, Neuladen ohne Netz klappt).
+- Export/Import: Logik in `engine/save.ts` (`exportText`/`importText`, Kennung `ZDB1:`, UTF-8-sicher, nimmt auch rohes JSON), dazu Speichern als Datei und Laden aus Datei in den Einstellungen. Test vorhanden.
+- Animationen: großes Banner beim Zeitalter-Aufstieg und beim Prestige (mit Ring-Welle, berücksichtigt „Bewegung reduzieren“); vorhandene Level-, Entdeckungs- und Kampf-Animationen geprüft.
+- Ziel-Leiste reicht jetzt über Wellen, Forschung, Kaserne, Antike, Wunder und Prestige bis zur Zukunft; Level-Zahlen kommen aus den Zeitalter-Daten. Test prüft alle Verweise.
+- Balancing per Sim (30 h, ohne Prestige): Z2 27 min, Z3 2 h 43, Z4 5 h 2, Z5 8 h 2, Z6 15 h 2, Z7 ≈ 25 h – jeder Abstand länger als der vorige (27 min → 2 h 16 → 2 h 19 → 3 h → 7 h → 10 h). Mit Prestige ab Antike: 5 h → 4 h → 2 h 15 je Durchgang.
+- Hellmodus per Bildschirmfoto geprüft.
+
+## Offen / Ideen für später
+- Wellen: Der Bot hängt ohne Prestige lange um Welle 19 (2–5 h) und erreicht nach 20 h etwa Welle 59; der Gegnerschaden (×1,15/Welle) überholt die Mauer schnell. Spielbar, aber für echte Spieler beobachten.
+- Bronzezeit: Getreide/Mehl/Brot/Zinn liegen oft am Lagerlimit, Kupfer und Stämme sind knapp.
+- Zeitalter 7–9 nur grob durchsimuliert (Sim erreicht Industrie nach ≈ 25 h); Inhalte dort bewusst schlicht.
+- Bot ist gierig und kauft Militär erst spät; echte Spieler können das anders gewichten.
 
 ## Bekannte Probleme
 - keine
