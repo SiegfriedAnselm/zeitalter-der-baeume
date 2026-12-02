@@ -17,7 +17,7 @@ console.log('Meilensteine:');
 for (const m of report.milestones) console.log(`  ${fmtTime(m.t).padStart(10)}  ${m.text}`);
 console.log('\nZeitalter erreicht:');
 for (const a of report.ages) console.log(`  ${fmtTime(a.t).padStart(10)}  Zeitalter ${a.age}: ${a.name}`);
-console.log(`\nEnde: Zeitalter ${report.final.age}, ${report.final.levels} Level gesamt, ${report.final.buys} Käufe`);
+console.log(`\nEnde: Zeitalter ${report.final.age}, ${report.final.levels} Level gesamt, ${report.final.buys} Käufe, beste Welle ${report.final.bestWave}`);
 if (report.stalls.length) {
   console.log('\nLängste Wartezeiten ohne Kauf:');
   for (const s of report.stalls) console.log(`  ${fmtTime(s.from).padStart(10)}  ${fmtTime(s.length).padStart(10)} gewartet – nächster Kauf: ${s.next}`);

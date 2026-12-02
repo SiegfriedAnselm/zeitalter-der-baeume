@@ -199,10 +199,12 @@ describe('Speichern und Offline', () => {
     old.version = 0;
     delete old.viewed;
     delete old.abilities;
+    delete old.waves;
     const s = deserialize(JSON.stringify(old), fixture());
-    expect(s.version).toBe(2);
+    expect(s.version).toBe(3);
     expect(s.viewed).toEqual({});
     expect(s.abilities).toEqual({});
+    expect(s.waves.next).toBe(1);
   });
 
   it('Neuere Version wird abgelehnt', () => {

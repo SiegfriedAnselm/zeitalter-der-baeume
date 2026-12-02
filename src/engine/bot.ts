@@ -7,7 +7,9 @@ export interface BotReport {
   ages: Array<{ t: number; age: number; name: string }>;
   stalls: Array<{ from: number; length: number; next: string }>;
   timeline: Array<{ t: number; age: number; levels: number; res: string }>;
-  final: { age: number; levels: number; buys: number; resources: Array<[string, string]> };
+  final: { age: number; levels: number; buys: number; resources: Array<[string, string]>; bestWave: number };
+  /** Das Spiel am Ende (zum Auswerten). */
+  game?: Game;
 }
 
 export interface BotOptions {
@@ -36,7 +38,7 @@ export function runBot(content: Content, opt: BotOptions): BotReport {
   const g = new Game(content);
   const step = opt.step ?? 1;
   const think = opt.thinkEvery ?? 5;
-  const report: BotReport = { milestones: [], ages: [], stalls: [], timeline: [], final: { age: 1, levels: 0, buys: 0, resources: [] } };
+  const report: BotReport = { milestones: [], ages: [], stalls: [], timeline: [], final: { age: 1, levels: 0, buys: 0, resources: [], bestWave: 0 } };
   let lastBuy = 0;
   let buys = 0;
   let sinceThink = think;
@@ -82,6 +84,24 @@ export function runBot(content: Content, opt: BotOptions): BotReport {
         if (g.buy(maker.id)) buys++;
         else for (const c of Object.keys(g.buyInfo(maker.id).cost)) saving.add(c);
       }
+      // Lager zu klein für die Aufstiegskosten → Lager ausbauen
+      const cap = g.cap(r);
+      if (ai.def && cap && cap.lt(ai.def.cost[r])) {
+        const grp = g.resById.get(r)?.storage;
+        const store = content.nodes.find((n) => g.isVisible(n.id) && n.effects.some((e) => e.type === 'storage' && e.group === grp));
+        if (store) {
+          if (g.buy(store.id)) buys++;
+          else for (const c of Object.keys(g.buyInfo(store.id).cost)) saving.add(c);
+        }
+      }
+    }
+    // Wellen: starten, wenn die Einschätzung gut ist; Fähigkeiten im Kampf nutzen.
+    playWaves(g);
+    // Wahlen treffen (Klasse: Nahkampf, Türme: Schaden)
+    for (const c of content.choices) {
+      if (g.chosen(c.id) || !g.isVisible(c.id)) continue;
+      const pref = c.options.find((o) => o.id === 'damage') ?? c.options[0];
+      g.choose(c.id, pref.id);
     }
     // Kluger Spieler: Verarbeiter pausieren, die Rohstoffe für das nächste Ziel auffressen
     managePauses(g, content, saving);
@@ -109,17 +129,22 @@ export function runBot(content: Content, opt: BotOptions): BotReport {
     for (const e of g.drainEvents()) {
       if (e.type === 'discover' && e.kind !== 'resource') report.milestones.push({ t: g.state.time, text: `entdeckt: ${e.name}` });
       if (e.type === 'level' && e.level === 1) report.milestones.push({ t: g.state.time, text: `gekauft: ${g.nodeName(e.id, e.tier)}` });
+      if (e.type === 'waveEnd' && (e.result.wave % 5 === 0 || !e.result.won))
+        report.milestones.push({ t: g.state.time, text: `Welle ${e.result.wave} ${e.result.won ? 'gewonnen' : 'verloren'}` });
       if (e.type === 'message') report.milestones.push({ t: g.state.time, text: e.text });
     }
   }
 
   report.stalls = stalls.sort((a, b) => b.length - a.length).slice(0, 8).sort((a, b) => a.from - b.from);
   report.final = {
+    bestWave: 0,
     age: g.state.age,
     levels: g.totalLevels,
     buys,
     resources: content.resources.filter((r) => g.res(r.id).gt(0)).map((r) => [r.name, fmt(g.res(r.id))]),
   };
+  report.final.bestWave = g.state.waves.best;
+  report.game = g;
   return report;
 }
 
@@ -141,4 +166,15 @@ function managePauses(g: Game, content: Content, saving: Set<string>) {
     const shouldPause = eatsMissing && !makesMissing;
     if (!!st.paused !== shouldPause) g.togglePause(n.id);
   }
+}
+
+function playWaves(g: Game) {
+  const w = g.state.waves;
+  if (w.battle) {
+    for (const n of g.content.nodes) if (n.ability && g.node(n.id).level > 0) g.activateAbility(n.id);
+    return;
+  }
+  if (!g.state.flags.waveSeen || g.state.time < w.restUntil) return;
+  const p = g.predictWave();
+  if (p.won && p.wallLeft > 0.15) g.startWave();
 }

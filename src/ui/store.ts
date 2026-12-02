@@ -1,7 +1,7 @@
 import { useEffect, useReducer } from 'preact/hooks';
 import { content } from '../data';
 import { Game } from '../engine/game';
-import { setNumberFormat, type NumberFormat } from '../engine/num';
+import { D, fmt, setNumberFormat, type NumberFormat } from '../engine/num';
 import { applyOffline, loadGame, saveGame, SAVE_KEY, type OfflineSummary } from '../engine/save';
 import type { GameEvent, Id } from '../engine/types';
 
@@ -156,6 +156,17 @@ class Store {
       const r = g.resById.get(e.res);
       const grp = g.content.storageGroups.find((x) => x.id === r?.storage);
       this.toast(`${grp?.name ?? 'Lager'} voll: ${r?.name ?? e.res}`, 'Weiterverarbeiten oder mehr Platz schaffen', '#ffb74d');
+    } else if (e.type === 'waveAnnounced') {
+      this.toast('Angriff naht!', `Plünderer in ${Math.round(e.inSec / 60)} Minuten – Mauer und Turm bauen`, '#e57373', { level: 3, realm: 'defense', cat: 'def_walls' });
+    } else if (e.type === 'waveEnd') {
+      const r = e.result;
+      this.toast(
+        r.won ? `Welle ${r.wave} abgewehrt${r.boss ? ' – Boss besiegt!' : ''}` : `Welle ${r.wave} verloren`,
+        r.won ? `+${fmt(D(r.fame))} Ruhm` : 'Die Mauer ist gefallen – ein Teil der Vorräte ist weg',
+        r.won ? '#81c784' : '#e57373',
+        { level: 3, realm: 'defense', cat: 'def_walls' },
+      );
+      if (!r.won && 'vibrate' in navigator) navigator.vibrate?.([80, 60, 80]);
     } else if (e.type === 'message') {
       this.toast(e.text);
     }

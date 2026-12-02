@@ -242,13 +242,30 @@ export interface GameState {
   viewed: Record<Id, true>;
   /** Aktive Fähigkeiten: aktiv bis / wieder bereit ab (Spielzeit in s). */
   abilities: Record<Id, { until: number; ready: number }>;
+  /** Wellen: nächste Nummer, Bestwert, laufender Kampf, Automatik. */
+  waves: WavesState;
   log: LogEntry[];
+}
+
+export interface WavesState {
+  next: number;
+  best: number;
+  /** Spielzeit, zu der eine Welle von selbst kommt (erste Welle). */
+  comesAt: number | null;
+  /** Ruhepause bis (Spielzeit). */
+  restUntil: number;
+  auto: boolean;
+  battle: import('./combat').BattleState | null;
+  last: import('./combat').WaveResult | null;
 }
 
 export type GameEvent =
   | { type: 'discover'; id: Id; kind: 'realm' | 'category' | 'node' | 'resource' | 'choice'; name: string }
   | { type: 'choice'; id: Id; option: Id }
   | { type: 'ability'; id: Id }
+  | { type: 'waveAnnounced'; wave: number; inSec: number }
+  | { type: 'waveStart'; wave: number }
+  | { type: 'waveEnd'; result: import('./combat').WaveResult }
   | { type: 'level'; id: Id; tier: number; level: number }
   | { type: 'age'; age: number }
   | { type: 'full'; res: Id }

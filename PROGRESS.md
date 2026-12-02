@@ -39,8 +39,19 @@
 - Kampfwerte des Helden (`engine/combat.ts`), Anzeige als Werte-Tafel in allen Helden-Kategorien.
 - Ruhm als neuer Rohstoff (kommt ab Meilenstein 6 aus Wellen); Angriff/Verteidigung Stufe I kosten Nahrung, damit der Held schon vor der ersten Welle trainiert werden kann.
 
+## Meilenstein 6 – Verteidigung und Wellen ✅
+- Abstrakte Kampfsimulation (`engine/combat.ts`): Gegner laufen 100 m auf die Mauer zu, Held/Türme/Fallen/Armee mit Reichweite, Zielen, Rüstungsdurchschlag, Verlangsamung, Flächenschaden; Gegner an der Mauer schlagen auf Mauer und Held.
+- Gegnertypen: normal, schnell (ab Welle 3), gepanzert (ab Welle 6), fliegend (ab Bronzezeit, Welle 4); Namen je Zeitalter. Boss alle 10 Wellen. Stärke ×1,15 je Welle.
+- Erste Welle wird nach 15 Brettern angekündigt (Reich Verteidigung öffnet sich) und kommt nach 2,5 min von selbst. Danach startet man Wellen selbst; ab 5 Siegen gibt es die Wachglocke für Auto-Wellen (stoppt nach einer Niederlage).
+- Sieg: Ruhm + Beute (Nahrung, Stämme). Niederlage: 10 % der gelagerten Rohstoffe gehen verloren.
+- Mauern (Palisade → … → Kraftfeld), Ausbesserung, Zinnen, Wachglocke, Siegesfeier; 9 Turmtypen (einer je Zeitalter) mit Spezialisierungswahl ab Level 2 (Reichweite/Mehrfachschuss/Schaden/Verlangsamung bzw. Brand, Kettenblitz); Fallen (Gruben, Fußangeln, Pech, Minen).
+- Oberfläche: Wellen-Tafel in jeder Verteidigungs-Kategorie (Prognose per Probelauf, Start-Knopf, Automatik, Schlachtfeld-Leiste mit Gegnerpunkten, Mauer- und Heldenbalken, letztes Ergebnis), Wellen-Leiste oben in allen anderen Ansichten während Ankündigung/Kampf, Toasts bei Sieg/Niederlage.
+- Spielstand v3 (Wellen-Zustand, laufender Kampf wird mitgespeichert).
+- Bot: wählt Klasse/Spezialisierungen, startet Wellen nur bei vorhergesagtem Sieg, nutzt Fähigkeiten im Kampf. Sim (4 h): Zeitalter 2 nach ~26 min, Zeitalter 3 nach ~3 h 13 min, Welle 15 nach ~52 min.
+
 ## Offen
-- Meilensteine 6–10.
+- Meilensteine 7–10.
+- Wellen-Balancing: Gegnerschaden wächst mit ×1,15 und überholt die Mauer schnell; Bot bleibt um Welle 18–20 hängen (gewollte weiche Wand, Feinschliff in M10).
 - Feinbalancing: im Bronzezeitalter liegen Getreide/Mehl/Brot/Zinn oft am Lagerlimit, Kupfer und Stämme sind knapp (bewusst grob gelassen, Feinschliff in Meilenstein 10).
 
 ## Bekannte Probleme

@@ -73,7 +73,7 @@ describe('Rohstoff-Ketten Zeitalter 1–3', () => {
   });
 
   it('Bot erreicht Zeitalter 2 nach 20–30 min und Zeitalter 3 deutlich später', () => {
-    const r = runBot(content, { seconds: 3 * 3600, step: 2 });
+    const r = runBot(content, { seconds: 4 * 3600, step: 2 });
     const a2 = r.ages.find((a) => a.age === 2)!;
     const a3 = r.ages.find((a) => a.age === 3)!;
     expect(a2.t).toBeGreaterThan(18 * 60);

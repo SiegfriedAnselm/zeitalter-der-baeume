@@ -1,7 +1,7 @@
 import { D, Decimal } from './num';
 import type { Content, GameState } from './types';
 
-export const SAVE_VERSION = 2;
+export const SAVE_VERSION = 3;
 
 export function newState(content: Content): GameState {
   const res: Record<string, Decimal> = {};
@@ -19,8 +19,13 @@ export function newState(content: Content): GameState {
     discovered: {},
     viewed: {},
     abilities: {},
+    waves: newWaves(),
     log: [],
   };
+}
+
+export function newWaves(): GameState['waves'] {
+  return { next: 1, best: 0, comesAt: null, restUntil: 0, auto: false, battle: null, last: null };
 }
 
 /** Zustand → JSON-fähiges Objekt (Decimal als Text). */
@@ -54,4 +59,5 @@ export function deserialize(text: string, content: Content): GameState {
 export const migrations: Record<number, (s: any) => any> = {
   0: (s) => ({ ...s, version: 1, viewed: s.viewed ?? {}, doctrines: s.doctrines ?? {} }),
   1: (s) => ({ ...s, version: 2, abilities: s.abilities ?? {} }),
+  2: (s) => ({ ...s, version: 3, waves: s.waves ?? newWaves() }),
 };

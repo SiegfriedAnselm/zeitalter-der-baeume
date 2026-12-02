@@ -41,6 +41,10 @@ export const categories: CategoryDef[] = [
     id: 'hero_lead', realm: 'hero', name: 'Führung', desc: 'Boni für das ganze Dorf', icon: 'crown', ring: 2, layout: 'list',
     unlock: { flag: 'choice:heroClass' }, hint: 'Ein Held führt das Dorf. (Bronzezeit)',
   },
+  // Verteidigung
+  { id: 'def_walls', realm: 'defense', name: 'Mauern', desc: 'Mauer, Reparatur, Wache', icon: 'wall', ring: 1, layout: 'list' },
+  { id: 'def_towers', realm: 'defense', name: 'Türme', desc: 'Ein neuer Turmtyp je Zeitalter', icon: 'tower', ring: 1, layout: 'list' },
+  { id: 'def_traps', realm: 'defense', name: 'Fallen', desc: 'Verlangsamen und verletzen', icon: 'trap', ring: 1, layout: 'list', unlock: { node: 'd_wall' }, hint: 'Erst eine Mauer, dann Fallen davor.' },
   // Wirtschaft
   { id: 'logistics', realm: 'economy', name: 'Logistik', desc: 'Globale Boni für alle Ketten', icon: 'economy', ring: 1, layout: 'list' },
 ];

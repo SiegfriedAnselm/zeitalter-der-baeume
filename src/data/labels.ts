@@ -28,6 +28,12 @@ export const statLabels: Record<string, StatLabel> = {
   'enemy.slow%': { name: 'Gegner verlangsamt', fmt: 'pct' },
   'tower%': { name: 'Turmschaden', fmt: 'pct' },
   'army%': { name: 'Kampfkraft der Einheiten', fmt: 'pct' },
+  'wall.hp': { name: 'Mauer-Leben', fmt: 'num' },
+  'wall.repair': { name: 'Reparatur/s', fmt: 'num' },
+  'trap.slow%': { name: 'Gegner am Boden langsamer', fmt: 'pct' },
+  'trap.dps': { name: 'Fallenschaden/s', fmt: 'num' },
+  'waves.auto': { name: 'Automatische Wellen', fmt: 'num' },
+  'fame%': { name: 'Ruhm aus Wellen', fmt: 'pct' },
 };
 
 /** Fallback für prod%:<res> und storage%:<gruppe>. */
@@ -36,5 +42,18 @@ export function statLabel(key: string, resName: (id: string) => string, groupNam
   const [kind, id] = key.split(':');
   if (kind === 'prod%') return { name: `Produktion ${resName(id)}`, fmt: 'pct' };
   if (kind === 'storage%') return { name: `Lagerplatz ${groupName(id)}`, fmt: 'pct' };
+  const tw = /^tw\.(\w+)\.(\w+%?)$/.exec(key);
+  if (tw) {
+    const what: Record<string, StatLabel> = {
+      dps: { name: 'Schaden/s', fmt: 'num' },
+      'dps%': { name: 'Schaden', fmt: 'pct' },
+      range: { name: 'Reichweite (m)', fmt: 'num' },
+      targets: { name: 'Ziele', fmt: 'num' },
+      slow: { name: 'Verlangsamung', fmt: 'pct' },
+      'burn%': { name: 'Brand', fmt: 'pct' },
+      armorPen: { name: 'Rüstung ignorieren', fmt: 'pct' },
+    };
+    if (what[tw[2]]) return what[tw[2]];
+  }
   return { name: key, fmt: 'num' };
 }

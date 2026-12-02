@@ -7,6 +7,7 @@ import { describeEffect, resName } from './describe';
 import { Icon } from './icons';
 import { RadialTree, type RItem, type RRing } from './RadialTree';
 import { store, useStore } from './store';
+import { WavePanel } from './waves';
 
 // ------------------------------------------------------------ Hilfen
 
@@ -462,6 +463,7 @@ export function CategoryView({ realm, cat }: { realm: Id; cat: Id }) {
       </div>
       {resIds.length > 0 && <Stocks g={g} resIds={resIds} color={r.color} />}
       {realm === 'hero' && g.chosen('heroClass') && <HeroPanel />}
+      {realm === 'defense' && <WavePanel />}
       {(g.choicesOfCat.get(cat) ?? []).filter((ch) => g.isVisible(ch.id)).map((ch) => (
         <ChoiceCard key={ch.id} id={ch.id} color={r.color} />
       ))}

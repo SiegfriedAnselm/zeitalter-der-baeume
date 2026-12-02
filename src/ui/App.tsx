@@ -4,6 +4,7 @@ import { Icon } from './icons';
 import { NodeSheet, OfflineSheet, SettingsSheet, VillageSheet } from './sheets';
 import { store, useStore, type Route } from './store';
 import { CategoryView, RealmView, VillageView } from './views';
+import { WaveBar } from './waves';
 import { goals } from '../data/goals';
 
 function ResourceBar() {
@@ -184,6 +185,7 @@ export function App() {
       <header class="top">
         <ResourceBar />
         <Crumbs />
+        <WaveBar />
         <GoalBar />
       </header>
       <Main />

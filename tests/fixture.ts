@@ -1,12 +1,13 @@
 import type { Content } from '../src/engine/types';
 import { balance } from '../src/data/balance';
+import { content } from '../src/data';
 
 /** Kleiner Test-Inhalt, unabhängig von den echten Spieldaten. */
 export function fixture(): Content {
   return {
     balance,
     start: {},
-    combat: { hero: { atk: 10, aps: 1, hp: 100, range: 1, crit: 0, critDmg: 2 } },
+    combat: { ...content.combat, hero: { atk: 10, aps: 1, hp: 100, range: 1, crit: 0, critDmg: 2 } },
     storageGroups: [{ id: 'g', name: 'Lager' }],
     resources: [
       { id: 'a', name: 'A', baseCap: 50, storage: 'g' },

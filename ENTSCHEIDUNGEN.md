@@ -42,3 +42,9 @@ Eine Zeile pro Entscheidung, mit Begründung.
 - Fähigkeiten-Kategorie erscheint erst mit der ersten Welle (Fähigkeiten wirken nur im Kampf); bezahlt mit Ruhm.
 - Klassenfremde Knoten werden gar nicht angedeutet (auch nicht als „???“), damit man nicht auf Unerreichbares wartet.
 - Führung liegt auf Ring 2 (ab Bronzezeit), damit der Anfang übersichtlich bleibt.
+- Kampf ist eine deterministische Schritt-Simulation (0,1 s) ohne Zufall, damit die Prognose (Probelauf auf einer Kopie) zuverlässig ist und Offline-Kämpfe reproduzierbar sind.
+- Erste Welle kommt von selbst (nach Ankündigung), danach startet der Spieler Wellen; Auto-Wellen erst über die Wachglocke (5 Siege), damit man nicht offline in Niederlagen läuft. Niederlage schaltet die Automatik ab.
+- Niederlage kostet 10 % jedes gelagerten Rohstoffs (keine Knoten-Verluste), Welle bleibt gleich.
+- Ein Turmtyp je Zeitalter (Ring = Zeitalter); Spezialisierung ab Level 2 über das allgemeine Wahl-System.
+- Nahkampf-Held steckt 50 % des Mauer-Schadens ein, Fernkampf 15 %; verwundeter Held fällt für den Rest der Welle aus.
+- Krümelpfad kürzt lange Einträge mit „…“, damit der Dorf-Knopf auf 390 px sichtbar bleibt.

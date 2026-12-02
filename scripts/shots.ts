@@ -132,6 +132,39 @@ try {
     await sleep(1500);
     await shot('held-faehigkeit');
   }
+  if (scenario === 'waves') {
+    await page.evaluate(() => {
+      const s = (window as any).__store;
+      const g = s.game;
+      const D = g.res('trees').constructor;
+      for (const [k, v] of Object.entries({ forester: 2, lumberjack: 2, sawmill: 2, woodstore: 1, gatherer: 1 })) g.state.nodes[k] = { tier: 1, level: v };
+      g.state.stats['made:planks'] = new D(20);
+      g.state.res.logs = new D(45); g.state.res.stone = new D(40); g.state.res.food = new D(60);
+      g.recompute();
+      g.simulate(1);
+      s.emit();
+    });
+    await sleep(800);
+    await shot('angriff-angekuendigt');
+    await clickText('Angriff in');
+    await sleep(900);
+    await shot('verteidigung-vorbereiten');
+    await page.evaluate(() => {
+      const s = (window as any).__store;
+      const g = s.game;
+      g.state.nodes.d_wall = { tier: 1, level: 1 };
+      g.state.nodes.tw_wood = { tier: 1, level: 1 };
+      g.recompute();
+      g.startWave();
+      g.simulate(12);
+      s.emit();
+    });
+    await sleep(600);
+    await shot('kampf');
+    await page.evaluate(() => { const s = (window as any).__store; s.game.simulate(60); s.emit(); });
+    await sleep(600);
+    await shot('nach-kampf');
+  }
   if (scenario === 'age') {
     await page.evaluate(() => {
       const s = (window as any).__store;

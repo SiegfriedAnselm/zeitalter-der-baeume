@@ -68,6 +68,10 @@ button:focus-visible, [role='button']:focus-visible { outline: 3px solid var(--f
 .crumb[aria-current='page'] { color: var(--ink); }
 .crumbsep { color: var(--mute); flex: none; }
 .crumbs .spacer { flex: 1; }
+.crumbs { overflow: hidden; }
+.crumbs > .crumb { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 0 1 auto; }
+.crumbs > .crumb[aria-current='page'] { flex-shrink: 0; max-width: 55%; }
+.crumbs > .iconbtn { flex: none; }
 .iconbtn {
   flex: none; min-width: 44px; min-height: 44px; border-radius: 50%; border: 1px solid var(--line);
   background: var(--panel); display: grid; place-items: center; padding: 0; position: relative;
@@ -298,3 +302,35 @@ main { flex: 1; position: relative; overflow: hidden; }
 .heropanel dt { color: var(--mute); }
 .heropanel dd { margin: 0; text-align: right; font-weight: 600; }
 @media (max-width: 400px) { .heropanel dl { grid-template-columns: repeat(2, auto auto); } }
+
+/* ------------------------------------------------------------ Wellen */
+.wavepanel { margin-bottom: 12px; display: grid; gap: 8px; }
+.wavepanel.fighting { border-color: #e57373; }
+.wavepanel p { margin: 0; }
+.wp-head { display: flex; justify-content: space-between; align-items: baseline; }
+.wp-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.wp-actions .btn { min-height: 44px; display: inline-flex; align-items: center; gap: 6px; }
+.wp-actions .btn svg { width: 18px; height: 18px; }
+.wp-actions .btn.ghost.on { border-color: var(--ok); color: var(--ok); }
+.wp-defs { display: flex; flex-wrap: wrap; gap: 4px 12px; color: var(--mute); }
+.wp-defs b { color: var(--ink); font-variant-numeric: tabular-nums; }
+.ok { color: var(--ok); }
+.bad { color: var(--bad); }
+.warn { color: var(--warn); }
+.wrow { display: grid; grid-template-columns: 52px 1fr 76px; align-items: center; gap: 8px; font-size: 14px; }
+.wrow .num { text-align: right; font-variant-numeric: tabular-nums; }
+.wbar { height: 10px; border-radius: 5px; background: var(--panel2); overflow: hidden; border: 1px solid var(--line); flex: 1; min-width: 60px; }
+.wbar i { display: block; height: 100%; transition: width .2s linear; }
+.wbar.wall i { background: #a1887f; }
+.wbar.hero i { background: #9575cd; }
+.lane { position: relative; height: 34px; border-radius: 8px; background: linear-gradient(90deg, var(--panel2), color-mix(in srgb, #e57373 12%, var(--panel2))); border: 1px solid var(--line); margin-left: 10px; }
+.lane-wall { position: absolute; left: -10px; top: -1px; bottom: -1px; width: 10px; border-radius: 4px 0 0 4px; background: #a1887f; }
+.foe { position: absolute; top: 50%; width: 10px; height: 10px; margin: -5px 0 0 -5px; border-radius: 50%; background: #e57373; transition: left .1s linear; }
+.foe.fly { top: 28%; background: #ffb74d; border-radius: 2px; transform: rotate(45deg); }
+.foe.boss { width: 18px; height: 18px; margin: -9px 0 0 -9px; background: #c62828; box-shadow: 0 0 0 2px var(--bg); }
+.foe.at { animation: foehit .4s ease-in-out infinite alternate; }
+@keyframes foehit { to { transform: translateX(-3px); } }
+.wavebar.fighting { border-style: solid; border-color: #e57373; }
+.wavebar svg { color: #e57373; }
+.wavebar .wbar { max-width: 140px; }
+@media (prefers-reduced-motion: reduce) { .foe, .wbar i { transition: none; } .foe.at { animation: none; } }

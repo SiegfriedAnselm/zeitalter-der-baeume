@@ -15,7 +15,8 @@ import type {
   RealmDef,
   ResourceDef,
 } from './types';
-import { newState } from './state';
+import { deserialize, newState, serialize } from './state';
+import { estimateWave, finishBattle, startBattle, stepBattle } from './combat';
 
 export type Limit = 'ok' | 'idle' | 'input' | 'output' | 'paused';
 
@@ -49,6 +50,15 @@ export interface BuyInfo {
 }
 
 const MAX_LOG = 80;
+
+export interface WavePrediction {
+  won: boolean;
+  /** Anteil der Mauer, der übrig bleibt (0..1). */
+  wallLeft: number;
+  killed: number;
+  total: number;
+  t: number;
+}
 
 export class Game {
   readonly content: Content;
@@ -377,7 +387,95 @@ export class Game {
       const v = (this.flowIn[r] ?? ZERO).sub(this.flowOut[r] ?? ZERO).toNumber() / dt;
       this.net[r] = (this.net[r] ?? 0) + ((Number.isFinite(v) ? v : 0) - (this.net[r] ?? 0)) * alpha;
     }
+    this.tickWaves(dt);
     this.checkDiscoveries(false);
+  }
+
+  // ------------------------------------------------------------ Wellen
+
+  private tickWaves(dt: number) {
+    const w = this.state.waves;
+    const cfg = this.content.combat.waves;
+    const t = this.state.time;
+    if (!this.state.flags.waveSeen && this.check(cfg.firstWave.cond)) {
+      this.state.flags.waveSeen = '1';
+      w.comesAt = t + cfg.firstWave.delay;
+      this.events.push({ type: 'waveAnnounced', wave: w.next, inSec: cfg.firstWave.delay });
+      this.log(cfg.firstWave.text, 'warn');
+      this.markDirty();
+    }
+    if (w.battle) {
+      let left = dt;
+      while (left > 1e-9 && w.battle) {
+        const step = Math.min(0.1, left);
+        left -= step;
+        const r = stepBattle(this, w.battle, step);
+        if (r) this.endBattle(r === 'win');
+      }
+      return;
+    }
+    if (w.comesAt !== null && t >= w.comesAt) {
+      w.comesAt = null;
+      this.startWave();
+    } else if (w.auto && this.canAutoWave() && t >= w.restUntil) {
+      this.startWave();
+    }
+  }
+
+  setAutoWaves(on: boolean) {
+    this.state.waves.auto = on && this.canAutoWave();
+  }
+
+  canAutoWave(): boolean {
+    return (this.stats['waves.auto'] ?? 0) > 0;
+  }
+
+  startWave(): boolean {
+    const w = this.state.waves;
+    if (w.battle || !this.state.flags.waveSeen) return false;
+    w.comesAt = null;
+    w.battle = startBattle(this, w.next);
+    this.events.push({ type: 'waveStart', wave: w.next });
+    return true;
+  }
+
+  private endBattle(won: boolean) {
+    const w = this.state.waves;
+    const b = w.battle!;
+    const result = finishBattle(this, b, won);
+    w.battle = null;
+    w.last = result;
+    w.restUntil = this.state.time + this.content.combat.waves.restSec;
+    if (won) {
+      w.best = Math.max(w.best, b.wave);
+      w.next = b.wave + 1;
+      this.log(`Welle ${b.wave} abgewehrt${result.boss ? ' – Boss besiegt!' : ''}. +${Math.round(result.fame)} Ruhm.`, 'level');
+    } else {
+      w.auto = false;
+      this.log(`Welle ${b.wave} hat die Mauer durchbrochen. Ein Teil der Vorräte ist verloren.`, 'warn');
+    }
+    this.events.push({ type: 'waveEnd', result });
+    this.markDirty();
+  }
+
+  waveEstimate(wave = this.state.waves.next) {
+    return estimateWave(this, wave);
+  }
+
+  private predictCache: { key: string; value: WavePrediction } | null = null;
+
+  /** Probelauf der Welle auf einer Kopie des Spiels (ohne Fähigkeiten). Wird zwischengespeichert. */
+  predictWave(wave = this.state.waves.next): WavePrediction {
+    const key = `${wave}|${this.totalLevels}|${this.state.age}|${Object.keys(this.state.flags).length}`;
+    if (this.predictCache?.key === key) return this.predictCache.value;
+    const copy = { ...this.state, waves: { ...this.state.waves, battle: null }, abilities: {} };
+    const clone = new Game(this.content, deserialize(serialize(copy), this.content));
+    const b = startBattle(clone, wave);
+    let r: 'win' | 'lose' | null = null;
+    while (!r) r = stepBattle(clone, b, 0.2);
+    const value: WavePrediction = { won: r === 'win', wallLeft: b.wallHp / b.wallMax, killed: b.killed, total: b.total, t: b.t };
+    this.predictCache = { key, value };
+    return value;
   }
 
   private addRes(id: Id, v: Decimal) {

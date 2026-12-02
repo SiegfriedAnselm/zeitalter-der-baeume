@@ -1,17 +1,82 @@
+// Abstrakte Kampfsimulation: Gegner laufen eine Strecke auf die Mauer zu,
+// Verteidiger mit Reichweite (Meter vor der Mauer) machen Schaden pro Sekunde.
+// Keine Grafik – nur Zahlen, Balken und ein kurzes Protokoll.
 import type { Game } from './game';
+import { D, type Decimal } from './num';
+import type { Cond, Id } from './types';
 
 /** Grundwerte des Helden (aus den Daten). */
 export interface HeroBase {
   atk: number;
   aps: number;
   hp: number;
+  /** Reichweite in „Schritten“; 1 Schritt = metersPerRange Meter. */
   range: number;
   crit: number;
   critDmg: number;
 }
 
+export interface TowerDef {
+  id: Id;
+  name: string;
+  /** Knoten, der den Turm baut (sein Stat `tw.<id>.dps` kommt aus dem Knoten). */
+  node: Id;
+  range: number;
+  targets: number;
+  /** Trifft Fliegende. */
+  antiAir: boolean;
+}
+
+export interface EnemyTypeDef {
+  id: Id;
+  /** Namen je Zeitalter (Index Zeitalter−1, letzter gilt weiter). */
+  names: string[];
+  hp: number;
+  speed: number;
+  dmg: number;
+  /** Anteil Schaden, der abgefangen wird (0..0,9). */
+  armor: number;
+  flying?: boolean;
+  /** Ab welchem Zeitalter und ab welcher Welle diese Art vorkommt. */
+  fromAge: number;
+  fromWave: number;
+  /** Anteil an der Welle, wenn verfügbar. */
+  share: number;
+}
+
+export interface WaveConfig {
+  /** Stärke-Faktor pro Welle (×1,15). */
+  growth: number;
+  baseCount: number;
+  countPerWave: number;
+  maxCount: number;
+  spawnGap: number;
+  bossEvery: number;
+  bossHp: number;
+  bossDmg: number;
+  bossNames: string[];
+  /** Strecke bis zur Mauer in Metern. */
+  distance: number;
+  metersPerRange: number;
+  /** Anteil des Mauer-Schadens, den der Held einsteckt (Nahkampf / Fernkampf). */
+  heroShareMelee: number;
+  heroShareRanged: number;
+  wallBaseHp: number;
+  /** Fallen wirken auf den letzten Metern. */
+  trapZone: number;
+  restSec: number;
+  maxSec: number;
+  /** Erste Welle: Ankündigung, sobald Bedingung erfüllt; kommt nach delay Sekunden von selbst. */
+  firstWave: { cond: Cond; delay: number; text: string };
+  reward: { fame: number; fameGrowth: number; bossFameMult: number; loot: Record<Id, number>; lootGrowth: number };
+  defeatLoss: number;
+}
+
 export interface CombatConfig {
   hero: HeroBase;
+  towers: TowerDef[];
+  enemies: EnemyTypeDef[];
+  waves: WaveConfig;
 }
 
 export interface HeroStats {
@@ -56,4 +121,348 @@ export function heroStats(g: Game, base: HeroBase): HeroStats {
     airMult: 1 + st(g, 'hero.airDmg%'),
     dot: st(g, 'hero.dot') * power,
   };
+}
+
+// ------------------------------------------------------------ Verteidiger
+
+export interface Defender {
+  id: string;
+  name: string;
+  dps: number;
+  range: number;
+  targets: number;
+  antiAir: boolean;
+  airMult: number;
+  armorPen: number;
+  /** Verlangsamt getroffene Gegner um diesen Anteil. */
+  slow: number;
+  /** Zusätzlicher Schaden pro Sekunde auf alle Gegner in Reichweite (Gift, Brand). */
+  aura: number;
+  groundOnly?: boolean;
+}
+
+export interface TowerStats extends Defender {
+  built: boolean;
+}
+
+export function towerStats(g: Game, t: TowerDef): TowerStats {
+  const p = `tw.${t.id}.`;
+  const power = (1 + st(g, 'power%')) * (1 + st(g, 'tower%'));
+  const dps = st(g, p + 'dps') * (1 + st(g, p + 'dps%')) * power;
+  return {
+    id: t.id,
+    name: t.name,
+    built: g.node(t.node).level > 0,
+    dps,
+    range: t.range + st(g, p + 'range'),
+    targets: t.targets + st(g, p + 'targets'),
+    antiAir: t.antiAir,
+    airMult: 1,
+    armorPen: st(g, p + 'armorPen'),
+    slow: st(g, p + 'slow'),
+    aura: st(g, p + 'burn') * power + dps * st(g, p + 'burn%'),
+  };
+}
+
+/** Alle Verteidiger, die in einem Kampf mitwirken. */
+export function defenders(g: Game, heroAlive = true): Defender[] {
+  const c = g.content.combat;
+  const out: Defender[] = [];
+  if (heroAlive) {
+    const h = heroStats(g, c.hero);
+    out.push({
+      id: 'hero',
+      name: 'Held',
+      dps: h.dps,
+      range: h.range * c.waves.metersPerRange,
+      targets: Math.floor(h.targets),
+      antiAir: h.antiAir,
+      airMult: h.airMult,
+      armorPen: h.armorPen,
+      slow: 0,
+      aura: h.dot,
+    });
+  }
+  for (const t of c.towers) {
+    const ts = towerStats(g, t);
+    if (ts.built && ts.dps > 0) out.push(ts);
+  }
+  const trapDps = st(g, 'trap.dps') * (1 + st(g, 'power%'));
+  if (trapDps > 0 || st(g, 'trap.slow%') > 0)
+    out.push({
+      id: 'traps', name: 'Fallen', dps: 0, range: c.waves.trapZone, targets: 0, antiAir: false, airMult: 1,
+      armorPen: 0, slow: st(g, 'trap.slow%'), aura: trapDps, groundOnly: true,
+    });
+  const armyDps = st(g, 'army.dps') * (1 + st(g, 'power%')) * (1 + st(g, 'army%'));
+  if (armyDps > 0)
+    out.push({
+      id: 'army', name: 'Armee', dps: armyDps, range: st(g, 'army.range') || 8, targets: Math.max(1, Math.floor(st(g, 'army.targets'))),
+      antiAir: st(g, 'army.antiAir') > 0, airMult: 1, armorPen: 0, slow: 0, aura: 0,
+    });
+  return out;
+}
+
+export function wallMaxHp(g: Game): number {
+  return (g.content.combat.waves.wallBaseHp + st(g, 'wall.hp')) * (1 + st(g, 'wall.hp%'));
+}
+
+// ------------------------------------------------------------ Wellen
+
+export interface EnemyState {
+  type: Id;
+  name: string;
+  hp: number;
+  max: number;
+  dist: number;
+  speed: number;
+  dmg: number;
+  armor: number;
+  flying: boolean;
+  boss: boolean;
+  spawnAt: number;
+  slow: number;
+}
+
+export interface BattleState {
+  wave: number;
+  t: number;
+  enemies: EnemyState[];
+  wallHp: number;
+  wallMax: number;
+  heroHp: number;
+  heroMax: number;
+  heroDown: boolean;
+  killed: number;
+  total: number;
+  log: string[];
+  /** Schaden je Verteidiger (für die Auswertung). */
+  dmgBy: Record<string, number>;
+}
+
+export interface WaveResult {
+  wave: number;
+  won: boolean;
+  killed: number;
+  total: number;
+  fame: number;
+  loot: Record<Id, number>;
+  lost: Record<Id, number>;
+  boss: boolean;
+}
+
+export function isBossWave(cfg: WaveConfig, wave: number) {
+  return wave % cfg.bossEvery === 0;
+}
+
+function pickName(names: string[], age: number) {
+  return names[Math.min(age, names.length) - 1] ?? names[names.length - 1];
+}
+
+/** Zusammensetzung einer Welle (deterministisch). */
+export function planWave(g: Game, wave: number): EnemyState[] {
+  const c = g.content.combat;
+  const w = c.waves;
+  const age = g.state.age;
+  const strength = Math.pow(w.growth, wave - 1);
+  const count = Math.min(w.maxCount, Math.floor(w.baseCount + w.countPerWave * (wave - 1)));
+  const avail = c.enemies.filter((e) => age >= e.fromAge && wave >= e.fromWave);
+  const totalShare = avail.reduce((s, e) => s + e.share, 0);
+  const out: EnemyState[] = [];
+  // Gleichmäßig nach Anteilen verteilen (ohne Zufall, damit die Vorschau stimmt)
+  let acc = 0;
+  for (let i = 0; i < count; i++) {
+    acc += totalShare / count;
+    let pick = avail[0];
+    let x = ((i * 0.618034) % 1) * totalShare;
+    for (const e of avail) {
+      if (x < e.share) {
+        pick = e;
+        break;
+      }
+      x -= e.share;
+    }
+    const hp = pick.hp * strength;
+    out.push({
+      type: pick.id,
+      name: pickName(pick.names, age),
+      hp,
+      max: hp,
+      dist: w.distance,
+      speed: pick.speed,
+      dmg: pick.dmg * strength,
+      armor: pick.armor,
+      flying: !!pick.flying,
+      boss: false,
+      spawnAt: i * w.spawnGap,
+      slow: 0,
+    });
+  }
+  if (isBossWave(w, wave)) {
+    const base = avail.find((e) => !e.flying) ?? avail[0];
+    const hp = base.hp * strength * w.bossHp;
+    out.push({
+      type: 'boss',
+      name: pickName(w.bossNames, age),
+      hp,
+      max: hp,
+      dist: w.distance,
+      speed: base.speed * 0.7,
+      dmg: base.dmg * strength * w.bossDmg,
+      armor: Math.min(0.5, base.armor + 0.2),
+      flying: false,
+      boss: true,
+      spawnAt: count * w.spawnGap + 2,
+      slow: 0,
+    });
+  }
+  return out;
+}
+
+export function startBattle(g: Game, wave: number): BattleState {
+  const enemies = planWave(g, wave);
+  const h = heroStats(g, g.content.combat.hero);
+  const wallMax = wallMaxHp(g);
+  return {
+    wave,
+    t: 0,
+    enemies,
+    wallHp: wallMax,
+    wallMax,
+    heroHp: h.hp,
+    heroMax: h.hp,
+    heroDown: false,
+    killed: 0,
+    total: enemies.length,
+    log: [`Welle ${wave}: ${enemies.length} Gegner${isBossWave(g.content.combat.waves, wave) ? ', darunter ein Boss!' : ''}`],
+    dmgBy: {},
+  };
+}
+
+/** Einen kleinen Schritt simulieren. Liefert true, wenn der Kampf vorbei ist. */
+export function stepBattle(g: Game, b: BattleState, dt: number): 'win' | 'lose' | null {
+  const c = g.content.combat;
+  const w = c.waves;
+  b.t += dt;
+  const enemySlow = st(g, 'enemy.slow%');
+  const alive = b.enemies.filter((e) => e.hp > 0 && e.spawnAt <= b.t);
+  // Bewegung
+  for (const e of alive) {
+    if (e.dist > 0) {
+      const slow = Math.min(0.85, e.slow + enemySlow);
+      e.dist = Math.max(0, e.dist - e.speed * (1 - slow) * dt);
+    }
+    e.slow = 0; // wird von Verteidigern in diesem Schritt neu gesetzt
+  }
+  // Verteidiger
+  const defs = defenders(g, !b.heroDown);
+  for (const d of defs) {
+    const inRange = alive.filter((e) => e.hp > 0 && e.dist <= d.range && (!e.flying || (d.antiAir && !d.groundOnly)));
+    if (!inRange.length) continue;
+    inRange.sort((a, z) => a.dist - z.dist);
+    const hit = d.targets > 0 ? inRange.slice(0, d.targets) : [];
+    for (const e of hit) {
+      const armor = Math.max(0, e.armor - d.armorPen);
+      const dmg = d.dps * dt * (1 - armor) * (e.flying ? d.airMult : 1);
+      e.hp -= dmg;
+      b.dmgBy[d.id] = (b.dmgBy[d.id] ?? 0) + dmg;
+      if (d.slow > 0) e.slow = Math.max(e.slow, d.slow);
+    }
+    if (d.aura > 0 || (d.targets === 0 && d.slow > 0)) {
+      for (const e of inRange) {
+        const dmg = d.aura * dt;
+        e.hp -= dmg;
+        b.dmgBy[d.id] = (b.dmgBy[d.id] ?? 0) + dmg;
+        if (d.targets === 0 && d.slow > 0) e.slow = Math.max(e.slow, d.slow);
+      }
+    }
+  }
+  // Tote zählen
+  for (const e of alive) {
+    if (e.hp <= 0 && e.max > 0) {
+      e.max = -e.max; // als gezählt markieren
+      b.killed++;
+      g.addStat('kills', D(1));
+      g.addStat('kills:' + e.type, D(1));
+      if (e.boss) b.log.unshift(`${e.name} ist besiegt!`);
+    }
+  }
+  // Angriffe an der Mauer
+  const h = heroStats(g, c.hero);
+  const melee = !h.antiAir;
+  let atWall = 0;
+  for (const e of alive) if (e.hp > 0 && e.dist <= 0) atWall += e.dmg;
+  if (atWall > 0) {
+    let toHero = 0;
+    if (!b.heroDown) {
+      toHero = atWall * (melee ? w.heroShareMelee : w.heroShareRanged);
+      const reduce = (1 - h.dodge) * Math.max(0.2, 1 - h.armor / (h.armor + 25));
+      b.heroHp -= toHero * reduce * dt;
+      if (b.heroHp <= 0) {
+        b.heroHp = 0;
+        b.heroDown = true;
+        b.log.unshift('Der Held ist schwer verwundet und zieht sich zurück.');
+      }
+    }
+    b.wallHp -= (atWall - toHero) * dt;
+  }
+  if (!b.heroDown) b.heroHp = Math.min(b.heroMax, b.heroHp + h.regen * dt);
+  b.wallHp = Math.min(b.wallMax, b.wallHp + st(g, 'wall.repair') * dt);
+  if (b.wallHp <= 0) {
+    b.wallHp = 0;
+    return 'lose';
+  }
+  if (b.enemies.every((e) => e.hp <= 0)) return 'win';
+  if (b.t > w.maxSec) return 'lose';
+  return null;
+}
+
+/** Belohnung bzw. Verlust nach dem Kampf anwenden. */
+export function finishBattle(g: Game, b: BattleState, won: boolean): WaveResult {
+  const w = g.content.combat.waves;
+  const boss = isBossWave(w, b.wave);
+  const loot: Record<Id, number> = {};
+  const lost: Record<Id, number> = {};
+  let fame = 0;
+  if (won) {
+    fame = w.reward.fame * Math.pow(w.reward.fameGrowth, b.wave - 1) * (boss ? w.reward.bossFameMult : 1);
+    fame *= 1 + st(g, 'fame%');
+    for (const [r, v] of Object.entries(w.reward.loot)) {
+      if (!g.isResourceKnown(r)) continue;
+      const amount = v * Math.pow(w.reward.lootGrowth, b.wave - 1);
+      const cap = g.cap(r);
+      const add = cap ? Math.min(amount, Math.max(0, cap.sub(g.res(r)).toNumber())) : amount;
+      if (add > 0) {
+        g.state.res[r] = g.res(r).add(add);
+        loot[r] = add;
+      }
+    }
+  } else {
+    fame = Math.max(1, w.reward.fame * 0.2);
+    for (const r of g.content.resources) {
+      if (!r.baseCap) continue;
+      const have = g.res(r.id);
+      if (have.lte(0)) continue;
+      const loss: Decimal = have.mul(w.defeatLoss);
+      g.state.res[r.id] = have.sub(loss);
+      if (loss.gt(0.5)) lost[r.id] = loss.toNumber();
+    }
+  }
+  g.state.res.fame = g.res('fame').add(fame);
+  g.addStat('made:fame', D(fame));
+  return { wave: b.wave, won, killed: b.killed, total: b.total, fame, loot, lost, boss };
+}
+
+/** Grobe Einschätzung vor dem Kampf: Verhältnis eigene Stärke / Wellenstärke (≥1 heißt: gute Chancen). */
+export function estimateWave(g: Game, wave: number): { ratio: number; enemyHp: number; dps: number } {
+  const enemies = planWave(g, wave);
+  const enemyHp = enemies.reduce((s, e) => s + e.max * (1 + e.armor), 0);
+  const defs = defenders(g);
+  const dps = defs.reduce((s, d) => s + d.dps * Math.max(1, Math.min(3, d.targets)) + d.aura * 3, 0);
+  const w = g.content.combat.waves;
+  // Zeit, die die Gegner brauchen + Zeit, die die Mauer hält
+  const timeToWall = w.distance / Math.max(1, enemies[0]?.speed ?? 6);
+  const enemyDps = enemies.reduce((s, e) => s + e.dmg, 0) / 2;
+  const wallTime = wallMaxHp(g) / Math.max(1e-9, enemyDps);
+  const ratio = (dps * (timeToWall + wallTime + enemies.length * w.spawnGap * 0.5)) / Math.max(1e-9, enemyHp);
+  return { ratio, enemyHp, dps };
 }
