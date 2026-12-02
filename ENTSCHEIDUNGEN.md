@@ -52,3 +52,10 @@ Eine Zeile pro Entscheidung, mit Begründung.
 - Einheiten werden aus Daten (`combat.units`) zu je fünf Knoten erzeugt (Trupp + vier Werte), gruppiert über `NodeDef.group`. Werte-Knoten erscheinen nach und nach (Angriff ab Trupp-Level 1, Verteidigung/Leben ab 2, Tempo ab 3).
 - Truppgröße: 2 × (1 + 0,5 × (L−1)), Stufenfaktor 3,5, damit jedes Level mindestens einen Krieger bringt und eine neue Stufe nicht schrumpft.
 - Armee als gemeinsamer Lebens-Pool statt einzelner Soldaten (abstrakt, schnell, gut vorhersagbar).
+- Forschung ist ein eigener Inhaltstyp (`research`), kein levelbarer Knoten: einmalig, mit Zeit. Wissen wird beim Einreihen bezahlt (nicht beim Abschluss), damit man nicht „vorplant“ und dann leer dasteht; Abbruch erstattet voll.
+- Heureka zählt auch, wenn die Bedingung vor dem Sichtbarwerden der Forschung erfüllt wurde (belohnt Spielen in die Breite).
+- Forschung erscheint als „???“, sobald alle Voraussetzungen sichtbar sind – also genau einen Schritt entfernt.
+- Lager-Effekte wachsen je Stufe ×6 (wie die Kosten) statt ×2,5, sonst wären hohe Stufen grundsätzlich nicht bezahlbar.
+- Späte Zeitalter: je Zeitalter ein Satz Bezahl-Rohstoffe (`data/costs.ts`); neue Ketten bootstrappen mit Rohstoffen des Vorzeitalters. Nach Zeitalter 9 wachsen Kosten weiter (×4 je „Zeitalter“ über 9 hinaus, plus ×6 je Stufe).
+- Wunder: je Zeitalter eines, nur Stufe I, Level 1–5, Kostenwachstum 1,4 statt 1,6 je Level.
+- Ziel-Abstände der Zeitalter über Level-Anforderungen gesteuert (Z4 220 … Z9 1200 Level).

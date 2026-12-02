@@ -157,6 +157,11 @@ export function VillageSheet() {
           <p style={{ margin: '6px 0', color: ai.levelsOk ? 'var(--ok)' : 'var(--mute)' }}>
             Level gesamt: {g.totalLevels} von {ai.def.levels}
           </p>
+          {(ai.def.research ?? []).map((q) => (
+            <p style={{ margin: '6px 0', color: g.isResearched(q) ? 'var(--ok)' : 'var(--mute)' }}>
+              Forschung: {g.researchById.get(q)?.name} {g.isResearched(q) ? '✓' : '(Reich Wissen)'}
+            </p>
+          ))}
           <CostChips cost={ai.cost} />
           {Object.entries(ai.cost)
             .filter(([r, v]) => g.cap(r) && v.gt(g.cap(r)!))

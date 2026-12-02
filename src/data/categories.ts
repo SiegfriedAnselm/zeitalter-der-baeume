@@ -41,6 +41,22 @@ export const categories: CategoryDef[] = [
     id: 'hero_lead', realm: 'hero', name: 'Führung', desc: 'Boni für das ganze Dorf', icon: 'crown', ring: 2, layout: 'list',
     unlock: { flag: 'choice:heroClass' }, hint: 'Ein Held führt das Dorf. (Bronzezeit)',
   },
+  // Zeitalter 4–9
+  { id: 'marble', realm: 'resources', name: 'Marmor', desc: 'Bruch, Schleiferei', icon: 'stone', ring: 4, layout: 'chain' },
+  { id: 'steel', realm: 'resources', name: 'Stahl', desc: 'Hütte, Zeche', icon: 'iron', ring: 5, layout: 'chain' },
+  { id: 'printing', realm: 'resources', name: 'Bücher & Pulver', desc: 'Papier, Druck, Salpeter', icon: 'book', ring: 6, layout: 'chain' },
+  { id: 'industry', realm: 'resources', name: 'Industrie', desc: 'Dampf, Fabrik, Förderband', icon: 'gear', ring: 7, layout: 'chain' },
+  { id: 'oil', realm: 'resources', name: 'Öl & Strom', desc: 'Bohrturm, Raffinerie, Kraftwerk', icon: 'bolt', ring: 8, layout: 'chain' },
+  { id: 'future', realm: 'resources', name: 'Zukunft', desc: 'Silizium, Chips, Fusion', icon: 'sun', ring: 9, layout: 'chain' },
+  // Wissen (Forschung)
+  { id: 'r_craft', realm: 'knowledge', name: 'Handwerk', desc: 'Werkzeuge und Verfahren', icon: 'hammer', ring: 2, layout: 'list' },
+  { id: 'r_society', realm: 'knowledge', name: 'Gesellschaft', desc: 'Schrift, Kalender, Glaube', icon: 'scroll', ring: 2, layout: 'list' },
+  { id: 'r_war', realm: 'knowledge', name: 'Kriegskunst', desc: 'Türme, Mauern, Taktik', icon: 'sword', ring: 2, layout: 'list' },
+  { id: 'r_science', realm: 'knowledge', name: 'Wissenschaft', desc: 'Mathematik bis Computer', icon: 'target', ring: 3, layout: 'list' },
+  // Glaube & Kultur
+  { id: 'f_faith', realm: 'faith', name: 'Glaube', desc: 'Schrein, Tempel, Priester', icon: 'temple', ring: 4, layout: 'list' },
+  { id: 'f_culture', realm: 'faith', name: 'Kultur', desc: 'Theater, Kunst, Feste', icon: 'star', ring: 4, layout: 'list' },
+  { id: 'f_wonders', realm: 'faith', name: 'Wunder', desc: 'Eines je Zeitalter', icon: 'wonder', ring: 4, layout: 'list' },
   // Verteidigung
   { id: 'def_walls', realm: 'defense', name: 'Mauern', desc: 'Mauer, Reparatur, Wache', icon: 'wall', ring: 1, layout: 'list' },
   { id: 'def_towers', realm: 'defense', name: 'Türme', desc: 'Ein neuer Turmtyp je Zeitalter', icon: 'tower', ring: 1, layout: 'list' },

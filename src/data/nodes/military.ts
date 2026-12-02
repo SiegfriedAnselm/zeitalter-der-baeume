@@ -1,20 +1,6 @@
-import type { Cond, CostDef, NodeDef } from '../../engine/types';
+import type { Cond, NodeDef } from '../../engine/types';
 import { combat } from '../combat';
-
-/** Rohstoffe, mit denen in einem Zeitalter bezahlt wird (Ring r). */
-export function ringCost(r: number, m = 1): Record<string, number> {
-  const k = (v: number) => Math.round(v * m * 10) / 10;
-  if (r <= 1) return { food: k(40), planks: k(15) };
-  if (r === 2) return { food: k(25), bronze: k(5) };
-  if (r === 3) return { bread: k(25), iron: k(6) };
-  if (r === 4) return { coins: k(15), iron: k(20) };
-  const f = Math.pow(6, r - 5);
-  return { iron: k(60 * f), coins: k(25 * f) };
-}
-
-const tiered = (r: number, m = 1, extra: (r: number) => Record<string, number> = () => ({})): CostDef => ({
-  tiers: [0, 1, 2].map((i) => ({ ...ringCost(r + i, m), ...extra(r + i) })),
-});
+import { tiered } from '../costs';
 
 // ------------------------------------------------------------ Gebäude-Reich
 
@@ -88,7 +74,7 @@ export const buildingNodes: NodeDef[] = [
     unlock: { all: [{ age: 3 }, { node: 'b_barracks' }] },
     hint: 'Ab der Eisenzeit, mit Kaserne.',
     effects: [{ type: 'stat', key: 'army.b_stable%', amount: 0.1, growth: 1 }],
-    cost: { tiers: [{ planks: 150, iron: 15, bread: 60 }, { iron: 40, coins: 15 }, { iron: 100, coins: 40 }] },
+    cost: { tiers: [{ planks: 80, iron: 15, bread: 60 }, { iron: 40, coins: 15 }, { iron: 100, coins: 40 }] },
   },
   {
     id: 'b_smithy', category: 'b_military', name: 'Schmiede', icon: 'anvil', hireLabel: 'Bauen', ring: 3,

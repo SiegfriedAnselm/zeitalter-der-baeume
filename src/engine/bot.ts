@@ -95,8 +95,19 @@ export function runBot(content: Content, opt: BotOptions): BotReport {
         }
       }
     }
+    // Kein Aufstiegs-Sparen nötig? Dann für den günstigsten fehlenden Neubau sparen (öffnet neue Ketten).
+    if (!saving.size) {
+      const target = content.nodes
+        .filter((n) => g.isVisible(n.id) && g.node(n.id).level === 0)
+        .map((n) => ({ n, info: g.buyInfo(n.id) }))
+        .filter((x) => x.info.block?.kind === 'res' && Object.entries(x.info.cost).every(([r, v]) => !g.cap(r) || v.lte(g.cap(r)!)))
+        .sort((a, b) => priceScore(g, a.info.cost) - priceScore(g, b.info.cost))[0];
+      if (target && target.info.block?.kind === 'res') for (const r of target.info.block.missing) saving.add(r);
+    }
     // Wellen: starten, wenn die Einschätzung gut ist; Fähigkeiten im Kampf nutzen.
     playWaves(g);
+    // Forschung: Zeitalter-Forschung (und ihre Voraussetzungen) zuerst, sonst die billigste.
+    doResearch(g, saving);
     // Wahlen treffen (Klasse: Nahkampf, Türme: Schaden)
     for (const c of content.choices) {
       if (g.chosen(c.id) || !g.isVisible(c.id)) continue;
@@ -179,4 +190,19 @@ function playWaves(g: Game) {
   if (!g.state.flags.waveSeen || g.state.time < w.restUntil) return;
   const p = g.predictWave();
   if (p.won && p.wallLeft > 0.15) g.startWave();
+}
+
+function doResearch(g: Game, saving: Set<string>) {
+  const rs = g.state.research;
+  if (rs.queue.length >= g.balance.researchQueue) return;
+  const need = new Set<string>();
+  const add = (id: string) => {
+    if (g.isResearched(id) || need.has(id)) return;
+    need.add(id);
+    for (const q of g.researchById.get(id)?.requires ?? []) add(q);
+  };
+  for (const q of g.nextAge()?.research ?? []) add(q);
+  const open = g.content.research.filter((r) => g.researchInfo(r.id).ok);
+  const pick = open.find((r) => need.has(r.id)) ?? (saving.has('knowledge') && need.size === 0 ? undefined : open.sort((a, b) => a.knowledge - b.knowledge)[0]);
+  if (pick) g.queueResearch(pick.id);
 }

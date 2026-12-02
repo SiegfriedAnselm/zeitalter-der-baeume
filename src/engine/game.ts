@@ -1,6 +1,7 @@
 import { D, Decimal, ZERO, dmin, roman } from './num';
 import { effectValue, levelCost, tierAgeRequirement, totalLevelsOf } from './formulas';
 import type {
+  ResearchDef,
   AgeDef,
   CategoryDef,
   ChoiceDef,
@@ -72,6 +73,8 @@ export class Game {
   readonly catsOfRealm = new Map<Id, CategoryDef[]>();
   readonly nodesOfCat = new Map<Id, NodeDef[]>();
   readonly choiceById = new Map<Id, ChoiceDef>();
+  readonly researchById = new Map<Id, ResearchDef>();
+  readonly researchOfCat = new Map<Id, ResearchDef[]>();
   readonly choicesOfCat = new Map<Id, ChoiceDef[]>();
 
   /** Abgeleitete Werte (bei Änderungen neu berechnet). */
@@ -109,6 +112,12 @@ export class Game {
       const list = this.choicesOfCat.get(c.category) ?? [];
       list.push(c);
       this.choicesOfCat.set(c.category, list);
+    }
+    for (const r of content.research) {
+      this.researchById.set(r.id, r);
+      const list = this.researchOfCat.get(r.category) ?? [];
+      list.push(r);
+      this.researchOfCat.set(r.category, list);
     }
     this.state = state ?? newState(content);
     this.recompute();
@@ -216,6 +225,9 @@ export class Game {
     const cat = this.catById.get(id);
     const node = this.nodeById.get(id);
     const choice = this.choiceById.get(id);
+    const research = this.researchById.get(id);
+    if (research)
+      v = this.isVisible(research.category) && this.state.age >= research.ring && (research.requires ?? []).every((r) => this.isResearched(r));
     if (choice) v = this.isVisible(choice.category) && this.check(choice.unlock);
     if (realm) v = this.check(realm.unlock);
     else if (cat) v = this.isVisible(cat.realm) && this.state.age >= cat.ring && this.check(cat.unlock);
@@ -245,6 +257,13 @@ export class Game {
       const list = this.catsOfRealm.get(cat.realm)!;
       const i = list.indexOf(cat);
       return i > 0 && this.isVisible(list[i - 1].id);
+    }
+    const research = this.researchById.get(id);
+    if (research) {
+      if (!this.isVisible(research.category) || research.ring > this.state.age + 1) return false;
+      const req = research.requires ?? [];
+      // „???“, sobald alle Voraussetzungen sichtbar sind – also genau einen Schritt entfernt
+      return req.every((r) => this.isVisible(r));
     }
     const node = this.nodeById.get(id);
     if (node) {
@@ -279,6 +298,10 @@ export class Game {
       const opt = this.chosen(ch.id);
       const o = ch.options.find((x) => x.id === opt);
       if (o) for (const e of o.effects) fn(e, 1, 1, 'choice:' + ch.id);
+    }
+    for (const id of Object.keys(this.state.research.done)) {
+      const r = this.researchById.get(id);
+      if (r) for (const e of r.effects) fn(e, 1, 1, 'research:' + id);
     }
     for (const [age, docId] of Object.entries(this.state.doctrines)) {
       const ageDef = this.content.ages.find((a) => a.n === Number(age));
@@ -387,6 +410,7 @@ export class Game {
       const v = (this.flowIn[r] ?? ZERO).sub(this.flowOut[r] ?? ZERO).toNumber() / dt;
       this.net[r] = (this.net[r] ?? 0) + ((Number.isFinite(v) ? v : 0) - (this.net[r] ?? 0)) * alpha;
     }
+    this.tickResearch(dt);
     this.tickWaves(dt);
     this.checkDiscoveries(false);
   }
@@ -608,6 +632,20 @@ export class Game {
       if (disc[n.id] === undefined && this.isVisible(n.id)) found(n.id, 'node', n.name, n.discoverText);
     for (const c of this.content.choices)
       if (disc[c.id] === undefined && this.isVisible(c.id)) found(c.id, 'node', c.name, c.discoverText);
+    for (const r of this.content.research) {
+      if (disc[r.id] === undefined && this.isVisible(r.id)) {
+        disc[r.id] = t;
+        if (!silent) this.events.push({ type: 'discover', id: r.id, kind: 'research', name: r.name });
+      }
+      const rs = this.state.research;
+      if (r.eureka && rs.eureka[r.id] === undefined && rs.done[r.id] === undefined && this.check(r.eureka.cond)) {
+        rs.eureka[r.id] = t;
+        if (!silent) {
+          this.events.push({ type: 'eureka', id: r.id, name: r.name, text: r.eureka.text });
+          this.log(`Heureka! ${r.eureka.text} – „${r.name}“ braucht nur noch die halbe Zeit.`, 'discover');
+        }
+      }
+    }
     for (const r of this.content.resources) {
       const key = 'res:' + r.id;
       if (disc[key] === undefined && this.res(r.id).gt(0)) {
@@ -742,20 +780,96 @@ export class Game {
     return true;
   }
 
+  // ------------------------------------------------------------ Forschung
+
+  isResearched(id: Id): boolean {
+    return this.state.research.done[id] !== undefined;
+  }
+
+  /** Forschungszeit in Sekunden (Heureka halbiert, Forschungstempo beschleunigt). */
+  researchTime(id: Id): number {
+    const r = this.researchById.get(id)!;
+    const eureka = this.state.research.eureka[id] !== undefined ? 0.5 : 1;
+    return r.time * eureka;
+  }
+
+  researchSpeed(): number {
+    return 1 + (this.stats['research%'] ?? 0);
+  }
+
+  researchCost(id: Id): Decimal {
+    return D(this.researchById.get(id)!.knowledge).mul(this.costFactor()).ceil();
+  }
+
+  researchInfo(id: Id): { ok: boolean; why?: 'done' | 'queued' | 'hidden' | 'res' | 'full'; cost: Decimal } {
+    const rs = this.state.research;
+    const cost = this.researchCost(id);
+    if (rs.done[id] !== undefined) return { ok: false, why: 'done', cost };
+    if (rs.queue.includes(id)) return { ok: false, why: 'queued', cost };
+    if (!this.isVisible(id)) return { ok: false, why: 'hidden', cost };
+    if (rs.queue.length >= this.content.balance.researchQueue) return { ok: false, why: 'full', cost };
+    if (this.res('knowledge').lt(cost)) return { ok: false, why: 'res', cost };
+    return { ok: true, cost };
+  }
+
+  /** Forschung in die Warteschlange stellen (Wissen wird sofort bezahlt). */
+  queueResearch(id: Id): boolean {
+    const info = this.researchInfo(id);
+    if (!info.ok) return false;
+    this.state.res.knowledge = this.res('knowledge').sub(info.cost);
+    this.state.research.queue.push(id);
+    return true;
+  }
+
+  /** Aus der Warteschlange nehmen; Wissen wird erstattet, Fortschritt geht verloren. */
+  cancelResearch(id: Id): boolean {
+    const rs = this.state.research;
+    const i = rs.queue.indexOf(id);
+    if (i < 0) return false;
+    rs.queue.splice(i, 1);
+    if (i === 0) rs.progress = 0;
+    this.state.res.knowledge = this.res('knowledge').add(this.researchCost(id));
+    return true;
+  }
+
+  private tickResearch(dt: number) {
+    const rs = this.state.research;
+    let left = dt * this.researchSpeed();
+    while (left > 0 && rs.queue.length) {
+      const id = rs.queue[0];
+      const need = this.researchTime(id) - rs.progress;
+      if (left < need) {
+        rs.progress += left;
+        return;
+      }
+      left -= need;
+      rs.queue.shift();
+      rs.progress = 0;
+      rs.done[id] = this.state.time;
+      this.state.flags['research:' + id] = '1';
+      const r = this.researchById.get(id)!;
+      this.events.push({ type: 'research', id, name: r.name });
+      this.log(`Erforscht: ${r.name}.`, 'level');
+      this.recompute();
+      this.checkDiscoveries(false);
+    }
+  }
+
   // ------------------------------------------------------------ Zeitalter
 
   nextAge(): AgeDef | undefined {
     return this.content.ages.find((a) => a.n === this.state.age + 1);
   }
 
-  ageInfo(): { def?: AgeDef; ok: boolean; levelsOk: boolean; missing: Id[]; cost: Record<Id, Decimal> } {
+  ageInfo(): { def?: AgeDef; ok: boolean; levelsOk: boolean; missing: Id[]; missingResearch: Id[]; cost: Record<Id, Decimal> } {
     const def = this.nextAge();
-    if (!def) return { ok: false, levelsOk: false, missing: [], cost: {} };
+    if (!def) return { ok: false, levelsOk: false, missing: [], missingResearch: [], cost: {} };
+    const missingResearch = (def.research ?? []).filter((r) => !this.isResearched(r));
     const cost: Record<Id, Decimal> = {};
     for (const [r, v] of Object.entries(def.cost)) cost[r] = D(v);
     const missing = Object.keys(cost).filter((r) => this.res(r).lt(cost[r]));
     const levelsOk = this.totalLevels >= def.levels;
-    return { def, ok: levelsOk && missing.length === 0, levelsOk, missing, cost };
+    return { def, ok: levelsOk && missing.length === 0 && missingResearch.length === 0, levelsOk, missing, missingResearch, cost };
   }
 
   ageUp(doctrine: Id): boolean {

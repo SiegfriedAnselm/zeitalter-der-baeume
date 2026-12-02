@@ -140,17 +140,27 @@ class Store {
         go = { level: 3, realm: c.realm, cat: c.id };
         color = g.realmById.get(c.realm)?.color;
       } else {
-        const n = g.nodeById.get(e.id)!;
-        const c = g.catById.get(n.category)!;
-        go = { level: 3, realm: c.realm, cat: c.id };
-        color = g.realmById.get(c.realm)?.color;
+        const catId = g.nodeById.get(e.id)?.category ?? g.choiceById.get(e.id)?.category ?? g.researchById.get(e.id)?.category;
+        const c = catId ? g.catById.get(catId) : undefined;
+        if (c) {
+          go = { level: 3, realm: c.realm, cat: c.id };
+          color = g.realmById.get(c.realm)?.color;
+        }
       }
-      const kindText = e.kind === 'realm' ? 'Neues Reich' : e.kind === 'category' ? 'Neue Kategorie' : 'Neu';
+      const kindText = e.kind === 'realm' ? 'Neues Reich' : e.kind === 'category' ? 'Neue Kategorie' : e.kind === 'research' ? 'Neue Forschung' : 'Neu';
       let name = e.name;
       const nd = e.kind === 'node' ? g.nodeById.get(e.id) : undefined;
       const head = nd?.group ? g.content.nodes.find((x) => x.group === nd.group) : undefined;
       if (head && head !== nd) name = `${head.name}: ${name}`;
       this.toast(`${kindText}: ${name}`, 'Antippen zum Ansehen', color, go);
+    } else if (e.type === 'research') {
+      const r = g.researchById.get(e.id)!;
+      const c = g.catById.get(r.category)!;
+      this.toast(`Erforscht: ${e.name}`, 'Die Wirkung gilt ab sofort', g.realmById.get(c.realm)?.color, { level: 3, realm: c.realm, cat: c.id });
+    } else if (e.type === 'eureka') {
+      const r = g.researchById.get(e.id)!;
+      const c = g.catById.get(r.category)!;
+      this.toast(`Heureka! ${e.name}`, `${e.text} – halbe Forschungszeit`, '#ffd54f', { level: 3, realm: c.realm, cat: c.id });
     } else if (e.type === 'level') {
       this.pulse.set(e.id, Date.now());
     } else if (e.type === 'age') {

@@ -27,6 +27,7 @@ export function effectBase(e: Effect): number {
 }
 
 export function effectValue(e: Effect, tier: number, level: number, b: Balance): Decimal {
+  if (e.type === 'storage' && e.tierFactor === undefined) return scale(effectBase(e), { ...e, tierFactor: b.storageTierFactor }, tier, level, b);
   return scale(effectBase(e), e, tier, level, b);
 }
 

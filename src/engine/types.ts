@@ -179,11 +179,35 @@ export interface AgeDef {
   levels: number;
   doctrines: DoctrineDef[];
   desc: string;
+  /** Forschungen, die vor dem Aufstieg abgeschlossen sein müssen. */
+  research?: Id[];
+}
+
+/** Forschung: kostet Wissen und Zeit, wirkt dauerhaft. Setzt nach Abschluss das Flag `research:<id>`. */
+export interface ResearchDef {
+  id: Id;
+  category: Id;
+  name: string;
+  desc: string;
+  icon?: string;
+  /** Ab diesem Zeitalter erforschbar. */
+  ring: number;
+  requires?: Id[];
+  knowledge: number;
+  /** Forschungszeit in Sekunden. */
+  time: number;
+  /** Heureka: Ist die Bedingung erfüllt, halbiert sich die Forschungszeit. */
+  eureka?: { cond: Cond; text: string };
+  effects: Effect[];
 }
 
 export interface Balance {
   levelGrowth: number;
   tierFactor: number;
+  /** Plätze in der Forschungs-Warteschlange. */
+  researchQueue: number;
+  /** Stufenfaktor für Lager-Effekte (hält mit den Kosten Schritt). */
+  storageTierFactor: number;
   costLevelMult: number;
   costTierMult: number;
   maxLevel: number;
@@ -202,6 +226,7 @@ export interface Content {
   categories: CategoryDef[];
   nodes: NodeDef[];
   choices: ChoiceDef[];
+  research: ResearchDef[];
   ages: AgeDef[];
   balance: Balance;
   /** Kampf-Einstellungen (Grundwerte, Wellen, Gegner). */
@@ -246,6 +271,8 @@ export interface GameState {
   abilities: Record<Id, { until: number; ready: number }>;
   /** Wellen: nächste Nummer, Bestwert, laufender Kampf, Automatik. */
   waves: WavesState;
+  /** Forschung: erledigt (Zeitpunkt), Warteschlange, Fortschritt der ersten, Heureka-Momente. */
+  research: { done: Record<Id, number>; queue: Id[]; progress: number; eureka: Record<Id, number> };
   log: LogEntry[];
 }
 
@@ -262,7 +289,9 @@ export interface WavesState {
 }
 
 export type GameEvent =
-  | { type: 'discover'; id: Id; kind: 'realm' | 'category' | 'node' | 'resource' | 'choice'; name: string }
+  | { type: 'discover'; id: Id; kind: 'realm' | 'category' | 'node' | 'resource' | 'choice' | 'research'; name: string }
+  | { type: 'research'; id: Id; name: string }
+  | { type: 'eureka'; id: Id; name: string; text: string }
   | { type: 'choice'; id: Id; option: Id }
   | { type: 'ability'; id: Id }
   | { type: 'waveAnnounced'; wave: number; inSec: number }

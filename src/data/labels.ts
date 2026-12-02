@@ -34,6 +34,8 @@ export const statLabels: Record<string, StatLabel> = {
   'trap.dps': { name: 'Fallenschaden/s', fmt: 'num' },
   'waves.auto': { name: 'Automatische Wellen', fmt: 'num' },
   'fame%': { name: 'Ruhm aus Wellen', fmt: 'pct' },
+  'research%': { name: 'Forschungstempo', fmt: 'pct' },
+  'wall.hp%': { name: 'Mauer-Leben', fmt: 'pct' },
   'army.atk%': { name: 'Angriff aller Einheiten', fmt: 'pct' },
   'army.def%': { name: 'Verteidigung aller Einheiten', fmt: 'pct' },
   'army.b_barracks%': { name: 'Angriff der Fußtruppen', fmt: 'pct' },

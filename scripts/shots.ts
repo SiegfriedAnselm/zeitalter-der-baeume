@@ -193,6 +193,47 @@ try {
     await sleep(900);
     await shot('fusstruppen');
   }
+  if (scenario === 'research') {
+    await page.evaluate(() => {
+      const s = (window as any).__store;
+      const g = s.game;
+      const D = g.res('trees').constructor;
+      g.state.age = 2;
+      g.state.res.knowledge = new D(200);
+      g.state.stats.kills = new D(120);
+      g.state.discovered['res:knowledge'] = true;
+      g.recompute();
+      g.checkDiscoveries(false);
+      g.queueResearch('writing');
+      g.simulate(40);
+      s.emit();
+    });
+    await sleep(600);
+    await page.evaluate(() => (window as any).__store.go({ level: 2, realm: 'knowledge' }));
+    await sleep(900);
+    await shot('reich-wissen');
+    await page.evaluate(() => (window as any).__store.go({ level: 3, realm: 'knowledge', cat: 'r_war' }));
+    await sleep(900);
+    await shot('kriegskunst');
+    await page.evaluate(() => (window as any).__store.go({ level: 3, realm: 'knowledge', cat: 'r_society' }));
+    await sleep(900);
+    await shot('gesellschaft');
+    await page.evaluate(() => {
+      const s = (window as any).__store;
+      const g = s.game;
+      const D = g.res('trees').constructor;
+      g.state.age = 4;
+      for (const r of ['marble', 'coins', 'faith', 'bread', 'iron']) { g.state.res[r] = new D(150); g.state.discovered['res:' + r] = true; }
+      g.recompute();
+      g.checkDiscoveries(true);
+      s.go({ level: 3, realm: 'faith', cat: 'f_wonders' });
+    });
+    await sleep(900);
+    await shot('wunder');
+    await page.evaluate(() => (window as any).__store.go({ level: 1 }));
+    await sleep(900);
+    await shot('dorf-antike');
+  }
   if (scenario === 'age') {
     await page.evaluate(() => {
       const s = (window as any).__store;

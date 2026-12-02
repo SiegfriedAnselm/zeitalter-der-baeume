@@ -59,5 +59,20 @@
 - Wellen-Balancing: Gegnerschaden wächst mit ×1,15 und überholt die Mauer schnell; Bot bleibt um Welle 18–20 hängen (gewollte weiche Wand, Feinschliff in M10).
 - Feinbalancing: im Bronzezeitalter liegen Getreide/Mehl/Brot/Zinn oft am Lagerlimit, Kupfer und Stämme sind knapp (bewusst grob gelassen, Feinschliff in Meilenstein 10).
 
+## Meilenstein 8 – Wissen, Glaube & Kultur, Wunder, alle 9 Zeitalter ✅
+- Forschung (Reich Wissen ab Bronzezeit, 4 Kategorien, 28 Forschungen bis Robotik): kostet Wissen sofort und läuft dann in Echtzeit; Warteschlange mit 3 Plätzen, Abbruch erstattet Wissen. Heureka (z. B. „100 Gegner besiegt“ → Bogenschießen) halbiert die Zeit, mit Chronik-Eintrag und Hinweis. Forschungstempo als Kennzahl (Philosophie, Bildung, Schulen, Dom …).
+- Zeitalter 4–9 brauchen je eine Forschung (Philosophie, Mechanik, Bildung, Schießpulver, Eisenbahn, Verbrennungsmotor) und kosten Rohstoffe ihrer Vorgänger-Ketten; je drei Doktrinen (Wirtschaft/Geist/Krieg).
+- Neue Rohstoff-Ketten: Marmor (Antike), Stahl (Mittelalter), Papier/Bücher/Salpeter/Pulver (Renaissance), Dampf/Waren/Förderbänder (Industrie), Öl/Treibstoff/Strom (Moderne), Sand/Silizium/Chips/Fusion (Zukunft) – jeweils mit eigenem Lager. Erste Gebäude einer Kette kosten Rohstoffe des Vorzeitalters.
+- Reich Glaube & Kultur (ab Antike): Schrein, Tempel, Priester, Pilgerweg; Theater, Bildhauer, Festspiele, Schulen; Wunder (Pyramiden, Kathedrale, Dom der Gelehrten, Kristallpalast, Stahlturm, Weltraumlift – je Zeitalter eines, Stufe I bis Level 5).
+- Unendlich: Stufen laufen nach der Zukunft ohne Zeitalter-Grenze weiter; Kosten ×6 je Stufe, Lager wachsen jetzt ebenfalls ×6 je Stufe (sonst wären hohe Stufen nie bezahlbar). Späte Turm- und Einheitenkosten nutzen die neuen Rohstoffe statt riesiger Eisenmengen.
+- Spielstand v4 (Forschung). Inhaltsprüfung erweitert (Forschungs-Verweise, Heureka-Bedingungen, Zeitalter-Forschung) und neuer Test: Stufe-I-Kosten und Aufstiegskosten passen in die Lager.
+- Bot forscht (Zeitalter-Forschung zuerst) und spart für den günstigsten fehlenden Neubau (sonst baute er nie die Eisenmine). Sim (20 h): Z2 27 min, Z3 2 h 43, Z4 5 h 2, Z5 7 h 10, Z6 10 h 47, Z7 18 h 9, beste Welle 59.
+- Behoben: Entdeckungs-Hinweis für Wahlen (Turm-Spezialisierung) stürzte ab, weil er einen Knoten mit der ID der Wahl suchte.
+
+## Offen
+- Meilensteine 9–10.
+- Zeitalter 4–9: Inhalte grob; Abstand Z4→Z5 (≈2 h) knapp kürzer als Z3→Z4 (≈2 h 20). Feinschliff in M10.
+- Ziele-Leiste endet nach der Eisenzeit.
+
 ## Bekannte Probleme
 - keine

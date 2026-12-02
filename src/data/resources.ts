@@ -7,6 +7,12 @@ export const storageGroups: StorageGroupDef[] = [
   { id: 'stone', name: 'Steinlager' },
   { id: 'metal', name: 'Metalllager' },
   { id: 'treasury', name: 'Schatzkammer' },
+  { id: 'marbleyard', name: 'Marmorlager' },
+  { id: 'steelyard', name: 'Stahllager' },
+  { id: 'magazine', name: 'Magazin' },
+  { id: 'depot', name: 'Fabriklager' },
+  { id: 'tanks', name: 'Tanklager' },
+  { id: 'cleanroom', name: 'Reinraum' },
 ];
 
 export const resources: ResourceDef[] = [
@@ -35,6 +41,29 @@ export const resources: ResourceDef[] = [
   // Gold
   { id: 'gold', name: 'Gold', icon: 'gold', color: '#e0b43a', baseCap: 100, storage: 'treasury' },
   { id: 'coins', name: 'Münzen', icon: 'coin', color: '#d4a017', baseCap: 200, storage: 'treasury' },
+  // Antike
+  { id: 'marble', name: 'Marmor', icon: 'stone', color: '#e8e4dc', baseCap: 300, storage: 'marbleyard' },
+  // Mittelalter
+  { id: 'steel', name: 'Stahl', icon: 'iron', color: '#9fb1c2', baseCap: 300, storage: 'steelyard' },
+  // Renaissance
+  { id: 'paper', name: 'Papier', icon: 'scroll', color: '#efe6cf', baseCap: 300, storage: 'magazine' },
+  { id: 'books', name: 'Bücher', icon: 'book', color: '#8a4f3a', baseCap: 300, storage: 'magazine' },
+  { id: 'saltpeter', name: 'Salpeter', icon: 'ore', color: '#d8d8c8', baseCap: 300, storage: 'magazine' },
+  { id: 'gunpowder', name: 'Schießpulver', icon: 'fire', color: '#4a4a4a', baseCap: 300, storage: 'magazine' },
+  // Industrie
+  { id: 'steam', name: 'Dampf', icon: 'wave', color: '#c9d3da', baseCap: 400, storage: 'depot' },
+  { id: 'goods', name: 'Waren', icon: 'gear', color: '#a0785a', baseCap: 400, storage: 'depot' },
+  // Moderne
+  { id: 'oil', name: 'Öl', icon: 'coal', color: '#2b2b2b', baseCap: 500, storage: 'tanks' },
+  { id: 'fuel', name: 'Treibstoff', icon: 'fire', color: '#d98c2b', baseCap: 500, storage: 'tanks' },
+  { id: 'power', name: 'Strom', icon: 'bolt', color: '#f2d43a', baseCap: 500, storage: 'tanks' },
+  // Zukunft
+  { id: 'sand', name: 'Sand', icon: 'stone', color: '#e2c58f', baseCap: 500, storage: 'cleanroom' },
+  { id: 'silicon', name: 'Silizium', icon: 'ore', color: '#6c7a89', baseCap: 500, storage: 'cleanroom' },
+  { id: 'chips', name: 'Chips', icon: 'gear', color: '#3aa88a', baseCap: 500, storage: 'cleanroom' },
+  // Glaube & Kultur (unbegrenzt)
+  { id: 'faith', name: 'Glaube', icon: 'temple', color: '#d9b44a' },
+  { id: 'culture', name: 'Kultur', icon: 'star', color: '#c25b8a' },
   // Wissen (unbegrenzt)
   { id: 'knowledge', name: 'Wissen', icon: 'book', color: '#3a78c6' },
   // Ruhm aus Wellen (unbegrenzt) – bezahlt die Knoten des Helden

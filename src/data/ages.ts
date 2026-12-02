@@ -2,7 +2,6 @@ import type { AgeDef } from '../engine/types';
 
 /**
  * Die 9 Zeitalter. `cost` und `levels` gelten für den Aufstieg IN dieses Zeitalter.
- * Zeitalter 4–9 werden in Meilenstein 8 mit Inhalten gefüllt.
  */
 export const ages: AgeDef[] = [
   { n: 1, name: 'Steinzeit', color: '#8a7a64', cost: {}, levels: 0, doctrines: [], desc: 'Holz, Stein, Nahrung' },
@@ -26,10 +25,57 @@ export const ages: AgeDef[] = [
       { id: 'war3', name: 'Eroberung', desc: '+40 % Kampfkraft', effects: [{ type: 'stat', key: 'power%', amount: 0.4 }] },
     ],
   },
-  { n: 4, name: 'Antike', color: '#a88a3c', cost: { iron: 1500, coins: 400, knowledge: 4000 }, levels: 120, doctrines: [], desc: 'Marmor, Gold, Glaube; Wunder; Ballista' },
-  { n: 5, name: 'Mittelalter', color: '#6b4f8a', cost: { iron: 2e4 }, levels: 180, doctrines: [], desc: 'Stahl, Burgen; Ritter; Trebuchet' },
-  { n: 6, name: 'Renaissance', color: '#2f7a7a', cost: { iron: 2e5 }, levels: 250, doctrines: [], desc: 'Schießpulver, Bücher; Kanonenturm; Musketiere' },
-  { n: 7, name: 'Industrie', color: '#7a4a32', cost: { iron: 2e6 }, levels: 330, doctrines: [], desc: 'Dampf, Fabriken; Mörser; Eisenbahn' },
-  { n: 8, name: 'Moderne', color: '#3d5a8a', cost: { iron: 2e7 }, levels: 420, doctrines: [], desc: 'Öl, Strom; Elektroturm; Panzer' },
-  { n: 9, name: 'Zukunft', color: '#2a8aa8', cost: { iron: 2e8 }, levels: 520, doctrines: [], desc: 'Silizium, Fusion; Laserturm; Drohnen' },
+  {
+    n: 4, name: 'Antike', color: '#a88a3c', levels: 220, research: ['philosophy'],
+    cost: { iron: 400, coins: 250, knowledge: 1500, bread: 200 },
+    desc: 'Marmor, Glaube & Kultur, erstes Wunder, Ballista.',
+    doctrines: doctrines(4, 'Republik', 'Kult', 'Legion'),
+  },
+  {
+    n: 5, name: 'Mittelalter', color: '#6b4f8a', levels: 450, research: ['mechanics'],
+    cost: { marble: 400, coins: 500, faith: 300, knowledge: 6000 },
+    desc: 'Stahl, Burgen, Ritter, Trebuchet.',
+    doctrines: doctrines(5, 'Gilden', 'Kirche', 'Lehnswesen'),
+  },
+  {
+    n: 6, name: 'Renaissance', color: '#2f7a7a', levels: 580, research: ['education'],
+    cost: { steel: 400, marble: 800, culture: 400, knowledge: 2.5e4 },
+    desc: 'Papier, Bücher, Schießpulver, Kanonenturm, Musketiere.',
+    doctrines: doctrines(6, 'Kaufleute', 'Humanismus', 'Söldner'),
+  },
+  {
+    n: 7, name: 'Industrie', color: '#7a4a32', levels: 760, research: ['gunpowder'],
+    cost: { books: 400, gunpowder: 300, steel: 1000, knowledge: 1e5 },
+    desc: 'Dampf, Fabriken, Förderbänder, Mörser.',
+    doctrines: doctrines(7, 'Kapital', 'Aufklärung', 'Wehrpflicht'),
+  },
+  {
+    n: 8, name: 'Moderne', color: '#3d5a8a', levels: 960, research: ['railroad'],
+    cost: { goods: 600, steam: 1000, books: 1000, knowledge: 4e5 },
+    desc: 'Öl, Strom, Elektroturm, Panzer.',
+    doctrines: doctrines(8, 'Konzerne', 'Wissenschaft', 'Mobilmachung'),
+  },
+  {
+    n: 9, name: 'Zukunft', color: '#2a8aa8', levels: 1200, research: ['combustion'],
+    cost: { fuel: 800, power: 2000, goods: 1500, knowledge: 1.5e6 },
+    desc: 'Silizium, Chips, Fusion, Laserturm, Drohnen. Danach wächst alles unendlich weiter.',
+    doctrines: doctrines(9, 'Automation', 'Singularität', 'Roboterarmee'),
+  },
 ];
+
+/** Drei Doktrinen je spätem Zeitalter: Wirtschaft, Geist, Krieg (je Zeitalter etwas stärker). */
+function doctrines(n: number, eco: string, mind: string, war: string): AgeDef['doctrines'] {
+  const k = 1 + (n - 4) * 0.25;
+  return [
+    { id: `eco${n}`, name: eco, desc: `+${Math.round(20 * k)} % Produktion`, effects: [{ type: 'stat', key: 'prod%:*', amount: 0.2 * k }] },
+    {
+      id: `mind${n}`, name: mind, desc: `+${Math.round(25 * k)} % Forschungstempo, Glaube und Kultur`,
+      effects: [
+        { type: 'stat', key: 'research%', amount: 0.25 * k },
+        { type: 'stat', key: 'prod%:faith', amount: 0.25 * k },
+        { type: 'stat', key: 'prod%:culture', amount: 0.25 * k },
+      ],
+    },
+    { id: `war${n}`, name: war, desc: `+${Math.round(40 * k)} % Kampfkraft`, effects: [{ type: 'stat', key: 'power%', amount: 0.4 * k }] },
+  ];
+}

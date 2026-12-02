@@ -8,13 +8,17 @@ import { Icon } from './icons';
 import { RadialTree, type RItem, type RRing } from './RadialTree';
 import { store, useStore } from './store';
 import { WavePanel } from './waves';
+import { ResearchList, ResearchQueue } from './research';
 
 // ------------------------------------------------------------ Hilfen
 
 export function catHasNew(g: Game, catId: Id): boolean {
   const v = g.state.viewed;
   if (!v[catId] && g.isVisible(catId)) return true;
-  return (g.nodesOfCat.get(catId) ?? []).some((n) => g.isVisible(n.id) && !v[n.id]);
+  return (
+    (g.nodesOfCat.get(catId) ?? []).some((n) => g.isVisible(n.id) && !v[n.id]) ||
+    (g.researchOfCat.get(catId) ?? []).some((r) => g.isVisible(r.id) && !v[r.id] && !g.isResearched(r.id))
+  );
 }
 
 export function realmHasNew(g: Game, realmId: Id): boolean {
@@ -106,10 +110,12 @@ export function RealmView({ realm }: { realm: Id }) {
     if (!vis && !tease) return;
     const nodes = g.nodesOfCat.get(c.id) ?? [];
     const lv = levelsIn(g, nodes);
+    const rlist = g.researchOfCat.get(c.id) ?? [];
+    const rdone = rlist.filter((x) => g.isResearched(x.id)).length;
     items.push({
       id: c.id,
       label: c.name,
-      sub: vis ? (lv ? `${lv} Level` : 'neu') : undefined,
+      sub: vis ? (rlist.length ? `${rdone} erforscht` : lv ? `${lv} Level` : 'neu') : undefined,
       color: r.color,
       icon: c.icon,
       ring: c.ring,
@@ -440,7 +446,7 @@ export function CategoryView({ realm, cat }: { realm: Id; cat: Id }) {
   // Sichtbare Knoten als gesehen markieren
   const seenRef = useRef('');
   useEffect(() => {
-    const ids = shown.filter((n) => g.isVisible(n.id)).map((n) => n.id);
+    const ids = [...shown.filter((n) => g.isVisible(n.id)).map((n) => n.id), ...(g.researchOfCat.get(cat) ?? []).filter((x) => g.isVisible(x.id)).map((x) => x.id)];
     const key = ids.join(',');
     if (key !== seenRef.current) {
       seenRef.current = key;
@@ -464,6 +470,12 @@ export function CategoryView({ realm, cat }: { realm: Id; cat: Id }) {
       {resIds.length > 0 && <Stocks g={g} resIds={resIds} color={r.color} />}
       {realm === 'hero' && g.chosen('heroClass') && <HeroPanel />}
       {realm === 'defense' && <WavePanel />}
+      {(g.researchOfCat.get(cat) ?? []).length > 0 && (
+        <>
+          <ResearchQueue />
+          <ResearchList cat={cat} color={r.color} />
+        </>
+      )}
       {(g.choicesOfCat.get(cat) ?? []).filter((ch) => g.isVisible(ch.id)).map((ch) => (
         <ChoiceCard key={ch.id} id={ch.id} color={r.color} />
       ))}

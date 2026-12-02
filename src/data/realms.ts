@@ -30,13 +30,13 @@ export const realms: RealmDef[] = [
   { id: 'hero', name: 'Held', desc: 'Kampf, Fähigkeiten, Führung', color: '#8b5bcb', icon: 'hero', ring: 1 },
   {
     id: 'knowledge', name: 'Wissen', desc: 'Forschung und Heureka', color: '#3a78c6', icon: 'knowledge', ring: 2,
-    unlock: { all: [{ age: 2 }, { flag: 'content:research' }] },
+    unlock: { age: 2 },
     hint: 'Erst in der Bronzezeit beginnt das Aufschreiben.',
     discoverText: 'Mit der Bronzezeit beginnt das Aufschreiben: Wissen wird zum eigenen Reich.',
   },
   {
     id: 'faith', name: 'Glaube & Kultur', desc: 'Tempel, Wunder, Kultur', color: '#c0569a', icon: 'faith', ring: 4,
-    unlock: { all: [{ age: 4 }, { flag: 'content:faith' }] },
+    unlock: { age: 4 },
     hint: 'In der Antike suchen die Menschen nach Sinn.',
     discoverText: 'Die Antike bricht an: Tempel und Wunder werden möglich.',
   },

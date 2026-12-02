@@ -22,7 +22,8 @@ export function validateContent(c: Content): string[] {
     dup(x.id);
     if (!realms.has(x.realm)) errors.push(`Kategorie ${x.id}: Reich ${x.realm} fehlt`);
   }
-  const all = new Set([...realms, ...cats, ...nodes, ...c.choices.map((x) => x.id)]);
+  const researchIds = new Set(c.research.map((x) => x.id));
+  const all = new Set([...realms, ...cats, ...nodes, ...c.choices.map((x) => x.id), ...researchIds]);
   const cond = (where: string, k?: Cond) => {
     if (!k || k === true) return;
     if ('all' in k) return k.all.forEach((x) => cond(where, x));
@@ -60,7 +61,23 @@ export function validateContent(c: Content): string[] {
     cond(ch.id, ch.unlock);
     for (const o of ch.options) o.effects.forEach((e) => eff(`${ch.id}/${o.id}`, e));
   }
+  for (const r of c.research) {
+    dup(r.id);
+    if (!cats.has(r.category)) errors.push(`Forschung ${r.id}: Kategorie ${r.category} fehlt`);
+    for (const q of r.requires ?? []) if (!researchIds.has(q)) errors.push(`Forschung ${r.id}: Voraussetzung ${q} fehlt`);
+    for (const q of r.requires ?? []) {
+      const req = c.research.find((x) => x.id === q);
+      if (req && req.ring > r.ring) errors.push(`Forschung ${r.id}: Voraussetzung ${q} kommt erst in Zeitalter ${req.ring}`);
+    }
+    cond(r.id, r.eureka?.cond);
+    r.effects.forEach((e) => eff(r.id, e));
+  }
   for (const a of c.ages) {
+    for (const q of a.research ?? []) {
+      const req = c.research.find((x) => x.id === q);
+      if (!req) errors.push(`Zeitalter ${a.n}: Forschung ${q} fehlt`);
+      else if (req.ring >= a.n) errors.push(`Zeitalter ${a.n}: Forschung ${q} ist erst in Zeitalter ${req.ring} möglich`);
+    }
     for (const r of Object.keys(a.cost)) if (!res.has(r)) errors.push(`Zeitalter ${a.n}: Rohstoff ${r} fehlt`);
     for (const d of a.doctrines) d.effects.forEach((e) => eff('Doktrin ' + d.id, e));
   }

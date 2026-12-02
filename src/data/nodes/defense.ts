@@ -1,17 +1,18 @@
 import type { ChoiceDef, CostDef, NodeDef } from '../../engine/types';
 import { combat } from '../combat';
+import { tiered } from '../costs';
 
 /** Turm-Knoten: Grundschaden je Zeitalter, Kosten aus den Rohstoffen ihres Zeitalters. */
 const towerData: Array<{ id: string; ring: number; dps: number; icon: string; desc: string; cost: CostDef }> = [
   { id: 'wood', ring: 1, dps: 4, icon: 'tower', desc: 'Ein Bogenschütze auf einem Holzgerüst. Trifft auch Vögel.', cost: { tiers: [{ logs: 20, stone: 10 }, { tools: 6, blocks: 6 }, { iron: 6, coins: 3 }] } },
   { id: 'bow', ring: 2, dps: 10, icon: 'bow', desc: 'Mehrere Schützen, große Reichweite.', cost: { tiers: [{ bronze: 20, planks: 30 }, { iron: 8, coins: 4 }, { iron: 20, coins: 10 }] } },
   { id: 'fire', ring: 3, dps: 16, icon: 'fire', desc: 'Schleudert brennendes Pech auf zwei Gegner zugleich.', cost: { tiers: [{ iron: 30, coal: 30 }, { iron: 30, coins: 15 }] } },
-  { id: 'ballista', ring: 4, dps: 45, icon: 'bow', desc: 'Riesige Armbrust, durchschlägt Rüstung.', cost: { tiers: [{ iron: 300, coins: 100 }] } },
-  { id: 'trebuchet', ring: 5, dps: 70, icon: 'stone', desc: 'Wirft Felsbrocken weit über das Feld. Trifft keine Fliegenden.', cost: { tiers: [{ iron: 2000, coins: 600 }] } },
-  { id: 'cannon', ring: 6, dps: 180, icon: 'bolt', desc: 'Donnernde Kanonen gegen Gruppen.', cost: { tiers: [{ iron: 2e4, coins: 5000 }] } },
-  { id: 'mortar', ring: 7, dps: 350, icon: 'target', desc: 'Steilfeuer auf viele Gegner. Trifft keine Fliegenden.', cost: { tiers: [{ iron: 2e5, coins: 5e4 }] } },
-  { id: 'tesla', ring: 8, dps: 900, icon: 'bolt', desc: 'Blitze springen von Gegner zu Gegner.', cost: { tiers: [{ iron: 2e6, coins: 5e5 }] } },
-  { id: 'laser', ring: 9, dps: 3500, icon: 'star', desc: 'Ein Strahl, der alles durchschneidet.', cost: { tiers: [{ iron: 2e7, coins: 5e6 }] } },
+  { id: 'ballista', ring: 4, dps: 45, icon: 'bow', desc: 'Riesige Armbrust, durchschlägt Rüstung.', cost: tiered(4, 3) },
+  { id: 'trebuchet', ring: 5, dps: 70, icon: 'stone', desc: 'Wirft Felsbrocken weit über das Feld. Trifft keine Fliegenden.', cost: tiered(5, 3) },
+  { id: 'cannon', ring: 6, dps: 180, icon: 'bolt', desc: 'Donnernde Kanonen gegen Gruppen.', cost: tiered(6, 3) },
+  { id: 'mortar', ring: 7, dps: 350, icon: 'target', desc: 'Steilfeuer auf viele Gegner. Trifft keine Fliegenden.', cost: tiered(7, 3) },
+  { id: 'tesla', ring: 8, dps: 900, icon: 'bolt', desc: 'Blitze springen von Gegner zu Gegner.', cost: tiered(8, 3) },
+  { id: 'laser', ring: 9, dps: 3500, icon: 'star', desc: 'Ein Strahl, der alles durchschneidet.', cost: tiered(9, 3) },
 ];
 
 const towerNodes: NodeDef[] = towerData.map((t, i) => {
@@ -132,6 +133,6 @@ export const defenseNodes: NodeDef[] = [
     unlock: { age: 7 },
     hint: 'Erst im Industriezeitalter.',
     effects: [{ type: 'stat', key: 'trap.dps', amount: 400 }],
-    cost: { tiers: [{ iron: 1e5, coins: 3e4 }] },
+    cost: tiered(7, 2),
   },
 ];

@@ -6,6 +6,7 @@ import { content } from '../src/data';
 export function fixture(): Content {
   return {
     balance,
+    research: [],
     start: {},
     combat: { ...content.combat, hero: { atk: 10, aps: 1, hp: 100, range: 1, crit: 0, critDmg: 2 } },
     storageGroups: [{ id: 'g', name: 'Lager' }],
