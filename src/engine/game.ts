@@ -1,0 +1,594 @@
+import { D, Decimal, ZERO, dmin, roman } from './num';
+import { effectValue, levelCost, tierAgeRequirement, totalLevelsOf } from './formulas';
+import type {
+  AgeDef,
+  CategoryDef,
+  Cond,
+  Content,
+  Effect,
+  GameEvent,
+  GameState,
+  Id,
+  NodeDef,
+  NodeState,
+  RealmDef,
+  ResourceDef,
+} from './types';
+import { newState } from './state';
+
+export type Limit = 'ok' | 'idle' | 'input' | 'output' | 'paused';
+
+export interface MachineInfo {
+  /** Mögliche Arbeitsgänge bzw. Produktion pro Sekunde (ohne Engpass). */
+  max: Decimal;
+  /** Tatsächlich, geglättet, pro Sekunde. */
+  actual: number;
+  limit: Limit;
+  /** Rohstoff, der den Engpass verursacht. */
+  limitRes?: Id;
+  /** Fortschritt zur nächsten ganzen Einheit (0..1), für Fortschrittsbalken. */
+  progress: number;
+}
+
+export type BuyBlock =
+  | { kind: 'max' }
+  | { kind: 'age'; age: number }
+  | { kind: 'res'; missing: Id[] }
+  | { kind: 'cap'; res: Id[] }
+  | { kind: 'hidden' };
+
+export interface BuyInfo {
+  ok: boolean;
+  /** Art des Kaufs. */
+  action: 'hire' | 'level' | 'tier' | 'none';
+  nextTier: number;
+  nextLevel: number;
+  cost: Record<Id, Decimal>;
+  block?: BuyBlock;
+}
+
+const MAX_LOG = 80;
+
+export class Game {
+  readonly content: Content;
+  state: GameState;
+  events: GameEvent[] = [];
+
+  readonly resById = new Map<Id, ResourceDef>();
+  readonly realmById = new Map<Id, RealmDef>();
+  readonly catById = new Map<Id, CategoryDef>();
+  readonly nodeById = new Map<Id, NodeDef>();
+  readonly catsOfRealm = new Map<Id, CategoryDef[]>();
+  readonly nodesOfCat = new Map<Id, NodeDef[]>();
+
+  /** Abgeleitete Werte (bei Änderungen neu berechnet). */
+  stats: Record<string, number> = {};
+  caps: Record<Id, Decimal | null> = {};
+  machines: Record<Id, MachineInfo> = {};
+  /** Geglättete Nettorate je Rohstoff pro Sekunde. */
+  net: Record<Id, number> = {};
+  totalLevels = 0;
+
+  private dirty = true;
+  private visCache = new Map<Id, boolean>();
+  private flowIn: Record<Id, Decimal> = {};
+  private flowOut: Record<Id, Decimal> = {};
+  private fullWarned = new Set<Id>();
+
+  constructor(content: Content, state?: GameState) {
+    this.content = content;
+    for (const r of content.resources) this.resById.set(r.id, r);
+    for (const r of content.realms) this.realmById.set(r.id, r);
+    for (const c of content.categories) {
+      this.catById.set(c.id, c);
+      const list = this.catsOfRealm.get(c.realm) ?? [];
+      list.push(c);
+      this.catsOfRealm.set(c.realm, list);
+    }
+    for (const n of content.nodes) {
+      this.nodeById.set(n.id, n);
+      const list = this.nodesOfCat.get(n.category) ?? [];
+      list.push(n);
+      this.nodesOfCat.set(n.category, list);
+    }
+    this.state = state ?? newState(content);
+    this.recompute();
+    this.checkDiscoveries(true);
+    this.events = [];
+  }
+
+  get balance() {
+    return this.content.balance;
+  }
+
+  // ------------------------------------------------------------ Zustand-Helfer
+
+  node(id: Id): NodeState {
+    return this.state.nodes[id] ?? { tier: 1, level: 0 };
+  }
+
+  res(id: Id): Decimal {
+    return this.state.res[id] ?? ZERO;
+  }
+
+  stat(key: string): Decimal {
+    return this.state.stats[key] ?? ZERO;
+  }
+
+  addStat(key: string, v: Decimal) {
+    this.state.stats[key] = this.stat(key).add(v);
+  }
+
+  cap(id: Id): Decimal | null {
+    return this.caps[id] ?? null;
+  }
+
+  log(text: string, kind: GameEvent['type'] | 'info' | 'warn' = 'info') {
+    const k = (['discover', 'level', 'age', 'info', 'warn'] as const).find((x) => x === kind) ?? 'info';
+    this.state.log.unshift({ t: this.state.time, text, kind: k });
+    if (this.state.log.length > MAX_LOG) this.state.log.length = MAX_LOG;
+  }
+
+  markDirty() {
+    this.dirty = true;
+  }
+
+  // ------------------------------------------------------------ Bedingungen
+
+  check(c: Cond | undefined): boolean {
+    if (c === undefined || c === true) return true;
+    if ('all' in c) return c.all.every((x) => this.check(x));
+    if ('any' in c) return c.any.some((x) => this.check(x));
+    if ('not' in c) return !this.check(c.not);
+    if ('stat' in c) return this.stat(c.stat).gte(c.gte);
+    if ('res' in c) return this.res(c.res).gte(c.gte);
+    if ('node' in c) {
+      const n = this.node(c.node);
+      const tier = c.tier ?? 1;
+      const level = c.level ?? 1;
+      return n.tier > tier || (n.tier === tier && n.level >= level);
+    }
+    if ('levels' in c) return this.totalLevels >= c.levels;
+    if ('age' in c) return this.state.age >= c.age;
+    if ('flag' in c) {
+      const f = this.state.flags[c.flag];
+      return c.eq === undefined ? f !== undefined : f === c.eq;
+    }
+    if ('visible' in c) return this.isVisible(c.visible);
+    return false;
+  }
+
+  // ------------------------------------------------------------ Sichtbarkeit
+
+  /** Sichtbar = Bedingung erfüllt und Elternteil sichtbar. Einmal sichtbar bleibt sichtbar. */
+  isVisible(id: Id): boolean {
+    if (this.state.discovered[id] !== undefined) return true;
+    const cached = this.visCache.get(id);
+    if (cached !== undefined) return cached;
+    this.visCache.set(id, false); // Schutz gegen Zyklen
+    let v = false;
+    const realm = this.realmById.get(id);
+    const cat = this.catById.get(id);
+    const node = this.nodeById.get(id);
+    if (realm) v = this.check(realm.unlock);
+    else if (cat) v = this.isVisible(cat.realm) && this.state.age >= cat.ring && this.check(cat.unlock);
+    else if (node) v = this.isVisible(node.category) && this.check(node.unlock);
+    this.visCache.set(id, v);
+    return v;
+  }
+
+  /**
+   * Als „???“ angedeutet: noch nicht sichtbar, aber ein direkter Nachbar
+   * (Vorgänger in der Reihenfolge) ist sichtbar – oder eigene tease-Bedingung.
+   */
+  isTeased(id: Id): boolean {
+    if (this.isVisible(id)) return false;
+    const realm = this.realmById.get(id);
+    if (realm) {
+      if (realm.tease) return this.check(realm.tease);
+      const list = this.content.realms;
+      const i = list.indexOf(realm);
+      return i > 0 && this.isVisible(list[i - 1].id) && this.firstHiddenIndex(list) === i;
+    }
+    const cat = this.catById.get(id);
+    if (cat) {
+      if (!this.isVisible(cat.realm)) return false;
+      if (cat.tease) return this.check(cat.tease);
+      if (cat.ring > this.state.age + 1) return false;
+      const list = this.catsOfRealm.get(cat.realm)!;
+      const i = list.indexOf(cat);
+      return i > 0 && this.isVisible(list[i - 1].id);
+    }
+    const node = this.nodeById.get(id);
+    if (node) {
+      if (!this.isVisible(node.category)) return false;
+      if (node.tease) return this.check(node.tease);
+      const list = this.nodesOfCat.get(node.category)!;
+      const i = list.indexOf(node);
+      return i > 0 && this.isVisible(list[i - 1].id);
+    }
+    return false;
+  }
+
+  private firstHiddenIndex<T extends { id: Id }>(list: T[]): number {
+    return list.findIndex((x) => !this.isVisible(x.id));
+  }
+
+  isResourceKnown(id: Id): boolean {
+    return this.state.discovered['res:' + id] !== undefined;
+  }
+
+  // ------------------------------------------------------------ Ableitungen
+
+  /** Alle aktiven Effekte (Knoten + Doktrinen) durchlaufen. */
+  private forEachEffect(fn: (e: Effect, tier: number, level: number, src: Id) => void) {
+    for (const def of this.content.nodes) {
+      const st = this.state.nodes[def.id];
+      if (!st || st.level <= 0) continue;
+      for (const e of def.effects) fn(e, st.tier, st.level, def.id);
+    }
+    for (const [age, docId] of Object.entries(this.state.doctrines)) {
+      const ageDef = this.content.ages.find((a) => a.n === Number(age));
+      const doc = ageDef?.doctrines.find((d) => d.id === docId);
+      if (doc) for (const e of doc.effects) fn(e, 1, 1, 'doctrine:' + doc.id);
+    }
+  }
+
+  recompute() {
+    const b = this.balance;
+    const stats: Record<string, number> = {};
+    const storage: Record<Id, Decimal> = {};
+    let levels = 0;
+    for (const def of this.content.nodes) {
+      const st = this.state.nodes[def.id];
+      if (st) levels += totalLevelsOf(st.tier, st.level, def.maxLevel ?? b.maxLevel);
+    }
+    this.totalLevels = levels;
+    // Erst Stat-Effekte (ohne when), dann bedingte – damit Bedingungen auf Stats verweisen könnten.
+    this.forEachEffect((e, tier, level) => {
+      if (e.type === 'stat' && (!e.when || this.check(e.when))) {
+        stats[e.key] = (stats[e.key] ?? 0) + effectValue(e, tier, level, b).toNumber();
+      } else if (e.type === 'storage') {
+        storage[e.group] = (storage[e.group] ?? ZERO).add(effectValue(e, tier, level, b));
+      }
+    });
+    this.stats = stats;
+    const caps: Record<Id, Decimal | null> = {};
+    for (const r of this.content.resources) {
+      if (r.baseCap === undefined) {
+        caps[r.id] = null;
+        continue;
+      }
+      let c = D(r.baseCap);
+      if (r.storage) {
+        c = c.add(storage[r.storage] ?? ZERO);
+        c = c.mul(1 + (stats['storage%:' + r.storage] ?? 0));
+      }
+      caps[r.id] = c.floor();
+    }
+    this.caps = caps;
+    // Maschinenleistung
+    for (const def of this.content.nodes) {
+      const st = this.state.nodes[def.id];
+      const prod = def.effects.find((e) => e.type === 'produce' || e.type === 'convert');
+      if (!prod) continue;
+      let max = st ? effectValue(prod, st.tier, st.level, b).div(60) : ZERO;
+      max = max.mul(this.prodMult(prod));
+      const prev = this.machines[def.id];
+      this.machines[def.id] = {
+        max,
+        actual: prev?.actual ?? 0,
+        limit: prev?.limit ?? 'idle',
+        limitRes: prev?.limitRes,
+        progress: prev?.progress ?? 0,
+      };
+    }
+    this.dirty = false;
+  }
+
+  /** Produktionsmultiplikator für einen Effekt aus Kennzahlen. */
+  prodMult(e: Effect): number {
+    const all = this.stats['prod%:*'] ?? 0;
+    if (e.type === 'produce') return (1 + all) * (1 + (this.stats['prod%:' + e.res] ?? 0));
+    if (e.type === 'convert') {
+      const outs = Object.keys(e.output);
+      const own = outs.reduce((s, r) => Math.max(s, this.stats['prod%:' + r] ?? 0), 0);
+      return (1 + all) * (1 + own);
+    }
+    return 1;
+  }
+
+  costFactor(): number {
+    return Math.max(0.05, 1 + (this.stats['cost%:*'] ?? 0));
+  }
+
+  // ------------------------------------------------------------ Tick
+
+  tick(dt: number) {
+    if (dt <= 0) return;
+    if (this.dirty) this.recompute();
+    this.state.time += dt;
+    this.flowIn = {};
+    this.flowOut = {};
+    for (const def of this.content.nodes) {
+      const m = this.machines[def.id];
+      if (!m) continue;
+      const st = this.state.nodes[def.id];
+      if (!st || st.level <= 0) {
+        m.limit = 'idle';
+        continue;
+      }
+      for (const e of def.effects) {
+        if (e.type === 'produce') this.runProduce(def, e, m, dt);
+        else if (e.type === 'convert') this.runConvert(def, st, e, m, dt);
+      }
+    }
+    // Geglättete Nettoraten
+    const alpha = 1 - Math.exp(-dt / this.balance.rateSmoothingSec);
+    const touched = new Set([...Object.keys(this.flowIn), ...Object.keys(this.flowOut), ...Object.keys(this.net)]);
+    for (const r of touched) {
+      const v = (this.flowIn[r] ?? ZERO).sub(this.flowOut[r] ?? ZERO).toNumber() / dt;
+      this.net[r] = (this.net[r] ?? 0) + ((Number.isFinite(v) ? v : 0) - (this.net[r] ?? 0)) * alpha;
+    }
+    this.checkDiscoveries(false);
+  }
+
+  private addRes(id: Id, v: Decimal) {
+    this.state.res[id] = this.res(id).add(v);
+    this.flowIn[id] = (this.flowIn[id] ?? ZERO).add(v);
+    this.addStat('made:' + id, v);
+  }
+
+  private subRes(id: Id, v: Decimal) {
+    const next = this.res(id).sub(v);
+    this.state.res[id] = next.lt(0) ? ZERO : next;
+    this.flowOut[id] = (this.flowOut[id] ?? ZERO).add(v);
+  }
+
+  private space(id: Id): Decimal | null {
+    const c = this.cap(id);
+    if (!c) return null;
+    const s = c.sub(this.res(id));
+    return s.lt(0) ? ZERO : s;
+  }
+
+  private smooth(m: MachineInfo, perSec: number, dt: number) {
+    const alpha = 1 - Math.exp(-dt / this.balance.rateSmoothingSec);
+    m.actual += (perSec - m.actual) * alpha;
+  }
+
+  private runProduce(def: NodeDef, e: Extract<Effect, { type: 'produce' }>, m: MachineInfo, dt: number) {
+    const want = m.max.mul(dt);
+    const sp = this.space(e.res);
+    let got = want;
+    m.limit = 'ok';
+    m.limitRes = undefined;
+    if (sp && sp.lt(want)) {
+      got = sp;
+      m.limit = 'output';
+      m.limitRes = e.res;
+      this.warnFull(e.res);
+    }
+    if (got.gt(0)) this.addRes(e.res, got);
+    this.smooth(m, got.toNumber() / dt, dt);
+    this.advanceProgress(m, got, def);
+  }
+
+  private runConvert(
+    def: NodeDef,
+    st: NodeState,
+    e: Extract<Effect, { type: 'convert' }>,
+    m: MachineInfo,
+    dt: number,
+  ) {
+    if (st.paused) {
+      m.limit = 'paused';
+      m.limitRes = undefined;
+      this.smooth(m, 0, dt);
+      return;
+    }
+    let cycles = m.max.mul(dt);
+    let limit: Limit = 'ok';
+    let limitRes: Id | undefined;
+    for (const [r, amt] of Object.entries(e.input)) {
+      const possible = this.res(r).div(amt);
+      if (possible.lt(cycles.mul(0.999))) {
+        cycles = possible;
+        limit = 'input';
+        limitRes = r;
+      }
+    }
+    for (const [r, amt] of Object.entries(e.output)) {
+      const sp = this.space(r);
+      if (sp) {
+        const possible = sp.div(amt);
+        if (possible.lt(cycles.mul(0.999))) {
+          cycles = possible;
+          limit = 'output';
+          limitRes = r;
+          this.warnFull(r);
+        }
+      }
+    }
+    if (cycles.lt(0)) cycles = ZERO;
+    if (cycles.gt(0)) {
+      for (const [r, amt] of Object.entries(e.input)) this.subRes(r, dmin(cycles.mul(amt), this.res(r)));
+      for (const [r, amt] of Object.entries(e.output)) this.addRes(r, cycles.mul(amt));
+    }
+    m.limit = limit;
+    m.limitRes = limitRes;
+    this.smooth(m, cycles.toNumber() / dt, dt);
+    this.advanceProgress(m, cycles, def);
+  }
+
+  private advanceProgress(m: MachineInfo, amount: Decimal, _def: NodeDef) {
+    const a = amount.toNumber();
+    if (!Number.isFinite(a) || a > 1) {
+      m.progress = 1;
+      return;
+    }
+    m.progress = (m.progress + a) % 1;
+  }
+
+  private warnFull(res: Id) {
+    if (this.fullWarned.has(res)) return;
+    this.fullWarned.add(res);
+    if (!this.state.flags['full:' + res]) {
+      this.state.flags['full:' + res] = '1';
+      this.events.push({ type: 'full', res });
+      const r = this.resById.get(res);
+      if (r) this.log(`Das Lager für ${r.name} ist voll.`, 'warn');
+    }
+  }
+
+  // ------------------------------------------------------------ Entdecken
+
+  checkDiscoveries(silent: boolean) {
+    this.visCache.clear();
+    const disc = this.state.discovered;
+    const t = this.state.time;
+    const found = (id: Id, kind: 'realm' | 'category' | 'node', name: string, text?: string) => {
+      disc[id] = t;
+      if (!silent) {
+        this.events.push({ type: 'discover', id, kind, name });
+        this.log(text ?? `Neu entdeckt: ${name}`, 'discover');
+      }
+    };
+    for (const r of this.content.realms)
+      if (disc[r.id] === undefined && this.isVisible(r.id)) found(r.id, 'realm', r.name, r.discoverText ?? `Neues Reich: ${r.name}`);
+    for (const c of this.content.categories)
+      if (disc[c.id] === undefined && this.isVisible(c.id)) found(c.id, 'category', c.name, c.discoverText);
+    for (const n of this.content.nodes)
+      if (disc[n.id] === undefined && this.isVisible(n.id)) found(n.id, 'node', n.name, n.discoverText);
+    for (const r of this.content.resources) {
+      const key = 'res:' + r.id;
+      if (disc[key] === undefined && this.res(r.id).gt(0)) {
+        disc[key] = t;
+        if (!silent) this.events.push({ type: 'discover', id: r.id, kind: 'resource', name: r.name });
+      }
+    }
+  }
+
+  // ------------------------------------------------------------ Kaufen
+
+  buyInfo(id: Id): BuyInfo {
+    const def = this.nodeById.get(id)!;
+    const b = this.balance;
+    const st = this.node(id);
+    const maxLevel = def.maxLevel ?? b.maxLevel;
+    let nextTier = st.tier;
+    let nextLevel = st.level + 1;
+    let action: BuyInfo['action'] = st.level === 0 ? 'hire' : 'level';
+    if (st.level >= maxLevel) {
+      nextTier = st.tier + 1;
+      nextLevel = 1;
+      action = 'tier';
+      if (def.maxTier !== undefined && nextTier > def.maxTier)
+        return { ok: false, action: 'none', nextTier: st.tier, nextLevel: st.level, cost: {}, block: { kind: 'max' } };
+    }
+    const cost = levelCost(def, nextTier, nextLevel, b, this.costFactor());
+    if (!this.isVisible(id)) return { ok: false, action, nextTier, nextLevel, cost, block: { kind: 'hidden' } };
+    const needAge = tierAgeRequirement(nextTier, b);
+    if (this.state.age < needAge) return { ok: false, action, nextTier, nextLevel, cost, block: { kind: 'age', age: needAge } };
+    const overCap = Object.keys(cost).filter((r) => {
+      const c = this.cap(r);
+      return c !== null && cost[r].gt(c);
+    });
+    const missing = Object.keys(cost).filter((r) => this.res(r).lt(cost[r]));
+    if (missing.length) {
+      return {
+        ok: false,
+        action,
+        nextTier,
+        nextLevel,
+        cost,
+        block: overCap.length ? { kind: 'cap', res: overCap } : { kind: 'res', missing },
+      };
+    }
+    return { ok: true, action, nextTier, nextLevel, cost };
+  }
+
+  buy(id: Id): boolean {
+    const info = this.buyInfo(id);
+    if (!info.ok) return false;
+    for (const [r, v] of Object.entries(info.cost)) {
+      this.state.res[r] = this.res(r).sub(v);
+      this.addStat('spent:' + r, v);
+    }
+    const prev = this.node(id);
+    this.state.nodes[id] = { ...prev, tier: info.nextTier, level: info.nextLevel };
+    this.addStat('buys', D(1));
+    this.events.push({ type: 'level', id, tier: info.nextTier, level: info.nextLevel });
+    const def = this.nodeById.get(id)!;
+    if (info.action === 'hire') this.log(`${def.name} beginnt mit der Arbeit.`, 'level');
+    else if (info.action === 'tier') this.log(`${this.nodeName(id)} erreicht eine neue Stufe.`, 'level');
+    this.fullWarned.clear();
+    this.recompute();
+    this.checkDiscoveries(false);
+    return true;
+  }
+
+  /** Name inkl. Stufe, z. B. „Förster II“ oder eigener Stufenname. */
+  nodeName(id: Id, tier?: number): string {
+    const def = this.nodeById.get(id)!;
+    const t = tier ?? this.node(id).tier;
+    if (def.tierNames && def.tierNames[t - 1]) return def.tierNames[t - 1];
+    return `${def.name} ${romanTier(t)}`;
+  }
+
+  togglePause(id: Id) {
+    const st = this.state.nodes[id];
+    if (!st) return;
+    st.paused = !st.paused;
+  }
+
+  // ------------------------------------------------------------ Zeitalter
+
+  nextAge(): AgeDef | undefined {
+    return this.content.ages.find((a) => a.n === this.state.age + 1);
+  }
+
+  ageInfo(): { def?: AgeDef; ok: boolean; levelsOk: boolean; missing: Id[]; cost: Record<Id, Decimal> } {
+    const def = this.nextAge();
+    if (!def) return { ok: false, levelsOk: false, missing: [], cost: {} };
+    const cost: Record<Id, Decimal> = {};
+    for (const [r, v] of Object.entries(def.cost)) cost[r] = D(v);
+    const missing = Object.keys(cost).filter((r) => this.res(r).lt(cost[r]));
+    const levelsOk = this.totalLevels >= def.levels;
+    return { def, ok: levelsOk && missing.length === 0, levelsOk, missing, cost };
+  }
+
+  ageUp(doctrine: Id): boolean {
+    const info = this.ageInfo();
+    if (!info.ok || !info.def) return false;
+    if (info.def.doctrines.length && !info.def.doctrines.some((d) => d.id === doctrine)) return false;
+    for (const [r, v] of Object.entries(info.cost)) this.state.res[r] = this.res(r).sub(v);
+    this.state.age = info.def.n;
+    if (info.def.doctrines.length) this.state.doctrines[info.def.n] = doctrine;
+    this.events.push({ type: 'age', age: info.def.n });
+    this.log(`Das Dorf erreicht die ${info.def.name}.`, 'age');
+    this.recompute();
+    this.checkDiscoveries(false);
+    return true;
+  }
+
+  // ------------------------------------------------------------ Simulation
+
+  /** Viele Sekunden am Stück simulieren (Offline, Tests, Bot). */
+  simulate(seconds: number, step = 1) {
+    let left = seconds;
+    while (left > 1e-9) {
+      const dt = Math.min(step, left);
+      this.tick(dt);
+      left -= dt;
+    }
+  }
+
+  drainEvents(): GameEvent[] {
+    const e = this.events;
+    this.events = [];
+    return e;
+  }
+}
+
+export const romanTier = roman;

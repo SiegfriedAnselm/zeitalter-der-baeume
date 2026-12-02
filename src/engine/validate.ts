@@ -1,0 +1,62 @@
+import type { Cond, Content, Effect } from './types';
+
+/** Prüft Inhalte auf doppelte IDs und kaputte Verweise. Liefert Fehlermeldungen. */
+export function validateContent(c: Content): string[] {
+  const errors: string[] = [];
+  const ids = new Set<string>();
+  const dup = (id: string) => {
+    if (ids.has(id)) errors.push('Doppelte ID: ' + id);
+    ids.add(id);
+  };
+  const res = new Set(c.resources.map((r) => r.id));
+  const groups = new Set(c.storageGroups.map((g) => g.id));
+  const realms = new Set(c.realms.map((r) => r.id));
+  const cats = new Set(c.categories.map((x) => x.id));
+  const nodes = new Set(c.nodes.map((x) => x.id));
+  for (const r of c.resources) {
+    dup('res:' + r.id);
+    if (r.storage && !groups.has(r.storage)) errors.push(`Rohstoff ${r.id}: Lagergruppe ${r.storage} fehlt`);
+  }
+  for (const r of c.realms) dup(r.id);
+  for (const x of c.categories) {
+    dup(x.id);
+    if (!realms.has(x.realm)) errors.push(`Kategorie ${x.id}: Reich ${x.realm} fehlt`);
+  }
+  const all = new Set([...realms, ...cats, ...nodes]);
+  const cond = (where: string, k?: Cond) => {
+    if (!k || k === true) return;
+    if ('all' in k) return k.all.forEach((x) => cond(where, x));
+    if ('any' in k) return k.any.forEach((x) => cond(where, x));
+    if ('not' in k) return cond(where, k.not);
+    if ('res' in k && !res.has(k.res)) errors.push(`${where}: Rohstoff ${k.res} fehlt`);
+    if ('node' in k && !nodes.has(k.node)) errors.push(`${where}: Knoten ${k.node} fehlt`);
+    if ('visible' in k && !all.has(k.visible)) errors.push(`${where}: Element ${k.visible} fehlt`);
+    if ('stat' in k) {
+      const m = /^(made|spent):(.+)$/.exec(k.stat);
+      if (m && !res.has(m[2])) errors.push(`${where}: Rohstoff ${m[2]} in ${k.stat} fehlt`);
+    }
+  };
+  const eff = (where: string, e: Effect) => {
+    if (e.type === 'produce' && !res.has(e.res)) errors.push(`${where}: Rohstoff ${e.res} fehlt`);
+    if (e.type === 'convert')
+      for (const r of [...Object.keys(e.input), ...Object.keys(e.output)])
+        if (!res.has(r)) errors.push(`${where}: Rohstoff ${r} fehlt`);
+    if (e.type === 'storage' && !groups.has(e.group)) errors.push(`${where}: Lagergruppe ${e.group} fehlt`);
+    if (e.type === 'stat') cond(where, e.when);
+  };
+  for (const r of c.realms) { cond(r.id, r.unlock); cond(r.id, r.tease); }
+  for (const x of c.categories) { cond(x.id, x.unlock); cond(x.id, x.tease); }
+  for (const n of c.nodes) {
+    dup(n.id);
+    if (!cats.has(n.category)) errors.push(`Knoten ${n.id}: Kategorie ${n.category} fehlt`);
+    cond(n.id, n.unlock);
+    cond(n.id, n.tease);
+    n.effects.forEach((e) => eff(n.id, e));
+    for (const t of n.cost.tiers) for (const r of Object.keys(t)) if (!res.has(r)) errors.push(`${n.id}: Kostenrohstoff ${r} fehlt`);
+  }
+  for (const a of c.ages) {
+    for (const r of Object.keys(a.cost)) if (!res.has(r)) errors.push(`Zeitalter ${a.n}: Rohstoff ${r} fehlt`);
+    for (const d of a.doctrines) d.effects.forEach((e) => eff('Doktrin ' + d.id, e));
+  }
+  return errors;
+}

@@ -1,0 +1,55 @@
+import { D, Decimal } from './num';
+import type { Content, GameState } from './types';
+
+export const SAVE_VERSION = 1;
+
+export function newState(content: Content): GameState {
+  const res: Record<string, Decimal> = {};
+  for (const [k, v] of Object.entries(content.start.resources ?? {})) res[k] = D(v);
+  return {
+    version: SAVE_VERSION,
+    time: 0,
+    savedAt: Date.now(),
+    res,
+    nodes: {},
+    stats: {},
+    flags: { ...(content.start.flags ?? {}) },
+    age: 1,
+    doctrines: {},
+    discovered: {},
+    viewed: {},
+    log: [],
+  };
+}
+
+/** Zustand → JSON-fähiges Objekt (Decimal als Text). */
+export function serialize(s: GameState): string {
+  return JSON.stringify(s, function (this: any, k, v) {
+    const orig = this[k];
+    return orig instanceof Decimal ? '§' + orig.toString() : v;
+  });
+}
+
+/** Text → Zustand (inkl. Migrationen). Wirft bei ungültigen Daten. */
+export function deserialize(text: string, content: Content): GameState {
+  const raw = JSON.parse(text, (_k, v) => (typeof v === 'string' && v.startsWith('§') ? new Decimal(v.slice(1)) : v));
+  if (!raw || typeof raw !== 'object' || typeof raw.version !== 'number') throw new Error('Kein gültiger Spielstand');
+  let s = raw as GameState;
+  if (s.version > SAVE_VERSION) throw new Error('Spielstand stammt aus einer neueren Version');
+  while (s.version < SAVE_VERSION) {
+    const m = migrations[s.version];
+    if (!m) throw new Error('Keine Migration für Version ' + s.version);
+    s = m(s);
+  }
+  // Fehlende Felder mit Standardwerten auffüllen (robust gegen ältere Stände).
+  const base = newState(content);
+  return { ...base, ...s, flags: { ...base.flags, ...s.flags } };
+}
+
+/**
+ * Migrationen: migrations[v] wandelt einen Stand der Version v in v+1 um.
+ * Beispiel für spätere Versionen: 1: (s) => ({ ...s, version: 2, neuesFeld: 0 })
+ */
+export const migrations: Record<number, (s: any) => any> = {
+  0: (s) => ({ ...s, version: 1, viewed: s.viewed ?? {}, doctrines: s.doctrines ?? {} }),
+};

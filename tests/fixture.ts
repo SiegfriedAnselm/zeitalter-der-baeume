@@ -1,0 +1,53 @@
+import type { Content } from '../src/engine/types';
+import { balance } from '../src/data/balance';
+
+/** Kleiner Test-Inhalt, unabhängig von den echten Spieldaten. */
+export function fixture(): Content {
+  return {
+    balance,
+    start: {},
+    storageGroups: [{ id: 'g', name: 'Lager' }],
+    resources: [
+      { id: 'a', name: 'A', baseCap: 50, storage: 'g' },
+      { id: 'b', name: 'B', baseCap: 100, storage: 'g' },
+      { id: 'c', name: 'C' },
+    ],
+    realms: [
+      { id: 'r1', name: 'R1', desc: '', color: '#000', icon: 'x', ring: 1 },
+      { id: 'r2', name: 'R2', desc: '', color: '#000', icon: 'x', ring: 1, unlock: { stat: 'made:b', gte: 10 } },
+    ],
+    categories: [
+      { id: 'c1', realm: 'r1', name: 'K1', desc: '', icon: 'x', ring: 1 },
+      { id: 'c2', realm: 'r1', name: 'K2', desc: '', icon: 'x', ring: 2 },
+    ],
+    nodes: [
+      {
+        id: 'prod', category: 'c1', name: 'Erzeuger', desc: '', firstFree: true,
+        effects: [{ type: 'produce', res: 'a', perMin: 10 }],
+        cost: { tiers: [{ a: 10 }, { b: 10 }] },
+      },
+      {
+        id: 'conv', category: 'c1', name: 'Wandler', desc: '', unlock: { stat: 'made:a', gte: 20 },
+        effects: [{ type: 'convert', input: { a: 1 }, output: { b: 2 }, perMin: 30 }],
+        cost: { tiers: [{ a: 5 }] },
+      },
+      {
+        id: 'store', category: 'c1', name: 'Lager', desc: '', unlock: { node: 'conv' },
+        effects: [{ type: 'storage', group: 'g', amount: 100 }],
+        cost: { tiers: [{ b: 20 }] },
+      },
+      {
+        id: 'boost', category: 'c1', name: 'Bonus', desc: '', maxTier: 1,
+        effects: [{ type: 'stat', key: 'prod%:a', amount: 0.5, growth: 1 }],
+        cost: { tiers: [{ c: 1 }] },
+      },
+    ],
+    ages: [
+      { n: 1, name: 'Z1', color: '#000', cost: {}, levels: 0, doctrines: [], desc: '' },
+      {
+        n: 2, name: 'Z2', color: '#000', cost: { b: 10 }, levels: 3, desc: '',
+        doctrines: [{ id: 'd1', name: 'D1', desc: '', effects: [{ type: 'stat', key: 'prod%:*', amount: 1 }] }],
+      },
+    ],
+  };
+}

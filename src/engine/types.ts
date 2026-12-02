@@ -1,0 +1,209 @@
+// Typen für Inhalte (Definitionen) und Spielzustand.
+// Die Engine kennt keine konkreten Inhalte – alles kommt über `Content` herein.
+import type Decimal from 'break_infinity.js';
+
+export type Id = string;
+
+/** Bedingung für Sichtbarkeit / Freischaltung. */
+export type Cond =
+  | true
+  | { stat: string; gte: number } // Lebenszeit-Zähler, z. B. "made:trees"
+  | { res: string; gte: number } // aktueller Bestand
+  | { node: Id; level?: number; tier?: number } // Knoten mindestens auf Stufe/Level
+  | { levels: number } // Summe aller Level
+  | { age: number } // Zeitalter mindestens
+  | { flag: string; eq?: string } // gesetztes Flag (z. B. Klassenwahl)
+  | { visible: Id } // anderes Element ist sichtbar
+  | { all: Cond[] }
+  | { any: Cond[] }
+  | { not: Cond };
+
+/** Skalierungsparameter eines Effekts. Fehlende Werte kommen aus der Balance. */
+export interface Scaling {
+  /** Zuwachs pro Level (0,25 = +25 % von Level 1 je Level). */
+  growth?: number;
+  /** Faktor je Stufe. */
+  tierFactor?: number;
+}
+
+export type Effect =
+  | ({ type: 'produce'; res: Id; perMin: number } & Scaling)
+  | ({
+      type: 'convert';
+      input: Record<Id, number>;
+      output: Record<Id, number>;
+      /** Arbeitsgänge pro Minute auf Level 1, Stufe I. */
+      perMin: number;
+    } & Scaling)
+  | ({ type: 'storage'; group: Id; amount: number } & Scaling)
+  /** Allgemeiner Wert, der in die Kennzahlen (stats) einfließt, z. B. "prod%:trees". */
+  | ({ type: 'stat'; key: string; amount: number; when?: Cond } & Scaling);
+
+export interface ResourceDef {
+  id: Id;
+  name: string;
+  /** Lagergruppe; die Kapazität ist baseCap + Lager-Effekte dieser Gruppe. */
+  storage?: Id;
+  /** Grundkapazität; fehlt sie, ist der Rohstoff unbegrenzt. */
+  baseCap?: number;
+  icon?: string;
+  color?: string;
+  /** Erscheint in der Rohstoffleiste, sobald einmal > 0. */
+  bar?: boolean;
+  unit?: string;
+}
+
+export interface StorageGroupDef {
+  id: Id;
+  name: string;
+}
+
+export interface RealmDef {
+  id: Id;
+  name: string;
+  desc: string;
+  color: string;
+  icon: string;
+  /** Zeitalter-Ring, auf dem der Ast liegt (1 = innerster). */
+  ring: number;
+  unlock?: Cond;
+  tease?: Cond;
+  /** Chronik-Text beim Entdecken. */
+  discoverText?: string;
+}
+
+export interface CategoryDef {
+  id: Id;
+  realm: Id;
+  name: string;
+  desc: string;
+  icon: string;
+  ring: number;
+  unlock?: Cond;
+  tease?: Cond;
+  /** Chronik-Text beim Entdecken. */
+  discoverText?: string;
+  /** Darstellung in Ebene 3: Kette (mit Pfeilen) oder Liste. */
+  layout?: 'chain' | 'list';
+}
+
+export interface CostDef {
+  /** Grundkosten je Stufe (Index T-1, bei höheren Stufen gilt der letzte Eintrag). */
+  tiers: Array<Record<Id, number>>;
+  /** Abweichende Faktoren. */
+  levelMult?: number;
+  tierMult?: number;
+}
+
+export interface NodeDef {
+  id: Id;
+  category: Id;
+  name: string;
+  desc: string;
+  icon?: string;
+  unlock?: Cond;
+  tease?: Cond;
+  /** Chronik-Text beim Entdecken. */
+  discoverText?: string;
+  effects: Effect[];
+  cost: CostDef;
+  /** Level 1 der Stufe I ist kostenlos. */
+  firstFree?: boolean;
+  /** Höchste Stufe (Standard: unendlich). */
+  maxTier?: number;
+  /** Höchstes Level je Stufe (Standard 5). */
+  maxLevel?: number;
+  /** Text für den Kaufknopf auf Level 0, z. B. "Einstellen". */
+  hireLabel?: string;
+  /** Optionale Namen je Stufe (statt "Förster II"). */
+  tierNames?: string[];
+  /** Name im Kettenpfeil, z. B. "Stämme". */
+  chainLabel?: string;
+}
+
+export interface DoctrineDef {
+  id: Id;
+  name: string;
+  desc: string;
+  effects: Effect[];
+}
+
+export interface AgeDef {
+  n: number;
+  name: string;
+  color: string;
+  /** Kosten für den Aufstieg in dieses Zeitalter. */
+  cost: Record<Id, number>;
+  /** Benötigte Gesamtlevel für den Aufstieg. */
+  levels: number;
+  doctrines: DoctrineDef[];
+  desc: string;
+}
+
+export interface Balance {
+  levelGrowth: number;
+  tierFactor: number;
+  costLevelMult: number;
+  costTierMult: number;
+  maxLevel: number;
+  offlineHours: number;
+  /** Stufe T braucht Zeitalter min(T, tierAgeCap). */
+  tierAgeCap: number;
+  saveIntervalSec: number;
+  /** Glättung der angezeigten Raten (Sekunden). */
+  rateSmoothingSec: number;
+}
+
+export interface Content {
+  resources: ResourceDef[];
+  storageGroups: StorageGroupDef[];
+  realms: RealmDef[];
+  categories: CategoryDef[];
+  nodes: NodeDef[];
+  ages: AgeDef[];
+  balance: Balance;
+  /** Startwerte für neue Spiele. */
+  start: { resources?: Record<Id, number>; flags?: Record<string, string> };
+}
+
+// ---------------------------------------------------------------- Zustand
+
+export interface NodeState {
+  tier: number;
+  level: number;
+  paused?: boolean;
+}
+
+export interface LogEntry {
+  t: number;
+  text: string;
+  kind?: 'discover' | 'level' | 'age' | 'info' | 'warn';
+}
+
+export interface GameState {
+  version: number;
+  /** Spielzeit in Sekunden. */
+  time: number;
+  /** Zeitpunkt des letzten Speicherns (ms seit Epoch). */
+  savedAt: number;
+  res: Record<Id, Decimal>;
+  nodes: Record<Id, NodeState>;
+  /** Lebenszeit-Zähler. */
+  stats: Record<string, Decimal>;
+  flags: Record<string, string>;
+  age: number;
+  /** Gewählte Doktrin je Zeitalter. */
+  doctrines: Record<number, Id>;
+  /** Bereits entdeckte Elemente (für „neu“-Markierungen und Ereignisse). */
+  discovered: Record<Id, number>;
+  /** Vom Spieler angesehene Elemente. */
+  viewed: Record<Id, true>;
+  log: LogEntry[];
+}
+
+export type GameEvent =
+  | { type: 'discover'; id: Id; kind: 'realm' | 'category' | 'node' | 'resource'; name: string }
+  | { type: 'level'; id: Id; tier: number; level: number }
+  | { type: 'age'; age: number }
+  | { type: 'full'; res: Id }
+  | { type: 'message'; text: string };

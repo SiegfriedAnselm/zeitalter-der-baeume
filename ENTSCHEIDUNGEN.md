@@ -1,0 +1,18 @@
+# Entscheidungen
+
+Eine Zeile pro Entscheidung, mit Begründung.
+
+- CLAUDE.md, SPIELDESIGN.md und prototyp-v2.html lagen nur in `~/Downloads`; ins Projekt **kopiert** (Originale unberührt), damit das Projekt selbsttragend ist.
+- Node 18 ist installiert → Vite 5, Vitest 2, Preact 10 (statt neuester Hauptversionen), damit alles ohne Node-Update läuft.
+- Preact statt reinem DOM: Bäume, Blatt und Listen sind komponentenartig; Preact ist klein (≈4 kB).
+- Alle Wirtschaftsmengen (Bestände, Kosten, Raten) als `Decimal` (break_infinity.js); Kennzahlen aus Effekten (Prozent-Boni, Kampfwerte) als normale Zahlen – reichen bis 1e308 und sind schneller.
+- Intern wird pro Sekunde gerechnet, Daten geben Raten **pro Minute** an (wie im Design „10 Bäume/min“).
+- Ketten werden pro Tick in Datenreihenfolge abgearbeitet: Ein Glied verarbeitet höchstens, was im Lager liegt, und nur so viel, wie ins Ziellager passt → Engpässe entstehen von selbst und werden als „wartet auf …“ / „Lager voll“ angezeigt.
+- Nach Level 5 kauft man direkt **Stufe T+1 Level 1** (Förster II startet bei 25/min). Level 0 gibt es nur bei Stufe I (nicht eingestellt).
+- Kosten werden aufgerundet (ganze Einheiten), Kostenformel exakt wie im Design, Faktoren in `balance.ts`.
+- Kosten über der Lagergrenze werden gesondert gemeldet („Lager zu klein“), damit der Spieler den Grund zum Lagerausbau sieht.
+- „Gesamtlevel“ für Zeitalter-Aufstiege zählt Stufen mit: (T−1)×5 + L.
+- Einmal Entdecktes bleibt sichtbar (auch wenn die Bedingung später nicht mehr gilt), damit nichts „verschwindet“.
+- „???“-Andeutung: Standardmäßig ist der direkte Nachfolger eines sichtbaren Elements (in Datenreihenfolge) angedeutet; Daten können per `tease` eine eigene Bedingung setzen.
+- Spielstand als JSON mit `§`-Präfix für Decimal-Werte; Migrationen als Tabelle `migrations[v] → v+1`; fehlende Felder werden mit Standardwerten aufgefüllt.
+- Offline: bis 30 min in 1-s-Schritten, darüber 5-s-Schritte (genau genug, deutlich schneller).
