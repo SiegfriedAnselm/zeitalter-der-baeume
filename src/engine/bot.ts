@@ -54,6 +54,8 @@ export function runBot(content: Content, opt: BotOptions): BotReport {
       g.ageUp(ai.def.doctrines[0]?.id ?? '');
       report.ages.push({ t: g.state.time, age: ai.def.n, name: ai.def.name });
     }
+    // Kluger Spieler: Verarbeiter pausieren, die Rohstoffe für das nächste Ziel auffressen
+    managePauses(g, content);
     // Dann gierig kaufen
     for (let guard = 0; guard < 50; guard++) {
       const options = content.nodes
@@ -67,7 +69,8 @@ export function runBot(content: Content, opt: BotOptions): BotReport {
       g.buy(pick.n.id);
       buys++;
       const gap = g.state.time - lastBuy;
-      if (gap > 60) stalls.push({ from: lastBuy, length: gap, next: g.nodeName(pick.n.id) });
+      const st = g.node(pick.n.id);
+      if (gap > 60) stalls.push({ from: lastBuy, length: gap, next: `${g.nodeName(pick.n.id)} L${st.level}` });
       lastBuy = g.state.time;
     }
     drain();
@@ -89,4 +92,24 @@ export function runBot(content: Content, opt: BotOptions): BotReport {
     resources: content.resources.filter((r) => g.res(r.id).gt(0)).map((r) => [r.name, fmt(g.res(r.id))]),
   };
   return report;
+}
+
+/** Pausiert Verarbeiter, die einen Rohstoff verbrauchen, der für den nächsten günstigsten Kauf fehlt. */
+function managePauses(g: Game, content: Content) {
+  const wanted = content.nodes
+    .filter((n) => g.isVisible(n.id))
+    .map((n) => ({ n, info: g.buyInfo(n.id) }))
+    .filter((x) => !x.info.ok && x.info.action === 'hire' && x.info.block?.kind === 'res')
+    .sort((a, b) => priceScore(g, a.info.cost) - priceScore(g, b.info.cost))[0];
+  const missing = new Set(wanted?.info.block?.kind === 'res' ? wanted.info.block.missing : []);
+  for (const n of content.nodes) {
+    const st = g.state.nodes[n.id];
+    if (!st || st.level <= 0) continue;
+    const conv = n.effects.find((e) => e.type === 'convert');
+    if (!conv || conv.type !== 'convert') continue;
+    const eatsMissing = Object.keys(conv.input).some((r) => missing.has(r));
+    const makesMissing = Object.keys(conv.output).some((r) => missing.has(r));
+    const shouldPause = eatsMissing && !makesMissing;
+    if (!!st.paused !== shouldPause) g.togglePause(n.id);
+  }
 }

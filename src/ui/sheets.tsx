@@ -109,6 +109,15 @@ export function NodeSheet({ id }: { id: Id }) {
             <p class="hint">Das Lager ist zu klein für diese Kosten – baue zuerst mehr Lagerplatz.</p>
           )}
           {eta && <p class="mute small">Bezahlbar in etwa {eta}.</p>}
+          {info.block?.kind === 'res' &&
+            info.block.missing.map((r) =>
+              g.consumersOf(r).filter((c) => c.id !== id).map((c) => (
+                <p class="hint">
+                  {resName(g, r)} werden gerade vom {c.name} verbraucht.{' '}
+                  <button class="linkbtn" onClick={() => (g.togglePause(c.id), s.emit())}>{c.name} pausieren</button>
+                </p>
+              )),
+            )}
           <button class="btn wide color" style={{ '--c': realm.color } as any} disabled={!info.ok} onClick={() => s.buy(id)}>
             {label}
           </button>

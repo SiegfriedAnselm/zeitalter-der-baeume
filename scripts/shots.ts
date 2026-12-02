@@ -70,7 +70,11 @@ try {
       await speed(20);
       await page.reload();
       await sleep(500);
-      for (const [secs, label] of [[8, 'nach-2-min'], [10, 'nach-5-min'], [15, 'nach-10-min']] as const) {
+      await clickText('Rohstoffe');
+      await sleep(700);
+      await clickText('Holz');
+      await sleep(700);
+      for (const [secs, label] of [[6, 'nach-2-min'], [9, 'nach-5-min'], [15, 'nach-10-min'], [15, 'nach-15-min']] as const) {
         await sleep(secs * 1000);
         // Bot-artig kaufen, was geht
         await page.evaluate(() => {

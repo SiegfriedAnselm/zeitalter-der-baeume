@@ -4,6 +4,7 @@ import { Icon } from './icons';
 import { NodeSheet, OfflineSheet, SettingsSheet, VillageSheet } from './sheets';
 import { store, useStore, type Route } from './store';
 import { CategoryView, RealmView, VillageView } from './views';
+import { goals } from '../data/goals';
 
 function ResourceBar() {
   const s = useStore();
@@ -66,6 +67,30 @@ function Crumbs() {
         <Icon name="village" />
       </button>
     </nav>
+  );
+}
+
+function GoalBar() {
+  const s = useStore();
+  const g = s.game;
+  const idx = goals.findIndex((x) => !g.check(x.done));
+  const last = useRef({ idx, t: 0 });
+  if (idx !== last.current.idx) last.current = { idx, t: Date.now() };
+  const justDone = Date.now() - last.current.t < 900;
+  if (idx < 0) return null;
+  const goal = goals[idx];
+  const p = goal.progress ? g.condProgress(goal.progress) : null;
+  const cat = goal.cat ? g.catById.get(goal.cat) : undefined;
+  return (
+    <button
+      class={'goalbar' + (justDone ? ' done' : '')}
+      aria-label={'Ziel: ' + goal.text}
+      onClick={() => cat && g.isVisible(cat.id) && s.go({ level: 3, realm: cat.realm, cat: cat.id })}
+    >
+      <Icon name="target" />
+      <span>{goal.text}</span>
+      {p && <span class="gp">{fmtInt(Math.min(p.cur, p.need))} / {fmtInt(p.need)}</span>}
+    </button>
   );
 }
 
@@ -155,6 +180,7 @@ export function App() {
       <header class="top">
         <ResourceBar />
         <Crumbs />
+        <GoalBar />
       </header>
       <Main />
       <Sheet />

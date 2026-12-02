@@ -22,3 +22,11 @@ Eine Zeile pro Entscheidung, mit Begründung.
 - Dorf-Knopf oben rechts öffnet Dorf-Blatt (Zeitalter, Doktrin, Chronik, Einstellungen) – nur ein Knopf, damit die Breadcrumb auf 360 px passt.
 - Gegen Fehlklicks: ein Tippen zählt nur, wenn sich der Finger < 8 px bewegt; Zeiger-Capture erst beim Ziehen (sonst landen Klicks auf dem SVG statt auf dem Knoten).
 - UI-Test per puppeteer-core mit dem installierten Chrome (kein Browser-Download nötig).
+- Förster-Level kosten Bäume (Stufe I): erste echte Entscheidung – Bäume für den Förster ausgeben oder dem Holzfäller lassen.
+- Bäume liegen im eigenen Lager „Wald“ (40 + 10 je Förster-Level), nicht im Holzlager – so gibt es zwei unterschiedliche Engpässe (Wald voll / Holzlager voll).
+- Holzlager wird schon angedeutet, sobald der Holzfäller sichtbar ist (eigene `tease`-Bedingung), damit man früh sieht, dass Lagerplatz ein Thema wird.
+- Verarbeiter lassen sich pausieren (Knopf auf der Karte); bei fehlenden Rohstoffen für einen Neubau nennt die Karte, wer sie verbraucht. Das macht die Engpässe zum lösbaren Rätsel statt zur Falle.
+- Zielleiste (Daten in `src/data/goals.ts`) statt Tutorial-Popups: unaufdringlich, antippbar, zeigt Fortschritt.
+- Kein Klick-Sammeln: Der Start ist reines Zusehen und Entscheiden (Design: „ein einziger Förster, alles andere ergibt sich daraus“).
+- Bot pausiert Verarbeiter, wenn er für einen Neubau spart (wie ein überlegter Spieler) – sonst wären die Sim-Zeiten unrealistisch langsam.
+- Hinweis-Toasts unten (daumennah, verdecken nicht Rohstoffleiste und Ziel).

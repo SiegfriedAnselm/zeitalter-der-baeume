@@ -4,6 +4,7 @@ import { resources, storageGroups } from './resources';
 import { realms } from './realms';
 import { categories } from './categories';
 import { woodNodes } from './nodes/wood';
+import { economyNodes } from './nodes/economy';
 import { ages } from './ages';
 
 export const content: Content = {
@@ -12,7 +13,7 @@ export const content: Content = {
   storageGroups,
   realms,
   categories,
-  nodes: [...woodNodes],
+  nodes: [...woodNodes, ...economyNodes],
   ages,
   start: {},
 };

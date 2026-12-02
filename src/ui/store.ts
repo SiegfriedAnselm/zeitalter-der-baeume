@@ -145,7 +145,8 @@ class Store {
       this.toast(`Neues Zeitalter: ${a?.name ?? e.age}`, 'Neue Ringe öffnen sich', a?.color);
     } else if (e.type === 'full') {
       const r = g.resById.get(e.res);
-      this.toast(`${r?.name ?? e.res}: Lager voll`, 'Mehr Lagerplatz schaffen oder verarbeiten', '#ffb74d');
+      const grp = g.content.storageGroups.find((x) => x.id === r?.storage);
+      this.toast(`${grp?.name ?? 'Lager'} voll: ${r?.name ?? e.res}`, 'Weiterverarbeiten oder mehr Platz schaffen', '#ffb74d');
     } else if (e.type === 'message') {
       this.toast(e.text);
     }
@@ -209,6 +210,7 @@ class Store {
 
   buy(id: Id) {
     if (this.game.buy(id)) {
+      navigator.vibrate?.(12);
       this.handleEvents();
       this.save();
     }

@@ -85,7 +85,6 @@ export function VillageView() {
       rings={rings(g, fit)}
       fitRing={fit}
       onItem={(id) => s.go({ level: 2, realm: id })}
-      hint={g.totalLevels === 0 ? 'Tippe auf „Rohstoffe“' : undefined}
     />
   );
 }
@@ -155,6 +154,23 @@ function outputs(n: NodeDef): Id[] {
   return out;
 }
 
+/** Ausstoß je Arbeitsgang (1 bei reiner Produktion). */
+function outAmount(n: NodeDef, res: Id): number {
+  for (const e of n.effects) {
+    if (e.type === 'produce' && e.res === res) return 1;
+    if (e.type === 'convert' && e.output[res] !== undefined) return e.output[res];
+  }
+  return 1;
+}
+
+/** Tatsächlicher Ausstoß, z. B. „12 Stämme/min“. */
+function outRateText(g: Game, n: NodeDef): string {
+  const m = g.machines[n.id];
+  const res = outputs(n)[0];
+  if (!m || !res) return '';
+  return `${fmt(D(m.actual * 60 * outAmount(n, res)))} ${resName(g, res)}/min`;
+}
+
 function inputs(n: NodeDef): Id[] {
   const out: Id[] = [];
   for (const e of n.effects) if (e.type === 'convert') out.push(...Object.keys(e.input));
@@ -181,8 +197,11 @@ export function statusText(g: Game, id: Id): { cls: string; text: string } {
       return { cls: 'paused', text: 'pausiert' };
     case 'input':
       return { cls: 'input', text: `wartet auf ${resName(g, m.limitRes!)}` };
-    case 'output':
-      return { cls: 'output', text: `Lager voll: ${resName(g, m.limitRes!)}` };
+    case 'output': {
+      const r = g.resById.get(m.limitRes!);
+      const grp = g.content.storageGroups.find((x) => x.id === r?.storage);
+      return { cls: 'output', text: grp ? `${grp.name} voll (${r!.name})` : `Lager voll: ${resName(g, m.limitRes!)}` };
+    }
     case 'idle':
       return { cls: 'idle', text: 'bereit' };
     default:
@@ -197,6 +216,7 @@ function NodeCard({ n, color }: { n: NodeDef; color: string }) {
   const info = g.buyInfo(n.id);
   const m = g.machines[n.id];
   const fresh = Date.now() - (s.fresh.get(n.id) ?? 0) < 1500;
+  const pulsing = Date.now() - (s.pulse.get(n.id) ?? 0) < 700;
   const selected = s.sel?.kind === 'node' && s.sel.id === n.id;
   const status = statusText(g, n.id);
   const maxL = n.maxLevel ?? g.balance.maxLevel;
@@ -206,12 +226,21 @@ function NodeCard({ n, color }: { n: NodeDef; color: string }) {
   const slow = rate > 0 && rate < 1.5;
   const prog = !m || st.level <= 0 ? null : slow ? m.progress : Math.min(1, m.actual / Math.max(1e-9, rate));
   const btn = info.action === 'hire' ? n.hireLabel ?? 'Kaufen' : info.action === 'tier' ? `Stufe ${g.nodeName(n.id, info.nextTier).split(' ').pop()}` : 'Leveln';
-  const costTxt = Object.entries(info.cost)
-    .map(([r, v]) => `${fmt(v)} ${resName(g, r)}`)
-    .join(', ');
+  const ageBlock = info.block?.kind === 'age' ? g.content.ages.find((a) => a.n === (info.block as { age: number }).age) : undefined;
+  const costTxt = ageBlock
+    ? `ab ${ageBlock.name}`
+    : Object.entries(info.cost)
+        .map(([r, v]) => `${fmt(v)} ${resName(g, r)}`)
+        .join(', ');
+  const isConv = n.effects.some((e) => e.type === 'convert');
+  // Rätselhilfe: Wer frisst den Rohstoff, der für den Bau fehlt?
+  const eater =
+    info.action === 'hire' && info.block?.kind === 'res'
+      ? info.block.missing.map((r) => ({ r, by: g.consumersOf(r)[0] })).find((x) => x.by && x.by.id !== n.id)
+      : undefined;
   return (
     <div
-      class={`card ncard${st.level > 0 ? ' hired' : ''}${selected ? ' sel' : ''}${fresh ? ' new' : ''}`}
+      class={`card ncard${st.level > 0 ? ' hired' : ''}${selected ? ' sel' : ''}${fresh ? ' new' : ''}${pulsing ? ' lvlup' : ''}${info.ok ? ' can' : ''}`}
       style={{ '--c': color } as any}
       role="button"
       tabIndex={0}
@@ -221,6 +250,7 @@ function NodeCard({ n, color }: { n: NodeDef; color: string }) {
     >
       <div class="disc">
         <Icon name={n.icon} />
+        {st.level > 0 && m && slow && <Floaty g={g} n={n} />}
       </div>
       <div>
         <div class="title">
@@ -249,7 +279,36 @@ function NodeCard({ n, color }: { n: NodeDef; color: string }) {
         <div class={'status ' + status.cls} style={{ gridColumn: '2 / -1' }}>
           <span class="dotlive" />
           {status.text}
-          {m && m.limit !== 'paused' && st.level > 0 && <span class="mute num">· {fmt(D(m.actual * 60))}/min</span>}
+          {m && m.limit !== 'paused' && st.level > 0 && <span class="mute num">· {outRateText(g, n)}</span>}
+          {isConv && (
+            <button
+              class="pausebtn"
+              aria-label={st.paused ? `${n.name} fortsetzen` : `${n.name} pausieren`}
+              aria-pressed={!!st.paused}
+              onClick={(e) => {
+                e.stopPropagation();
+                g.togglePause(n.id);
+                s.emit();
+              }}
+            >
+              <Icon name={st.paused ? 'play' : 'pause'} />
+            </button>
+          )}
+        </div>
+      )}
+      {eater && (
+        <div class="eater" style={{ gridColumn: '1 / -1' }}>
+          Der {eater.by.name} verbraucht alle {resName(g, eater.r)}.{' '}
+          <button
+            class="linkbtn"
+            onClick={(e) => {
+              e.stopPropagation();
+              g.togglePause(eater.by.id);
+              s.emit();
+            }}
+          >
+            {eater.by.name} pausieren
+          </button>
         </div>
       )}
       {prog !== null && (
@@ -258,6 +317,30 @@ function NodeCard({ n, color }: { n: NodeDef; color: string }) {
         </div>
       )}
     </div>
+  );
+}
+
+/** „+1 Baum“, sobald eine ganze Einheit fertig ist (nur bei langsamer Produktion). */
+function Floaty({ g, n }: { g: Game; n: NodeDef }) {
+  const res = outputs(n)[0];
+  const made = Math.floor(g.stat('made:' + res).toNumber());
+  const prev = useRef(made);
+  const items = useRef<Array<{ id: number; text: string }>>([]);
+  if (made > prev.current) {
+    const diff = made - prev.current;
+    items.current = [...items.current.slice(-2), { id: Date.now() + Math.random(), text: `+${diff}` }];
+  }
+  prev.current = made;
+  const now = Date.now();
+  items.current = items.current.filter((x) => now - x.id < 1000);
+  return (
+    <>
+      {items.current.map((x) => (
+        <span key={x.id} class="floaty" aria-hidden="true">
+          {x.text}
+        </span>
+      ))}
+    </>
   );
 }
 
@@ -290,7 +373,7 @@ function Arrow({ g, from, to, color }: { g: Game; from: NodeDef; to: NodeDef; co
   const ins = inputs(to);
   const res = outs.find((r) => ins.includes(r)) ?? outs[0];
   const m = g.machines[from.id];
-  const rate = m ? m.actual * 60 : 0;
+  const rate = m && res ? m.actual * 60 * outAmount(from, res) : 0;
   const on = rate > 0.01;
   const starved = g.machines[to.id]?.limit === 'input';
   return (
@@ -376,7 +459,6 @@ export function CategoryView({ realm, cat }: { realm: Id; cat: Id }) {
         <span class="mute small">{c.desc}</span>
       </div>
       {resIds.length > 0 && <Stocks g={g} resIds={resIds} color={r.color} />}
-      <Goal />
       {chain.length > 0 && (
         <div>
           {chain.map((n, i) => (
@@ -398,22 +480,3 @@ export function CategoryView({ realm, cat }: { realm: Id; cat: Id }) {
   );
 }
 
-/** Kleines Ziel oben: was als Nächstes passiert. Inhalte über `goalText` in den Daten. */
-export function Goal() {
-  const g = store.game;
-  const goal = nextGoal(g);
-  if (!goal) return null;
-  return (
-    <div class="goal">
-      <Icon name="target" />
-      <span>{goal}</span>
-    </div>
-  );
-}
-
-/** Einfache Zielvorschläge für den Anfang (aus Spielzustand abgeleitet). */
-export function nextGoal(g: Game): string | null {
-  const first = g.content.nodes.find((n) => n.firstFree && g.isVisible(n.id) && g.node(n.id).level === 0);
-  if (first) return `Stelle den ${first.name} ein – er ist kostenlos.`;
-  return null;
-}

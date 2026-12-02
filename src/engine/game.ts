@@ -463,7 +463,8 @@ export class Game {
       this.state.flags['full:' + res] = '1';
       this.events.push({ type: 'full', res });
       const r = this.resById.get(res);
-      if (r) this.log(`Das Lager für ${r.name} ist voll.`, 'warn');
+      const grp = this.content.storageGroups.find((x) => x.id === r?.storage);
+      if (r) this.log(`${grp?.name ?? 'Lager'} voll: ${r.name}. Weiterverarbeiten oder mehr Platz schaffen.`, 'warn');
     }
   }
 
@@ -560,6 +561,15 @@ export class Game {
     const t = tier ?? this.node(id).tier;
     if (def.tierNames && def.tierNames[t - 1]) return def.tierNames[t - 1];
     return `${def.name} ${romanTier(t)}`;
+  }
+
+  /** Laufende Verarbeiter, die diesen Rohstoff verbrauchen. */
+  consumersOf(res: Id): NodeDef[] {
+    return this.content.nodes.filter((n) => {
+      const st = this.state.nodes[n.id];
+      if (!st || st.level <= 0 || st.paused) return false;
+      return n.effects.some((e) => e.type === 'convert' && e.input[res] !== undefined);
+    });
   }
 
   togglePause(id: Id) {

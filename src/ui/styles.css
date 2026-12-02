@@ -162,6 +162,12 @@ main { flex: 1; position: relative; overflow: hidden; }
   font-weight: 700; font-size: 14px; line-height: 1.1; padding: 4px 8px; display: flex; flex-direction: column; align-items: center;
 }
 .ncard .lvlbtn small { font-weight: 600; font-size: 12px; opacity: .95; }
+.ncard.can .lvlbtn { animation: ready 2.2s ease-in-out infinite; }
+@keyframes ready { 50% { box-shadow: 0 0 0 5px color-mix(in srgb, var(--c) 30%, transparent); } }
+.ncard.lvlup { animation: lvlup .7s ease; }
+.ncard.lvlup .disc { animation: discpop .7s ease; }
+@keyframes lvlup { 30% { border-color: var(--c); box-shadow: 0 0 0 4px color-mix(in srgb, var(--c) 40%, transparent), 0 0 30px color-mix(in srgb, var(--c) 40%, transparent); } }
+@keyframes discpop { 30% { transform: scale(1.18) rotate(-6deg); } 60% { transform: scale(.96); } }
 .ncard .lvlbtn:disabled { background: transparent; color: var(--mute); border-color: var(--line); cursor: default; }
 .ncard.tease { cursor: default; border-style: dashed; grid-template-columns: 52px 1fr; }
 .ncard.tease .disc { border-color: var(--line); border-style: dashed; color: var(--mute); background: var(--panel); font: 700 20px Cinzel, serif; }
@@ -224,18 +230,38 @@ main { flex: 1; position: relative; overflow: hidden; }
 .scrim { position: fixed; inset: 0; z-index: 7; background: transparent; }
 
 /* ---------- Hinweise */
-.toasts { position: fixed; left: 50%; transform: translateX(-50%); top: calc(env(safe-area-inset-top) + 110px); z-index: 9; display: flex; flex-direction: column; gap: 6px; width: min(420px, calc(100% - 24px)); pointer-events: none; }
+.toasts { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(env(safe-area-inset-bottom) + 14px); z-index: 9; display: flex; flex-direction: column; gap: 6px; width: min(420px, calc(100% - 24px)); pointer-events: none; }
 .toast {
   pointer-events: auto; background: var(--ink); color: var(--bg); border-radius: 12px; padding: 10px 14px; font-weight: 600;
   box-shadow: 0 6px 20px rgba(0,0,0,.3); animation: toastIn .35s cubic-bezier(.2,.8,.2,1); display: flex; gap: 10px; align-items: center; border: 0; text-align: left; width: 100%;
 }
 .toast i { width: 10px; height: 10px; border-radius: 50%; background: var(--c, var(--warn)); flex: none; }
 .toast small { display: block; font-weight: 400; opacity: .8; }
-@keyframes toastIn { from { transform: translateY(-16px); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes toastIn { from { transform: translateY(16px); opacity: 0; } to { transform: none; opacity: 1; } }
 
-.floaty { position: absolute; pointer-events: none; font-weight: 700; color: var(--ok); animation: floatUp 1s ease-out forwards; font-size: 15px; }
+.floaty { position: absolute; top: -6px; right: -10px; pointer-events: none; font-weight: 700; color: var(--ok); animation: floatUp 1s ease-out forwards; font-size: 15px; text-shadow: 0 1px 2px var(--bg); }
 @keyframes floatUp { from { transform: translateY(0); opacity: 1; } to { transform: translateY(-28px); opacity: 0; } }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
+
+/* ---------- Zielleiste */
+.goalbar {
+  display: flex; align-items: center; gap: 8px; margin: 0 10px 8px; padding: 6px 10px; min-height: 44px;
+  border: 1px dashed var(--line); border-radius: 12px; background: var(--panel2); width: calc(100% - 20px);
+  text-align: left; font-size: 15px; line-height: 1.25;
+}
+.goalbar svg { width: 20px; height: 20px; flex: none; color: var(--warn); }
+.goalbar .gp { margin-left: auto; font-variant-numeric: tabular-nums; color: var(--mute); font-size: 14px; white-space: nowrap; }
+.goalbar.done { border-color: var(--ok); animation: goaldone .9s ease; }
+@keyframes goaldone { 30% { background: color-mix(in srgb, var(--ok) 25%, var(--panel2)); } }
+
+.pausebtn {
+  margin-left: auto; min-width: 44px; min-height: 36px; border-radius: 10px; border: 1px solid var(--line); background: var(--panel2);
+  display: grid; place-items: center; padding: 0; color: var(--ink);
+}
+.pausebtn svg { width: 16px; height: 16px; }
+.pausebtn[aria-pressed='true'] { border-color: var(--warn); color: var(--warn); }
+.eater { font-size: 14px; color: var(--warn); border-top: 1px dashed var(--line); padding-top: 6px; margin-top: 2px; }
+.linkbtn { background: none; border: 0; color: var(--ink); text-decoration: underline; font-weight: 700; padding: 8px 2px; min-height: 36px; }
