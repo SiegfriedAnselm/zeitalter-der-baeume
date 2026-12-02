@@ -3,6 +3,7 @@ import { effectValue, levelCost, tierAgeRequirement, totalLevelsOf } from './for
 import type {
   AgeDef,
   CategoryDef,
+  ChoiceDef,
   Cond,
   Content,
   Effect,
@@ -60,6 +61,8 @@ export class Game {
   readonly nodeById = new Map<Id, NodeDef>();
   readonly catsOfRealm = new Map<Id, CategoryDef[]>();
   readonly nodesOfCat = new Map<Id, NodeDef[]>();
+  readonly choiceById = new Map<Id, ChoiceDef>();
+  readonly choicesOfCat = new Map<Id, ChoiceDef[]>();
 
   /** Abgeleitete Werte (bei Änderungen neu berechnet). */
   stats: Record<string, number> = {};
@@ -90,6 +93,12 @@ export class Game {
       const list = this.nodesOfCat.get(n.category) ?? [];
       list.push(n);
       this.nodesOfCat.set(n.category, list);
+    }
+    for (const c of content.choices) {
+      this.choiceById.set(c.id, c);
+      const list = this.choicesOfCat.get(c.category) ?? [];
+      list.push(c);
+      this.choicesOfCat.set(c.category, list);
     }
     this.state = state ?? newState(content);
     this.recompute();
@@ -196,6 +205,8 @@ export class Game {
     const realm = this.realmById.get(id);
     const cat = this.catById.get(id);
     const node = this.nodeById.get(id);
+    const choice = this.choiceById.get(id);
+    if (choice) v = this.isVisible(choice.category) && this.check(choice.unlock);
     if (realm) v = this.check(realm.unlock);
     else if (cat) v = this.isVisible(cat.realm) && this.state.age >= cat.ring && this.check(cat.unlock);
     else if (node) v = this.isVisible(node.category) && this.check(node.unlock);
@@ -246,12 +257,18 @@ export class Game {
 
   // ------------------------------------------------------------ Ableitungen
 
-  /** Alle aktiven Effekte (Knoten + Doktrinen) durchlaufen. */
+  /** Alle aktiven Effekte (Knoten, Wahlen, Doktrinen) durchlaufen. */
   private forEachEffect(fn: (e: Effect, tier: number, level: number, src: Id) => void) {
     for (const def of this.content.nodes) {
       const st = this.state.nodes[def.id];
       if (!st || st.level <= 0) continue;
+      if (def.ability && !this.isAbilityActive(def.id)) continue;
       for (const e of def.effects) fn(e, st.tier, st.level, def.id);
+    }
+    for (const ch of this.content.choices) {
+      const opt = this.chosen(ch.id);
+      const o = ch.options.find((x) => x.id === opt);
+      if (o) for (const e of o.effects) fn(e, 1, 1, 'choice:' + ch.id);
     }
     for (const [age, docId] of Object.entries(this.state.doctrines)) {
       const ageDef = this.content.ages.find((a) => a.n === Number(age));
@@ -334,7 +351,10 @@ export class Game {
   tick(dt: number) {
     if (dt <= 0) return;
     if (this.dirty) this.recompute();
+    const before = this.state.time;
     this.state.time += dt;
+    for (const a of Object.values(this.state.abilities)) if (a.until > before && a.until <= this.state.time) this.dirty = true;
+    if (this.dirty) this.recompute();
     this.flowIn = {};
     this.flowOut = {};
     for (const def of this.content.nodes) {
@@ -488,6 +508,8 @@ export class Game {
       if (disc[c.id] === undefined && this.isVisible(c.id)) found(c.id, 'category', c.name, c.discoverText);
     for (const n of this.content.nodes)
       if (disc[n.id] === undefined && this.isVisible(n.id)) found(n.id, 'node', n.name, n.discoverText);
+    for (const c of this.content.choices)
+      if (disc[c.id] === undefined && this.isVisible(c.id)) found(c.id, 'node', c.name, c.discoverText);
     for (const r of this.content.resources) {
       const key = 'res:' + r.id;
       if (disc[key] === undefined && this.res(r.id).gt(0)) {
@@ -578,6 +600,48 @@ export class Game {
     const st = this.state.nodes[id];
     if (!st) return;
     st.paused = !st.paused;
+  }
+
+  // ------------------------------------------------------------ Wahlen
+
+  /** Gewählte Option einer Wahl oder undefined. */
+  chosen(id: Id): Id | undefined {
+    return this.state.flags['choice:' + id];
+  }
+
+  choose(id: Id, option: Id): boolean {
+    const ch = this.choiceById.get(id);
+    if (!ch || this.chosen(id) || !this.isVisible(id)) return false;
+    const opt = ch.options.find((o) => o.id === option);
+    if (!opt) return false;
+    this.state.flags['choice:' + id] = option;
+    this.events.push({ type: 'choice', id, option });
+    this.log(`${ch.name}: ${opt.name} gewählt.`, 'level');
+    this.recompute();
+    this.checkDiscoveries(false);
+    return true;
+  }
+
+  // ------------------------------------------------------------ Fähigkeiten
+
+  isAbilityActive(id: Id): boolean {
+    const a = this.state.abilities[id];
+    return !!a && this.state.time < a.until;
+  }
+
+  /** Sekunden bis zur Bereitschaft (0 = bereit). */
+  abilityCooldown(id: Id): number {
+    const a = this.state.abilities[id];
+    return a ? Math.max(0, a.ready - this.state.time) : 0;
+  }
+
+  activateAbility(id: Id): boolean {
+    const def = this.nodeById.get(id);
+    if (!def?.ability || this.node(id).level <= 0 || this.abilityCooldown(id) > 0) return false;
+    this.state.abilities[id] = { until: this.state.time + def.ability.duration, ready: this.state.time + def.ability.cooldown };
+    this.events.push({ type: 'ability', id });
+    this.recompute();
+    return true;
   }
 
   // ------------------------------------------------------------ Zeitalter

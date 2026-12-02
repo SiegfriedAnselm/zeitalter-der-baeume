@@ -6,6 +6,7 @@ export function fixture(): Content {
   return {
     balance,
     start: {},
+    combat: { hero: { atk: 10, aps: 1, hp: 100, range: 1, crit: 0, critDmg: 2 } },
     storageGroups: [{ id: 'g', name: 'Lager' }],
     resources: [
       { id: 'a', name: 'A', baseCap: 50, storage: 'g' },
@@ -40,6 +41,20 @@ export function fixture(): Content {
         id: 'boost', category: 'c1', name: 'Bonus', desc: '', maxTier: 1,
         effects: [{ type: 'stat', key: 'prod%:a', amount: 0.5, growth: 1 }],
         cost: { tiers: [{ c: 1 }] },
+      },
+      {
+        id: 'skill', category: 'c1', name: 'Fähigkeit', desc: '', ability: { cooldown: 30, duration: 10 },
+        effects: [{ type: 'stat', key: 'prod%:a', amount: 1 }],
+        cost: { tiers: [{ c: 1 }] },
+      },
+    ],
+    choices: [
+      {
+        id: 'pick', category: 'c1', name: 'Wahl', desc: '',
+        options: [
+          { id: 'x', name: 'X', desc: '', effects: [{ type: 'stat', key: 'prod%:a', amount: 1 }] },
+          { id: 'y', name: 'Y', desc: '', effects: [] },
+        ],
       },
     ],
     ages: [

@@ -27,7 +27,7 @@ export const realms: RealmDef[] = [
     unlock: { flag: 'barracks' },
     hint: 'Ohne Kaserne keine Krieger.',
   },
-  { id: 'hero', name: 'Held', desc: 'Dein Hauptcharakter', color: '#8b5bcb', icon: 'hero', ring: 1 },
+  { id: 'hero', name: 'Held', desc: 'Kampf, Fähigkeiten, Führung', color: '#8b5bcb', icon: 'hero', ring: 1 },
   {
     id: 'knowledge', name: 'Wissen', desc: 'Forschung und Heureka', color: '#3a78c6', icon: 'knowledge', ring: 2,
     unlock: { all: [{ age: 2 }, { flag: 'content:research' }] },

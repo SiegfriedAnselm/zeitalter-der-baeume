@@ -123,9 +123,41 @@ export interface NodeDef {
   maxLevel?: number;
   /** Text für den Kaufknopf auf Level 0, z. B. "Einstellen". */
   hireLabel?: string;
+  /** Aktive Fähigkeit (Effekte wirken nur während der Wirkdauer). */
+  ability?: AbilityDef;
   /** Optionale Namen je Stufe (statt "Förster II"). */
   tierNames?: string[];
 
+}
+
+/** Aktive Fähigkeit: Die Stat-Effekte des Knotens wirken nur, solange sie aktiv ist. */
+export interface AbilityDef {
+  /** Abklingzeit in Sekunden (ab Auslösen). */
+  cooldown: number;
+  /** Wirkdauer in Sekunden. */
+  duration: number;
+}
+
+/** Eine einmalige Wahl (z. B. Heldenklasse, Turm-Spezialisierung). Gilt bis zum Prestige. */
+export interface ChoiceOption {
+  id: Id;
+  name: string;
+  desc: string;
+  icon?: string;
+  effects: Effect[];
+}
+
+export interface ChoiceDef {
+  id: Id;
+  category: Id;
+  name: string;
+  desc: string;
+  icon?: string;
+  unlock?: Cond;
+  tease?: Cond;
+  hint?: string;
+  discoverText?: string;
+  options: ChoiceOption[];
 }
 
 export interface DoctrineDef {
@@ -167,8 +199,11 @@ export interface Content {
   realms: RealmDef[];
   categories: CategoryDef[];
   nodes: NodeDef[];
+  choices: ChoiceDef[];
   ages: AgeDef[];
   balance: Balance;
+  /** Kampf-Einstellungen (Grundwerte, Wellen, Gegner). */
+  combat: import('./combat').CombatConfig;
   /** Startwerte für neue Spiele. */
   start: { resources?: Record<Id, number>; flags?: Record<string, string> };
 }
@@ -205,11 +240,15 @@ export interface GameState {
   discovered: Record<Id, number>;
   /** Vom Spieler angesehene Elemente. */
   viewed: Record<Id, true>;
+  /** Aktive Fähigkeiten: aktiv bis / wieder bereit ab (Spielzeit in s). */
+  abilities: Record<Id, { until: number; ready: number }>;
   log: LogEntry[];
 }
 
 export type GameEvent =
-  | { type: 'discover'; id: Id; kind: 'realm' | 'category' | 'node' | 'resource'; name: string }
+  | { type: 'discover'; id: Id; kind: 'realm' | 'category' | 'node' | 'resource' | 'choice'; name: string }
+  | { type: 'choice'; id: Id; option: Id }
+  | { type: 'ability'; id: Id }
   | { type: 'level'; id: Id; tier: number; level: number }
   | { type: 'age'; age: number }
   | { type: 'full'; res: Id }

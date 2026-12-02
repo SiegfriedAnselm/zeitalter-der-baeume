@@ -93,6 +93,45 @@ try {
     await sleep(400);
     await shot('blatt-dorf');
   }
+  if (scenario === 'hero') {
+    await clickText('Held');
+    await sleep(800);
+    await shot('reich-held');
+    await clickText('Klasse');
+    await sleep(800);
+    await clickText('Fernkampf');
+    await sleep(200);
+    await shot('klasse-auswahl');
+    await clickText('wählen');
+    await sleep(500);
+    await page.evaluate(() => {
+      const s = (window as any).__store;
+      const g = s.game;
+      const D = g.res('trees').constructor;
+      g.state.res.food = new D(500);
+      g.state.res.fame = new D(500);
+      g.state.flags.waveSeen = '1';
+      g.state.nodes.h_power = { tier: 1, level: 3 };
+      g.state.nodes.a_rain = { tier: 1, level: 1 };
+      g.recompute();
+      g.checkDiscoveries(true);
+      s.emit();
+    });
+    await sleep(300);
+    await clickText('Zurück');
+    await sleep(800);
+    await shot('held-nach-wahl');
+    await clickText('Angriff');
+    await sleep(800);
+    await shot('held-angriff');
+    await clickText('Zurück');
+    await sleep(800);
+    await clickText('Fähigkeiten');
+    await sleep(800);
+    await clickText('auslösen');
+    await sleep(1500);
+    await shot('held-faehigkeit');
+  }
   if (scenario === 'age') {
     await page.evaluate(() => {
       const s = (window as any).__store;

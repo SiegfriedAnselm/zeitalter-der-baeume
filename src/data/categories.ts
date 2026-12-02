@@ -19,6 +19,28 @@ export const categories: CategoryDef[] = [
   { id: 'lore', realm: 'resources', name: 'Gelehrsamkeit', desc: 'Geschichten, Schrift, Bibliotheken', icon: 'book', ring: 2, layout: 'chain' },
   { id: 'iron', realm: 'resources', name: 'Eisen', desc: 'Erz, Kohle und heiße Öfen', icon: 'iron', ring: 3, layout: 'chain' },
   { id: 'gold', realm: 'resources', name: 'Gold', desc: 'Waschen, graben, prägen', icon: 'gold', ring: 3, layout: 'chain' },
+  // Held
+  { id: 'hero_class', realm: 'hero', name: 'Klasse', desc: 'Nahkampf oder Fernkampf', icon: 'hero', ring: 1, layout: 'list' },
+  {
+    id: 'hero_attack', realm: 'hero', name: 'Angriff', desc: 'Schaden, Tempo, Reichweite', icon: 'sword', ring: 1, layout: 'list',
+    unlock: { flag: 'choice:heroClass' }, hint: 'Erst die Klasse wählen.',
+  },
+  {
+    id: 'hero_defense', realm: 'hero', name: 'Verteidigung', desc: 'Leben, Rüstung, Heilung', icon: 'shield', ring: 1, layout: 'list',
+    unlock: { node: 'h_power' }, hint: 'Wer angreift, muss auch einstecken können.',
+  },
+  {
+    id: 'hero_gear', realm: 'hero', name: 'Ausrüstung', desc: 'Waffe, Rüstung, Schmuck', icon: 'anvil', ring: 1, layout: 'list',
+    unlock: { flag: 'choice:heroClass' }, hint: 'Ein Held braucht eine Waffe.',
+  },
+  {
+    id: 'hero_skills', realm: 'hero', name: 'Fähigkeiten', desc: 'Aktiv, mit Abklingzeit', icon: 'bolt', ring: 1, layout: 'list',
+    unlock: { all: [{ flag: 'choice:heroClass' }, { flag: 'waveSeen' }] }, hint: 'Im ersten Kampf zeigt sich, was der Held kann.',
+  },
+  {
+    id: 'hero_lead', realm: 'hero', name: 'Führung', desc: 'Boni für das ganze Dorf', icon: 'crown', ring: 2, layout: 'list',
+    unlock: { flag: 'choice:heroClass' }, hint: 'Ein Held führt das Dorf. (Bronzezeit)',
+  },
   // Wirtschaft
   { id: 'logistics', realm: 'economy', name: 'Logistik', desc: 'Globale Boni für alle Ketten', icon: 'economy', ring: 1, layout: 'list' },
 ];

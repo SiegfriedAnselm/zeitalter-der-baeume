@@ -37,3 +37,8 @@ Eine Zeile pro Entscheidung, mit Begründung.
 - Kosten von Stufe T benutzen die Rohstoffe des Zeitalters, in dem die Stufe frei wird → alte Ketten bleiben wichtig, neue Rohstoffe haben sofort Abnehmer.
 - Nahrung erscheint, wenn das Holzlager steht oder 10 Bretter gesägt sind („die Arbeiter haben Hunger“) – Hunger des Helden kommt mit Meilenstein 5 dazu.
 - Bot spart für das Zeitalter (kauft nichts, was die fehlenden Rohstoffe kostet) und baut fehlende Hersteller zuerst – so verhält sich ein zielstrebiger Spieler.
+- Wahlen (Heldenklasse, später Turm-Spezialisierungen) sind ein eigener Inhaltstyp `choices`; die Option setzt ein Flag `choice:<id>`, auf das Knoten-Bedingungen verweisen.
+- Klassenwahl mit Zwei-Schritt-Bestätigung (Option antippen, dann „… wählen – endgültig“), weil sie bis zum Prestige gilt.
+- Fähigkeiten-Kategorie erscheint erst mit der ersten Welle (Fähigkeiten wirken nur im Kampf); bezahlt mit Ruhm.
+- Klassenfremde Knoten werden gar nicht angedeutet (auch nicht als „???“), damit man nicht auf Unerreichbares wartet.
+- Führung liegt auf Ring 2 (ab Bronzezeit), damit der Anfang übersichtlich bleibt.

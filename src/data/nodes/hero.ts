@@ -1,0 +1,272 @@
+import type { ChoiceDef, Cond, CostDef, NodeDef } from '../../engine/types';
+
+const melee: Cond = { flag: 'choice:heroClass', eq: 'melee' };
+const ranged: Cond = { flag: 'choice:heroClass', eq: 'ranged' };
+const hasClass: Cond = { flag: 'choice:heroClass' };
+
+/** Kosten-Schablonen: Stufe I mit Rohstoffen der Steinzeit, danach Ruhm + Zeitalter-Rohstoff. */
+const atkCost = (base: number): CostDef => ({
+  tiers: [{ food: base }, { fame: base * 1.5, bread: base }, { fame: base * 4, iron: base }],
+});
+const fameCost = (base: number, extra: Record<string, number> = {}): CostDef => ({
+  tiers: [{ fame: base, ...extra }, { fame: base * 2, bronze: base / 2 }, { fame: base * 4, iron: base / 2 }],
+});
+
+export const heroChoices: ChoiceDef[] = [
+  {
+    id: 'heroClass', category: 'hero_class', name: 'Klasse des Helden', icon: 'hero',
+    desc: 'Die Wahl gilt bis zum nächsten Zeitalter der Menschheit (Prestige).',
+    options: [
+      {
+        id: 'melee', name: 'Nahkampf', icon: 'sword',
+        desc: 'Robust, trifft mehrere Gegner, bricht Rüstung. Fliegende Gegner trifft er schlecht.',
+        effects: [
+          { type: 'stat', key: 'hero.hp', amount: 60, growth: 0, tierFactor: 1 },
+          { type: 'stat', key: 'hero.armor', amount: 3, growth: 0, tierFactor: 1 },
+          { type: 'stat', key: 'hero.atk', amount: 4, growth: 0, tierFactor: 1 },
+        ],
+      },
+      {
+        id: 'ranged', name: 'Fernkampf', icon: 'bow',
+        desc: 'Schießt früh und weit, trifft auch Fliegende. Weniger Leben.',
+        effects: [
+          { type: 'stat', key: 'hero.range', amount: 2, growth: 0, tierFactor: 1 },
+          { type: 'stat', key: 'hero.antiAir', amount: 1, growth: 0, tierFactor: 1 },
+          { type: 'stat', key: 'hero.aps%', amount: 0.2, growth: 0, tierFactor: 1 },
+        ],
+      },
+    ],
+  },
+];
+
+export const heroNodes: NodeDef[] = [
+  // ---------------------------------------------------------------- Angriff
+  {
+    id: 'h_power', category: 'hero_attack', name: 'Schlagstärke', icon: 'sword',
+    desc: 'Mehr Schaden pro Treffer.',
+    effects: [{ type: 'stat', key: 'hero.atk', amount: 5 }],
+    cost: atkCost(20),
+  },
+  {
+    id: 'h_speed', category: 'hero_attack', name: 'Schlaggeschwindigkeit', icon: 'bolt',
+    desc: 'Häufiger zuschlagen: +10 % Angriffe je Level.',
+    unlock: { node: 'h_power', level: 2 },
+    hint: 'Kraft allein reicht nicht – Tempo zählt.',
+    effects: [{ type: 'stat', key: 'hero.aps%', amount: 0.1, growth: 1 }],
+    cost: atkCost(30),
+  },
+  {
+    id: 'h_reach', category: 'hero_attack', name: 'Schlagreichweite', icon: 'target',
+    desc: 'Trifft Gegner früher, bevor sie die Mauer erreichen.',
+    unlock: { node: 'h_power', level: 3 },
+    hint: 'Wer weiter reicht, schlägt öfter zu.',
+    effects: [{ type: 'stat', key: 'hero.range', amount: 0.5 }],
+    cost: atkCost(40),
+  },
+  {
+    id: 'h_crit', category: 'hero_attack', name: 'Kritische Treffer', icon: 'star',
+    desc: '+4 % Chance je Level auf doppelten Schaden.',
+    unlock: { node: 'h_speed', level: 2 },
+    hint: 'Manche Schläge sitzen besser als andere.',
+    effects: [{ type: 'stat', key: 'hero.crit', amount: 0.04, growth: 1, tierFactor: 1.5 }],
+    cost: atkCost(45),
+  },
+  {
+    id: 'h_cleave', category: 'hero_attack', name: 'Flächenschlag', icon: 'military',
+    desc: 'Jeder Schlag trifft zusätzliche Gegner.',
+    unlock: { all: [melee, { node: 'h_power', level: 3 }] },
+    tease: melee,
+    hint: 'Nur für Nahkämpfer: weit ausholen.',
+    effects: [{ type: 'stat', key: 'hero.targets', amount: 1, growth: 1, tierFactor: 1.5 }],
+    cost: atkCost(50),
+  },
+  {
+    id: 'h_breaker', category: 'hero_attack', name: 'Rüstungsbrecher', icon: 'hammer',
+    desc: 'Ignoriert einen Teil der gegnerischen Rüstung.',
+    unlock: { all: [melee, { node: 'h_cleave' }] },
+    tease: melee,
+    hint: 'Nur für Nahkämpfer: durch den Panzer.',
+    effects: [{ type: 'stat', key: 'hero.armorPen', amount: 0.1, growth: 1, tierFactor: 1.3 }],
+    cost: atkCost(60),
+  },
+  {
+    id: 'h_pierce', category: 'hero_attack', name: 'Durchschuss', icon: 'bow',
+    desc: 'Der Pfeil fliegt durch und trifft den nächsten Gegner.',
+    unlock: { all: [ranged, { node: 'h_power', level: 3 }] },
+    tease: ranged,
+    hint: 'Nur für Fernkämpfer: einer reicht nicht.',
+    effects: [{ type: 'stat', key: 'hero.targets', amount: 1, growth: 1, tierFactor: 1.5 }],
+    cost: atkCost(50),
+  },
+  {
+    id: 'h_multi', category: 'hero_attack', name: 'Mehrfachpfeil', icon: 'bow',
+    desc: 'Mehrere Pfeile gleichzeitig: +15 % Angriffe je Level.',
+    unlock: { all: [ranged, { node: 'h_pierce' }] },
+    tease: ranged,
+    hint: 'Nur für Fernkämpfer: zwei Pfeile auf einmal?',
+    effects: [{ type: 'stat', key: 'hero.aps%', amount: 0.15, growth: 1 }],
+    cost: atkCost(60),
+  },
+  {
+    id: 'h_aimed', category: 'hero_attack', name: 'Gezielter Schuss', icon: 'target',
+    desc: '+30 % Schaden gegen Fliegende je Level.',
+    unlock: { all: [ranged, { node: 'h_multi' }] },
+    tease: ranged,
+    hint: 'Nur für Fernkämpfer: auch was am Himmel ist.',
+    effects: [{ type: 'stat', key: 'hero.airDmg%', amount: 0.3, growth: 1 }],
+    cost: atkCost(70),
+  },
+  // ---------------------------------------------------------------- Verteidigung
+  {
+    id: 'h_life', category: 'hero_defense', name: 'Leben', icon: 'faith',
+    desc: 'Mehr Lebenspunkte.',
+    effects: [{ type: 'stat', key: 'hero.hp', amount: 40 }],
+    cost: atkCost(20),
+  },
+  {
+    id: 'h_armor', category: 'hero_defense', name: 'Rüstung', icon: 'shield',
+    desc: 'Verringert jeden erlittenen Treffer.',
+    unlock: { node: 'h_life', level: 2 },
+    hint: 'Leder über der Brust hilft.',
+    effects: [{ type: 'stat', key: 'hero.armor', amount: 2 }],
+    cost: atkCost(30),
+  },
+  {
+    id: 'h_regen', category: 'hero_defense', name: 'Regeneration', icon: 'sapling',
+    desc: 'Heilt Lebenspunkte pro Sekunde.',
+    unlock: { node: 'h_life', level: 3 },
+    hint: 'Wunden heilen, wenn man sie lässt.',
+    effects: [{ type: 'stat', key: 'hero.regen', amount: 2 }],
+    cost: atkCost(40),
+  },
+  {
+    id: 'h_dodge', category: 'hero_defense', name: 'Ausweichen', icon: 'wave',
+    desc: '+3 % Chance je Level, einem Treffer zu entgehen.',
+    unlock: { node: 'h_armor', level: 2 },
+    hint: 'Der beste Treffer ist der, der nicht trifft.',
+    effects: [{ type: 'stat', key: 'hero.dodge', amount: 0.03, growth: 1, tierFactor: 1.3 }],
+    cost: atkCost(45),
+  },
+  // ---------------------------------------------------------------- Fähigkeiten (aktiv)
+  {
+    id: 'a_whirl', category: 'hero_skills', name: 'Wirbelwind', icon: 'military', ability: { cooldown: 60, duration: 10 },
+    desc: '10 s lang trifft jeder Schlag viele Gegner.', unlock: melee, tease: melee, hint: 'Fähigkeit der Nahkämpfer.',
+    effects: [{ type: 'stat', key: 'hero.targets', amount: 4 }],
+    cost: fameCost(15),
+  },
+  {
+    id: 'a_charge', category: 'hero_skills', name: 'Ansturm', icon: 'horse', ability: { cooldown: 45, duration: 8 },
+    desc: '8 s lang doppelter Schaden – und mehr mit jedem Level.', unlock: { all: [melee, { node: 'a_whirl' }] }, tease: melee, hint: 'Fähigkeit der Nahkämpfer.',
+    effects: [{ type: 'stat', key: 'hero.atk%', amount: 1 }],
+    cost: fameCost(25),
+  },
+  {
+    id: 'a_quake', category: 'hero_skills', name: 'Erdstoß', icon: 'stone', ability: { cooldown: 50, duration: 6 },
+    desc: 'Der Boden bebt: Gegner werden 6 s lang verlangsamt.', unlock: { all: [melee, { node: 'a_charge' }] }, tease: melee, hint: 'Fähigkeit der Nahkämpfer.',
+    effects: [{ type: 'stat', key: 'enemy.slow%', amount: 0.4, growth: 0.15, tierFactor: 1.1 }],
+    cost: fameCost(35),
+  },
+  {
+    id: 'a_shout', category: 'hero_skills', name: 'Kampfschrei', icon: 'crown', ability: { cooldown: 90, duration: 15 },
+    desc: '15 s lang kämpft das ganze Dorf stärker.', unlock: { all: [melee, { node: 'a_quake' }] }, tease: melee, hint: 'Fähigkeit der Nahkämpfer.',
+    effects: [{ type: 'stat', key: 'power%', amount: 0.25 }],
+    cost: fameCost(50),
+  },
+  {
+    id: 'a_rain', category: 'hero_skills', name: 'Pfeilhagel', icon: 'bow', ability: { cooldown: 60, duration: 8 },
+    desc: '8 s lang regnet es Pfeile auf viele Gegner.', unlock: ranged, tease: ranged, hint: 'Fähigkeit der Fernkämpfer.',
+    effects: [{ type: 'stat', key: 'hero.targets', amount: 4 }],
+    cost: fameCost(15),
+  },
+  {
+    id: 'a_poison', category: 'hero_skills', name: 'Giftpfeil', icon: 'skull', ability: { cooldown: 45, duration: 12 },
+    desc: 'Gift schadet allen Getroffenen 12 s lang.', unlock: { all: [ranged, { node: 'a_rain' }] }, tease: ranged, hint: 'Fähigkeit der Fernkämpfer.',
+    effects: [{ type: 'stat', key: 'hero.dot', amount: 6 }],
+    cost: fameCost(25),
+  },
+  {
+    id: 'a_trap', category: 'hero_skills', name: 'Falle legen', icon: 'trap', ability: { cooldown: 50, duration: 8 },
+    desc: 'Gegner tappen in die Falle und werden 8 s lang langsamer.', unlock: { all: [ranged, { node: 'a_poison' }] }, tease: ranged, hint: 'Fähigkeit der Fernkämpfer.',
+    effects: [{ type: 'stat', key: 'enemy.slow%', amount: 0.4, growth: 0.15, tierFactor: 1.1 }],
+    cost: fameCost(35),
+  },
+  {
+    id: 'a_eagle', category: 'hero_skills', name: 'Adlerauge', icon: 'target', ability: { cooldown: 60, duration: 10 },
+    desc: '10 s lang viel höhere Chance auf kritische Treffer.', unlock: { all: [ranged, { node: 'a_trap' }] }, tease: ranged, hint: 'Fähigkeit der Fernkämpfer.',
+    effects: [{ type: 'stat', key: 'hero.crit', amount: 0.4, growth: 0.1, tierFactor: 1 }],
+    cost: fameCost(50),
+  },
+  // ---------------------------------------------------------------- Führung (Dorf-Boni)
+  {
+    id: 'l_example', category: 'hero_lead', name: 'Vorbild', icon: 'crown',
+    desc: 'Der Held packt mit an: +3 % Produktion je Level.',
+    effects: [{ type: 'stat', key: 'prod%:*', amount: 0.03, growth: 1 }],
+    cost: fameCost(30, { knowledge: 20 }),
+  },
+  {
+    id: 'l_haggle', category: 'hero_lead', name: 'Verhandlungsgeschick', icon: 'economy',
+    desc: '−2 % Kosten je Level.',
+    unlock: { node: 'l_example' },
+    effects: [{ type: 'stat', key: 'cost%:*', amount: -0.02, growth: 1, tierFactor: 1.2 }],
+    cost: fameCost(40, { knowledge: 30 }),
+  },
+  {
+    id: 'l_tactics', category: 'hero_lead', name: 'Taktik', icon: 'tower',
+    desc: '+5 % Turmschaden je Level.',
+    unlock: { node: 'l_example' },
+    effects: [{ type: 'stat', key: 'tower%', amount: 0.05, growth: 1 }],
+    cost: fameCost(40, { knowledge: 30 }),
+  },
+  {
+    id: 'l_drill', category: 'hero_lead', name: 'Drill', icon: 'military',
+    desc: '+5 % Kampfkraft der Einheiten je Level.',
+    unlock: { node: 'l_tactics' },
+    effects: [{ type: 'stat', key: 'army%', amount: 0.05, growth: 1 }],
+    cost: fameCost(50, { knowledge: 40 }),
+  },
+  {
+    id: 'l_watch', category: 'hero_lead', name: 'Wachsamkeit', icon: 'moon',
+    desc: '+30 min Offline-Fortschritt je Level.',
+    unlock: { node: 'l_haggle' },
+    effects: [{ type: 'stat', key: 'offlineHours', amount: 0.5, growth: 1, tierFactor: 1.5 }],
+    cost: fameCost(50, { knowledge: 40 }),
+  },
+  // ---------------------------------------------------------------- Ausrüstung (Stufen folgen den Zeitaltern)
+  {
+    id: 'g_weapon_m', category: 'hero_gear', name: 'Waffe', icon: 'sword', unlock: melee, tease: melee,
+    desc: 'Jede Stufe ist eine neue Waffe ihres Zeitalters.',
+    tierNames: ['Keule', 'Bronzeschwert', 'Eisenklinge', 'Stahlschwert', 'Damaszener', 'Rapier', 'Säbel', 'Kampfmesser', 'Plasmaklinge'],
+    effects: [{ type: 'stat', key: 'hero.atk', amount: 8 }],
+    cost: { tiers: [{ logs: 15, stone: 10 }, { bronze: 6, tools: 3 }, { iron: 6, coins: 2 }] },
+  },
+  {
+    id: 'g_weapon_r', category: 'hero_gear', name: 'Waffe', icon: 'bow', unlock: ranged, tease: ranged,
+    desc: 'Jede Stufe ist eine neue Fernwaffe ihres Zeitalters.',
+    tierNames: ['Schleuder', 'Kurzbogen', 'Langbogen', 'Armbrust', 'Kompositbogen', 'Muskete', 'Büchse', 'Gewehr', 'Lasergewehr'],
+    effects: [{ type: 'stat', key: 'hero.atk', amount: 7 }],
+    cost: { tiers: [{ logs: 15, stone: 10 }, { bronze: 6, tools: 3 }, { iron: 6, coins: 2 }] },
+  },
+  {
+    id: 'g_armor', category: 'hero_gear', name: 'Rüstung', icon: 'shield', unlock: hasClass,
+    desc: 'Schützt den Helden. Jede Stufe eine neue Rüstung.',
+    tierNames: ['Fellumhang', 'Bronzepanzer', 'Kettenhemd', 'Schuppenpanzer', 'Plattenrüstung', 'Kürass', 'Uniform', 'Schutzweste', 'Energieschild'],
+    effects: [
+      { type: 'stat', key: 'hero.hp', amount: 30 },
+      { type: 'stat', key: 'hero.armor', amount: 1 },
+    ],
+    cost: { tiers: [{ logs: 20, food: 20 }, { bronze: 8, bread: 5 }, { iron: 8, coins: 3 }] },
+  },
+  {
+    id: 'g_trinket', category: 'hero_gear', name: 'Schmuck', icon: 'gold', unlock: { all: [hasClass, { node: 'g_armor' }] },
+    desc: 'Glücksbringer: etwas mehr Produktion und Kampfkraft.',
+    tierNames: ['Knochenkette', 'Bronzereif', 'Eisenring', 'Goldamulett', 'Siegelring', 'Taschenuhr', 'Orden', 'Funkgerät', 'Neuralchip'],
+    effects: [
+      { type: 'stat', key: 'prod%:*', amount: 0.02, growth: 1, tierFactor: 1.5 },
+      { type: 'stat', key: 'power%', amount: 0.03, growth: 1, tierFactor: 1.5 },
+    ],
+    cost: { tiers: [{ stone: 30, food: 30 }, { bronze: 10, knowledge: 30 }, { gold: 10, iron: 6 }] },
+  },
+];
+
+// Held-Knoten werden „gelernt“, Ausrüstung „geschmiedet“.
+for (const n of heroNodes) n.hireLabel ??= n.category === 'hero_gear' ? 'Schmieden' : n.ability ? 'Erlernen' : 'Lernen';

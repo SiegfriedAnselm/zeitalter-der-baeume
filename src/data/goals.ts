@@ -18,6 +18,8 @@ export const goals: GoalDef[] = [
   { text: 'Baue das Sägewerk.', done: { node: 'sawmill' }, cat: 'wood' },
   { text: 'Baue ein Holzlager, bevor die Stämme überquellen.', done: { node: 'woodstore' }, cat: 'wood' },
   { text: 'Die Arbeiter haben Hunger: Stelle einen Sammler ein.', done: { node: 'gatherer' }, cat: 'food' },
+  { text: 'Ein Held für das Dorf: Wähle im Reich Held seine Klasse.', done: { flag: 'choice:heroClass' }, cat: 'hero_class' },
+  { text: 'Trainiere die Schlagstärke des Helden.', done: { node: 'h_power' }, cat: 'hero_attack' },
   { text: 'Säge 25 Bretter.', done: { stat: 'made:planks', gte: 25 }, progress: { stat: 'made:planks', gte: 25 }, cat: 'wood' },
   { text: 'Stelle einen Steinsammler ein.', done: { node: 'stonecollector' }, cat: 'stone' },
   { text: 'Baue das Plattenwerk. Tipp: Pausieren hält Bretter zurück.', done: { node: 'platemill' }, cat: 'wood' },

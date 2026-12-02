@@ -156,6 +156,33 @@ describe('Engine', () => {
   });
 });
 
+describe('Wahlen und Fähigkeiten', () => {
+  it('Wahl ist einmalig und wirkt', () => {
+    const g = new Game(fixture());
+    expect(g.choose('pick', 'z')).toBe(false);
+    expect(g.choose('pick', 'x')).toBe(true);
+    expect(g.chosen('pick')).toBe('x');
+    expect(g.choose('pick', 'y')).toBe(false);
+    expect(g.stats['prod%:a']).toBe(1);
+  });
+
+  it('Fähigkeit wirkt nur während der Dauer und hat Abklingzeit', () => {
+    const g = new Game(fixture());
+    expect(g.activateAbility('skill')).toBe(false); // nicht gekauft
+    g.state.nodes.skill = { tier: 1, level: 1 };
+    g.recompute();
+    expect(g.stats['prod%:a']).toBeUndefined();
+    expect(g.activateAbility('skill')).toBe(true);
+    expect(g.stats['prod%:a']).toBe(1);
+    expect(g.activateAbility('skill')).toBe(false);
+    g.simulate(11);
+    expect(g.stats['prod%:a']).toBeUndefined();
+    expect(g.abilityCooldown('skill')).toBeCloseTo(19, 5);
+    g.simulate(20);
+    expect(g.activateAbility('skill')).toBe(true);
+  });
+});
+
 describe('Speichern und Offline', () => {
   it('Rundreise über Text erhält Decimal-Werte', () => {
     const g = new Game(fixture());
@@ -171,9 +198,11 @@ describe('Speichern und Offline', () => {
     const old = JSON.parse(serialize(g.state));
     old.version = 0;
     delete old.viewed;
+    delete old.abilities;
     const s = deserialize(JSON.stringify(old), fixture());
-    expect(s.version).toBe(1);
+    expect(s.version).toBe(2);
     expect(s.viewed).toEqual({});
+    expect(s.abilities).toEqual({});
   });
 
   it('Neuere Version wird abgelehnt', () => {

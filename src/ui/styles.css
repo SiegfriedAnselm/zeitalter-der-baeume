@@ -265,3 +265,36 @@ main { flex: 1; position: relative; overflow: hidden; }
 .pausebtn[aria-pressed='true'] { border-color: var(--warn); color: var(--warn); }
 .eater { font-size: 14px; color: var(--warn); border-top: 1px dashed var(--line); padding-top: 6px; margin-top: 2px; }
 .linkbtn { background: none; border: 0; color: var(--ink); text-decoration: underline; font-weight: 700; padding: 8px 2px; min-height: 36px; }
+
+/* ---------- Wahlen, Fähigkeiten, Held */
+.choicecard { margin-bottom: 12px; }
+.options { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.option {
+  display: flex; flex-direction: column; align-items: center; gap: 4px; text-align: center; padding: 12px 8px; min-height: 140px;
+  border: 2px solid var(--line); border-radius: 14px; background: var(--panel2); position: relative;
+}
+.option small { font-size: 13px; color: var(--mute); line-height: 1.25; }
+.option b { font-family: Cinzel, serif; font-size: 17px; }
+.option .odisc { width: 48px; height: 48px; border-radius: 50%; border: 3px solid var(--c); display: grid; place-items: center; color: var(--c); }
+.option .odisc svg { width: 24px; height: 24px; }
+.option.pick { border-color: var(--c); box-shadow: 0 0 0 3px color-mix(in srgb, var(--c) 35%, transparent); }
+.option.chosen { border-color: var(--c); background: color-mix(in srgb, var(--c) 18%, var(--panel2)); }
+.option.chosen .odisc { background: var(--c); color: var(--node); }
+.option.dim { opacity: .4; }
+.option:disabled { cursor: default; color: inherit; }
+.option .tagline { position: absolute; top: 6px; right: 8px; font-size: 12px; font-weight: 700; color: var(--c); }
+.abilbtn {
+  margin-left: auto; min-height: 40px; min-width: 104px; border-radius: 10px; border: 2px solid var(--c); font-weight: 700; font-size: 14px;
+  display: flex; gap: 6px; align-items: center; justify-content: center; padding: 4px 10px; color: var(--ink);
+  background: linear-gradient(90deg, color-mix(in srgb, var(--c) 45%, transparent) var(--p), transparent var(--p));
+}
+.abilbtn svg { width: 16px; height: 16px; }
+.abilbtn.ready { background: var(--c); color: #fff; animation: ready 2.2s ease-in-out infinite; }
+.abilbtn.active { border-color: var(--ok); }
+.abilbtn:disabled { cursor: default; }
+.heropanel { margin-bottom: 12px; }
+.heropanel .hp-head { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 6px; }
+.heropanel dl { display: grid; grid-template-columns: repeat(4, auto auto); gap: 2px 8px; margin: 0; font-variant-numeric: tabular-nums; font-size: 14px; }
+.heropanel dt { color: var(--mute); }
+.heropanel dd { margin: 0; text-align: right; font-weight: 600; }
+@media (max-width: 400px) { .heropanel dl { grid-template-columns: repeat(2, auto auto); } }

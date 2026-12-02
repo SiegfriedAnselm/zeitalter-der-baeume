@@ -33,8 +33,14 @@
 - `npm run sim -- --hours 5 --timeline`: Bot erreicht Bronzezeit nach ~26 min, Eisenzeit nach ~2,5 h.
 - Reiche ohne Inhalt (Gebäude, Wissen, Glaube) sind bis zu ihrem Meilenstein über ein Flag gesperrt.
 
+## Meilenstein 5 – Held ✅
+- Reich Held: Klasse (Wahl Nahkampf/Fernkampf, endgültig bis Prestige), Angriff (Schlagstärke, -geschwindigkeit, -reichweite, Krit; Nahkampf: Flächenschlag, Rüstungsbrecher; Fernkampf: Durchschuss, Mehrfachpfeil, Gezielter Schuss), Verteidigung (Leben, Rüstung, Regeneration, Ausweichen), Fähigkeiten (je Klasse 4 aktive mit Abklingzeit: Wirbelwind, Ansturm, Erdstoß, Kampfschrei / Pfeilhagel, Giftpfeil, Falle legen, Adlerauge), Führung (Dorf-Boni inkl. mehr Offline-Zeit, ab Bronzezeit), Ausrüstung (Waffe/Rüstung/Schmuck mit Stufennamen je Zeitalter: Keule → Bronzeschwert → Eisenklinge …).
+- Engine: allgemeine Wahlen (`choices`) und aktive Fähigkeiten (`ability` mit Dauer/Abklingzeit), Spielstand v2 mit Migration.
+- Kampfwerte des Helden (`engine/combat.ts`), Anzeige als Werte-Tafel in allen Helden-Kategorien.
+- Ruhm als neuer Rohstoff (kommt ab Meilenstein 6 aus Wellen); Angriff/Verteidigung Stufe I kosten Nahrung, damit der Held schon vor der ersten Welle trainiert werden kann.
+
 ## Offen
-- Meilensteine 5–10.
+- Meilensteine 6–10.
 - Feinbalancing: im Bronzezeitalter liegen Getreide/Mehl/Brot/Zinn oft am Lagerlimit, Kupfer und Stämme sind knapp (bewusst grob gelassen, Feinschliff in Meilenstein 10).
 
 ## Bekannte Probleme

@@ -37,4 +37,6 @@ export const resources: ResourceDef[] = [
   { id: 'coins', name: 'Münzen', icon: 'coin', color: '#d4a017', baseCap: 200, storage: 'treasury' },
   // Wissen (unbegrenzt)
   { id: 'knowledge', name: 'Wissen', icon: 'book', color: '#3a78c6' },
+  // Ruhm aus Wellen (unbegrenzt) – bezahlt die Knoten des Helden
+  { id: 'fame', name: 'Ruhm', icon: 'star', color: '#8b5bcb' },
 ];

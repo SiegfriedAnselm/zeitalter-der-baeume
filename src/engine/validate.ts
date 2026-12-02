@@ -22,7 +22,7 @@ export function validateContent(c: Content): string[] {
     dup(x.id);
     if (!realms.has(x.realm)) errors.push(`Kategorie ${x.id}: Reich ${x.realm} fehlt`);
   }
-  const all = new Set([...realms, ...cats, ...nodes]);
+  const all = new Set([...realms, ...cats, ...nodes, ...c.choices.map((x) => x.id)]);
   const cond = (where: string, k?: Cond) => {
     if (!k || k === true) return;
     if ('all' in k) return k.all.forEach((x) => cond(where, x));
@@ -53,6 +53,12 @@ export function validateContent(c: Content): string[] {
     cond(n.id, n.tease);
     n.effects.forEach((e) => eff(n.id, e));
     for (const t of n.cost.tiers) for (const r of Object.keys(t)) if (!res.has(r)) errors.push(`${n.id}: Kostenrohstoff ${r} fehlt`);
+  }
+  for (const ch of c.choices) {
+    dup(ch.id);
+    if (!cats.has(ch.category)) errors.push(`Wahl ${ch.id}: Kategorie ${ch.category} fehlt`);
+    cond(ch.id, ch.unlock);
+    for (const o of ch.options) o.effects.forEach((e) => eff(`${ch.id}/${o.id}`, e));
   }
   for (const a of c.ages) {
     for (const r of Object.keys(a.cost)) if (!res.has(r)) errors.push(`Zeitalter ${a.n}: Rohstoff ${r} fehlt`);
