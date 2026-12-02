@@ -113,6 +113,8 @@ export interface NodeDef {
   hint?: string;
   effects: Effect[];
   cost: CostDef;
+  /** Zeitalter, in dem der Knoten eingeführt wird (Standard: Ring der Kategorie). Stufe T braucht Zeitalter ring + T − 1. */
+  ring?: number;
   /** Level 1 der Stufe I ist kostenlos. */
   firstFree?: boolean;
   /** Höchste Stufe (Standard: unendlich). */

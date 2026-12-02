@@ -261,6 +261,7 @@ export class Game {
   }
 
   recompute() {
+    this.visCache.clear();
     const b = this.balance;
     const stats: Record<string, number> = {};
     const storage: Record<Id, Decimal> = {};
@@ -288,7 +289,7 @@ export class Game {
       let c = D(r.baseCap);
       if (r.storage) {
         c = c.add(storage[r.storage] ?? ZERO);
-        c = c.mul(1 + (stats['storage%:' + r.storage] ?? 0));
+        c = c.mul(1 + (stats['storage%:' + r.storage] ?? 0) + (stats['storage%:*'] ?? 0));
       }
       caps[r.id] = c.floor();
     }
@@ -515,7 +516,8 @@ export class Game {
     }
     const cost = levelCost(def, nextTier, nextLevel, b, this.costFactor());
     if (!this.isVisible(id)) return { ok: false, action, nextTier, nextLevel, cost, block: { kind: 'hidden' } };
-    const needAge = tierAgeRequirement(nextTier, b);
+    const ring = def.ring ?? this.catById.get(def.category)?.ring ?? 1;
+    const needAge = tierAgeRequirement(nextTier, b, ring);
     if (this.state.age < needAge) return { ok: false, action, nextTier, nextLevel, cost, block: { kind: 'age', age: needAge } };
     const overCap = Object.keys(cost).filter((r) => {
       const c = this.cap(r);

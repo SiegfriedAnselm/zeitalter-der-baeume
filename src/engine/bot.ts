@@ -6,6 +6,7 @@ export interface BotReport {
   milestones: Array<{ t: number; text: string }>;
   ages: Array<{ t: number; age: number; name: string }>;
   stalls: Array<{ from: number; length: number; next: string }>;
+  timeline: Array<{ t: number; age: number; levels: number; res: string }>;
   final: { age: number; levels: number; buys: number; resources: Array<[string, string]> };
 }
 
@@ -14,6 +15,8 @@ export interface BotOptions {
   step?: number;
   /** Wie oft der Bot nachdenkt (Sekunden Spielzeit). */
   thinkEvery?: number;
+  /** Abstand der Zeitleisten-Einträge in Sekunden. */
+  timelineEvery?: number;
   /** Optional eigener Zug pro Denkschritt (z. B. Entscheidungen treffen, Wellen starten). */
   extra?: (g: Game) => void;
 }
@@ -33,7 +36,7 @@ export function runBot(content: Content, opt: BotOptions): BotReport {
   const g = new Game(content);
   const step = opt.step ?? 1;
   const think = opt.thinkEvery ?? 5;
-  const report: BotReport = { milestones: [], ages: [], stalls: [], final: { age: 1, levels: 0, buys: 0, resources: [] } };
+  const report: BotReport = { milestones: [], ages: [], stalls: [], timeline: [], final: { age: 1, levels: 0, buys: 0, resources: [] } };
   let lastBuy = 0;
   let buys = 0;
   let sinceThink = think;
@@ -47,6 +50,17 @@ export function runBot(content: Content, opt: BotOptions): BotReport {
       continue;
     }
     sinceThink = 0;
+    if (Math.floor(g.state.time / (opt.timelineEvery ?? 300)) !== Math.floor((g.state.time - think) / (opt.timelineEvery ?? 300))) {
+      report.timeline.push({
+        t: g.state.time,
+        age: g.state.age,
+        levels: g.totalLevels,
+        res: content.resources
+          .filter((r) => g.res(r.id).gt(0.5))
+          .map((r) => `${r.name} ${fmt(g.res(r.id))}${g.cap(r.id) ? '/' + fmt(g.cap(r.id)!) : ''}`)
+          .join(', '),
+      });
+    }
     opt.extra?.(g);
     // Zeitalter zuerst
     const ai = g.ageInfo();
@@ -54,14 +68,29 @@ export function runBot(content: Content, opt: BotOptions): BotReport {
       g.ageUp(ai.def.doctrines[0]?.id ?? '');
       report.ages.push({ t: g.state.time, age: ai.def.n, name: ai.def.name });
     }
+    // Sparen fürs Zeitalter: Level reichen, nur Rohstoffe fehlen → nichts kaufen, was diese Rohstoffe kostet.
+    const saving = ai.def && ai.levelsOk && !ai.ok ? new Set(ai.missing) : new Set<string>();
+    // Fehlt für den Aufstieg ein Rohstoff, den noch niemand herstellt: Hersteller zuerst bauen.
+    for (const r of [...saving]) {
+      const maker = content.nodes.find(
+        (n) =>
+          g.isVisible(n.id) &&
+          g.node(n.id).level === 0 &&
+          n.effects.some((e) => (e.type === 'produce' && e.res === r) || (e.type === 'convert' && e.output[r] !== undefined)),
+      );
+      if (maker) {
+        if (g.buy(maker.id)) buys++;
+        else for (const c of Object.keys(g.buyInfo(maker.id).cost)) saving.add(c);
+      }
+    }
     // Kluger Spieler: Verarbeiter pausieren, die Rohstoffe für das nächste Ziel auffressen
-    managePauses(g, content);
+    managePauses(g, content, saving);
     // Dann gierig kaufen
     for (let guard = 0; guard < 50; guard++) {
       const options = content.nodes
         .filter((n) => g.isVisible(n.id))
         .map((n) => ({ n, info: g.buyInfo(n.id) }))
-        .filter((x) => x.info.ok)
+        .filter((x) => x.info.ok && !Object.keys(x.info.cost).some((r) => saving.has(r)))
         .sort((a, b) => priceScore(g, a.info.cost) - priceScore(g, b.info.cost));
       if (!options.length) break;
       const pick = options[0];
@@ -95,13 +124,13 @@ export function runBot(content: Content, opt: BotOptions): BotReport {
 }
 
 /** Pausiert Verarbeiter, die einen Rohstoff verbrauchen, der für den nächsten günstigsten Kauf fehlt. */
-function managePauses(g: Game, content: Content) {
+function managePauses(g: Game, content: Content, saving: Set<string>) {
   const wanted = content.nodes
     .filter((n) => g.isVisible(n.id))
     .map((n) => ({ n, info: g.buyInfo(n.id) }))
     .filter((x) => !x.info.ok && x.info.action === 'hire' && x.info.block?.kind === 'res')
     .sort((a, b) => priceScore(g, a.info.cost) - priceScore(g, b.info.cost))[0];
-  const missing = new Set(wanted?.info.block?.kind === 'res' ? wanted.info.block.missing : []);
+  const missing = new Set(saving.size ? saving : wanted?.info.block?.kind === 'res' ? wanted.info.block.missing : []);
   for (const n of content.nodes) {
     const st = g.state.nodes[n.id];
     if (!st || st.level <= 0) continue;

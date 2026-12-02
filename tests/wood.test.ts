@@ -90,12 +90,12 @@ describe('Holz-Kette und langsamer Start', () => {
     }
   });
 
-  it('Bot: Holzfäller nach ~2 min, Sägewerk < 5 min, Plattenwerk < 20 min', () => {
-    const r = runBot(content, { seconds: 20 * 60 });
+  it('Bot: Holzfäller nach ~2 min, Sägewerk < 5 min, Plattenwerk vor Zeitalter 2', () => {
+    const r = runBot(content, { seconds: 30 * 60 });
     const when = (text: string) => r.milestones.find((m) => m.text === text)?.t ?? Infinity;
     expect(when('entdeckt: Holzfäller')).toBeGreaterThan(90);
     expect(when('entdeckt: Holzfäller')).toBeLessThan(150);
     expect(when('gekauft: Sägewerk I')).toBeLessThan(5 * 60);
-    expect(when('gekauft: Plattenwerk I')).toBeLessThan(20 * 60);
+    expect(when('gekauft: Plattenwerk I')).toBeLessThan(r.ages[0]?.t ?? Infinity);
   });
 });

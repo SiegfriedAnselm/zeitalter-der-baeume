@@ -25,8 +25,17 @@
 - Gefühl: Zielleiste mit Fortschritt (antippbar), „???“-Karten mit Hinweis und Fortschrittsbalken, Ankunfts-Animation neuer Karten, „+1“ bei langsamer Produktion, Fortschrittsbalken zur nächsten Einheit, fließende Pfeile mit Rate, Engpass-Status („wartet auf Stämme“, „Wald voll“), Aufblitzen beim Leveln, pulsierender Knopf wenn bezahlbar, Vibration beim Kauf, Rätselhilfe „Der Sägewerk verbraucht alle Stämme – pausieren“, Pause-Knopf direkt auf der Karte, „Bezahlbar in etwa …“ im Blatt.
 - Tests: Ablauf des Starts, 1 Baum → 2 Stämme, Engpässe, Lager, Verbraucher-Erkennung, alle Kosten passen in die Lager, Bot-Zeitplan.
 
+## Meilenstein 4 – Rohstoff-Ketten Zeitalter 1–3 und Aufstieg ✅
+- Nahrung (Sammler, Jäger, Feld, Mühle, Bäckerei, Kornspeicher), Stein (Steinsammler, Steinbruch, Steinmetz → Quader, Steinlager), Bronze (Kupfermine, Zinnmine, Schmelze, Gießerei → Werkzeuge, Metalllager), Gelehrsamkeit (Lagerfeuer, Schreiber, Bibliothek, Universität → Wissen), Eisen (Eisenmine, Köhlerei → Kohle, Rennofen, Hochofen), Gold (Goldwäsche, Goldmine, Münzprägung, Schatzkammer).
+- Jede Kette mit Hinweisen, Entdeckungstexten und Lager; Kosten jeder Stufe nutzen die Rohstoffe ihres Zeitalters.
+- Stufen-Sperre relativ zum Einführungs-Zeitalter (Stufe I im Ring der Kategorie, jede weitere Stufe ein Zeitalter später).
+- Zeitalter-Aufstieg im Dorf-Blatt mit Pflicht-Doktrin (Bronzezeit: Handwerk/Handel/Krieg, Eisenzeit: Zünfte/Vorratshaltung/Eroberung), Hinweis wenn Lager zu klein, Toast „Aufstieg möglich“, Ziele bis in die Eisenzeit.
+- `npm run sim -- --hours 5 --timeline`: Bot erreicht Bronzezeit nach ~26 min, Eisenzeit nach ~2,5 h.
+- Reiche ohne Inhalt (Gebäude, Wissen, Glaube) sind bis zu ihrem Meilenstein über ein Flag gesperrt.
+
 ## Offen
-- Meilensteine 4–10.
+- Meilensteine 5–10.
+- Feinbalancing: im Bronzezeitalter liegen Getreide/Mehl/Brot/Zinn oft am Lagerlimit, Kupfer und Stämme sind knapp (bewusst grob gelassen, Feinschliff in Meilenstein 10).
 
 ## Bekannte Probleme
 - keine

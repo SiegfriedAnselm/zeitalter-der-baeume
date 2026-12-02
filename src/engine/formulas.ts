@@ -62,9 +62,12 @@ export function levelCost(
   return out;
 }
 
-/** Benötigtes Zeitalter für Stufe T. */
-export function tierAgeRequirement(tier: number, b: Balance): number {
-  return Math.min(tier, b.tierAgeCap);
+/**
+ * Benötigtes Zeitalter für Stufe T eines Knotens, der in Zeitalter `ring` eingeführt wird:
+ * Stufe I im Einführungs-Zeitalter, jede weitere Stufe ein Zeitalter später; ab der Obergrenze unbegrenzt.
+ */
+export function tierAgeRequirement(tier: number, b: Balance, ring = 1): number {
+  return Math.min(ring + tier - 1, b.tierAgeCap);
 }
 
 /** Anzahl Level, die ein Knoten insgesamt zählt (Stufen eingerechnet). */

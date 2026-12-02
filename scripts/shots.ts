@@ -93,6 +93,35 @@ try {
     await sleep(400);
     await shot('blatt-dorf');
   }
+  if (scenario === 'age') {
+    await page.evaluate(() => {
+      const s = (window as any).__store;
+      const g = s.game;
+      const D = g.res('trees').constructor;
+      for (const id of ['forester', 'lumberjack', 'sawmill', 'platemill', 'woodstore', 'gatherer', 'hunter', 'stonecollector'])
+        g.state.nodes[id] = { tier: 1, level: 3 };
+      for (const [r, v] of Object.entries({ plates: 40, food: 140, stone: 80, logs: 30, planks: 40 })) g.state.res[r] = new D(v);
+      g.recompute();
+      g.checkDiscoveries(true);
+      s.emit();
+    });
+    await sleep(600);
+    await shot('aufstieg-moeglich');
+    await clickText('Dorf und Chronik');
+    await sleep(400);
+    await shot('dorf-aufstieg');
+    await clickText('Handwerk');
+    await sleep(200);
+    await clickText('Aufsteigen');
+    await sleep(800);
+    await shot('bronzezeit-dorf');
+    await clickText('Rohstoffe');
+    await sleep(800);
+    await shot('bronzezeit-rohstoffe');
+    await clickText('Bronze');
+    await sleep(800);
+    await shot('bronze-kette');
+  }
 } catch (e) {
   errors.push(String(e));
   await shot('fehler');

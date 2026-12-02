@@ -11,7 +11,8 @@ export const realms: RealmDef[] = [
   },
   {
     id: 'buildings', name: 'Gebäude', desc: 'Mühle, Kaserne, Schmiede', color: '#8a7a64', icon: 'buildings', ring: 1,
-    unlock: { stat: 'made:planks', gte: 50 },
+    // Inhalte folgen in Meilenstein 7 – bis dahin über ein nie gesetztes Flag gesperrt.
+    unlock: { all: [{ stat: 'made:planks', gte: 50 }, { flag: 'content:buildings' }] },
     hint: 'Mit genug Brettern ließe sich etwas bauen.',
     discoverText: '50 Bretter! Genug, um an richtige Gebäude zu denken.',
   },
@@ -29,13 +30,13 @@ export const realms: RealmDef[] = [
   { id: 'hero', name: 'Held', desc: 'Dein Hauptcharakter', color: '#8b5bcb', icon: 'hero', ring: 1 },
   {
     id: 'knowledge', name: 'Wissen', desc: 'Forschung und Heureka', color: '#3a78c6', icon: 'knowledge', ring: 2,
-    unlock: { age: 2 },
+    unlock: { all: [{ age: 2 }, { flag: 'content:research' }] },
     hint: 'Erst in der Bronzezeit beginnt das Aufschreiben.',
     discoverText: 'Mit der Bronzezeit beginnt das Aufschreiben: Wissen wird zum eigenen Reich.',
   },
   {
     id: 'faith', name: 'Glaube & Kultur', desc: 'Tempel, Wunder, Kultur', color: '#c0569a', icon: 'faith', ring: 4,
-    unlock: { age: 4 },
+    unlock: { all: [{ age: 4 }, { flag: 'content:faith' }] },
     hint: 'In der Antike suchen die Menschen nach Sinn.',
     discoverText: 'Die Antike bricht an: Tempel und Wunder werden möglich.',
   },

@@ -30,3 +30,10 @@ Eine Zeile pro Entscheidung, mit Begründung.
 - Kein Klick-Sammeln: Der Start ist reines Zusehen und Entscheiden (Design: „ein einziger Förster, alles andere ergibt sich daraus“).
 - Bot pausiert Verarbeiter, wenn er für einen Neubau spart (wie ein überlegter Spieler) – sonst wären die Sim-Zeiten unrealistisch langsam.
 - Hinweis-Toasts unten (daumennah, verdecken nicht Rohstoffleiste und Ziel).
+- Gold schon in der Eisenzeit (Ring 3) statt Antike: CLAUDE.md verlangt Gold in Meilenstein 4 für Zeitalter 1–3; in der Antike kommen Marmor und Glaube dazu.
+- „Wissen“ als Rohstoff-Kategorie heißt „Gelehrsamkeit“ (Lagerfeuer → Schreiber → Bibliothek → Universität), damit sie nicht mit dem Reich „Wissen“ (Forschung) verwechselt wird.
+- Bronze-Kette: Kupfer und Zinn werden direkt als Metall gefördert (kein Erz-Zwischenschritt), Gießerei macht daraus Werkzeuge – weniger Knoten, gleiche Idee.
+- Stufe T eines Knotens braucht Zeitalter (Einführungs-Ring + T − 1), nicht starr Zeitalter T. Sonst wären Knoten späterer Zeitalter sofort auf Stufe III.
+- Kosten von Stufe T benutzen die Rohstoffe des Zeitalters, in dem die Stufe frei wird → alte Ketten bleiben wichtig, neue Rohstoffe haben sofort Abnehmer.
+- Nahrung erscheint, wenn das Holzlager steht oder 10 Bretter gesägt sind („die Arbeiter haben Hunger“) – Hunger des Helden kommt mit Meilenstein 5 dazu.
+- Bot spart für das Zeitalter (kauft nichts, was die fehlenden Rohstoffe kostet) und baut fehlende Hersteller zuerst – so verhält sich ein zielstrebiger Spieler.

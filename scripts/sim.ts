@@ -10,7 +10,7 @@ const arg = (name: string, def: number) => {
   return i >= 0 ? Number(args[i + 1]) : def;
 };
 const hours = arg('hours', 12);
-const report = runBot(content, { seconds: hours * 3600, step: arg('step', 1) });
+const report = runBot(content, { seconds: hours * 3600, step: arg('step', 1), timelineEvery: arg('every', 300) });
 
 console.log(`\nSimulation: ${hours} h Spielzeit\n`);
 console.log('Meilensteine:');
@@ -21,6 +21,10 @@ console.log(`\nEnde: Zeitalter ${report.final.age}, ${report.final.levels} Level
 if (report.stalls.length) {
   console.log('\nLängste Wartezeiten ohne Kauf:');
   for (const s of report.stalls) console.log(`  ${fmtTime(s.from).padStart(10)}  ${fmtTime(s.length).padStart(10)} gewartet – nächster Kauf: ${s.next}`);
+}
+if (args.includes('--timeline')) {
+  console.log('\nZeitleiste:');
+  for (const e of report.timeline) console.log(`  ${fmtTime(e.t).padStart(10)}  Z${e.age} L${String(e.levels).padStart(3)}  ${e.res}`);
 }
 console.log('\nBestände am Ende:');
 for (const [r, v] of report.final.resources) console.log(`  ${r.padEnd(16)} ${v}`);

@@ -158,6 +158,12 @@ export function VillageSheet() {
             Level gesamt: {g.totalLevels} von {ai.def.levels}
           </p>
           <CostChips cost={ai.cost} />
+          {Object.entries(ai.cost)
+            .filter(([r, v]) => g.cap(r) && v.gt(g.cap(r)!))
+            .map(([r]) => {
+              const grp = g.content.storageGroups.find((x) => x.id === g.resById.get(r)?.storage);
+              return <p class="hint">Für {resName(g, r)} reicht der Platz nicht: {grp?.name ?? 'Lager'} ausbauen.</p>;
+            })}
           {ai.def.doctrines.length > 0 && (
             <>
               <p style={{ margin: '10px 0 4px' }}>

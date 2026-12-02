@@ -17,7 +17,7 @@ export const woodNodes: NodeDef[] = [
       { type: 'produce', res: 'trees', perMin: 10 },
       { type: 'storage', group: 'forest', amount: 10, growth: 1 },
     ],
-    cost: { tiers: [{ trees: 6 }, { planks: 20 }, { plates: 12 }] },
+    cost: { tiers: [{ trees: 6 }, { tools: 4, plates: 4 }, { iron: 4 }] },
   },
   {
     id: 'lumberjack', category: 'wood', name: 'Holzfäller', icon: 'axe', hireLabel: 'Einstellen',
@@ -26,7 +26,7 @@ export const woodNodes: NodeDef[] = [
     hint: 'Wenn genug Bäume gepflanzt sind, kommt vielleicht jemand mit einer Axt.',
     discoverText: 'Ein Holzfäller kommt ins Dorf – die ersten Bäume sind groß genug.',
     effects: [{ type: 'convert', input: { trees: 1 }, output: { logs: 2 }, perMin: 6 }],
-    cost: { tiers: [{ trees: 8 }, { planks: 25 }, { plates: 15 }] },
+    cost: { tiers: [{ trees: 8 }, { tools: 5, plates: 5 }, { iron: 5 }] },
   },
   {
     id: 'sawmill', category: 'wood', name: 'Sägewerk', icon: 'saw', hireLabel: 'Bauen',
@@ -35,7 +35,7 @@ export const woodNodes: NodeDef[] = [
     hint: 'Stämme allein bauen noch kein Haus.',
     discoverText: 'Die ersten Stämme liegen bereit. Ein Sägewerk könnte daraus Bretter machen.',
     effects: [{ type: 'convert', input: { logs: 2 }, output: { planks: 1 }, perMin: 5 }],
-    cost: { tiers: [{ logs: 18 }, { planks: 30, logs: 30 }, { plates: 20 }] },
+    cost: { tiers: [{ logs: 18 }, { tools: 6, blocks: 4 }, { iron: 6, coins: 3 }] },
   },
   {
     id: 'platemill', category: 'wood', name: 'Plattenwerk', icon: 'plate', hireLabel: 'Bauen',
@@ -44,7 +44,7 @@ export const woodNodes: NodeDef[] = [
     hint: 'Aus vielen Brettern ließe sich etwas Festeres machen.',
     discoverText: 'Bretter stapeln sich. Im Plattenwerk werden sie zu festen Platten verleimt.',
     effects: [{ type: 'convert', input: { planks: 3 }, output: { plates: 1 }, perMin: 2 }],
-    cost: { tiers: [{ planks: 25, logs: 25 }, { planks: 40, plates: 10 }, { plates: 30 }] },
+    cost: { tiers: [{ planks: 25, logs: 25 }, { tools: 8, bronze: 6 }, { iron: 8, coins: 4 }] },
   },
   {
     id: 'woodstore', category: 'wood', name: 'Holzlager', icon: 'warehouse', hireLabel: 'Bauen',
@@ -54,6 +54,6 @@ export const woodNodes: NodeDef[] = [
     hint: 'Irgendwann wird der Platz für all das Holz knapp.',
     discoverText: 'Die Stämme stapeln sich. Ein Holzlager schafft Platz.',
     effects: [{ type: 'storage', group: 'wood', amount: 50, growth: 1 }],
-    cost: { tiers: [{ logs: 25 }, { planks: 20, plates: 5 }, { plates: 25 }] },
+    cost: { tiers: [{ logs: 25 }, { blocks: 5, plates: 5 }, { iron: 5, blocks: 10 }] },
   },
 ];

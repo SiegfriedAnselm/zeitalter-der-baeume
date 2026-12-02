@@ -20,6 +20,7 @@ export interface Toast {
   sub?: string;
   color?: string;
   go?: Route;
+  open?: Selection;
   until: number;
 }
 
@@ -112,8 +113,16 @@ class Store {
     this.emit();
   }
 
+  private ageReady = false;
+
   private handleEvents() {
     for (const e of this.game.drainEvents()) this.onEvent(e);
+    const ready = this.game.ageInfo().ok;
+    if (ready && !this.ageReady) {
+      const a = this.game.nextAge();
+      this.toast(`Aufstieg in die ${a?.name} möglich!`, 'Antippen, um aufzusteigen', a?.color, undefined, { kind: 'village' });
+    }
+    this.ageReady = ready;
   }
 
   private onEvent(e: GameEvent) {
@@ -152,8 +161,8 @@ class Store {
     }
   }
 
-  toast(text: string, sub?: string, color?: string, go?: Route) {
-    this.toasts = [...this.toasts.slice(-2), { id: ++this.toastId, text, sub, color, go, until: Date.now() + 4500 }];
+  toast(text: string, sub?: string, color?: string, go?: Route, open?: Selection) {
+    this.toasts = [...this.toasts.slice(-1), { id: ++this.toastId, text, sub, color, go, open, until: Date.now() + 4500 }];
   }
 
   dismissToast(id: number) {

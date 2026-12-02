@@ -4,6 +4,10 @@ import { resources, storageGroups } from './resources';
 import { realms } from './realms';
 import { categories } from './categories';
 import { woodNodes } from './nodes/wood';
+import { foodNodes } from './nodes/food';
+import { stoneNodes } from './nodes/stone';
+import { bronzeNodes, goldNodes, ironNodes } from './nodes/metal';
+import { loreNodes } from './nodes/lore';
 import { economyNodes } from './nodes/economy';
 import { ages } from './ages';
 
@@ -13,7 +17,7 @@ export const content: Content = {
   storageGroups,
   realms,
   categories,
-  nodes: [...woodNodes, ...economyNodes],
+  nodes: [...woodNodes, ...foodNodes, ...stoneNodes, ...bronzeNodes, ...loreNodes, ...ironNodes, ...goldNodes, ...economyNodes],
   ages,
   start: {},
 };

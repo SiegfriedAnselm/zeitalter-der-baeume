@@ -9,6 +9,8 @@ export const statLabels: Record<string, StatLabel> = {
   'prod%:*': { name: 'Produktion aller Rohstoffe', fmt: 'pct' },
   'cost%:*': { name: 'Kosten aller Knoten', fmt: 'pct' },
   offlineHours: { name: 'Offline-Zeit', fmt: 'h' },
+  'storage%:*': { name: 'Lagerplatz überall', fmt: 'pct' },
+  'power%': { name: 'Kampfkraft', fmt: 'pct' },
 };
 
 /** Fallback für prod%:<res> und storage%:<gruppe>. */

@@ -85,7 +85,10 @@ function GoalBar() {
     <button
       class={'goalbar' + (justDone ? ' done' : '')}
       aria-label={'Ziel: ' + goal.text}
-      onClick={() => cat && g.isVisible(cat.id) && s.go({ level: 3, realm: cat.realm, cat: cat.id })}
+      onClick={() => {
+        if (goal.village) s.select({ kind: 'village' });
+        else if (cat && g.isVisible(cat.id)) s.go({ level: 3, realm: cat.realm, cat: cat.id });
+      }}
     >
       <Icon name="target" />
       <span>{goal.text}</span>
@@ -106,6 +109,7 @@ function Toasts() {
           onClick={() => {
             s.dismissToast(t.id);
             if (t.go) s.go(t.go);
+            if (t.open) s.select(t.open);
           }}
         >
           <i />
