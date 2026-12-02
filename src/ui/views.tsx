@@ -1,0 +1,419 @@
+import { useEffect, useRef } from 'preact/hooks';
+import type { Game } from '../engine/game';
+import { fmt, fmtInt, D } from '../engine/num';
+import type { Id, NodeDef } from '../engine/types';
+import { describeEffect, resName } from './describe';
+import { Icon } from './icons';
+import { RadialTree, type RItem, type RRing } from './RadialTree';
+import { store, useStore } from './store';
+
+// ------------------------------------------------------------ Hilfen
+
+export function catHasNew(g: Game, catId: Id): boolean {
+  const v = g.state.viewed;
+  if (!v[catId] && g.isVisible(catId)) return true;
+  return (g.nodesOfCat.get(catId) ?? []).some((n) => g.isVisible(n.id) && !v[n.id]);
+}
+
+export function realmHasNew(g: Game, realmId: Id): boolean {
+  if (!g.state.viewed[realmId] && g.isVisible(realmId)) return true;
+  return (g.catsOfRealm.get(realmId) ?? []).some((c) => g.isVisible(c.id) && catHasNew(g, c.id));
+}
+
+function levelsIn(g: Game, nodes: NodeDef[]): number {
+  let s = 0;
+  for (const n of nodes) {
+    const st = g.state.nodes[n.id];
+    if (st) s += (st.tier - 1) * (n.maxLevel ?? g.balance.maxLevel) + st.level;
+  }
+  return s;
+}
+
+function rings(g: Game, maxRing: number): RRing[] {
+  const out: RRing[] = [];
+  for (let n = 1; n <= 9; n++) {
+    const a = g.content.ages.find((x) => x.n === n);
+    out.push({
+      n,
+      name: a?.name ?? `Zeitalter ${n}`,
+      state: n <= g.state.age ? 'open' : 'locked',
+      showLabel: n <= Math.max(g.state.age + 1, maxRing),
+    });
+  }
+  return out;
+}
+
+/** Winkel gleichmäßig verteilt, oben frei für die Ring-Beschriftung. */
+function spread(i: number, n: number): number {
+  return -90 + (360 / n) * (i + 0.5);
+}
+
+// ------------------------------------------------------------ Ebene 1: Dorf
+
+export function VillageView() {
+  const s = useStore();
+  const g = s.game;
+  const realms = g.content.realms;
+  const items: RItem[] = [];
+  realms.forEach((r, i) => {
+    const vis = g.isVisible(r.id);
+    const tease = !vis && g.isTeased(r.id);
+    if (!vis && !tease) return;
+    const cats = g.catsOfRealm.get(r.id) ?? [];
+    const lv = levelsIn(g, cats.flatMap((c) => g.nodesOfCat.get(c.id) ?? []));
+    items.push({
+      id: r.id,
+      label: r.name,
+      sub: vis ? (lv ? `${lv} Level` : r.desc.split(',')[0]) : undefined,
+      color: r.color,
+      icon: r.icon,
+      ring: r.ring,
+      angle: spread(i, realms.length),
+      tease,
+      badge: vis && realmHasNew(g, r.id),
+    });
+  });
+  const age = g.content.ages.find((a) => a.n === g.state.age);
+  const fit = Math.min(9, Math.max(g.state.age + 1, ...items.map((i) => i.ring)));
+  const ai = g.ageInfo();
+  return (
+    <RadialTree
+      ariaLabel="Dorf mit seinen Reichen"
+      center={{ label: 'Dorf', sub: age?.name, color: age?.color ?? '#8a7a64', badge: ai.ok }}
+      onCenter={() => s.select({ kind: 'village' })}
+      items={items}
+      rings={rings(g, fit)}
+      fitRing={fit}
+      onItem={(id) => s.go({ level: 2, realm: id })}
+      hint={g.totalLevels === 0 ? 'Tippe auf „Rohstoffe“' : undefined}
+    />
+  );
+}
+
+// ------------------------------------------------------------ Ebene 2: Reich
+
+export function RealmView({ realm }: { realm: Id }) {
+  const s = useStore();
+  const g = s.game;
+  const r = g.realmById.get(realm)!;
+  const cats = g.catsOfRealm.get(realm) ?? [];
+  const items: RItem[] = [];
+  // Gleichmäßig über alle Kategorien des Reichs verteilt (stabile Plätze), Abstand nach Zeitalter-Ring.
+  cats.forEach((c, i) => {
+    const vis = g.isVisible(c.id);
+    const tease = !vis && g.isTeased(c.id);
+    if (!vis && !tease) return;
+    const nodes = g.nodesOfCat.get(c.id) ?? [];
+    const lv = levelsIn(g, nodes);
+    items.push({
+      id: c.id,
+      label: c.name,
+      sub: vis ? (lv ? `${lv} Level` : 'neu') : undefined,
+      color: r.color,
+      icon: c.icon,
+      ring: c.ring,
+      angle: spread(i, Math.max(2, cats.length)),
+      tease,
+      badge: vis && catHasNew(g, c.id),
+    });
+  });
+  const fit = Math.min(9, Math.max(2, g.state.age + 1, ...items.map((i) => i.ring)));
+  if (!items.length) {
+    return (
+      <div class="cat">
+        <h2 style={{ color: r.color }}>{r.name}</h2>
+        <p class="mute">{r.desc}</p>
+        <div class="goal"><Icon name="question" /><span>Hier ist noch nichts gewachsen. Kümmere dich zuerst um die Rohstoffe.</span></div>
+      </div>
+    );
+  }
+  return (
+    <RadialTree
+      ariaLabel={`Reich ${r.name}`}
+      center={{ label: r.name, sub: r.desc.split(',')[0], color: r.color }}
+      onCenter={() => s.go({ level: 1 })}
+      items={items}
+      rings={rings(g, fit)}
+      fitRing={fit}
+      onItem={(id) => s.go({ level: 3, realm, cat: id })}
+    />
+  );
+}
+
+// ------------------------------------------------------------ Ebene 3: Kategorie
+
+function isMachine(n: NodeDef) {
+  return n.effects.some((e) => e.type === 'produce' || e.type === 'convert');
+}
+
+function outputs(n: NodeDef): Id[] {
+  const out: Id[] = [];
+  for (const e of n.effects) {
+    if (e.type === 'produce') out.push(e.res);
+    if (e.type === 'convert') out.push(...Object.keys(e.output));
+  }
+  return out;
+}
+
+function inputs(n: NodeDef): Id[] {
+  const out: Id[] = [];
+  for (const e of n.effects) if (e.type === 'convert') out.push(...Object.keys(e.input));
+  return out;
+}
+
+export function Pips({ level, max }: { level: number; max: number }) {
+  return (
+    <span class="pips" aria-label={`Level ${level} von ${max}`}>
+      {Array.from({ length: max }, (_, i) => (
+        <i class={i < level ? 'on' : ''} />
+      ))}
+    </span>
+  );
+}
+
+export function statusText(g: Game, id: Id): { cls: string; text: string } {
+  const m = g.machines[id];
+  const st = g.node(id);
+  if (st.level <= 0) return { cls: 'idle', text: 'nicht besetzt' };
+  if (!m) return { cls: 'ok', text: 'aktiv' };
+  switch (m.limit) {
+    case 'paused':
+      return { cls: 'paused', text: 'pausiert' };
+    case 'input':
+      return { cls: 'input', text: `wartet auf ${resName(g, m.limitRes!)}` };
+    case 'output':
+      return { cls: 'output', text: `Lager voll: ${resName(g, m.limitRes!)}` };
+    case 'idle':
+      return { cls: 'idle', text: 'bereit' };
+    default:
+      return { cls: 'ok', text: 'arbeitet' };
+  }
+}
+
+function NodeCard({ n, color }: { n: NodeDef; color: string }) {
+  const s = store;
+  const g = s.game;
+  const st = g.node(n.id);
+  const info = g.buyInfo(n.id);
+  const m = g.machines[n.id];
+  const fresh = Date.now() - (s.fresh.get(n.id) ?? 0) < 1500;
+  const selected = s.sel?.kind === 'node' && s.sel.id === n.id;
+  const status = statusText(g, n.id);
+  const maxL = n.maxLevel ?? g.balance.maxLevel;
+  const fx = st.level > 0 ? n.effects.map((e) => describeEffect(g, e, st.tier, st.level)).join(' · ') : n.desc;
+  const rate = m ? m.max.toNumber() : 0;
+  // Fortschrittsbalken: bei langsamer Produktion „nächste Einheit“, sonst Auslastung
+  const slow = rate > 0 && rate < 1.5;
+  const prog = !m || st.level <= 0 ? null : slow ? m.progress : Math.min(1, m.actual / Math.max(1e-9, rate));
+  const btn = info.action === 'hire' ? n.hireLabel ?? 'Kaufen' : info.action === 'tier' ? `Stufe ${g.nodeName(n.id, info.nextTier).split(' ').pop()}` : 'Leveln';
+  const costTxt = Object.entries(info.cost)
+    .map(([r, v]) => `${fmt(v)} ${resName(g, r)}`)
+    .join(', ');
+  return (
+    <div
+      class={`card ncard${st.level > 0 ? ' hired' : ''}${selected ? ' sel' : ''}${fresh ? ' new' : ''}`}
+      style={{ '--c': color } as any}
+      role="button"
+      tabIndex={0}
+      aria-label={`${g.nodeName(n.id)}, Level ${st.level}`}
+      onClick={() => s.select({ kind: 'node', id: n.id })}
+      onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && (e.preventDefault(), s.select({ kind: 'node', id: n.id }))}
+    >
+      <div class="disc">
+        <Icon name={n.icon} />
+      </div>
+      <div>
+        <div class="title">
+          <h3>{st.level > 0 ? g.nodeName(n.id) : n.name}</h3>
+          <Pips level={st.level} max={maxL} />
+        </div>
+        <div class="fx">{fx}</div>
+      </div>
+      <div class="buy">
+        {info.block?.kind !== 'max' && (
+          <button
+            class="lvlbtn"
+            disabled={!info.ok}
+            aria-label={`${btn}: ${costTxt || 'kostenlos'}`}
+            onClick={(e) => {
+              e.stopPropagation();
+              s.buy(n.id);
+            }}
+          >
+            {btn}
+            <small>{costTxt || 'kostenlos'}</small>
+          </button>
+        )}
+      </div>
+      {st.level > 0 && (
+        <div class={'status ' + status.cls} style={{ gridColumn: '2 / -1' }}>
+          <span class="dotlive" />
+          {status.text}
+          {m && m.limit !== 'paused' && st.level > 0 && <span class="mute num">· {fmt(D(m.actual * 60))}/min</span>}
+        </div>
+      )}
+      {prog !== null && (
+        <div class={'prog' + (slow ? '' : ' smooth')}>
+          <i style={{ width: `${(prog * 100).toFixed(1)}%` }} />
+        </div>
+      )}
+    </div>
+  );
+}
+
+function TeaseCard({ n }: { n: NodeDef }) {
+  const g = store.game;
+  const p = g.condProgress(n.unlock);
+  return (
+    <div class="card ncard tease" aria-label="Unbekannter Knoten">
+      <div class="disc">?</div>
+      <div>
+        <h3>???</h3>
+        <div class="small mute">{n.hint ?? 'Noch verborgen.'}</div>
+        {p && (
+          <div class="small mute num">
+            {fmtInt(Math.min(p.cur, p.need))} / {fmtInt(p.need)}
+          </div>
+        )}
+      </div>
+      {p && (
+        <div class="prog smooth" style={{ '--c': 'var(--mute)' } as any}>
+          <i style={{ width: `${Math.min(100, (p.cur / p.need) * 100).toFixed(1)}%` }} />
+        </div>
+      )}
+    </div>
+  );
+}
+
+function Arrow({ g, from, to, color }: { g: Game; from: NodeDef; to: NodeDef; color: string }) {
+  const outs = outputs(from);
+  const ins = inputs(to);
+  const res = outs.find((r) => ins.includes(r)) ?? outs[0];
+  const m = g.machines[from.id];
+  const rate = m ? m.actual * 60 : 0;
+  const on = rate > 0.01;
+  const starved = g.machines[to.id]?.limit === 'input';
+  return (
+    <div class={'arrow' + (on ? ' on' : '') + (starved ? ' starved' : '')} style={{ '--c': color } as any} aria-hidden="true">
+      <svg viewBox="0 0 24 46">
+        <line class="flow" x1="12" y1="2" x2="12" y2="38" />
+        <path d="M5 34l7 9 7-9" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" />
+      </svg>
+      <span class="num">
+        {res ? resName(g, res) : ''}
+        {on ? ` · ${fmt(D(rate))}/min` : ''}
+      </span>
+    </div>
+  );
+}
+
+function Stocks({ g, resIds, color }: { g: Game; resIds: Id[]; color: string }) {
+  return (
+    <div class="stocks">
+      {resIds.map((r) => {
+        const v = g.res(r);
+        const cap = g.cap(r);
+        const full = cap ? v.gte(cap.mul(0.999)) : false;
+        const net = (g.net[r] ?? 0) * 60;
+        const def = g.resById.get(r);
+        return (
+          <div class={'stock' + (full ? ' full' : '')} style={{ '--c': def?.color ?? color } as any}>
+            <div class="row1">
+              <span>{def?.name}</span>
+              <b>
+                {fmtInt(v)}
+                {cap && <span class="mute small"> / {fmtInt(cap)}</span>}
+              </b>
+            </div>
+            <div class={'rate' + (net < -0.01 ? ' neg' : '')}>
+              {Math.abs(net) < 0.01 ? '±0/min' : `${net > 0 ? '+' : ''}${fmt(D(net))}/min`}
+              {full && ' · voll'}
+            </div>
+            {cap && (
+              <div class="fill">
+                <i style={{ width: `${Math.min(100, v.div(cap).toNumber() * 100).toFixed(1)}%` }} />
+              </div>
+            )}
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
+export function CategoryView({ realm, cat }: { realm: Id; cat: Id }) {
+  const s = useStore();
+  const g = s.game;
+  const c = g.catById.get(cat)!;
+  const r = g.realmById.get(realm)!;
+  const nodes = g.nodesOfCat.get(cat) ?? [];
+  const shown = nodes.filter((n) => g.isVisible(n.id) || g.isTeased(n.id));
+  const chain = c.layout === 'chain' ? shown.filter(isMachine) : [];
+  const rest = shown.filter((n) => !chain.includes(n));
+
+  // Sichtbare Knoten als gesehen markieren
+  const seenRef = useRef('');
+  useEffect(() => {
+    const ids = shown.filter((n) => g.isVisible(n.id)).map((n) => n.id);
+    const key = ids.join(',');
+    if (key !== seenRef.current) {
+      seenRef.current = key;
+      for (const id of ids) g.state.viewed[id] = true;
+    }
+  });
+
+  const resIds: Id[] = [];
+  for (const n of nodes)
+    if (g.isVisible(n.id) && g.node(n.id).level > 0)
+      for (const id of [...inputs(n), ...outputs(n)]) if (!resIds.includes(id) && g.isResourceKnown(id)) resIds.push(id);
+
+  const card = (n: NodeDef) => (g.isVisible(n.id) ? <NodeCard key={n.id} n={n} color={r.color} /> : <TeaseCard key={n.id} n={n} />);
+
+  return (
+    <div class="cat">
+      <div class="cat-head">
+        <h2 style={{ color: r.color }}>{c.name}</h2>
+        <span class="mute small">{c.desc}</span>
+      </div>
+      {resIds.length > 0 && <Stocks g={g} resIds={resIds} color={r.color} />}
+      <Goal />
+      {chain.length > 0 && (
+        <div>
+          {chain.map((n, i) => (
+            <div key={n.id}>
+              {i > 0 && g.isVisible(n.id) && <Arrow g={g} from={chain[i - 1]} to={n} color={r.color} />}
+              {i > 0 && !g.isVisible(n.id) && <div class="arrow" aria-hidden="true"><svg viewBox="0 0 24 46"><line class="flow" x1="12" y1="2" x2="12" y2="40" /></svg></div>}
+              {card(n)}
+            </div>
+          ))}
+        </div>
+      )}
+      {rest.length > 0 && (
+        <>
+          {chain.length > 0 && <div class="section">Ausbau</div>}
+          <div class="stack">{rest.map(card)}</div>
+        </>
+      )}
+    </div>
+  );
+}
+
+/** Kleines Ziel oben: was als Nächstes passiert. Inhalte über `goalText` in den Daten. */
+export function Goal() {
+  const g = store.game;
+  const goal = nextGoal(g);
+  if (!goal) return null;
+  return (
+    <div class="goal">
+      <Icon name="target" />
+      <span>{goal}</span>
+    </div>
+  );
+}
+
+/** Einfache Zielvorschläge für den Anfang (aus Spielzustand abgeleitet). */
+export function nextGoal(g: Game): string | null {
+  const first = g.content.nodes.find((n) => n.firstFree && g.isVisible(n.id) && g.node(n.id).level === 0);
+  if (first) return `Stelle den ${first.name} ein – er ist kostenlos.`;
+  return null;
+}

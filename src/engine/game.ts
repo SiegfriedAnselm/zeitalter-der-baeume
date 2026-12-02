@@ -158,6 +158,32 @@ export class Game {
     return false;
   }
 
+  /**
+   * Fortschritt zu einer Bedingung (für Hinweise wie „14 / 20 Bäume gepflanzt“).
+   * Liefert den am wenigsten erfüllten Teil einer einfachen Bedingung.
+   */
+  condProgress(c: Cond | undefined): { cur: number; need: number; cond: Cond } | null {
+    if (c === undefined || c === true) return null;
+    if ('all' in c) {
+      let worst: { cur: number; need: number; cond: Cond } | null = null;
+      for (const x of c.all) {
+        if (this.check(x)) continue;
+        const p = this.condProgress(x);
+        if (p && (!worst || p.cur / p.need < worst.cur / worst.need)) worst = p;
+      }
+      return worst;
+    }
+    if ('stat' in c) return { cur: this.stat(c.stat).toNumber(), need: c.gte, cond: c };
+    if ('res' in c) return { cur: this.res(c.res).toNumber(), need: c.gte, cond: c };
+    if ('levels' in c) return { cur: this.totalLevels, need: c.levels, cond: c };
+    if ('node' in c) {
+      const n = this.node(c.node);
+      const want = c.level ?? 1;
+      return { cur: (c.tier ?? 1) < n.tier ? want : n.level, need: want, cond: c };
+    }
+    return null;
+  }
+
   // ------------------------------------------------------------ Sichtbarkeit
 
   /** Sichtbar = Bedingung erfüllt und Elternteil sichtbar. Einmal sichtbar bleibt sichtbar. */

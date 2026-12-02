@@ -1,0 +1,251 @@
+import { useEffect, useReducer } from 'preact/hooks';
+import { content } from '../data';
+import { Game } from '../engine/game';
+import { setNumberFormat, type NumberFormat } from '../engine/num';
+import { applyOffline, loadGame, saveGame, SAVE_KEY, type OfflineSummary } from '../engine/save';
+import type { GameEvent, Id } from '../engine/types';
+
+export type Route = { level: 1 } | { level: 2; realm: Id } | { level: 3; realm: Id; cat: Id };
+
+export interface Settings {
+  theme: 'auto' | 'light' | 'dark';
+  numberFormat: NumberFormat;
+  dev: boolean;
+  speed: number;
+}
+
+export interface Toast {
+  id: number;
+  text: string;
+  sub?: string;
+  color?: string;
+  go?: Route;
+  until: number;
+}
+
+export type Selection =
+  | { kind: 'node'; id: Id }
+  | { kind: 'village' }
+  | { kind: 'settings' }
+  | { kind: 'offline'; summary: OfflineSummary }
+  | null;
+
+const SETTINGS_KEY = 'zeitalter-der-baeume/settings';
+const ls: Storage | null = typeof localStorage !== 'undefined' ? localStorage : null;
+
+function loadSettings(): Settings {
+  const def: Settings = { theme: 'auto', numberFormat: 'short', dev: false, speed: 1 };
+  try {
+    return { ...def, ...JSON.parse(ls?.getItem(SETTINGS_KEY) ?? '{}') };
+  } catch {
+    return def;
+  }
+}
+
+class Store {
+  game: Game;
+  route: Route = { level: 1 };
+  /** Richtung der letzten Navigation, für die Animation. */
+  navDir: 'in' | 'out' = 'in';
+  sel: Selection = null;
+  toasts: Toast[] = [];
+  settings: Settings = loadSettings();
+  /** Zuletzt erschienene Knoten (für Ankunfts-Animation). */
+  fresh = new Map<Id, number>();
+  /** Zuletzt gelevelte Knoten (für Aufblitzen). */
+  pulse = new Map<Id, number>();
+  private listeners = new Set<() => void>();
+  private last = 0;
+  private sinceSave = 0;
+  private toastId = 0;
+
+  constructor() {
+    const loaded = ls ? loadGame(content, ls) : null;
+    this.game = loaded ?? new Game(content);
+    if (loaded) {
+      const summary = applyOffline(this.game);
+      this.game.drainEvents();
+      if (summary && summary.gains.length) this.sel = { kind: 'offline', summary };
+    }
+    this.applySettings();
+  }
+
+  start() {
+    this.last = performance.now();
+    setInterval(() => this.loop(), 100);
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'hidden') this.save();
+      else this.catchUp();
+    });
+    window.addEventListener('pagehide', () => this.save());
+  }
+
+  private catchUp() {
+    // Nach längerer Abwesenheit im Hintergrund: Offline-Regeln anwenden.
+    const summary = applyOffline(this.game);
+    if (summary && summary.gains.length) this.sel = { kind: 'offline', summary };
+    this.last = performance.now();
+    this.handleEvents();
+    this.emit();
+  }
+
+  private loop() {
+    const now = performance.now();
+    let dt = (now - this.last) / 1000;
+    this.last = now;
+    if (dt > 5) {
+      this.catchUp();
+      return;
+    }
+    dt *= this.settings.dev ? this.settings.speed : 1;
+    if (dt > 1) this.game.simulate(dt, 0.5);
+    else this.game.tick(dt);
+    this.game.state.savedAt = Date.now();
+    this.sinceSave += dt;
+    if (this.sinceSave > this.game.balance.saveIntervalSec) {
+      this.sinceSave = 0;
+      this.save();
+    }
+    this.handleEvents();
+    const t = Date.now();
+    if (this.toasts.some((x) => x.until < t)) this.toasts = this.toasts.filter((x) => x.until >= t);
+    this.emit();
+  }
+
+  private handleEvents() {
+    for (const e of this.game.drainEvents()) this.onEvent(e);
+  }
+
+  private onEvent(e: GameEvent) {
+    const g = this.game;
+    if (e.type === 'discover') {
+      this.fresh.set(e.id, Date.now());
+      if (e.kind === 'resource') return;
+      let go: Route | undefined;
+      let color: string | undefined;
+      if (e.kind === 'realm') {
+        go = { level: 2, realm: e.id };
+        color = g.realmById.get(e.id)?.color;
+      } else if (e.kind === 'category') {
+        const c = g.catById.get(e.id)!;
+        go = { level: 3, realm: c.realm, cat: c.id };
+        color = g.realmById.get(c.realm)?.color;
+      } else {
+        const n = g.nodeById.get(e.id)!;
+        const c = g.catById.get(n.category)!;
+        go = { level: 3, realm: c.realm, cat: c.id };
+        color = g.realmById.get(c.realm)?.color;
+      }
+      const kindText = e.kind === 'realm' ? 'Neues Reich' : e.kind === 'category' ? 'Neue Kategorie' : 'Neu';
+      this.toast(`${kindText}: ${e.name}`, 'Antippen zum Ansehen', color, go);
+    } else if (e.type === 'level') {
+      this.pulse.set(e.id, Date.now());
+    } else if (e.type === 'age') {
+      const a = g.content.ages.find((x) => x.n === e.age);
+      this.toast(`Neues Zeitalter: ${a?.name ?? e.age}`, 'Neue Ringe öffnen sich', a?.color);
+    } else if (e.type === 'full') {
+      const r = g.resById.get(e.res);
+      this.toast(`${r?.name ?? e.res}: Lager voll`, 'Mehr Lagerplatz schaffen oder verarbeiten', '#ffb74d');
+    } else if (e.type === 'message') {
+      this.toast(e.text);
+    }
+  }
+
+  toast(text: string, sub?: string, color?: string, go?: Route) {
+    this.toasts = [...this.toasts.slice(-2), { id: ++this.toastId, text, sub, color, go, until: Date.now() + 4500 }];
+  }
+
+  dismissToast(id: number) {
+    this.toasts = this.toasts.filter((t) => t.id !== id);
+    this.emit();
+  }
+
+  save() {
+    if (ls) saveGame(this.game, ls);
+  }
+
+  reset() {
+    ls?.removeItem(SAVE_KEY);
+    this.game = new Game(content);
+    this.route = { level: 1 };
+    this.sel = null;
+    this.toasts = [];
+    this.save();
+    this.emit();
+  }
+
+  /** Spielstand-Text importieren. */
+  replaceGame(g: Game) {
+    this.game = g;
+    this.route = { level: 1 };
+    this.sel = null;
+    this.save();
+    this.emit();
+  }
+
+  go(r: Route) {
+    this.navDir = r.level >= this.route.level ? 'in' : 'out';
+    this.route = r;
+    this.sel = null;
+    if (r.level === 2) this.game.state.viewed[r.realm] = true;
+    if (r.level === 3) {
+      this.game.state.viewed[r.realm] = true;
+      this.game.state.viewed[r.cat] = true;
+    }
+    this.emit();
+  }
+
+  back() {
+    const r = this.route;
+    if (r.level === 3) this.go({ level: 2, realm: r.realm });
+    else if (r.level === 2) this.go({ level: 1 });
+  }
+
+  select(s: Selection) {
+    this.sel = s;
+    if (s && s.kind === 'node') this.game.state.viewed[s.id] = true;
+    this.emit();
+  }
+
+  buy(id: Id) {
+    if (this.game.buy(id)) {
+      this.handleEvents();
+      this.save();
+    }
+    this.emit();
+  }
+
+  setSettings(p: Partial<Settings>) {
+    this.settings = { ...this.settings, ...p };
+    ls?.setItem(SETTINGS_KEY, JSON.stringify(this.settings));
+    this.applySettings();
+    this.emit();
+  }
+
+  private applySettings() {
+    if (typeof document !== 'undefined') {
+      const t = this.settings.theme;
+      if (t === 'auto') delete document.documentElement.dataset.theme;
+      else document.documentElement.dataset.theme = t;
+    }
+    setNumberFormat(this.settings.numberFormat);
+  }
+
+  subscribe(fn: () => void) {
+    this.listeners.add(fn);
+    return () => void this.listeners.delete(fn);
+  }
+
+  emit() {
+    for (const l of this.listeners) l();
+  }
+}
+
+export const store = new Store();
+
+/** Komponente bei jeder Änderung neu zeichnen. */
+export function useStore(): Store {
+  const [, force] = useReducer((x: number, _a: void) => x + 1, 0);
+  useEffect(() => store.subscribe(() => force()), []);
+  return store;
+}

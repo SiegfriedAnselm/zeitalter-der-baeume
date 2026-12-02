@@ -1,6 +1,7 @@
 import { render } from 'preact';
-import { content } from './data';
-import { Game } from './engine/game';
+import './ui/styles.css';
+import { App } from './ui/App';
+import { store } from './ui/store';
 
-const game = new Game(content);
-render(<p>Zeitalter der Bäume – {game.content.nodes.length} Knoten geladen.</p>, document.getElementById('app')!);
+store.start();
+render(<App />, document.getElementById('app')!);

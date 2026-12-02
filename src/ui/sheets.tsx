@@ -1,0 +1,337 @@
+import { useState } from 'preact/hooks';
+import { content } from '../data';
+import { Game } from '../engine/game';
+import { fmt, fmtInt, fmtTime } from '../engine/num';
+import { deserialize, serialize } from '../engine/state';
+import type { Id } from '../engine/types';
+import { describeEffect, resName } from './describe';
+import { Icon } from './icons';
+import { store, useStore } from './store';
+import { Pips, statusText } from './views';
+
+function CostChips({ cost }: { cost: Record<Id, import('../engine/num').Decimal> }) {
+  const g = store.game;
+  const ks = Object.keys(cost);
+  if (!ks.length) return <div class="cost"><span class="free">kostenlos</span></div>;
+  return (
+    <div class="cost">
+      {ks.map((r) => {
+        const cap = g.cap(r);
+        const over = cap && cost[r].gt(cap);
+        const lacking = g.res(r).lt(cost[r]);
+        return (
+          <span class={over ? 'cap' : lacking ? 'no' : ''}>
+            {fmt(cost[r])} {resName(g, r)}
+            {lacking && !over && <span class="mute"> (hast {fmtInt(g.res(r))})</span>}
+          </span>
+        );
+      })}
+    </div>
+  );
+}
+
+/** Wie lange dauert es, bis die Kosten bezahlbar sind (grob, aus Nettoraten)? */
+function etaText(cost: Record<Id, import('../engine/num').Decimal>): string | null {
+  const g = store.game;
+  let worst = 0;
+  for (const [r, v] of Object.entries(cost)) {
+    const missing = v.sub(g.res(r)).toNumber();
+    if (missing <= 0) continue;
+    const rate = g.net[r] ?? 0;
+    if (rate <= 1e-6) return null;
+    worst = Math.max(worst, missing / rate);
+  }
+  return worst > 0 ? fmtTime(worst) : null;
+}
+
+export function NodeSheet({ id }: { id: Id }) {
+  const s = useStore();
+  const g = s.game;
+  const def = g.nodeById.get(id)!;
+  const cat = g.catById.get(def.category)!;
+  const realm = g.realmById.get(cat.realm)!;
+  const st = g.node(id);
+  const info = g.buyInfo(id);
+  const maxL = def.maxLevel ?? g.balance.maxLevel;
+  const isConv = def.effects.some((e) => e.type === 'convert');
+  const status = statusText(g, id);
+  const nextAge = info.block?.kind === 'age' ? g.content.ages.find((a) => a.n === (info.block as any).age) : undefined;
+  const label =
+    info.action === 'hire'
+      ? def.hireLabel ?? 'Kaufen'
+      : info.action === 'tier'
+        ? `${g.nodeName(id, info.nextTier)} freischalten`
+        : `Leveln auf ${info.nextLevel}`;
+  const eta = !info.ok && info.block?.kind === 'res' ? etaText(info.cost) : null;
+  return (
+    <>
+      <div class="sh">
+        <div>
+          <span class="tag" style={{ background: realm.color }}>
+            {realm.name} · {cat.name}
+          </span>
+          <h3 style={{ marginTop: 4 }}>{st.level > 0 ? g.nodeName(id) : def.name}</h3>
+          <div style={{ '--c': realm.color, marginTop: 4 } as any}>
+            <Pips level={st.level} max={maxL} />
+            <span class="mute small"> Level {st.level} / {maxL}</span>
+          </div>
+        </div>
+        <button class="x" aria-label="Schließen" onClick={() => s.select(null)}>×</button>
+      </div>
+      <p class="mute" style={{ margin: '8px 0 0' }}>{def.desc}</p>
+      <dl class="kv">
+        {st.level > 0 && (
+          <>
+            <dt>Jetzt</dt>
+            <dd>{def.effects.map((e) => describeEffect(g, e, st.tier, st.level)).join(' · ')}</dd>
+            {g.machines[id] && (
+              <>
+                <dt>Zustand</dt>
+                <dd>{status.text}</dd>
+              </>
+            )}
+          </>
+        )}
+        {info.action !== 'none' && (
+          <>
+            <dt>{info.action === 'tier' ? `Stufe ${g.nodeName(id, info.nextTier).split(' ').pop()}` : `Level ${info.nextLevel}`}</dt>
+            <dd class="up">{def.effects.map((e) => describeEffect(g, e, info.nextTier, info.nextLevel)).join(' · ')}</dd>
+          </>
+        )}
+      </dl>
+      {info.block?.kind === 'max' ? (
+        <p class="mute">Höchste Stufe erreicht.</p>
+      ) : (
+        <>
+          <CostChips cost={info.cost} />
+          {info.block?.kind === 'age' && <p class="hint">Nächste Stufe ab {nextAge?.name ?? `Zeitalter ${info.block.age}`}.</p>}
+          {info.block?.kind === 'cap' && (
+            <p class="hint">Das Lager ist zu klein für diese Kosten – baue zuerst mehr Lagerplatz.</p>
+          )}
+          {eta && <p class="mute small">Bezahlbar in etwa {eta}.</p>}
+          <button class="btn wide color" style={{ '--c': realm.color } as any} disabled={!info.ok} onClick={() => s.buy(id)}>
+            {label}
+          </button>
+        </>
+      )}
+      {isConv && st.level > 0 && (
+        <div class="row">
+          <button class="btn ghost" onClick={() => (g.togglePause(id), s.emit())}>
+            <Icon name={st.paused ? 'play' : 'pause'} /> {st.paused ? 'Fortsetzen' : 'Pausieren'}
+          </button>
+          <span class="mute small" style={{ alignSelf: 'center' }}>Pausieren hält Rohstoffe zurück, z. B. zum Bezahlen.</span>
+        </div>
+      )}
+    </>
+  );
+}
+
+export function VillageSheet() {
+  const s = useStore();
+  const g = s.game;
+  const age = g.content.ages.find((a) => a.n === g.state.age)!;
+  const ai = g.ageInfo();
+  const [doc, setDoc] = useState<Id | null>(null);
+  return (
+    <>
+      <div class="sh">
+        <div>
+          <span class="tag" style={{ background: age.color }}>Dorf</span>
+          <h3 style={{ marginTop: 4 }}>{age.name}</h3>
+        </div>
+        <button class="x" aria-label="Schließen" onClick={() => s.select(null)}>×</button>
+      </div>
+      {ai.def ? (
+        <>
+          <h3 style={{ marginTop: 12, fontSize: 16 }}>Aufstieg in die {ai.def.name}</h3>
+          <p class="mute small" style={{ margin: '4px 0' }}>{ai.def.desc}</p>
+          <p style={{ margin: '6px 0', color: ai.levelsOk ? 'var(--ok)' : 'var(--mute)' }}>
+            Level gesamt: {g.totalLevels} von {ai.def.levels}
+          </p>
+          <CostChips cost={ai.cost} />
+          {ai.def.doctrines.length > 0 && (
+            <>
+              <p style={{ margin: '10px 0 4px' }}>
+                <b>Wähle eine Doktrin</b> <span class="mute">(gilt bis zum Prestige)</span>
+              </p>
+              <div class="row" style={{ marginTop: 0 }}>
+                {ai.def.doctrines.map((d) => (
+                  <button
+                    class={'btn choice ' + (doc === d.id ? '' : 'ghost')}
+                    aria-pressed={doc === d.id}
+                    onClick={() => setDoc(d.id)}
+                  >
+                    {d.name}
+                    <small>{d.desc}</small>
+                  </button>
+                ))}
+              </div>
+            </>
+          )}
+          <div class="row">
+            <button
+              class="btn wide"
+              disabled={!ai.ok || (ai.def.doctrines.length > 0 && !doc)}
+              onClick={() => {
+                if (g.ageUp(doc ?? '')) {
+                  s.select(null);
+                  s.save();
+                }
+              }}
+            >
+              Aufsteigen
+            </button>
+          </div>
+        </>
+      ) : (
+        <p class="mute">Kein weiteres Zeitalter verfügbar.</p>
+      )}
+      {Object.keys(g.state.doctrines).length > 0 && (
+        <>
+          <h3 style={{ marginTop: 16, fontSize: 16 }}>Doktrinen</h3>
+          <ul class="log">
+            {Object.entries(g.state.doctrines).map(([a, d]) => {
+              const ad = g.content.ages.find((x) => x.n === Number(a));
+              const dd = ad?.doctrines.find((x) => x.id === d);
+              return <li>{ad?.name}: <b>{dd?.name}</b> – {dd?.desc}</li>;
+            })}
+          </ul>
+        </>
+      )}
+      <h3 style={{ marginTop: 16, fontSize: 16 }}>Chronik</h3>
+      <ul class="log">
+        {g.state.log.slice(0, 25).map((l) => (
+          <li>
+            <span class="t">{fmtTime(l.t)}</span>
+            {l.text}
+          </li>
+        ))}
+        {g.state.log.length === 0 && <li>Noch ist nichts geschehen.</li>}
+      </ul>
+      <div class="row" style={{ marginTop: 16 }}>
+        <button class="btn ghost" onClick={() => s.select({ kind: 'settings' })}>
+          <Icon name="gear" /> Einstellungen
+        </button>
+      </div>
+    </>
+  );
+}
+
+export function SettingsSheet() {
+  const s = useStore();
+  const st = s.settings;
+  const [text, setText] = useState('');
+  const [msg, setMsg] = useState('');
+  const opt = <T extends string>(cur: T, val: T, label: string, set: (v: T) => void) => (
+    <button class={'btn ' + (cur === val ? '' : 'ghost')} aria-pressed={cur === val} onClick={() => set(val)}>
+      {label}
+    </button>
+  );
+  return (
+    <>
+      <div class="sh">
+        <h3>Einstellungen</h3>
+        <button class="x" aria-label="Schließen" onClick={() => s.select(null)}>×</button>
+      </div>
+      <p style={{ margin: '12px 0 0' }}>Darstellung</p>
+      <div class="row" style={{ marginTop: 4 }}>
+        {opt(st.theme, 'auto', 'Automatisch', (v) => s.setSettings({ theme: v }))}
+        {opt(st.theme, 'dark', 'Dunkel', (v) => s.setSettings({ theme: v }))}
+        {opt(st.theme, 'light', 'Hell', (v) => s.setSettings({ theme: v }))}
+      </div>
+      <p style={{ margin: '12px 0 0' }}>Zahlen</p>
+      <div class="row" style={{ marginTop: 4 }}>
+        {opt(st.numberFormat, 'short', '1,2 Mio', (v) => s.setSettings({ numberFormat: v }))}
+        {opt(st.numberFormat, 'sci', '1,2e6', (v) => s.setSettings({ numberFormat: v }))}
+      </div>
+      <p style={{ margin: '12px 0 0' }}>Spielstand</p>
+      <div class="row" style={{ marginTop: 4 }}>
+        <button
+          class="btn ghost"
+          onClick={() => {
+            s.save();
+            const t = btoa(unescape(encodeURIComponent(serialize(s.game.state))));
+            setText(t);
+            navigator.clipboard?.writeText(t).then(
+              () => setMsg('In die Zwischenablage kopiert.'),
+              () => setMsg('Text unten kopieren.'),
+            );
+          }}
+        >
+          Exportieren
+        </button>
+        <button
+          class="btn ghost"
+          onClick={() => {
+            try {
+              const json = decodeURIComponent(escape(atob(text.trim())));
+              s.replaceGame(new Game(content, deserialize(json, content)));
+              setMsg('Spielstand geladen.');
+            } catch {
+              setMsg('Das ist kein gültiger Spielstand.');
+            }
+          }}
+        >
+          Importieren
+        </button>
+      </div>
+      <textarea
+        aria-label="Spielstand als Text"
+        value={text}
+        onInput={(e) => setText((e.target as HTMLTextAreaElement).value)}
+        rows={3}
+        style={{ width: '100%', marginTop: 8, background: 'var(--bg)', color: 'var(--ink)', border: '1px solid var(--line)', borderRadius: 8, font: '13px monospace' }}
+      />
+      {msg && <p class="small">{msg}</p>}
+      <p style={{ margin: '12px 0 0' }}>Entwicklermodus</p>
+      <div class="row" style={{ marginTop: 4 }}>
+        <button class={'btn ' + (st.dev ? '' : 'ghost')} aria-pressed={st.dev} onClick={() => s.setSettings({ dev: !st.dev })}>
+          {st.dev ? 'An' : 'Aus'}
+        </button>
+        {st.dev &&
+          [1, 5, 20, 100].map((v) => (
+            <button class={'btn ' + (st.speed === v ? '' : 'ghost')} onClick={() => s.setSettings({ speed: v })}>
+              ×{v}
+            </button>
+          ))}
+      </div>
+      <div class="row" style={{ marginTop: 20 }}>
+        <button
+          class="btn ghost"
+          style={{ color: 'var(--bad)', borderColor: 'var(--bad)' }}
+          onClick={() => {
+            if (confirm('Wirklich ganz von vorne anfangen? Alles geht verloren.')) s.reset();
+          }}
+        >
+          Neu beginnen
+        </button>
+      </div>
+    </>
+  );
+}
+
+export function OfflineSheet({ summary }: { summary: import('../engine/save').OfflineSummary }) {
+  const s = useStore();
+  const g = s.game;
+  return (
+    <>
+      <div class="sh">
+        <h3>Willkommen zurück</h3>
+        <button class="x" aria-label="Schließen" onClick={() => s.select(null)}>×</button>
+      </div>
+      <p class="mute">
+        Du warst {fmtTime(summary.seconds)} weg.
+        {summary.simulated < summary.seconds && ` Dein Dorf hat ${fmtTime(summary.simulated)} weitergearbeitet (mehr Offline-Zeit lässt sich freischalten).`}
+      </p>
+      <dl class="kv">
+        {summary.gains.map((x) => (
+          <>
+            <dt>{resName(g, x.res)}</dt>
+            <dd class="up">+{fmt(x.amount)}</dd>
+          </>
+        ))}
+      </dl>
+      <button class="btn wide" onClick={() => s.select(null)}>Weiter</button>
+    </>
+  );
+}

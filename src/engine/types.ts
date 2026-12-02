@@ -70,6 +70,8 @@ export interface RealmDef {
   tease?: Cond;
   /** Chronik-Text beim Entdecken. */
   discoverText?: string;
+  /** Hinweis, solange nur als „???“ angedeutet. */
+  hint?: string;
 }
 
 export interface CategoryDef {
@@ -83,6 +85,8 @@ export interface CategoryDef {
   tease?: Cond;
   /** Chronik-Text beim Entdecken. */
   discoverText?: string;
+  /** Hinweis, solange nur als „???“ angedeutet. */
+  hint?: string;
   /** Darstellung in Ebene 3: Kette (mit Pfeilen) oder Liste. */
   layout?: 'chain' | 'list';
 }
@@ -105,6 +109,8 @@ export interface NodeDef {
   tease?: Cond;
   /** Chronik-Text beim Entdecken. */
   discoverText?: string;
+  /** Hinweis, solange nur als „???“ angedeutet. */
+  hint?: string;
   effects: Effect[];
   cost: CostDef;
   /** Level 1 der Stufe I ist kostenlos. */
@@ -117,8 +123,7 @@ export interface NodeDef {
   hireLabel?: string;
   /** Optionale Namen je Stufe (statt "Förster II"). */
   tierNames?: string[];
-  /** Name im Kettenpfeil, z. B. "Stämme". */
-  chainLabel?: string;
+
 }
 
 export interface DoctrineDef {

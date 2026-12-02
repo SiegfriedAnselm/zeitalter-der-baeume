@@ -1,0 +1,100 @@
+// UI-Rauchtest: startet Vite, öffnet das Spiel in Chrome (Handy-Format) und macht Bildschirmfotos.
+// Aufruf: npx tsx scripts/shots.ts <ausgabeordner> [szenario]
+import { createServer } from 'vite';
+import puppeteer from 'puppeteer-core';
+import { mkdirSync } from 'node:fs';
+
+const out = process.argv[2] ?? 'shots';
+const scenario = process.argv[3] ?? 'nav';
+mkdirSync(out, { recursive: true });
+
+const server = await createServer({ server: { port: 5199 }, logLevel: 'error' });
+await server.listen();
+const browser = await puppeteer.launch({
+  executablePath: '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
+  headless: true,
+  args: ['--no-sandbox'],
+});
+const page = await browser.newPage();
+await page.setViewport({ width: 390, height: 844, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
+await page.emulateMediaFeatures([{ name: 'prefers-color-scheme', value: process.env.LIGHT ? 'light' : 'dark' }]);
+const errors: string[] = [];
+page.on('pageerror', (e) => errors.push(String(e)));
+page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
+
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+let n = 0;
+const shot = async (name: string) => {
+  await page.screenshot({ path: `${out}/${String(++n).padStart(2, '0')}-${name}.png` });
+};
+/** Echter Klick (Maus an die Position des Elements), damit Zeigerereignisse wie beim Spieler ablaufen. */
+const clickText = async (text: string) => {
+  const handles = await page.$$('button,[role=button]');
+  for (const h of handles) {
+    const label = await h.evaluate((e) => e.getAttribute('aria-label') ?? e.textContent ?? '');
+    if (!label.includes(text)) continue;
+    const box = await h.boundingBox();
+    if (!box) continue;
+    await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+    return;
+  }
+  throw new Error('Nicht gefunden: ' + text);
+};
+const speed = async (v: number) => {
+  await page.evaluate((v) => {
+    localStorage.setItem('zeitalter-der-baeume/settings', JSON.stringify({ theme: 'auto', numberFormat: 'short', dev: true, speed: v }));
+  }, v);
+};
+
+await page.goto('http://localhost:5199/');
+await page.evaluate(() => localStorage.clear());
+await page.reload();
+await sleep(600);
+await shot('dorf-start');
+
+try {
+  if (scenario === 'nav' || scenario === 'wood') {
+    await clickText('Rohstoffe');
+    await sleep(800);
+    await shot('reich-rohstoffe');
+    await clickText('Holz');
+    await sleep(800);
+    await shot('kategorie-holz');
+    await clickText('Einstellen');
+    await sleep(400);
+    await shot('foerster-eingestellt');
+    await clickText('Förster');
+    await sleep(400);
+    await shot('blatt-foerster');
+    if (scenario === 'wood') {
+      await speed(20);
+      await page.reload();
+      await sleep(500);
+      for (const [secs, label] of [[8, 'nach-2-min'], [10, 'nach-5-min'], [15, 'nach-10-min']] as const) {
+        await sleep(secs * 1000);
+        // Bot-artig kaufen, was geht
+        await page.evaluate(() => {
+          for (const b of [...document.querySelectorAll('.lvlbtn')] as HTMLButtonElement[]) if (!b.disabled) b.click();
+        });
+        await sleep(300);
+        await shot(label);
+      }
+    }
+    await clickText('Zurück');
+    await sleep(600);
+    await clickText('Zurück');
+    await sleep(600);
+    await shot('dorf-zurueck');
+    await clickText('Dorf und Chronik');
+    await sleep(400);
+    await shot('blatt-dorf');
+  }
+} catch (e) {
+  errors.push(String(e));
+  await shot('fehler');
+}
+
+console.log(errors.length ? 'FEHLER:\n' + errors.join('\n') : 'Keine Fehler in der Konsole.');
+await browser.close();
+await server.close();
+process.exit(errors.length ? 1 : 0);

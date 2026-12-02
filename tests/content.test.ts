@@ -16,3 +16,11 @@ describe('Spieldaten', () => {
     expect(visibleNodes).toEqual(['forester']);
   });
 });
+
+describe('Navigation: Andeutungen', () => {
+  it('Nächstes Reich nach den sichtbaren ist als ??? angedeutet', () => {
+    const g = new Game(content);
+    const teased = content.realms.filter((r) => g.isTeased(r.id)).map((r) => r.id);
+    expect(teased).toEqual(['economy']);
+  });
+});

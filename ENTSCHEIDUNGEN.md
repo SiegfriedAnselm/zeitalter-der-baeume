@@ -16,3 +16,9 @@ Eine Zeile pro Entscheidung, mit Begründung.
 - „???“-Andeutung: Standardmäßig ist der direkte Nachfolger eines sichtbaren Elements (in Datenreihenfolge) angedeutet; Daten können per `tease` eine eigene Bedingung setzen.
 - Spielstand als JSON mit `§`-Präfix für Decimal-Werte; Migrationen als Tabelle `migrations[v] → v+1`; fehlende Felder werden mit Standardwerten aufgefüllt.
 - Offline: bis 30 min in 1-s-Schritten, darüber 5-s-Schritte (genau genug, deutlich schneller).
+- Reiche liegen auf festen Winkeln (alle Reiche gleichmäßig verteilt, auch unsichtbare), damit nichts springt, wenn Neues erscheint; Kategorien ebenso innerhalb ihres Reichs, Abstand vom Zentrum = Zeitalter-Ring.
+- Alle 8 Reiche aus dem Design sind schon als Daten angelegt (Freischaltung über Statistik/Flags/Zeitalter), Inhalte folgen in späteren Meilensteinen.
+- Ebene 3 zeigt Maschinen (Produktion/Verarbeitung) als Kette mit Pfeilen, alles andere (Lager, Boni) darunter unter „Ausbau“.
+- Dorf-Knopf oben rechts öffnet Dorf-Blatt (Zeitalter, Doktrin, Chronik, Einstellungen) – nur ein Knopf, damit die Breadcrumb auf 360 px passt.
+- Gegen Fehlklicks: ein Tippen zählt nur, wenn sich der Finger < 8 px bewegt; Zeiger-Capture erst beim Ziehen (sonst landen Klicks auf dem SVG statt auf dem Knoten).
+- UI-Test per puppeteer-core mit dem installierten Chrome (kein Browser-Download nötig).

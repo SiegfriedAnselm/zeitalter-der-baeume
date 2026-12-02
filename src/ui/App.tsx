@@ -1,0 +1,164 @@
+import { useEffect, useRef } from 'preact/hooks';
+import { fmt, fmtInt, D } from '../engine/num';
+import { Icon } from './icons';
+import { NodeSheet, OfflineSheet, SettingsSheet, VillageSheet } from './sheets';
+import { store, useStore, type Route } from './store';
+import { CategoryView, RealmView, VillageView } from './views';
+
+function ResourceBar() {
+  const s = useStore();
+  const g = s.game;
+  const known = g.content.resources.filter((r) => g.isResourceKnown(r.id) && r.bar !== false);
+  if (!known.length) return <div class="res" aria-label="Rohstoffe"><span class="mute small" style={{ padding: '6px 4px' }}>Noch keine Rohstoffe.</span></div>;
+  return (
+    <div class="res" aria-label="Rohstoffe">
+      {known.map((r) => {
+        const v = g.res(r.id);
+        const cap = g.cap(r.id);
+        const full = cap ? v.gte(cap.mul(0.999)) : false;
+        const net = (g.net[r.id] ?? 0) * 60;
+        const fresh = Date.now() - (s.fresh.get(r.id) ?? 0) < 1500;
+        return (
+          <div class={'chip' + (full ? ' full' : '') + (net < -0.01 ? ' neg' : '') + (fresh ? ' pop' : '')} style={{ color: 'inherit' }}>
+            <span style={{ color: r.color }}><Icon name={r.icon} /></span>
+            <span>
+              <small>{r.name}</small>
+              <b>{fmtInt(v)}</b>
+              {cap && <small style={{ display: 'inline' }}> /{fmtInt(cap)}</small>}
+            </span>
+            {Math.abs(net) > 0.01 && <small class="num">{net > 0 ? '+' : ''}{fmt(D(net))}/min</small>}
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
+function crumbsOf(s: typeof store): Array<{ label: string; route: Route }> {
+  const g = s.game;
+  const r = s.route;
+  const out: Array<{ label: string; route: Route }> = [{ label: 'Dorf', route: { level: 1 } }];
+  if (r.level !== 1) out.push({ label: g.realmById.get(r.realm)!.name, route: { level: 2, realm: r.realm } });
+  if (r.level === 3) out.push({ label: g.catById.get(r.cat)!.name, route: r });
+  return out;
+}
+
+function Crumbs() {
+  const s = useStore();
+  const cs = crumbsOf(s);
+  return (
+    <nav class="crumbs" aria-label="Pfad">
+      {s.route.level > 1 && (
+        <button class="iconbtn" aria-label="Zurück" onClick={() => s.back()} style={{ marginRight: 4 }}>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M15 5l-7 7 7 7" /></svg>
+        </button>
+      )}
+      {cs.map((c, i) => (
+        <>
+          {i > 0 && <span class="crumbsep">›</span>}
+          <button class="crumb" aria-current={i === cs.length - 1 ? 'page' : undefined} onClick={() => s.go(c.route)}>
+            {c.label}
+          </button>
+        </>
+      ))}
+      <span class="spacer" />
+      <button class="iconbtn" aria-label="Dorf und Chronik" onClick={() => s.select({ kind: 'village' })}>
+        <Icon name="village" />
+      </button>
+    </nav>
+  );
+}
+
+function Toasts() {
+  const s = useStore();
+  return (
+    <div class="toasts" aria-live="polite">
+      {s.toasts.map((t) => (
+        <button
+          key={t.id}
+          class="toast"
+          style={{ '--c': t.color } as any}
+          onClick={() => {
+            s.dismissToast(t.id);
+            if (t.go) s.go(t.go);
+          }}
+        >
+          <i />
+          <span>
+            {t.text}
+            {t.sub && <small>{t.sub}</small>}
+          </span>
+        </button>
+      ))}
+    </div>
+  );
+}
+
+function Sheet() {
+  const s = useStore();
+  const sel = s.sel;
+  if (!sel) return null;
+  let body;
+  if (sel.kind === 'node') body = <NodeSheet id={sel.id} />;
+  else if (sel.kind === 'village') body = <VillageSheet />;
+  else if (sel.kind === 'settings') body = <SettingsSheet />;
+  else body = <OfflineSheet summary={sel.summary} />;
+  return (
+    <>
+      {sel.kind !== 'node' && <div class="scrim" onClick={() => s.select(null)} />}
+      <section class="sheet" role="dialog" aria-label="Details">
+        <div class="grab" />
+        {body}
+      </section>
+    </>
+  );
+}
+
+function Main() {
+  const s = useStore();
+  const r = s.route;
+  const key = r.level === 1 ? 'v' : r.level === 2 ? 'r:' + r.realm : 'c:' + r.cat;
+  // Wischgeste vom linken Rand: zurück
+  const start = useRef<{ x: number; y: number } | null>(null);
+  const onDown = (e: PointerEvent) => {
+    start.current = e.clientX < 28 ? { x: e.clientX, y: e.clientY } : null;
+  };
+  const onUp = (e: PointerEvent) => {
+    const st = start.current;
+    start.current = null;
+    if (st && e.clientX - st.x > 70 && Math.abs(e.clientY - st.y) < 60) s.back();
+  };
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        if (s.sel) s.select(null);
+        else s.back();
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, []);
+  return (
+    <main onPointerDown={onDown as any} onPointerUp={onUp as any}>
+      <div key={key} class={'view ' + (s.navDir === 'in' ? 'enter' : 'back')}>
+        {r.level === 1 && <VillageView />}
+        {r.level === 2 && <RealmView realm={r.realm} />}
+        {r.level === 3 && <CategoryView realm={r.realm} cat={r.cat} />}
+      </div>
+    </main>
+  );
+}
+
+export function App() {
+  return (
+    <>
+      <header class="top">
+        <ResourceBar />
+        <Crumbs />
+      </header>
+      <Main />
+      <Sheet />
+      <Toasts />
+    </>
+  );
+}
