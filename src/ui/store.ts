@@ -26,6 +26,7 @@ export interface Toast {
 
 export type Selection =
   | { kind: 'node'; id: Id }
+  | { kind: 'res'; id: Id }
   | { kind: 'village' }
   | { kind: 'settings' }
   | { kind: 'offline'; summary: OfflineSummary }
@@ -251,6 +252,20 @@ class Store {
     const r = this.route;
     if (r.level === 3) this.go({ level: 2, realm: r.realm });
     else if (r.level === 2) this.go({ level: 1 });
+  }
+
+  /** Zu einem Ziel springen (aus „Benötigt“ und „Wird gebraucht für“). */
+  jump(t: import('./describe').JumpTarget) {
+    if (!t) return;
+    const g = this.game;
+    if (t.kind === 'village') return this.select({ kind: 'village' });
+    if (t.kind === 'res') return this.select({ kind: 'res', id: t.id });
+    if (t.kind === 'realm') return this.go({ level: 2, realm: t.id });
+    const catId = t.kind === 'cat' ? t.id : t.kind === 'node' ? g.nodeById.get(t.id)?.category : g.researchById.get(t.id)?.category;
+    const cat = catId ? g.catById.get(catId) : undefined;
+    if (!cat || !g.isVisible(cat.id)) return;
+    this.go({ level: 3, realm: cat.realm, cat: cat.id });
+    if (t.kind === 'node') this.select({ kind: 'node', id: t.id });
   }
 
   select(s: Selection) {

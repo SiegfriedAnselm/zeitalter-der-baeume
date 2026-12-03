@@ -42,7 +42,7 @@ describe('Prestige: Neues Zeitalter der Menschheit', () => {
     expect(g.prestige()).toBe(true);
     expect(g.state.age).toBe(1);
     expect(g.state.nodes.forester).toBeUndefined();
-    expect(g.state.nodes.lg_hands).toEqual({ tier: 1, level: 2, paused: false });
+    expect(g.state.nodes.lg_hands).toEqual({ tier: 1, level: 2 });
     expect(g.res('legacy').toNumber()).toBe(5 + 36);
     expect(g.res('logs').toNumber()).toBe(0);
     expect(g.state.flags['choice:heroClass']).toBeUndefined(); // Klasse neu wählbar

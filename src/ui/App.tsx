@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'preact/hooks';
 import { fmt, fmtInt, D } from '../engine/num';
 import { Icon } from './icons';
-import { NodeSheet, OfflineSheet, SettingsSheet, VillageSheet } from './sheets';
+import { NodeSheet, OfflineSheet, ResourceSheet, SettingsSheet, VillageSheet } from './sheets';
 import { store, useStore, type Route } from './store';
 import { CategoryView, RealmView, VillageView } from './views';
 import { WaveBar } from './waves';
@@ -21,7 +21,12 @@ function ResourceBar() {
         const net = (g.net[r.id] ?? 0) * 60;
         const fresh = Date.now() - (s.fresh.get(r.id) ?? 0) < 1500;
         return (
-          <div class={'chip' + (full ? ' full' : '') + (net < -0.01 ? ' neg' : '') + (fresh ? ' pop' : '')} style={{ color: 'inherit' }}>
+          <button
+            class={'chip' + (full ? ' full' : '') + (net < -0.01 ? ' neg' : '') + (fresh ? ' pop' : '')}
+            style={{ color: 'inherit' }}
+            aria-label={`${r.name}: ${fmtInt(v)}${cap ? ' von ' + fmtInt(cap) : ''} – Details`}
+            onClick={() => s.select({ kind: 'res', id: r.id })}
+          >
             <span style={{ color: r.color }}><Icon name={r.icon} /></span>
             <span>
               <small>{r.name}</small>
@@ -29,7 +34,7 @@ function ResourceBar() {
               {cap && <small style={{ display: 'inline' }}> /{fmtInt(cap)}</small>}
             </span>
             {Math.abs(net) > 0.01 && <small class="num">{net > 0 ? '+' : ''}{fmt(D(net))}/min</small>}
-          </div>
+          </button>
         );
       })}
     </div>
@@ -132,6 +137,7 @@ function Sheet() {
   if (sel.kind === 'node') body = <NodeSheet id={sel.id} />;
   else if (sel.kind === 'village') body = <VillageSheet />;
   else if (sel.kind === 'settings') body = <SettingsSheet />;
+  else if (sel.kind === 'res') body = <ResourceSheet id={sel.id} />;
   else body = <OfflineSheet summary={sel.summary} />;
   return (
     <>

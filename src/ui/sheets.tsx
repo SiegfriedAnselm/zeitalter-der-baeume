@@ -6,7 +6,7 @@ import type { Id } from '../engine/types';
 import { describeEffect, resName } from './describe';
 import { Icon } from './icons';
 import { store, useStore } from './store';
-import { Pips, statusText } from './views';
+import { Pips, ReqList, statusText, workSec } from './views';
 
 function CostChips({ cost }: { cost: Record<Id, import('../engine/num').Decimal> }) {
   const g = store.game;
@@ -52,7 +52,6 @@ export function NodeSheet({ id }: { id: Id }) {
   const st = g.node(id);
   const info = g.buyInfo(id);
   const maxL = def.maxLevel ?? g.balance.maxLevel;
-  const isConv = def.effects.some((e) => e.type === 'convert');
   const status = statusText(g, id);
   const nextAge = info.block?.kind === 'age' ? g.content.ages.find((a) => a.n === (info.block as any).age) : undefined;
   const label =
@@ -78,6 +77,7 @@ export function NodeSheet({ id }: { id: Id }) {
         <button class="x" aria-label="Schließen" onClick={() => s.select(null)}>×</button>
       </div>
       <p class="mute" style={{ margin: '8px 0 0' }}>{def.desc}</p>
+      {!g.isVisible(id) && <ReqList items={g.requirements(id)} />}
       <dl class="kv">
         {st.level > 0 && (
           <>
@@ -87,6 +87,7 @@ export function NodeSheet({ id }: { id: Id }) {
               <>
                 <dt>Zustand</dt>
                 <dd>{status.text}</dd>
+                <NodeFlows id={id} />
               </>
             )}
           </>
@@ -113,7 +114,7 @@ export function NodeSheet({ id }: { id: Id }) {
               g.consumersOf(r).filter((c) => c.id !== id).map((c) => (
                 <p class="hint">
                   {resName(g, r)} werden gerade vom {c.name} verbraucht.{' '}
-                  <button class="linkbtn" onClick={() => (g.togglePause(c.id), s.emit())}>{c.name} pausieren</button>
+                  <button class="linkbtn" onClick={() => (g.setLoad(c.id, 0), s.emit())}>{c.name} auf 0 %</button>
                 </p>
               )),
             )}
@@ -122,14 +123,7 @@ export function NodeSheet({ id }: { id: Id }) {
           </button>
         </>
       )}
-      {isConv && st.level > 0 && (
-        <div class="row">
-          <button class="btn ghost" onClick={() => (g.togglePause(id), s.emit())}>
-            <Icon name={st.paused ? 'play' : 'pause'} /> {st.paused ? 'Fortsetzen' : 'Pausieren'}
-          </button>
-          <span class="mute small" style={{ alignSelf: 'center' }}>Pausieren hält Rohstoffe zurück, z. B. zum Bezahlen.</span>
-        </div>
-      )}
+      {g.machines[id] && st.level > 0 && <LoadControl id={id} />}
     </>
   );
 }
@@ -442,6 +436,125 @@ export function OfflineSheet({ summary }: { summary: import('../engine/save').Of
         ))}
       </dl>
       <button class="btn wide" onClick={() => s.select(null)}>Weiter</button>
+    </>
+  );
+}
+
+/** Auslastungsregler 0 / 25 / 50 / 75 / 100 % (0 % = Pause). */
+function LoadControl({ id }: { id: Id }) {
+  const s = useStore();
+  const g = s.game;
+  const load = g.load(id);
+  return (
+    <div style={{ margin: '10px 0' }}>
+      <p style={{ margin: '0 0 4px' }}>
+        Auslastung <span class="mute small">– weniger Auslastung hält Rohstoffe zurück, z. B. zum Bezahlen.</span>
+      </p>
+      <div class="seg" role="radiogroup" aria-label="Auslastung">
+        {g.balance.loadSteps.map((v) => (
+          <button role="radio" aria-checked={Math.abs(load - v) < 1e-6} class={Math.abs(load - v) < 1e-6 ? 'on' : ''} onClick={() => (g.setLoad(id, v), s.emit())}>
+            {v === 0 ? 'Pause' : `${Math.round(v * 100)} %`}
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+/** Verbrauch und Herstellung eines Kettenglieds pro Minute (tatsächlich) und Bearbeitungszeit. */
+function NodeFlows({ id }: { id: Id }) {
+  const g = store.game;
+  const def = g.nodeById.get(id)!;
+  const m = g.machines[id];
+  if (!m) return null;
+  const rows: Array<[string, string]> = [];
+  for (const e of def.effects) {
+    if (e.type === 'produce') rows.push(['Liefert', `${fmt(D(m.actual * 60))} ${resName(g, e.res)}/min (max. ${fmt(m.max.mul(60))})`]);
+    if (e.type === 'convert') {
+      rows.push(['Verbraucht', Object.entries(e.input).map(([r, a]) => `${fmt(D(m.actual * 60 * a))} ${resName(g, r)}`).join(' + ') + '/min']);
+      rows.push(['Liefert', Object.entries(e.output).map(([r, a]) => `${fmt(D(m.actual * 60 * a))} ${resName(g, r)}`).join(' + ') + '/min']);
+    }
+  }
+  const ws = workSec(g, def);
+  if (ws !== null) rows.push(['Bearbeitung', `${fmt(D(ws))} s je Stück (Auslastung 100 %)`]);
+  return (
+    <>
+      {rows.map(([k, v]) => (
+        <>
+          <dt>{k}</dt>
+          <dd>{v}</dd>
+        </>
+      ))}
+    </>
+  );
+}
+
+/** Rohstoff-Blatt: Bestand, Herstellung, Verbrauch und „Wird gebraucht für“. */
+export function ResourceSheet({ id }: { id: Id }) {
+  const s = useStore();
+  const g = s.game;
+  const def = g.resById.get(id)!;
+  const cap = g.cap(id);
+  const made = (g.made[id] ?? 0) * 60;
+  const used = (g.used[id] ?? 0) * 60;
+  const net = (g.net[id] ?? 0) * 60;
+  const uf = g.usedFor(id);
+  const makers = g.makersOf(id).filter((n) => g.isVisible(n.id));
+  const visibleInputs = uf.inputs.filter((n) => g.isVisible(n));
+  const visibleCosts = uf.costs.filter((n) => g.isVisible(n) && !uf.inputs.includes(n));
+  const hidden = [...uf.inputs, ...uf.costs].filter((n) => !g.isVisible(n)).length;
+  const chip = (nid: Id) => (
+    <button class="usechip" onClick={() => s.jump({ kind: 'node', id: nid })}>
+      {g.node(nid).level > 0 ? g.nodeName(nid) : g.nodeById.get(nid)!.name}
+    </button>
+  );
+  return (
+    <>
+      <div class="sh">
+        <div>
+          <span class="tag" style={{ background: def.color ?? 'var(--mute)' }}>Rohstoff</span>
+          <h3 style={{ marginTop: 4 }}>{def.name}</h3>
+        </div>
+        <button class="x" aria-label="Schließen" onClick={() => s.select(null)}>×</button>
+      </div>
+      <dl class="kv">
+        <dt>Bestand</dt>
+        <dd>{fmtInt(g.res(id))}{cap ? ` / ${fmtInt(cap)}` : ''}</dd>
+        <dt>Herstellung</dt>
+        <dd class="up">+{fmt(D(made))}/min</dd>
+        <dt>Verbrauch</dt>
+        <dd>{used < 0.005 ? '0' : '−' + fmt(D(used))}/min</dd>
+        <dt>Netto</dt>
+        <dd>{net >= 0 ? '+' : ''}{fmt(D(net))}/min</dd>
+        {def.reserve ? (
+          <>
+            <dt>Reserve</dt>
+            <dd>{def.reserve} bleiben immer übrig</dd>
+          </>
+        ) : null}
+        {def.raw ? (
+          <>
+            <dt>Lieferung</dt>
+            <dd>{fmt(D(g.delivery() * 100))} % kommen in der Stadt an</dd>
+          </>
+        ) : null}
+      </dl>
+      {makers.length > 0 && (
+        <>
+          <p style={{ margin: '10px 0 4px' }}>Hergestellt von</p>
+          <div class="usechips">{makers.map((n) => chip(n.id))}</div>
+        </>
+      )}
+      <p style={{ margin: '12px 0 4px' }}>Wird gebraucht für</p>
+      <div class="usechips">
+        {visibleInputs.map(chip)}
+        {visibleCosts.map(chip)}
+        {uf.ages.filter((a) => a <= g.state.age + 1 && a > g.state.age).map((a) => (
+          <button class="usechip" onClick={() => s.select({ kind: 'village' })}>Aufstieg: {g.content.ages.find((x) => x.n === a)?.name}</button>
+        ))}
+        {hidden > 0 && <span class="usechip dim">+ {hidden} noch unbekannt</span>}
+        {!visibleInputs.length && !visibleCosts.length && !hidden && <span class="mute small">Noch nichts.</span>}
+      </div>
     </>
   );
 }

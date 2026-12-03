@@ -29,21 +29,50 @@ describe('Holz-Kette und langsamer Start', () => {
     expect(g.isTeased('woodstore')).toBe(true);
   });
 
-  it('Holzfäller macht aus einem Baum zwei Stämme', () => {
+  it('Holzfäller zerlegt einen Baum in fünf Stämme und lässt 10 Bäume stehen', () => {
     const g = new Game(content);
     g.state.nodes.lumberjack = { tier: 1, level: 1 };
+    g.state.nodes.woodstore = { tier: 1, level: 5 }; // genug Platz für die Stämme
     g.state.res.trees = D(30);
     g.recompute();
     g.simulate(60);
     expect(g.res('trees').toNumber()).toBeCloseTo(24, 1);
-    expect(g.res('logs').toNumber()).toBeCloseTo(12, 1);
+    expect(g.res('logs').toNumber()).toBeCloseTo(30, 1);
+    g.simulate(600);
+    expect(g.res('trees').toNumber()).toBeCloseTo(10, 5); // Reserve
+  });
+
+  it('Verhältnisse: 1 Baum → 5 Stämme → 10 Bretter → 5 Platten', () => {
+    const conv = (id: string) => g.nodeById.get(id)!.effects.find((e) => e.type === 'convert') as any;
+    const g = new Game(content);
+    expect([conv('lumberjack').input, conv('lumberjack').output]).toEqual([{ trees: 1 }, { logs: 5 }]);
+    expect([conv('sawmill').input, conv('sawmill').output]).toEqual([{ logs: 1 }, { planks: 2 }]);
+    expect([conv('platemill').input, conv('platemill').output]).toEqual([{ planks: 2 }, { plates: 1 }]);
+  });
+
+  it('Nebel: Plattenwerk erst sichtbar, wenn das Sägewerk gebaut ist', () => {
+    const g = new Game(content);
+    g.state.stats['made:trees'] = D(1000);
+    g.state.stats['made:logs'] = D(1000);
+    g.state.stats['made:planks'] = D(1000);
+    g.state.nodes.forester = { tier: 1, level: 1 };
+    g.state.nodes.lumberjack = { tier: 1, level: 1 };
+    g.recompute();
+    expect(g.isVisible('sawmill')).toBe(true);
+    expect(g.isVisible('platemill')).toBe(false);
+    expect(g.isTeased('platemill')).toBe(true); // „???“ für den direkten Nachbarn
+    expect(g.requirements('platemill')[0]).toMatchObject({ kind: 'cond', ok: false, cond: { node: 'sawmill' } });
+    g.state.nodes.sawmill = { tier: 1, level: 1 };
+    g.recompute();
+    expect(g.isVisible('platemill')).toBe(true);
   });
 
   it('Engpass: Sägewerk wartet auf Stämme, Wald läuft voll ohne Holzfäller', () => {
     const g = new Game(content);
     g.state.nodes.forester = { tier: 1, level: 1 };
     g.state.nodes.lumberjack = { tier: 1, level: 1 };
-    g.state.nodes.sawmill = { tier: 1, level: 3 }; // braucht 15 Stämme/min, bekommt 12
+    g.state.nodes.sawmill = { tier: 1, level: 5 }; // braucht 55 Stämme/min, bekommt 30
+    g.state.nodes.woodstore = { tier: 1, level: 5 }; // Bretter stauen sich nicht
     g.recompute();
     g.simulate(120);
     expect(g.machines.sawmill.limit).toBe('input');
@@ -59,8 +88,8 @@ describe('Holz-Kette und langsamer Start', () => {
     const before = g.cap('logs')!.toNumber();
     g.state.nodes.woodstore = { tier: 1, level: 2 };
     g.recompute();
-    expect(g.cap('logs')!.toNumber()).toBe(before + 100);
-    expect(g.cap('planks')!.toNumber()).toBe(before + 100);
+    expect(g.cap('logs')!.toNumber()).toBe(before + 120);
+    expect(g.cap('planks')!.toNumber()).toBe(before + 120);
     expect(g.cap('trees')!.toNumber()).toBe(40);
   });
 

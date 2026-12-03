@@ -16,7 +16,8 @@ const browser = await puppeteer.launch({
   args: ['--no-sandbox'],
 });
 const page = await browser.newPage();
-await page.setViewport({ width: 390, height: 844, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
+// Breite per WIDTH (Standard 360 px – das schmalste Zielgerät)
+await page.setViewport({ width: Number(process.env.WIDTH ?? 360), height: 780, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
 await page.emulateMediaFeatures([{ name: 'prefers-color-scheme', value: process.env.LIGHT ? 'light' : 'dark' }]);
 const errors: string[] = [];
 page.on('pageerror', (e) => errors.push(String(e)));
@@ -33,6 +34,8 @@ const clickText = async (text: string) => {
   for (const h of handles) {
     const label = await h.evaluate((e) => e.getAttribute('aria-label') ?? e.textContent ?? '');
     if (!label.includes(text)) continue;
+    await h.evaluate((e) => e.scrollIntoView({ block: 'center' }));
+    await sleep(150);
     const box = await h.boundingBox();
     if (!box) continue;
     await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
@@ -257,6 +260,55 @@ try {
     await page.evaluate(() => (window as any).__store.go({ level: 3, realm: 'legacy', cat: 'lg_growth' }));
     await sleep(900);
     await shot('vermaechtnis');
+  }
+  if (scenario === 'chain') {
+    // Phase 1: Auslastungsregler, Benötigt-Liste, Wird gebraucht für, Engpass, Nebel
+    await page.evaluate(() => {
+      const s = (window as any).__store;
+      const g = s.game;
+      const D = g.res('trees').constructor;
+      for (const [k, v] of Object.entries({ forester: 3, lumberjack: 2, sawmill: 1, woodstore: 1 })) g.state.nodes[k] = { tier: 1, level: v };
+      g.state.stats['made:trees'] = new D(120);
+      g.state.stats['made:logs'] = new D(300);
+      g.state.stats['made:planks'] = new D(60);
+      g.state.res.trees = new D(30);
+      g.state.res.logs = new D(60);
+      g.state.res.planks = new D(20);
+      g.recompute();
+      g.checkDiscoveries(true);
+      g.simulate(20);
+      g.drainEvents();
+      s.toasts = [];
+      s.go({ level: 3, realm: 'resources', cat: 'wood' });
+    });
+    await sleep(900);
+    await shot('kette-holz');
+    await page.evaluate(() => document.querySelector('.tease')?.scrollIntoView({ block: 'center' }));
+    await sleep(300);
+    await shot('benoetigt-plattenwerk');
+    await page.evaluate(() => (window as any).__store.select({ kind: 'node', id: 'sawmill' }));
+    await sleep(500);
+    await shot('blatt-saegewerk');
+    await clickText('50 %');
+    await sleep(1500);
+    await shot('saegewerk-50');
+    await page.evaluate(() => (window as any).__store.select(null));
+    await sleep(300);
+    await clickText('Auslastung Holzfäller');
+    await sleep(300);
+    await shot('karte-auslastung');
+    await page.evaluate(() => (window as any).__store.select({ kind: 'res', id: 'logs' }));
+    await sleep(500);
+    await shot('rohstoff-staemme');
+    await page.evaluate(() => (window as any).__store.select(null));
+    await page.evaluate(() => document.querySelector('.tease')?.scrollIntoView({ block: 'center' }));
+    await sleep(300);
+    await clickText('Bretter hergestellt');
+    await sleep(500);
+    await shot('sprung-bretter');
+    await page.evaluate(() => (window as any).__store.go({ level: 2, realm: 'resources' }));
+    await sleep(900);
+    await shot('nebel-ringe');
   }
   if (scenario === 'banner') {
     await page.evaluate(() => (window as any).__store.showBanner('Bronzezeit', 'Neue Ringe öffnen sich', '#b0793a'));

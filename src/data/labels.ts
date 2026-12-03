@@ -7,6 +7,7 @@ export interface StatLabel {
 
 export const statLabels: Record<string, StatLabel> = {
   'prod%:*': { name: 'Produktion aller Rohstoffe', fmt: 'pct' },
+  'x:delivery': { name: 'Lieferung aus den Abbauzonen', fmt: 'pct' },
   'cost%:*': { name: 'Kosten aller Knoten', fmt: 'pct' },
   offlineHours: { name: 'Offline-Zeit', fmt: 'h' },
   'storage%:*': { name: 'Lagerplatz überall', fmt: 'pct' },

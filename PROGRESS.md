@@ -83,11 +83,42 @@
 - Balancing per Sim (30 h, ohne Prestige): Z2 27 min, Z3 2 h 43, Z4 5 h 2, Z5 8 h 2, Z6 15 h 2, Z7 ≈ 25 h – jeder Abstand länger als der vorige (27 min → 2 h 16 → 2 h 19 → 3 h → 7 h → 10 h). Mit Prestige ab Antike: 5 h → 4 h → 2 h 15 je Durchgang.
 - Hellmodus per Bildschirmfoto geprüft.
 
+## Umbau Runde 2 – Phase 1: Design-Grundlage und Kernsystem ✅
+- `SPIELDESIGN.md` ist wieder die vollständige Quelle: Regeln aus `PROJEKTWISSEN.md` B und E und `UMBAU-PLAN.md` Abschnitt 2 eingearbeitet, Überholtes als [VERALTET] markiert, Kommendes als [GEPLANT: Phase N].
+- Level multiplikativ (×1 / 1,5 / 2,2 / 3,2 / 4,6), neue Stufe ×3 auf Level 5. Verarbeiter haben steilere Levelkosten, ab Level 4 kosten Level veredelte Güter.
+- Holz-Kette 1 Baum → 5 Stämme → 10 Bretter → 5 Platten. Ein Test prüft die 120-%-Regel für alle Ketten. Bearbeitungszeit je Stück wird angezeigt.
+- Auslastungsregler 0/25/50/75/100 % (Karte und Blatt) statt Pause. Verbraucher lassen eine Reserve (Bäume nie unter 10). Bestände zeigen +Herstellung/−Verbrauch/netto, dazu eine Engpass-Zeile.
+- „Benötigt“-Liste auf gesperrten Knoten (✓/rot, antippbar, springt hin). Neues Rohstoff-Blatt mit „Hergestellt von“ und „Wird gebraucht für“, erreichbar über die Rohstoffleiste und die Bestände.
+- Nebel: Ringe erst im eigenen Zeitalter, pro Kette nur der nächste Schritt, „???“ für direkte Nachbarn.
+- Lieferung startet bei 100 % und wächst multiplikativ (Tragekörbe, neu: Trampelpfade, Ochsenkarren).
+- Forschungs-Boni auf +10 % bzw. +15 % gesenkt.
+- Speicherstand Version 6 mit Migration (Pause → Auslastung 0 %), Test lädt einen alten Stand.
+- Prüfungen: 89 Tests grün, Typprüfung und Build ok. UI-Rauchtest (`npx tsx scripts/shots.ts <ordner> chain` und `nav`) bei 360 px, hell und dunkel, ohne Konsolenfehler.
+- Sim (`npm run sim`), alle Ziele erfüllt:
+  - erste Bretter 3:47
+  - Förster I Level 5 nach 11:41
+  - erste Platten 16:02
+  - längster Stillstand 1:10
+  - Zeitalter 2 nach 23:41
+  - weiter: Z3 2 h 02, Z4 4 h 45, Z5 8 h 06, Z6 8 h 44. Im 60-h-Lauf Z7 nach etwa 1 d 4 h, Z9 nach etwa 1 d 10 h.
+
+### Bitte auf dem Handy testen
+1. Neues Spiel: Fühlen sich die ersten 5 Minuten bis zu den ersten Brettern gut an, oder zu zäh?
+2. Holz-Kette: Ist der Auslastungs-Knopf auf der Karte (tippt 100 → 75 → 50 → 25 → 0 %) gut zu treffen und verständlich?
+3. Sägewerk antippen: Ist der Regler Pause/25/50/75/100 % im Blatt gut bedienbar, und sind „Verbraucht/Liefert/Bearbeitung“ verständlich?
+4. Das „???“ unter dem Sägewerk: Ist die Benötigt-Liste klar, und springt ein Tipp auf „200 Bretter hergestellt“ zum Rohstoff?
+5. Einen Rohstoff oben in der Leiste antippen: Hilft „Wird gebraucht für“, und führen die Chips an die richtige Stelle?
+6. Engpass-Zeile unter den Beständen: Stimmt der Hinweis mit dem überein, was du siehst (z. B. „Sägewerk wartet auf Stämme“)?
+7. Bleiben die Bäume wirklich bei 10 stehen, wenn der Holzfäller mehr will?
+8. Nebel: Siehst du in Rohstoffe und im Dorf nur den Steinzeit-Ring? Erscheinen Bronze & Co. erst nach dem Aufstieg?
+9. Ab Level 4 kostet der Förster Bretter statt Bäume: Wirkt das logisch oder überraschend?
+10. Alter Spielstand: Lädt er ohne Fehler, und sind pausierte Glieder jetzt auf 0 %?
+
 ## Offen / Ideen für später
 - Wellen: Der Bot hängt ohne Prestige lange um Welle 19 (2–5 h) und erreicht nach 20 h etwa Welle 59; der Gegnerschaden (×1,15/Welle) überholt die Mauer schnell. Spielbar, aber für echte Spieler beobachten.
 - Bronzezeit: Getreide/Mehl/Brot/Zinn liegen oft am Lagerlimit, Kupfer und Stämme sind knapp.
-- Zeitalter 7–9 nur grob durchsimuliert (Sim erreicht Industrie nach ≈ 25 h); Inhalte dort bewusst schlicht.
+- Zeitalter 7–9 nur grob durchsimuliert; Inhalte dort bewusst schlicht.
 - Bot ist gierig und kauft Militär erst spät; echte Spieler können das anders gewichten.
 
 ## Bekannte Probleme
-- keine
+- Langes Balancing nach Phase 1: Die Abstände zwischen den späten Zeitaltern wachsen nicht gleichmäßig. Z5 → Z6 dauert nur etwa 40 min, Z6 → Z7 fast 20 h mit Plateau, weil Eisen, Münzen, Brot und Stahl knapp sind. Das gehört zu Phase 10 (Ziel 150 h).

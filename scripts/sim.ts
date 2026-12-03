@@ -26,5 +26,22 @@ if (args.includes('--timeline')) {
   console.log('\nZeitleiste:');
   for (const e of report.timeline) console.log(`  ${fmtTime(e.t).padStart(10)}  Z${e.age} L${String(e.levels).padStart(3)}  ${e.res}`);
 }
+// Ziele Phase 1 (UMBAU-PLAN.md): Start der Holz-Kette und Zeitalter 2
+const t = (v: number | undefined) => (v === undefined ? 'nie' : fmtTime(v));
+const firstBuy = (id: string, tier: number, level: number) => report.buyLog.find((b) => b.id === id && b.tier === tier && b.level >= level)?.t;
+const age2 = report.ages.find((a) => a.age === 2)?.t;
+const early = report.allStalls.filter((s) => s.from < (age2 ?? 1800));
+const longest = early.reduce((m, s) => Math.max(m, s.length), 0);
+const check = (ok: boolean) => (ok ? '✓' : '✗');
+const planks = report.firstMade.planks;
+const forester5 = firstBuy('forester', 1, 5);
+const plates = report.firstMade.plates;
+console.log('\nZiele Phase 1:');
+console.log(`  ${check(planks !== undefined && planks >= 180 && planks <= 300)} erste Bretter nach ${t(planks)} (Ziel 3–5 min)`);
+console.log(`  ${check(forester5 !== undefined && forester5 >= 420 && forester5 <= 840)} Förster I auf Level 5 nach ${t(forester5)} (Ziel etwa 10 min)`);
+console.log(`  ${check(plates !== undefined && plates >= 660 && plates <= 1200)} erste Platten nach ${t(plates)} (Ziel etwa 15 min)`);
+console.log(`  ${check(longest <= 180)} längster Stillstand bis Zeitalter 2: ${fmtTime(longest)} (Ziel höchstens 2–3 min)`);
+console.log(`  ${check(age2 !== undefined && age2 >= 1200 && age2 <= 1800)} Zeitalter 2 nach ${t(age2)} (Ziel 20–30 min)`);
+
 console.log('\nBestände am Ende:');
 for (const [r, v] of report.final.resources) console.log(`  ${r.padEnd(16)} ${v}`);

@@ -8,6 +8,12 @@ export interface BotReport {
   stalls: Array<{ from: number; length: number; next: string }>;
   timeline: Array<{ t: number; age: number; levels: number; res: string }>;
   final: { age: number; levels: number; buys: number; resources: Array<[string, string]>; bestWave: number };
+  /** Erstes Auftauchen je Rohstoff (Spielzeit in s). */
+  firstMade: Record<string, number>;
+  /** Alle Käufe mit Zeitpunkt (für Ziele wie „Förster I auf Level 5“). */
+  buyLog: Array<{ t: number; id: string; tier: number; level: number }>;
+  /** Alle Wartezeiten ohne Kauf über 60 s (zeitlich sortiert). */
+  allStalls: Array<{ from: number; length: number; next: string }>;
   /** Das Spiel am Ende (zum Auswerten). */
   game?: Game;
 }
@@ -40,7 +46,7 @@ export function runBot(content: Content, opt: BotOptions): BotReport {
   const g = new Game(content);
   const step = opt.step ?? 1;
   const think = opt.thinkEvery ?? 5;
-  const report: BotReport = { milestones: [], ages: [], stalls: [], timeline: [], final: { age: 1, levels: 0, buys: 0, resources: [], bestWave: 0 } };
+  const report: BotReport = { milestones: [], ages: [], stalls: [], timeline: [], final: { age: 1, levels: 0, buys: 0, resources: [], bestWave: 0 }, firstMade: {}, buyLog: [], allStalls: [] };
   let lastBuy = 0;
   let buys = 0;
   let sinceThink = think;
@@ -78,6 +84,8 @@ export function runBot(content: Content, opt: BotOptions): BotReport {
       report.milestones.push({ t: g.state.time, text: `Prestige: +${gain} Vermächtnis (Durchgang ${g.state.legacy.runs + 1})` });
       report.ages.push({ t: g.state.time, age: g.state.age, name: `Neubeginn (Durchgang ${g.state.legacy.runs + 1})` });
     }
+    // Sobald die Level reichen, bleiben die Aufstiegskosten im Lager liegen.
+    const keep = ai.def && ai.levelsOk && !ai.ok ? ai.def.cost : null;
     // Sparen fürs Zeitalter: Level reichen, nur Rohstoffe fehlen → nichts kaufen, was diese Rohstoffe kostet.
     const saving = ai.def && ai.levelsOk && !ai.ok ? new Set(ai.missing) : new Set<string>();
     // Fehlt für den Aufstieg ein Rohstoff, den noch niemand herstellt: Hersteller zuerst bauen.
@@ -130,6 +138,8 @@ export function runBot(content: Content, opt: BotOptions): BotReport {
         .filter((n) => g.isVisible(n.id))
         .map((n) => ({ n, info: g.buyInfo(n.id) }))
         .filter((x) => x.info.ok && !Object.keys(x.info.cost).some((r) => saving.has(r)))
+        // Bereits Gespartes für den Aufstieg nicht wieder ausgeben
+        .filter((x) => !keep || Object.entries(x.info.cost).every(([r, v]) => keep[r] === undefined || g.res(r).sub(v).gte(keep[r])))
         // Neues (Level 0) ist doppelt so attraktiv: öffnet Inhalte
         .sort((a, b) => priceScore(g, a.info.cost) * (a.info.action === 'hire' ? 0.3 : 1) - priceScore(g, b.info.cost) * (b.info.action === 'hire' ? 0.3 : 1));
       if (!options.length) break;
@@ -146,7 +156,10 @@ export function runBot(content: Content, opt: BotOptions): BotReport {
   }
 
   function drain() {
+    for (const r of content.resources)
+      if (report.firstMade[r.id] === undefined && g.stat('made:' + r.id).gt(0)) report.firstMade[r.id] = g.state.time;
     for (const e of g.drainEvents()) {
+      if (e.type === 'level') report.buyLog.push({ t: g.state.time, id: e.id, tier: e.tier, level: e.level });
       if (e.type === 'discover' && e.kind !== 'resource') report.milestones.push({ t: g.state.time, text: `entdeckt: ${e.name}` });
       if (e.type === 'level' && e.level === 1) report.milestones.push({ t: g.state.time, text: `gekauft: ${g.nodeName(e.id, e.tier)}` });
       if (e.type === 'waveEnd' && (e.result.wave % 5 === 0 || !e.result.won))
@@ -155,6 +168,7 @@ export function runBot(content: Content, opt: BotOptions): BotReport {
     }
   }
 
+  report.allStalls = [...stalls].sort((a, b) => a.from - b.from);
   report.stalls = stalls.sort((a, b) => b.length - a.length).slice(0, 8).sort((a, b) => a.from - b.from);
   report.final = {
     bestWave: 0,
@@ -177,6 +191,18 @@ function managePauses(g: Game, content: Content, saving: Set<string>) {
     .sort((a, b) => priceScore(g, a.info.cost) - priceScore(g, b.info.cost))[0];
   const missing = new Set(saving);
   if (wanted?.info.block?.kind === 'res') for (const r of wanted.info.block.missing) missing.add(r);
+  // Rohstoffe, die viele Käufe blockieren und leer sind, nicht weiter verarbeiten lassen (Auslastung 0 %).
+  const blocking: Record<string, number> = {};
+  for (const n of content.nodes) {
+    if (!g.isVisible(n.id)) continue;
+    const b = g.buyInfo(n.id).block;
+    if (b?.kind === 'res') for (const r of b.missing) blocking[r] = (blocking[r] ?? 0) + 1;
+  }
+  Object.entries(blocking)
+    .filter(([r, c]) => c >= 5 && (g.net[r] ?? 0) <= 0)
+    .sort((a, b) => b[1] - a[1])
+    .slice(0, 2)
+    .forEach(([r]) => missing.add(r));
   for (const n of content.nodes) {
     const st = g.state.nodes[n.id];
     if (!st || st.level <= 0) continue;
@@ -185,7 +211,8 @@ function managePauses(g: Game, content: Content, saving: Set<string>) {
     const eatsMissing = Object.keys(conv.input).some((r) => missing.has(r));
     const makesMissing = Object.keys(conv.output).some((r) => missing.has(r));
     const shouldPause = eatsMissing && !makesMissing;
-    if (!!st.paused !== shouldPause) g.togglePause(n.id);
+    const paused = (st.load ?? 1) <= 0;
+    if (paused !== shouldPause) g.setLoad(n.id, shouldPause ? 0 : 1);
   }
 }
 

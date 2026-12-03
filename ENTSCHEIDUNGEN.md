@@ -69,3 +69,40 @@ Eine Zeile pro Entscheidung, mit Begründung.
 - Zeitalter-Banner ersetzt den Toast beim Aufstieg; Antippen schließt es sofort.
 - Endgültige Level-Anforderungen: Z4 220, Z5 500, Z6 615, Z7 860, Z8 1080, Z9 1350 (aus der Sim, damit jeder Abstand wächst).
 - Veröffentlichung über GitHub Pages per Actions-Workflow (baut, testet, lädt dist/ hoch); der Service Worker speichert beim Installieren auch die gebauten assets, damit schon der erste Besuch offline startet.
+
+## Umbau Runde 2 – Phase 1 (Design-Grundlage und Kernsystem)
+
+Aus `UMBAU-PLAN.md` Abschnitt 2 (im Gespräch entschieden):
+- Klassenwahl Nahkampf/Fernkampf bleibt endgültig bis zum nächsten Prestige.
+- Prestige bleibt wie bisher: Vermächtnis-Baum, Punkte und Rekorde bleiben; Held-Klasse, Turm-Spezialisierungen und Doktrinen danach neu wählbar.
+- Forschungs-Boni +10 % statt +30 %, weil sie mit Gebäude-Level, Held und Schmuck multipliziert werden.
+- Ausdauer (Held): Balken sinkt im Kampf, leer = 70 % Leistung (Boni heben bis 90 %), füllt sich zwischen den Wellen. (Umsetzung Phase 6.)
+- Logistik startet bei 100 % und steigert die Lieferung multiplikativ darüber hinaus.
+- Keine feste Zahl an Rohstoffen; späte Rohstoffe bleiben.
+- Glaube & Kultur bleibt und wird mit Priestern, Kultur-Boni für Bewohner und Wundern verknüpft.
+- Edelsteine/Diamanten und Neuwürfeln kommen in Phase 6.
+- Aus `PROJEKTWISSEN.md` F nur Keystones mit Haken (Phase 9).
+- 3D-Karte nicht bauen, aber Türme, Gebäude und Zonen bekommen feste Platz-IDs.
+
+Eigene Entscheidungen bei der Umsetzung:
+- Level-Multiplikatoren ×1/1,5/2,2/3,2/4,6 als Tabelle in `balance.levelMults`; über Level 5 hinaus (Vermächtnis-Boni o. Ä.) wird mit dem letzten Schritt weitergerechnet.
+- „Neue Stufe = ×3“ gilt auf **Level 5** der alten Stufe (Stufe II Level 1 = ×13,8), nicht auf Level 1 – sonst würde der Ertrag beim Stufenaufstieg einbrechen (×4,6 → ×3).
+- Effekte mit ausdrücklichem `growth` (Lagerplatz, Prozent-Boni) bleiben linear, Stufenfaktor dort `linearTierFactor` 2,5 – Lager sollen nicht explodieren, Prozent-Boni nicht ins Absurde wachsen.
+- Holz-Kette: Förster 10 Bäume/min; Holzfäller 6 Bäume → 30 Stämme/min; Sägewerk 12 Stämme → 24 Bretter/min; Plattenwerk 8 Bretter → 4 Platten/min. Damit gilt die 120-%-Regel und die Verhältnisse 1 → 5 → 10 → 5.
+- Die 120-%-Regel wird im Test für jeden Eingang jedes Verarbeiters gegen die Hersteller **derselben Kategorie** geprüft (Level 1–5). Kategorie-fremde Eingänge (z. B. Kohle für Eisen) zählen nicht, weil dort mehrere Ketten zusammenfließen. Dafür Schmelze 2,5, Gießerei 2, Hochofen 2, Pulvermühle 3, Raffinerie 4,5, Kraftwerk 3, Siliziumwerk 5 Durchgänge/min.
+- Verarbeitungsglieder (Knoten mit `convert`) haben automatisch steilere Levelkosten (`costLevelMultProcessor` 1,8 statt 1,6); Bearbeitungszeit je Stück = 60 / Durchgänge pro Minute.
+- Späte Level: `cost.late` gilt ab `lateCostLevel` 4 und nur für die Stufen, für die ein Eintrag da ist; fehlt er, gilt der normale Kostensatz.
+- Reserve als Eigenschaft des Rohstoffs (`reserve`, Bäume 10): alle Verbraucher lassen sie stehen, auch beim Bezahlen von Leveln nicht (Kosten dürfen sie verbrauchen).
+- Auslastung als `load` (0–1) im Knotenzustand, gerundet auf `balance.loadSteps`; der alte Pause-Knopf ist Auslastung 0 %. Speicherstand Version 6, Migration `paused: true` → `load: 0`, Test lädt einen alten Stand.
+- Lieferung: Rohstoffe mit `raw: true` (aus Abbauzonen) werden mit `x:delivery` multipliziert. Kennzahlen mit Präfix `x:` werden multiplikativ verrechnet (Π(1 + Bonus)), alle anderen wie bisher addiert. Neue Logistik-Knoten Trampelpfade (+10 %, ab Tragekörbe Level 3) und Ochsenkarren (+15 %, Bronzezeit).
+- Forschung: alle Boni über 15 % auf 10 %, Boni ab 40 % auf 15 % gesenkt, Beschreibungen angepasst.
+- Nebel „nur der nächste Schritt“ gilt für Ketten-Kategorien: Vorgänger eines Glieds ist das vorige Glied in Datenreihenfolge; mit `after` lässt es sich überschreiben (`null` = kein Vorgänger). Lager und Ausbau-Knoten hängen nicht an der Kette.
+- Kategorien, Reiche und Forschungen auf Ringen späterer Zeitalter werden nicht mehr als „???“ angedeutet; die Ebene 2 verteilt die Kategorien nur über die erreichten Zeitalter (Plätze ändern sich nur beim Aufstieg).
+- „Benötigt“ springt per Antippen: Knoten → seine Kategorie mit gewähltem Knoten, Rohstoff → Rohstoff-Blatt, Zeitalter/Level → Dorf-Blatt.
+- „Wird gebraucht für“ zeigt bekannte Verbraucher, Kosten und den Zeitalter-Aufstieg als antippbare Chips; noch unbekannte nur als Anzahl („+ 15 noch unbekannt“), damit der Nebel nichts verrät.
+- `costTierMult` und `storageTierFactor` von 6 auf 16: Mit ×13,8 Ertrag je Stufe liefen die Kosten (×6) davon (über 76 000 Level nach Zeitalter 9). Jetzt wachsen die Kosten je Stufe etwas stärker als der Ertrag.
+- Zeitalter 2 kostet 30 Platten, 120 Nahrung, 70 Steine und 50 Level (Platten kommen jetzt später, Ziel 20–30 min).
+- Level-Anforderungen Z3 300, Z4 480, Z5 850, Z6 1000, Z7 1500, Z8 1800, Z9 1950 (aus der Sim). Die Abstände wachsen noch nicht überall gleichmäßig (Z5→Z6 kurz); das lange Balancing ist Phase 10.
+- Bot: behält Rohstoffe, die er für den Zeitalter-Aufstieg spart, und drosselt Verbraucher von Rohstoffen, die viele Käufe blockieren, auf 0 % – so wie ein Spieler den Regler nutzen würde.
+- Verschobene Testgrenzen: Bronze-Test 5 statt 6 Bronze (2,5 Güsse/min wegen der 120-%-Regel); „Bronze wird angedeutet“ → „wird nicht angedeutet“ (Nebel-Regel); Kostenformel-Test mit ×16; Holz-Tests auf die neuen Verhältnisse 1 → 5 → 2 und +120 Lager; Prestige-Test erwartet Stufe/Level ohne `paused`.
+- UI-Rauchtest jetzt mit 360 px Breite (schmalstes Zielgerät) und neuem Szenario `chain`.

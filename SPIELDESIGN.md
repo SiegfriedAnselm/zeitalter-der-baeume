@@ -2,6 +2,8 @@
 
 Ein Incremental-/Idle-Spiel fürs Handy, das **nur aus Skillbäumen** besteht. Es gibt keine Karte und keine Grafik-Spielwelt, nur Bäume, Zahlen und Entscheidungen. Inhaltlich ist es ein Crossover aus Age of Empires (Zeitalter, Völker, Einheiten), Civilization (Forschung, Kultur, Wunder), Factorio (Produktionsketten, Automatisierung) und Tower Defense (Türme, Wellen).
 
+> **Stand Umbau Runde 2, Phase 1:** Dieses Dokument ist wieder die vollständige Quelle der Wahrheit. Es enthält die entschiedenen Regeln aus `PROJEKTWISSEN.md` (B und E) und die Entscheidungen aus `UMBAU-PLAN.md` Abschnitt 2. Überholte Stellen sind mit **[VERALTET]** markiert und durchgestrichen, die neue Regel steht direkt daneben. Was noch nicht umgesetzt ist, trägt **[GEPLANT: Phase N]**.
+
 Optische Referenz: `prototyp-v2.html` (zweiter Prototyp). Die Dorf-Übersicht dort als **radialer Baum** gefällt sehr gut und ist der Stil für alle Baum-Ebenen. Die Tabellen-Ansicht der Bäume im Prototyp ist **nicht** gewünscht – Bäume müssen echte Bäume sein.
 
 ---
@@ -9,19 +11,24 @@ Optische Referenz: `prototyp-v2.html` (zweiter Prototyp). Die Dorf-Übersicht do
 ## 1. Kernprinzipien
 
 1. **Alles ist ein Baum.** Jede Ebene ist ein radialer Baum, den man antippt, um tiefer zu gehen. Erst auf der untersten Ebene (z. B. „Holz“) öffnet sich eine Detailliste mit den levelbaren Knoten.
-2. **Man sieht nicht alles.** Am Anfang sieht man nur das Dorf in der Mitte und zwei Äste: **Held** und **Rohstoffe**. Neue Äste, Kategorien und Knoten erscheinen erst, wenn ihre Voraussetzung erfüllt ist. Direkte Nachbarn von Freigeschaltetem erscheinen als Silhouette „???“ (Neugier).
+2. **Man sieht nicht alles (Nebel überall).** Am Anfang sieht man nur das Dorf in der Mitte und zwei Äste: **Held** und **Rohstoffe**, in Rohstoffe nur den **Förster**. Neue Äste, Kategorien und Knoten erscheinen erst, wenn ihre Voraussetzung erfüllt ist. Direkte Nachbarn von Freigeschaltetem erscheinen als Silhouette „???“ (Neugier).
+   - Der **Ring eines Zeitalters** ist erst sichtbar, wenn man in diesem Zeitalter ist. Kategorien und Reiche auf späteren Ringen werden auch nicht als „???“ angedeutet.
+   - In jedem Zweig ist immer nur der **nächste Schritt** sichtbar. Beispiel: Das Plattenwerk erscheint erst, wenn das Sägewerk gebaut ist (vorher „???“ mit Benötigt-Liste).
+   - Gesperrte Knoten zeigen eine Liste **„Benötigt“** (✓ = erfüllt, rot = fehlt). Jeder Eintrag ist antippbar und springt zum passenden Knoten, Rohstoff oder Reich. Bedingungen dürfen aus **anderen Bäumen** kommen (anderer Knoten mit Mindestlevel, Mindestmenge eines Rohstoffs/Gegenstands, Zeitalter).
+   - Bei jedem Rohstoff/Gegenstand steht **„Wird gebraucht für: …“** (Verbraucher, Kosten, Zeitalter-Aufstieg; noch Unbekanntes nur als Anzahl).
 3. **Leveln statt nur Freischalten.** Jeder Knoten hat **Level 1 bis 5**, jedes Level wird teurer und stärker. Nach Level 5 öffnet sich die **nächste Stufe** desselben Knotens (Förster I → Förster II → Förster III …). Das skaliert **unendlich**.
 4. **Sehr langsamer Start.** Die ersten Minuten sind bewusst karg: ein einziger Förster, der Bäume pflanzt. Alles andere ergibt sich daraus.
 5. **Entscheidungen mit Gewicht.** Held: Nahkampf **oder** Fernkampf. Türme: Reichweite **oder** Mehrfachschuss **oder** … Diese Wahl gilt bis zum nächsten Prestige.
-6. **Zeitalter als Ringe.** 9 Zeitalter = 9 Ringe nach außen. Jeder Ring öffnet neue Knoten, Stufen, Turmtypen, Einheiten und Rohstoffe.
+6. **Zeitalter als Ringe.** 9 Zeitalter (Epochen) = 9 Ringe nach außen. Jeder Ring öffnet neue Knoten, Stufen, Turmtypen, Einheiten und Rohstoffe.
 7. **Prestige.** Neustart gegen dauerhafte Boni (Vermächtnis-Baum).
+8. **Endlos-Modus.** Ab dem Ende von Zeitalter 9, nach etwa **150 Stunden** oder mehr, wird nichts Neues mehr freigeschaltet, nur noch geskillt und gelevelt, ohne Obergrenze. Neue Inhalte kommen eventuell per Update. Wellen werden immer schwerer und größer.
 
 ---
 
 ## 2. Aufbau und Navigation (3 Ebenen)
 
 ```
-Ebene 1  Dorf (Mitte) ── Reiche (Hauptäste): Held, Rohstoffe, Wirtschaft, Gebäude, Verteidigung, Militär, Wissen, Glaube …
+Ebene 1  Dorf (Mitte) ── Reiche (Hauptäste): Held, Rohstoffe, Wirtschaft, Gebäude, Verteidigung, Militär, Wissen, Glaube, Gilden …
             Zeitalter-Ringe um das Dorf (1 bis 9)
 Ebene 2  Ein Reich als eigener radialer Baum, z. B. Rohstoffe → Holz, Stein, Nahrung, Erze, Kohle, Gold …
             Auch hier Zeitalter-Ringe: Kategorien weiter außen kommen erst in späteren Zeitaltern
@@ -30,7 +37,8 @@ Ebene 3  Eine Kategorie, z. B. Holz → Detailliste/Kette: Förster, Holzfäller
 ```
 
 - Ebene 1 und 2 sind **radiale SVG-Bäume** mit Zoom und Verschieben (Pinch/Drag auf dem Handy), Mitte = Ursprung, Linien zu den Ästen, Ringe = Zeitalter.
-- Gesperrte Ringe sind gestrichelt, nicht erreichte Äste unsichtbar oder „???“.
+- ~~Gesperrte Ringe sind gestrichelt~~ **[VERALTET]** → Ringe späterer Zeitalter werden gar nicht gezeichnet (Nebel). Nicht erreichte Äste sind unsichtbar oder „???“.
+- Jeder Hauptast ist ein eigener Baum mit (Ziel) **5 Unterästen**.
 - Antippen eines Astes → Ebene tiefer (Animation: hineinzoomen). Zurück per Breadcrumb („Dorf › Rohstoffe › Holz“) und Wischgeste.
 - Ebene 3 darf die Listen-/Tabellenform haben, aber als **Kette** dargestellt (Pfeile zwischen Förster → Holzfäller → Sägewerk → Plattenwerk), damit man die Produktionskette sieht.
 - Unten ein **Blatt (Bottom Sheet)** mit Details zum gewählten Knoten und großem Button „Leveln“.
@@ -42,10 +50,12 @@ Ebene 3  Eine Kategorie, z. B. Holz → Detailliste/Kette: Förster, Holzfäller
 
 Jeder levelbare Knoten hat **Stufe T** (1, 2, 3 …, römisch angezeigt) und **Level L** (1–5).
 
-- Effekt (Beispiel Produktion): `Basis × (1 + 0,25 × (L − 1)) × Stufenfaktor^(T − 1)`
-  - Förster I: 10 / 12,5 / 15 / 17,5 / 20 Bäume pro Minute (Wunsch aus dem Gespräch: 10, 12, 15 …)
-  - Stufenfaktor z. B. 2,5 → Förster II startet bei 25 Bäumen/min
-- Kosten: `Basiskosten × 1,6^(L − 1) × 6^(T − 1)` – Werte zentral in einer Balancing-Datei, nicht im Code verstreut.
+- **Level wirken multiplikativ:** Level 1–5 = **×1 / ×1,5 / ×2,2 / ×3,2 / ×4,6**. Eine **neue Stufe = ×3** – gerechnet auf Level 5 der alten Stufe, damit es beim Stufenaufstieg keinen Einbruch gibt (Stufe II Level 1 = 4,6 × 3 = ×13,8).
+  - Förster I: 10 / 15 / 22 / 32 / 46 Bäume pro Minute; Förster II startet bei 138.
+  - ~~`Basis × (1 + 0,25 × (L − 1)) × 2,5^(T − 1)`~~ **[VERALTET]** – gilt nur noch für Werte, die ausdrücklich linear wachsen (Lagerplatz, Prozent-Boni mit `growth`).
+- Kosten: `Basiskosten × 1,6^(L − 1) × 16^(T − 1)`. Verarbeitungsglieder (alles, was etwas umwandelt) steigen steiler: `× 1,8^(L − 1)`. Je Stufe wachsen die Kosten (×16) etwas stärker als der Ertrag (×13,8), sonst läuft das Endlosspiel davon. ~~`6^(T − 1)`~~ **[VERALTET]**.
+- **Frühe Level kosten viele einfache Güter, späte Level wenige veredelte:** Level 1–3 bezahlt man mit dem Grundstoff (z. B. Stämme), ab Level 4 mit dem veredelten Gut (z. B. Platten).
+- Alle Werte zentral in `src/data/balance.ts`, nicht im Code verstreut.
 - **Nächste Stufe** braucht: Level 5 der aktuellen Stufe **und** das passende Zeitalter (Stufe II ab Zeitalter 2, Stufe III ab Zeitalter 3 …). Ab Zeitalter 9 geht es ohne weitere Zeitalter-Sperre unendlich weiter (Stufe X, XI …).
 - Große Zahlen: Bibliothek für große Zahlen verwenden (z. B. `break_infinity.js`), Anzeige mit Kürzeln (k, Mio, Mrd, dann wissenschaftlich oder aa/ab …).
 
@@ -65,7 +75,9 @@ Jeder levelbare Knoten hat **Stufe T** (1, 2, 3 …, römisch angezeigt) und **L
 | 8 | Moderne | Öl, Strom; Elektroturm; Panzer |
 | 9 | Zukunft | Silizium, Fusion; Laserturm; Drohnen; danach unendlich |
 
-Aufstieg ins nächste Zeitalter im Dorf: kostet Rohstoffe und braucht eine Anzahl Level insgesamt. Jeder Aufstieg erlaubt die Wahl **einer Doktrin** (z. B. Handel / Krieg / Glaube), bis Prestige fest.
+Ringe späterer Zeitalter sind unsichtbar, bis man dort ist (siehe Kernprinzip 2).
+
+Aufstieg ins nächste Zeitalter im Dorf: kostet Rohstoffe und braucht eine Anzahl Level insgesamt. Jeder Aufstieg erlaubt die Wahl **einer Doktrin** (z. B. Handel / Krieg / Glaube), bis Prestige fest. Heureka, Keystones und Doktrinen bleiben als Systeme erhalten.
 
 ---
 
@@ -80,7 +92,8 @@ Aufstieg ins nächste Zeitalter im Dorf: kostet Rohstoffe und braucht eine Anzah
 | **Verteidigung** | erste Welle gesehen (Welle kommt nach ein paar Minuten) | Mauern, Türme (Typen je Zeitalter), Fallen |
 | **Militär** | Kaserne gebaut | Einheiten aus den Gebäuden, jede mit eigenen Werten |
 | **Wissen** | Zeitalter 2 | Forschung mit Zeit (wie Civ), Heureka-Boni |
-| **Glaube & Kultur** | Zeitalter 4 | Tempel, Wunder, Kultur-Boni |
+| **Glaube & Kultur** | Zeitalter 4 | Tempel, Wunder, Kultur-Boni; verknüpft mit Priestern (Beruf), Kultur-Boni für Bewohner, Wunder als Endpunkte |
+| **Gilden** [GEPLANT: Phase 4] | früh (erster Bewohner) | Bewohner und Berufe, siehe Abschnitt 16 |
 
 Alle Zahlen und Freischaltbedingungen sind Vorschläge – zentral in den Daten halten.
 
@@ -88,27 +101,47 @@ Alle Zahlen und Freischaltbedingungen sind Vorschläge – zentral in den Daten 
 
 ## 6. Rohstoffe: Ketten pro Rohstoff
 
-Prinzip wie Factorio: Rohstoff → Verarbeitung → besseres Produkt. Jede Stufe eines Glieds ist levelbar (1–5) und hat eigene Stufen (I, II …).
+Prinzip wie Factorio: Rohstoff → Verarbeitung → besseres Produkt. Jede Stufe eines Glieds ist levelbar (1–5) und hat eigene Stufen (I, II …). Es gibt **keine feste Zahl** an Rohstoffen; späte Rohstoffe bleiben und werden ergänzt.
+
+### Regeln für alle Ketten
+- **Zerlegen vervielfacht, Veredeln verdichtet.** Gleiches Muster für alle Ketten (z. B. 1 Erzbrocken → 3 Erz, 2 Erz + 1 Kohle → 1 Barren, 2 Barren → 1 Schwert).
+- Jedes Glied liefert bei gleichem Level mindestens **120 %** dessen, was das nächste verbraucht. Ein Test prüft das für alle Ketten.
+- **Verbraucher nehmen nur, was da ist**, und lassen eine **Reserve** (Bäume nie unter 10).
+- **Auslastungsregler** pro Glied: 0 / 25 / 50 / 75 / 100 % (ersetzt den alten Pause-Knopf; 0 % = Pause). Wer weniger auslastet, hält Rohstoffe zurück, z. B. zum Bezahlen.
+- **Anzeige pro Glied/Rohstoff:** Produktion/Min, Verbrauch/Min, Netto, **Engpass-Hinweis** („Sägewerk wartet auf Stämme“, „… voll, staut sich“).
+- **Wert entsteht durch Zeit:** Verarbeitungsglieder haben eine Bearbeitungszeit pro Stück, ihre Levelkosten steigen stärker als die der Sammel-Glieder.
+- Frühe Level kosten viele einfache Güter, späte Level wenige veredelte Güter.
+- **Gegenstände** sind echte Güter mit eigener Kette [GEPLANT: Phase 3]: Eisenbarren + Holz → Schmiede → Schwerter; Leder → Rüstung; Holz + Sehne → Bögen.
+
+### Logistik (Lieferung)
+- Transport läuft sofort, kein eigener Beruf.
+- **Lieferung startet bei 100 %** (kein Verlust am Anfang). Logistik-Knoten (Tragekörbe, Trampelpfade, Ochsenkarren …) steigern sie **multiplikativ** über 100 % hinaus (110 % × 110 % × 115 % … bis 150 %, 200 %, 300 %). Sie wirkt als Produktions-Multiplikator auf alles, was aus den **Abbauzonen** in die Stadt kommt (Stämme, Nahrung, Stein, Erze, Gold, Marmor …), nicht auf Veredeltes.
+- ~~Ohne Ausbau kommt nur ein Teil an (ca. 60 %)~~ **[VERALTET]**.
 
 ### Holz (Referenzkette, zuerst komplett bauen)
 | Glied | Macht | Braucht |
 |---|---|---|
 | **Förster** | pflanzt Bäume (Bäume/min) | – (Start-Knoten, einziger sichtbarer Knoten am Anfang) |
-| **Holzfäller** | fällt Bäume → Stämme | Bäume (erscheint nach 20 gepflanzten Bäumen) |
-| **Sägewerk** | Stämme → Bretter (z. B. 10/min) | Stämme |
-| **Plattenwerk** | Bretter → Platten (z. B. 25/min bei höherem Level) | Bretter |
+| **Holzfäller** | 1 Baum → **5 Stämme** (6 Bäume/min, 10 s je Baum) | Bäume (erscheint nach 20 gepflanzten Bäumen); lässt 10 Bäume stehen |
+| **Sägewerk** | 1 Stamm → **2 Bretter** (12 Stämme/min, 5 s je Stamm) | Stämme; erst sichtbar, wenn der Holzfäller gebaut ist |
+| **Plattenwerk** | 2 Bretter → **1 Platte** (4 Platten/min, 15 s je Platte) | Bretter; erst sichtbar, wenn das Sägewerk gebaut ist (und 200 Bretter hergestellt) |
 | **Holzlager** | Lagerplatz für alle Holzprodukte | – |
 
-Wichtig: Ein Glied kann nur so viel verarbeiten, wie das vorherige liefert (Engpässe sichtbar machen: „Sägewerk wartet auf Stämme“).
+Förster I liefert 10 Bäume/min. Also: **1 Baum → 5 Stämme → 10 Bretter → 5 Platten.** Ein Glied kann nur so viel verarbeiten, wie das vorherige liefert (Engpässe sichtbar machen: „Sägewerk wartet auf Stämme“).
+
+Ziele für den Anfang (per `npm run sim` geprüft): erste Bretter nach 3–5 min, Förster I auf Level 5 nach etwa 10 min, erste Platten nach etwa 15 min, kein Stillstand länger als 2–3 min, Zeitalter 2 nach 20–30 min.
 
 ### Weitere Ketten (gleiches Muster)
-- **Nahrung:** Sammler → Jäger → Feld → Mühle (Mehl) → Bäckerei (Brot); Lager: Kornspeicher
+- **Nahrung:** Sammler → Jäger → Feld → Mühle (Mehl) → Bäckerei (Brot); Lager: Kornspeicher. **Ziel [GEPLANT: Phase 2]:** ein einziger Rohstoff „Nahrung“, keine Sorten. Kommt von **Feldern** (Getreide, Mais, Kartoffeln) und **Fleisch**; Milch zählt als Nahrung.
+- **Tiere (Hirte)** [GEPLANT: Phase 2]: Fleisch (= Nahrung) und Materialien: Schafe → Wolle → **Stoff**; Hühner → **Federn** (für Pfeile); Schweine und Kühe → **Leder** (für Rüstungen). Alles außer Nahrung, Holz, Stein und Erzen (Leder, Wolle, Federn …) kommt nur von Tieren.
 - **Stein:** Steinsammler → Steinbruch → Steinmetz (Quader); Lager: Steinlager
-- **Kupfer/Zinn → Bronze:** Mine → Schmelze → Gießerei
-- **Eisen:** Eisenmine + Köhlerei (Kohle) → Rennofen → Hochofen → (Mittelalter) Stahlwerk
+- **Kupfer + Zinn → Bronze:** Mine → Schmelze → Gießerei
+- **Eisen:** Eisenmine + Köhlerei (Kohle) → Rennofen → Hochofen → (Mittelalter) Stahlwerk (Eisenerz + Kohle → Eisen → Stahl)
 - **Gold:** Goldwäsche → Goldmine → Münzprägung
 - **Wissen:** Lagerfeuer → Schreiber → Bibliothek → Universität
 - **Später:** Schießpulver, Dampf, Öl, Strom, Silizium
+
+Nur **abgebaute** Rohstoffe brauchen eine Zone im äußeren Ring (etwa 8 Abbauzonen: Wald, Felder, Steinbruch, Minen, Kohle, Weide …). Veredeltes entsteht in der Stadt.
 
 Rohstoffe werden in **pro Minute** angezeigt (passt besser zu „10 Bäume pro Minute“), intern pro Sekunde gerechnet.
 
@@ -127,21 +160,31 @@ Unteräste (jeweils ein radialer Unterbaum, Knoten mit Level 1–5 und Stufen):
   - Nahkampf: Wirbelwind, Ansturm, Erdstoß, Kampfschrei
   - Fernkampf: Pfeilhagel, Giftpfeil, Falle legen, Adlerauge
 - **Führung:** Boni für das Dorf (Produktion, Einheiten, Türme)
-- **Ausrüstung:** Waffe, Rüstung, Schmuck – Stufen folgen den Zeitaltern (Keule → Bronzeschwert → Eisenklinge …)
+- **Ausrüstung:** Waffe, Rüstung vom Schmied – Stufen folgen den Zeitaltern (Keule → Bronzeschwert → Eisenklinge …)
+- **Schmuck** [GEPLANT: Phase 6] als eigener Zweig unter Ausrüstung. Jedes Teil hat einen festen Pool aus 3–4 Boni, Höhe etwa 3–20 %:
+  - **Halskette:** Leben, Ausdauer, Standhaftigkeit, Resistenz
+  - **Armband:** Stärke, Schlaggeschwindigkeit, Schlagreichweite
+  - **Ohrringe:** Beweglichkeit, Ausweichen, Geschicklichkeit
+  - **Zufallsboni beim Aufleveln:** Jedes Level würfelt einen Bonus aus dem Pool des Teils, Art und Höhe zufällig (nur über einen Zufallsgenerator mit Startwert, damit Tests und Sim wiederholbar sind). **Neuwürfeln** kommt mit Phase 6.
+- **Edelsteine/Diamanten** [GEPLANT: Phase 6]: sehr seltener, teurer Rohstoff für die Ausrüstung. Verschiedene Sorten mit Zufallswerten, veredelbar (z. B. Stein der Hast = schneller, Stein des Widerstands).
+- **Ausdauer** [GEPLANT: Phase 6]: Ein Ausdauer-Balken sinkt, während der Held kämpft. Ist er leer, zieht sich der Held **nicht** zurück, sondern kämpft mit **70 % Leistung** weiter. Ausdauer-Boni verlängern den Balken und heben diese Untergrenze (höchstens 90 %). Zwischen den Wellen füllt er sich wieder auf.
 
-Der Held kämpft in jeder Welle mit. Erfahrung/Ruhm aus Wellen bezahlt seine Knoten.
+Der Held kämpft in jeder Welle mit. Erfahrung/Ruhm aus Wellen bezahlt seine Knoten. Die Klassenwahl bleibt bis zum nächsten Prestige endgültig.
 
 ---
 
 ## 8. Gebäude und Militär
 
-**Gebäude** (eigenes Reich): Mühle, Kaserne, Schießstand, Stall, Schmiede, Werkstatt, Holzfällerlager-Ausbau, Lagerhäuser. Jedes Gebäude ist levelbar und schaltet Einheiten oder Boni frei.
+**Gebäude** (eigenes Reich, Strang mit Mühle, Kaserne, Schießhaus, Stall, Holzfällerlager …): Mühle, Kaserne, Schießstand, Stall, Schmiede, Werkstatt, Holzfällerlager-Ausbau, Lagerhäuser. Jedes Gebäude ist levelbar und schaltet Einheiten oder Boni frei.
 
 **Militär:** Einheiten entstehen aus den Gebäuden.
 - Kaserne → Keulenkrieger, Speerträger, **Schwertkämpfer**, Pikenier …
 - Schießstand → Schleuderer, Bogenschütze, Armbrust, Musketier …
 - Stall → Späher, Reiter, Ritter …
-- Jede Einheit hat eigene levelbare Werte: **Angriff, Verteidigung, Leben, Tempo**, und eine Anzahl (Trupp-Größe, levelbar).
+- Jede Einheit hat eigene levelbare Werte: **Angriff, Verteidigung, Leben, Tempo**. ~~Anzahl (Trupp-Größe, levelbar)~~ **[VERALTET]** → [GEPLANT: Phase 5]:
+  - Einheiten werden **ausgebildet** (mit Ausbildungszeit); die Anzahl kommt aus der Ausbildung, Level verbessern nur die Werte.
+  - Kosten: Nahrung, später Nahrung + Stoff, dazu **Ausrüstung** (Schwertkämpfer braucht ein Schwert vom Schmied).
+  - **Kein Unterhalt.** Nahrung bleibt knapp, weil Wellen wachsen und **Soldaten sterben können**.
 
 ---
 
@@ -152,6 +195,17 @@ Der Held kämpft in jeder Welle mit. Erfahrung/Ruhm aus Wellen bezahlt seine Kno
 - Jeder Turm: Level 1–5 und Stufen, plus **eine Spezialisierung zur Wahl** (bis Prestige fest), z. B. **Reichweite**, **Mehrfachschuss**, **Schaden**, **Verlangsamung** (je Turmtyp passende Auswahl; Feuerturm: Brand-Schaden über Zeit; Elektroturm: Kettenblitz).
 - **Fallen:** Gruben, Pech, Minen … (verlangsamen, Flächenschaden).
 
+### Festung [GEPLANT: Phase 7]
+- **Drei Ringe:** **Stadtkern** (Hauptgebäude, Held, Militär), **äußere Stadt** (Verarbeitung: Sägewerk, Mühle, Schmied, Schmelze, Steinmetz, Wohnhaus …), **äußerer Ring** (Rohstoffzonen). Jeder neue abgebaute Rohstoff bringt eine Zone und das passende Gebäude in der Stadt. In frühen Zeitaltern liegen die Zonen ungeschützt draußen.
+- **Turmplätze:** innen **8**, Mitte **12**, außen **16**. Jeder Turm wird **einzeln** freigeschaltet, gelevelt und ausgerüstet (Spitzen, Munition, Panzerung vom Schmied).
+- **Reihenfolge:** Turm 1 auf der Seite, aus der am Anfang die Wellen kommen; Turm 2 gegenüber; dann die Seiten; dann die Diagonalen.
+- Erst wenn **alle 8 inneren Türme** stehen, kann die mittlere Mauer gebaut werden, danach Turm 1 der zweiten Reihe.
+- Am Anfang nur **Pfeiltürme**. Ein **Pfeil braucht Holz** (Schaft) **und eine Spitze vom Schmied**, später auch Federn.
+- Turmtypen über die Zeitalter: Pfeil, Speerschleuder, Feuer, Katapult, Kanone, Elektro, jeweils mit Spezialisierungswahl (Reichweite oder Mehrfachschuss …).
+- **Plan pro Zeitalter:** Z1 Palisade, Türme 1–3, nur Pfeile · Z2 Steinmauer innen, Türme 4–6, Speerschleuder · Z3 Türme 7–8, mittlere Mauer als Palisade · Z4 mittlere Steinmauer, Ring 2 Türme 1–6, Feuer · Z5 Ring 2 Türme 7–12, Katapult · Z6 äußere Mauer, Ring 3 Türme 1–8 · Z7 Ring 3 Türme 9–16, Kanone · Z8+ Elektro, Stahlmauern.
+- Im Skilltree **drei Tabs:** Kern, Stadt, Ring.
+- Türme, Gebäude und Zonen bekommen **feste Platz-IDs** (für die spätere 3D-Karte, Abschnitt 17).
+
 ---
 
 ## 10. Wellen und Kampf
@@ -160,6 +214,8 @@ Der Held kämpft in jeder Welle mit. Erfahrung/Ruhm aus Wellen bezahlt seine Kno
 - Gegnertypen je Zeitalter: normal, schnell, gepanzert, **fliegend** (nur Fernkampf/Türme treffen), Bosse.
 - Kampf wird **abstrakt simuliert** (keine Grafik): Schaden pro Sekunde von Türmen + Einheiten + Held gegen Leben/Rüstung der Gegner über die Zeit, bis die Gegner die Mauer erreichen. Ergebnis als kurzes Kampfprotokoll und Fortschrittsbalken.
 - Sieg: Ruhm, Beute, Heureka-Fortschritt. Niederlage: Verlust eines Teils der Rohstoffe, etwas Ruhm.
+- [GEPLANT: Phase 8] Zeitalter 1–2: Wellen aus **einer** Richtung, ab spätestens Zeitalter 3 von **allen Seiten**; sie treffen zuerst auf die äußerste vorhandene Mauer.
+- [GEPLANT: Phase 8] Gegner können **alles** beschädigen und zerstören (Gebäude, Mauern, Türme, Zonen). Beschädigtes produziert anteilig weniger, Zerstörtes gar nichts. **Reparatur** nach der Welle: etwa 30 % der Baukosten, braucht Zeit; der Baumeister macht es schneller. Konkrete Schadenswerte und Lebenspunkte werden im Balancing festgelegt.
 
 ---
 
@@ -168,6 +224,8 @@ Der Held kämpft in jeder Welle mit. Erfahrung/Ruhm aus Wellen bezahlt seine Kno
 - Forschungen kosten Wissen **und Zeit** (Warteschlange wie Civ).
 - **Heureka:** Bestimmte Spielaktionen halbieren die Forschungszeit (z. B. 100 Gegner mit Bögen besiegt → „Armbrust“).
 - Forschung schaltet Knoten, Stufen und Zeitalter-Voraussetzungen frei.
+- **Boni je Forschung bzw. je Level: +10 %** (große Sprünge höchstens +15 %). ~~+30 %~~ **[VERALTET]** – zu stark, weil die Boni mit Gebäude-Level, Held und Schmuck multipliziert werden.
+- **Keystones mit Haken** [GEPLANT: Phase 9]: starke Knoten mit einem spürbaren Nachteil.
 
 ---
 
@@ -176,6 +234,7 @@ Der Held kämpft in jeder Welle mit. Erfahrung/Ruhm aus Wellen bezahlt seine Kno
 - Verfügbar ab Zeitalter 4 (Vorschlag). Setzt alles zurück außer dem **Vermächtnis**.
 - Belohnung: Vermächtnis-Punkte, berechnet aus höchstem Zeitalter, höchster Welle und Gesamt-Leveln.
 - **Vermächtnis-Baum** (eigener radialer Baum, dauerhaft): schnellerer Start, Startrohstoffe, mehr Offline-Zeit, Start in höherem Zeitalter, zusätzliche Fähigkeits-Plätze, neue Völker.
+- Vermächtnis-Baum, Vermächtnis-Punkte und Rekorde bleiben, alles andere wird zurückgesetzt.
 - Beim Prestige darf man Held-Klasse, Turm-Spezialisierungen und Doktrinen neu wählen.
 - Später denkbar: zweite Prestige-Schicht („Dynastie“).
 
@@ -186,10 +245,11 @@ Der Held kämpft in jeder Welle mit. Erfahrung/Ruhm aus Wellen bezahlt seine Kno
 1. Bildschirm: nur Dorf, Ast **Rohstoffe** und Ast **Held**. In Rohstoffe nur **Holz**, darin nur **Förster I (Level 0)**.
 2. Spieler stellt den Förster ein (kostenlos oder 5 Nahrung). Er pflanzt langsam Bäume (z. B. 10/min).
 3. Nach 20 Bäumen erscheint **Holzfäller**. Stämme beginnen.
-4. Nach den ersten Stämmen erscheint **Sägewerk**, dann **Holzlager** (Lager wird voll → Grund zum Ausbauen).
-5. Parallel im Held: **Klassenwahl**, danach erster Angriffsknoten.
-6. Nach wenigen Minuten erste Welle angekündigt → Reich **Verteidigung** erscheint.
-7. Nahrung erscheint als zweite Rohstoff-Kategorie, wenn der Held Hunger hat oder für den ersten Bau benötigt wird.
+4. Nach den ersten Stämmen erscheint **Sägewerk**, dann **Holzlager** (Lager wird voll → Grund zum Ausbauen). Erste Bretter nach 3–5 Minuten.
+5. Wenn das Sägewerk steht und 200 Bretter gemacht sind: **Plattenwerk** (erste Platten nach etwa 15 Minuten).
+6. Parallel im Held: **Klassenwahl**, danach erster Angriffsknoten.
+7. Nach wenigen Minuten erste Welle angekündigt → Reich **Verteidigung** erscheint.
+8. Nahrung erscheint als zweite Rohstoff-Kategorie, wenn der Held Hunger hat oder für den ersten Bau benötigt wird.
 
 Ziel: Die ersten 10 Minuten fühlen sich an wie ein Rätsel, das sich langsam öffnet.
 
@@ -211,3 +271,30 @@ Ziel: Die ersten 10 Minuten fühlen sich an wie ein Rätsel, das sich langsam ö
 - Farben je Reich wie im Prototyp (Rohstoffe Braun-Orange, Wirtschaft Gold, Verteidigung Rot, Wissen Blau, Militär Grün, Held Violett).
 - Schrift: Cinzel für Überschriften, Source Sans 3 für Text.
 - Spielbar im Browser (PWA, „Zum Home-Bildschirm“), später mit Capacitor als echte iOS-/Android-App.
+
+
+---
+
+## 16. Gilden: Bewohner und Berufe [GEPLANT: Phase 4]
+
+- Neuer Ast **„Gilden“**.
+- **Bewohner kaufen:** Der erste ist gratis, jeder weitere wird teurer (Vorschlag ×1,5). **Kein laufender Unterhalt.**
+- **Kosten:** In Zeitalter 1 nur **Nahrung**. Sobald es **Stoff** gibt, kostet jeder Bewohner **Nahrung + Stoff** (gilt auch für Soldaten).
+- **Ein einziges Wohnhaus**, jedes Level +5 Bewohner. **Namen und Geschlecht** zufällig (über Zufallsgenerator mit Startwert).
+- **Zwei Ebenen:**
+  - **Skilltree:** Beruf-Level und Talente gelten für alle Bewohner mit diesem Beruf (z. B. „Holzfäller Lv 3“ = ×1,45 für alle Holzfäller).
+  - **Bewohnerkarte:** Jeder Bewohner hat eigene Werte für **jeden** Beruf; gelernt wird nur der Beruf, den er gerade ausübt (Lernen durch Tun).
+  - Erreichbar aus dem Baum (Beruf → Liste → Karte) und über ein Menü „Bewohner“.
+  - Beispiel: 10 Bäume/min × 1,45 (Beruf) × 1,62 (Bewohnerin) = 23 Bäume/min.
+- **Berufe pro Zeitalter:** Z1 Sammler, Holzfäller, Jäger, Fischer, Bauer · Z2 Hirte, Steinmetz, Zimmermann, Köhler, Gerber · Z3 Bergmann, Schmelzer, Schmied, Bogenbauer · später Baumeister, Händler, Gelehrter, Priester, Miliz · Moderne Mathematiker, Physiker, Chemiker, Ingenieur (ggf. Arzt).
+- **Bewohner sterben nicht**, sie werden verwundet und fallen eine Zeit aus. Das **Krankenhaus** heilt sie schneller.
+- **Ab etwa Zeitalter 4** kämpfen Bewohner mit (Beruf **Miliz**) und sammeln Kampferfahrung.
+
+---
+
+## 17. Ideen für später (Architektur offen halten)
+
+- **3D-Karte** (nicht bauen): Hinter dem Skilltree eine Karte mit Hauptgebäude in der Mitte und **festen Plätzen** für Gebäude, Mauern und Türme; eine Karte mit drei Zoomstufen (Kern, Stadt, Ring). Wellen könnte man dort selbst verteidigen. Freigeschaltet wird weiterhin **nur über den Skilltree**; Nebel gilt auch auf der Karte. Als eigenes Modul, ohne die Skilltree-Logik umzubauen. Dafür bekommen Türme, Gebäude und Zonen feste Platz-IDs.
+- **Rezepte mit Spezialwirkung** (nicht entschieden): Eine Küche macht aus Nahrung Mahlzeiten mit zeitweisem Bonus (z. B. „Kriegsmahl“ +15 % Angriff vor einer Welle). Das Grundsystem „ein Rohstoff Nahrung“ bleibt.
+- **Neue Inhalte nach Zeitalter 9** per Update.
+- Ideen aus `PROJEKTWISSEN.md` F nur, wenn eine Phase sie ausdrücklich nennt (Keystones mit Haken sind gesetzt, Phase 9).

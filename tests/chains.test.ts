@@ -3,7 +3,64 @@ import { content } from '../src/data';
 import { Game } from '../src/engine/game';
 import { runBot } from '../src/engine/bot';
 import { D } from '../src/engine/num';
-import { tierAgeRequirement } from '../src/engine/formulas';
+import { effectValue, levelCost, tierAgeRequirement } from '../src/engine/formulas';
+
+describe('Kettenregeln (alle Ketten)', () => {
+  it('Jedes Glied liefert bei gleichem Level mindestens 120 % dessen, was das nächste verbraucht', () => {
+    const b = content.balance;
+    const bad: string[] = [];
+    let checked = 0;
+    for (const x of content.nodes) {
+      for (const e of x.effects) {
+        if (e.type !== 'convert') continue;
+        for (const [r, amt] of Object.entries(e.input)) {
+          // Lieferanten im selben Zweig (Kategorie); Eingänge aus anderen Ketten werden dort geprüft
+          const makers = content.nodes.filter((n) => n.category === x.category && n.id !== x.id && n.effects.some((f) => (f.type === 'produce' && f.res === r) || (f.type === 'convert' && f.output[r] !== undefined)));
+          if (!makers.length) continue;
+          for (let L = 1; L <= 5; L++) {
+            const need = effectValue(e, 1, L, b).toNumber() * amt;
+            const supply = makers.reduce((sum, n) => {
+              for (const f of n.effects) {
+                if (f.type === 'produce' && f.res === r) return sum + effectValue(f, 1, L, b).toNumber();
+                if (f.type === 'convert' && f.output[r] !== undefined) return sum + effectValue(f, 1, L, b).toNumber() * f.output[r];
+              }
+              return sum;
+            }, 0);
+            checked++;
+            if (supply < need * b.chainSurplus - 1e-9) bad.push(`${x.id} L${L}: braucht ${need} ${r}/min, Vorgänger liefern ${supply}`);
+          }
+        }
+      }
+    }
+    expect(checked).toBeGreaterThan(50);
+    expect(bad).toEqual([]);
+  });
+
+  it('Verarbeiter haben eine Bearbeitungszeit und steilere Levelkosten als Sammler', () => {
+    const g = new Game(content);
+    const saw = g.nodeById.get('sawmill')!;
+    const forester = g.nodeById.get('forester')!;
+    // Sägewerk: 12 Stämme/min → 5 s je Stamm
+    g.state.nodes.sawmill = { tier: 1, level: 1 };
+    g.recompute();
+    expect(1 / g.machines.sawmill.max.toNumber()).toBeCloseTo(5);
+    const ratio = (n: typeof saw) => {
+      const c2 = levelCost(n, 1, 2, content.balance);
+      const c3 = levelCost(n, 1, 3, content.balance);
+      const r = Object.keys(c3)[0];
+      return c3[r].toNumber() / c2[r].toNumber();
+    };
+    expect(ratio(saw)).toBeGreaterThan(ratio(forester));
+  });
+
+  it('Späte Level kosten wenige veredelte Güter statt vieler einfacher', () => {
+    const forester = content.nodes.find((n) => n.id === 'forester')!;
+    expect(Object.keys(levelCost(forester, 1, 3, content.balance))).toEqual(['trees']);
+    expect(Object.keys(levelCost(forester, 1, 4, content.balance))).toEqual(['planks']);
+    const saw = content.nodes.find((n) => n.id === 'sawmill')!;
+    expect(Object.keys(levelCost(saw, 1, 4, content.balance))).toEqual(['plates']);
+  });
+});
 
 describe('Rohstoff-Ketten Zeitalter 1–3', () => {
   it('Stufen-Sperre richtet sich nach dem Einführungs-Zeitalter', () => {
@@ -26,8 +83,10 @@ describe('Rohstoff-Ketten Zeitalter 1–3', () => {
     expect(g.isVisible('food')).toBe(true);
     expect(g.isVisible('stone')).toBe(true);
     expect(g.isVisible('bronze')).toBe(false);
-    expect(g.isTeased('bronze')).toBe(true); // nächster Ring angedeutet
-    expect(g.isTeased('iron')).toBe(false); // übernächster nicht
+    // Nebel: Ein Zeitalter-Ring ist erst sichtbar, wenn man in diesem Zeitalter ist – auch nicht als „???“
+    expect(g.isTeased('bronze')).toBe(false);
+    expect(g.isTeased('iron')).toBe(false);
+    expect(g.requirements('bronze')[0]).toMatchObject({ kind: 'cond', ok: false, cond: { age: 2 } });
     g.state.age = 2;
     g.checkDiscoveries(true);
     expect(g.isVisible('bronze')).toBe(true);
@@ -41,8 +100,8 @@ describe('Rohstoff-Ketten Zeitalter 1–3', () => {
     g.state.res.tin = D(30);
     g.recompute();
     g.simulate(60);
-    expect(g.res('bronze').toNumber()).toBeCloseTo(6, 1);
-    expect(g.res('copper').toNumber()).toBeCloseTo(21, 1);
+    expect(g.res('bronze').toNumber()).toBeCloseTo(5, 1); // 2,5 Güsse/min
+    expect(g.res('copper').toNumber()).toBeCloseTo(22.5, 1);
   });
 
   it('Rennofen wartet auf Kohle, wenn keine Köhlerei läuft', () => {
@@ -64,6 +123,13 @@ describe('Rohstoff-Ketten Zeitalter 1–3', () => {
     g.state.nodes.lumberjack = { tier: 1, level: 5 };
     g.state.nodes.sawmill = { tier: 1, level: 5 };
     g.state.nodes.gatherer = { tier: 1, level: 3 };
+    g.state.nodes.platemill = { tier: 1, level: 5 };
+    g.state.nodes.woodstore = { tier: 1, level: 5 };
+    g.state.nodes.stonecollector = { tier: 1, level: 5 };
+    g.state.nodes.hunter = { tier: 1, level: 5 };
+    g.state.nodes.field = { tier: 1, level: 5 };
+    g.state.nodes.granary = { tier: 1, level: 4 };
+    g.state.nodes.quarry = { tier: 1, level: 3 };
     g.recompute();
     expect(g.ageInfo().ok).toBe(true);
     expect(g.ageUp('craft')).toBe(true);

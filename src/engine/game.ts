@@ -21,6 +21,21 @@ import { estimateWave, finishBattle, startBattle, stepBattle } from './combat';
 
 export type Limit = 'ok' | 'idle' | 'input' | 'output' | 'paused';
 
+/** Ein Eintrag der „Benötigt“-Liste: eine einfache Bedingung oder eine Auswahl („eins davon“). */
+export type ReqItem =
+  | { kind: 'cond'; cond: Cond; ok: boolean; cur?: number; need?: number }
+  | { kind: 'any'; items: ReqItem[]; ok: boolean };
+
+/** Wofür ein Rohstoff gebraucht wird. */
+export interface UsedFor {
+  /** Kettenglieder, die ihn verarbeiten. */
+  inputs: Id[];
+  /** Knoten, deren Kosten ihn enthalten (irgendeine Stufe). */
+  costs: Id[];
+  /** Zeitalter-Aufstiege, die ihn kosten. */
+  ages: number[];
+}
+
 export interface MachineInfo {
   /** Mögliche Arbeitsgänge bzw. Produktion pro Sekunde (ohne Engpass). */
   max: Decimal;
@@ -83,7 +98,13 @@ export class Game {
   machines: Record<Id, MachineInfo> = {};
   /** Geglättete Nettorate je Rohstoff pro Sekunde. */
   net: Record<Id, number> = {};
+  /** Geglättete Herstellung und Verbrauch (durch Kettenglieder) je Rohstoff pro Sekunde. */
+  made: Record<Id, number> = {};
+  used: Record<Id, number> = {};
   totalLevels = 0;
+
+  /** Nebel: Knoten → Vorgänger, der gebaut sein muss. */
+  readonly prevStep = new Map<Id, Id>();
 
   private dirty = true;
   private visCache = new Map<Id, boolean>();
@@ -106,6 +127,18 @@ export class Game {
       const list = this.nodesOfCat.get(n.category) ?? [];
       list.push(n);
       this.nodesOfCat.set(n.category, list);
+    }
+    // Nebel: Vorgänger je Knoten (explizit oder voriges Glied einer Kette)
+    for (const n of content.nodes) {
+      if (n.after !== undefined) {
+        if (n.after) this.prevStep.set(n.id, n.after);
+        continue;
+      }
+      const cat = this.catById.get(n.category);
+      if (cat?.layout !== 'chain' || !isMachine(n)) continue;
+      const list = this.nodesOfCat.get(n.category)!.filter(isMachine);
+      const i = list.indexOf(n);
+      if (i > 0) this.prevStep.set(n.id, list[i - 1].id);
     }
     for (const c of content.choices) {
       this.choiceById.set(c.id, c);
@@ -133,6 +166,17 @@ export class Game {
 
   node(id: Id): NodeState {
     return this.state.nodes[id] ?? { tier: 1, level: 0 };
+  }
+
+  /** Auslastung eines Knotens (0..1). */
+  load(id: Id): number {
+    return this.state.nodes[id]?.load ?? 1;
+  }
+
+  /** Ist der Knoten gebaut (mindestens Stufe I Level 1)? */
+  isBuilt(id: Id): boolean {
+    const n = this.state.nodes[id];
+    return !!n && (n.level > 0 || n.tier > 1);
   }
 
   res(id: Id): Decimal {
@@ -231,7 +275,10 @@ export class Game {
     if (choice) v = this.isVisible(choice.category) && this.check(choice.unlock);
     if (realm) v = this.check(realm.unlock);
     else if (cat) v = this.isVisible(cat.realm) && this.state.age >= cat.ring && this.check(cat.unlock);
-    else if (node) v = this.isVisible(node.category) && this.check(node.unlock);
+    else if (node) {
+      const prev = this.prevStep.get(node.id);
+      v = this.isVisible(node.category) && (!prev || this.isBuilt(prev)) && this.check(node.unlock);
+    }
     this.visCache.set(id, v);
     return v;
   }
@@ -245,6 +292,8 @@ export class Game {
     const realm = this.realmById.get(id);
     if (realm) {
       if (realm.tease) return this.check(realm.tease);
+      // Nebel: Äste eines späteren Zeitalter-Rings bleiben ganz verborgen
+      if (realm.ring > this.state.age) return false;
       const list = this.content.realms;
       const i = list.indexOf(realm);
       return i > 0 && this.isVisible(list[i - 1].id) && this.firstHiddenIndex(list) === i;
@@ -253,14 +302,15 @@ export class Game {
     if (cat) {
       if (!this.isVisible(cat.realm)) return false;
       if (cat.tease) return this.check(cat.tease);
-      if (cat.ring > this.state.age + 1) return false;
+      // Nebel: Ein Zeitalter-Ring ist erst sichtbar, wenn man in diesem Zeitalter ist.
+      if (cat.ring > this.state.age) return false;
       const list = this.catsOfRealm.get(cat.realm)!;
       const i = list.indexOf(cat);
       return i > 0 && this.isVisible(list[i - 1].id);
     }
     const research = this.researchById.get(id);
     if (research) {
-      if (!this.isVisible(research.category) || research.ring > this.state.age + 1) return false;
+      if (!this.isVisible(research.category) || research.ring > this.state.age) return false;
       const req = research.requires ?? [];
       // „???“, sobald alle Voraussetzungen sichtbar sind – also genau einen Schritt entfernt
       return req.every((r) => this.isVisible(r));
@@ -269,6 +319,8 @@ export class Game {
     if (node) {
       if (!this.isVisible(node.category)) return false;
       if (node.tease) return this.check(node.tease);
+      const prev = this.prevStep.get(node.id);
+      if (prev) return this.isVisible(prev);
       const list = this.nodesOfCat.get(node.category)!;
       const i = list.indexOf(node);
       return i > 0 && this.isVisible(list[i - 1].id);
@@ -324,7 +376,10 @@ export class Game {
     // Erst Stat-Effekte (ohne when), dann bedingte – damit Bedingungen auf Stats verweisen könnten.
     this.forEachEffect((e, tier, level) => {
       if (e.type === 'stat' && (!e.when || this.check(e.when))) {
-        stats[e.key] = (stats[e.key] ?? 0) + effectValue(e, tier, level, b).toNumber();
+        const v = effectValue(e, tier, level, b).toNumber();
+        // „x:“-Kennzahlen wirken multiplikativ (z. B. Lieferung 100 % × 1,1 × 1,2 …)
+        if (e.key.startsWith('x:')) stats[e.key] = (stats[e.key] ?? 1) * (1 + v);
+        else stats[e.key] = (stats[e.key] ?? 0) + v;
       } else if (e.type === 'storage') {
         storage[e.group] = (storage[e.group] ?? ZERO).add(effectValue(e, tier, level, b));
       }
@@ -366,13 +421,19 @@ export class Game {
   /** Produktionsmultiplikator für einen Effekt aus Kennzahlen. */
   prodMult(e: Effect): number {
     const all = this.stats['prod%:*'] ?? 0;
-    if (e.type === 'produce') return (1 + all) * (1 + (this.stats['prod%:' + e.res] ?? 0));
+    if (e.type === 'produce') return (1 + all) * (1 + (this.stats['prod%:' + e.res] ?? 0)) * (this.resById.get(e.res)?.raw ? this.delivery() : 1);
     if (e.type === 'convert') {
       const outs = Object.keys(e.output);
       const own = outs.reduce((s, r) => Math.max(s, this.stats['prod%:' + r] ?? 0), 0);
-      return (1 + all) * (1 + own);
+      const raw = outs.some((r) => this.resById.get(r)?.raw);
+      return (1 + all) * (1 + own) * (raw ? this.delivery() : 1);
     }
     return 1;
+  }
+
+  /** Lieferung aus den Abbauzonen in die Stadt: startet bei 100 %, Logistik steigert sie multiplikativ. */
+  delivery(): number {
+    return this.stats['x:delivery'] ?? 1;
   }
 
   costFactor(): number {
@@ -406,9 +467,13 @@ export class Game {
     // Geglättete Nettoraten
     const alpha = 1 - Math.exp(-dt / this.balance.rateSmoothingSec);
     const touched = new Set([...Object.keys(this.flowIn), ...Object.keys(this.flowOut), ...Object.keys(this.net)]);
+    const fin = (v: number) => (Number.isFinite(v) ? v : 0);
     for (const r of touched) {
-      const v = (this.flowIn[r] ?? ZERO).sub(this.flowOut[r] ?? ZERO).toNumber() / dt;
-      this.net[r] = (this.net[r] ?? 0) + ((Number.isFinite(v) ? v : 0) - (this.net[r] ?? 0)) * alpha;
+      const inn = fin((this.flowIn[r] ?? ZERO).toNumber() / dt);
+      const out = fin((this.flowOut[r] ?? ZERO).toNumber() / dt);
+      this.net[r] = (this.net[r] ?? 0) + (inn - out - (this.net[r] ?? 0)) * alpha;
+      this.made[r] = (this.made[r] ?? 0) + (inn - (this.made[r] ?? 0)) * alpha;
+      this.used[r] = (this.used[r] ?? 0) + (out - (this.used[r] ?? 0)) * alpha;
     }
     this.tickResearch(dt);
     this.tickWaves(dt);
@@ -527,7 +592,14 @@ export class Game {
   }
 
   private runProduce(def: NodeDef, e: Extract<Effect, { type: 'produce' }>, m: MachineInfo, dt: number) {
-    const want = m.max.mul(dt);
+    const load = this.load(def.id);
+    if (load <= 0) {
+      m.limit = 'paused';
+      m.limitRes = undefined;
+      this.smooth(m, 0, dt);
+      return;
+    }
+    const want = m.max.mul(dt).mul(load);
     const sp = this.space(e.res);
     let got = want;
     m.limit = 'ok';
@@ -550,17 +622,20 @@ export class Game {
     m: MachineInfo,
     dt: number,
   ) {
-    if (st.paused) {
+    const load = st.load ?? 1;
+    if (load <= 0) {
       m.limit = 'paused';
       m.limitRes = undefined;
       this.smooth(m, 0, dt);
       return;
     }
-    let cycles = m.max.mul(dt);
+    let cycles = m.max.mul(dt).mul(load);
     let limit: Limit = 'ok';
     let limitRes: Id | undefined;
     for (const [r, amt] of Object.entries(e.input)) {
-      const possible = this.res(r).div(amt);
+      // Reserve: Verbraucher nehmen nur, was über der Reserve liegt.
+      const avail = this.res(r).sub(this.resById.get(r)?.reserve ?? 0);
+      const possible = avail.lt(0) ? ZERO : avail.div(amt);
       if (possible.lt(cycles.mul(0.999))) {
         cycles = possible;
         limit = 'input';
@@ -727,15 +802,88 @@ export class Game {
   consumersOf(res: Id): NodeDef[] {
     return this.content.nodes.filter((n) => {
       const st = this.state.nodes[n.id];
-      if (!st || st.level <= 0 || st.paused) return false;
+      if (!st || st.level <= 0 || (st.load ?? 1) <= 0) return false;
       return n.effects.some((e) => e.type === 'convert' && e.input[res] !== undefined);
     });
   }
 
-  togglePause(id: Id) {
+  /** Auslastung setzen (0 = Pause). Wird auf die erlaubten Stufen gerundet. */
+  setLoad(id: Id, load: number) {
     const st = this.state.nodes[id];
     if (!st) return;
-    st.paused = !st.paused;
+    const steps = this.balance.loadSteps;
+    const v = steps.reduce((best, x) => (Math.abs(x - load) < Math.abs(best - load) ? x : best), steps[steps.length - 1]);
+    if (v >= 1) delete st.load;
+    else st.load = v;
+  }
+
+  /** Pause an/aus (0 % ↔ 100 %). */
+  togglePause(id: Id) {
+    this.setLoad(id, this.load(id) > 0 ? 0 : 1);
+  }
+
+  // ------------------------------------------------------------ Benötigt / Wird gebraucht für
+
+  /** Bedingung in einzelne Einträge zerlegen (für die „Benötigt“-Liste). */
+  reqItems(c: Cond | undefined): ReqItem[] {
+    if (c === undefined || c === true) return [];
+    if ('all' in c) return c.all.flatMap((x) => this.reqItems(x));
+    if ('any' in c) {
+      const items = c.any.flatMap((x) => this.reqItems(x));
+      return [{ kind: 'any', items, ok: items.some((i) => i.ok) }];
+    }
+    const ok = this.check(c);
+    const p = this.condProgress(c);
+    return [{ kind: 'cond', cond: c, ok, cur: p?.cur, need: p?.need }];
+  }
+
+  /** Was fehlt, damit ein Element sichtbar wird: Vorgänger, Zeitalter-Ring, eigene Bedingung. */
+  requirements(id: Id): ReqItem[] {
+    const out: ReqItem[] = [];
+    const node = this.nodeById.get(id);
+    const cat = this.catById.get(id);
+    const realm = this.realmById.get(id);
+    const research = this.researchById.get(id);
+    if (node) {
+      const prev = this.prevStep.get(id);
+      if (prev) out.push(...this.reqItems({ node: prev }));
+      out.push(...this.reqItems(node.unlock));
+    } else if (cat) {
+      if (cat.ring > 1) out.push(...this.reqItems({ age: cat.ring }));
+      out.push(...this.reqItems(cat.unlock));
+    } else if (realm) {
+      out.push(...this.reqItems(realm.unlock));
+    } else if (research) {
+      if (research.ring > 1) out.push(...this.reqItems({ age: research.ring }));
+      for (const q of research.requires ?? []) out.push(...this.reqItems({ flag: 'research:' + q }));
+    }
+    return out;
+  }
+
+  private usedForCache = new Map<Id, UsedFor>();
+
+  /** Wofür wird ein Rohstoff gebraucht? (Inhalte, unabhängig vom Spielstand.) */
+  usedFor(res: Id): UsedFor {
+    const hit = this.usedForCache.get(res);
+    if (hit) return hit;
+    const inputs: Id[] = [];
+    const costs: Id[] = [];
+    for (const n of this.content.nodes) {
+      if (n.effects.some((e) => e.type === 'convert' && e.input[res] !== undefined)) inputs.push(n.id);
+      const sets = [...n.cost.tiers, ...(n.cost.late ?? [])];
+      if (sets.some((t) => t[res] !== undefined)) costs.push(n.id);
+    }
+    const ages = this.content.ages.filter((a) => a.cost[res] !== undefined).map((a) => a.n);
+    const v = { inputs, costs, ages };
+    this.usedForCache.set(res, v);
+    return v;
+  }
+
+  /** Knoten, die einen Rohstoff herstellen. */
+  makersOf(res: Id): NodeDef[] {
+    return this.content.nodes.filter((n) =>
+      n.effects.some((e) => (e.type === 'produce' && e.res === res) || (e.type === 'convert' && e.output[res] !== undefined)),
+    );
   }
 
   // ------------------------------------------------------------ Wahlen
@@ -816,7 +964,7 @@ export class Game {
     const p = this.balance.prestige;
     const old = this.state;
     const ns = newState(this.content);
-    for (const [id, st] of Object.entries(old.nodes)) if (this.isLegacy(id)) ns.nodes[id] = { ...st, paused: false };
+    for (const [id, st] of Object.entries(old.nodes)) if (this.isLegacy(id)) ns.nodes[id] = { tier: st.tier, level: st.level };
     for (const [id, t] of Object.entries(old.discovered)) if (this.isLegacy(id) || id === 'res:' + p.resource) ns.discovered[id] = t;
     for (const [id, v] of Object.entries(old.viewed)) if (this.isLegacy(id)) ns.viewed[id] = v;
     ns.res[p.resource] = this.res(p.resource).add(info.gain);
@@ -973,3 +1121,8 @@ export class Game {
 }
 
 export const romanTier = roman;
+
+/** Kettenglied: stellt etwas her oder wandelt um. */
+export function isMachine(n: NodeDef): boolean {
+  return n.effects.some((e) => e.type === 'produce' || e.type === 'convert');
+}

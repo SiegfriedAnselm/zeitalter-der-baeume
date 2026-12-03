@@ -20,9 +20,12 @@ export type Cond =
 
 /** Skalierungsparameter eines Effekts. Fehlende Werte kommen aus der Balance. */
 export interface Scaling {
-  /** Zuwachs pro Level (0,25 = +25 % von Level 1 je Level). */
+  /**
+   * Linearer Zuwachs pro Level (1 = +100 % von Level 1 je Level, also „+X je Level“).
+   * Fehlt er, wirkt die multiplikative Level-Tabelle aus der Balance.
+   */
   growth?: number;
-  /** Faktor je Stufe. */
+  /** Faktor je Stufe (überschreibt den Standard). */
   tierFactor?: number;
 }
 
@@ -46,6 +49,10 @@ export interface ResourceDef {
   storage?: Id;
   /** Grundkapazität; fehlt sie, ist der Rohstoff unbegrenzt. */
   baseCap?: number;
+  /** Reserve: Verbraucher lassen mindestens so viel übrig (z. B. Bäume nie unter 10). */
+  reserve?: number;
+  /** Abgebaut im äußeren Ring (Abbauzone) – die Lieferung (Logistik) wirkt auf seine Herstellung. */
+  raw?: boolean;
   icon?: string;
   color?: string;
   /** Erscheint in der Rohstoffleiste, sobald einmal > 0. */
@@ -94,6 +101,8 @@ export interface CategoryDef {
 export interface CostDef {
   /** Grundkosten je Stufe (Index T-1, bei höheren Stufen gilt der letzte Eintrag). */
   tiers: Array<Record<Id, number>>;
+  /** Kosten der späten Level (ab Balance `lateCostLevel`) je Stufe: wenige veredelte Güter statt vieler einfacher. Fehlt eine Stufe, gilt `tiers`. */
+  late?: Array<Record<Id, number>>;
   /** Abweichende Faktoren. */
   levelMult?: number;
   tierMult?: number;
@@ -129,7 +138,11 @@ export interface NodeDef {
   tierNames?: string[];
   /** Gruppe innerhalb der Kategorie (z. B. eine Einheit mit mehreren Werte-Knoten). */
   group?: Id;
-
+  /**
+   * Nebel: Vorgänger, der gebaut sein muss, bevor dieser Knoten sichtbar wird („nur der nächste Schritt“).
+   * In Ketten-Kategorien ist das automatisch das vorige Glied der Kette; `null` schaltet das ab.
+   */
+  after?: Id | null;
 }
 
 /** Aktive Fähigkeit: Die Stat-Effekte des Knotens wirken nur, solange sie aktiv ist. */
@@ -202,8 +215,18 @@ export interface ResearchDef {
 }
 
 export interface Balance {
-  levelGrowth: number;
-  tierFactor: number;
+  /** Multiplikator je Level (Index L−1): ×1 / ×1,5 / ×2,2 / ×3,2 / ×4,6. */
+  levelMults: number[];
+  /** Neue Stufe: Level 1 ist ×tierStep stärker als Level 5 der vorigen Stufe. */
+  tierStep: number;
+  /** Stufenfaktor für Effekte mit linearem Zuwachs (`growth`). */
+  linearTierFactor: number;
+  /** Auslastungsstufen der Kettenglieder (0 = Pause). */
+  loadSteps: number[];
+  /** Mindest-Überschuss eines Kettenglieds gegenüber dem nächsten (1,2 = 120 %). */
+  chainSurplus: number;
+  /** Ab diesem Level gilt der späte Kostensatz (`CostDef.late`). */
+  lateCostLevel: number;
   /** Prestige: ab welchem Zeitalter, Reich des Vermächtnisses, Punkte-Formel. */
   prestige: { minAge: number; realm: Id; resource: Id; ageBase: number; agePow: number; perWave: number; perLevels: number };
   /** Plätze in der Forschungs-Warteschlange. */
@@ -211,6 +234,8 @@ export interface Balance {
   /** Stufenfaktor für Lager-Effekte (hält mit den Kosten Schritt). */
   storageTierFactor: number;
   costLevelMult: number;
+  /** Steilerer Level-Kostenfaktor für Verarbeiter (Wert entsteht durch Zeit). */
+  costLevelMultProcessor: number;
   costTierMult: number;
   maxLevel: number;
   offlineHours: number;
@@ -242,7 +267,8 @@ export interface Content {
 export interface NodeState {
   tier: number;
   level: number;
-  paused?: boolean;
+  /** Auslastung 0..1 (fehlt = 100 %). 0 = pausiert. */
+  load?: number;
 }
 
 export interface LogEntry {
@@ -305,4 +331,5 @@ export type GameEvent =
   | { type: 'level'; id: Id; tier: number; level: number }
   | { type: 'age'; age: number }
   | { type: 'full'; res: Id }
+  | { type: 'load'; id: Id; load: number }
   | { type: 'message'; text: string };

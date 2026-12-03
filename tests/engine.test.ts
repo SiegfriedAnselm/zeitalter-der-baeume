@@ -18,20 +18,36 @@ function memStore() {
 }
 
 describe('Formeln', () => {
-  it('Effekt skaliert mit Level und Stufe (Förster 10/12,5/15/17,5/20, Stufe II 25)', () => {
+  it('Level wirken multiplikativ (×1 / ×1,5 / ×2,2 / ×3,2 / ×4,6), neue Stufe ×3 auf Level 5', () => {
     const vals = [1, 2, 3, 4, 5].map((l) => scale(10, {}, 1, l, balance).toNumber());
-    expect(vals).toEqual([10, 12.5, 15, 17.5, 20]);
-    expect(scale(10, {}, 2, 1, balance).toNumber()).toBe(25);
+    expect(vals).toEqual([10, 15, 22, 32, 46]);
+    // Förster II startet bei 46 × 3 = 138 – nie schwächer als die Stufe davor
+    expect(scale(10, {}, 2, 1, balance).toNumber()).toBeCloseTo(138);
+    expect(scale(10, {}, 2, 1, balance).toNumber()).toBeGreaterThan(scale(10, {}, 1, 5, balance).toNumber());
     expect(scale(10, {}, 1, 0, balance).toNumber()).toBe(0);
   });
 
-  it('Kosten = Basis × 1,6^(L−1) × 6^(T−1)', () => {
+  it('„+X je Level“ (growth) bleibt linear', () => {
+    const vals = [1, 2, 3, 4, 5].map((l) => scale(10, { growth: 0.25 }, 1, l, balance).toNumber());
+    expect(vals).toEqual([10, 12.5, 15, 17.5, 20]);
+    expect(scale(10, { growth: 0.25 }, 2, 1, balance).toNumber()).toBe(25);
+  });
+
+  it('Verarbeiter: Levelkosten steigen stärker; späte Level kosten den späten Satz', () => {
+    const conv = fixture().nodes[1];
+    expect(levelCost(conv, 1, 2, balance).a.toNumber()).toBe(9); // 5 × 1,8
+    const late = { ...fixture().nodes[0], firstFree: false, cost: { tiers: [{ a: 10 }], late: [{ b: 2 }] } };
+    expect(Object.keys(levelCost(late, 1, 3, balance))).toEqual(['a']);
+    expect(levelCost(late, 1, 4, balance).b.toNumber()).toBe(9); // 2 × 1,6³ = 8,2 → 9
+  });
+
+  it('Kosten = Basis × 1,6^(L−1) × 16^(T−1)', () => {
     const def = fixture().nodes[0];
     expect(levelCost(def, 1, 1, balance)).toEqual({}); // erstes Level gratis
     expect(levelCost(def, 1, 2, balance).a.toNumber()).toBe(16);
     expect(levelCost(def, 1, 3, balance).a.toNumber()).toBe(26); // 25,6 aufgerundet
-    // Stufe II nutzt den zweiten Kostensatz
-    expect(levelCost(def, 2, 1, balance).b.toNumber()).toBe(60);
+    // Stufe II nutzt den zweiten Kostensatz; Kosten je Stufe ×16 (wachsen schneller als der Ertrag ×13,8)
+    expect(levelCost(def, 2, 1, balance).b.toNumber()).toBe(160);
   });
 
   it('Zahlenformat', () => {
@@ -81,6 +97,67 @@ describe('Engine', () => {
     expect(g.machines.conv.limitRes).toBe('a');
     expect(g.machines.conv.actual * 60).toBeCloseTo(10, 0);
     expect(g.net.b * 60).toBeCloseTo(20, 0);
+  });
+
+  it('Auslastungsregler: 50 % halbiert, Stufen werden gerundet', () => {
+    const g = new Game(fixture());
+    g.buy('prod');
+    g.setLoad('prod', 0.5);
+    g.simulate(60);
+    expect(g.res('a').toNumber()).toBeCloseTo(5, 3);
+    g.setLoad('prod', 0.3);
+    expect(g.load('prod')).toBe(0.25);
+    g.setLoad('prod', 1);
+    expect(g.state.nodes.prod.load).toBeUndefined();
+  });
+
+  it('Reserve: Verbraucher lassen den Rest übrig', () => {
+    const c = fixture();
+    c.resources[0].reserve = 10;
+    const g = new Game(c);
+    g.state.nodes.conv = { tier: 1, level: 1 };
+    g.state.res.a = D(25);
+    g.recompute();
+    g.simulate(120);
+    expect(g.res('a').toNumber()).toBeCloseTo(10, 5);
+    expect(g.machines.conv.limit).toBe('input');
+  });
+
+  it('Lieferung: startet bei 100 % und wächst multiplikativ', () => {
+    const c = fixture();
+    c.resources[0].raw = true;
+    c.nodes.push(
+      { id: 'l1', category: 'c1', name: 'L1', desc: '', effects: [{ type: 'stat', key: 'x:delivery', amount: 0.5 }], cost: { tiers: [{ c: 1 }] } },
+      { id: 'l2', category: 'c1', name: 'L2', desc: '', effects: [{ type: 'stat', key: 'x:delivery', amount: 1 }], cost: { tiers: [{ c: 1 }] } },
+    );
+    const g = new Game(c);
+    g.buy('prod');
+    expect(g.delivery()).toBe(1);
+    expect(g.machines.prod.max.mul(60).toNumber()).toBeCloseTo(10);
+    g.state.nodes.l1 = { tier: 1, level: 1 };
+    g.state.nodes.l2 = { tier: 1, level: 1 };
+    g.recompute();
+    expect(g.delivery()).toBeCloseTo(3); // 1,5 × 2
+    expect(g.machines.prod.max.mul(60).toNumber()).toBeCloseTo(30);
+  });
+
+  it('Benötigt-Liste: erfüllte und fehlende Bedingungen', () => {
+    const g = new Game(fixture());
+    const reqs = g.requirements('conv');
+    expect(reqs).toHaveLength(1);
+    expect(reqs[0]).toMatchObject({ kind: 'cond', ok: false, cur: 0, need: 20 });
+    g.buy('prod');
+    g.simulate(130);
+    expect(g.requirements('conv')[0].ok).toBe(true);
+    const any = g.reqItems({ any: [{ age: 2 }, { stat: 'made:a', gte: 1 }] });
+    expect(any[0]).toMatchObject({ kind: 'any', ok: true });
+  });
+
+  it('Wird gebraucht für: Verarbeiter, Kosten, Zeitalter', () => {
+    const g = new Game(fixture());
+    expect(g.usedFor('a')).toEqual({ inputs: ['conv'], costs: ['prod', 'conv'], ages: [] });
+    expect(g.usedFor('b').ages).toEqual([2]);
+    expect(g.makersOf('b').map((n) => n.id)).toEqual(['conv']);
   });
 
   it('Pausierter Wandler verbraucht nichts', () => {
@@ -203,12 +280,28 @@ describe('Speichern und Offline', () => {
     delete old.research;
     delete old.legacy;
     const s = deserialize(JSON.stringify(old), fixture());
-    expect(s.version).toBe(5);
+    expect(s.version).toBe(6);
     expect(s.viewed).toEqual({});
     expect(s.abilities).toEqual({});
     expect(s.waves.next).toBe(1);
     expect(s.research.queue).toEqual([]);
     expect(s.legacy.runs).toBe(0);
+  });
+
+  it('Migration von Version 5: Pause wird zur Auslastung 0 %', () => {
+    const g = new Game(fixture());
+    g.buy('prod');
+    const old = JSON.parse(serialize(g.state));
+    old.version = 5;
+    old.nodes.prod = { tier: 1, level: 1, paused: true };
+    old.nodes.boost = { tier: 1, level: 2, paused: false };
+    const s = deserialize(JSON.stringify(old), fixture());
+    expect(s.version).toBe(6);
+    expect(s.nodes.prod).toEqual({ tier: 1, level: 1, load: 0 });
+    expect(s.nodes.boost).toEqual({ tier: 1, level: 2 });
+    const g2 = new Game(fixture(), s);
+    g2.simulate(60);
+    expect(g2.machines.prod.limit).toBe('paused');
   });
 
   it('Neuere Version wird abgelehnt', () => {

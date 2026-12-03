@@ -3,7 +3,8 @@ import { heroStats, unitStats } from '../engine/combat';
 import type { Game } from '../engine/game';
 import { fmt, fmtInt, D } from '../engine/num';
 import type { Id, NodeDef } from '../engine/types';
-import { describeEffect, resName } from './describe';
+import { condText, describeEffect, resName } from './describe';
+import type { ReqItem } from '../engine/game';
 import { Icon } from './icons';
 import { RadialTree, type RItem, type RRing } from './RadialTree';
 import { store, useStore } from './store';
@@ -35,16 +36,13 @@ function levelsIn(g: Game, nodes: NodeDef[]): number {
   return s;
 }
 
+/** Nebel: Nur die Zeitalter-Ringe, in denen man schon ist, werden gezeichnet. */
 function rings(g: Game, maxRing: number): RRing[] {
   const out: RRing[] = [];
-  for (let n = 1; n <= 9; n++) {
+  const last = Math.max(1, Math.min(maxRing, g.state.age));
+  for (let n = 1; n <= last; n++) {
     const a = g.content.ages.find((x) => x.n === n);
-    out.push({
-      n,
-      name: a?.name ?? `Zeitalter ${n}`,
-      state: n <= g.state.age ? 'open' : 'locked',
-      showLabel: n <= Math.max(g.state.age + 1, maxRing),
-    });
+    out.push({ n, name: a?.name ?? `Zeitalter ${n}`, state: 'open', showLabel: true });
   }
   return out;
 }
@@ -80,7 +78,7 @@ export function VillageView() {
     });
   });
   const age = g.content.ages.find((a) => a.n === g.state.age);
-  const fit = Math.min(9, Math.max(g.state.age + 1, ...items.map((i) => i.ring)));
+  const fit = Math.min(9, Math.max(2, g.state.age, ...items.map((i) => i.ring)));
   const ai = g.ageInfo();
   return (
     <RadialTree
@@ -103,8 +101,10 @@ export function RealmView({ realm }: { realm: Id }) {
   const r = g.realmById.get(realm)!;
   const cats = g.catsOfRealm.get(realm) ?? [];
   const items: RItem[] = [];
-  // Gleichmäßig über alle Kategorien des Reichs verteilt (stabile Plätze), Abstand nach Zeitalter-Ring.
-  cats.forEach((c, i) => {
+  // Gleichmäßig über die Kategorien der schon erreichten Zeitalter verteilt (Plätze ändern sich nur beim
+  // Aufstieg, wenn ohnehin ein neuer Ring erscheint), Abstand nach Zeitalter-Ring.
+  const placed = cats.filter((c) => c.ring <= g.state.age || g.isVisible(c.id));
+  placed.forEach((c, i) => {
     const vis = g.isVisible(c.id);
     const tease = !vis && g.isTeased(c.id);
     if (!vis && !tease) return;
@@ -119,12 +119,12 @@ export function RealmView({ realm }: { realm: Id }) {
       color: r.color,
       icon: c.icon,
       ring: c.ring,
-      angle: spread(i, Math.max(2, cats.length)),
+      angle: spread(i, Math.max(2, placed.length)),
       tease,
       badge: vis && catHasNew(g, c.id),
     });
   });
-  const fit = Math.min(9, Math.max(2, g.state.age + 1, ...items.map((i) => i.ring)));
+  const fit = Math.min(9, Math.max(2, g.state.age, ...items.map((i) => i.ring)));
   if (!items.length) {
     return (
       <div class="cat">
@@ -151,6 +151,13 @@ export function RealmView({ realm }: { realm: Id }) {
 
 function isMachine(n: NodeDef) {
   return n.effects.some((e) => e.type === 'produce' || e.type === 'convert');
+}
+
+/** Bearbeitungszeit je Stück in Sekunden (nur Verarbeiter), bei aktuellem Level. */
+export function workSec(g: Game, n: NodeDef): number | null {
+  const m = g.machines[n.id];
+  if (!m || !n.effects.some((e) => e.type === 'convert') || m.max.lte(0)) return null;
+  return 1 / m.max.toNumber();
 }
 
 function outputs(n: NodeDef): Id[] {
@@ -202,9 +209,12 @@ export function statusText(g: Game, id: Id): { cls: string; text: string } {
   if (!m) return { cls: 'ok', text: 'aktiv' };
   switch (m.limit) {
     case 'paused':
-      return { cls: 'paused', text: 'pausiert' };
-    case 'input':
-      return { cls: 'input', text: `wartet auf ${resName(g, m.limitRes!)}` };
+      return { cls: 'paused', text: 'pausiert (0 %)' };
+    case 'input': {
+      const r = g.resById.get(m.limitRes!);
+      const reserve = r?.reserve && g.res(r.id).lte(r.reserve + 0.5) ? ` (${r.reserve} bleiben stehen)` : '';
+      return { cls: 'input', text: `wartet auf ${resName(g, m.limitRes!)}${reserve}` };
+    }
     case 'output': {
       const r = g.resById.get(m.limitRes!);
       const grp = g.content.storageGroups.find((x) => x.id === r?.storage);
@@ -289,20 +299,7 @@ function NodeCard({ n, color }: { n: NodeDef; color: string }) {
           {!n.ability && status.text}
           {m && m.limit !== 'paused' && st.level > 0 && <span class="mute num">· {outRateText(g, n)}</span>}
           {n.ability && <AbilityButton id={n.id} />}
-          {isConv && (
-            <button
-              class="pausebtn"
-              aria-label={st.paused ? `${n.name} fortsetzen` : `${n.name} pausieren`}
-              aria-pressed={!!st.paused}
-              onClick={(e) => {
-                e.stopPropagation();
-                g.togglePause(n.id);
-                s.emit();
-              }}
-            >
-              <Icon name={st.paused ? 'play' : 'pause'} />
-            </button>
-          )}
+          {m && <LoadButton id={n.id} />}
         </div>
       )}
       {eater && (
@@ -312,11 +309,11 @@ function NodeCard({ n, color }: { n: NodeDef; color: string }) {
             class="linkbtn"
             onClick={(e) => {
               e.stopPropagation();
-              g.togglePause(eater.by.id);
+              g.setLoad(eater.by.id, 0);
               s.emit();
             }}
           >
-            {eater.by.name} pausieren
+            {eater.by.name} auf 0 %
           </button>
         </div>
       )}
@@ -353,20 +350,85 @@ function Floaty({ g, n }: { g: Game; n: NodeDef }) {
   );
 }
 
+/** Auslastungsregler auf der Karte: Antippen schaltet 100 → 75 → 50 → 25 → 0 → 100 %. */
+export function LoadButton({ id }: { id: Id }) {
+  const g = store.game;
+  const load = g.load(id);
+  const steps = g.balance.loadSteps;
+  const i = steps.findIndex((x) => Math.abs(x - load) < 1e-6);
+  const next = i <= 0 ? steps[steps.length - 1] : steps[i - 1];
+  const def = g.nodeById.get(id)!;
+  return (
+    <button
+      class={'loadbtn' + (load <= 0 ? ' off' : load < 1 ? ' part' : '')}
+      aria-label={`Auslastung ${def.name}: ${Math.round(load * 100)} %, antippen für ${Math.round(next * 100)} %`}
+      onClick={(e) => {
+        e.stopPropagation();
+        g.setLoad(id, next);
+        store.emit();
+      }}
+    >
+      <span class="lb-bar" style={{ '--p': `${load * 100}%` } as any} />
+      <b class="num">{Math.round(load * 100)} %</b>
+    </button>
+  );
+}
+
+/** „Benötigt“-Liste: Häkchen = erfüllt, rot = fehlt; Einträge springen zum passenden Knoten. */
+export function ReqList({ items }: { items: ReqItem[] }) {
+  const g = store.game;
+  if (!items.length) return null;
+  const row = (it: ReqItem, key: number) => {
+    if (it.kind === 'any')
+      return (
+        <li key={key} class={it.ok ? 'ok' : 'no'}>
+          <span class="rq-mark" aria-hidden="true">{it.ok ? '✓' : '✗'}</span>
+          <span>eins davon:</span>
+          <ul class="reqs inner">{it.items.map(row)}</ul>
+        </li>
+      );
+    const { text, target } = condText(g, it.cond);
+    const prog = !it.ok && it.need !== undefined && it.need > 1 && it.cur !== undefined ? ` (${fmtInt(Math.min(it.cur, it.need))} / ${fmtInt(it.need)})` : '';
+    const label = `${text}${prog}`;
+    return (
+      <li key={key} class={it.ok ? 'ok' : 'no'}>
+        <span class="rq-mark" aria-hidden="true">{it.ok ? '✓' : '✗'}</span>
+        {target ? (
+          <button
+            class="rq-link"
+            aria-label={`${it.ok ? 'erfüllt' : 'fehlt'}: ${label} – hinspringen`}
+            onClick={(e) => {
+              e.stopPropagation();
+              store.jump(target);
+            }}
+          >
+            {label}
+          </button>
+        ) : (
+          <span aria-label={`${it.ok ? 'erfüllt' : 'fehlt'}: ${label}`}>{label}</span>
+        )}
+      </li>
+    );
+  };
+  return (
+    <div class="reqbox">
+      <div class="small mute">Benötigt</div>
+      <ul class="reqs">{items.map(row)}</ul>
+    </div>
+  );
+}
+
 function TeaseCard({ n }: { n: NodeDef }) {
   const g = store.game;
   const p = g.condProgress(n.unlock);
+  const reqs = g.requirements(n.id);
   return (
     <div class="card ncard tease" aria-label="Unbekannter Knoten">
       <div class="disc">?</div>
       <div>
         <h3>???</h3>
         <div class="small mute">{n.hint ?? 'Noch verborgen.'}</div>
-        {p && (
-          <div class="small mute num">
-            {fmtInt(Math.min(p.cur, p.need))} / {fmtInt(p.need)}
-          </div>
-        )}
+        <ReqList items={reqs} />
       </div>
       {p && (
         <div class="prog smooth" style={{ '--c': 'var(--mute)' } as any}>
@@ -409,7 +471,12 @@ function Stocks({ g, resIds, color }: { g: Game; resIds: Id[]; color: string }) 
         const net = (g.net[r] ?? 0) * 60;
         const def = g.resById.get(r);
         return (
-          <div class={'stock' + (full ? ' full' : '')} style={{ '--c': def?.color ?? color } as any}>
+          <button
+            class={'stock' + (full ? ' full' : '')}
+            style={{ '--c': def?.color ?? color } as any}
+            aria-label={`${def?.name}: ${fmtInt(v)}${cap ? ' von ' + fmtInt(cap) : ''}, Details`}
+            onClick={() => store.select({ kind: 'res', id: r })}
+          >
             <div class="row1">
               <span>{def?.name}</span>
               <b>
@@ -417,8 +484,13 @@ function Stocks({ g, resIds, color }: { g: Game; resIds: Id[]; color: string }) 
                 {cap && <span class="mute small"> / {fmtInt(cap)}</span>}
               </b>
             </div>
+            <div class="flows num">
+              <span class="in">+{fmt(D((g.made[r] ?? 0) * 60))}</span>
+              <span class="out">{(g.used[r] ?? 0) * 60 < 0.005 ? '0' : '−' + fmt(D((g.used[r] ?? 0) * 60))}</span>
+              <span class="mute">/min</span>
+            </div>
             <div class={'rate' + (net < -0.01 ? ' neg' : '')}>
-              {Math.abs(net) < 0.01 ? '±0/min' : `${net > 0 ? '+' : ''}${fmt(D(net))}/min`}
+              netto {Math.abs(net) < 0.01 ? '±0' : `${net > 0 ? '+' : ''}${fmt(D(net))}`}/min
               {full && ' · voll'}
             </div>
             {cap && (
@@ -426,11 +498,30 @@ function Stocks({ g, resIds, color }: { g: Game; resIds: Id[]; color: string }) 
                 <i style={{ width: `${Math.min(100, v.div(cap).toNumber() * 100).toFixed(1)}%` }} />
               </div>
             )}
-          </div>
+          </button>
         );
       })}
     </div>
   );
+}
+
+/** Engpass-Hinweis für eine Kette: das erste Glied, das wartet oder staut. */
+function bottleneck(g: Game, chain: NodeDef[]): string | null {
+  for (const n of chain) {
+    const m = g.machines[n.id];
+    if (!m || g.node(n.id).level <= 0 || !g.isVisible(n.id)) continue;
+    if (m.limit === 'input') return `Engpass: ${n.name} wartet auf ${resName(g, m.limitRes!)}.`;
+  }
+  for (const n of chain) {
+    const m = g.machines[n.id];
+    if (!m || g.node(n.id).level <= 0 || !g.isVisible(n.id)) continue;
+    if (m.limit === 'output') {
+      const r = g.resById.get(m.limitRes!);
+      const grp = g.content.storageGroups.find((x) => x.id === r?.storage);
+      return `Engpass: ${grp?.name ?? 'Lager'} voll (${r?.name}) – ${n.name} staut.`;
+    }
+  }
+  return null;
 }
 
 export function CategoryView({ realm, cat }: { realm: Id; cat: Id }) {
@@ -468,6 +559,10 @@ export function CategoryView({ realm, cat }: { realm: Id; cat: Id }) {
         <span class="mute small">{c.desc}</span>
       </div>
       {resIds.length > 0 && <Stocks g={g} resIds={resIds} color={r.color} />}
+      {chain.length > 0 && (() => {
+        const b = bottleneck(g, chain);
+        return b ? <div class="bottleneck" role="status">{b}</div> : null;
+      })()}
       {realm === 'hero' && g.chosen('heroClass') && <HeroPanel />}
       {realm === 'defense' && <WavePanel />}
       {(g.researchOfCat.get(cat) ?? []).length > 0 && (

@@ -6,8 +6,8 @@ import type { AgeDef } from '../engine/types';
 export const ages: AgeDef[] = [
   { n: 1, name: 'Steinzeit', color: '#8a7a64', cost: {}, levels: 0, doctrines: [], desc: 'Holz, Stein, Nahrung' },
   {
-    n: 2, name: 'Bronzezeit', color: '#b0793a', levels: 18,
-    cost: { plates: 10, food: 100, stone: 60 },
+    n: 2, name: 'Bronzezeit', color: '#b0793a', levels: 50,
+    cost: { plates: 30, food: 120, stone: 70 },
     desc: 'Kupfer, Zinn und Bronze, Wissen. Stufe II aller Knoten wird möglich.',
     doctrines: [
       { id: 'craft', name: 'Handwerk', desc: '+15 % Produktion', effects: [{ type: 'stat', key: 'prod%:*', amount: 0.15 }] },
@@ -16,7 +16,7 @@ export const ages: AgeDef[] = [
     ],
   },
   {
-    n: 3, name: 'Eisenzeit', color: '#5b6470', levels: 55,
+    n: 3, name: 'Eisenzeit', color: '#5b6470', levels: 300,
     cost: { bronze: 120, tools: 40, knowledge: 200, blocks: 60, bread: 100 },
     desc: 'Eisenerz, Kohle, Eisen, Gold. Stufe III wird möglich.',
     doctrines: [
@@ -26,37 +26,37 @@ export const ages: AgeDef[] = [
     ],
   },
   {
-    n: 4, name: 'Antike', color: '#a88a3c', levels: 220, research: ['philosophy'],
+    n: 4, name: 'Antike', color: '#a88a3c', levels: 480, research: ['philosophy'],
     cost: { iron: 400, coins: 250, knowledge: 1500, bread: 200 },
     desc: 'Marmor, Glaube & Kultur, erstes Wunder, Ballista.',
     doctrines: doctrines(4, 'Republik', 'Kult', 'Legion'),
   },
   {
-    n: 5, name: 'Mittelalter', color: '#6b4f8a', levels: 500, research: ['mechanics'],
+    n: 5, name: 'Mittelalter', color: '#6b4f8a', levels: 850, research: ['mechanics'],
     cost: { marble: 400, coins: 500, faith: 300, knowledge: 6000 },
     desc: 'Stahl, Burgen, Ritter, Trebuchet.',
     doctrines: doctrines(5, 'Gilden', 'Kirche', 'Lehnswesen'),
   },
   {
-    n: 6, name: 'Renaissance', color: '#2f7a7a', levels: 615, research: ['education'],
+    n: 6, name: 'Renaissance', color: '#2f7a7a', levels: 1000, research: ['education'],
     cost: { steel: 400, marble: 800, culture: 400, knowledge: 2.5e4 },
     desc: 'Papier, Bücher, Schießpulver, Kanonenturm, Musketiere.',
     doctrines: doctrines(6, 'Kaufleute', 'Humanismus', 'Söldner'),
   },
   {
-    n: 7, name: 'Industrie', color: '#7a4a32', levels: 860, research: ['gunpowder'],
+    n: 7, name: 'Industrie', color: '#7a4a32', levels: 1500, research: ['gunpowder'],
     cost: { books: 400, gunpowder: 300, steel: 1000, knowledge: 1e5 },
     desc: 'Dampf, Fabriken, Förderbänder, Mörser.',
     doctrines: doctrines(7, 'Kapital', 'Aufklärung', 'Wehrpflicht'),
   },
   {
-    n: 8, name: 'Moderne', color: '#3d5a8a', levels: 1080, research: ['railroad'],
+    n: 8, name: 'Moderne', color: '#3d5a8a', levels: 1800, research: ['railroad'],
     cost: { goods: 600, steam: 1000, books: 1000, knowledge: 4e5 },
     desc: 'Öl, Strom, Elektroturm, Panzer.',
     doctrines: doctrines(8, 'Konzerne', 'Wissenschaft', 'Mobilmachung'),
   },
   {
-    n: 9, name: 'Zukunft', color: '#2a8aa8', levels: 1350, research: ['combustion'],
+    n: 9, name: 'Zukunft', color: '#2a8aa8', levels: 1950, research: ['combustion'],
     cost: { fuel: 800, power: 2000, goods: 1500, knowledge: 1.5e6 },
     desc: 'Silizium, Chips, Fusion, Laserturm, Drohnen. Danach wächst alles unendlich weiter.',
     doctrines: doctrines(9, 'Automation', 'Singularität', 'Roboterarmee'),

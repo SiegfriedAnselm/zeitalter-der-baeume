@@ -37,10 +37,10 @@ describe('Held', () => {
     const g = new Game(content);
     const base = heroStats(g, content.combat.hero);
     g.choose('heroClass', 'melee');
-    g.state.nodes.h_power = { tier: 1, level: 2 }; // +6,25
+    g.state.nodes.h_power = { tier: 1, level: 2 }; // 5 × 1,5 = +7,5 (Level multiplikativ)
     g.recompute();
     const h = heroStats(g, content.combat.hero);
-    expect(h.atk).toBeCloseTo(base.atk + 4 + 6.25);
+    expect(h.atk).toBeCloseTo(base.atk + 4 + 7.5);
     expect(h.hp).toBeGreaterThan(base.hp);
     expect(h.antiAir).toBe(false);
   });

@@ -2,16 +2,38 @@ import { D, Decimal } from './num';
 import type { Balance, CostDef, Effect, NodeDef, Scaling } from './types';
 
 /**
- * Skalierung eines Effekts:
- * Basis × (1 + growth × (L − 1)) × tierFactor^(T − 1)
+ * Multiplikator für Level L nach der Level-Tabelle (×1 / ×1,5 / ×2,2 / ×3,2 / ×4,6).
+ * Über die Tabelle hinaus wächst er mit dem letzten Schritt weiter.
+ */
+export function levelMult(level: number, b: Balance): number {
+  const t = b.levelMults;
+  if (level <= 0) return 0;
+  if (level <= t.length) return t[level - 1];
+  const last = t[t.length - 1];
+  const stepUp = t.length > 1 ? last / t[t.length - 2] : 1;
+  return last * Math.pow(stepUp, level - t.length);
+}
+
+/** Faktor je Stufe bei multiplikativen Effekten: Stufe T+1 Level 1 = ×tierStep auf Stufe T Level 5. */
+export function tierMult(b: Balance): number {
+  return b.levelMults[b.levelMults.length - 1] * b.tierStep;
+}
+
+/**
+ * Skalierung eines Effekts.
+ * - Standard (multiplikativ): Basis × Level-Tabelle[L] × (Tabelle[5] × tierStep)^(T − 1)
+ * - Mit `growth` (linear, z. B. „+5 % je Level“): Basis × (1 + growth × (L − 1)) × tierFactor^(T − 1)
  * Level 0 (nicht eingestellt) ergibt 0.
  */
 export function scale(base: number, s: Scaling, tier: number, level: number, b: Balance): Decimal {
   if (level <= 0) return D(0);
-  const growth = s.growth ?? b.levelGrowth;
-  const tf = s.tierFactor ?? b.tierFactor;
+  if (s.growth === undefined) {
+    const tf = s.tierFactor ?? tierMult(b);
+    return D(base).mul(levelMult(level, b)).mul(D(tf).pow(tier - 1));
+  }
+  const tf = s.tierFactor ?? b.linearTierFactor;
   return D(base)
-    .mul(1 + growth * (level - 1))
+    .mul(1 + s.growth * (level - 1))
     .mul(D(tf).pow(tier - 1));
 }
 
@@ -40,6 +62,8 @@ export function tierCostBase(cost: CostDef, tier: number): Record<string, number
 /**
  * Kosten, um Level `level` auf Stufe `tier` zu kaufen:
  * Basiskosten × levelMult^(L − 1) × tierMult^(T − 1) × Kostenfaktor
+ * Verarbeiter (mit Umwandlung) haben einen steileren Level-Faktor. Ab Level `lateCostLevel`
+ * gilt – falls vorhanden – der Satz `late` (wenige veredelte statt vieler einfacher Güter).
  */
 export function levelCost(
   def: NodeDef,
@@ -49,8 +73,10 @@ export function levelCost(
   costFactor = 1,
 ): Record<string, Decimal> {
   if (def.firstFree && tier === 1 && level === 1) return {};
-  const base = tierCostBase(def.cost, tier);
-  const lm = def.cost.levelMult ?? b.costLevelMult;
+  const late = def.cost.late;
+  const base = level >= b.lateCostLevel && late && tier <= late.length ? late[tier - 1] : tierCostBase(def.cost, tier);
+  const processor = def.effects.some((e) => e.type === 'convert');
+  const lm = def.cost.levelMult ?? (processor ? b.costLevelMultProcessor : b.costLevelMult);
   const tm = def.cost.tierMult ?? b.costTierMult;
   const out: Record<string, Decimal> = {};
   for (const [res, amount] of Object.entries(base)) {

@@ -19,11 +19,11 @@ export const bronzeNodes: NodeDef[] = [
   },
   {
     id: 'smelter', category: 'bronze', name: 'Schmelze', icon: 'fire', hireLabel: 'Bauen',
-    desc: 'Schmilzt drei Kupfer und ein Zinn zu zwei Bronze.',
+    desc: 'Schmilzt drei Kupfer und ein Zinn zu zwei Bronze (24 s je Guss).',
     unlock: { stat: 'made:tin', gte: 5 },
     hint: 'Was passiert, wenn man Kupfer und Zinn zusammen schmilzt?',
     discoverText: 'Kupfer und Zinn zusammen geschmolzen: Bronze!',
-    effects: [{ type: 'convert', input: { copper: 3, tin: 1 }, output: { bronze: 2 }, perMin: 3 }],
+    effects: [{ type: 'convert', input: { copper: 3, tin: 1 }, output: { bronze: 2 }, perMin: 2.5 }],
     cost: { tiers: [{ blocks: 15, copper: 30 }, { iron: 8, coal: 8 }, { iron: 20, coins: 10 }] },
   },
   {
@@ -32,7 +32,7 @@ export const bronzeNodes: NodeDef[] = [
     unlock: { stat: 'made:bronze', gte: 20 },
     hint: 'Aus Bronze lassen sich Formen gießen.',
     discoverText: 'Die ersten Bronzewerkzeuge! Damit wird alles leichter.',
-    effects: [{ type: 'convert', input: { bronze: 2, logs: 1 }, output: { tools: 1 }, perMin: 3 }],
+    effects: [{ type: 'convert', input: { bronze: 2, logs: 1 }, output: { tools: 1 }, perMin: 2 }],
     cost: { tiers: [{ bronze: 25, blocks: 20 }, { iron: 8, coins: 4 }, { iron: 20, coins: 10 }] },
   },
   {
@@ -78,7 +78,7 @@ export const ironNodes: NodeDef[] = [
     unlock: { stat: 'made:iron', gte: 60 },
     hint: 'Ein höherer Ofen wäre heißer …',
     discoverText: 'Baumeister schlagen einen Hochofen vor – mehr Eisen aus weniger Erz.',
-    effects: [{ type: 'convert', input: { ironOre: 3, coal: 1 }, output: { iron: 2 }, perMin: 3 }],
+    effects: [{ type: 'convert', input: { ironOre: 3, coal: 1 }, output: { iron: 2 }, perMin: 2 }],
     cost: { tiers: [{ iron: 50, blocks: 60 }, { iron: 40, coins: 20 }] },
   },
 ];
