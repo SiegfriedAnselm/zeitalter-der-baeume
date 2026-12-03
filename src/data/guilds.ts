@@ -107,7 +107,14 @@ export function withJobs(
   nodes: NodeDef[],
   categories: CategoryDef[],
 ): { nodes: NodeDef[]; professions: ProfessionDef[]; categories: CategoryDef[]; guildNodes: NodeDef[] } {
-  const jobbed = nodes.map((n) => (jobOfNode[n.id] ? { ...n, job: jobOfNode[n.id] } : n));
+  // Verflechtung: Gildenlevel 2 ist Hürde für Stufe II jedes Glieds dieses Berufs (VERFLECHTUNG.md 4, Gilden)
+  const jobbed = nodes.map((n): NodeDef => {
+    const job = jobOfNode[n.id];
+    if (!job) return n;
+    const guild: Cond = { node: 'guild_' + job, level: 2 };
+    const t2 = n.gates?.tier?.[2];
+    return { ...n, job, gates: { ...n.gates, tier: { ...n.gates?.tier, 2: t2 ? { all: [t2, guild] } : guild } } };
+  });
   const ringOf = (n: NodeDef) => n.ring ?? categories.find((c) => c.id === n.category)?.ring ?? 1;
   const profs = professions.map((p) => {
     const used = jobbed.filter((n) => n.job === p.id);
@@ -148,6 +155,8 @@ export function withJobs(
         desc: `Wer ein Meisterstück abliefert, arbeitet besser: +8 % je Level für alle ${p.name}.`,
         unlock: { node: guild, level: 3 },
         hint: `Gilde auf Level 3.`,
+        // Meisterstück: Level 1 braucht einen Bewohner, der in diesem Beruf Meister ist (Fähigkeit ≥ 60 %)
+        gates: { level: { 1: { skill: p.id, gte: 0.6 } } },
         effects: [{ type: 'stat', key: 'job%:' + p.id, amount: 0.08, growth: 1 }],
         cost: tiered(p.ring, 1),
       },

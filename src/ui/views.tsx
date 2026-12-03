@@ -239,7 +239,7 @@ export function statusText(g: Game, id: Id): { cls: string; text: string } {
     case 'idle':
       return { cls: 'idle', text: 'bereit' };
     default:
-      return { cls: 'ok', text: 'arbeitet' };
+      return m.worn ? { cls: 'input', text: `arbeitet stumpf (${Math.round(g.balance.wearMissing * 100)} %)` } : { cls: 'ok', text: 'arbeitet' };
   }
 }
 
@@ -261,9 +261,12 @@ function NodeCard({ n, color }: { n: NodeDef; color: string }) {
   const prog = !m || st.level <= 0 ? null : slow ? m.progress : Math.min(1, m.actual / Math.max(1e-9, rate));
   const btn = info.action === 'hire' ? n.hireLabel ?? 'Kaufen' : info.action === 'tier' ? `Stufe ${g.nodeName(n.id, info.nextTier).split(' ').pop()}` : 'Leveln';
   const ageBlock = info.block?.kind === 'age' ? g.content.ages.find((a) => a.n === (info.block as { age: number }).age) : undefined;
+  const gateMiss = info.block?.kind === 'gate' ? info.block.items.find((x) => !x.ok) : undefined;
   const costTxt = ageBlock
     ? `ab ${ageBlock.name}`
-    : Object.entries(info.cost)
+    : gateMiss
+      ? `Hürde: ${gateMiss.kind === 'any' ? 'eins von mehreren' : condText(g, gateMiss.cond).text}`
+      : Object.entries(info.cost)
         .map(([r, v]) => `${fmt(v)} ${resName(g, r)}`)
         .join(', ');
   const isConv = n.effects.some((e) => e.type === 'convert');
@@ -400,7 +403,7 @@ export function ReqList({ items }: { items: ReqItem[] }) {
       return (
         <li key={key} class={it.ok ? 'ok' : 'no'}>
           <span class="rq-mark" aria-hidden="true">{it.ok ? '✓' : '✗'}</span>
-          <span>eins davon:</span>
+          <span>{it.need && it.need > 1 ? `mindestens ${it.need} davon:` : 'eins davon:'}</span>
           <ul class="reqs inner">{it.items.map(row)}</ul>
         </li>
       );

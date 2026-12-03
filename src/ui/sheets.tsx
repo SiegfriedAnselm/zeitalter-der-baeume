@@ -5,7 +5,7 @@ import { content } from '../data';
 import { D, fmt, fmtInt, fmtTime } from '../engine/num';
 import { exportText, importText } from '../engine/save';
 import type { Id } from '../engine/types';
-import { describeEffect, resName } from './describe';
+import { describeEffect, resName, wearText } from './describe';
 import { Icon } from './icons';
 import { store, useStore } from './store';
 import { Pips, ReqList, statusText, workSec } from './views';
@@ -88,12 +88,32 @@ export function NodeSheet({ id }: { id: Id }) {
             {g.machines[id] && (
               <>
                 <dt>Zustand</dt>
-                <dd>{status.text}</dd>
+                <dd>{status.text}{g.machines[id].worn ? ' – stumpf: Betriebsstoff fehlt' : ''}</dd>
                 <NodeFlows id={id} />
               </>
             )}
           </>
         )}
+        {(() => {
+          const e = def.effects.find((x) => x.type === 'produce' || x.type === 'convert');
+          const t = e && wearText(g, e, st.level > 0 ? st.tier : info.nextTier);
+          const later = e && !t && (e.type === 'produce' || e.type === 'convert') && e.wear ? e.wear : null;
+          if (t) return (<><dt>Verschleiß</dt><dd class={g.machines[id]?.worn ? 'warn' : ''}>{t}</dd></>);
+          if (later) return (<><dt>Verschleiß</dt><dd class="mute">ab Stufe {['I', 'II', 'III'][(later.fromTier ?? 2) - 1]}: {resName(g, later.res)}</dd></>);
+          return null;
+        })()}
+        {(() => {
+          const pushes = g.pushesOn(id).filter((p) => p.value > 0);
+          if (!pushes.length) return null;
+          return (
+            <>
+              <dt>Querverbindung</dt>
+              <dd class="up">
+                {pushes.map((p) => `+${fmt(D(p.value * 100))} % durch ${g.nodeName(p.src)} L${g.node(p.src).level}`).join(' · ')}
+              </dd>
+            </>
+          );
+        })()}
         {info.action !== 'none' && (
           <>
             <dt>{info.action === 'tier' ? `Stufe ${g.nodeName(id, info.nextTier).split(' ').pop()}` : `Level ${info.nextLevel}`}</dt>
@@ -119,6 +139,16 @@ export function NodeSheet({ id }: { id: Id }) {
       ) : (
         <>
           <CostChips cost={info.cost} />
+          {info.gates && info.gates.length > 0 && (
+            <>
+              {info.block?.kind === 'gate' && (
+                <p class="hint">
+                  {info.action === 'tier' ? 'Die nächste Stufe' : `Level ${info.nextLevel}`} ist gesperrt, bis das erfüllt ist:
+                </p>
+              )}
+              <ReqList items={info.gates} />
+            </>
+          )}
           {info.block?.kind === 'age' && <p class="hint">Nächste Stufe ab {nextAge?.name ?? `Zeitalter ${info.block.age}`}.</p>}
           {info.block?.kind === 'cap' && (
             <p class="hint">Das Lager ist zu klein für diese Kosten – baue zuerst mehr Lagerplatz.</p>
@@ -176,6 +206,7 @@ export function VillageSheet() {
               Forschung: {g.researchById.get(q)?.name} {g.isResearched(q) ? '✓' : '(Reich Wissen)'}
             </p>
           ))}
+          {ai.reqs.length > 0 && <ReqList items={ai.reqs} />}
           <CostChips cost={ai.cost} />
           {Object.entries(ai.cost)
             .filter(([r, v]) => g.cap(r) && v.gt(g.cap(r)!))
@@ -579,6 +610,12 @@ export function ResourceSheet({ id }: { id: Id }) {
         {hidden > 0 && <span class="usechip dim">+ {hidden} noch unbekannt</span>}
         {!visibleInputs.length && !visibleCosts.length && !hidden && <span class="mute small">Noch nichts.</span>}
       </div>
+      {uf.wear.some((n) => g.isVisible(n)) && (
+        <>
+          <p style={{ margin: '12px 0 4px' }}>Verschleiß – wird abgenutzt von</p>
+          <div class="usechips">{uf.wear.filter((n) => g.isVisible(n)).map(chip)}</div>
+        </>
+      )}
     </>
   );
 }

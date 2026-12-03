@@ -35,6 +35,16 @@ export function skillOf(g: Game, r: Resident, job: Id): number {
   return 1 + b.skillMax * (1 - Math.pow(0.5, min / b.skillHalfMin));
 }
 
+/** Bester Fähigkeitsanteil (0..1) eines Bewohners in einem Beruf ('*' = in irgendeinem Beruf) – für Hürden. */
+export function bestSkillShare(g: Game, job: Id): number {
+  let best = 0;
+  for (const r of g.state.residents.list) {
+    const jobs = job === '*' ? Object.keys(r.xp) : [job];
+    for (const j of jobs) best = Math.max(best, skillShare(g, r, j));
+  }
+  return best;
+}
+
 /** Anteil der möglichen Fähigkeit (0..1) – für Fähigkeitsbalken. */
 export function skillShare(g: Game, r: Resident, job: Id): number {
   return (skillOf(g, r, job) - 1) / g.balance.residents.skillMax;
@@ -98,7 +108,10 @@ export function residentCost(g: Game): Record<Id, Decimal> {
   const f = Math.pow(b.costGrowth, n - 1) * g.costFactor();
   const out: Record<Id, Decimal> = {};
   for (const [r, v] of Object.entries(b.cost)) out[r] = D(v * f).ceil();
-  for (const [r, v] of Object.entries(b.laterCost)) if (g.stat('made:' + r).gt(0)) out[r] = D(v * f).ceil();
+  for (const x of b.extraCost) {
+    if (n + 1 < x.from) continue;
+    for (const [r, v] of Object.entries(x.cost)) if (!x.made || g.stat('made:' + r).gt(0)) out[r] = D(v * f).ceil();
+  }
   return out;
 }
 
@@ -213,7 +226,7 @@ export function tickResidents(g: Game, dt: number): boolean {
     if (!def?.job || !st || st.level <= 0) continue;
     const load = g.load(r.at);
     if (load <= 0) continue;
-    const learn = 1 + (g.stats['learn%:' + def.job] ?? 0);
+    const learn = 1 + (g.stats['learn%:' + def.job] ?? 0) + (g.stats['learn%:*'] ?? 0);
     r.xp[def.job] = (r.xp[def.job] ?? 0) + (dt / 60) * load * learn;
   }
   return changed;

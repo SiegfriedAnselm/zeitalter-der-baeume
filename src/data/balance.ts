@@ -51,9 +51,9 @@ export const balance: Balance = {
    * Kosten: Basis × 2,2^(L − 1) × 16^(T − 1). Je Level steigen die Kosten deutlich stärker als der Ertrag (×1,45),
    * damit jedes weitere Level länger zum Ansparen braucht. Je Stufe stärker als der Ertrag (×13,8).
    */
-  costLevelMult: 2.2,
-  /** Verarbeiter: Levelkosten steigen stärker als bei Sammlern. */
-  costLevelMultProcessor: 2.5,
+  costLevelMult: 2.0,
+  /** Verarbeiter: Levelkosten steigen stärker als bei Sammlern. (Verflechtung: 2,2 → 2,0 und 2,5 → 2,2) */
+  costLevelMultProcessor: 2.2,
   costTierMult: 16,
   /**
    * Kosten nach Position in der Kette: Jedes Verarbeitungsglied kostet ×costPerChainStep gegenüber dem Glied, dessen
@@ -64,6 +64,17 @@ export const balance: Balance = {
   costPerChainStep: 1.8,
   /** Ab diesem Level kosten Verarbeitungsglieder ihren Zweit-Rohstoff (`CostDef.second`). */
   secondCostFromLevel: 2,
+  /** Kostenleiter (VERFLECHTUNG.md 8): Zusatz ab Level 2 = 30 %, ab Level 4 = 40 %, ab Level 5 = 50 % des Durchschnitts. */
+  ladderShares: { 2: 0.3, 4: 0.4, 5: 0.5 },
+  /**
+   * Welle, die für den Aufstieg abgewehrt sein muss (Zeitalter → Welle). VERFLECHTUNG.md 7 nennt Welle 50 für die
+   * Bronzezeit; Phase 8 zurrt den Wert mit dem Wellen-Balancing fest.
+   */
+  ageWave: { 2: 25 },
+  /** Verschleiß: Fehlt der Betriebsstoff, arbeitet das Glied mit halber Leistung (stumpfe Werkzeuge). */
+  wearMissing: 0.5,
+  /** Verschleiß-Abstand ×2 gegenüber VERFLECHTUNG.md 4: sonst fraßen die Glieder alle Werkzeuge der Bronzezeit (Sim). */
+  wearPerMult: 2,
   maxLevel: 5,
   /** Grenze für Offline-Zeit (über Knoten erweiterbar). */
   offlineHours: 8,
@@ -78,7 +89,12 @@ export const balance: Balance = {
   residents: {
     baseCap: 3,
     cost: { food: 6 },
-    laterCost: { cloth: 3 },
+    // Ab dem 10. Bewohner ein Bett (Bretter), Stoff sobald es Stoff gibt (wie bisher), ab dem 30. Werkzeuge
+    extraCost: [
+      { from: 10, cost: { planks: 3 } },
+      { from: 2, cost: { cloth: 2 }, made: true },
+      { from: 30, cost: { tools: 2 } },
+    ],
     costGrowth: 1.5,
     slotsPerTier: 1,
     unstaffed: 0.65,

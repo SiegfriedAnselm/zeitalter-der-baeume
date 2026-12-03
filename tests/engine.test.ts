@@ -35,14 +35,16 @@ describe('Formeln', () => {
 
   it('Verarbeiter: Levelkosten steigen stärker als bei Sammlern', () => {
     const conv = fixture().nodes[1];
-    expect(levelCost(conv, 1, 2, balance).a.toNumber()).toBe(13); // 5 × 2,5 = 12,5 → 13
+    expect(levelCost(conv, 1, 2, balance).a.toNumber()).toBe(11); // 5 × 2,2 = 11 (Verflechtung: 2,5 → 2,2)
+    expect(balance.costLevelMultProcessor).toBeGreaterThan(balance.costLevelMult);
   });
 
-  it('Kosten = Basis × 2,2^(L−1) × 16^(T−1)', () => {
+  it('Kosten = Basis × 2,0^(L−1) × 16^(T−1)', () => {
     const def = fixture().nodes[0];
     expect(levelCost(def, 1, 1, balance)).toEqual({}); // erstes Level gratis
-    expect(levelCost(def, 1, 2, balance).a.toNumber()).toBe(22);
-    expect(levelCost(def, 1, 3, balance).a.toNumber()).toBe(49); // 48,4 aufgerundet
+    // Verflechtung (VERFLECHTUNG.md 8): Levelfaktor 2,2 → 2,0, die Zeit kommt aus Hürden und Konkurrenz
+    expect(levelCost(def, 1, 2, balance).a.toNumber()).toBe(20);
+    expect(levelCost(def, 1, 3, balance).a.toNumber()).toBe(40);
     // Stufe II nutzt den zweiten Kostensatz; Kosten je Stufe ×16 (wachsen schneller als der Ertrag ×13,8)
     expect(levelCost(def, 2, 1, balance).b.toNumber()).toBe(160);
   });
@@ -53,13 +55,17 @@ describe('Formeln', () => {
     // Steinzeit: Level 4 + Nahrung, Level 5 + Nahrung + Steine; Menge = 50 % der Grundkosten, gleich skaliert
     expect(Object.keys(levelCost(def, 1, 4, balance))).toEqual(['a', 'food']);
     expect(Object.keys(levelCost(def, 1, 5, balance))).toEqual(['a', 'food', 'stone']);
-    expect(levelCost(def, 1, 4, balance).food.toNumber()).toBe(54); // 5 × 2,2³ = 53,2 → 54
+    expect(levelCost(def, 1, 4, balance).food.toNumber()).toBe(40); // 5 × 2,0³ = 40
     // Was schon in den Grundkosten steht, wird übersprungen
     const withFood = { ...def, cost: { tiers: [{ food: 10 }] } };
     expect(Object.keys(levelCost(withFood, 1, 5, balance))).toEqual(['food', 'stone', 'planks']);
     // Eigene Zusätze und Abschalten
     const own = { ...def, cost: { tiers: [{ a: 10 }], extras: { 4: { b: 3 }, 5: { c: 2 } } } };
     expect(Object.keys(levelCost(own, 1, 5, balance))).toEqual(['a', 'b', 'c']);
+    // Eigene Leiter ab Level 2 (Verflechtung): gleiche Rohstoffe addieren sich zu den Grundkosten
+    const ladder = { ...def, cost: { tiers: [{ a: 10 }], extras: { 2: { b: 3 }, 4: { a: 2 } } } };
+    expect(Object.keys(levelCost(ladder, 1, 2, balance))).toEqual(['a', 'b']);
+    expect(levelCost(ladder, 1, 4, balance).a.toNumber()).toBe(12 * 8);
     const none = { ...def, cost: { tiers: [{ a: 10 }], extras: false as const } };
     expect(Object.keys(levelCost(none, 1, 5, balance))).toEqual(['a']);
     // Höhere Stufe: Zusätze aus dem Zeitalter, in dem die Stufe frei wird (Stufe II → Bronzezeit: Stoff, Leder, Bronze)
@@ -172,7 +178,7 @@ describe('Engine', () => {
 
   it('Wird gebraucht für: Verarbeiter, Kosten, Zeitalter', () => {
     const g = new Game(fixture());
-    expect(g.usedFor('a')).toEqual({ inputs: ['conv'], costs: ['prod', 'conv'], ages: [] });
+    expect(g.usedFor('a')).toEqual({ inputs: ['conv'], costs: ['prod', 'conv'], ages: [], wear: [] });
     expect(g.usedFor('b').ages).toEqual([2]);
     expect(g.makersOf('b').map((n) => n.id)).toEqual(['conv']);
   });

@@ -22,7 +22,8 @@ describe('Nahrung (Phase 2): nur noch ein Rohstoff', () => {
     for (const id of ['gatherer', 'hunter', 'fisher', 'field']) {
       const n = content.nodes.find((x) => x.id === id)!;
       expect(n.category).toBe('food');
-      expect(n.effects.every((e) => e.type === 'produce' && e.res === 'food')).toBe(true);
+      // Querverbindungen (Kennzahlen) zählen nicht – hergestellt wird nur Nahrung
+      expect(n.effects.filter((e) => e.type !== 'stat').every((e) => e.type === 'produce' && e.res === 'food')).toBe(true);
     }
   });
 

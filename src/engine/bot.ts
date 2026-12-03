@@ -1,8 +1,9 @@
 import { Game } from './game';
-import { convertInput } from './formulas';
+import { convertInput, wearActive } from './formulas';
 import { fmt } from './num';
 import { assignedTo, buyResident, isWounded, openSlots, residentBlock, residentCost, skillOf, slotsOf } from './residents';
-import type { Content, NodeDef } from './types';
+import type { Cond, Content, NodeDef } from './types';
+import type { ReqItem } from './game';
 
 export interface BotReport {
   milestones: Array<{ t: number; text: string }>;
@@ -25,6 +26,12 @@ export interface BotReport {
   residents: Array<{ t: number; count: number; working: number; emptyShare: number; avgSkill: number }>;
   /** Arbeitsplatz-Sekunden gesamt und davon leer (Leerlauf durch fehlende Bewohner). */
   slotTime: { total: number; empty: number };
+  /** Hürden: wie lange (s) jede Bedingung Käufe oder den Aufstieg blockiert hat (Text → Sekunden). */
+  gateBlock: Record<string, number>;
+  /** Echter Stillstand: Zeiträume, in denen gar nichts bezahlbar war (unabhängig vom Sparen des Bots), über 60 s. */
+  idle: Array<{ from: number; length: number }>;
+  /** Zahl der Kaufoptionen über die Zeit (sinnvoll = nur Rohstoffe fehlen / sichtbar, nicht ausgereizt). */
+  options: Array<{ t: number; affordable: number; open: number }>;
   /** Das Spiel am Ende (zum Auswerten). */
   game?: Game;
 }
@@ -57,12 +64,14 @@ export function runBot(content: Content, opt: BotOptions): BotReport {
   const g = new Game(content);
   const step = opt.step ?? 1;
   const think = opt.thinkEvery ?? 5;
-  const report: BotReport = { milestones: [], ages: [], stalls: [], timeline: [], final: { age: 1, levels: 0, buys: 0, resources: [], bestWave: 0 }, firstMade: {}, buyLog: [], allStalls: [], ageRes: {}, residents: [], slotTime: { total: 0, empty: 0 } };
+  const report: BotReport = { milestones: [], ages: [], stalls: [], timeline: [], final: { age: 1, levels: 0, buys: 0, resources: [], bestWave: 0 }, firstMade: {}, buyLog: [], allStalls: [], ageRes: {}, residents: [], slotTime: { total: 0, empty: 0 }, gateBlock: {}, options: [], idle: [] };
+  let lastAffordable = 0;
   let lastBuy = 0;
   let buys = 0;
   let sinceThink = think;
   let lastSample = 0;
   const stalls: BotReport['stalls'] = [];
+  let goalsNow: Goals = { research: new Set(), nodes: new Set(), residents: 0 };
 
   for (let t = 0; t < opt.seconds; t += step) {
     g.tick(step);
@@ -138,10 +147,36 @@ export function runBot(content: Content, opt: BotOptions): BotReport {
       report.milestones.push({ t: g.state.time, text: `Prestige: +${gain} Vermächtnis (Durchgang ${g.state.legacy.runs + 1})` });
       report.ages.push({ t: g.state.time, age: g.state.age, name: `Neubeginn (Durchgang ${g.state.legacy.runs + 1})` });
     }
-    // Sobald die Level reichen, bleiben die Aufstiegskosten im Lager liegen.
-    const keep = ai.def && ai.levelsOk && !ai.ok ? ai.def.cost : null;
-    // Sparen fürs Zeitalter: Level reichen, nur Rohstoffe fehlen → nichts kaufen, was diese Rohstoffe kostet.
-    const saving = ai.def && ai.levelsOk && !ai.ok ? new Set(ai.missing) : new Set<string>();
+    // Sobald Level, Forschung und Querschnitt reichen, bleiben die Aufstiegskosten im Lager liegen.
+    const ageReady = !!ai.def && ai.levelsOk && ai.reqsOk && ai.missingResearch.length === 0 && !ai.ok;
+    const keep = ageReady ? ai.def!.cost : null;
+    // Sparen fürs Zeitalter: nur noch Rohstoffe fehlen → nichts kaufen, was diese Rohstoffe kostet.
+    const saving = ageReady ? new Set(ai.missing) : new Set<string>();
+    // Hürden: Was fehlt für den Aufstieg und für gesperrte Level? → Forschung, Knoten, Bewohner
+    const goals = gateGoals(g, ai.reqs, report, think);
+    goalsNow = goals;
+    const fresh = (n: NodeDef) => g.state.age === 1 && isChainMachine(g, n) && g.node(n.id).level === 0;
+    const bottlenecks = new Set<string>();
+    // Engpass: Der Rohstoff, der die meisten Käufe blockiert, bekommt Vorrang – sein Hersteller wird gelevelt.
+    {
+      const blocking: Record<string, number> = {};
+      for (const n of content.nodes) {
+        if (!g.isVisible(n.id) || g.isLegacy(n.id)) continue;
+        const b = g.buyInfo(n.id).block;
+        if (b?.kind === 'res') for (const r of b.missing) blocking[r] = (blocking[r] ?? 0) + 1;
+      }
+      const top = Object.entries(blocking).filter(([, c]) => c >= 3).sort((a, b) => b[1] - a[1]).slice(0, 2);
+      for (const [r] of top) {
+        const maker = g
+          .makersOf(r)
+          .filter((n) => g.isBuilt(n.id) && !['max', 'age', 'hidden'].includes(g.buyInfo(n.id).block?.kind ?? ''))
+          .sort((a, b) => g.totalLevelsOf(a.id) - g.totalLevelsOf(b.id))[0];
+        if (maker) {
+          goals.nodes.add(maker.id);
+          bottlenecks.add(maker.id);
+        }
+      }
+    }
     // Fehlt für den Aufstieg ein Rohstoff, den noch niemand herstellt: Hersteller zuerst bauen.
     for (const r of [...saving]) {
       const maker = content.nodes.find(
@@ -168,11 +203,18 @@ export function runBot(content: Content, opt: BotOptions): BotReport {
     // Kein Aufstiegs-Sparen nötig? Dann für den günstigsten fehlenden Neubau sparen (öffnet neue Ketten).
     if (!saving.size) {
       const target = content.nodes
-        .filter((n) => g.isVisible(n.id) && g.node(n.id).level === 0 && !g.isLegacy(n.id))
+        .filter((n) => g.isVisible(n.id) && (g.node(n.id).level === 0 || goals.nodes.has(n.id)) && !g.isLegacy(n.id))
         .map((n) => ({ n, info: g.buyInfo(n.id) }))
         .filter((x) => x.info.block?.kind === 'res' && Object.entries(x.info.cost).every(([r, v]) => !g.cap(r) || v.lte(g.cap(r)!)))
         // Neue Produktion zuerst (Kettenglieder), sonst der günstigste Neubau – so spielt ein zielstrebiger Spieler.
-        .sort((a, b) => Number(isChainMachine(g, b.n)) - Number(isChainMachine(g, a.n)) || priceScore(g, a.info.cost) - priceScore(g, b.info.cost))[0];
+        .sort(
+          (a, b) =>
+            // Steinzeit: neue Kettenglieder zuerst (öffnen Inhalte, z. B. das Plattenwerk), danach Hürden-Ziele
+            Number(fresh(b.n)) - Number(fresh(a.n)) ||
+            Number(goals.nodes.has(b.n.id)) - Number(goals.nodes.has(a.n.id)) ||
+            Number(isChainMachine(g, b.n)) - Number(isChainMachine(g, a.n)) ||
+            priceScore(g, a.info.cost) - priceScore(g, b.info.cost),
+        )[0];
       if (target && target.info.block?.kind === 'res') {
         for (const r of target.info.block.missing) saving.add(r);
         // Auch die Eingänge der Verarbeiter schonen, die den fehlenden Rohstoff herstellen (z. B. Bäume für Stämme).
@@ -183,11 +225,35 @@ export function runBot(content: Content, opt: BotOptions): BotReport {
               for (const r of Object.keys(convertInput(e, g.node(n.id).tier))) saving.add(r);
         }
       }
+      // Bewohner-Hürde: den knappsten Rohstoff des nächsten Bewohners herstellen lassen (Hersteller leveln)
+      if (goals.residents > g.state.residents.list.length) {
+        const rb = residentBlock(g);
+        if (rb?.kind === 'res')
+          for (const r of rb.missing) {
+            // Kosten größer als das Lager → das Lager ist das Ziel
+            const cap = g.cap(r);
+            if (cap && cap.lt(residentCost(g)[r] ?? 0)) {
+              const grp = g.resById.get(r)?.storage;
+              const store = content.nodes.find((n) => g.isVisible(n.id) && n.effects.some((e) => e.type === 'storage' && e.group === grp));
+              if (store) goals.nodes.add(store.id);
+            }
+            // Fehlen für den Aufstieg nur noch Bewohner: gezielt für sie sparen
+            const onlyResidents = ai.levelsOk && ai.missingResearch.length === 0 && ai.reqs.every((x) => x.ok || (x.kind === 'cond' && 'residents' in (x.cond as object)));
+            if (onlyResidents) saving.add(r);
+            const maker = g.makersOf(r).filter((n) => g.isBuilt(n.id) && g.buyInfo(n.id).block?.kind !== 'max')[0];
+            if (maker) goals.nodes.add(maker.id);
+          }
+      }
+      // Engpass-Hersteller (Ziele): ihr fehlender Rohstoff wird nicht anderswo ausgegeben (z. B. Werkzeuge für die Schmelze).
+      for (const id of bottlenecks) {
+        const b = g.buyInfo(id).block;
+        if (b?.kind === 'res') for (const r of b.missing) saving.add(r);
+      }
     }
     // Wellen: starten, wenn die Einschätzung gut ist; Fähigkeiten im Kampf nutzen.
     playWaves(g);
-    // Forschung: Zeitalter-Forschung (und ihre Voraussetzungen) zuerst, sonst die billigste.
-    doResearch(g, saving);
+    // Forschung: Zeitalter-Forschung und Hürden-Forschung (mit Voraussetzungen) zuerst, sonst die billigste.
+    doResearch(g, saving, goals.research);
     // Wahlen treffen (Klasse: Nahkampf, Türme: Schaden)
     for (const c of content.choices) {
       if (g.chosen(c.id) || !g.isVisible(c.id)) continue;
@@ -204,11 +270,26 @@ export function runBot(content: Content, opt: BotOptions): BotReport {
         .filter((x) => x.info.ok && !Object.keys(x.info.cost).some((r) => saving.has(r)))
         // Bereits Gespartes für den Aufstieg nicht wieder ausgeben
         .filter((x) => !keep || Object.entries(x.info.cost).every(([r, v]) => keep[r] === undefined || g.res(r).sub(v).gte(keep[r])))
-        // Neues (Level 0) ist doppelt so attraktiv: öffnet Inhalte
-        .sort((a, b) => priceScore(g, a.info.cost) * (a.info.action === 'hire' ? 0.3 : 1) - priceScore(g, b.info.cost) * (b.info.action === 'hire' ? 0.3 : 1));
-      // Gilden: ein Bewohner ist eine Kaufoption wie jede andere, solange Arbeitsplätze leer sind
-      const hire = residentOption(g, saving, keep);
-      if (hire !== null && (!options.length || hire < priceScore(g, options[0].info.cost) * (options[0].info.action === 'hire' ? 0.3 : 1))) {
+        // Neues (Level 0) und Hürden-Ziele sind attraktiver: öffnen Inhalte
+        .sort((a, b) => weight(a) - weight(b));
+      // Gilden: ein Bewohner ist eine Kaufoption wie jede andere, solange Arbeitsplätze leer sind (oder eine Hürde Bewohner verlangt)
+      if (guard === 0) {
+        const any = content.nodes.some((n) => g.isVisible(n.id) && !g.isLegacy(n.id) && g.buyInfo(n.id).ok);
+        if (any) {
+          const gap = g.state.time - lastAffordable;
+          if (gap > 60) report.idle.push({ from: lastAffordable, length: gap });
+          lastAffordable = g.state.time;
+        }
+      }
+      if (guard === 0 && Math.floor(g.state.time / 600) !== Math.floor((g.state.time - think) / 600)) {
+        // Sinnvolle Optionen: nur Rohstoffe fehlen (keine Hürde, kein Zeitalter, Lager reicht)
+        const infos = content.nodes.filter((n) => g.isVisible(n.id) && !g.isLegacy(n.id)).map((n) => g.buyInfo(n.id));
+        const open = infos.filter((i) => i.block?.kind !== 'max').length;
+        const reachable = infos.filter((i) => i.ok || i.block?.kind === 'res').length;
+        report.options.push({ t: g.state.time, affordable: reachable, open });
+      }
+      const hire = residentOption(g, saving, keep, goals.residents);
+      if (hire !== null && (!options.length || hire < weight(options[0]))) {
         if (buyResident(g)) {
           buys++;
           lastBuy = g.state.time;
@@ -226,6 +307,12 @@ export function runBot(content: Content, opt: BotOptions): BotReport {
       lastBuy = g.state.time;
     }
     drain();
+  }
+
+  function weight(x: { n: NodeDef; info: { action: string; cost: Record<string, { toNumber(): number }> } }): number {
+    // Neue Kettenglieder (Herstellung) öffnen die meisten Inhalte – sie kommen noch vor anderen Neubauten
+    const hire = x.info.action === 'hire' ? (isChainMachine(g, x.n) ? 0.1 : 0.3) : 1;
+    return priceScore(g, x.info.cost) * hire * (goalsNow.nodes.has(x.n.id) ? 0.3 : 1);
   }
 
   function drain() {
@@ -255,6 +342,12 @@ export function runBot(content: Content, opt: BotOptions): BotReport {
   return report;
 }
 
+/** Ist ein Rohstoff knapp (unter der Hälfte des Lagers)? */
+function lacking(g: Game, r: string): boolean {
+  const cap = g.cap(r);
+  return !cap || g.res(r).lt(cap.mul(0.5));
+}
+
 /** Pausiert Verarbeiter, die einen Rohstoff verbrauchen, der für den nächsten günstigsten Kauf fehlt. */
 function managePauses(g: Game, content: Content, saving: Set<string>) {
   const wanted = content.nodes
@@ -264,6 +357,8 @@ function managePauses(g: Game, content: Content, saving: Set<string>) {
     .sort((a, b) => priceScore(g, a.info.cost) - priceScore(g, b.info.cost))[0];
   const missing = new Set(saving);
   if (wanted?.info.block?.kind === 'res') for (const r of wanted.info.block.missing) missing.add(r);
+  const ai = g.ageInfo();
+  const ageMissing = new Set<string>(ai.def && ai.levelsOk && ai.reqsOk && !ai.missingResearch.length ? ai.missing : []);
   // Rohstoffe, die viele Käufe blockieren und leer sind, nicht weiter verarbeiten lassen (Auslastung 0 %).
   const blocking: Record<string, number> = {};
   for (const n of content.nodes) {
@@ -279,13 +374,31 @@ function managePauses(g: Game, content: Content, saving: Set<string>) {
   for (const n of content.nodes) {
     const st = g.state.nodes[n.id];
     if (!st || st.level <= 0) continue;
-    const conv = n.effects.find((e) => e.type === 'convert');
-    if (!conv || conv.type !== 'convert') continue;
+    const prod = n.effects.find((e) => e.type === 'convert' || e.type === 'produce');
+    if (!prod) continue;
+    // Verschleiß: Wird für den Betriebsstoff gespart, laufen die Glieder, die ihn verschleißen, nur mit 25 %.
+    // Wer einen Engpass-Rohstoff herstellt, wird nie gedrosselt (z. B. die Schmelze, die Brennholz verschleißt).
+    const outs = prod.type === 'produce' ? [prod.res] : Object.keys(prod.output);
+    const makesBlocking = outs.some((r) => (blocking[r] ?? 0) > 0 || missing.has(r));
+    const wearSave = wearActive(prod, st.tier) && (prod.type === 'convert' || prod.type === 'produce') && !!prod.wear && (saving.has(prod.wear.res) || (blocking[prod.wear.res] ?? 0) >= 3) && lacking(g, prod.wear.res) && !makesBlocking;
+    // Volles Lager und knapper Betriebsstoff: Das Glied ruht ganz (es würde nur Werkzeuge verschleißen).
+    const outRes = prod.type === 'produce' ? prod.res : Object.keys(prod.output)[0];
+    const outCap = g.cap(outRes);
+    const idleWear = wearActive(prod, st.tier) && !!prod.wear && lacking(g, prod.wear.res) && !!outCap && g.res(outRes).gte(outCap.mul(0.9));
+    if (prod.type !== 'convert') {
+      const want = idleWear ? 0 : wearSave ? 0.25 : 1;
+      if (g.load(n.id) !== want) g.setLoad(n.id, want);
+      continue;
+    }
+    const conv = prod;
     const eatsMissing = Object.keys(convertInput(conv, st.tier)).some((r) => missing.has(r));
-    const makesMissing = Object.keys(conv.output).some((r) => missing.has(r));
-    const shouldPause = eatsMissing && !makesMissing;
-    const paused = (st.load ?? 1) <= 0;
-    if (paused !== shouldPause) g.setLoad(n.id, shouldPause ? 0 : 1);
+    // Wer etwas herstellt, das irgendeinen Kauf blockiert, läuft weiter (sonst verklemmt sich z. B. Bronze ↔ Werkzeuge).
+    const makesMissing = Object.keys(conv.output).some((r) => missing.has(r) || (blocking[r] ?? 0) > 0);
+    // Aufstieg wartet nur noch auf Rohstoffe: Wer sie verbraucht, pausiert (z. B. Gießerei frisst die Bronze für Epoche 3).
+    const eatsAge = Object.keys(convertInput(conv, st.tier)).some((r) => ageMissing.has(r)) && !Object.keys(conv.output).some((r) => ageMissing.has(r));
+    const shouldPause = (eatsMissing && !makesMissing) || eatsAge;
+    const want = shouldPause || idleWear ? 0 : wearSave ? 0.25 : 1;
+    if (g.load(n.id) !== want) g.setLoad(n.id, want);
   }
 }
 
@@ -300,7 +413,7 @@ function playWaves(g: Game) {
   if (p.won && p.wallLeft > 0.15) g.startWave();
 }
 
-function doResearch(g: Game, saving: Set<string>) {
+function doResearch(g: Game, saving: Set<string>, wanted: Set<string>) {
   const rs = g.state.research;
   if (rs.queue.length >= g.balance.researchQueue) return;
   const need = new Set<string>();
@@ -310,9 +423,71 @@ function doResearch(g: Game, saving: Set<string>) {
     for (const q of g.researchById.get(id)?.requires ?? []) add(q);
   };
   for (const q of g.nextAge()?.research ?? []) add(q);
-  const open = g.content.research.filter((r) => g.researchInfo(r.id).ok);
-  const pick = open.find((r) => need.has(r.id)) ?? (saving.has('knowledge') && need.size === 0 ? undefined : open.sort((a, b) => a.knowledge - b.knowledge)[0]);
+  const ageNeed = new Set(need);
+  for (const q of wanted) add(q);
+  const open = g.content.research.filter((r) => g.researchInfo(r.id).ok && !rs.queue.includes(r.id));
+  // Zeitalter-Forschung zuerst, dann Hürden-Forschung (billigste zuerst), sonst die billigste überhaupt.
+  const byCost = (a: { knowledge: number }, b: { knowledge: number }) => a.knowledge - b.knowledge;
+  const pick =
+    open.filter((r) => ageNeed.has(r.id)).sort(byCost)[0] ??
+    open.filter((r) => need.has(r.id)).sort(byCost)[0] ??
+    (saving.has('knowledge') || need.size > 0 ? undefined : open.sort(byCost)[0]);
   if (pick) g.queueResearch(pick.id);
+}
+
+interface Goals {
+  /** Forschungen, die eine Hürde oder der Aufstieg verlangt. */
+  research: Set<string>;
+  /** Knoten, deren Level eine Hürde verlangt. */
+  nodes: Set<string>;
+  /** Verlangte Bewohnerzahl (0 = keine). */
+  residents: number;
+}
+
+/**
+ * Hürden auswerten: Welche Bedingungen fehlen für den Aufstieg und für gesperrte Käufe sichtbarer Knoten?
+ * Daraus werden Ziele (Forschung starten, Knoten leveln, Bewohner aufnehmen). Nebenbei wird mitgeschrieben,
+ * wie lange jede Hürde blockiert hat.
+ */
+function gateGoals(g: Game, ageReqs: ReqItem[], report: BotReport, dt: number): Goals {
+  const goals: Goals = { research: new Set(), nodes: new Set(), residents: 0 };
+  const seen = new Set<string>();
+  const visit = (items: ReqItem[], count: boolean) => {
+    for (const it of items) {
+      if (it.ok) continue;
+      if (it.kind === 'any') {
+        // „eins davon“ / „mindestens n davon“: die ersten fehlenden verfolgen
+        visit(it.items.filter((x) => !x.ok).slice(0, Math.max(1, it.need ?? 1)), count);
+        continue;
+      }
+      take(it.cond, count);
+    }
+  };
+  const take = (c: Cond, count: boolean) => {
+    const key = JSON.stringify(c);
+    if (count && !seen.has(key)) {
+      seen.add(key);
+      report.gateBlock[key] = (report.gateBlock[key] ?? 0) + dt;
+    }
+    if (c === true) return;
+    if ('flag' in c && c.flag.startsWith('research:')) goals.research.add(c.flag.slice(9));
+    else if ('node' in c) goals.nodes.add(c.node);
+    else if ('residents' in c) goals.residents = Math.max(goals.residents, c.residents);
+  };
+  visit(ageReqs, true);
+  for (const q of g.nextAge()?.research ?? []) if (!g.isResearched(q)) take({ flag: 'research:' + q }, true);
+  for (const n of g.content.nodes) {
+    if (!g.isVisible(n.id) || g.isLegacy(n.id)) continue;
+    const info = g.buyInfo(n.id);
+    if (info.block?.kind === 'gate') visit(info.block.items, true);
+  }
+  // Knoten-Ziele, die selbst gesperrt sind, ziehen ihre eigenen Hürden nach
+  for (let i = 0; i < 3; i++)
+    for (const id of [...goals.nodes]) {
+      const info = g.buyInfo(id);
+      if (info.block?.kind === 'gate') visit(info.block.items, false);
+    }
+  return goals;
 }
 
 /** Maschine einer Ketten-Kategorie (Hersteller oder Verarbeiter), kein Lager oder Bonus. */
@@ -325,11 +500,12 @@ function isChainMachine(g: Game, n: NodeDef): boolean {
  * nur bei leeren Arbeitsplätzen, bezahlbar, ohne gespartes Material anzugreifen. Fehlt Platz, wird das Wohnhaus gebaut.
  * Ein Bewohner hebt ein Glied von „ohne Bewohner“ auf volle Leistung – so viel wie ein neues Glied, daher Faktor 0,3.
  */
-function residentOption(g: Game, saving: Set<string>, keep: Record<string, number> | null): number | null {
+function residentOption(g: Game, saving: Set<string>, keep: Record<string, number> | null, wantCount = 0): number | null {
   const idle = g.state.residents.list.filter((r) => r.at === null && !isWounded(g, r)).length;
-  if (openSlots(g).length <= idle) return null;
+  const wanted = g.state.residents.list.length < wantCount;
+  if (openSlots(g).length <= idle && !wanted) return null;
   const cost = residentCost(g);
-  if (Object.keys(cost).some((r) => saving.has(r))) return null;
+  if (!wanted && Object.keys(cost).some((r) => saving.has(r))) return null;
   if (keep && !Object.entries(cost).every(([r, v]) => keep[r] === undefined || g.res(r).sub(v).gte(keep[r]))) return null;
   const block = residentBlock(g);
   if (block?.kind === 'cap') {

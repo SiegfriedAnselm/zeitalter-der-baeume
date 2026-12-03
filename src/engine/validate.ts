@@ -30,11 +30,14 @@ export function validateContent(c: Content): string[] {
     if ('all' in k) return k.all.forEach((x) => cond(where, x));
     if ('any' in k) return k.any.forEach((x) => cond(where, x));
     if ('not' in k) return cond(where, k.not);
+    if ('atLeast' in k) return k.of.forEach((x) => cond(where, x));
+    if ('skill' in k && k.skill !== '*' && !c.professions.some((p) => p.id === k.skill)) errors.push(`${where}: Beruf ${k.skill} fehlt`);
+    if ('flag' in k && k.flag.startsWith('research:') && !researchIds.has(k.flag.slice(9))) errors.push(`${where}: Forschung ${k.flag.slice(9)} fehlt`);
     if ('res' in k && !res.has(k.res)) errors.push(`${where}: Rohstoff ${k.res} fehlt`);
     if ('node' in k && !nodes.has(k.node)) errors.push(`${where}: Knoten ${k.node} fehlt`);
     if ('visible' in k && !all.has(k.visible)) errors.push(`${where}: Element ${k.visible} fehlt`);
     if ('stat' in k) {
-      const m = /^(made|spent):(.+)$/.exec(k.stat);
+      const m = /^(made|spent|worn):(.+)$/.exec(k.stat);
       if (m && !res.has(m[2])) errors.push(`${where}: Rohstoff ${m[2]} in ${k.stat} fehlt`);
     }
   };
@@ -45,6 +48,8 @@ export function validateContent(c: Content): string[] {
         if (!res.has(r)) errors.push(`${where}: Rohstoff ${r} fehlt`);
     if (e.type === 'storage' && !groups.has(e.group)) errors.push(`${where}: Lagergruppe ${e.group} fehlt`);
     if (e.type === 'stat') cond(where, e.when);
+    if ((e.type === 'produce' || e.type === 'convert') && e.wear && !res.has(e.wear.res)) errors.push(`${where}: Betriebsstoff ${e.wear.res} fehlt`);
+    if (e.type === 'stat' && e.key.startsWith('node%:') && !nodes.has(e.key.slice(6))) errors.push(`${where}: Querverbindung auf fehlenden Knoten ${e.key.slice(6)}`);
   };
   for (const r of c.realms) { cond(r.id, r.unlock); cond(r.id, r.tease); }
   for (const x of c.categories) { cond(x.id, x.unlock); cond(x.id, x.tease); }
@@ -55,6 +60,9 @@ export function validateContent(c: Content): string[] {
     cond(n.id, n.tease);
     n.effects.forEach((e) => eff(n.id, e));
     for (const t of n.cost.tiers) for (const r of Object.keys(t)) if (!res.has(r)) errors.push(`${n.id}: Kostenrohstoff ${r} fehlt`);
+    if (n.cost.extras)
+      for (const step of Object.values(n.cost.extras)) for (const r of Object.keys(step)) if (!res.has(r)) errors.push(`${n.id}: Zusatzrohstoff ${r} fehlt`);
+    for (const g of [...Object.values(n.gates?.level ?? {}), ...Object.values(n.gates?.tier ?? {})]) cond(n.id + ' (Hürde)', g);
   }
   for (const ch of c.choices) {
     dup(ch.id);
@@ -80,6 +88,7 @@ export function validateContent(c: Content): string[] {
       else if (req.ring >= a.n) errors.push(`Zeitalter ${a.n}: Forschung ${q} ist erst in Zeitalter ${req.ring} möglich`);
     }
     for (const r of Object.keys(a.cost)) if (!res.has(r)) errors.push(`Zeitalter ${a.n}: Rohstoff ${r} fehlt`);
+    for (const q of a.require ?? []) cond(`Zeitalter ${a.n}`, q);
     for (const d of a.doctrines) d.effects.forEach((e) => eff('Doktrin ' + d.id, e));
   }
   return errors;

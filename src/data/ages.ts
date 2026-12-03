@@ -1,4 +1,21 @@
-import type { AgeDef } from '../engine/types';
+import type { AgeDef, Cond } from '../engine/types';
+import { balance } from './balance';
+
+/** Kettenglieder (Herstellung/Verarbeitung) der Steinzeit-Ketten – für „in jeder Kette ein Glied auf …“. */
+const stoneAgeChains: Record<string, string[]> = {
+  wood: ['forester', 'lumberjack', 'sawmill', 'platemill'],
+  food: ['gatherer', 'hunter', 'fisher', 'field'],
+  stone: ['stonecollector', 'quarry', 'mason'],
+  reed: ['reedcutter', 'ropery'],
+  armory: ['tipmaker', 'fletcher'],
+};
+const eachChain = (c: (id: string) => Cond): Cond[] => Object.values(stoneAgeChains).map((ids) => ({ any: ids.map(c) }));
+const guildsAtL3: Cond = {
+  atLeast: 3,
+  of: ['woodcutter', 'gatherer', 'hunter', 'fisher', 'farmer', 'stonemason', 'carpenter', 'herder', 'tanner', 'scholar', 'miner', 'smelter', 'smith', 'bowyer'].map(
+    (j): Cond => ({ node: 'guild_' + j, level: 3 }),
+  ),
+};
 
 /**
  * Die 9 Zeitalter. `cost` und `levels` gelten für den Aufstieg IN dieses Zeitalter.
@@ -6,8 +23,10 @@ import type { AgeDef } from '../engine/types';
 export const ages: AgeDef[] = [
   { n: 1, name: 'Steinzeit', color: '#8a7a64', cost: {}, levels: 0, doctrines: [], desc: 'Holz, Stein, Nahrung' },
   {
-    n: 2, name: 'Bronzezeit', color: '#b0793a', levels: 50,
+    n: 2, name: 'Bronzezeit', color: '#b0793a', levels: 50, research: ['orelore'],
     cost: { plates: 20, food: 120, stone: 70 },
+    // Querschnitt (VERFLECHTUNG.md 7): Welle, Langhaus, Bewohner und in jeder Steinzeit-Kette ein Glied auf Level 5
+    require: [{ wave: balance.ageWave[2] }, { node: 'b_longhouse', level: 3 }, { residents: 8 }, ...eachChain((id) => ({ node: id, level: 5 }))],
     desc: 'Kupfer, Zinn und Bronze, Wissen. Stufe II aller Knoten wird möglich.',
     doctrines: [
       { id: 'craft', name: 'Handwerk', desc: '+15 % Produktion', effects: [{ type: 'stat', key: 'prod%:*', amount: 0.15 }] },
@@ -16,8 +35,9 @@ export const ages: AgeDef[] = [
     ],
   },
   {
-    n: 3, name: 'Eisenzeit', color: '#5b6470', levels: 300,
+    n: 3, name: 'Eisenzeit', color: '#5b6470', levels: 300, research: ['metallurgy'],
     cost: { bronze: 120, tools: 40, knowledge: 200, blocks: 60, cloth: 40, leather: 25 },
+    require: [{ node: 'b_barracks', level: 3 }, { residents: 20 }, guildsAtL3, ...eachChain((id) => ({ node: id, level: 1, tier: 2 }))],
     desc: 'Eisenerz, Kohle, Eisen, Gold. Stufe III wird möglich.',
     doctrines: [
       { id: 'craft3', name: 'Zünfte', desc: '+20 % Produktion', effects: [{ type: 'stat', key: 'prod%:*', amount: 0.2 }] },
@@ -28,6 +48,7 @@ export const ages: AgeDef[] = [
   {
     n: 4, name: 'Antike', color: '#a88a3c', levels: 570, research: ['philosophy'],
     cost: { iron: 400, coins: 250, knowledge: 1500, food: 600, leather: 80 },
+    require: [{ node: 'university' }, { node: 'b_smithy', level: 3 }, { residents: 35 }, { skill: '*', gte: 0.6 }],
     desc: 'Marmor, Glaube & Kultur, erstes Wunder, Ballista.',
     doctrines: doctrines(4, 'Republik', 'Kult', 'Legion'),
   },

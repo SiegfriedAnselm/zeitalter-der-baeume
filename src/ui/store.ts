@@ -338,6 +338,7 @@ class Store {
     if (!t) return;
     const g = this.game;
     if (t.kind === 'village') return this.select({ kind: 'village' });
+    if (t.kind === 'residents') return this.select({ kind: 'residents' });
     if (t.kind === 'res') return this.select({ kind: 'res', id: t.id });
     if (t.kind === 'realm') return this.go({ level: 2, realm: t.id });
     const catId = t.kind === 'cat' ? t.id : t.kind === 'node' ? g.nodeById.get(t.id)?.category : g.researchById.get(t.id)?.category;

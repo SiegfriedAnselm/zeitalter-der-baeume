@@ -1,5 +1,5 @@
 import { D, Decimal, ZERO, dmin, roman } from './num';
-import { allInputs, chainSteps, convertInput, costResources, effectValue, intelActive, levelCost, tierAgeRequirement, totalLevelsOf } from './formulas';
+import { allInputs, chainSteps, convertInput, costResources, effectValue, intelActive, levelCost, mainOutput, tierAgeRequirement, totalLevelsOf, wearActive } from './formulas';
 import type {
   ResearchDef,
   AgeDef,
@@ -18,14 +18,14 @@ import type {
 } from './types';
 import { deserialize, newState, serialize } from './state';
 import { estimateWave, finishBattle, startBattle, stepBattle } from './combat';
-import { autoAssign, newResidents, rngSeedFrom, tickResidents, woundResidents, workInfo } from './residents';
+import { autoAssign, bestSkillShare, newResidents, rngSeedFrom, tickResidents, woundResidents, workInfo } from './residents';
 
 export type Limit = 'ok' | 'idle' | 'input' | 'output' | 'paused';
 
 /** Ein Eintrag der „Benötigt“-Liste: eine einfache Bedingung oder eine Auswahl („eins davon“). */
 export type ReqItem =
   | { kind: 'cond'; cond: Cond; ok: boolean; cur?: number; need?: number }
-  | { kind: 'any'; items: ReqItem[]; ok: boolean };
+  | { kind: 'any'; items: ReqItem[]; ok: boolean; /** „mindestens n davon“ (fehlt = eins davon) */ need?: number };
 
 /** Wofür ein Rohstoff gebraucht wird. */
 export interface UsedFor {
@@ -33,6 +33,8 @@ export interface UsedFor {
   inputs: Id[];
   /** Knoten, deren Kosten ihn enthalten (irgendeine Stufe). */
   costs: Id[];
+  /** Glieder, die ihn als Betriebsstoff verschleißen (ab einer Stufe). */
+  wear: Id[];
   /** Zeitalter-Aufstiege, die ihn kosten. */
   ages: number[];
 }
@@ -47,6 +49,8 @@ export interface MachineInfo {
   limitRes?: Id;
   /** Fortschritt zur nächsten ganzen Einheit (0..1), für Fortschrittsbalken. */
   progress: number;
+  /** Verschleiß: Betriebsstoff fehlt, das Glied arbeitet nur mit halber Leistung. */
+  worn?: boolean;
 }
 
 export type BuyBlock =
@@ -54,6 +58,7 @@ export type BuyBlock =
   | { kind: 'age'; age: number }
   | { kind: 'res'; missing: Id[] }
   | { kind: 'cap'; res: Id[] }
+  | { kind: 'gate'; items: ReqItem[] }
   | { kind: 'hidden' };
 
 export interface BuyInfo {
@@ -64,6 +69,8 @@ export interface BuyInfo {
   nextLevel: number;
   cost: Record<Id, Decimal>;
   block?: BuyBlock;
+  /** Hürden des nächsten Kaufs (erfüllt oder nicht) – für die „Benötigt“-Liste. */
+  gates?: ReqItem[];
 }
 
 const MAX_LOG = 80;
@@ -182,6 +189,12 @@ export class Game {
     return this.state.nodes[id]?.load ?? 1;
   }
 
+  /** Gesamtlevel eines Knotens (Stufen eingerechnet). */
+  totalLevelsOf(id: Id): number {
+    const st = this.node(id);
+    return totalLevelsOf(st.tier, st.level, this.nodeById.get(id)?.maxLevel ?? this.balance.maxLevel);
+  }
+
   /** Ist der Knoten gebaut (mindestens Stufe I Level 1)? */
   isBuilt(id: Id): boolean {
     const n = this.state.nodes[id];
@@ -236,6 +249,10 @@ export class Game {
       return c.eq === undefined ? f !== undefined : f === c.eq;
     }
     if ('visible' in c) return this.isVisible(c.visible);
+    if ('skill' in c) return bestSkillShare(this, c.skill) >= c.gte - 1e-9;
+    if ('residents' in c) return this.state.residents.list.length >= c.residents;
+    if ('wave' in c) return this.state.waves.best >= c.wave;
+    if ('atLeast' in c) return c.of.filter((x) => this.check(x)).length >= c.atLeast;
     return false;
   }
 
@@ -257,12 +274,27 @@ export class Game {
     if ('stat' in c) return { cur: this.stat(c.stat).toNumber(), need: c.gte, cond: c };
     if ('res' in c) return { cur: this.res(c.res).toNumber(), need: c.gte, cond: c };
     if ('levels' in c) return { cur: this.totalLevels, need: c.levels, cond: c };
+    if ('residents' in c) return { cur: this.state.residents.list.length, need: c.residents, cond: c };
+    if ('wave' in c) return { cur: this.state.waves.best, need: c.wave, cond: c };
+    if ('skill' in c) return { cur: Math.round(bestSkillShare(this, c.skill) * 100), need: Math.round(c.gte * 100), cond: c };
+    if ('atLeast' in c) return { cur: c.of.filter((x) => this.check(x)).length, need: c.atLeast, cond: c };
     if ('node' in c) {
       const n = this.node(c.node);
       const want = c.level ?? 1;
       return { cur: (c.tier ?? 1) < n.tier ? want : n.level, need: want, cond: c };
     }
     return null;
+  }
+
+  /** Heureka-Ziel mit Bibliotheks-Bonus: Mengen-Ziele (Zähler, Bestand) sinken um `eureka%` (höchstens −50 %). */
+  eurekaCond(c: Cond): Cond {
+    const f = Math.max(0.5, 1 + (this.stats['eureka%'] ?? 0));
+    if (f === 1 || c === true) return c;
+    if ('stat' in c) return { stat: c.stat, gte: Math.ceil(c.gte * f) };
+    if ('res' in c) return { res: c.res, gte: Math.ceil(c.gte * f) };
+    if ('all' in c) return { all: c.all.map((x) => this.eurekaCond(x)) };
+    if ('any' in c) return { any: c.any.map((x) => this.eurekaCond(x)) };
+    return c;
   }
 
   // ------------------------------------------------------------ Sichtbarkeit
@@ -383,15 +415,23 @@ export class Game {
       if (st) levels += totalLevelsOf(st.tier, st.level, def.maxLevel ?? b.maxLevel);
     }
     this.totalLevels = levels;
-    // Erst Stat-Effekte (ohne when), dann bedingte – damit Bedingungen auf Stats verweisen könnten.
+    // Querverbindungen zuerst: „node%:<id>“ verstärkt alle Effekte genau eines Knotens (z. B. Förster → Jäger).
+    const push: Record<string, number> = {};
     this.forEachEffect((e, tier, level) => {
+      if (e.type === 'stat' && e.key.startsWith('node%:') && (!e.when || this.check(e.when)))
+        push[e.key] = (push[e.key] ?? 0) + effectValue(e, tier, level, b).toNumber();
+    });
+    this.push = push;
+    // Erst Stat-Effekte (ohne when), dann bedingte – damit Bedingungen auf Stats verweisen könnten.
+    this.forEachEffect((e, tier, level, src) => {
+      const pm = e.type === 'stat' && e.key.startsWith('node%:') ? 1 : this.pushMult(src);
       if (e.type === 'stat' && (!e.when || this.check(e.when))) {
-        const v = effectValue(e, tier, level, b).toNumber();
+        const v = effectValue(e, tier, level, b).toNumber() * pm;
         // „x:“-Kennzahlen wirken multiplikativ (z. B. Lieferung 100 % × 1,1 × 1,2 …)
         if (e.key.startsWith('x:')) stats[e.key] = (stats[e.key] ?? 1) * (1 + v);
         else stats[e.key] = (stats[e.key] ?? 0) + v;
       } else if (e.type === 'storage') {
-        storage[e.group] = (storage[e.group] ?? ZERO).add(effectValue(e, tier, level, b));
+        storage[e.group] = (storage[e.group] ?? ZERO).add(effectValue(e, tier, level, b).mul(pm));
       }
     });
     this.stats = stats;
@@ -416,12 +456,13 @@ export class Game {
       if (!prod) continue;
       // Gilden: Grundrate × Beruf × Bewohner (leere Arbeitsplätze leisten nur einen kleinen Teil); gilt auch für Nebenprodukte
       const work = def.job && st ? workInfo(this, def.id).factor : 1;
+      const pm = this.pushMult(def.id);
       let max = st ? effectValue(prod, st.tier, st.level, b).div(60) : ZERO;
-      max = max.mul(this.prodMult(prod)).mul(work);
+      max = max.mul(this.prodMult(prod)).mul(work).mul(pm);
       // Nebenprodukte (weitere produce-Effekte, z. B. Fleisch neben Leder) laufen mit eigener Rate.
       def.effects.forEach((e, i) => {
         if (e === prod || e.type !== 'produce') return;
-        this.sideRates[def.id + '#' + i] = st ? effectValue(e, st.tier, st.level, b).div(60).mul(this.prodMult(e)).mul(work) : ZERO;
+        this.sideRates[def.id + '#' + i] = st ? effectValue(e, st.tier, st.level, b).div(60).mul(this.prodMult(e)).mul(work).mul(pm) : ZERO;
       });
       const prev = this.machines[def.id];
       this.machines[def.id] = {
@@ -430,9 +471,33 @@ export class Game {
         limit: prev?.limit ?? 'idle',
         limitRes: prev?.limitRes,
         progress: prev?.progress ?? 0,
+        worn: prev?.worn,
       };
     }
     this.dirty = false;
+  }
+
+  /** Querverbindungen (Push) je Ziel-Knoten: Summe der „node%:<id>“-Kennzahlen. */
+  push: Record<string, number> = {};
+
+  /** Faktor aus Querverbindungen für einen Knoten (1 = keine). */
+  pushMult(id: Id): number {
+    return 1 + (this.push['node%:' + id] ?? 0);
+  }
+
+  /** Wer verstärkt diesen Knoten (für die Vorschau „+15 % durch Förster L5“)? */
+  pushesOn(id: Id): Array<{ src: Id; value: number }> {
+    const out: Array<{ src: Id; value: number }> = [];
+    const key = 'node%:' + id;
+    for (const def of this.content.nodes) {
+      const st = this.state.nodes[def.id];
+      for (const e of def.effects) {
+        if (e.type !== 'stat' || e.key !== key) continue;
+        const v = st && st.level > 0 ? effectValue(e, st.tier, st.level, this.balance).toNumber() : 0;
+        out.push({ src: def.id, value: v });
+      }
+    }
+    return out;
   }
 
   /** Produktionsmultiplikator für einen Effekt aus Kennzahlen. */
@@ -652,7 +717,9 @@ export class Game {
       this.smooth(m, 0, dt);
       return;
     }
-    const want = m.max.mul(dt).mul(load);
+    const st = this.node(def.id);
+    let want = m.max.mul(dt).mul(load);
+    want = want.mul(this.wearFactor(def, e, st.tier, want));
     const sp = this.space(e.res);
     let got = want;
     m.limit = 'ok';
@@ -664,8 +731,38 @@ export class Game {
       this.warnFull(e.res);
     }
     if (got.gt(0)) this.addRes(e.res, got);
+    this.consumeWear(def, e, st.tier, got, m);
     this.smooth(m, got.toNumber() / dt, dt);
     this.advanceProgress(m, got, def);
+  }
+
+  /**
+   * Verschleiß: 1 (bzw. halb so viel Leistung, wenn der Betriebsstoff fehlt). `amount` = geplanter Hauptertrag
+   * (produce: Stück, convert: Arbeitsgänge). Reicht der Vorrat nicht für die volle Menge, läuft das Glied mit 50 %.
+   */
+  private wearFactor(_def: NodeDef, e: Effect, tier: number, amount: Decimal): number {
+    if (!wearActive(e, tier) || (e.type !== 'produce' && e.type !== 'convert') || !e.wear) return 1;
+    const out = mainOutput(e)!;
+    const need = amount.mul(out.amount).div(e.wear.per * this.balance.wearPerMult);
+    const have = this.res(e.wear.res);
+    return have.gte(need) && have.gt(0) ? 1 : this.balance.wearMissing;
+  }
+
+  /** Betriebsstoff für den tatsächlichen Ertrag abziehen (so viel da ist) und den Zustand merken. */
+  private consumeWear(_def: NodeDef, e: Effect, tier: number, amount: Decimal, m: MachineInfo) {
+    if (!wearActive(e, tier) || (e.type !== 'produce' && e.type !== 'convert') || !e.wear) {
+      m.worn = undefined;
+      return;
+    }
+    const out = mainOutput(e)!;
+    const need = amount.mul(out.amount).div(e.wear.per * this.balance.wearPerMult);
+    const have = this.res(e.wear.res);
+    m.worn = have.lt(need) || have.lte(0);
+    const take = dmin(need, have);
+    if (take.gt(0)) {
+      this.subRes(e.wear.res, take);
+      this.addStat('worn:' + e.wear.res, take);
+    }
   }
 
   /** Höchstrate (pro Sekunde) eines Nebenprodukts, also eines weiteren produce-Effekts eines Knotens; sonst undefined. */
@@ -699,6 +796,7 @@ export class Game {
       return;
     }
     let cycles = m.max.mul(dt).mul(load);
+    cycles = cycles.mul(this.wearFactor(def, e, st.tier, cycles));
     let limit: Limit = 'ok';
     let limitRes: Id | undefined;
     const input = convertInput(e, st.tier);
@@ -729,6 +827,7 @@ export class Game {
       for (const [r, amt] of Object.entries(input)) this.subRes(r, dmin(cycles.mul(amt), this.res(r)));
       for (const [r, amt] of Object.entries(e.output)) this.addRes(r, cycles.mul(amt));
     }
+    this.consumeWear(def, e, st.tier, cycles, m);
     m.limit = limit;
     m.limitRes = limitRes;
     this.smooth(m, cycles.toNumber() / dt, dt);
@@ -783,7 +882,7 @@ export class Game {
         if (!silent) this.events.push({ type: 'discover', id: r.id, kind: 'research', name: r.name });
       }
       const rs = this.state.research;
-      if (r.eureka && rs.eureka[r.id] === undefined && rs.done[r.id] === undefined && this.check(r.eureka.cond)) {
+      if (r.eureka && rs.eureka[r.id] === undefined && rs.done[r.id] === undefined && this.check(this.eurekaCond(r.eureka.cond))) {
         rs.eureka[r.id] = t;
         if (!silent) {
           this.events.push({ type: 'eureka', id: r.id, name: r.name, text: r.eureka.text });
@@ -822,6 +921,8 @@ export class Game {
     if (!this.isVisible(id)) return { ok: false, action, nextTier, nextLevel, cost, block: { kind: 'hidden' } };
     const needAge = tierAgeRequirement(nextTier, b, ring);
     if (this.state.age < needAge) return { ok: false, action, nextTier, nextLevel, cost, block: { kind: 'age', age: needAge } };
+    const gates = this.gateItems(id, nextTier, nextLevel);
+    if (gates.some((x) => !x.ok)) return { ok: false, action, nextTier, nextLevel, cost, block: { kind: 'gate', items: gates }, gates };
     const overCap = Object.keys(cost).filter((r) => {
       const c = this.cap(r);
       return c !== null && cost[r].gt(c);
@@ -835,9 +936,25 @@ export class Game {
         nextLevel,
         cost,
         block: overCap.length ? { kind: 'cap', res: overCap } : { kind: 'res', missing },
+        gates,
       };
     }
-    return { ok: true, action, nextTier, nextLevel, cost };
+    return { ok: true, action, nextTier, nextLevel, cost, gates };
+  }
+
+  /** Hürden-Bedingung für den Kauf von Stufe/Level (Level-Hürde gilt auf jeder Stufe, Stufen-Hürde beim Wechsel). */
+  gateCond(id: Id, tier: number, level: number): Cond | undefined {
+    const g = this.nodeById.get(id)?.gates;
+    if (!g) return undefined;
+    const parts: Cond[] = [];
+    if (level === 1 && tier > 1 && g.tier?.[tier]) parts.push(g.tier[tier]);
+    if (g.level?.[level]) parts.push(g.level[level]);
+    return parts.length === 0 ? undefined : parts.length === 1 ? parts[0] : { all: parts };
+  }
+
+  /** Einträge der Hürden für den nächsten Kauf (leer = keine Hürde). */
+  gateItems(id: Id, tier: number, level: number): ReqItem[] {
+    return this.reqItems(this.gateCond(id, tier, level));
   }
 
   buy(id: Id): boolean {
@@ -904,6 +1021,10 @@ export class Game {
       const items = c.any.flatMap((x) => this.reqItems(x));
       return [{ kind: 'any', items, ok: items.some((i) => i.ok) }];
     }
+    if ('atLeast' in c) {
+      const items = c.of.flatMap((x) => this.reqItems(x));
+      return [{ kind: 'any', items, ok: this.check(c), need: c.atLeast }];
+    }
     const ok = this.check(c);
     const p = this.condProgress(c);
     return [{ kind: 'cond', cond: c, ok, cur: p?.cur, need: p?.need }];
@@ -940,13 +1061,15 @@ export class Game {
     if (hit) return hit;
     const inputs: Id[] = [];
     const costs: Id[] = [];
+    const wear: Id[] = [];
     for (const n of this.content.nodes) {
       if (n.effects.some((e) => e.type === 'convert' && allInputs(e)[res] !== undefined)) inputs.push(n.id);
       // Kosten aller Stufen, Zweit-Rohstoff ab Level 2 (`cost.second`) und eigene Zusätze
       if (costResources(n.cost).has(res)) costs.push(n.id);
+      if (n.effects.some((e) => (e.type === 'produce' || e.type === 'convert') && e.wear?.res === res)) wear.push(n.id);
     }
     const ages = this.content.ages.filter((a) => a.cost[res] !== undefined).map((a) => a.n);
-    const v = { inputs, costs, ages };
+    const v = { inputs, costs, ages, wear };
     this.usedForCache.set(res, v);
     return v;
   }
@@ -1150,15 +1273,27 @@ export class Game {
     return this.content.ages.find((a) => a.n === this.state.age + 1);
   }
 
-  ageInfo(): { def?: AgeDef; ok: boolean; levelsOk: boolean; missing: Id[]; missingResearch: Id[]; cost: Record<Id, Decimal> } {
+  ageInfo(): {
+    def?: AgeDef;
+    ok: boolean;
+    levelsOk: boolean;
+    missing: Id[];
+    missingResearch: Id[];
+    cost: Record<Id, Decimal>;
+    /** Weitere Bedingungen des Aufstiegs (Querschnitt). */
+    reqs: ReqItem[];
+    reqsOk: boolean;
+  } {
     const def = this.nextAge();
-    if (!def) return { ok: false, levelsOk: false, missing: [], missingResearch: [], cost: {} };
+    if (!def) return { ok: false, levelsOk: false, missing: [], missingResearch: [], cost: {}, reqs: [], reqsOk: false };
     const missingResearch = (def.research ?? []).filter((r) => !this.isResearched(r));
     const cost: Record<Id, Decimal> = {};
     for (const [r, v] of Object.entries(def.cost)) cost[r] = D(v);
     const missing = Object.keys(cost).filter((r) => this.res(r).lt(cost[r]));
     const levelsOk = this.totalLevels >= def.levels;
-    return { def, ok: levelsOk && missing.length === 0 && missingResearch.length === 0, levelsOk, missing, missingResearch, cost };
+    const reqs = (def.require ?? []).flatMap((c) => this.reqItems(c));
+    const reqsOk = reqs.every((x) => x.ok);
+    return { def, ok: levelsOk && reqsOk && missing.length === 0 && missingResearch.length === 0, levelsOk, missing, missingResearch, cost, reqs, reqsOk };
   }
 
   ageUp(doctrine: Id): boolean {

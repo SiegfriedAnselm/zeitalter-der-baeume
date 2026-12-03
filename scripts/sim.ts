@@ -69,6 +69,30 @@ console.log(`  Leerlauf durch fehlende Bewohner: ${pct(report.slotTime.total ? r
 for (const r of report.residents.filter((_, i, a) => i % 3 === 0 || i === a.length - 1))
   console.log(`  ${t(r.t).padStart(12)}  ${String(r.count).padStart(3)} Bewohner, ${String(r.working).padStart(3)} arbeiten, leer ${pct(r.emptyShare).padStart(5)}, Fähigkeit Ø ×${r.avgSkill.toFixed(2)}`);
 
+// Phase 4b: Verflechtung (VERFLECHTUNG.md 8)
+console.log('\nPhase 4b – Verflechtung:');
+const age3 = report.ages.find((a) => a.age === 3)?.t;
+console.log(`  ${check(age2 !== undefined && age2 >= 15 * 3600 && age2 <= 26 * 3600)} Epoche 2 nach ${t(age2)} (Ziel etwa 20 h)`);
+console.log(`     Epoche 3 nach ${t(age3)}${age2 !== undefined && age3 !== undefined ? ` (${fmtTime(age3 - age2)} nach Epoche 2, Ziel etwa 30 h)` : ''}`);
+const until = age3 ?? hours * 3600;
+const idle = report.idle.filter((s) => s.from < until);
+const worstIdle = idle.reduce((m, s) => (s.length > m.length ? s : m), { from: 0, length: 0 });
+console.log(`  ${check(worstIdle.length <= 300)} längster Stillstand (nichts bezahlbar) bis Epoche 3: ${fmtTime(worstIdle.length)} ab ${fmtTime(worstIdle.from)} (Ziel höchstens 5 min)`);
+console.log(`     davon über 5 min: ${idle.filter((s) => s.length > 300).length}`);
+const worst = report.allStalls.filter((s) => s.from < until).reduce((m, s) => (s.length > m.length ? s : m), { from: 0, length: 0, next: '–' });
+const over5 = report.allStalls.filter((s) => s.from < until && s.length > 300);
+console.log(`     zur Info – längste Wartezeit des Bots ohne Kauf (er spart gezielt): ${fmtTime(worst.length)} ab ${fmtTime(worst.from)} (${worst.next}), über 5 min: ${over5.length}`);
+const { condLabel } = await import('./simlabels');
+const gates = Object.entries(report.gateBlock).sort((a, b) => b[1] - a[1]).slice(0, 10);
+console.log('  Hürden, die am längsten blockiert haben:');
+for (const [k, v] of gates) console.log(`    ${fmtTime(v).padStart(12)}  ${condLabel(JSON.parse(k))}`);
+console.log('  Kaufoptionen über die Zeit (sinnvoll, d. h. nur Rohstoffe fehlen / sichtbar und nicht ausgereizt):');
+const opts = report.options.filter((_, i, a) => i % 12 === 0 || i === a.length - 1);
+console.log('    ' + opts.map((o) => `${fmtTime(o.t)}: ${o.affordable}/${o.open}`).join(' · '));
+const after1h = report.options.filter((o) => o.t >= 3600);
+const few = after1h.filter((o) => o.affordable < 4).length;
+console.log(`  ${check(few === 0)} Zeitpunkte ab 1 h mit weniger als 4 sinnvollen Kaufoptionen: ${few} von ${after1h.length}`);
+
 const bronze = report.ageRes[2];
 if (bronze) {
   const name = (r: string) => content.resources.find((x) => x.id === r)?.name ?? r;

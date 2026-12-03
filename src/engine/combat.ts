@@ -257,7 +257,7 @@ export function defenders(g: Game, heroAlive = true, armyFrac = 1): Defender[] {
     const ts = towerStats(g, t);
     if (ts.built && ts.dps > 0) out.push(ts);
   }
-  const trapDps = st(g, 'trap.dps') * (1 + st(g, 'power%'));
+  const trapDps = st(g, 'trap.dps') * (1 + st(g, 'power%')) * (1 + st(g, 'trap%'));
   if (trapDps > 0 || st(g, 'trap.slow%') > 0)
     out.push({
       id: 'traps', name: 'Fallen', dps: 0, range: c.waves.trapZone, targets: 0, antiAir: false, airMult: 1,
@@ -614,7 +614,7 @@ export function ownStrength(g: Game) {
     heroAntiAir: h.antiAir,
     towerDps: towers,
     towerCount,
-    trapDps: st(g, 'trap.dps') * (1 + st(g, 'power%')),
+    trapDps: st(g, 'trap.dps') * (1 + st(g, 'power%')) * (1 + st(g, 'trap%')),
     armyDps,
     armyHp: army.hp,
     wallHp: wallMaxHp(g),

@@ -1,5 +1,5 @@
 import { statLabel } from '../data/labels';
-import { convertInput, effectValue } from '../engine/formulas';
+import { convertInput, effectValue, mainOutput, wearActive } from '../engine/formulas';
 import type { Game } from '../engine/game';
 import { D, fmt, type Decimal } from '../engine/num';
 import type { Cond, Effect, Id } from '../engine/types';
@@ -33,10 +33,24 @@ export function describeEffect(g: Game, e: Effect, tier: number, level: number):
       return v.gt(0) ? name : '';
     }
     case 'stat': {
+      // Querverbindung: verstärkt genau einen anderen Knoten
+      if (e.key.startsWith('node%:')) {
+        const target = e.key.slice(6);
+        const name = g.isVisible(target) ? g.nodeById.get(target)?.name ?? target : '???';
+        return `${name} ${fmtStat(v.toNumber(), 'pct')} (Querverbindung)`;
+      }
       const l = statLabel(e.key, (id) => resName(g, id), (id) => g.content.storageGroups.find((x) => x.id === id)?.name ?? id);
       return `${l.name} ${fmtStat(v.toNumber(), l.fmt)}`;
     }
   }
+}
+
+/** Verschleiß-Text („1 Werkzeuge je 400 Stämme“) oder null, wenn auf dieser Stufe kein Verschleiß wirkt. */
+export function wearText(g: Game, e: Effect, tier: number): string | null {
+  if (!wearActive(e, tier) || (e.type !== 'produce' && e.type !== 'convert') || !e.wear) return null;
+  const out = mainOutput(e);
+  if (!out) return null;
+  return `1 ${resName(g, e.wear.res)} je ${fmt(D(e.wear.per * g.balance.wearPerMult))} ${resName(g, out.res)} – fehlt er, nur ${Math.round(g.balance.wearMissing * 100)} % Leistung`;
 }
 
 export function fmtStat(v: number, f: 'pct' | 'num' | 'sec' | 'h'): string {
@@ -51,10 +65,11 @@ export function fmtStat(v: number, f: 'pct' | 'num' | 'sec' | 'h'): string {
 // ------------------------------------------------------------ Bedingungen („Benötigt“)
 
 /** Wohin ein Eintrag der „Benötigt“-Liste springt. */
-export type JumpTarget = { kind: 'node' | 'cat' | 'realm' | 'research' | 'res'; id: Id } | { kind: 'village' } | null;
+export type JumpTarget = { kind: 'node' | 'cat' | 'realm' | 'research' | 'res'; id: Id } | { kind: 'village' } | { kind: 'residents' } | null;
 
 const statNames: Record<string, string> = {
   kills: 'Gegner besiegt',
+  'flag:full:food': 'Nahrungslager einmal voll',
   'waves.won': 'Wellen abgewehrt',
   buys: 'Käufe',
 };
@@ -63,9 +78,9 @@ const statNames: Record<string, string> = {
 export function condText(g: Game, c: Cond): { text: string; target: JumpTarget } {
   if (c === true) return { text: '–', target: null };
   if ('stat' in c) {
-    const m = /^(made|spent):(.+)$/.exec(c.stat);
+    const m = /^(made|spent|worn):(.+)$/.exec(c.stat);
     if (m) {
-      const verb = m[1] === 'made' ? (m[2] === 'trees' ? 'gepflanzt' : 'hergestellt') : 'ausgegeben';
+      const verb = m[1] === 'made' ? (m[2] === 'trees' ? 'gepflanzt' : 'hergestellt') : m[1] === 'worn' ? 'verschlissen' : 'ausgegeben';
       return { text: `${fmt(D(c.gte))} ${resName(g, m[2])} ${verb}`, target: { kind: 'res', id: m[2] } };
     }
     const k = /^kills:(.+)$/.exec(c.stat);
@@ -107,5 +122,13 @@ export function condText(g: Game, c: Cond): { text: string; target: JumpTarget }
     return { text: `${known ? name : '???'} entdeckt`, target: null };
   }
   if ('not' in c) return { text: `nicht: ${condText(g, c.not).text}`, target: null };
+  if ('residents' in c) return { text: `${c.residents} Bewohner`, target: { kind: 'residents' } };
+  if ('wave' in c) return { text: `Welle ${c.wave} abgewehrt`, target: { kind: 'cat', id: 'def_walls' } };
+  if ('skill' in c) {
+    const rank = c.gte >= 0.6 ? 'Meister' : c.gte >= 0.4 ? 'Geselle' : 'geübt';
+    const p = g.content.professions.find((x) => x.id === c.skill);
+    const job = c.skill === '*' ? 'irgendeinem Beruf' : p?.name ?? c.skill;
+    return { text: `Bewohner als ${job}: ${rank} (Fähigkeit ${Math.round(c.gte * 100)} %)`, target: c.skill === '*' ? { kind: 'residents' } : { kind: 'cat', id: 'gj_' + c.skill } };
+  }
   return { text: '…', target: null };
 }

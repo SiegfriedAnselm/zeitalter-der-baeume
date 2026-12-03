@@ -124,7 +124,14 @@ Stand: 03.12.2026. Dieser Plan setzt `PROJEKTWISSEN.md` in Phasen um. Er wurde m
 - **Verwundung und Krankenhaus:** Bewohner werden verwundet statt zu sterben. Das Krankenhaus heilt schneller.
 - **Miliz** ab Epoche 4 (der Kampf folgt in Phase 5).
 
+### Phase 4b – Verflechtung (Epoche 1–3) ✅ (umgesetzt, siehe `PROGRESS.md`)
+- Quelle der Wahrheit: **`VERFLECHTUNG.md`** (Kosten, Hürden, Forschung, Querverbindungen; Rangfolge UMBAU-PLAN → VERFLECHTUNG → PROJEKTWISSEN → SPIELDESIGN).
+- Engine: Hürden je Level/Stufe (`gates`), Bewohner-Fähigkeit als Bedingung, Verschleiß (`wear`), Querverbindungen (`node%:<id>`), Aufstiegsbedingungen je Zeitalter (`require`).
+- Daten: Lagerfeuer in Epoche 1, Kategorie „Urwissen“ mit 10 Forschungen, Forschungen 3.2/3.3 als Schlüssel, Kostenleiter für jeden Knoten aus Abschnitt 4, Aufstieg nach Abschnitt 7, Zahlen aus Abschnitt 8.
+- Tests für die acht Regeln aus Abschnitt 9, Spielstand v10, Bot und Sim erkennen Hürden.
+
 ### Phase 5 – Militär-Umbau
+- Neue Knoten nach den Mustern aus `VERFLECHTUNG.md` Abschnitt 1 und 4 bauen (eigene Kostenleiter, Hürden für L4/L5 und Stufen, Verschleiß, Querverbindung) und in `src/data/weave.ts` eintragen; die Regel-Tests in `tests/phase4b.test.ts` gelten auch für sie.
 - Einheiten werden **ausgebildet** (mit Ausbildungszeit, Warteschlange). Level verbessern Angriff, Verteidigung, Leben und Tempo.
 - Kosten: Nahrung, später Nahrung + Stoff, plus Ausrüstung aus Phase 3.
 - Soldaten können sterben. Kein Unterhalt.
@@ -132,6 +139,7 @@ Stand: 03.12.2026. Dieser Plan setzt `PROJEKTWISSEN.md` in Phasen um. Er wurde m
 - Die Miliz aus den Bewohnern kämpft mit und sammelt Kampferfahrung.
 
 ### Phase 6 – Held: Ausdauer, Schmuck, Edelsteine
+- Neue Knoten nach den Mustern aus `VERFLECHTUNG.md` Abschnitt 1 und 4 bauen (eigene Kostenleiter, Hürden für L4/L5 und Stufen, Verschleiß, Querverbindung) und in `src/data/weave.ts` eintragen; die Regel-Tests in `tests/phase4b.test.ts` gelten auch für sie.
 - Ausdauer wie in Abschnitt 2.
 - **Schmuck** als eigener Zweig unter Ausrüstung. Jedes Level würfelt einen Bonus aus dem Pool des Teils, Höhe 3–20 %:
   - Halskette: Leben, Ausdauer, Standhaftigkeit, Resistenz
@@ -145,6 +153,7 @@ Stand: 03.12.2026. Dieser Plan setzt `PROJEKTWISSEN.md` in Phasen um. Er wurde m
   - Hinweis: Die Wellen-Grenzen erst nach dem Wellen-Balancing in Phase 8 festzurren.
 
 ### Phase 7 – Festung und Türme
+- Neue Knoten nach den Mustern aus `VERFLECHTUNG.md` Abschnitt 1 und 4 bauen (eigene Kostenleiter, Hürden für L4/L5 und Stufen, Verschleiß, Querverbindung) und in `src/data/weave.ts` eintragen; die Regel-Tests in `tests/phase4b.test.ts` gelten auch für sie.
 - **Drei Ringe:** Stadtkern, äußere Stadt, äußerer Ring mit den Abbauzonen. Im Verteidigungsbaum drei Tabs: Kern, Stadt, Ring.
 - **Turmplätze und Türme:**
   - 8 / 12 / 16 Turmplätze mit festen Platz-IDs, in der Reihenfolge aus `PROJEKTWISSEN.md` B.8.
@@ -154,6 +163,7 @@ Stand: 03.12.2026. Dieser Plan setzt `PROJEKTWISSEN.md` in Phasen um. Er wurde m
 - **Turmtypen nach Epochenplan B.8:** Pfeil, Speerschleuder, Feuer, Katapult, Kanone, Elektro. Spezialisierungswahl je Typ bleibt. Bestehende Turmtypen dürfen umgewidmet werden (Migration).
 
 ### Phase 8 – Wellen, Schaden, Reparatur
+- Neue Knoten nach den Mustern aus `VERFLECHTUNG.md` Abschnitt 1 und 4 bauen (eigene Kostenleiter, Hürden für L4/L5 und Stufen, Verschleiß, Querverbindung) und in `src/data/weave.ts` eintragen; die Regel-Tests in `tests/phase4b.test.ts` gelten auch für sie.
 - **Richtung:** Epoche 1–2 eine Richtung, ab Epoche 3 von allen Seiten. Gegner treffen zuerst die äußerste Mauer.
 - **Schaden:** Gegner beschädigen Gebäude, Mauern, Türme und Zonen. Beschädigtes produziert anteilig weniger, Zerstörtes gar nichts.
 - **Reparatur:** kostet etwa 30 % der Baukosten und braucht Zeit; der Baumeister ist schneller.
@@ -161,6 +171,7 @@ Stand: 03.12.2026. Dieser Plan setzt `PROJEKTWISSEN.md` in Phasen um. Er wurde m
 - **Aufstieg in Epoche 2 braucht mindestens Welle 50** (eingetragen nach Phase 2b, noch nicht umgesetzt). Die Wellenstärke so balancieren, dass das zum Ziel von etwa 20 h für Epoche 1 → 2 passt, ohne harte Wand. Dabei den Bot-Test in `tests/chains.test.ts` und das Ziel in `scripts/sim.ts` auf etwa 20 h umstellen.
 
 ### Phase 9 – Wissen, Glaube & Kultur, Keystones, späte Inhalte
+- Neue Knoten nach den Mustern aus `VERFLECHTUNG.md` Abschnitt 1 und 4 bauen (eigene Kostenleiter, Hürden für L4/L5 und Stufen, Verschleiß, Querverbindung) und in `src/data/weave.ts` eintragen; die Regel-Tests in `tests/phase4b.test.ts` gelten auch für sie.
 - Glaube & Kultur mit den neuen Systemen verknüpfen: Priester/Gelehrter als Beruf, Kultur-Boni für Bewohner, Wunder als Endpunkte der Äste.
 - Keystones mit Haken (`PROJEKTWISSEN.md` F) als seltene, starke Knoten.
 - Jeder Hauptast bekommt 5 Unteräste.

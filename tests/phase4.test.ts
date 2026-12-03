@@ -35,7 +35,7 @@ describe('Phase 4: Bewohner kaufen', () => {
     expect(residentCost(g).food.toNumber()).toBe(Math.ceil(b.cost.food * b.costGrowth));
     expect(residentCost(g).cloth).toBeUndefined();
     g.state.stats['made:cloth'] = D(1);
-    expect(residentCost(g).cloth.toNumber()).toBe(Math.ceil(b.laterCost.cloth * b.costGrowth));
+    expect(residentCost(g).cloth.toNumber()).toBe(Math.ceil(b.extraCost.find((x) => x.cost.cloth)!.cost.cloth * b.costGrowth));
     expect(b.costGrowth).toBe(1.5);
   });
 
@@ -260,7 +260,7 @@ describe('Spielstand v8 → v9 (Phase 4)', () => {
     delete raw.residents;
     const s = deserialize(JSON.stringify(raw), content);
     expect(s.version).toBe(SAVE_VERSION);
-    expect(SAVE_VERSION).toBe(9);
+    expect(SAVE_VERSION).toBeGreaterThanOrEqual(9);
     const g2 = new Game(content, s);
     // Förster Stufe II = 2 Plätze, Holzfäller, Sägewerk, Sammler je 1; Holzlager hat keine
     expect(g2.state.residents.list.length).toBe(5);

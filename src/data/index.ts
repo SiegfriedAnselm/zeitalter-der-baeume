@@ -21,9 +21,11 @@ import { legacyChoices, legacyNodes } from './nodes/legacy';
 import { ages } from './ages';
 import { combat } from './combat';
 import { hospitalNode, names, withJobs } from './guilds';
+import { weave } from './weave';
 
 const baseNodes = [...woodNodes, ...foodNodes, ...stoneNodes, ...reedNodes, ...armoryNodes, ...bronzeNodes, ...herdingNodes, ...loreNodes, ...ironNodes, ...goldNodes, ...economyNodes, ...heroNodes, ...defenseNodes, ...buildingNodes, hospitalNode, ...militaryNodes, ...laterNodes, ...faithNodes, ...legacyNodes];
-const guilds = withJobs(baseNodes, categories);
+// Verflechtung (Kostenleitern, Hürden, Verschleiß, Querverbindungen) vor den Gilden, damit deren Stufen-Hürde dazukommt
+const guilds = withJobs(weave(baseNodes), categories);
 
 export const content: Content = {
   balance,
@@ -33,7 +35,7 @@ export const content: Content = {
   storageGroups,
   realms,
   categories: [...categories, ...guilds.categories],
-  nodes: [...guilds.nodes, ...guilds.guildNodes],
+  nodes: [...guilds.nodes, ...weave(guilds.guildNodes)],
   research,
   choices: [...heroChoices, ...defenseChoices, ...legacyChoices],
   ages,

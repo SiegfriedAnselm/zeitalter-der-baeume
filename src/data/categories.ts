@@ -33,7 +33,13 @@ export const categories: CategoryDef[] = [
     id: 'herding', realm: 'resources', name: 'Weide', desc: 'Schafe, Hühner, Schweine und Kühe', icon: 'sheep', ring: 2, layout: 'chain',
     discoverText: 'Mit festen Zäunen lassen sich Tiere halten: Die Weide öffnet sich.',
   },
-  { id: 'lore', realm: 'resources', name: 'Gelehrsamkeit', desc: 'Geschichten, Schrift, Bibliotheken', icon: 'book', ring: 2, layout: 'chain' },
+  {
+    // Verflechtung: Das Lagerfeuer kommt schon in der Steinzeit (spät, mit dem Steinmetz) – Wissen für das Urwissen
+    id: 'lore', realm: 'resources', name: 'Gelehrsamkeit', desc: 'Lagerfeuer, Schrift, Bibliotheken', icon: 'book', ring: 1, layout: 'chain',
+    unlock: { node: 'mason' },
+    hint: 'Wer Steine behauen kann, erzählt sich abends am Feuer davon.',
+    discoverText: 'Am Feuer erzählen sich die Steinmetze, was sie gelernt haben. Wissen entsteht!',
+  },
   { id: 'iron', realm: 'resources', name: 'Eisen', desc: 'Erz, Kohle und heiße Öfen', icon: 'iron', ring: 3, layout: 'chain' },
   { id: 'gold', realm: 'resources', name: 'Gold', desc: 'Waschen, graben, prägen', icon: 'gold', ring: 3, layout: 'chain' },
   // Held
@@ -66,6 +72,10 @@ export const categories: CategoryDef[] = [
   { id: 'oil', realm: 'resources', name: 'Öl & Strom', desc: 'Bohrturm, Raffinerie, Kraftwerk', icon: 'bolt', ring: 8, layout: 'chain' },
   { id: 'future', realm: 'resources', name: 'Zukunft', desc: 'Silizium, Chips, Fusion', icon: 'sun', ring: 9, layout: 'chain' },
   // Wissen (Forschung)
+  {
+    id: 'r_stone', realm: 'knowledge', name: 'Urwissen', desc: 'Knoten, Schliff, Fallen, Erz', icon: 'campfire', ring: 1, layout: 'list',
+    discoverText: 'Am Lagerfeuer entsteht das erste Wissen. Im Urwissen wird daraus Forschung.',
+  },
   { id: 'r_craft', realm: 'knowledge', name: 'Handwerk', desc: 'Werkzeuge und Verfahren', icon: 'hammer', ring: 2, layout: 'list' },
   { id: 'r_society', realm: 'knowledge', name: 'Gesellschaft', desc: 'Schrift, Kalender, Glaube', icon: 'scroll', ring: 2, layout: 'list' },
   { id: 'r_war', realm: 'knowledge', name: 'Kriegskunst', desc: 'Türme, Mauern, Taktik', icon: 'sword', ring: 2, layout: 'list' },

@@ -365,6 +365,36 @@ Nach dem ersten Spieltest von Phase 1 war das Spiel zu schnell.
 9. Alter Spielstand: Laufen alle Glieder nach dem Laden mit voller Leistung weiter, und hat das Wohnhaus genug Platz?
 10. Gilden-Knoten: Fühlt sich „Holzfäller-Gilde“ leveln lohnend an (Leistung +15 % je Level)?
 
+## Umbau Runde 2 – Phase 4b: Verflechtung (Epoche 1–3) ✅
+- **Quelle:** `VERFLECHTUNG.md` (vom Cloud-Branch geholt), Tabelle als Daten in `src/data/weave.ts`.
+- **Engine:**
+  - Hürden je Level und Stufe (`gates`): Kauf gesperrt, Liste „Benötigt“ im Blatt (antippbar), Karte zeigt „Hürde: …“.
+  - Neue Bedingungen: Bewohner-Fähigkeit (`skill`), Anzahl Bewohner, beste Welle, „mindestens n von“.
+  - Verschleiß (`wear`) am Herstellungs-Effekt ab Stufe II (Schmelze ab I): fehlt der Betriebsstoff, 50 % Leistung, nie Stillstand. Anzeige „Verschleiß“ im Blatt, „arbeitet stumpf“ auf der Karte, im Rohstoff-Blatt „Verschleiß – wird abgenutzt von“.
+  - Querverbindungen `node%:<id>` mit Vorschau im Blatt („+15 % durch Förster L5“), wachsen mit dem Gesamtlevel.
+  - Zeitalter-Aufstieg mit Bedingungsliste (`require` in ages.ts), im Dorf-Blatt als „Benötigt“-Liste.
+  - Inhaltsprüfung kennt Hürden, Berufe, Forschungs-Schlüssel, Betriebsstoffe, Zusatzrohstoffe, Querverbindungen.
+- **Daten:** Lagerfeuer in Epoche 1; Kategorie „Urwissen“ (Reich Wissen, Ring 1) mit 10 Forschungen; Forschungen der Bronze-/Eisenzeit nach 3.2/3.3 als Schlüssel; jeder Knoten aus Abschnitt 4 mit Kostenleiter, Hürden, Verschleiß, Querverbindung; Palisade, Holzturm, Fallen, Aufklärung, Held-Ausrüstung; Aufstieg nach Abschnitt 7; Kostenfaktoren ×2,0 / Verarbeiter ×2,2, Zusätze 30/40/50 %.
+- **Spielstand v10** mit Migration (gekaufte Level bleiben).
+- **Prüfungen:**
+  - 155 Tests grün (neu `tests/phase4b.test.ts`: alle 8 Regeln aus Abschnitt 9, Hürde im Blatt, Querverbindung, Aufstiegsbedingungen, v9-Stand), Typprüfung und Build ok.
+  - UI-Rauchtest `npx tsx scripts/shots.ts <ordner> phase4b` bei 360 px, hell und dunkel, keine Konsolenfehler (gesperrtes Level 5 mit Hürden-Liste, Forschung „Urwissen“, Holzfäller mit Verschleiß, Querverbindung, Werkzeuge-Blatt, Aufstiegsbedingungen).
+- **Sim** (`npm run sim -- --hours 24`):
+  - erste Bretter 4:42 ✓, erste Platten 26:07, erste Seile 12:47, erste Pfeile 32:27
+  - **Epoche 2 nach 3 h 44 min** (Ziel etwa 20 h ✗), **Epoche 3 nach 16 h 12 min** (12 h 27 min nach Epoche 2, Ziel etwa 30 h)
+  - längster echter Stillstand (nichts bezahlbar) bis Epoche 3: 32 min 45 s (Ziel 5 min ✗), 9 Stillstände über 5 min, alle in der Bronzezeit; Steinzeit höchstens 2 min
+  - längste Hürden: Meister-Fähigkeit (Hirte, Gerber, Bergmann ≥ 60 % – nur für Meisterstück), Köhlerei L1 (Pech-Falle, kommt erst in Epoche 3), 20 Bewohner, Schreiber L4
+  - Kaufoptionen ab 1 h nie unter 4 (meist 60–150 sinnvolle, d. h. nur Rohstoffe fehlen)
+
+### Bitte auf dem Handy testen
+1. Förster auf Level 4 bringen: Steht im Blatt „Level 5 ist gesperrt, bis das erfüllt ist“ mit „Forschung: Waldpflege“? Springt ein Tipp darauf ins Urwissen?
+2. Lagerfeuer bauen: Erscheint das Reich Wissen mit „Urwissen“ schon in der Steinzeit? Sind die Heureka-Texte verständlich, und halbiert sich die Zeit wirklich?
+3. Dorf-Blatt: Ist die Liste „Benötigt“ für die Bronzezeit (Welle 25, Langhaus L3, 8 Bewohner, je Kette ein Glied auf L5) lesbar, und führen die Einträge an die richtige Stelle?
+4. In der Bronzezeit ein Glied auf Stufe II heben: Steht „Verschleiß: 1 Werkzeuge je … – fehlt er, nur 50 % Leistung“? Zeigt die Karte „arbeitet stumpf“, wenn Werkzeuge fehlen?
+5. Querverbindung: Zeigt der Jäger „+x % durch Förster L…“ und steigt es mit dem Förster?
+6. Fühlt sich die Bronzezeit flüssig an, oder gibt es lange Stellen, an denen nichts bezahlbar ist (Bronze und Werkzeuge)?
+7. Alter Spielstand: Bleiben alle Level erhalten, und steht in der Chronik der Hinweis auf die Hürden?
+
 ## Offen / Ideen für später
 - Wellen: Der Bot hängt ohne Prestige lange um Welle 19 (2–5 h) und erreicht nach 20 h etwa Welle 59; der Gegnerschaden (×1,15/Welle) überholt die Mauer schnell. Spielbar, aber für echte Spieler beobachten.
 - Bronzezeit: Kupfer, Zinn, Federn und Wolle liegen oft (etwa 40–65 % der Zeit) am Lagerlimit.
@@ -372,6 +402,8 @@ Nach dem ersten Spieltest von Phase 1 war das Spiel zu schnell.
 - Bot ist gierig und kauft Militär erst spät; echte Spieler können das anders gewichten.
 
 ## Bekannte Probleme
+- Phase 4b: Epoche 2 kommt in der Sim nach 3 h 44 statt etwa 20 h; Epoche 1 hat dafür noch zu wenig Inhalt (siehe ENTSCHEIDUNGEN). In der Bronzezeit fehlen Bronze (98 % der Zeit fast leer) und Werkzeuge (53 %); es gibt 9 Stellen von 5–33 min, an denen nichts bezahlbar ist. Die Zinnmine (L5 braucht Werkzeuge) ist der Engpass. Kupfer, Zinn, Pfeile, Nahrung liegen dagegen am Limit.
+- Phase 4b: Ziel „erste Platten nach etwa 15 min“ und „Förster L5 nach 25–60 min“ verfehlt (26 min bzw. 1 h 28 – Förster L5 braucht jetzt die Forschung Waldpflege).
 - Langes Balancing nach Phase 1: Die Abstände zwischen den späten Zeitaltern wachsen nicht gleichmäßig. Z5 → Z6 dauert nur etwa 40 min, Z6 → Z7 fast 20 h mit Plateau, weil Eisen, Münzen, Nahrung (früher Brot) und Stahl knapp sind. Das gehört zu Phase 10 (Ziel 150 h).
 - Bronzezeit: Bronze und Bretter sind beim gierigen Bot mehr als die Hälfte der Zeit fast leer und blockieren Käufe (Bronze 60 %, Bretter 54 %). Vor Phase 2: Bronze 52 %, Quader 50 %. Ein Versuch (Schmelze mit Steinen statt Quadern) machte es schlechter und wurde zurückgenommen. Gehört zum Balancing in Phase 10.
 - Bronzezeit nach Phase 2b: Stämme und Nahrung lagen beim gierigen Bot 75 % der Zeit am Lagerlimit (nach Phase 2c: 62 % bzw. 67 %), Bretter fehlen 70 % der Zeit. Das teurere Sägewerk (Level 2 braucht Stämme + Steine) wird später gelevelt, deshalb stauen sich die Stämme. Gehört zum Balancing in Phase 10, eventuell auch zu den Seilen in Phase 3.

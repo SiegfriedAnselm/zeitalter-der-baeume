@@ -2,7 +2,7 @@ import { D, Decimal } from './num';
 import { newResidents } from './residents';
 import type { Content, GameState } from './types';
 
-export const SAVE_VERSION = 9;
+export const SAVE_VERSION = 10;
 
 export function newState(content: Content): GameState {
   const res: Record<string, Decimal> = {};

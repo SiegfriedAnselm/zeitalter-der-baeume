@@ -27,6 +27,14 @@ export function tierMult(b: Balance): number {
  */
 export function scale(base: number, s: Scaling, tier: number, level: number, b: Balance): Decimal {
   if (level <= 0) return D(0);
+  if (s.perTotalLevel) {
+    const v = base * totalLevelsOf(tier, level, b.maxLevel);
+    return D(s.cap !== undefined ? Math.sign(v) * Math.min(Math.abs(v), s.cap) : v);
+  }
+  if (s.cap !== undefined) {
+    const v = scale(base, { ...s, cap: undefined }, tier, level, b).toNumber();
+    return D(Math.sign(v) * Math.min(Math.abs(v), s.cap));
+  }
   if (s.growth === undefined) {
     const tf = s.tierFactor ?? tierMult(b);
     return D(base).mul(levelMult(level, b)).mul(D(tf).pow(tier - 1));
@@ -84,14 +92,11 @@ export function baseCostFor(cost: CostDef, tier: number, level: number, b: Balan
 export function levelExtras(def: NodeDef, tier: number, level: number, b: Balance, ring = 1): Record<string, number> {
   const x = b.levelExtras;
   const extras = def.cost.extras;
-  if (extras === false || level < x.fromLevel) return {};
+  if (extras === false) return {};
+  if (extras) return ownExtras(extras, level);
+  if (level < x.fromLevel) return {};
   const base = baseCostFor(def.cost, tier, level, b);
   if (b.prestige.resource in base) return {};
-  if (extras) {
-    const out: Record<string, number> = {};
-    for (let l = x.fromLevel; l <= level; l++) Object.assign(out, extras[l] ?? {});
-    return out;
-  }
   const age = Math.min(tierAgeRequirement(tier, b, ring), b.tierAgeCap);
   const pool = (x.perAge[age] ?? []).filter((r) => !(r in base));
   const count = Math.min(level - x.fromLevel + 1, pool.length);
@@ -100,6 +105,16 @@ export function levelExtras(def: NodeDef, tier: number, level: number, b: Balanc
   const amount = Math.max(1, Math.round(avg * x.share));
   const out: Record<string, number> = {};
   for (const r of pool.slice(0, count)) out[r] = amount;
+  return out;
+}
+
+/** Eigene Kostenleiter: alle Zusätze bis einschließlich `level` (kumulativ; gleiche Rohstoffe addieren sich). */
+function ownExtras(extras: Record<number, Record<string, number>>, level: number): Record<string, number> {
+  const out: Record<string, number> = {};
+  for (const [l, add] of Object.entries(extras)) {
+    if (Number(l) > level) continue;
+    for (const [r, v] of Object.entries(add)) out[r] = (out[r] ?? 0) + v;
+  }
   return out;
 }
 
@@ -157,7 +172,8 @@ export function levelCost(
   ring = 1,
 ): Record<string, Decimal> {
   if (def.firstFree && tier === 1 && level === 1) return {};
-  const base = { ...baseCostFor(def.cost, tier, level, b), ...levelExtras(def, tier, level, b, ring) };
+  const base: Record<string, number> = { ...baseCostFor(def.cost, tier, level, b) };
+  for (const [r, v] of Object.entries(levelExtras(def, tier, level, b, ring))) base[r] = (base[r] ?? 0) + v;
   const processor = def.effects.some((e) => e.type === 'convert');
   const lm = def.cost.levelMult ?? (processor ? b.costLevelMultProcessor : b.costLevelMult);
   const tm = def.cost.tierMult ?? b.costTierMult;
@@ -225,4 +241,19 @@ export function costResources(cost: CostDef): Set<Id> {
   if (cost.second) Object.keys(cost.second).forEach((r) => out.add(r));
   if (cost.extras) for (const x of Object.values(cost.extras)) Object.keys(x).forEach((r) => out.add(r));
   return out;
+}
+
+/** Hauptertrag eines Glieds (für Verschleiß „1 je n Stück“): produce-Rohstoff bzw. erster Ausgang der Umwandlung. */
+export function mainOutput(e: Effect): { res: Id; amount: number } | null {
+  if (e.type === 'produce') return { res: e.res, amount: 1 };
+  if (e.type === 'convert') {
+    const [res, amount] = Object.entries(e.output)[0] ?? [];
+    return res ? { res, amount } : null;
+  }
+  return null;
+}
+
+/** Ist der Verschleiß eines Effekts auf dieser Stufe aktiv? */
+export function wearActive(e: Effect, tier: number): boolean {
+  return (e.type === 'produce' || e.type === 'convert') && !!e.wear && tier >= (e.wear.fromTier ?? 2);
 }

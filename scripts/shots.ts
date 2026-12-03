@@ -637,6 +637,63 @@ try {
     await sleep(600);
     await shot('dorf-blatt');
   }
+  if (scenario === 'phase4b') {
+    // Phase 4b: gesperrtes Level 5 mit Hürden-Liste, Forschung „Urwissen“, ein Glied mit Verschleiß, Querverbindung, Aufstieg
+    await page.evaluate(() => {
+      const s = (window as any).__store;
+      const g = s.game;
+      const D = g.res('trees').constructor;
+      for (const [k, v] of Object.entries({ forester: 4, lumberjack: 5, sawmill: 3, woodstore: 5, gatherer: 3, hunter: 2, granary: 3, stonecollector: 3, reedcutter: 2, ropery: 1, campfire: 2, house: 3, mason: 1 }))
+        g.state.nodes[k] = { tier: 1, level: v };
+      g.state.nodes.lumberjack = { tier: 2, level: 1 };
+      g.state.age = 2;
+      g.state.research.done = { knots: 1, stoneshaping: 1, carpentry: 1 };
+      for (const [r, v] of Object.entries({ food: 400, logs: 300, planks: 200, ropes: 60, stone: 200, knowledge: 40, trees: 300 })) g.state.res[r] = new D(v);
+      g.state.res.tools = new D(0);
+      g.state.stats['made:planks'] = new D(500);
+      g.state.stats['made:tools'] = new D(1);
+      g.recompute();
+      g.checkDiscoveries(true);
+      g.simulate(5);
+      g.drainEvents();
+      s.toasts = [];
+      s.go({ level: 3, realm: 'resources', cat: 'wood' });
+    });
+    await sleep(900);
+    await shot('kette-holz-huerde');
+    await page.evaluate(() => (window as any).__store.select({ kind: 'node', id: 'forester' }));
+    await sleep(700);
+    await shot('blatt-foerster-huerde-l5');
+    await page.evaluate(() => document.querySelector('.sheet')?.scrollTo(0, 2000));
+    await sleep(300);
+    await shot('blatt-foerster-huerde-l5-unten');
+    await page.evaluate(() => (window as any).__store.select({ kind: 'node', id: 'lumberjack' }));
+    await sleep(700);
+    await shot('blatt-holzfaeller-verschleiss');
+    await page.evaluate(() => (window as any).__store.select({ kind: 'node', id: 'hunter' }));
+    await sleep(700);
+    await shot('blatt-jaeger-querverbindung');
+    await page.evaluate(() => (window as any).__store.select({ kind: 'res', id: 'tools' }));
+    await sleep(700);
+    await page.evaluate(() => document.querySelector('.sheet')?.scrollTo(0, 2000));
+    await sleep(300);
+    await shot('rohstoff-werkzeuge-verschleiss');
+    await page.evaluate(() => {
+      const s = (window as any).__store;
+      s.select(null);
+      s.go({ level: 3, realm: 'knowledge', cat: 'r_stone' });
+    });
+    await sleep(900);
+    await shot('forschung-urwissen');
+    await page.evaluate(() => {
+      const s = (window as any).__store;
+      s.game.state.age = 1;
+      s.game.recompute();
+      s.select({ kind: 'village' });
+    });
+    await sleep(700);
+    await shot('dorf-aufstieg-bedingungen');
+  }
   if (scenario === 'banner') {
     await page.evaluate(() => (window as any).__store.showBanner('Bronzezeit', 'Neue Ringe öffnen sich', '#b0793a'));
     await page.evaluate(() => (window as any).__store.emit());

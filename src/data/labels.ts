@@ -49,6 +49,9 @@ export const statLabels: Record<string, StatLabel> = {
   'army.b_barracks%': { name: 'Angriff der Fußtruppen', fmt: 'pct' },
   'army.b_range%': { name: 'Angriff der Fernkämpfer', fmt: 'pct' },
   'army.b_stable%': { name: 'Angriff der Reiterei', fmt: 'pct' },
+  'learn%:*': { name: 'Lerntempo aller Bewohner', fmt: 'pct' },
+  'eureka%': { name: 'Heureka-Ziele', fmt: 'pct' },
+  'trap%': { name: 'Fallenschaden', fmt: 'pct' },
 };
 
 /** Fallback für prod%:<res> und storage%:<gruppe>. */

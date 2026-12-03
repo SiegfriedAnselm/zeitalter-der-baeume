@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { content } from '../src/data';
 import { Game } from '../src/engine/game';
-import { fillWorkplaces } from '../src/engine/residents';
+import { fillWorkplaces, newResident } from '../src/engine/residents';
 import { runBot } from '../src/engine/bot';
 import { D, type Decimal } from '../src/engine/num';
 import { effectValue, levelCost, tierAgeRequirement } from '../src/engine/formulas';
@@ -77,13 +77,24 @@ describe('Kettenregeln (alle Ketten)', () => {
     }
   });
 
-  it('Förster: Level 1–3 nur Bäume, Level 4 + Nahrung, Level 5 + Nahrung + Steine', () => {
+  it('Förster: Level 1–3 nur Bäume, Level 4 + Nahrung, Level 5 + Nahrung + Seile (eigene Leiter, VERFLECHTUNG.md 4)', () => {
     const forester = content.nodes.find((n) => n.id === 'forester')!;
     expect(Object.keys(levelCost(forester, 1, 3, content.balance))).toEqual(['trees']);
     expect(Object.keys(levelCost(forester, 1, 4, content.balance))).toEqual(['trees', 'food']);
-    expect(Object.keys(levelCost(forester, 1, 5, content.balance))).toEqual(['trees', 'food', 'stone']);
+    expect(Object.keys(levelCost(forester, 1, 5, content.balance))).toEqual(['trees', 'food', 'ropes']);
   });
 });
+
+/** Querschnitt für den Aufstieg in die Bronzezeit erfüllen (Forschung, Welle, Langhaus, Bewohner, je Kette ein Glied L5). */
+function meetAge2(g: Game) {
+  g.state.research.done.orelore = 0;
+  g.state.flags['research:orelore'] = '1';
+  g.state.waves.best = content.balance.ageWave[2];
+  g.state.nodes.b_longhouse = { tier: 1, level: 3 };
+  for (const id of ['mason', 'reedcutter', 'tipmaker']) g.state.nodes[id] = { tier: 1, level: 5 };
+  while (g.state.residents.list.length < 8) g.state.residents.list.push(newResident(g.state.residents, content));
+  g.recompute();
+}
 
 describe('Rohstoff-Ketten Zeitalter 1–3', () => {
   it('Stufen-Sperre richtet sich nach dem Einführungs-Zeitalter', () => {
@@ -110,10 +121,14 @@ describe('Rohstoff-Ketten Zeitalter 1–3', () => {
     expect(g.isTeased('bronze')).toBe(false);
     expect(g.isTeased('iron')).toBe(false);
     expect(g.requirements('bronze')[0]).toMatchObject({ kind: 'cond', ok: false, cond: { age: 2 } });
+    // Gelehrsamkeit kommt seit der Verflechtung schon in der Steinzeit – mit dem Steinmetz (Lagerfeuer)
+    expect(g.isVisible('lore')).toBe(false);
+    g.state.nodes.mason = { tier: 1, level: 1 };
+    g.checkDiscoveries(true);
+    expect(g.isVisible('lore')).toBe(true);
     g.state.age = 2;
     g.checkDiscoveries(true);
     expect(g.isVisible('bronze')).toBe(true);
-    expect(g.isVisible('lore')).toBe(true);
   });
 
   it('Bronze: 3 Kupfer + 1 Zinn → 2 Bronze', () => {
@@ -121,9 +136,11 @@ describe('Rohstoff-Ketten Zeitalter 1–3', () => {
     g.state.nodes.smelter = { tier: 1, level: 1 };
     g.state.res.copper = D(30);
     g.state.res.tin = D(30);
+    g.state.res.logs = D(30); // Brennholz (Verschleiß): 1 Stamm je 2 Bronze × wearPerMult
     fillWorkplaces(g);
     g.simulate(60);
     expect(g.res('bronze').toNumber()).toBeCloseTo(5, 1); // 2,5 Güsse/min
+    expect(g.res('logs').toNumber()).toBeCloseTo(30 - 5 / (2 * content.balance.wearPerMult), 1);
     expect(g.res('copper').toNumber()).toBeCloseTo(22.5, 1);
   });
 
@@ -154,22 +171,27 @@ describe('Rohstoff-Ketten Zeitalter 1–3', () => {
     g.state.nodes.granary = { tier: 1, level: 4 };
     g.state.nodes.quarry = { tier: 1, level: 3 };
     g.recompute();
+    // Verflechtung: Der Aufstieg braucht zusätzlich Erzkunde und einen Querschnitt (VERFLECHTUNG.md 7)
+    expect(g.ageInfo().ok).toBe(false);
+    expect(g.ageInfo().missingResearch).toEqual(['orelore']);
+    meetAge2(g);
+    expect(g.ageInfo().reqsOk).toBe(true);
     expect(g.ageInfo().ok).toBe(true);
+    const prodBefore = g.stats['prod%:*'] ?? 0; // Langhaus wirkt schon
     expect(g.ageUp('craft')).toBe(true);
     expect(g.state.age).toBe(2);
     expect(g.state.doctrines[2]).toBe('craft');
-    expect(g.stats['prod%:*']).toBeCloseTo(0.15);
+    expect(g.stats['prod%:*'] - prodBefore).toBeCloseTo(0.15);
   });
 
   it('Bot erreicht Zeitalter 2 nicht vor 20 min und Zeitalter 3 deutlich später', () => {
-    // Phase 2b: Kettenglieder kosten je Schritt mehr – Zeitalter 3 kommt in der Sim nach knapp 4 h statt 3 h.
-    // Phase 4: Schrittweite 1 wie `npm run sim` (mit 2 s streute der Bot um ±4 min); 4 h reichen für Zeitalter 3.
-    const r = runBot(content, { seconds: 4 * 3600 });
+    // Phase 4b (Verflechtung): Hürden, Bewohner und Querschnitts-Bedingungen ziehen beide Epochen in die Länge –
+    // Zeitalter 2 kommt in der Sim nach knapp 4 h, Zeitalter 3 nach gut 16 h. Darum läuft der Test 17 h (dauert ~40 s).
+    const r = runBot(content, { seconds: 17 * 3600 });
     const a2 = r.ages.find((a) => a.age === 2)!;
     const a3 = r.ages.find((a) => a.age === 3)!;
-    expect(a2.t).toBeGreaterThan(18 * 60);
-    // Keine Obergrenze mehr: Zielzeit 1→2 ist etwa 20 h (UMBAU-PLAN.md Abschnitt 2). Phase 8 (Welle 50) passt diesen Test an.
+    expect(a2.t).toBeGreaterThan(2 * 3600);
     expect(a3).toBeDefined();
     expect(a3.t).toBeGreaterThan(a2.t * 3);
-  }, 30000);
+  }, 120000);
 });

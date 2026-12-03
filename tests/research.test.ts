@@ -20,16 +20,18 @@ describe('Forschung', () => {
   });
 
   it('kostet Wissen sofort und braucht Zeit', () => {
+    // Verflechtung: Bronzezeit-Forschungen dauern 15–45 min (VERFLECHTUNG.md 3), Bonus höchstens +10 %
+    const w = content.research.find((r) => r.id === 'writing')!;
     const g = bronze();
     g.state.res.knowledge = D(100);
     expect(g.queueResearch('writing')).toBe(true);
-    expect(g.res('knowledge').toNumber()).toBe(70);
-    g.simulate(60);
+    expect(g.res('knowledge').toNumber()).toBe(100 - w.knowledge);
+    g.simulate(w.time - 30);
     expect(g.isResearched('writing')).toBe(false);
     g.simulate(31);
     expect(g.isResearched('writing')).toBe(true);
     expect(g.state.flags['research:writing']).toBe('1');
-    expect(g.stats['prod%:knowledge']).toBeCloseTo(0.15);
+    expect(g.stats['prod%:knowledge']).toBeCloseTo(0.1);
   });
 
   it('Voraussetzungen: Kalender erst nach Schrift', () => {
@@ -43,23 +45,31 @@ describe('Forschung', () => {
 
   it('Heureka halbiert die Zeit', () => {
     const g = bronze();
-    expect(g.researchTime('archery')).toBe(150);
+    g.state.research.done.trapping = 0;
+    g.recompute();
+    const t = content.research.find((r) => r.id === 'archery')!.time;
+    expect(g.researchTime('archery')).toBe(t);
     g.state.stats.kills = D(100);
     g.checkDiscoveries(false);
     expect(g.state.research.eureka.archery).toBeDefined();
-    expect(g.researchTime('archery')).toBe(75);
+    expect(g.researchTime('archery')).toBe(t / 2);
     expect(g.drainEvents().some((e) => e.type === 'eureka')).toBe(true);
   });
 
   it('Warteschlange: begrenzt, Abbruch erstattet Wissen', () => {
+    // Bogenschießen braucht seit der Verflechtung Fallenstellen (Urwissen)
     const g = bronze();
+    g.state.research.done.trapping = 0;
+    g.recompute();
     g.state.res.knowledge = D(1000);
     for (const id of ['writing', 'pottery', 'archery']) expect(g.queueResearch(id)).toBe(true);
-    expect(g.researchInfo('masonry').why).toBe('full');
+    expect(g.researchInfo('tanning').why).toBe('full');
     const before = g.res('knowledge').toNumber();
+    const pot = content.research.find((r) => r.id === 'pottery')!;
     expect(g.cancelResearch('pottery')).toBe(true);
-    expect(g.res('knowledge').toNumber()).toBe(before + 40);
-    g.simulate(90 + 150);
+    expect(g.res('knowledge').toNumber()).toBe(before + pot.knowledge);
+    const time = (id: string) => content.research.find((r) => r.id === id)!.time;
+    g.simulate(time('writing') + time('archery'));
     expect(g.isResearched('writing')).toBe(true);
     expect(g.isResearched('archery')).toBe(true);
   });
@@ -70,6 +80,7 @@ describe('Forschung', () => {
     g.recompute();
     const ai = g.ageInfo();
     expect(ai.missingResearch).toEqual(['philosophy']);
+    expect(ai.reqsOk).toBe(false); // Querschnitt: Universität, Schmiede L3, 35 Bewohner, ein Meister
   });
 
   it('Forschungsstand übersteht Speichern', () => {

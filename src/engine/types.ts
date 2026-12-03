@@ -14,6 +14,10 @@ export type Cond =
   | { age: number } // Zeitalter mindestens
   | { flag: string; eq?: string } // gesetztes Flag (z. B. Klassenwahl)
   | { visible: Id } // anderes Element ist sichtbar
+  | { skill: Id; gte: number } // mindestens ein Bewohner mit dieser Fähigkeit (0..1) im Beruf ('*' = irgendein Beruf)
+  | { residents: number } // mindestens so viele Bewohner
+  | { wave: number } // beste abgewehrte Welle mindestens
+  | { atLeast: number; of: Cond[] } // mindestens n der Bedingungen
   | { all: Cond[] }
   | { any: Cond[] }
   | { not: Cond };
@@ -27,10 +31,27 @@ export interface Scaling {
   growth?: number;
   /** Faktor je Stufe (überschreibt den Standard). */
   tierFactor?: number;
+  /**
+   * Wert = Basis × Gesamtlevel des Knotens ((Stufe − 1) × Höchstlevel + Level), z. B. Querverbindungen „+3 % je Level“,
+   * die über die Stufen gleichmäßig weiterwachsen.
+   */
+  perTotalLevel?: boolean;
+  /** Obergrenze des Betrags (z. B. höchstens −5 %). */
+  cap?: number;
+}
+
+/**
+ * Verschleiß (Betriebsstoff): Ab Stufe `fromTier` (Standard II) verbraucht das Glied 1 Stück `res` je `per` Stück seines
+ * (ersten) Ertrags. Fehlt der Betriebsstoff, arbeitet es mit `Balance.wearMissing` (50 %) – es bleibt nie stehen.
+ */
+export interface Wear {
+  res: Id;
+  per: number;
+  fromTier?: number;
 }
 
 export type Effect =
-  | ({ type: 'produce'; res: Id; perMin: number } & Scaling)
+  | ({ type: 'produce'; res: Id; perMin: number; wear?: Wear } & Scaling)
   | ({
       type: 'convert';
       input: Record<Id, number>;
@@ -42,6 +63,7 @@ export type Effect =
        * zusätzlich mit Federn. Immer über `convertInput(e, tier)` lesen.
        */
       tierInputs?: Record<number, Record<Id, number>>;
+      wear?: Wear;
     } & Scaling)
   | ({ type: 'storage'; group: Id; amount: number } & Scaling)
   /**
@@ -179,6 +201,11 @@ export interface NodeDef {
   /** Beruf der Arbeitsplätze dieses Kettenglieds (Gilden). Glieder mit Beruf brauchen zugewiesene Bewohner. */
   job?: Id;
   /**
+   * Hürden (keine Rohstoffe): `level[L]` muss für den Kauf von Level L (jeder Stufe) erfüllt sein, `tier[T]` für den
+   * Wechsel auf Stufe T. Erscheinen in der „Benötigt“-Liste des Knotens.
+   */
+  gates?: { level?: Record<number, Cond>; tier?: Record<number, Cond> };
+  /**
    * Nebel: Vorgänger, der gebaut sein muss, bevor dieser Knoten sichtbar wird („nur der nächste Schritt“).
    * In Ketten-Kategorien ist das automatisch das vorige Glied der Kette; `null` schaltet das ab.
    */
@@ -234,6 +261,8 @@ export interface AgeDef {
   desc: string;
   /** Forschungen, die vor dem Aufstieg abgeschlossen sein müssen. */
   research?: Id[];
+  /** Weitere Bedingungen (Querschnitt: Gebäude, Bewohner, Wellen, Stufen …). */
+  require?: Cond[];
 }
 
 /** Forschung: kostet Wissen und Zeit, wirkt dauerhaft. Setzt nach Abschluss das Flag `research:<id>`. */
@@ -288,6 +317,14 @@ export interface Balance {
   costPerChainStep: number;
   /** Ab diesem Level gilt der Zweit-Rohstoff (`CostDef.second`). */
   secondCostFromLevel: number;
+  /** Kostenleiter: Anteil am Durchschnitt der Grundkosten je Zusatz-Level (z. B. 2: 0,3 / 4: 0,4 / 5: 0,5). */
+  ladderShares: Record<number, number>;
+  /** Leistung eines Glieds, dem der Betriebsstoff (Verschleiß) fehlt. */
+  wearMissing: number;
+  /** Faktor auf `Wear.per` (größer = weniger Verschleiß). */
+  wearPerMult: number;
+  /** Abgewehrte Welle als Aufstiegs-Bedingung je Zeitalter (wird in den Zeitalter-Daten benutzt). */
+  ageWave: Record<number, number>;
   maxLevel: number;
   offlineHours: number;
   /** Stufe T braucht Zeitalter min(T, tierAgeCap). */
@@ -304,8 +341,11 @@ export interface ResidentBalance {
   baseCap: number;
   /** Kosten des zweiten Bewohners (der erste ist gratis); jeder weitere × `costGrowth`. */
   cost: Record<Id, number>;
-  /** Zusatzkosten, sobald es diesen Rohstoff gibt (z. B. Stoff): Rohstoff → Menge, gleiches Wachstum. */
-  laterCost: Record<Id, number>;
+  /**
+   * Zusatzkosten ab dem n-ten Bewohner (z. B. ab dem 10. Bretter für ein Bett), gleiches Wachstum. Mit `made` erst,
+   * sobald der Rohstoff einmal hergestellt wurde (Stoff).
+   */
+  extraCost: Array<{ from: number; cost: Record<Id, number>; made?: boolean }>;
   costGrowth: number;
   /** Arbeitsplätze eines Kettenglieds je Stufe. */
   slotsPerTier: number;

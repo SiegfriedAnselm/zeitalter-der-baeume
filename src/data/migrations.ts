@@ -103,4 +103,17 @@ function v8to9(s: any, content: Content): any {
   return { ...s, version: 9, nodes, residents: rs, log: [...notes.map((text) => ({ t: s.time ?? 0, text, kind: 'info' })), ...(s.log ?? [])] };
 }
 
-export const saveMigrations: Content['saveMigrations'] = { 6: v6to7, 8: v8to9 };
+/**
+ * v9 → v10 (Umbau Phase 4b, Verflechtung): Level 4/5 und Stufen haben jetzt Hürden, die Zusatzkosten wurden zu Kostenleitern.
+ * Bereits gekaufte Level bleiben – auch wenn ihre Hürde nicht erfüllt ist (Hürden sperren nur neue Käufe). Nur ein Hinweis im Protokoll.
+ */
+function v9to10(s: any): any {
+  const t = s.time ?? 0;
+  const built = Object.values<any>(s.nodes ?? {}).some((n) => (n?.level ?? 0) > 0);
+  const log = built
+    ? [...(s.log ?? []), { t, text: 'Neu: Hürden für Level 4, 5 und Stufen. Was du schon gebaut hast, bleibt.', kind: 'info' }]
+    : (s.log ?? []);
+  return { ...s, version: 10, log };
+}
+
+export const saveMigrations: Content['saveMigrations'] = { 6: v6to7, 8: v8to9, 9: v9to10 };

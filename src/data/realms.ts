@@ -35,10 +35,10 @@ export const realms: RealmDef[] = [
   },
   { id: 'hero', name: 'Held', desc: 'Kampf, Fähigkeiten, Führung', color: '#8b5bcb', icon: 'hero', ring: 1 },
   {
-    id: 'knowledge', name: 'Wissen', desc: 'Forschung und Heureka', color: '#3a78c6', icon: 'knowledge', ring: 2,
-    unlock: { age: 2 },
-    hint: 'Erst in der Bronzezeit beginnt das Aufschreiben.',
-    discoverText: 'Mit der Bronzezeit beginnt das Aufschreiben: Wissen wird zum eigenen Reich.',
+    id: 'knowledge', name: 'Wissen', desc: 'Forschung und Heureka', color: '#3a78c6', icon: 'knowledge', ring: 1,
+    unlock: { any: [{ age: 2 }, { node: 'campfire' }] },
+    hint: 'Wissen entsteht am Feuer.',
+    discoverText: 'Das Lagerfeuer brennt: Aus Geschichten wird Wissen, und Wissen wird zum eigenen Reich.',
   },
   {
     id: 'faith', name: 'Glaube & Kultur', desc: 'Tempel, Wunder, Kultur', color: '#c0569a', icon: 'faith', ring: 4,
