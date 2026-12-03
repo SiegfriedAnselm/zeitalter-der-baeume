@@ -264,7 +264,7 @@ try {
       const g = s.game;
       const D = g.res('trees').constructor;
       g.state.age = 4;
-      for (const r of ['marble', 'coins', 'faith', 'bread', 'iron']) { g.state.res[r] = new D(150); g.state.discovered['res:' + r] = true; }
+      for (const r of ['marble', 'coins', 'faith', 'food', 'iron']) { g.state.res[r] = new D(150); g.state.discovered['res:' + r] = true; }
       g.recompute();
       g.checkDiscoveries(true);
       s.go({ level: 3, realm: 'faith', cat: 'f_wonders' });
@@ -347,6 +347,58 @@ try {
     await page.evaluate(() => (window as any).__store.go({ level: 2, realm: 'resources' }));
     await sleep(900);
     await shot('nebel-ringe');
+  }
+  if (scenario === 'animals') {
+    // Phase 2: Nahrung (nur ein Rohstoff) und Weide (Tiere) in der Bronzezeit
+    await page.evaluate(() => {
+      const s = (window as any).__store;
+      const g = s.game;
+      const D = g.res('trees').constructor;
+      g.state.age = 2;
+      for (const [k, v] of Object.entries({ forester: 3, lumberjack: 3, sawmill: 2, woodstore: 2, gatherer: 3, hunter: 2, fisher: 1, granary: 2, shepherd: 2, weaver: 1, barn: 1 })) g.state.nodes[k] = { tier: 1, level: v };
+      for (const [k, v] of Object.entries({ 'made:trees': 500, 'made:logs': 800, 'made:planks': 300, 'made:food': 400, 'made:wool': 60 })) g.state.stats[k] = new D(v);
+      for (const [r, v] of Object.entries({ food: 90, wool: 40, logs: 80, planks: 40 })) g.state.res[r] = new D(v);
+      g.recompute();
+      g.checkDiscoveries(true);
+      g.simulate(30);
+      g.drainEvents();
+      s.toasts = [];
+      s.go({ level: 3, realm: 'resources', cat: 'food' });
+    });
+    await sleep(900);
+    await shot('nahrung');
+    await page.evaluate(() => document.querySelector('.tease')?.scrollIntoView({ block: 'center' }));
+    await sleep(300);
+    await shot('nahrung-feld-benoetigt');
+    await page.evaluate(() => (window as any).__store.go({ level: 2, realm: 'resources' }));
+    await sleep(900);
+    await shot('rohstoffe-bronzezeit');
+    await page.evaluate(() => (window as any).__store.go({ level: 3, realm: 'resources', cat: 'herding' }));
+    await sleep(900);
+    await shot('weide');
+    await page.evaluate(() => document.querySelector('.tease')?.scrollIntoView({ block: 'center' }));
+    await sleep(300);
+    await shot('weide-nebel');
+    await page.evaluate(() => (window as any).__store.select({ kind: 'node', id: 'weaver' }));
+    await sleep(500);
+    await shot('blatt-weberei');
+    await page.evaluate(() => (window as any).__store.select({ kind: 'res', id: 'cloth' }));
+    await sleep(500);
+    await shot('rohstoff-stoff');
+    await page.evaluate(() => {
+      const s = (window as any).__store;
+      const g = s.game;
+      g.state.nodes.chickens = { tier: 1, level: 1 };
+      g.state.nodes.cattle = { tier: 1, level: 1 };
+      g.recompute();
+      g.simulate(20);
+      s.select({ kind: 'node', id: 'cattle' });
+    });
+    await sleep(500);
+    await shot('blatt-viehweide');
+    await page.evaluate(() => (window as any).__store.select({ kind: 'res', id: 'feathers' }));
+    await sleep(500);
+    await shot('rohstoff-federn');
   }
   if (scenario === 'banner') {
     await page.evaluate(() => (window as any).__store.showBanner('Bronzezeit', 'Neue Ringe öffnen sich', '#b0793a'));

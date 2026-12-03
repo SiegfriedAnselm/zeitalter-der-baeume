@@ -15,7 +15,7 @@ export const bronzeNodes: NodeDef[] = [
     hint: 'Kupfer allein ist zu weich.',
     discoverText: 'Ein Händler erzählt von Zinn in den Hügeln.',
     effects: [{ type: 'produce', res: 'tin', perMin: 4 }],
-    cost: { tiers: [{ stone: 60, food: 40 }, { iron: 6, bread: 8 }, { iron: 15, coins: 8 }] },
+    cost: { tiers: [{ stone: 60, food: 40 }, { iron: 6, leather: 5 }, { iron: 15, coins: 8 }] },
   },
   {
     id: 'smelter', category: 'bronze', name: 'Schmelze', icon: 'fire', hireLabel: 'Bauen',

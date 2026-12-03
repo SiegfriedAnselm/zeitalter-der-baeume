@@ -14,6 +14,11 @@ export interface BotReport {
   buyLog: Array<{ t: number; id: string; tier: number; level: number }>;
   /** Alle Wartezeiten ohne Kauf über 60 s (zeitlich sortiert). */
   allStalls: Array<{ from: number; length: number; next: string }>;
+  /**
+   * Je Zeitalter und Rohstoff: wie lange (s) er am Lagerlimit lag und wie lange er Käufe blockierte, weil er fehlte.
+   * `time` = Dauer des Zeitalters (bis zum Aufstieg bzw. Ende).
+   */
+  ageRes: Record<number, { time: number; cap: Record<string, number>; missing: Record<string, number>; empty: Record<string, number> }>;
   /** Das Spiel am Ende (zum Auswerten). */
   game?: Game;
 }
@@ -46,10 +51,11 @@ export function runBot(content: Content, opt: BotOptions): BotReport {
   const g = new Game(content);
   const step = opt.step ?? 1;
   const think = opt.thinkEvery ?? 5;
-  const report: BotReport = { milestones: [], ages: [], stalls: [], timeline: [], final: { age: 1, levels: 0, buys: 0, resources: [], bestWave: 0 }, firstMade: {}, buyLog: [], allStalls: [] };
+  const report: BotReport = { milestones: [], ages: [], stalls: [], timeline: [], final: { age: 1, levels: 0, buys: 0, resources: [], bestWave: 0 }, firstMade: {}, buyLog: [], allStalls: [], ageRes: {} };
   let lastBuy = 0;
   let buys = 0;
   let sinceThink = think;
+  let lastSample = 0;
   const stalls: BotReport['stalls'] = [];
 
   for (let t = 0; t < opt.seconds; t += step) {
@@ -72,6 +78,26 @@ export function runBot(content: Content, opt: BotOptions): BotReport {
       });
     }
     opt.extra?.(g);
+    // Lager-Limits und Mangel je Zeitalter mitschreiben
+    {
+      const a = (report.ageRes[g.state.age] ??= { time: 0, cap: {}, missing: {}, empty: {} });
+      const dt = g.state.time - lastSample;
+      lastSample = g.state.time;
+      a.time += dt;
+      for (const r of content.resources) {
+        const cap = g.cap(r.id);
+        if (!cap || !g.state.discovered['res:' + r.id]) continue;
+        if (g.res(r.id).gte(cap.mul(0.98))) a.cap[r.id] = (a.cap[r.id] ?? 0) + dt;
+        if (g.res(r.id).lt(cap.mul(0.05))) a.empty[r.id] = (a.empty[r.id] ?? 0) + dt;
+      }
+      const miss = new Set<string>();
+      for (const n of content.nodes) {
+        if (!g.isVisible(n.id)) continue;
+        const b = g.buyInfo(n.id).block;
+        if (b?.kind === 'res') for (const r of b.missing) miss.add(r);
+      }
+      for (const r of miss) a.missing[r] = (a.missing[r] ?? 0) + dt;
+    }
     // Zeitalter zuerst
     const ai = g.ageInfo();
     if (ai.ok && ai.def) {

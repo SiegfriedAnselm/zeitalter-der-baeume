@@ -1,0 +1,78 @@
+import { levelCost } from '../engine/formulas';
+import { D } from '../engine/num';
+import type { Content, NodeDef } from '../engine/types';
+
+/**
+ * v6 → v7 (Umbau Phase 2): Getreide, Mehl und Brot werden zu Nahrung.
+ * Umrechnung nach Rohwert plus Verarbeitung: 1 Getreide = 1 Nahrung, 1 Mehl = 3 (aus 2 Getreide),
+ * 1 Brot = 2 (aus ½ Mehl). Gilt für Bestände und für die Statistik „hergestellt“.
+ */
+export const foodConversion: Record<string, number> = { grain: 1, flour: 3, bread: 2 };
+
+/** Entfallene Knoten mit ihren alten Kosten – ihre bezahlten Level werden vollständig erstattet. */
+const removedNodes: NodeDef[] = [
+  {
+    id: 'mill', category: 'food', ring: 2, name: 'Mühle', icon: 'gear', desc: '',
+    effects: [{ type: 'convert', input: { grain: 2 }, output: { flour: 1 }, perMin: 4 }],
+    cost: { tiers: [{ blocks: 20, planks: 30 }, { iron: 6, blocks: 8 }, { iron: 15, coins: 8 }] },
+  },
+  {
+    id: 'bakery', category: 'food', ring: 2, name: 'Bäckerei', icon: 'fire', desc: '',
+    effects: [{ type: 'convert', input: { flour: 1 }, output: { bread: 2 }, perMin: 3 }],
+    cost: { tiers: [{ blocks: 25, bronze: 10 }, { iron: 8, coins: 4 }, { iron: 15, coins: 10 }] },
+  },
+];
+
+/** Summe aller Levelkosten, die für Stufe/Level eines Knotens bezahlt wurden. */
+export function paidCost(def: NodeDef, tier: number, level: number, content: Content): Record<string, ReturnType<typeof D>> {
+  const out: Record<string, ReturnType<typeof D>> = {};
+  const b = content.balance;
+  for (let t = 1; t <= tier; t++) {
+    const top = t < tier ? b.maxLevel : level;
+    for (let l = 1; l <= top; l++) {
+      for (const [r, v] of Object.entries(levelCost(def, t, l, b, 1, def.ring ?? 1))) out[r] = (out[r] ?? D(0)).add(v);
+    }
+  }
+  return out;
+}
+
+function v6to7(s: any, content: Content): any {
+  const res: Record<string, any> = { ...(s.res ?? {}) };
+  const stats: Record<string, any> = { ...(s.stats ?? {}) };
+  const nodes: Record<string, any> = { ...(s.nodes ?? {}) };
+  const discovered: Record<string, any> = { ...(s.discovered ?? {}) };
+  const viewed: Record<string, any> = { ...(s.viewed ?? {}) };
+  const notes: string[] = [];
+
+  let food = D(res.food ?? 0);
+  let gained = D(0);
+  for (const [id, f] of Object.entries(foodConversion)) {
+    if (res[id] !== undefined) gained = gained.add(D(res[id]).mul(f));
+    delete res[id];
+    if (stats['made:' + id] !== undefined) stats['made:food'] = D(stats['made:food'] ?? 0).add(D(stats['made:' + id]).mul(f));
+    for (const k of Object.keys(stats)) if (k.endsWith(':' + id)) delete stats[k];
+    delete discovered['res:' + id];
+    delete viewed['res:' + id];
+  }
+  food = food.add(gained);
+  res.food = food;
+  if (gained.gt(0)) notes.push(`Getreide, Mehl und Brot wurden zu ${gained.floor().toString()} Nahrung.`);
+
+  for (const def of removedNodes) {
+    const n = nodes[def.id];
+    delete discovered[def.id];
+    delete viewed[def.id];
+    if (!n) continue;
+    delete nodes[def.id];
+    if (!n.level) continue;
+    const refund = paidCost(def, n.tier ?? 1, n.level, content);
+    for (const [r, v] of Object.entries(refund)) res[r] = D(res[r] ?? 0).add(v);
+    notes.push(`${def.name} gibt es nicht mehr – ihre Kosten wurden erstattet.`);
+  }
+
+  const t = s.time ?? 0;
+  const log = [...(s.log ?? []), ...notes.map((text) => ({ t, text, kind: 'info' }))];
+  return { ...s, version: 7, res, stats, nodes, discovered, viewed, log };
+}
+
+export const saveMigrations: Content['saveMigrations'] = { 6: v6to7 };

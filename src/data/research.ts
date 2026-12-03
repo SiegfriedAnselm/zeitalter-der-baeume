@@ -14,8 +14,8 @@ export const research: ResearchDef[] = [
   },
   {
     id: 'pottery', category: 'r_craft', ring: 2, name: 'Töpferei', icon: 'food', knowledge: 40, time: 120,
-    desc: 'Krüge und Vorratsgefäße: +10 % Platz im Kornspeicher.',
-    eureka: { cond: { node: 'granary', level: 3 }, text: 'Kornspeicher auf Level 3' },
+    desc: 'Krüge und Vorratsgefäße: +10 % Platz im Nahrungslager.',
+    eureka: { cond: { node: 'granary', level: 3 }, text: 'Nahrungslager auf Level 3' },
     effects: [{ type: 'stat', key: 'storage%:granary', amount: 0.1 }],
   },
   {
@@ -47,9 +47,9 @@ export const research: ResearchDef[] = [
   },
   {
     id: 'calendar', category: 'r_society', ring: 2, name: 'Kalender', icon: 'sun', knowledge: 100, time: 240, requires: ['writing'],
-    desc: 'Säen zur rechten Zeit: +10 % Getreide.',
+    desc: 'Säen zur rechten Zeit: +10 % Nahrung.',
     eureka: { cond: { node: 'field', level: 5 }, text: 'Feld auf Level 5' },
-    effects: [{ type: 'stat', key: 'prod%:grain', amount: 0.1 }],
+    effects: [{ type: 'stat', key: 'prod%:food', amount: 0.1 }],
   },
   // ---------------------------------------------------------------- Eisenzeit
   {

@@ -4,7 +4,8 @@ import { resources, storageGroups } from './resources';
 import { realms } from './realms';
 import { categories } from './categories';
 import { woodNodes } from './nodes/wood';
-import { foodNodes } from './nodes/food';
+import { foodNodes, herdingNodes } from './nodes/food';
+import { saveMigrations } from './migrations';
 import { stoneNodes } from './nodes/stone';
 import { bronzeNodes, goldNodes, ironNodes } from './nodes/metal';
 import { loreNodes } from './nodes/lore';
@@ -25,10 +26,11 @@ export const content: Content = {
   storageGroups,
   realms,
   categories,
-  nodes: [...woodNodes, ...foodNodes, ...stoneNodes, ...bronzeNodes, ...loreNodes, ...ironNodes, ...goldNodes, ...economyNodes, ...heroNodes, ...defenseNodes, ...buildingNodes, ...militaryNodes, ...laterNodes, ...faithNodes, ...legacyNodes],
+  nodes: [...woodNodes, ...foodNodes, ...stoneNodes, ...bronzeNodes, ...herdingNodes, ...loreNodes, ...ironNodes, ...goldNodes, ...economyNodes, ...heroNodes, ...defenseNodes, ...buildingNodes, ...militaryNodes, ...laterNodes, ...faithNodes, ...legacyNodes],
   research,
   choices: [...heroChoices, ...defenseChoices, ...legacyChoices],
   ages,
   combat,
   start: {},
+  saveMigrations,
 };

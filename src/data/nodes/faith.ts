@@ -21,9 +21,9 @@ export const faithNodes: NodeDef[] = [
   },
   {
     id: 'priests', category: 'f_faith', name: 'Priester', icon: 'scroll', hireLabel: 'Weihen',
-    desc: 'Predigen gegen Brot und Münzen: 2 Brot + 1 Münze → 3 Glaube.',
+    desc: 'Predigen gegen Speisung und Münzen: 6 Nahrung + 1 Münze → 3 Glaube.',
     unlock: { node: 'temple' },
-    effects: [{ type: 'convert', input: { bread: 2, coins: 1 }, output: { faith: 3 }, perMin: 4 }],
+    effects: [{ type: 'convert', input: { food: 6, coins: 1 }, output: { faith: 3 }, perMin: 4 }],
     cost: tiered(4, 1.5),
   },
   {

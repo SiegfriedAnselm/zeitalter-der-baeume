@@ -12,6 +12,17 @@ export interface ChangelogEntry {
 
 export const changelog: ChangelogEntry[] = [
   {
+    version: '0.4.0',
+    date: '03.12.2026',
+    title: 'Nahrung und Tiere',
+    points: [
+      'Getreide, Mehl und Brot sind jetzt einfach Nahrung. Dein Spielstand wird umgerechnet, Mühle und Bäckerei werden erstattet.',
+      'Neu in der Steinzeit: der Fischer. Felder liefern direkt Nahrung, die Windmühle gibt +10 % Nahrung.',
+      'Neu ab der Bronzezeit: die Weide mit Schafen (Wolle → Stoff), Hühnern (Federn, Eier) sowie Schweinen und Kühen (Leder, Fleisch, Milch).',
+      'Stoff, Leder und Federn werden für Pfeile, Rüstungen, Ausbildung und den Aufstieg in die Eisenzeit gebraucht.',
+    ],
+  },
+  {
     version: '0.3.0',
     date: '03.12.2026',
     title: 'Startbildschirm',

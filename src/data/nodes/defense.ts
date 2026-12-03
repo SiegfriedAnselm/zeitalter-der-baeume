@@ -4,8 +4,8 @@ import { tiered } from '../costs';
 
 /** Turm-Knoten: Grundschaden je Zeitalter, Kosten aus den Rohstoffen ihres Zeitalters. */
 const towerData: Array<{ id: string; ring: number; dps: number; icon: string; desc: string; cost: CostDef }> = [
-  { id: 'wood', ring: 1, dps: 4, icon: 'tower', desc: 'Ein Bogenschütze auf einem Holzgerüst. Trifft auch Vögel.', cost: { tiers: [{ logs: 20, stone: 10 }, { tools: 6, blocks: 6 }, { iron: 6, coins: 3 }] } },
-  { id: 'bow', ring: 2, dps: 10, icon: 'bow', desc: 'Mehrere Schützen, große Reichweite.', cost: { tiers: [{ bronze: 20, planks: 30 }, { iron: 8, coins: 4 }, { iron: 20, coins: 10 }] } },
+  { id: 'wood', ring: 1, dps: 4, icon: 'tower', desc: 'Ein Bogenschütze auf einem Holzgerüst. Trifft auch Vögel.', cost: { tiers: [{ logs: 20, stone: 10 }, { tools: 6, blocks: 6, feathers: 6 }, { iron: 6, coins: 3 }] } },
+  { id: 'bow', ring: 2, dps: 10, icon: 'bow', desc: 'Mehrere Schützen, große Reichweite.', cost: { tiers: [{ bronze: 20, planks: 30, feathers: 10 }, { iron: 8, coins: 4 }, { iron: 20, coins: 10 }] } },
   { id: 'fire', ring: 3, dps: 16, icon: 'fire', desc: 'Schleudert brennendes Pech auf zwei Gegner zugleich.', cost: { tiers: [{ iron: 30, coal: 30 }, { iron: 30, coins: 15 }] } },
   { id: 'ballista', ring: 4, dps: 45, icon: 'bow', desc: 'Riesige Armbrust, durchschlägt Rüstung.', cost: tiered(4, 3) },
   { id: 'trebuchet', ring: 5, dps: 70, icon: 'stone', desc: 'Wirft Felsbrocken weit über das Feld. Trifft keine Fliegenden.', cost: tiered(5, 3) },
@@ -76,7 +76,7 @@ export const defenseNodes: NodeDef[] = [
     desc: 'Flickt die Mauer während des Kampfes.',
     unlock: { node: 'd_wall' },
     effects: [{ type: 'stat', key: 'wall.repair', amount: 3 }],
-    cost: { tiers: [{ logs: 20, food: 20 }, { tools: 5, food: 40 }, { iron: 8, bread: 30 }] },
+    cost: { tiers: [{ logs: 20, food: 20 }, { tools: 5, food: 40 }, { iron: 8, food: 90 }] },
   },
   {
     id: 'd_crenel', category: 'def_walls', name: 'Zinnen', icon: 'tower',
@@ -101,7 +101,7 @@ export const defenseNodes: NodeDef[] = [
     unlock: { stat: 'waves.won', gte: 10 },
     hint: 'Wer oft siegt, sollte feiern.',
     effects: [{ type: 'stat', key: 'fame%', amount: 0.1, growth: 1 }],
-    cost: { tiers: [{ food: 80, planks: 40 }, { bread: 40, tools: 8 }, { bread: 80, coins: 10 }] },
+    cost: { tiers: [{ food: 80, planks: 40 }, { food: 120, tools: 8, cloth: 6 }, { food: 240, coins: 10 }] },
   },
   // ---------------------------------------------------------------- Türme
   ...towerNodes,

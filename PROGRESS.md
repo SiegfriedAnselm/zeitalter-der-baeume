@@ -147,11 +147,60 @@ Nach dem ersten Spieltest von Phase 1 war das Spiel zu schnell.
 5. Einstellungen → „Zum Startbildschirm“ und zurück: Läuft das Spiel normal weiter?
 6. „Löschen“ → „Endgültig löschen“: Bleiben danach nur „Neues Spiel“ und „Spielstand laden“?
 
+## Umbau Runde 2 – Phase 2: Nahrung und Tiere ✅
+- Nur noch ein Rohstoff **Nahrung**: Getreide, Mehl, Brot, Mühle und Bäckerei sind entfernt. Neu ist der Fischer. Das Feld liefert jetzt Nahrung, der Kornspeicher heißt Nahrungslager, die Windmühle gibt +10 % Nahrung.
+- Alle Brot-Kosten sind ersetzt, ebenso die Rezepte (Gelehrte, Priester), Zeitalter-Kosten, Forschung („Kalender“), Hinweise, Sim und Rauchtest.
+- **Weide** ab der Bronzezeit mit Schafhirte → Weberei (2 Wolle → 1 Stoff), Hühnerhof (Federn + Eier), Viehweide (Leder + Fleisch/Milch) und Scheune. Wolle, Stoff, Federn und Leder kommen nur von Tieren.
+- Die Weide hat Auslastungsregler, Reserve (Wolle 10), Benötigt-Liste, „Wird gebraucht für“ und Nebel wie alle Ketten. Der 120-%-Test deckt die Weberei ab und prüft das jetzt ausdrücklich.
+- **Abnehmer:**
+  - Stoff und Leder für den Aufstieg in die Eisenzeit
+  - Zusatz-Rohstoffe der Bronzezeit-Level 4–5
+  - Federn für Pfeile (Türme, Schießstand, Fernkämpfer, Heldenbogen, Jäger)
+  - Leder für Rüstungen, Ausbildung, Kaserne und Stall
+- **Engine:**
+  - Ein Knoten kann mehrere Produkte haben. Nebenprodukte laufen mit eigener Rate, und das Blatt zeigt sie unter „Dazu“.
+  - Gebaute Knoten bleiben sichtbar.
+  - Inhaltliche Spielstand-Migrationen liegen in `src/data/migrations.ts`.
+- **Spielstand Version 7:**
+  - Umrechnung: 1 Getreide = 1, 1 Mehl = 3, 1 Brot = 2 Nahrung (Bestände und „hergestellt“).
+  - Mühle und Bäckerei werden mit allen bezahlten Leveln erstattet, mit einem Eintrag in der Chronik.
+  - Ein Test lädt einen alten v6-Stand.
+- **Prüfungen:**
+  - 104 Tests grün, Typprüfung und Build ok.
+  - UI-Rauchtest `npx tsx scripts/shots.ts <ordner> animals` (Nahrung, Rohstoffe in der Bronzezeit, Weide, Nebel, Blätter) und `nav` bei 360 px, hell und dunkel, ohne Konsolenfehler.
+- **Sim** (`npm run sim`, 12 h): Die Phase-1-Ziele sind weiter erfüllt.
+  - erste Bretter 3:42
+  - längster Stillstand 1:40
+  - Zeitalter 2 nach 24:41
+  - Zeitalter 3 nach 2 h 53 (vorher 3 h 43), Zeitalter 4 nach 7 h 52
+- **Weide in der Sim:**
+  - erste Wolle 51 s nach Zeitalter 2
+  - erster Stoff nach 3 min 36 s
+  - erste Federn nach 5 min 51 s
+  - erstes Leder nach 16 min 16 s
+- **Bronzezeit:** Nichts liegt dauerhaft am Lagerlimit (≥ 75 % der Zeit). Vorher waren es Stämme 81 % und Bäume 77 %; Federn liegen jetzt 64 %, Wolle 54 % der Zeit am Limit.
+  - „Dauerhaft fehlend“ (≥ 50 % fast leer und Käufe blockiert) bleiben Bronze (60 %) und Bretter (54 %).
+  - Vor Phase 2 waren es Bronze 52 % und Quader 50 %, Bretter lagen bei 43 %.
+  - Der gierige Bot gibt diese Hauptwährungen sofort wieder aus. Siehe „Bekannte Probleme“.
+
+### Bitte auf dem Handy testen
+1. Alter Spielstand: Steht in der Chronik „Getreide, Mehl und Brot wurden zu … Nahrung“? Ist die Nahrung entsprechend gestiegen, und sind Mühle und Bäckerei erstattet?
+2. Rohstoffleiste: Sind Getreide, Mehl und Brot verschwunden und nur noch „Nahrung“ übrig?
+3. Nahrung in der Steinzeit: Erscheint der Fischer erst nach dem Jäger und das Feld erst nach dem Fischer? Ist das Tempo gut?
+4. Bronzezeit → Rohstoffe: Taucht die Weide erst nach dem Aufstieg auf (vorher kein „???“)?
+5. Weide: Sind Weberei und Hühnerhof erst nach dem Schafhirten sichtbar, die Viehweide erst nach dem Hühnerhof? Ist die Benötigt-Liste verständlich?
+6. Weberei: Bleiben 10 Wolle liegen? Lässt der Regler 0–100 % Wolle für Bauten zurückhalten?
+7. Viehweide antippen: Sind „Liefert … Leder“ und „Dazu … Nahrung“ verständlich?
+8. Federn, Stoff oder Leder in der Leiste antippen: Passen „Wird gebraucht für“ und die Chips?
+9. Fühlt sich der Weg in die Eisenzeit (braucht jetzt 40 Stoff und 25 Leder) gut an oder zu zäh?
+10. Liegen Wolle oder Federn auf Dauer voll im Lager? Fehlen Bretter oder Bronze ständig?
+
 ## Offen / Ideen für später
 - Wellen: Der Bot hängt ohne Prestige lange um Welle 19 (2–5 h) und erreicht nach 20 h etwa Welle 59; der Gegnerschaden (×1,15/Welle) überholt die Mauer schnell. Spielbar, aber für echte Spieler beobachten.
-- Bronzezeit: Getreide/Mehl/Brot/Zinn liegen oft am Lagerlimit, Kupfer und Stämme sind knapp.
+- Bronzezeit: Kupfer, Zinn, Federn und Wolle liegen oft (etwa 40–65 % der Zeit) am Lagerlimit.
 - Zeitalter 7–9 nur grob durchsimuliert; Inhalte dort bewusst schlicht.
 - Bot ist gierig und kauft Militär erst spät; echte Spieler können das anders gewichten.
 
 ## Bekannte Probleme
-- Langes Balancing nach Phase 1: Die Abstände zwischen den späten Zeitaltern wachsen nicht gleichmäßig. Z5 → Z6 dauert nur etwa 40 min, Z6 → Z7 fast 20 h mit Plateau, weil Eisen, Münzen, Brot und Stahl knapp sind. Das gehört zu Phase 10 (Ziel 150 h).
+- Langes Balancing nach Phase 1: Die Abstände zwischen den späten Zeitaltern wachsen nicht gleichmäßig. Z5 → Z6 dauert nur etwa 40 min, Z6 → Z7 fast 20 h mit Plateau, weil Eisen, Münzen, Nahrung (früher Brot) und Stahl knapp sind. Das gehört zu Phase 10 (Ziel 150 h).
+- Bronzezeit: Bronze und Bretter sind beim gierigen Bot mehr als die Hälfte der Zeit fast leer und blockieren Käufe (Bronze 60 %, Bretter 54 %). Vor Phase 2: Bronze 52 %, Quader 50 %. Ein Versuch (Schmelze mit Steinen statt Quadern) machte es schlechter und wurde zurückgenommen. Gehört zum Balancing in Phase 10.

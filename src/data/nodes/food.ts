@@ -1,56 +1,115 @@
 import type { NodeDef } from '../../engine/types';
 
-/** Nahrung: Sammler → Jäger → Feld → Mühle → Bäckerei, Lager: Kornspeicher. */
+/**
+ * Nahrung: ein einziger Rohstoff, keine Sorten (kein Getreide, Mehl oder Brot mehr).
+ * Steinzeit: Sammler → Jäger → Fischer → Feld, Lager: Nahrungslager (früher Kornspeicher, Kennung bleibt `granary`).
+ * Alle Glieder liefern Nahrung; Felder (Getreide, Mais, Kartoffeln), Fleisch und Milch zählen als Nahrung.
+ */
 export const foodNodes: NodeDef[] = [
   {
     id: 'gatherer', category: 'food', name: 'Sammler', icon: 'food', hireLabel: 'Einstellen',
     desc: 'Sammelt Beeren, Pilze und Wurzeln.',
     effects: [{ type: 'produce', res: 'food', perMin: 8 }],
-    cost: { tiers: [{ logs: 10 }, { tools: 4, bread: 5 }, { iron: 4, bread: 10 }] },
+    cost: { tiers: [{ logs: 10 }, { tools: 4, cloth: 4 }, { iron: 4, cloth: 8 }] },
   },
   {
     id: 'hunter', category: 'food', name: 'Jäger', icon: 'bow', hireLabel: 'Einstellen',
-    desc: 'Jagt im Wald. Bringt viel Nahrung, braucht aber Bretter für Bögen und Fallen.',
+    desc: 'Jagt im Wald. Bringt viel Fleisch, braucht aber Bretter für Bögen und Fallen.',
     unlock: { stat: 'made:food', gte: 30 },
     hint: 'Im Wald gibt es mehr als Beeren …',
     discoverText: 'Spuren im Wald! Ein Jäger könnte mehr Nahrung bringen.',
     effects: [{ type: 'produce', res: 'food', perMin: 14 }],
-    cost: { tiers: [{ planks: 15, food: 15 }, { bronze: 5, bread: 5 }, { iron: 5, coins: 3 }] },
+    cost: { tiers: [{ planks: 15, food: 15 }, { bronze: 5, feathers: 5 }, { iron: 5, coins: 3 }] },
+  },
+  {
+    id: 'fisher', category: 'food', name: 'Fischer', icon: 'fish', hireLabel: 'Einstellen',
+    desc: 'Fängt mit Reusen und Netzen Fische im Fluss.',
+    unlock: { stat: 'made:food', gte: 90 },
+    hint: 'Im Fluss springt etwas …',
+    discoverText: 'Im Fluss wimmelt es von Fischen. Ein Fischer könnte Reusen auslegen.',
+    effects: [{ type: 'produce', res: 'food', perMin: 12 }],
+    cost: { tiers: [{ logs: 30, food: 20 }, { bronze: 6, cloth: 5 }, { iron: 6, coins: 3 }] },
   },
   {
     id: 'field', category: 'food', name: 'Feld', icon: 'wheat', hireLabel: 'Anlegen',
-    desc: 'Getreide wächst langsam, aber verlässlich.',
+    desc: 'Getreide, Mais und Kartoffeln wachsen langsam, aber verlässlich – alles zählt als Nahrung.',
     unlock: { stat: 'made:food', gte: 150 },
     hint: 'Wer sesshaft wird, könnte selbst etwas anbauen.',
     discoverText: 'Die Sammler haben Körner gefunden, die man aussäen kann. Das erste Feld!',
-    effects: [{ type: 'produce', res: 'grain', perMin: 10 }],
-    cost: { tiers: [{ planks: 25, food: 30 }, { tools: 6 }, { iron: 6 }] },
+    effects: [{ type: 'produce', res: 'food', perMin: 16 }],
+    cost: { tiers: [{ planks: 25, food: 30 }, { tools: 6, leather: 4 }, { iron: 6, leather: 8 }] },
   },
   {
-    id: 'mill', category: 'food', ring: 2, name: 'Mühle', icon: 'gear', hireLabel: 'Bauen',
-    desc: 'Mahlt zwei Getreide zu einem Mehl.',
-    unlock: { all: [{ age: 2 }, { node: 'field' }] },
-    hint: 'Mit dem richtigen Werkzeug ließe sich Getreide mahlen. (Bronzezeit)',
-    discoverText: 'Mit Bronzewerkzeug lässt sich eine Mühle bauen.',
-    effects: [{ type: 'convert', input: { grain: 2 }, output: { flour: 1 }, perMin: 4 }],
-    cost: { tiers: [{ blocks: 20, planks: 30 }, { iron: 6, blocks: 8 }, { iron: 15, coins: 8 }] },
-  },
-  {
-    id: 'bakery', category: 'food', ring: 2, name: 'Bäckerei', icon: 'fire', hireLabel: 'Bauen',
-    desc: 'Backt aus Mehl nahrhaftes Brot. Brot ist haltbar und sehr begehrt.',
-    unlock: { stat: 'made:flour', gte: 10 },
-    hint: 'Mehl allein macht nicht satt.',
-    discoverText: 'Aus Mehl und Feuer wird Brot – die Bäckerei öffnet.',
-    effects: [{ type: 'convert', input: { flour: 1 }, output: { bread: 2 }, perMin: 3 }],
-    cost: { tiers: [{ blocks: 25, bronze: 10 }, { iron: 8, coins: 4 }, { iron: 15, coins: 10 }] },
-  },
-  {
-    id: 'granary', category: 'food', name: 'Kornspeicher', icon: 'warehouse', hireLabel: 'Bauen',
-    desc: 'Trocken und mäusesicher: Platz für Nahrung, Getreide, Mehl und Brot.',
+    id: 'granary', category: 'food', name: 'Nahrungslager', icon: 'warehouse', hireLabel: 'Bauen',
+    desc: 'Trocken, kühl und mäusesicher: Platz für Nahrung.',
     unlock: { stat: 'made:food', gte: 50 },
     tease: { visible: 'hunter' },
     hint: 'Nahrung verdirbt, wenn sie herumliegt.',
     effects: [{ type: 'storage', group: 'granary', amount: 60 }],
     cost: { tiers: [{ planks: 15, logs: 15 }, { blocks: 6, plates: 6 }, { iron: 6, blocks: 10 }] },
+  },
+];
+
+/**
+ * Weide (ab Bronzezeit): Tiere liefern Fleisch und Milch (= Nahrung) und Materialien, die es nur von Tieren gibt.
+ *   Schafhirte   10 Wolle/min
+ *   Weberei       8 Wolle/min → 4 Stoff/min   (15 s je Stück) – Schafhirte liefert 125 %
+ *   Hühnerhof     5 Federn/min + 5 Nahrung/min (Eier)
+ *   Viehweide     Schweine und Kühe: 3 Leder/min + 10 Nahrung/min (Fleisch, Milch)
+ *   Scheune       Lager für Wolle, Stoff, Federn und Leder
+ * Nebel: Weberei und Hühnerhof hängen am Schafhirten, die Viehweide am Hühnerhof.
+ */
+export const herdingNodes: NodeDef[] = [
+  {
+    id: 'shepherd', category: 'herding', name: 'Schafhirte', icon: 'sheep', hireLabel: 'Einstellen',
+    desc: 'Hütet eine Schafherde. Schafe geben Wolle – und ab und zu etwas Milch.',
+    effects: [
+      { type: 'produce', res: 'wool', perMin: 10 },
+      { type: 'produce', res: 'food', perMin: 2 },
+    ],
+    cost: { tiers: [{ food: 60, logs: 40 }, { tools: 5, blocks: 6 }, { iron: 6, coins: 3 }] },
+  },
+  {
+    id: 'weaver', category: 'herding', name: 'Weberei', icon: 'cloth', hireLabel: 'Bauen',
+    desc: 'Spinnt und webt: zwei Wolle werden zu einem Stoff (15 s je Stück).',
+    unlock: { stat: 'made:wool', gte: 20 },
+    hint: 'Aus Wolle ließe sich etwas weben.',
+    discoverText: 'Die Wolle stapelt sich. In der Weberei wird daraus Stoff.',
+    effects: [{ type: 'convert', input: { wool: 2 }, output: { cloth: 1 }, perMin: 4 }],
+    cost: { tiers: [{ logs: 40, wool: 30 }, { tools: 6, blocks: 8 }, { iron: 8, coins: 4 }] },
+  },
+  {
+    id: 'chickens', category: 'herding', name: 'Hühnerhof', icon: 'feather', hireLabel: 'Bauen', after: 'shepherd',
+    desc: 'Hühner legen Eier (Nahrung) und liefern Federn für Pfeile.',
+    unlock: { stat: 'made:wool', gte: 40 },
+    hint: 'Ein paar Hühner würden gut auf die Weide passen.',
+    discoverText: 'Hühner laufen über die Weide – Eier für die Küche, Federn für die Pfeile.',
+    effects: [
+      { type: 'produce', res: 'feathers', perMin: 5 },
+      { type: 'produce', res: 'food', perMin: 5 },
+    ],
+    cost: { tiers: [{ wool: 30, food: 50 }, { tools: 6, blocks: 6 }, { iron: 6, coins: 3 }] },
+  },
+  {
+    id: 'cattle', category: 'herding', name: 'Viehweide', icon: 'hide', hireLabel: 'Anlegen', after: 'chickens',
+    desc: 'Schweine und Kühe: Fleisch und Milch für das Dorf, Häute für Leder.',
+    unlock: { stat: 'made:feathers', gte: 20 },
+    hint: 'Größere Tiere bräuchten mehr Platz.',
+    discoverText: 'Die Weide ist groß genug für Schweine und Kühe – Fleisch, Milch und Leder!',
+    effects: [
+      { type: 'produce', res: 'leather', perMin: 3 },
+      { type: 'produce', res: 'food', perMin: 10 },
+    ],
+    cost: { tiers: [{ wool: 40, food: 80, bronze: 6 }, { tools: 8, blocks: 8 }, { iron: 8, coins: 4 }] },
+  },
+  {
+    id: 'barn', category: 'herding', name: 'Scheune', icon: 'warehouse', hireLabel: 'Bauen',
+    desc: 'Trockener Platz für Wolle, Stoff, Federn und Leder.',
+    unlock: { stat: 'made:wool', gte: 30 },
+    tease: { visible: 'shepherd' },
+    hint: 'Wolle wird nass, wenn sie draußen liegt.',
+    discoverText: 'Eine Scheune hält Wolle, Stoff, Federn und Leder trocken.',
+    effects: [{ type: 'storage', group: 'barn', amount: 60, growth: 1 }],
+    cost: { tiers: [{ wool: 20, stone: 40 }, { blocks: 8, plates: 8 }, { iron: 6, blocks: 10 }] },
   },
 ];

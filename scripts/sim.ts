@@ -43,5 +43,31 @@ console.log(`  ${check(plates !== undefined && plates >= 660 && plates <= 1200)}
 console.log(`  ${check(longest <= 180)} längster Stillstand bis Zeitalter 2: ${fmtTime(longest)} (Ziel höchstens 2–3 min)`);
 console.log(`  ${check(age2 !== undefined && age2 >= 1200 && age2 <= 1800)} Zeitalter 2 nach ${t(age2)} (Ziel 20–30 min)`);
 
+// Ziele Phase 2: Tiere und Bronzezeit
+console.log('\nPhase 2 – Weide:');
+for (const r of ['wool', 'cloth', 'feathers', 'leather']) {
+  const name = content.resources.find((x) => x.id === r)!.name;
+  const at = report.firstMade[r];
+  const rel = at !== undefined && age2 !== undefined ? ` (${fmtTime(at - age2)} nach Zeitalter 2)` : '';
+  console.log(`  ${check(at !== undefined)} erste ${name} nach ${t(at)}${rel}`);
+}
+const bronze = report.ageRes[2];
+if (bronze) {
+  const name = (r: string) => content.resources.find((x) => x.id === r)?.name ?? r;
+  const share = (v: number) => Math.round((v / bronze.time) * 100);
+  // dauerhaft am Limit: mindestens 75 % der Zeit voll; dauerhaft fehlend: mindestens 50 % der Zeit fast leer UND blockiert Käufe
+  const capped = Object.entries(bronze.cap).filter(([, v]) => share(v) >= 75).sort((a, b) => b[1] - a[1]);
+  const lacking = Object.entries(bronze.empty)
+    .map(([r, v]) => [r, Math.min(v, bronze.missing[r] ?? 0)] as const)
+    .filter(([, v]) => share(v) >= 50)
+    .sort((a, b) => b[1] - a[1]);
+  const top = (o: Record<string, number>) => Object.entries(o).sort((a, b) => b[1] - a[1]).slice(0, 8).map(([r, v]) => `${name(r)} ${share(v)} %`).join(', ');
+  console.log(`  Bronzezeit (${fmtTime(bronze.time)}):`);
+  console.log(`  ${check(capped.length === 0)} dauerhaft am Lagerlimit (≥ 75 % der Zeit): ${capped.map(([r, v]) => `${name(r)} ${share(v)} %`).join(', ') || 'nichts'}`);
+  console.log(`  ${check(lacking.length === 0)} dauerhaft fehlend (≥ 50 % fast leer und Käufe blockiert): ${lacking.map(([r, v]) => `${name(r)} ${share(v)} %`).join(', ') || 'nichts'}`);
+  console.log(`    zur Info – Zeit am Limit: ${top(bronze.cap)}`);
+  console.log(`    zur Info – Zeit fast leer: ${top(bronze.empty)}`);
+}
+
 console.log('\nBestände am Ende:');
 for (const [r, v] of report.final.resources) console.log(`  ${r.padEnd(16)} ${v}`);

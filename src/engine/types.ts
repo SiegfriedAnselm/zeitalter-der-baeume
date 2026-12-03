@@ -270,6 +270,11 @@ export interface Content {
   combat: import('./combat').CombatConfig;
   /** Startwerte für neue Spiele. */
   start: { resources?: Record<Id, number>; flags?: Record<string, string> };
+  /**
+   * Inhaltliche Spielstand-Migrationen: saveMigrations[v] wandelt einen Stand der Version v in v + 1 um
+   * (z. B. entfallene Rohstoffe umrechnen). Gilt für Versionen, für die die Engine selbst keine Migration hat.
+   */
+  saveMigrations?: Record<number, (s: any, content: Content) => any>;
 }
 
 // ---------------------------------------------------------------- Zustand

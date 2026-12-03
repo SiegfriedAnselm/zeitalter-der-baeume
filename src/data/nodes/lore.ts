@@ -6,7 +6,7 @@ export const loreNodes: NodeDef[] = [
     id: 'campfire', category: 'lore', name: 'Lagerfeuer', icon: 'campfire', hireLabel: 'Entzünden',
     desc: 'Am Feuer werden Geschichten erzählt – und weitergegeben. Verbrennt einen Stamm für ein Wissen.',
     effects: [{ type: 'convert', input: { logs: 1 }, output: { knowledge: 1 }, perMin: 4 }],
-    cost: { tiers: [{ stone: 30, food: 30 }, { iron: 4, bread: 8 }, { iron: 10, coins: 5 }] },
+    cost: { tiers: [{ stone: 30, food: 30 }, { iron: 4, cloth: 6 }, { iron: 10, coins: 5 }] },
   },
   {
     id: 'scribe', category: 'lore', name: 'Schreiber', icon: 'scroll', hireLabel: 'Einstellen',
@@ -28,11 +28,11 @@ export const loreNodes: NodeDef[] = [
   },
   {
     id: 'university', category: 'lore', ring: 3, name: 'Universität', icon: 'crown', hireLabel: 'Gründen',
-    desc: 'Gelehrte forschen gemeinsam. Wandelt Münzen und Brot in viel Wissen.',
+    desc: 'Gelehrte forschen gemeinsam. Wandelt Münzen und Nahrung in viel Wissen.',
     unlock: { all: [{ age: 3 }, { node: 'library', level: 3 }] },
     hint: 'Wenn Gelehrte zusammenkämen … (Eisenzeit, Bibliothek Level 3)',
     discoverText: 'Gelehrte schließen sich zusammen: die Universität.',
-    effects: [{ type: 'convert', input: { coins: 1, bread: 1 }, output: { knowledge: 8 }, perMin: 3 }],
+    effects: [{ type: 'convert', input: { coins: 1, food: 3 }, output: { knowledge: 8 }, perMin: 3 }],
     cost: { tiers: [{ iron: 60, coins: 40 }, { iron: 60, coins: 40 }] },
   },
 ];

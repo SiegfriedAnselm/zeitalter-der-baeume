@@ -4,7 +4,7 @@ export const categories: CategoryDef[] = [
   // Rohstoffe (Reihenfolge = Platz im Kreis)
   { id: 'wood', realm: 'resources', name: 'Holz', desc: 'Vom Setzling bis zur Platte', icon: 'tree', ring: 1, layout: 'chain' },
   {
-    id: 'food', realm: 'resources', name: 'Nahrung', desc: 'Sammeln, jagen, anbauen, backen', icon: 'food', ring: 1, layout: 'chain',
+    id: 'food', realm: 'resources', name: 'Nahrung', desc: 'Sammeln, jagen, fischen, anbauen', icon: 'food', ring: 1, layout: 'chain',
     unlock: { any: [{ node: 'woodstore' }, { stat: 'made:planks', gte: 10 }] },
     hint: 'Wer schwer arbeitet, bekommt Hunger.',
     discoverText: 'Die Arbeiter murren: Wer den ganzen Tag sägt, braucht etwas zu essen. Nahrung wird wichtig.',
@@ -16,6 +16,10 @@ export const categories: CategoryDef[] = [
     discoverText: 'Satte Arbeiter haben Ideen: Mit Steinen ließe sich fester bauen.',
   },
   { id: 'bronze', realm: 'resources', name: 'Bronze', desc: 'Kupfer und Zinn werden Bronze', icon: 'bronze', ring: 2, layout: 'chain' },
+  {
+    id: 'herding', realm: 'resources', name: 'Weide', desc: 'Schafe, Hühner, Schweine und Kühe', icon: 'sheep', ring: 2, layout: 'chain',
+    discoverText: 'Mit festen Zäunen lassen sich Tiere halten: Die Weide öffnet sich.',
+  },
   { id: 'lore', realm: 'resources', name: 'Gelehrsamkeit', desc: 'Geschichten, Schrift, Bibliotheken', icon: 'book', ring: 2, layout: 'chain' },
   { id: 'iron', realm: 'resources', name: 'Eisen', desc: 'Erz, Kohle und heiße Öfen', icon: 'iron', ring: 3, layout: 'chain' },
   { id: 'gold', realm: 'resources', name: 'Gold', desc: 'Waschen, graben, prägen', icon: 'gold', ring: 3, layout: 'chain' },
@@ -66,7 +70,7 @@ export const categories: CategoryDef[] = [
   { id: 'def_towers', realm: 'defense', name: 'Türme', desc: 'Ein neuer Turmtyp je Zeitalter', icon: 'tower', ring: 1, layout: 'list' },
   { id: 'def_traps', realm: 'defense', name: 'Fallen', desc: 'Verlangsamen und verletzen', icon: 'trap', ring: 1, layout: 'list', unlock: { node: 'd_wall' }, hint: 'Erst eine Mauer, dann Fallen davor.' },
   // Gebäude
-  { id: 'b_village', realm: 'buildings', name: 'Dorfgebäude', desc: 'Langhaus, Lager, Mühle', icon: 'village', ring: 1, layout: 'list' },
+  { id: 'b_village', realm: 'buildings', name: 'Dorfgebäude', desc: 'Langhaus, Lager, Windmühle', icon: 'village', ring: 1, layout: 'list' },
   { id: 'b_military', realm: 'buildings', name: 'Militärgebäude', desc: 'Kaserne, Schießstand, Stall, Schmiede', icon: 'military', ring: 2, layout: 'list', hint: 'Ab der Bronzezeit.' },
   // Militär
   { id: 'm_infantry', realm: 'military', name: 'Fußtruppen', desc: 'Aus der Kaserne', icon: 'sword', ring: 2, layout: 'list', unlock: { node: 'b_barracks' } },

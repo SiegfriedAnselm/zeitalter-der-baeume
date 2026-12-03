@@ -119,3 +119,23 @@ Eigene Entscheidungen bei der Umsetzung:
 - „Was ist neu“ als Daten (`src/data/changelog.ts`) mit Kennzeichen `newGame`: Kam seit dem letzten Besuch ein solches Update, empfiehlt der Startbildschirm ein neues Spiel. Die gesehene Version steht in den Einstellungen (`seenVersion`). Programmversion 0.3.0.
 - Ein Spielstand-Platz wie bisher; zusätzliche Stände über Sichern/Laden als Datei (keine Mehrfach-Plätze, hält es einfach).
 
+
+## Umbau Runde 2 – Phase 2 (Nahrung und Tiere)
+
+- Nur noch ein Rohstoff „Nahrung“: Getreide, Mehl, Brot, Mühle und Bäckerei entfallen ersatzlos (statt Umdeutung), weil es in der Nahrung keine Verarbeitung mehr gibt; Verarbeitungsketten liefert jetzt die Weide (Wolle → Stoff).
+- Der Kornspeicher heißt „Nahrungslager“, behält aber die Kennung `granary` (Spielstände, Forschung „Töpferei“, Tests bleiben gültig).
+- Neuer Fischer (12 Nahrung/min) zwischen Jäger und Feld; das Feld liefert direkt 16 Nahrung/min (früher 10 Getreide ohne Abnehmer in der Steinzeit).
+- Windmühle wird umgedeutet statt entfernt: +10 % Nahrung je Level (vorher +15 % Mehl/Brot); 10 % passend zur Regel aus Phase 1.
+- Weide als eigene Ketten-Kategorie `herding` (Ring 2) mit Schafhirte → Weberei, Hühnerhof, Viehweide und Scheune (eigene Lagergruppe `barn`). Hühnerhof und Viehweide hängen per `after` am Schafhirten bzw. Hühnerhof, damit der Nebel „nur der nächste Schritt“ zeigt, ohne dass die Weberei ein Tor für die Hühner wird.
+- Viehweide macht Leder direkt (kein Zwischenstoff „Häute“, kein eigener Gerber) – hält die Zahl der Güter klein; Gerber kommt als Beruf mit den Gilden (Phase 4).
+- Zahlen: Schafhirte 10 Wolle/min, Weberei 4 Durchgänge à 2 Wolle → 1 Stoff (125 %, 15 s je Stück), Hühnerhof 5 Federn + 5 Nahrung, Viehweide 3 Leder + 10 Nahrung, Scheune +60 je Level.
+- Wolle bekommt eine Reserve von 10 (wie die Bäume), damit die Weberei nicht alles verwebt, was man für Hühnerhof, Viehweide und Scheune braucht.
+- Engine: Knoten dürfen mehrere `produce`-Effekte haben. Der erste bestimmt die Maschine (Zustand, Anzeige), weitere laufen als Nebenprodukte mit eigener Rate und derselben Auslastung (`Game.sideRate`). Vorher liefen alle mit der Rate des ersten.
+- Engine: Gebaute Knoten bleiben immer sichtbar, auch wenn sich Freischaltbedingungen durch ein Update ändern (z. B. Feld jetzt nach dem Fischer).
+- Abnehmer statt Brot: Zeitalter 3 kostet 40 Stoff + 25 Leder statt 100 Brot, Zeitalter 4 600 Nahrung + 80 Leder statt 200 Brot; `ageCost(3)` nutzt Stoff statt Brot; die übrigen Brot-Kosten wurden je nach Sinn zu Leder (Rüstung, Kaserne, Stall, Steinbruch, Zinnmine, Feld), Federn (Pfeile, Türme, Jäger) oder Nahrung (Ausbesserung, Siegesfeier, Steinsammler). Gelehrte und Priester verarbeiten jetzt Nahrung (3 bzw. 6 statt 1 bzw. 2 Brot).
+- Zusatz-Rohstoffe für Level 4–5 der Bronzezeit: Stoff, Leder, Bronze statt Bronze, Wissen, Quader – Tier-Güter bekommen so früh Abnehmer, Quader waren in der Bronzezeit ohnehin knapp. Testgrenze im Formel-Test entsprechend angepasst.
+- Ausbildung: Fernkämpfer brauchen Federn ab Stufe I (Pfeile), alle anderen Einheiten Leder ab Stufe II (bis zur Antike); Schießstand Stufe I kostet 15 Federn.
+- Neue Weide-Knoten kosten Stämme und Wolle statt Bretter (Bretter sind in der Bronzezeit knapp, Stämme liegen am Limit).
+- Spielstand Version 7. Inhaltliche Migrationen liegen jetzt in `src/data/migrations.ts` (`content.saveMigrations`), damit die Engine keine Rohstoff-Kennungen kennt. Umrechnung 1 Getreide = 1, 1 Mehl = 3, 1 Brot = 2 Nahrung (Rohwert plus Verarbeitung), ebenso die Statistik „hergestellt“; Mühle und Bäckerei werden mit allen bezahlten Levelkosten erstattet, ein Chronik-Eintrag erklärt es.
+- Kein „neues Spiel empfohlen“ für dieses Update: Die Migration rechnet alles um, alte Stände spielen normal weiter.
+- Sim misst jetzt je Zeitalter, wie lange ein Rohstoff am Lagerlimit liegt bzw. fehlt. „Dauerhaft“ = mindestens 75 % der Zeit voll bzw. mindestens 50 % fast leer (< 5 % des Lagers) und dabei Käufe blockierend.

@@ -3,7 +3,7 @@ import { Game } from '../src/engine/game';
 import { levelCost, scale } from '../src/engine/formulas';
 import { D, fmt, fmtTime, roman } from '../src/engine/num';
 import { applyOffline, loadGame, offlineEfficiency, saveGame, SAVE_KEY } from '../src/engine/save';
-import { deserialize, serialize } from '../src/engine/state';
+import { deserialize, SAVE_VERSION, serialize } from '../src/engine/state';
 import { balance } from '../src/data/balance';
 import { fixture } from './fixture';
 
@@ -62,8 +62,9 @@ describe('Formeln', () => {
     expect(Object.keys(levelCost(own, 1, 5, balance))).toEqual(['a', 'b', 'c']);
     const none = { ...def, cost: { tiers: [{ a: 10 }], extras: false as const } };
     expect(Object.keys(levelCost(none, 1, 5, balance))).toEqual(['a']);
-    // Höhere Stufe: Zusätze aus dem Zeitalter, in dem die Stufe frei wird (Stufe II → Bronzezeit)
-    expect(Object.keys(levelCost(def, 2, 4, balance))).toEqual(['b', 'bronze']);
+    // Höhere Stufe: Zusätze aus dem Zeitalter, in dem die Stufe frei wird (Stufe II → Bronzezeit: Stoff, Leder, Bronze)
+    expect(Object.keys(levelCost(def, 2, 4, balance))).toEqual(['b', 'cloth']);
+    expect(Object.keys(levelCost(def, 2, 5, balance))).toEqual(['b', 'cloth', 'leather']);
   });
 
   it('Zahlenformat', () => {
@@ -296,7 +297,7 @@ describe('Speichern und Offline', () => {
     delete old.research;
     delete old.legacy;
     const s = deserialize(JSON.stringify(old), fixture());
-    expect(s.version).toBe(6);
+    expect(s.version).toBe(SAVE_VERSION);
     expect(s.viewed).toEqual({});
     expect(s.abilities).toEqual({});
     expect(s.waves.next).toBe(1);
@@ -312,7 +313,7 @@ describe('Speichern und Offline', () => {
     old.nodes.prod = { tier: 1, level: 1, paused: true };
     old.nodes.boost = { tier: 1, level: 2, paused: false };
     const s = deserialize(JSON.stringify(old), fixture());
-    expect(s.version).toBe(6);
+    expect(s.version).toBe(SAVE_VERSION);
     expect(s.nodes.prod).toEqual({ tier: 1, level: 1, load: 0 });
     expect(s.nodes.boost).toEqual({ tier: 1, level: 2 });
     const g2 = new Game(fixture(), s);

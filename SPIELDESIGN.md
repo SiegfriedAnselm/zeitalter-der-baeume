@@ -150,8 +150,10 @@ Förster I liefert 10 Bäume/min. Also: **1 Baum → 5 Stämme → 10 Bretter �
 Ziele für den Anfang (per `npm run sim` geprüft): erste Bretter nach 3–5 min, Förster I auf Level 5 nach 25–60 min (Level 4–5 brauchen Nahrung und Steine), erste Platten nach etwa 15 min, kein Stillstand länger als 2–3 min, Zeitalter 2 nach 20–30 min.
 
 ### Weitere Ketten (gleiches Muster)
-- **Nahrung:** Sammler → Jäger → Feld → Mühle (Mehl) → Bäckerei (Brot); Lager: Kornspeicher. **Ziel [GEPLANT: Phase 2]:** ein einziger Rohstoff „Nahrung“, keine Sorten. Kommt von **Feldern** (Getreide, Mais, Kartoffeln) und **Fleisch**; Milch zählt als Nahrung.
-- **Tiere (Hirte)** [GEPLANT: Phase 2]: Fleisch (= Nahrung) und Materialien: Schafe → Wolle → **Stoff**; Hühner → **Federn** (für Pfeile); Schweine und Kühe → **Leder** (für Rüstungen). Alles außer Nahrung, Holz, Stein und Erzen (Leder, Wolle, Federn …) kommt nur von Tieren.
+- **Nahrung:** ein einziger Rohstoff „Nahrung“, keine Sorten. Steinzeit: Sammler → Jäger → Fischer → Feld (Getreide, Mais, Kartoffeln), Lager: **Nahrungslager**. Fleisch und Milch (Weide) zählen als Nahrung. ~~Feld → Mühle (Mehl) → Bäckerei (Brot); Kornspeicher~~ **[VERALTET]** – Getreide, Mehl und Brot sind entfallen, alte Spielstände werden umgerechnet (1 Getreide = 1, 1 Mehl = 3, 1 Brot = 2 Nahrung), Mühle und Bäckerei erstattet. Die **Windmühle** (Gebäude) gibt jetzt +10 % Nahrung je Level.
+- **Weide (Tiere, ab Bronzezeit):** Schafhirte (Wolle, etwas Milch) → Weberei (2 Wolle → 1 Stoff) · Hühnerhof (Federn + Eier) · Viehweide (Schweine und Kühe: Leder + Fleisch/Milch) · Lager: **Scheune**. Wolle, Stoff, Federn und Leder kommen **nur** von Tieren; Wolle hat eine Reserve von 10. Nebel: Weberei und Hühnerhof nach dem Schafhirten, Viehweide nach dem Hühnerhof.
+  - Abnehmer: Stoff und Leder für den Aufstieg in die Eisenzeit, Stoff/Leder als Zusatz-Rohstoffe für Level 4–5 der Bronzezeit-Stufen; Federn für Pfeile (Holzturm II, Bogenturm, Schießstand, Fernkämpfer, Heldenbogen II, Jäger II); Leder für Rüstungen und Ausrüstung (Heldenrüstung II, Kaserne II, Stall, Fußtruppen/Reiterei ab Stufe II, Feld II); Stoff z. B. Sammler II, Fischer II, Zeitalter-Kosten der Eisenzeit.
+  - Gegenstände (Schwerter, Rüstungen, Bögen) folgen in Phase 3.
 - **Stein:** Steinsammler → Steinbruch → Steinmetz (Quader); Lager: Steinlager
 - **Kupfer + Zinn → Bronze:** Mine → Schmelze → Gießerei
 - **Eisen:** Eisenmine + Köhlerei (Kohle) → Rennofen → Hochofen → (Mittelalter) Stahlwerk (Eisenerz + Kohle → Eisen → Stahl)

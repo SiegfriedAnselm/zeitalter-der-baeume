@@ -9,6 +9,7 @@ describe('Kettenregeln (alle Ketten)', () => {
   it('Jedes Glied liefert bei gleichem Level mindestens 120 % dessen, was das nächste verbraucht', () => {
     const b = content.balance;
     const bad: string[] = [];
+    const covered = new Set<string>();
     let checked = 0;
     for (const x of content.nodes) {
       for (const e of x.effects) {
@@ -27,12 +28,15 @@ describe('Kettenregeln (alle Ketten)', () => {
               return sum;
             }, 0);
             checked++;
+            covered.add(x.id);
             if (supply < need * b.chainSurplus - 1e-9) bad.push(`${x.id} L${L}: braucht ${need} ${r}/min, Vorgänger liefern ${supply}`);
           }
         }
       }
     }
     expect(checked).toBeGreaterThan(50);
+    // Holz, Bronze und die Weide (Wolle → Stoff) sind abgedeckt
+    for (const id of ['sawmill', 'platemill', 'smelter', 'weaver']) expect(covered.has(id)).toBe(true);
     expect(bad).toEqual([]);
   });
 

@@ -105,6 +105,8 @@ export class Game {
 
   /** Nebel: Knoten → Vorgänger, der gebaut sein muss. */
   readonly prevStep = new Map<Id, Id>();
+  /** Raten der Nebenprodukte je „Knoten#Effektindex“ (pro Sekunde). */
+  private sideRates: Record<string, Decimal> = {};
 
   private dirty = true;
   private visCache = new Map<Id, boolean>();
@@ -277,7 +279,8 @@ export class Game {
     else if (cat) v = this.isVisible(cat.realm) && this.state.age >= cat.ring && this.check(cat.unlock);
     else if (node) {
       const prev = this.prevStep.get(node.id);
-      v = this.isVisible(node.category) && (!prev || this.isBuilt(prev)) && this.check(node.unlock);
+      // Gebautes bleibt sichtbar (z. B. wenn sich Freischaltbedingungen durch ein Update ändern).
+      v = (this.isBuilt(node.id) && this.isVisible(node.category)) || (this.isVisible(node.category) && (!prev || this.isBuilt(prev)) && this.check(node.unlock));
     }
     this.visCache.set(id, v);
     return v;
@@ -406,6 +409,11 @@ export class Game {
       if (!prod) continue;
       let max = st ? effectValue(prod, st.tier, st.level, b).div(60) : ZERO;
       max = max.mul(this.prodMult(prod));
+      // Nebenprodukte (weitere produce-Effekte, z. B. Fleisch neben Leder) laufen mit eigener Rate.
+      def.effects.forEach((e, i) => {
+        if (e === prod || e.type !== 'produce') return;
+        this.sideRates[def.id + '#' + i] = st ? effectValue(e, st.tier, st.level, b).div(60).mul(this.prodMult(e)) : ZERO;
+      });
       const prev = this.machines[def.id];
       this.machines[def.id] = {
         max,
@@ -459,10 +467,12 @@ export class Game {
         m.limit = 'idle';
         continue;
       }
-      for (const e of def.effects) {
-        if (e.type === 'produce') this.runProduce(def, e, m, dt);
+      def.effects.forEach((e, i) => {
+        const side = this.sideRates[def.id + '#' + i];
+        if (e.type === 'produce' && side) this.runSideProduce(def, e, side, dt);
+        else if (e.type === 'produce') this.runProduce(def, e, m, dt);
         else if (e.type === 'convert') this.runConvert(def, st, e, m, dt);
-      }
+      });
     }
     // Geglättete Nettoraten
     const alpha = 1 - Math.exp(-dt / this.balance.rateSmoothingSec);
@@ -613,6 +623,22 @@ export class Game {
     if (got.gt(0)) this.addRes(e.res, got);
     this.smooth(m, got.toNumber() / dt, dt);
     this.advanceProgress(m, got, def);
+  }
+
+  /** Höchstrate (pro Sekunde) eines Nebenprodukts, also eines weiteren produce-Effekts eines Knotens; sonst undefined. */
+  sideRate(id: Id, effectIndex: number): Decimal | undefined {
+    if (this.dirty) this.recompute();
+    return this.sideRates[id + '#' + effectIndex];
+  }
+
+  /** Nebenprodukt: eigene Rate, gleiche Auslastung; beeinflusst den Zustand der Maschine nicht. */
+  private runSideProduce(def: NodeDef, e: Extract<Effect, { type: 'produce' }>, rate: Decimal, dt: number) {
+    const load = this.load(def.id);
+    if (load <= 0) return;
+    let got = rate.mul(dt).mul(load);
+    const sp = this.space(e.res);
+    if (sp && sp.lt(got)) got = sp;
+    if (got.gt(0)) this.addRes(e.res, got);
   }
 
   private runConvert(

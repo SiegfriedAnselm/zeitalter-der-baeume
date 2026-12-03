@@ -6,7 +6,7 @@ export const stoneNodes: NodeDef[] = [
     id: 'stonecollector', category: 'stone', name: 'Steinsammler', icon: 'stone', hireLabel: 'Einstellen',
     desc: 'Liest lose Steine am Flussufer auf.',
     effects: [{ type: 'produce', res: 'stone', perMin: 6 }],
-    cost: { tiers: [{ food: 15, logs: 10 }, { tools: 4, bread: 4 }, { iron: 4 }] },
+    cost: { tiers: [{ food: 15, logs: 10 }, { tools: 4, food: 12 }, { iron: 4 }] },
   },
   {
     id: 'quarry', category: 'stone', name: 'Steinbruch', icon: 'hammer', hireLabel: 'Anlegen',
@@ -15,7 +15,7 @@ export const stoneNodes: NodeDef[] = [
     hint: 'Am Hang liegt viel mehr Stein, als man aufsammeln kann.',
     discoverText: 'Am Hang wurde eine Felswand entdeckt. Ein Steinbruch lohnt sich.',
     effects: [{ type: 'produce', res: 'stone', perMin: 12 }],
-    cost: { tiers: [{ planks: 25, food: 25 }, { tools: 6, bread: 6 }, { iron: 6, coins: 3 }] },
+    cost: { tiers: [{ planks: 25, food: 25 }, { tools: 6, leather: 4 }, { iron: 6, coins: 3 }] },
   },
   {
     id: 'mason', category: 'stone', name: 'Steinmetz', icon: 'wall', hireLabel: 'Einstellen',

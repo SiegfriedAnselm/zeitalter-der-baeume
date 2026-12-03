@@ -1,7 +1,7 @@
 import { D, Decimal } from './num';
 import type { Content, GameState } from './types';
 
-export const SAVE_VERSION = 6;
+export const SAVE_VERSION = 7;
 
 export function newState(content: Content): GameState {
   const res: Record<string, Decimal> = {};
@@ -50,8 +50,11 @@ export function deserialize(text: string, content: Content): GameState {
   if (s.version > SAVE_VERSION) throw new Error('Spielstand stammt aus einer neueren Version');
   while (s.version < SAVE_VERSION) {
     const m = migrations[s.version];
-    if (!m) throw new Error('Keine Migration für Version ' + s.version);
-    s = m(s);
+    const c = content.saveMigrations?.[s.version];
+    if (m) s = m(s);
+    else if (c) s = c(s, content);
+    // Inhalte ohne eigene Migration für diese Version: nur die Versionsnummer weiterzählen.
+    else s = { ...s, version: s.version + 1 };
   }
   // Fehlende Felder mit Standardwerten auffüllen (robust gegen ältere Stände).
   const base = newState(content);
@@ -59,7 +62,7 @@ export function deserialize(text: string, content: Content): GameState {
 }
 
 /**
- * Migrationen: migrations[v] wandelt einen Stand der Version v in v+1 um.
+ * Engine-Migrationen (inhaltliche liegen in `content.saveMigrations`, ab v6 → v7): migrations[v] wandelt einen Stand der Version v in v+1 um.
  * Beispiel für spätere Versionen: 1: (s) => ({ ...s, version: 2, neuesFeld: 0 })
  */
 export const migrations: Record<number, (s: any) => any> = {

@@ -25,7 +25,7 @@ export const balance: Balance = {
     share: 0.5,
     perAge: {
       1: ['food', 'stone', 'planks'],
-      2: ['bronze', 'knowledge', 'blocks'],
+      2: ['cloth', 'leather', 'bronze'],
       3: ['iron', 'coins', 'tools'],
       4: ['marble', 'faith', 'coins'],
       5: ['steel', 'culture', 'marble'],

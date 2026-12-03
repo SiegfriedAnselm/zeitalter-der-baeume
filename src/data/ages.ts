@@ -17,7 +17,7 @@ export const ages: AgeDef[] = [
   },
   {
     n: 3, name: 'Eisenzeit', color: '#5b6470', levels: 300,
-    cost: { bronze: 120, tools: 40, knowledge: 200, blocks: 60, bread: 100 },
+    cost: { bronze: 120, tools: 40, knowledge: 200, blocks: 60, cloth: 40, leather: 25 },
     desc: 'Eisenerz, Kohle, Eisen, Gold. Stufe III wird möglich.',
     doctrines: [
       { id: 'craft3', name: 'Zünfte', desc: '+20 % Produktion', effects: [{ type: 'stat', key: 'prod%:*', amount: 0.2 }] },
@@ -27,7 +27,7 @@ export const ages: AgeDef[] = [
   },
   {
     n: 4, name: 'Antike', color: '#a88a3c', levels: 480, research: ['philosophy'],
-    cost: { iron: 400, coins: 250, knowledge: 1500, bread: 200 },
+    cost: { iron: 400, coins: 250, knowledge: 1500, food: 600, leather: 80 },
     desc: 'Marmor, Glaube & Kultur, erstes Wunder, Ballista.',
     doctrines: doctrines(4, 'Republik', 'Kult', 'Legion'),
   },

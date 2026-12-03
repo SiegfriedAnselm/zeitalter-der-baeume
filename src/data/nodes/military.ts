@@ -33,12 +33,11 @@ export const buildingNodes: NodeDef[] = [
   },
   {
     id: 'b_windmill', category: 'b_village', name: 'Windmühle', icon: 'wheat', hireLabel: 'Bauen', ring: 2,
-    desc: '+15 % Mehl und Brot je Level.',
+    desc: 'Mahlt das Korn der Felder: +10 % Nahrung je Level.',
     unlock: { age: 2 },
     hint: 'Ab der Bronzezeit.',
     effects: [
-      { type: 'stat', key: 'prod%:flour', amount: 0.15, growth: 1 },
-      { type: 'stat', key: 'prod%:bread', amount: 0.15, growth: 1 },
+      { type: 'stat', key: 'prod%:food', amount: 0.1, growth: 1 },
     ],
     cost: { tiers: [{ planks: 80, bronze: 10 }, { iron: 10, blocks: 30 }, { iron: 30, coins: 10 }] },
   },
@@ -58,7 +57,7 @@ export const buildingNodes: NodeDef[] = [
     hint: 'Ab der Bronzezeit lassen sich Krieger ausbilden.',
     discoverText: 'Eine Kaserne ist möglich – das Dorf bekommt eigene Krieger.',
     effects: [{ type: 'stat', key: 'army.b_barracks%', amount: 0.1, growth: 1 }],
-    cost: { tiers: [{ planks: 25, bronze: 10, food: 50 }, { iron: 12, bread: 40 }, { iron: 30, coins: 12 }] },
+    cost: { tiers: [{ planks: 25, bronze: 10, food: 50 }, { iron: 12, leather: 15 }, { iron: 30, coins: 12 }] },
   },
   {
     id: 'b_range', category: 'b_military', name: 'Schießstand', icon: 'bow', hireLabel: 'Bauen', ring: 2,
@@ -66,7 +65,7 @@ export const buildingNodes: NodeDef[] = [
     unlock: { node: 'b_barracks' },
     hint: 'Erst eine Kaserne.',
     effects: [{ type: 'stat', key: 'army.b_range%', amount: 0.1, growth: 1 }],
-    cost: { tiers: [{ planks: 35, bronze: 15 }, { iron: 15, planks: 100 }, { iron: 35, coins: 15 }] },
+    cost: { tiers: [{ planks: 35, bronze: 15, feathers: 15 }, { iron: 15, planks: 100 }, { iron: 35, coins: 15 }] },
   },
   {
     id: 'b_stable', category: 'b_military', name: 'Stall', icon: 'horse', hireLabel: 'Bauen', ring: 3,
@@ -74,7 +73,7 @@ export const buildingNodes: NodeDef[] = [
     unlock: { all: [{ age: 3 }, { node: 'b_barracks' }] },
     hint: 'Ab der Eisenzeit, mit Kaserne.',
     effects: [{ type: 'stat', key: 'army.b_stable%', amount: 0.1, growth: 1 }],
-    cost: { tiers: [{ planks: 80, iron: 15, bread: 60 }, { iron: 40, coins: 15 }, { iron: 100, coins: 40 }] },
+    cost: { tiers: [{ planks: 80, iron: 15, leather: 20 }, { iron: 40, coins: 15 }, { iron: 100, coins: 40 }] },
   },
   {
     id: 'b_smithy', category: 'b_military', name: 'Schmiede', icon: 'anvil', hireLabel: 'Bauen', ring: 3,
@@ -132,7 +131,8 @@ function unitNodes(): NodeDef[] {
       hint: `Ab Zeitalter ${u.ring}.`,
       discoverText: `Neue Einheit: ${u.name}.`,
       effects: [{ type: 'stat', key: `unit.${u.id}.size`, amount: 2, growth: 0.5, tierFactor: 3.5 }],
-      cost: tiered(u.ring, 1),
+      // Ausrüstung von den Tieren (bis Antike): Federn für Fernkämpfer (Pfeile, ab Stufe I), Leder für alle anderen ab Stufe II.
+      cost: tiered(u.ring, 1, (r): Record<string, number> => (r > 4 ? {} : u.building === 'b_range' ? { feathers: 6 * (r - u.ring + 1) } : r === u.ring ? {} : { leather: 4 * (r - u.ring) })),
     });
     out.push(stat('atk', 'Angriff', 'sword', 'Härter zuschlagen.', 1, 0.2, 10));
     out.push(stat('def', 'Verteidigung', 'shield', 'Weniger Verluste an der Mauer.', 2, 0.2, 10));

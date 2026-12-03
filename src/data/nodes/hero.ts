@@ -6,7 +6,7 @@ const hasClass: Cond = { flag: 'choice:heroClass' };
 
 /** Kosten-Schablonen: Stufe I mit Rohstoffen der Steinzeit, danach Ruhm + Zeitalter-Rohstoff. */
 const atkCost = (base: number): CostDef => ({
-  tiers: [{ food: base }, { fame: base * 1.5, bread: base }, { fame: base * 4, iron: base }],
+  tiers: [{ food: base }, { fame: base * 1.5, food: base * 2, leather: Math.ceil(base / 6) }, { fame: base * 4, iron: base }],
 });
 const fameCost = (base: number, extra: Record<string, number> = {}): CostDef => ({
   tiers: [{ fame: base, ...extra }, { fame: base * 2, bronze: base / 2 }, { fame: base * 4, iron: base / 2 }],
@@ -244,7 +244,7 @@ export const heroNodes: NodeDef[] = [
     desc: 'Jede Stufe ist eine neue Fernwaffe ihres Zeitalters.',
     tierNames: ['Schleuder', 'Kurzbogen', 'Langbogen', 'Armbrust', 'Kompositbogen', 'Muskete', 'Büchse', 'Gewehr', 'Lasergewehr'],
     effects: [{ type: 'stat', key: 'hero.atk', amount: 7 }],
-    cost: { tiers: [{ logs: 15, stone: 10 }, { bronze: 6, tools: 3 }, { iron: 6, coins: 2 }] },
+    cost: { tiers: [{ logs: 15, stone: 10 }, { bronze: 6, tools: 3, feathers: 6 }, { iron: 6, coins: 2 }] },
   },
   {
     id: 'g_armor', category: 'hero_gear', name: 'Rüstung', icon: 'shield', unlock: hasClass,
@@ -254,7 +254,7 @@ export const heroNodes: NodeDef[] = [
       { type: 'stat', key: 'hero.hp', amount: 30 },
       { type: 'stat', key: 'hero.armor', amount: 1 },
     ],
-    cost: { tiers: [{ logs: 20, food: 20 }, { bronze: 8, bread: 5 }, { iron: 8, coins: 3 }] },
+    cost: { tiers: [{ logs: 20, food: 20 }, { bronze: 8, leather: 6 }, { iron: 8, coins: 3 }] },
   },
   {
     id: 'g_trinket', category: 'hero_gear', name: 'Schmuck', icon: 'gold', unlock: { all: [hasClass, { node: 'g_armor' }] },

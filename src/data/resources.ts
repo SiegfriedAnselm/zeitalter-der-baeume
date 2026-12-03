@@ -3,7 +3,8 @@ import type { ResourceDef, StorageGroupDef } from '../engine/types';
 export const storageGroups: StorageGroupDef[] = [
   { id: 'forest', name: 'Wald' },
   { id: 'wood', name: 'Holzlager' },
-  { id: 'granary', name: 'Kornspeicher' },
+  { id: 'granary', name: 'Nahrungslager' },
+  { id: 'barn', name: 'Scheune' },
   { id: 'stone', name: 'Steinlager' },
   { id: 'metal', name: 'Metalllager' },
   { id: 'treasury', name: 'Schatzkammer' },
@@ -23,9 +24,11 @@ export const resources: ResourceDef[] = [
   { id: 'plates', name: 'Platten', icon: 'plate', color: '#d9a866', baseCap: 50, storage: 'wood' },
   // Nahrung
   { id: 'food', name: 'Nahrung', icon: 'food', color: '#c9a227', baseCap: 80, storage: 'granary', raw: true },
-  { id: 'grain', name: 'Getreide', icon: 'wheat', color: '#d8b552', baseCap: 80, storage: 'granary', raw: true },
-  { id: 'flour', name: 'Mehl', icon: 'wheat', color: '#e6dcc0', baseCap: 80, storage: 'granary' },
-  { id: 'bread', name: 'Brot', icon: 'food', color: '#b5793a', baseCap: 80, storage: 'granary' },
+  // Tiere (Weide, ab Bronzezeit) – Wolle, Stoff, Federn und Leder kommen nur von Tieren
+  { id: 'wool', name: 'Wolle', icon: 'sheep', color: '#e8e0cf', baseCap: 60, storage: 'barn', raw: true, reserve: 10 },
+  { id: 'cloth', name: 'Stoff', icon: 'cloth', color: '#7a8fb0', baseCap: 60, storage: 'barn' },
+  { id: 'feathers', name: 'Federn', icon: 'feather', color: '#d6d2c4', baseCap: 60, storage: 'barn', raw: true },
+  { id: 'leather', name: 'Leder', icon: 'hide', color: '#8a5a32', baseCap: 60, storage: 'barn', raw: true },
   // Stein
   { id: 'stone', name: 'Steine', icon: 'stone', color: '#8f8f8f', baseCap: 80, storage: 'stone', raw: true },
   { id: 'blocks', name: 'Quader', icon: 'wall', color: '#b0aca2', baseCap: 80, storage: 'stone' },

@@ -10,7 +10,7 @@ export function ageCost(r: number, m = 1): Record<string, number> {
   const sets: Record<number, Record<string, number>> = {
     1: { food: 40, planks: 15 },
     2: { food: 25, bronze: 5 },
-    3: { bread: 25, iron: 6 },
+    3: { cloth: 10, iron: 6 },
     4: { coins: 15, marble: 12 },
     5: { marble: 25, steel: 8 },
     6: { steel: 20, books: 8 },

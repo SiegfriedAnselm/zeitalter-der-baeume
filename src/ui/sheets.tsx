@@ -113,7 +113,7 @@ export function NodeSheet({ id }: { id: Id }) {
             info.block.missing.map((r) =>
               g.consumersOf(r).filter((c) => c.id !== id).map((c) => (
                 <p class="hint">
-                  {resName(g, r)} werden gerade vom {c.name} verbraucht.{' '}
+                  {resName(g, r)}: Wird gerade verbraucht von {c.name}.{' '}
                   <button class="linkbtn" onClick={() => (g.setLoad(c.id, 0), s.emit())}>{c.name} auf 0 %</button>
                 </p>
               )),
@@ -461,13 +461,17 @@ function NodeFlows({ id }: { id: Id }) {
   const m = g.machines[id];
   if (!m) return null;
   const rows: Array<[string, string]> = [];
-  for (const e of def.effects) {
-    if (e.type === 'produce') rows.push(['Liefert', `${fmt(D(m.actual * 60))} ${resName(g, e.res)}/min (max. ${fmt(m.max.mul(60))})`]);
+  def.effects.forEach((e, i) => {
+    const side = g.sideRate(id, i);
+    if (e.type === 'produce' && side) {
+      const now = side.mul(60).mul(m.limit === 'paused' ? 0 : g.load(id));
+      rows.push(['Dazu', `${fmt(now)} ${resName(g, e.res)}/min`]);
+    } else if (e.type === 'produce') rows.push(['Liefert', `${fmt(D(m.actual * 60))} ${resName(g, e.res)}/min (max. ${fmt(m.max.mul(60))})`]);
     if (e.type === 'convert') {
       rows.push(['Verbraucht', Object.entries(e.input).map(([r, a]) => `${fmt(D(m.actual * 60 * a))} ${resName(g, r)}`).join(' + ') + '/min']);
       rows.push(['Liefert', Object.entries(e.output).map(([r, a]) => `${fmt(D(m.actual * 60 * a))} ${resName(g, r)}`).join(' + ') + '/min']);
     }
-  }
+  });
   const ws = workSec(g, def);
   if (ws !== null) rows.push(['Bearbeitung', `${fmt(D(ws))} s je Stück (Auslastung 100 %)`]);
   return (
