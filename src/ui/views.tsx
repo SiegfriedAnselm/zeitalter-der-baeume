@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { heroStats, unitStats } from '../engine/combat';
 import type { Game } from '../engine/game';
+import { feedsInto } from '../engine/formulas';
 import { fmt, fmtInt, D } from '../engine/num';
 import type { Id, NodeDef } from '../engine/types';
 import { condText, describeEffect, resName } from './describe';
@@ -442,7 +443,7 @@ function TeaseCard({ n }: { n: NodeDef }) {
 function Arrow({ g, from, to, color }: { g: Game; from: NodeDef; to: NodeDef; color: string }) {
   const outs = outputs(from);
   const ins = inputs(to);
-  const res = outs.find((r) => ins.includes(r)) ?? outs[0];
+  const res = outs.find((r) => ins.includes(r));
   const m = g.machines[from.id];
   const rate = m && res ? m.actual * 60 * outAmount(from, res) : 0;
   const on = rate > 0.01;
@@ -578,8 +579,9 @@ export function CategoryView({ realm, cat }: { realm: Id; cat: Id }) {
         <div>
           {chain.map((n, i) => (
             <div key={n.id}>
-              {i > 0 && g.isVisible(n.id) && <Arrow g={g} from={chain[i - 1]} to={n} color={r.color} />}
-              {i > 0 && !g.isVisible(n.id) && <div class="arrow" aria-hidden="true"><svg viewBox="0 0 24 46"><line class="flow" x1="12" y1="2" x2="12" y2="40" /></svg></div>}
+              {i > 0 && !feedsInto(chain[i - 1], n) && <div class="chain-gap" aria-hidden="true" />}
+              {i > 0 && feedsInto(chain[i - 1], n) && g.isVisible(n.id) && <Arrow g={g} from={chain[i - 1]} to={n} color={r.color} />}
+              {i > 0 && feedsInto(chain[i - 1], n) && !g.isVisible(n.id) && <div class="arrow" aria-hidden="true"><svg viewBox="0 0 24 46"><line class="flow" x1="12" y1="2" x2="12" y2="40" /></svg></div>}
               {card(n)}
             </div>
           ))}

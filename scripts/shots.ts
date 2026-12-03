@@ -187,7 +187,7 @@ try {
     });
     await sleep(800);
     await shot('angriff-angekuendigt');
-    await clickText('Angriff in');
+    await clickText('Plünderer am Waldrand');
     await sleep(900);
     await shot('verteidigung-vorbereiten');
     await page.evaluate(() => {
@@ -399,6 +399,73 @@ try {
     await page.evaluate(() => (window as any).__store.select({ kind: 'res', id: 'feathers' }));
     await sleep(500);
     await shot('rohstoff-federn');
+  }
+  if (scenario === 'phase2b') {
+    // Phase 2b: Nahrung ohne Pfeile zwischen unabhängigen Quellen, Holz-Kette mit Pfeilen,
+    // Welle wartet auf den Spieler, Gegner-Blatt, Toast über einem offenen Blatt
+    await page.evaluate(() => {
+      const s = (window as any).__store;
+      const g = s.game;
+      const D = g.res('trees').constructor;
+      for (const [k, v] of Object.entries({ forester: 3, lumberjack: 3, sawmill: 1, woodstore: 2, gatherer: 2, hunter: 1, fisher: 1, field: 1, granary: 1, stonecollector: 1 })) g.state.nodes[k] = { tier: 1, level: v };
+      for (const [k, v] of Object.entries({ 'made:trees': 300, 'made:logs': 600, 'made:planks': 150, 'made:food': 400, 'made:stone': 20 })) g.state.stats[k] = new D(v);
+      for (const [r, v] of Object.entries({ food: 60, logs: 120, planks: 30, stone: 25 })) g.state.res[r] = new D(v);
+      g.recompute();
+      g.checkDiscoveries(true);
+      g.simulate(20);
+      g.drainEvents();
+      s.toasts = [];
+      s.go({ level: 3, realm: 'resources', cat: 'food' });
+    });
+    await sleep(900);
+    await shot('nahrung-ohne-pfeile');
+    await page.evaluate(() => window.scrollTo(0, 400));
+    await sleep(300);
+    await shot('nahrung-unten');
+    await page.evaluate(() => (window as any).__store.go({ level: 3, realm: 'resources', cat: 'wood' }));
+    await sleep(900);
+    await shot('holz-mit-pfeilen');
+    await page.evaluate(() => (window as any).__store.select({ kind: 'node', id: 'sawmill' }));
+    await sleep(500);
+    await shot('blatt-saegewerk-level2-kosten');
+    await page.evaluate(() => {
+      const s = (window as any).__store;
+      s.toast('Neu entdeckt: Plattenwerk', 'Antippen zum Ansehen', '#c08a4a');
+      s.emit();
+    });
+    await sleep(600);
+    await shot('blatt-mit-toast');
+    await page.evaluate(() => {
+      const s = (window as any).__store;
+      s.toasts = [];
+      s.select(null);
+      const g = s.game;
+      g.state.stats['made:planks'] = new (g.res('trees').constructor)(200);
+      g.simulate(1);
+      s.emit();
+    });
+    await sleep(900);
+    await shot('welle-angekuendigt');
+    await page.evaluate(() => {
+      const s = (window as any).__store;
+      const g = s.game;
+      g.simulate(600); // wartet, startet nicht von selbst
+      s.toasts = [];
+      s.go({ level: 3, realm: 'defense', cat: 'def_walls' });
+    });
+    await sleep(900);
+    await shot('wellen-tafel-wartet');
+    await clickText('Gegner');
+    await sleep(600);
+    await shot('gegner-blatt');
+    await page.evaluate(() => document.querySelector('.sheet')?.scrollTo(0, 2000));
+    await sleep(300);
+    await shot('gegner-blatt-unten');
+    await page.evaluate(() => {
+      const s = (window as any).__store;
+      const g = s.game;
+      if (g.state.waves.battle || g.state.waves.next !== 1) throw new Error('Welle ist von selbst gestartet!');
+    });
   }
   if (scenario === 'banner') {
     await page.evaluate(() => (window as any).__store.showBanner('Bronzezeit', 'Neue Ringe öffnen sich', '#b0793a'));

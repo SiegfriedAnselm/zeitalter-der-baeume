@@ -54,6 +54,8 @@ Jeder levelbare Knoten hat **Stufe T** (1, 2, 3 …, römisch angezeigt) und **L
   - Förster I: 10 / 15 / 22 / 32 / 46 Bäume pro Minute; Förster II startet bei 138.
   - ~~`Basis × (1 + 0,25 × (L − 1)) × 2,5^(T − 1)`~~ **[VERALTET]** – gilt nur noch für Werte, die ausdrücklich linear wachsen (Lagerplatz, Prozent-Boni mit `growth`).
 - Kosten: `Basiskosten × 2,2^(L − 1) × 16^(T − 1)`. Verarbeitungsglieder (alles, was etwas umwandelt) steigen steiler: `× 2,5^(L − 1)`. Je Level steigen die Kosten damit deutlich stärker als der Ertrag (×1,45), jedes weitere Level braucht spürbar länger zum Ansparen. Je Stufe wachsen die Kosten (×16) etwas stärker als der Ertrag (×13,8). ~~`1,6^(L − 1)` / `1,8^(L − 1)`~~ **[VERALTET]**.
+- **Kosten nach Position in der Kette** (Phase 2b): Das erste Glied jeder Kette bleibt günstig (Förster kostenlos), jedes Verarbeitungsglied kostet ×1,8 gegenüber dem Glied, dessen Produkt es verbraucht – beim Bauen und je Level (`balance.costPerChainStep`). Anfangsglieder sind Hersteller, Glieder mit Abbau-Rohstoff (Holzfäller) und Glieder ohne Lieferanten in der eigenen Kette. Holz: Förster, Holzfäller ×1, Sägewerk ×1,8, Plattenwerk ×3,24. Unabhängige Quellen (Sammler, Jäger, Fischer, Feld) bleiben alle ×1. Lager behalten ihre Preise.
+- **Zweit-Rohstoff ab Level 2** (Phase 2b): Jedes Verarbeitungsglied kostet ab Level 2 auch einen Rohstoff aus einer anderen Kette, nicht nur mehr vom selben (Sägewerk und Plattenwerk: + Steine; die übrigen Verarbeiter kosten ohnehin fremde Rohstoffe). [GEPLANT: Phase 3] Sägewerk ab Level 2 zusätzlich Seile.
 - **Hohe Level brauchen zusätzliche Rohstoffe:** Level 1–3 kosten nur die Grundkosten. Level 4 braucht zusätzlich einen weiteren Rohstoff, Level 5 zwei – aus der Liste des Zeitalters, in dem die Stufe frei wird (Steinzeit: Nahrung, Steine, Bretter; Bronzezeit: Bronze, Wissen, Quader; …, in `balance.ts`). Beispiel Förster I: Level 1–3 Bäume, Level 4 Bäume + Nahrung, Level 5 Bäume + Nahrung + Steine. Menge je Zusatz: die Hälfte der durchschnittlichen Grundkosten, gleich skaliert. Knoten können eigene Zusätze angeben oder sie abschalten. Kein Level ist je billiger als das vorige (Test).
 - ~~Frühe Level kosten viele einfache Güter, späte Level wenige veredelte~~ **[VERALTET]**: Das machte Level 4 billiger als Level 3, weil veredelte Güter durch die neuen Kettenverhältnisse viel weniger wert sind (1 Brett = 0,1 Baum). Veredelte Güter kommen jetzt über die Zusatz-Rohstoffe und die Kosten höherer Stufen ins Spiel.
 - **Lager wachsen geometrisch** (×2,6 je Level, ×16 je Stufe), damit Level 5 ins Lager passt. Teure Level machen so den Lagerausbau wichtig.
@@ -107,7 +109,7 @@ Aufstieg ins nächste Zeitalter im Dorf: kostet Rohstoffe und braucht eine Anzah
 | **Rohstoffe** | Start | eine Kategorie pro Rohstoff mit Produktionskette |
 | **Wirtschaft** | erste Bretter produziert | Logistik (globale Boni), Lager, Handel, Automatisierung |
 | **Gebäude** | 50 Bretter | Mühle, Kaserne, Schießstand, Stall, Schmiede, Ausbau der Lager |
-| **Verteidigung** | erste Welle gesehen (Welle kommt nach ein paar Minuten) | Mauern, Türme (Typen je Zeitalter), Fallen |
+| **Verteidigung** | erste Welle angekündigt (sie wartet, bis der Spieler sie startet) | Mauern, Türme (Typen je Zeitalter), Fallen |
 | **Militär** | Kaserne gebaut | Einheiten aus den Gebäuden, jede mit eigenen Werten |
 | **Wissen** | Zeitalter 2 | Forschung mit Zeit (wie Civ), Heureka-Boni |
 | **Glaube & Kultur** | Zeitalter 4 | Tempel, Wunder, Kultur-Boni; verknüpft mit Priestern (Beruf), Kultur-Boni für Bewohner, Wunder als Endpunkte |
@@ -141,7 +143,7 @@ Prinzip wie Factorio: Rohstoff → Verarbeitung → besseres Produkt. Jede Stufe
 |---|---|---|
 | **Förster** | pflanzt Bäume (Bäume/min) | – (Start-Knoten, einziger sichtbarer Knoten am Anfang) |
 | **Holzfäller** | 1 Baum → **5 Stämme** (6 Bäume/min, 10 s je Baum) | Bäume (erscheint nach 20 gepflanzten Bäumen); lässt 10 Bäume stehen |
-| **Sägewerk** | 1 Stamm → **2 Bretter** (12 Stämme/min, 5 s je Stamm) | Stämme; erst sichtbar, wenn der Holzfäller gebaut ist |
+| **Sägewerk** | 1 Stamm → **2 Bretter** (12 Stämme/min, 5 s je Stamm) | Stämme; erst sichtbar, wenn der Holzfäller gebaut ist; kostet 54 Stämme, ab Level 2 auch Steine |
 | **Plattenwerk** | 2 Bretter → **1 Platte** (4 Platten/min, 15 s je Platte) | Bretter; erst sichtbar, wenn das Sägewerk gebaut ist (und 200 Bretter hergestellt) |
 | **Holzlager** | Lagerplatz für alle Holzprodukte | – |
 
@@ -155,6 +157,8 @@ Ziele für den Anfang (per `npm run sim` geprüft): erste Bretter nach 3–5 min
   - Abnehmer: Stoff und Leder für den Aufstieg in die Eisenzeit, Stoff/Leder als Zusatz-Rohstoffe für Level 4–5 der Bronzezeit-Stufen; Federn für Pfeile (Holzturm II, Bogenturm, Schießstand, Fernkämpfer, Heldenbogen II, Jäger II); Leder für Rüstungen und Ausrüstung (Heldenrüstung II, Kaserne II, Stall, Fußtruppen/Reiterei ab Stufe II, Feld II); Stoff z. B. Sammler II, Fischer II, Zeitalter-Kosten der Eisenzeit.
   - Gegenstände (Schwerter, Rüstungen, Bögen) folgen in Phase 3.
 - **Stein:** Steinsammler → Steinbruch → Steinmetz (Quader); Lager: Steinlager
+- [GEPLANT: Phase 3] **Schilf:** Schilfsammler am Ufer (Epoche 1) → Seilerei → Seile. Seile für Bögen und zum Binden von Balken (Sägewerk ab Level 2, Gebäude, Palisade), Schilf für die Tragekörbe.
+- **Pfeile in der Kettenansicht** nur zwischen Gliedern, bei denen das zweite wirklich das Produkt des vorigen verbraucht; unabhängige Quellen stehen ohne Pfeil untereinander.
 - **Kupfer + Zinn → Bronze:** Mine → Schmelze → Gießerei
 - **Eisen:** Eisenmine + Köhlerei (Kohle) → Rennofen → Hochofen → (Mittelalter) Stahlwerk (Eisenerz + Kohle → Eisen → Stahl)
 - **Gold:** Goldwäsche → Goldmine → Münzprägung
@@ -230,7 +234,9 @@ Der Held kämpft in jeder Welle mit. Erfahrung/Ruhm aus Wellen bezahlt seine Kno
 
 ## 10. Wellen und Kampf
 
-- Wellen kommen in festen Abständen (erst manuell, später Automatik). Stärke wächst exponentiell (z. B. ×1,15 pro Welle), alle 10 Wellen ein **Boss**.
+- Wellen **starten nie von selbst**. Die erste Welle wird angekündigt und wartet, bis der Spieler „Welle starten“ tippt (kein Countdown). Danach startet der Spieler jede Welle selbst; die **Wachglocke** ist eine freiwillige Automatik, die man selbst einschaltet (Niederlage schaltet sie ab).
+- **Gegner-Übersicht** (Knopf „Gegner“ in der Wellen-Tafel): je Gegnertyp der aktuellen und nächsten Welle Name im Zeitalter, Anzahl, Leben, Schaden, Tempo, Rüstung, fliegend; der nächste Boss mit seiner Welle; Wachstum je Welle; eigene Stärke (Held, Türme, Mauer) zum Vergleich. Alles aus den Kampfdaten berechnet.
+- [GEPLANT: Phase 8] Der Aufstieg in Epoche 2 braucht mindestens **Welle 50**; die Wellenstärke wird auf etwa 20 h für Epoche 1 → 2 abgestimmt, ohne harte Wand. Stärke wächst exponentiell (z. B. ×1,15 pro Welle), alle 10 Wellen ein **Boss**.
 - Gegnertypen je Zeitalter: normal, schnell, gepanzert, **fliegend** (nur Fernkampf/Türme treffen), Bosse.
 - Kampf wird **abstrakt simuliert** (keine Grafik): Schaden pro Sekunde von Türmen + Einheiten + Held gegen Leben/Rüstung der Gegner über die Zeit, bis die Gegner die Mauer erreichen. Ergebnis als kurzes Kampfprotokoll und Fortschrittsbalken.
 - Sieg: Ruhm, Beute, Heureka-Fortschritt. Niederlage: Verlust eines Teils der Rohstoffe, etwas Ruhm.
@@ -268,7 +274,7 @@ Der Held kämpft in jeder Welle mit. Erfahrung/Ruhm aus Wellen bezahlt seine Kno
 4. Nach den ersten Stämmen erscheint **Sägewerk**, dann **Holzlager** (Lager wird voll → Grund zum Ausbauen). Erste Bretter nach 3–5 Minuten.
 5. Wenn das Sägewerk steht und 200 Bretter gemacht sind: **Plattenwerk** (erste Platten nach etwa 15 Minuten).
 6. Parallel im Held: **Klassenwahl**, danach erster Angriffsknoten.
-7. Nach wenigen Minuten erste Welle angekündigt → Reich **Verteidigung** erscheint.
+7. Nach wenigen Minuten erste Welle angekündigt → Reich **Verteidigung** erscheint. Die Plünderer warten, bis der Spieler die Welle startet.
 8. Nahrung erscheint als zweite Rohstoff-Kategorie, wenn der Held Hunger hat oder für den ersten Bau benötigt wird.
 
 Ziel: Die ersten 10 Minuten fühlen sich an wie ein Rätsel, das sich langsam öffnet.

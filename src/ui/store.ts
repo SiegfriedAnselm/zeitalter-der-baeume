@@ -32,6 +32,7 @@ export type Selection =
   | { kind: 'res'; id: Id }
   | { kind: 'village' }
   | { kind: 'settings' }
+  | { kind: 'enemies' }
   | { kind: 'offline'; summary: OfflineSummary }
   | null;
 
@@ -189,7 +190,7 @@ class Store {
       const grp = g.content.storageGroups.find((x) => x.id === r?.storage);
       this.toast(`${grp?.name ?? 'Lager'} voll: ${r?.name ?? e.res}`, 'Weiterverarbeiten oder mehr Platz schaffen', '#ffb74d');
     } else if (e.type === 'waveAnnounced') {
-      this.toast('Angriff naht!', `Plünderer in ${Math.round(e.inSec / 60)} Minuten – Mauer und Turm bauen`, '#e57373', { level: 3, realm: 'defense', cat: 'def_walls' });
+      this.toast('Plünderer am Waldrand!', 'Sie warten – bau Palisade und Turm, dann starte die Welle', '#e57373', { level: 3, realm: 'defense', cat: 'def_walls' });
     } else if (e.type === 'waveEnd') {
       const r = e.result;
       this.toast(

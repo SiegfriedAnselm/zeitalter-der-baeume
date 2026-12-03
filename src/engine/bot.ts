@@ -1,6 +1,6 @@
 import { Game } from './game';
 import { fmt } from './num';
-import type { Content } from './types';
+import type { Content, NodeDef } from './types';
 
 export interface BotReport {
   milestones: Array<{ t: number; text: string }>;
@@ -143,8 +143,18 @@ export function runBot(content: Content, opt: BotOptions): BotReport {
         .filter((n) => g.isVisible(n.id) && g.node(n.id).level === 0 && !g.isLegacy(n.id))
         .map((n) => ({ n, info: g.buyInfo(n.id) }))
         .filter((x) => x.info.block?.kind === 'res' && Object.entries(x.info.cost).every(([r, v]) => !g.cap(r) || v.lte(g.cap(r)!)))
-        .sort((a, b) => priceScore(g, a.info.cost) - priceScore(g, b.info.cost))[0];
-      if (target && target.info.block?.kind === 'res') for (const r of target.info.block.missing) saving.add(r);
+        // Neue Produktion zuerst (Kettenglieder), sonst der günstigste Neubau – so spielt ein zielstrebiger Spieler.
+        .sort((a, b) => Number(isChainMachine(g, b.n)) - Number(isChainMachine(g, a.n)) || priceScore(g, a.info.cost) - priceScore(g, b.info.cost))[0];
+      if (target && target.info.block?.kind === 'res') {
+        for (const r of target.info.block.missing) saving.add(r);
+        // Auch die Eingänge der Verarbeiter schonen, die den fehlenden Rohstoff herstellen (z. B. Bäume für Stämme).
+        for (const n of content.nodes) {
+          if (g.node(n.id).level <= 0) continue;
+          for (const e of n.effects)
+            if (e.type === 'convert' && target.info.block.missing.some((r) => e.output[r] !== undefined))
+              for (const r of Object.keys(e.input)) saving.add(r);
+        }
+      }
     }
     // Wellen: starten, wenn die Einschätzung gut ist; Fähigkeiten im Kampf nutzen.
     playWaves(g);
@@ -266,4 +276,9 @@ function doResearch(g: Game, saving: Set<string>) {
   const open = g.content.research.filter((r) => g.researchInfo(r.id).ok);
   const pick = open.find((r) => need.has(r.id)) ?? (saving.has('knowledge') && need.size === 0 ? undefined : open.sort((a, b) => a.knowledge - b.knowledge)[0]);
   if (pick) g.queueResearch(pick.id);
+}
+
+/** Maschine einer Ketten-Kategorie (Hersteller oder Verarbeiter), kein Lager oder Bonus. */
+function isChainMachine(g: Game, n: NodeDef): boolean {
+  return g.catById.get(n.category)?.layout === 'chain' && n.effects.some((e) => e.type === 'produce' || e.type === 'convert');
 }

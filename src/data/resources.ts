@@ -19,7 +19,7 @@ export const storageGroups: StorageGroupDef[] = [
 export const resources: ResourceDef[] = [
   // Holz
   { id: 'trees', name: 'Bäume', icon: 'tree', color: '#4f8a3c', baseCap: 40, storage: 'forest', reserve: 10 },
-  { id: 'logs', name: 'Stämme', icon: 'log', color: '#9a6a3a', baseCap: 50, storage: 'wood', raw: true },
+  { id: 'logs', name: 'Stämme', icon: 'log', color: '#9a6a3a', baseCap: 70, storage: 'wood', raw: true },
   { id: 'planks', name: 'Bretter', icon: 'plank', color: '#c08a4a', baseCap: 50, storage: 'wood' },
   { id: 'plates', name: 'Platten', icon: 'plate', color: '#d9a866', baseCap: 50, storage: 'wood' },
   // Nahrung

@@ -195,6 +195,53 @@ Nach dem ersten Spieltest von Phase 1 war das Spiel zu schnell.
 9. Fühlt sich der Weg in die Eisenzeit (braucht jetzt 40 Stoff und 25 Leder) gut an oder zu zäh?
 10. Liegen Wolle oder Federn auf Dauer voll im Lager? Fehlen Bretter oder Bronze ständig?
 
+## Umbau Runde 2 – Phase 2b: Anpassungen nach Phase 2 ✅
+- **Kosten nach Position in der Kette:** Jedes Verarbeitungsglied kostet ×1,8 gegenüber seinem Lieferanten, beim Bauen und je Level (`balance.costPerChainStep`). Die Kettenschritte rechnet die Engine aus den Daten (`chainSteps`).
+  - Holz: Förster (weiter kostenlos) und Holzfäller wie bisher, Sägewerk 54 statt 30 Stämme, Plattenwerk 130/130 statt 40/40.
+  - Nahrung, Kupfer/Zinn, Steinsammler/Steinbruch bleiben ×1. Lager behalten ihre Preise.
+  - Gewünscht war etwa ×2. Mit 2 lag Zeitalter 2 über 30 min, siehe `ENTSCHEIDUNGEN.md`.
+- **Zweit-Rohstoff ab Level 2:** Sägewerk und Plattenwerk kosten ab Level 2 zusätzlich Steine (Sägewerk Level 2: 135 Stämme + 18 Steine). Alle anderen Verarbeiter kosten schon Rohstoffe aus fremden Ketten; ein Test prüft das für alle.
+- **Wellen starten nie von selbst:**
+  - Die erste Welle wird nur angekündigt (Toast, Chronik, Leiste „Plünderer am Waldrand – vorbereiten, dann ‚Welle 1 starten‘“).
+  - Die Wachglocke bleibt die einzige Automatik, und man schaltet sie selbst ein.
+  - Ziel-Leiste: „Plünderer warten am Waldrand. Errichte zuerst eine Palisade.“ und „Tippe auf ‚Welle starten‘, wenn du bereit bist, und wehre drei Wellen ab.“
+- **Gegner-Blatt** (Knopf „Gegner“ in der Wellen-Tafel):
+  - aktuelle und nächste Welle je Gegnertyp mit Name, Anzahl, Leben, Schaden, Tempo, Rüstung und fliegend
+  - der nächste Boss mit seiner Welle
+  - das Wachstum je Welle und die eigene Stärke (Held, Türme, Fallen, Truppen, Mauer)
+  - Alles kommt aus `planWave` und den Kampfwerten (`waveGroups`, `ownStrength`).
+- **Pfeile in Ketten** gibt es nur noch, wo ein Glied das Produkt des vorigen verbraucht (`feedsInto`). Zwischen Sammler, Jäger, Fischer und Feld steht kein Pfeil mehr, ebenso zwischen Kupfer- und Zinnmine und zwischen Steinsammler und Steinbruch.
+- **Toasts** erscheinen über dem offenen Blatt (CSS-Variable `--sheet-h`) und verdecken den Hauptknopf nicht mehr.
+- **Begleitende Änderungen:**
+  - Zeitalter 2 kostet 20 statt 30 Platten.
+  - Das Holzlager gibt +140 statt +90 je Level-Grundwert, das Stämme-Grundlager fasst 70 statt 50.
+  - Das Holzlager erscheint erst ab 65 Stämmen oder mit dem Sägewerk.
+- **Bot:** Er spart bei Neubauten zuerst für neue Kettenglieder und schont dabei die Eingänge des Herstellers (z. B. Bäume, wenn er für das Sägewerk Stämme spart). Wellen startet er nur bei vorhergesagtem Sieg.
+- **Plan:** `UMBAU-PLAN.md` enthält jetzt Schilf → Seilerei → Seile (Phase 3) und „Epoche 2 erst ab Welle 50“ (Phase 8). Beides ist noch nicht umgesetzt.
+- **Spielstand Version 8:**
+  - Die Migration entfernt den Wellen-Countdown.
+  - Ein Test lädt einen v7-Stand: Die Welle startet nicht von selbst und lässt sich danach von Hand starten.
+- **Prüfungen:**
+  - 111 Tests grün, Typprüfung und Build ok.
+  - UI-Rauchtest `npx tsx scripts/shots.ts <ordner> phase2b` (Nahrung, Holz mit Pfeilen, Sägewerk-Blatt mit Toast, wartende Welle, Gegner-Blatt) bei 360 px, hell und dunkel. Dazu `waves`, `nav`, `chain` und `animals`. Keine Konsolenfehler.
+- **Sim** (`npm run sim`, 12 h). Die Phase-1-Ziele halten:
+  - erste Bretter 4:27 (vorher 3:42)
+  - längster Stillstand 2:25 (vorher 1:40)
+  - Zeitalter 2 nach 28:56 (vorher 24:41)
+  - Zeitalter 3 nach 3 h 49 (vorher 2 h 53), Zeitalter 4 nach 10 h 53 (vorher 7 h 52)
+  - erste Platten nach 24:12 statt etwa 15 min: eine gewollte Folge des teureren Plattenwerks, begründet in `ENTSCHEIDUNGEN.md`
+
+### Bitte auf dem Handy testen
+1. Holz: Kostet das Sägewerk 54 Stämme und ab Level 2 zusätzlich Steine? Kostet das Plattenwerk 130 Bretter + 130 Stämme? Fühlt sich der Weg zu den ersten Platten noch gut an, oder ist er zu zäh?
+2. Erscheint das Holzlager jetzt erst nach dem Sägewerk (oder bei fast vollem Stämme-Lager)? Ist das Stämme-Lager (70) am Anfang nie im Weg?
+3. Nahrung: Stehen Sammler, Jäger, Fischer und Feld ohne Pfeile untereinander? Sind die Pfeile in der Holz-Kette noch da?
+4. Erste Welle: Kommt nach der Ankündigung kein Angriff von selbst, auch nicht nach langem Warten oder offline? Sind die Texte in der Leiste und im Ziel verständlich?
+5. Wachglocke: Läuft die Automatik nur, wenn du sie einschaltest? Geht sie nach einer Niederlage aus?
+6. Tippe in der Wellen-Tafel auf „Gegner“: Sind Anzahl, Leben, Schaden, Tempo, Rüstung und „fliegend“ verständlich? Hilft der Vergleich mit der eigenen Stärke bei der Entscheidung, die Welle zu starten?
+7. Öffne ein Blatt (z. B. Sägewerk) und warte auf einen Hinweis: Erscheint er über dem Blatt, und bleibt „Leveln auf 2“ frei tippbar?
+8. Alter Spielstand mit laufendem Wellen-Countdown: Wartet die Welle nach dem Laden auf dich?
+9. Bronzezeit: Reichen 20 Platten für den Aufstieg? Liegen Stämme oder Nahrung auffällig oft voll im Lager?
+
 ## Offen / Ideen für später
 - Wellen: Der Bot hängt ohne Prestige lange um Welle 19 (2–5 h) und erreicht nach 20 h etwa Welle 59; der Gegnerschaden (×1,15/Welle) überholt die Mauer schnell. Spielbar, aber für echte Spieler beobachten.
 - Bronzezeit: Kupfer, Zinn, Federn und Wolle liegen oft (etwa 40–65 % der Zeit) am Lagerlimit.
@@ -204,3 +251,4 @@ Nach dem ersten Spieltest von Phase 1 war das Spiel zu schnell.
 ## Bekannte Probleme
 - Langes Balancing nach Phase 1: Die Abstände zwischen den späten Zeitaltern wachsen nicht gleichmäßig. Z5 → Z6 dauert nur etwa 40 min, Z6 → Z7 fast 20 h mit Plateau, weil Eisen, Münzen, Nahrung (früher Brot) und Stahl knapp sind. Das gehört zu Phase 10 (Ziel 150 h).
 - Bronzezeit: Bronze und Bretter sind beim gierigen Bot mehr als die Hälfte der Zeit fast leer und blockieren Käufe (Bronze 60 %, Bretter 54 %). Vor Phase 2: Bronze 52 %, Quader 50 %. Ein Versuch (Schmelze mit Steinen statt Quadern) machte es schlechter und wurde zurückgenommen. Gehört zum Balancing in Phase 10.
+- Bronzezeit nach Phase 2b: Stämme und Nahrung liegen beim gierigen Bot 75 % der Zeit am Lagerlimit, Bretter fehlen 71 % der Zeit. Das teurere Sägewerk (Level 2 braucht Stämme + Steine) wird später gelevelt, deshalb stauen sich die Stämme. Gehört zum Balancing in Phase 10, eventuell auch zu den Seilen in Phase 3.

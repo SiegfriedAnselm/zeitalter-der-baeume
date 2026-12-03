@@ -1,5 +1,5 @@
 import { D, Decimal, ZERO, dmin, roman } from './num';
-import { effectValue, levelCost, tierAgeRequirement, totalLevelsOf } from './formulas';
+import { chainSteps, effectValue, levelCost, tierAgeRequirement, totalLevelsOf } from './formulas';
 import type {
   ResearchDef,
   AgeDef,
@@ -105,6 +105,8 @@ export class Game {
 
   /** Nebel: Knoten → Vorgänger, der gebaut sein muss. */
   readonly prevStep = new Map<Id, Id>();
+  /** Position in der Kette (Verarbeitungsschritte) je Knoten – bestimmt den Kostenfaktor. */
+  readonly chainStep: Map<Id, number>;
   /** Raten der Nebenprodukte je „Knoten#Effektindex“ (pro Sekunde). */
   private sideRates: Record<string, Decimal> = {};
 
@@ -142,6 +144,7 @@ export class Game {
       const i = list.indexOf(n);
       if (i > 0) this.prevStep.set(n.id, list[i - 1].id);
     }
+    this.chainStep = chainSteps(content.nodes, (r) => !!this.resById.get(r)?.raw);
     for (const c of content.choices) {
       this.choiceById.set(c.id, c);
       const list = this.choicesOfCat.get(c.category) ?? [];
@@ -448,6 +451,11 @@ export class Game {
     return Math.max(0.05, 1 + (this.stats['cost%:*'] ?? 0));
   }
 
+  /** Kostenfaktor nach Position in der Kette: costPerChainStep ^ Kettenschritte. */
+  chainCostFactor(id: Id): number {
+    return Math.pow(this.balance.costPerChainStep, this.chainStep.get(id) ?? 0);
+  }
+
   // ------------------------------------------------------------ Tick
 
   tick(dt: number) {
@@ -498,8 +506,7 @@ export class Game {
     const t = this.state.time;
     if (!this.state.flags.waveSeen && this.check(cfg.firstWave.cond)) {
       this.state.flags.waveSeen = '1';
-      w.comesAt = t + cfg.firstWave.delay;
-      this.events.push({ type: 'waveAnnounced', wave: w.next, inSec: cfg.firstWave.delay });
+      this.events.push({ type: 'waveAnnounced', wave: w.next });
       this.log(cfg.firstWave.text, 'warn');
       this.markDirty();
     }
@@ -513,10 +520,8 @@ export class Game {
       }
       return;
     }
-    if (w.comesAt !== null && t >= w.comesAt) {
-      w.comesAt = null;
-      this.startWave();
-    } else if (w.auto && this.canAutoWave() && t >= w.restUntil) {
+    // Wellen starten nie von selbst – nur die selbst eingeschaltete Automatik (Wachglocke) startet sie.
+    if (w.auto && this.canAutoWave() && t >= w.restUntil) {
       this.startWave();
     }
   }
@@ -532,7 +537,6 @@ export class Game {
   startWave(): boolean {
     const w = this.state.waves;
     if (w.battle || !this.state.flags.waveSeen) return false;
-    w.comesAt = null;
     w.battle = startBattle(this, w.next);
     this.events.push({ type: 'waveStart', wave: w.next });
     return true;
@@ -774,7 +778,7 @@ export class Game {
         return { ok: false, action: 'none', nextTier: st.tier, nextLevel: st.level, cost: {}, block: { kind: 'max' } };
     }
     const ring = def.ring ?? this.catById.get(def.category)?.ring ?? 1;
-    const cost = levelCost(def, nextTier, nextLevel, b, this.costFactor(), ring);
+    const cost = levelCost(def, nextTier, nextLevel, b, this.costFactor() * this.chainCostFactor(id), ring);
     if (!this.isVisible(id)) return { ok: false, action, nextTier, nextLevel, cost, block: { kind: 'hidden' } };
     const needAge = tierAgeRequirement(nextTier, b, ring);
     if (this.state.age < needAge) return { ok: false, action, nextTier, nextLevel, cost, block: { kind: 'age', age: needAge } };

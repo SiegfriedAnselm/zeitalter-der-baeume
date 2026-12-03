@@ -102,6 +102,11 @@ Stand: 03.12.2026. Dieser Plan setzt `PROJEKTWISSEN.md` in Phasen um. Er wurde m
   - Holz + Sehne → Bögen
 - Werkzeuge bleiben. Jeder Gegenstand zeigt „Wird gebraucht für“.
 - Ausrüstungs-Gegenstände bekommen Sockel-Felder für Edelsteine (befüllt erst in Phase 6).
+- **Schilf und Seile** (eingetragen nach Phase 2b, noch nicht umgesetzt):
+  - Neuer Rohstoff **Schilf**: Schilfsammler am Ufer, Epoche 1 (Abbauzone, `raw`).
+  - Kette Schilf → **Seilerei** → **Seile** (Zerlegen/Veredeln wie alle Ketten, 120-%-Regel, Kettenschritt-Kosten).
+  - Seile werden gebraucht für Bögen und zum Binden von Balken bei Bauten: z. B. Sägewerk ab Level 2 zusätzlich Seile, Gebäude, Palisade.
+  - Schilf direkt für die Tragekörbe (Logistik).
 
 ### Phase 4 – Gilden: Bewohner und Berufe
 - Neues Reich **Gilden**.
@@ -149,6 +154,7 @@ Stand: 03.12.2026. Dieser Plan setzt `PROJEKTWISSEN.md` in Phasen um. Er wurde m
 - **Schaden:** Gegner beschädigen Gebäude, Mauern, Türme und Zonen. Beschädigtes produziert anteilig weniger, Zerstörtes gar nichts.
 - **Reparatur:** kostet etwa 30 % der Baukosten und braucht Zeit; der Baumeister ist schneller.
 - **Balancing:** Wellen werden größer. Die harte Wand um Welle 19 aus der alten Sim beseitigen; keine Phase ohne Ruhm-Einnahmen länger als etwa 45 min.
+- **Aufstieg in Epoche 2 braucht mindestens Welle 50** (eingetragen nach Phase 2b, noch nicht umgesetzt). Die Wellenstärke so balancieren, dass das zum Ziel von etwa 20 h für Epoche 1 → 2 passt, ohne harte Wand.
 
 ### Phase 9 – Wissen, Glaube & Kultur, Keystones, späte Inhalte
 - Glaube & Kultur mit den neuen Systemen verknüpfen: Priester/Gelehrter als Beruf, Kultur-Boni für Bewohner, Wunder als Endpunkte der Äste.

@@ -106,6 +106,11 @@ export interface CostDef {
    * kumulativ) oder `false` = keine Zusätze. Fehlt das Feld, gilt die Regel aus `Balance.levelExtras`.
    */
   extras?: Record<number, Record<Id, number>> | false;
+  /**
+   * Zweit-Rohstoff der Verarbeitungsglieder: gilt auf Stufe I ab Level `Balance.secondCostFromLevel` zusätzlich zu den
+   * Grundkosten (Mengen auf Grundkosten-Niveau, skaliert wie die Grundkosten). Höhere Stufen kosten ohnehin mehrere Rohstoffe.
+   */
+  second?: Record<Id, number>;
   /** Abweichende Faktoren. */
   levelMult?: number;
   tierMult?: number;
@@ -247,6 +252,10 @@ export interface Balance {
   /** Steilerer Level-Kostenfaktor für Verarbeiter (Wert entsteht durch Zeit). */
   costLevelMultProcessor: number;
   costTierMult: number;
+  /** Kostenfaktor je Kettenschritt (Verarbeitungsglied, das das Produkt eines anderen Glieds verbraucht). */
+  costPerChainStep: number;
+  /** Ab diesem Level gilt der Zweit-Rohstoff (`CostDef.second`). */
+  secondCostFromLevel: number;
   maxLevel: number;
   offlineHours: number;
   /** Stufe T braucht Zeitalter min(T, tierAgeCap). */
@@ -324,8 +333,6 @@ export interface GameState {
 export interface WavesState {
   next: number;
   best: number;
-  /** Spielzeit, zu der eine Welle von selbst kommt (erste Welle). */
-  comesAt: number | null;
   /** Ruhepause bis (Spielzeit). */
   restUntil: number;
   auto: boolean;
@@ -340,7 +347,7 @@ export type GameEvent =
   | { type: 'eureka'; id: Id; name: string; text: string }
   | { type: 'choice'; id: Id; option: Id }
   | { type: 'ability'; id: Id }
-  | { type: 'waveAnnounced'; wave: number; inSec: number }
+  | { type: 'waveAnnounced'; wave: number }
   | { type: 'waveStart'; wave: number }
   | { type: 'waveEnd'; result: import('./combat').WaveResult }
   | { type: 'level'; id: Id; tier: number; level: number }

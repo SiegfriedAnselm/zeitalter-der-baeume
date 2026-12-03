@@ -4,7 +4,7 @@ import { Icon } from './icons';
 import { NodeSheet, OfflineSheet, ResourceSheet, SettingsSheet, VillageSheet } from './sheets';
 import { store, useStore, type Route } from './store';
 import { CategoryView, RealmView, VillageView } from './views';
-import { WaveBar } from './waves';
+import { EnemySheet, WaveBar } from './waves';
 import { TitleScreen } from './title';
 import { goals } from '../data/goals';
 
@@ -130,20 +130,46 @@ function Toasts() {
   );
 }
 
+/**
+ * Höhe des offenen Blatts als CSS-Variable `--sheet-h`, damit Hinweis-Toasts über dem Blatt erscheinen
+ * und nie den Hauptknopf (z. B. „Leveln auf 2“) verdecken.
+ */
+function useSheetHeight(ref: { current: HTMLElement | null }, open: boolean) {
+  useEffect(() => {
+    const root = document.documentElement;
+    const el = ref.current;
+    if (!open || !el) {
+      root.style.setProperty('--sheet-h', '0px');
+      return;
+    }
+    const set = () => root.style.setProperty('--sheet-h', `${Math.ceil(el.getBoundingClientRect().height)}px`);
+    set();
+    const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(set) : null;
+    ro?.observe(el);
+    return () => {
+      ro?.disconnect();
+      root.style.setProperty('--sheet-h', '0px');
+    };
+  }, [open, ref.current]);
+}
+
 function Sheet() {
   const s = useStore();
   const sel = s.sel;
+  const ref = useRef<HTMLElement | null>(null);
+  useSheetHeight(ref, !!sel);
   if (!sel) return null;
   let body;
   if (sel.kind === 'node') body = <NodeSheet id={sel.id} />;
   else if (sel.kind === 'village') body = <VillageSheet />;
   else if (sel.kind === 'settings') body = <SettingsSheet />;
   else if (sel.kind === 'res') body = <ResourceSheet id={sel.id} />;
+  else if (sel.kind === 'enemies') body = <EnemySheet />;
   else body = <OfflineSheet summary={sel.summary} />;
   return (
     <>
       {sel.kind !== 'node' && <div class="scrim" onClick={() => s.select(null)} />}
-      <section class="sheet" role="dialog" aria-label="Details">
+      <section class="sheet" role="dialog" aria-label="Details" ref={ref}>
         <div class="grab" />
         {body}
       </section>

@@ -55,6 +55,15 @@ export const balance: Balance = {
   /** Verarbeiter: Levelkosten steigen stärker als bei Sammlern. */
   costLevelMultProcessor: 2.5,
   costTierMult: 16,
+  /**
+   * Kosten nach Position in der Kette: Jedes Verarbeitungsglied kostet ×costPerChainStep gegenüber dem Glied, dessen
+   * Produkt es verbraucht (Bauen und jedes Level). Anfangsglieder (Gewinnung, auch der Holzfäller, der Stämme aus dem
+   * Wald holt) zählen 0 Schritte. Beispiel Holz: Förster ×1, Holzfäller ×1, Sägewerk ×1,8 (54 statt 30 Stämme),
+   * Plattenwerk ×3,24. Gewünscht war etwa ×2; 1,8 hält Zeitalter 2 in der Sim unter 30 min (ENTSCHEIDUNGEN.md).
+   */
+  costPerChainStep: 1.8,
+  /** Ab diesem Level kosten Verarbeitungsglieder ihren Zweit-Rohstoff (`CostDef.second`). */
+  secondCostFromLevel: 2,
   maxLevel: 5,
   /** Grenze für Offline-Zeit (über Knoten erweiterbar). */
   offlineHours: 8,

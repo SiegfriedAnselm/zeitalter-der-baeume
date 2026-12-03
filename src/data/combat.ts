@@ -81,8 +81,7 @@ export const combat: CombatConfig = {
     maxSec: 300,
     firstWave: {
       cond: { stat: 'made:planks', gte: 15 },
-      delay: 150,
-      text: 'Späher melden Bewegung am Waldrand! In wenigen Minuten greifen Plünderer an.',
+      text: 'Späher melden Plünderer am Waldrand. Sie greifen an, sobald du die Welle startest – bereite dich vor.',
     },
     reward: { fame: 4, fameGrowth: 1.13, bossFameMult: 5, loot: { food: 8, logs: 8 }, lootGrowth: 1.12 },
     defeatLoss: 0.1,

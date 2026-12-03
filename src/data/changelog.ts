@@ -12,6 +12,19 @@ export interface ChangelogEntry {
 
 export const changelog: ChangelogEntry[] = [
   {
+    version: '0.4.1',
+    date: '03.12.2026',
+    title: 'Ketten, Wellen und Gegner',
+    points: [
+      'Je weiter hinten ein Glied in der Kette steht, desto teurer ist es: Das Sägewerk kostet etwa das Doppelte, das Plattenwerk mehr als das Dreifache. Sägewerk und Plattenwerk brauchen ab Level 2 zusätzlich Steine.',
+      'Wellen starten nie mehr von selbst. Die Plünderer warten, bis du „Welle starten“ tippst. Die Wachglocke bleibt als Automatik zum Einschalten.',
+      'Neu in der Wellen-Tafel: „Gegner“ zeigt Leben, Schaden, Tempo und Rüstung der nächsten Wellen, den nächsten Boss und deine eigene Stärke.',
+      'Nahrung: keine Pfeile mehr zwischen Sammler, Jäger, Fischer und Feld – sie arbeiten unabhängig.',
+      'Hinweise erscheinen über dem offenen Blatt und verdecken den Leveln-Knopf nicht mehr.',
+      'Für die Bronzezeit reichen jetzt 20 Platten, das Holzlager fasst mehr.',
+    ],
+  },
+  {
     version: '0.4.0',
     date: '03.12.2026',
     title: 'Nahrung und Tiere',

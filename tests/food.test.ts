@@ -157,7 +157,7 @@ describe('Spielstand v6 → v7 (Phase 2)', () => {
   it('rechnet Getreide, Mehl und Brot in Nahrung um und erstattet Mühle und Bäckerei', () => {
     const s = deserialize(oldSave(), content);
     expect(s.version).toBe(SAVE_VERSION);
-    expect(SAVE_VERSION).toBe(7);
+    expect(SAVE_VERSION).toBeGreaterThanOrEqual(7); // Phase 2b: v8 (Wellen-Countdown entfällt)
     const gained = 40 * foodConversion.grain + 10 * foodConversion.flour + 25 * foodConversion.bread;
     expect(s.res.food.toNumber()).toBe(100 + gained);
     expect(s.res.grain).toBeUndefined();

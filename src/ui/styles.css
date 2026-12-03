@@ -241,7 +241,7 @@ main { flex: 1; position: relative; overflow: hidden; }
 .scrim { position: fixed; inset: 0; z-index: 7; background: transparent; }
 
 /* ---------- Hinweise */
-.toasts { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(env(safe-area-inset-bottom) + 14px); z-index: 9; display: flex; flex-direction: column; gap: 6px; width: min(420px, calc(100% - 24px)); pointer-events: none; }
+.toasts { position: fixed; left: 50%; transform: translateX(-50%); bottom: max(calc(env(safe-area-inset-bottom) + 14px), calc(var(--sheet-h, 0px) + 10px)); transition: bottom .2s ease; z-index: 9; display: flex; flex-direction: column; gap: 6px; width: min(420px, calc(100% - 24px)); pointer-events: none; }
 .toast {
   pointer-events: auto; background: var(--ink); color: var(--bg); border-radius: 12px; padding: 10px 14px; font-weight: 600;
   box-shadow: 0 6px 20px rgba(0,0,0,.3); animation: toastIn .35s cubic-bezier(.2,.8,.2,1); display: flex; gap: 10px; align-items: center; border: 0; text-align: left; width: 100%;
@@ -424,3 +424,14 @@ main { flex: 1; position: relative; overflow: hidden; }
 .title-news section + section { margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--line); }
 .title-news ul { margin: 4px 0 0; padding-left: 18px; font-size: 15px; }
 @media (prefers-reduced-motion: reduce) { .title-branch { animation: none; } }
+
+/* ---------- Gegner-Blatt */
+.foe-title { margin: 14px 0 6px; font: 700 15px Cinzel, serif; color: var(--mute); }
+.foes { display: grid; gap: 8px; }
+.foecard { border: 1px solid var(--line); border-radius: 12px; padding: 8px 12px; background: var(--panel2); }
+.foecard.boss { border-color: #c0504d; }
+.foe-h { display: flex; justify-content: space-between; gap: 8px; align-items: baseline; }
+.foe-kv { display: grid; grid-template-columns: repeat(5, auto); gap: 0 10px; margin: 6px 0 0; font-size: 13px; font-variant-numeric: tabular-nums; }
+.foe-kv dt { grid-row: 1; color: var(--mute); }
+.foe-kv dd { grid-row: 2; margin: 0; font-weight: 600; }
+.chain-gap { height: 14px; }

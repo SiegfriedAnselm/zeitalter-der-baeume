@@ -1,4 +1,4 @@
-import { defenders, isBossWave, wallMaxHp } from '../engine/combat';
+import { defenders, isBossWave, nextBossWave, ownStrength, wallMaxHp, waveGroups, type EnemyGroup } from '../engine/combat';
 import { fmt, fmtTime, D } from '../engine/num';
 import type { Id } from '../engine/types';
 import { resName } from './describe';
@@ -68,7 +68,7 @@ export function WavePanel() {
         <b>Nächste: Welle {w.next}{boss ? ' · Boss' : ''}</b>
         <span class="mute small">Bestwert {w.best}</span>
       </div>
-      {w.comesAt !== null && <p class="warn small">Die Plünderer kommen in {fmtTime(Math.max(0, w.comesAt - t))}.</p>}
+      {w.next === 1 && !last && <p class="warn small">Plünderer warten am Waldrand. Sie greifen erst an, wenn du die Welle startest.</p>}
       <p class={'small ' + (p.won ? 'ok' : 'bad')}>
         {p.won
           ? `Prognose: Sieg – die Mauer hält (${Math.round(p.wallLeft * 100)} % übrig).`
@@ -83,6 +83,9 @@ export function WavePanel() {
             <Icon name="wave" /> Automatik {w.auto ? 'an' : 'aus'}
           </button>
         )}
+        <button class="btn ghost" onClick={() => s.select({ kind: 'enemies' })}>
+          <Icon name="target" /> Gegner
+        </button>
       </div>
       <div class="wp-defs small">
         {defs.map((d) => (
@@ -108,7 +111,9 @@ export function WaveBar() {
   const w = g.state.waves;
   const r = s.route;
   if (r.level === 3 && r.realm === 'defense') return null;
-  if (!w.battle && w.comesAt === null) return null;
+  // Angekündigt, aber noch nicht gestartet: nur bis zur ersten Welle als Hinweis zeigen
+  const pending = !!g.state.flags.waveSeen && w.next === 1 && !w.last;
+  if (!w.battle && !pending) return null;
   const go = () => s.go({ level: 3, realm: 'defense', cat: 'def_walls' });
   if (w.battle) {
     const b = w.battle;
@@ -124,7 +129,86 @@ export function WaveBar() {
   return (
     <button class="goalbar wavebar" onClick={go}>
       <Icon name="wave" />
-      <span>Angriff in {fmtTime(Math.max(0, (w.comesAt ?? 0) - g.state.time))} – Verteidigung vorbereiten</span>
+      <span>Plünderer am Waldrand – vorbereiten, dann „Welle 1 starten“</span>
     </button>
+  );
+}
+
+function pct(v: number) {
+  return `${Math.round(v * 100)} %`;
+}
+
+function EnemyTable({ groups }: { groups: EnemyGroup[] }) {
+  return (
+    <div class="foes">
+      {groups.map((e) => (
+        <div key={e.type + (e.boss ? ':b' : '')} class={'foecard' + (e.boss ? ' boss' : '')}>
+          <div class="foe-h">
+            <b>{e.count > 1 ? `${e.count} × ` : ''}{e.name}</b>
+            <span class="mute small">{e.boss ? 'Boss' : e.flying ? 'fliegend' : 'am Boden'}</span>
+          </div>
+          <dl class="foe-kv">
+            <dt>Leben</dt><dd>{fmt(D(e.hp))}</dd>
+            <dt>Schaden</dt><dd>{fmt(D(e.dmg))}/s</dd>
+            <dt>Tempo</dt><dd>{fmt(D(e.speed))} m/s</dd>
+            <dt>Rüstung</dt><dd>{e.armor > 0 ? pct(e.armor) : '–'}</dd>
+            <dt>Fliegend</dt><dd>{e.flying ? 'ja' : 'nein'}</dd>
+          </dl>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+/** Blatt „Gegner“: aktuelle und nächste Welle je Gegnertyp, Boss, Wachstum und eigene Stärke – alles aus Daten und Engine. */
+export function EnemySheet() {
+  const s = useStore();
+  const g = s.game;
+  const w = g.state.waves;
+  const cfg = g.content.combat.waves;
+  const cur = w.battle?.wave ?? w.next;
+  const nxt = cur + 1;
+  const bossAt = nextBossWave(cfg, cur);
+  const boss = waveGroups(g, bossAt).find((e) => e.boss);
+  const own = ownStrength(g);
+  const sum = (gs: EnemyGroup[]) => gs.reduce((a, e) => a + e.count, 0);
+  const curG = waveGroups(g, cur).filter((e) => !e.boss);
+  const nxtG = waveGroups(g, nxt).filter((e) => !e.boss);
+  return (
+    <>
+      <div class="sh">
+        <div>
+          <span class="tag" style={{ background: '#c0504d' }}>Gegner</span>
+          <h3 style={{ marginTop: 4 }}>Wer angreift</h3>
+        </div>
+        <button class="x" aria-label="Schließen" onClick={() => s.select(null)}>×</button>
+      </div>
+      <p class="small mute">
+        Je Welle werden Leben und Schaden aller Gegner ×{cfg.growth.toLocaleString('de-DE')} stärker (+{Math.round((cfg.growth - 1) * 100)} %),
+        dazu kommt etwa jede {Math.round(1 / cfg.countPerWave)}. Welle ein Gegner mehr (höchstens {cfg.maxCount}).
+        Alle {cfg.bossEvery} Wellen kommt ein Boss.
+      </p>
+      <h4 class="foe-title">{w.battle ? 'Laufende' : 'Nächste'} Welle {cur} · {sum(curG)} Gegner{isBossWave(cfg, cur) ? ' + Boss' : ''}</h4>
+      <EnemyTable groups={curG} />
+      <h4 class="foe-title">Danach: Welle {nxt} · {sum(nxtG)} Gegner{isBossWave(cfg, nxt) ? ' + Boss' : ''}</h4>
+      <EnemyTable groups={nxtG} />
+      {boss && (
+        <>
+          <h4 class="foe-title">Boss in Welle {bossAt}</h4>
+          <EnemyTable groups={[boss]} />
+        </>
+      )}
+      <h4 class="foe-title">Deine Stärke</h4>
+      <dl class="kv">
+        <dt>Held</dt>
+        <dd>{fmt(D(own.heroDps))}/s · {fmt(D(own.heroHp))} Leben{own.heroAntiAir ? ' · trifft Fliegende' : ''}</dd>
+        <dt>Türme{own.towerCount > 1 ? ` (${own.towerCount})` : ''}</dt>
+        <dd>{own.towerCount ? `${fmt(D(own.towerDps))}/s` : 'keine'}</dd>
+        {own.trapDps > 0 && (<><dt>Fallen</dt><dd>{fmt(D(own.trapDps))}/s</dd></>)}
+        {own.armyHp > 0 && (<><dt>Truppen</dt><dd>{fmt(D(own.armyDps))}/s · {fmt(D(own.armyHp))} Leben</dd></>)}
+        <dt>Mauer</dt>
+        <dd>{fmt(D(own.wallHp))} Leben</dd>
+      </dl>
+    </>
   );
 }

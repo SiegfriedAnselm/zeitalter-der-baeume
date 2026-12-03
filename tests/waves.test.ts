@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { content } from '../src/data';
 import { Game } from '../src/engine/game';
-import { defenders, planWave } from '../src/engine/combat';
+import { defenders, nextBossWave, ownStrength, planWave, waveGroups } from '../src/engine/combat';
 import { deserialize, serialize } from '../src/engine/state';
 import { D } from '../src/engine/num';
 
@@ -13,16 +13,51 @@ function ready(): Game {
 }
 
 describe('Verteidigung und Wellen', () => {
-  it('Erste Welle wird angekündigt und kommt von selbst', () => {
+  it('Erste Welle wird angekündigt, startet aber nie von selbst', () => {
     const g = new Game(content);
     g.simulate(5);
     expect(g.state.flags.waveSeen).toBeUndefined();
     const g2 = ready();
     expect(g2.state.flags.waveSeen).toBe('1');
     expect(g2.isVisible('defense')).toBe(true);
-    expect(g2.state.waves.comesAt).not.toBeNull();
-    g2.simulate(content.combat.waves.firstWave.delay + 1);
-    expect(g2.state.waves.battle ?? g2.state.waves.last).toBeTruthy();
+    g2.simulate(3600);
+    expect(g2.state.waves.battle).toBeNull();
+    expect(g2.state.waves.last).toBeNull();
+    expect(g2.state.waves.next).toBe(1);
+    expect(g2.startWave()).toBe(true);
+    expect(g2.state.waves.battle?.wave).toBe(1);
+  });
+
+  it('Ohne eingeschaltete Wachglocke startet nach einem Sieg keine weitere Welle', () => {
+    const g = ready();
+    g.startWave();
+    g.simulate(120);
+    expect(g.state.waves.last?.won).toBe(true);
+    g.simulate(1800);
+    expect(g.state.waves.battle).toBeNull();
+    expect(g.state.waves.next).toBe(2);
+  });
+
+  it('Gegner-Übersicht stimmt mit der Wellenplanung überein', () => {
+    const g = ready();
+    for (const wave of [1, 7, 10, 23]) {
+      const plan = planWave(g, wave);
+      const groups = waveGroups(g, wave);
+      expect(groups.reduce((s, e) => s + e.count, 0)).toBe(plan.length);
+      for (const grp of groups) {
+        const one = plan.find((e) => (grp.boss ? e.boss : !e.boss && e.type === grp.type))!;
+        expect(grp.hp).toBeCloseTo(Math.abs(one.max));
+        expect(grp.dmg).toBeCloseTo(one.dmg);
+        expect(grp.flying).toBe(one.flying);
+      }
+      expect(groups.some((e) => e.boss)).toBe(wave % content.combat.waves.bossEvery === 0);
+    }
+    expect(nextBossWave(content.combat.waves, 1)).toBe(10);
+    expect(nextBossWave(content.combat.waves, 10)).toBe(10);
+    expect(nextBossWave(content.combat.waves, 11)).toBe(20);
+    const own = ownStrength(g);
+    expect(own.heroDps).toBeGreaterThan(0);
+    expect(own.wallHp).toBeGreaterThan(0);
   });
 
   it('Welle 1 ist mit dem Helden allein zu schaffen und bringt Ruhm und Beute', () => {
@@ -89,7 +124,6 @@ describe('Verteidigung und Wellen', () => {
     g.state.nodes.d_bell = { tier: 1, level: 1 };
     g.recompute();
     g.setAutoWaves(true);
-    g.state.waves.comesAt = null;
     g.state.waves.restUntil = 0;
     g.simulate(1);
     expect(g.state.waves.battle).not.toBeNull();

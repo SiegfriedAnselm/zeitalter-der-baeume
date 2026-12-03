@@ -7,7 +7,7 @@ export const ages: AgeDef[] = [
   { n: 1, name: 'Steinzeit', color: '#8a7a64', cost: {}, levels: 0, doctrines: [], desc: 'Holz, Stein, Nahrung' },
   {
     n: 2, name: 'Bronzezeit', color: '#b0793a', levels: 50,
-    cost: { plates: 30, food: 120, stone: 70 },
+    cost: { plates: 20, food: 120, stone: 70 },
     desc: 'Kupfer, Zinn und Bronze, Wissen. Stufe II aller Knoten wird möglich.',
     doctrines: [
       { id: 'craft', name: 'Handwerk', desc: '+15 % Produktion', effects: [{ type: 'stat', key: 'prod%:*', amount: 0.15 }] },

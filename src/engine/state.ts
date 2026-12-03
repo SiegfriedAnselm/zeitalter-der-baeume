@@ -1,7 +1,7 @@
 import { D, Decimal } from './num';
 import type { Content, GameState } from './types';
 
-export const SAVE_VERSION = 7;
+export const SAVE_VERSION = 8;
 
 export function newState(content: Content): GameState {
   const res: Record<string, Decimal> = {};
@@ -31,7 +31,7 @@ export function newResearch(): GameState['research'] {
 }
 
 export function newWaves(): GameState['waves'] {
-  return { next: 1, best: 0, comesAt: null, restUntil: 0, auto: false, battle: null, last: null };
+  return { next: 1, best: 0, restUntil: 0, auto: false, battle: null, last: null };
 }
 
 /** Zustand → JSON-fähiges Objekt (Decimal als Text). */
@@ -79,5 +79,12 @@ export const migrations: Record<number, (s: any) => any> = {
       nodes[id] = paused ? { ...rest, load: 0 } : rest;
     }
     return { ...s, version: 6, nodes };
+  },
+  // v8 (Phase 2b): Wellen starten nie mehr von selbst – der Countdown der ersten Welle entfällt.
+  // Eine angekündigte, noch nicht gestartete Welle wartet jetzt auf „Welle starten“.
+  7: (s) => {
+    if (!s.waves) return { ...s, version: 8 };
+    const { comesAt: _drop, ...waves } = s.waves;
+    return { ...s, version: 8, waves };
   },
 };

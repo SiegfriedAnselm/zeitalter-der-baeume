@@ -85,8 +85,11 @@ export interface WaveConfig {
   trapZone: number;
   restSec: number;
   maxSec: number;
-  /** Erste Welle: Ankündigung, sobald Bedingung erfüllt; kommt nach delay Sekunden von selbst. */
-  firstWave: { cond: Cond; delay: number; text: string };
+  /**
+   * Erste Welle: Ankündigung, sobald die Bedingung erfüllt ist. Wellen starten nie von selbst – nur über
+   * „Welle starten“ oder die Automatik (Wachglocke), die der Spieler selbst einschaltet.
+   */
+  firstWave: { cond: Cond; text: string };
   reward: { fame: number; fameGrowth: number; bossFameMult: number; loot: Record<Id, number>; lootGrowth: number };
   defeatLoss: number;
 }
@@ -542,4 +545,72 @@ export function estimateWave(g: Game, wave: number): { ratio: number; enemyHp: n
   const wallTime = wallMaxHp(g) / Math.max(1e-9, enemyDps);
   const ratio = (dps * (timeToWall + wallTime + enemies.length * w.spawnGap * 0.5)) / Math.max(1e-9, enemyHp);
   return { ratio, enemyHp, dps };
+}
+
+// ------------------------------------------------------------ Gegner-Übersicht
+
+/** Ein Gegnertyp einer Welle, zusammengefasst (Werte je Gegner). */
+export interface EnemyGroup {
+  type: Id;
+  name: string;
+  count: number;
+  hp: number;
+  dmg: number;
+  speed: number;
+  armor: number;
+  flying: boolean;
+  boss: boolean;
+}
+
+/** Zusammensetzung einer Welle je Gegnertyp – direkt aus `planWave`, also genau das, was im Kampf kommt. */
+export function waveGroups(g: Game, wave: number): EnemyGroup[] {
+  const out = new Map<Id, EnemyGroup>();
+  for (const e of planWave(g, wave)) {
+    const key = e.boss ? 'boss' : e.type;
+    const grp = out.get(key);
+    if (grp) grp.count++;
+    else
+      out.set(key, {
+        type: e.type, name: e.name, count: 1, hp: Math.abs(e.max), dmg: e.dmg, speed: e.speed,
+        armor: e.armor, flying: e.flying, boss: e.boss,
+      });
+  }
+  return [...out.values()];
+}
+
+/** Nächste Boss-Welle ab `from` (einschließlich). */
+export function nextBossWave(cfg: WaveConfig, from: number): number {
+  return Math.ceil(from / cfg.bossEvery) * cfg.bossEvery;
+}
+
+/** Wie viel stärker die Gegner je Welle werden (Leben und Schaden) und wie die Anzahl wächst. */
+export function waveGrowth(cfg: WaveConfig) {
+  return { strength: cfg.growth, countPerWave: cfg.countPerWave, maxCount: cfg.maxCount, bossEvery: cfg.bossEvery };
+}
+
+/** Eigene Stärke zum Vergleich: Held, Türme, Fallen, Truppen (Schaden/s) und Mauer (Leben). */
+export function ownStrength(g: Game) {
+  const c = g.content.combat;
+  const h = heroStats(g, c.hero);
+  let towers = 0;
+  let towerCount = 0;
+  for (const t of c.towers) {
+    const ts = towerStats(g, t);
+    if (!ts.built) continue;
+    towers += ts.dps + ts.aura;
+    towerCount++;
+  }
+  const army = armyTotals(g);
+  const armyDps = c.units.reduce((s, u) => s + unitStats(g, u).dps, 0);
+  return {
+    heroDps: h.dps,
+    heroHp: h.hp,
+    heroAntiAir: h.antiAir,
+    towerDps: towers,
+    towerCount,
+    trapDps: st(g, 'trap.dps') * (1 + st(g, 'power%')),
+    armyDps,
+    armyHp: army.hp,
+    wallHp: wallMaxHp(g),
+  };
 }

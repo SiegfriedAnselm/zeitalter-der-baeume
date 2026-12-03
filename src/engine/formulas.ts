@@ -65,6 +65,13 @@ export function tierCostBase(cost: CostDef, tier: number): Record<string, number
   return t[Math.min(tier, t.length) - 1] ?? {};
 }
 
+/** Grundkosten für Stufe/Level inklusive Zweit-Rohstoff (Stufe I ab `secondCostFromLevel`). */
+export function baseCostFor(cost: CostDef, tier: number, level: number, b: Balance): Record<string, number> {
+  const base = tierCostBase(cost, tier);
+  if (!cost.second || tier !== 1 || level < b.secondCostFromLevel) return base;
+  return { ...base, ...cost.second };
+}
+
 /**
  * Zusatz-Rohstoffe der hohen Level: Ab Level `levelExtras.fromLevel` kommt je Level ein weiterer Rohstoff
  * des Zeitalters dazu, in dem die Stufe frei wird (Level 4: einer, Level 5: zwei …). Rohstoffe, die schon in
@@ -75,7 +82,7 @@ export function levelExtras(def: NodeDef, tier: number, level: number, b: Balanc
   const x = b.levelExtras;
   const extras = def.cost.extras;
   if (extras === false || level < x.fromLevel) return {};
-  const base = tierCostBase(def.cost, tier);
+  const base = baseCostFor(def.cost, tier, level, b);
   if (b.prestige.resource in base) return {};
   if (extras) {
     const out: Record<string, number> = {};
@@ -94,8 +101,48 @@ export function levelExtras(def: NodeDef, tier: number, level: number, b: Balanc
 }
 
 /**
+ * Kettenschritte je Knoten (für die Kosten nach Position in der Kette). Nur Verarbeitungsglieder zählen:
+ * Ein Glied mit Umwandlung ist 1 + der höchste Schritt der Glieder derselben Kategorie, deren Produkt es verbraucht.
+ * Anfangsglieder zählen 0: reine Hersteller, Glieder, die einen Rohstoff aus einer Abbauzone liefern (`raw`, z. B. der
+ * Holzfäller mit Stämmen), und Glieder, deren Eingänge nur aus anderen Kategorien kommen (z. B. Lagerfeuer).
+ */
+export function chainSteps(nodes: NodeDef[], isRaw: (res: string) => boolean): Map<string, number> {
+  const out = new Map<string, number>();
+  const byCat = new Map<string, NodeDef[]>();
+  for (const n of nodes) byCat.set(n.category, [...(byCat.get(n.category) ?? []), n]);
+  const visiting = new Set<string>();
+  const step = (n: NodeDef): number => {
+    const known = out.get(n.id);
+    if (known !== undefined) return known;
+    const conv = n.effects.find((e) => e.type === 'convert');
+    if (!conv || conv.type !== 'convert' || Object.keys(conv.output).every(isRaw) || visiting.has(n.id)) {
+      out.set(n.id, 0);
+      return 0;
+    }
+    visiting.add(n.id);
+    let best = -1;
+    for (const res of Object.keys(conv.input)) {
+      for (const m of byCat.get(n.category) ?? []) {
+        if (m === n) continue;
+        const makes = m.effects.some(
+          (e) => (e.type === 'produce' && e.res === res) || (e.type === 'convert' && res in e.output),
+        );
+        if (makes) best = Math.max(best, step(m));
+      }
+    }
+    visiting.delete(n.id);
+    const v = best + 1;
+    out.set(n.id, v);
+    return v;
+  };
+  for (const n of nodes) step(n);
+  return out;
+}
+
+/**
  * Kosten, um Level `level` auf Stufe `tier` zu kaufen:
- * (Grundkosten + Zusatz-Rohstoffe ab Level 4) × levelMult^(L − 1) × tierMult^(T − 1) × Kostenfaktor.
+ * (Grundkosten [+ Zweit-Rohstoff ab Level 2] + Zusatz-Rohstoffe ab Level 4) × levelMult^(L − 1) × tierMult^(T − 1) × Kostenfaktor.
+ * Der Kostenfaktor enthält auch den Faktor für die Position in der Kette (siehe `chainSteps`).
  * Verarbeiter (mit Umwandlung) haben einen steileren Level-Faktor. `ring` = Einführungs-Zeitalter des Knotens.
  */
 export function levelCost(
@@ -107,7 +154,7 @@ export function levelCost(
   ring = 1,
 ): Record<string, Decimal> {
   if (def.firstFree && tier === 1 && level === 1) return {};
-  const base = { ...tierCostBase(def.cost, tier), ...levelExtras(def, tier, level, b, ring) };
+  const base = { ...baseCostFor(def.cost, tier, level, b), ...levelExtras(def, tier, level, b, ring) };
   const processor = def.effects.some((e) => e.type === 'convert');
   const lm = def.cost.levelMult ?? (processor ? b.costLevelMultProcessor : b.costLevelMult);
   const tm = def.cost.tierMult ?? b.costTierMult;
@@ -133,4 +180,16 @@ export function tierAgeRequirement(tier: number, b: Balance, ring = 1): number {
 /** Anzahl Level, die ein Knoten insgesamt zählt (Stufen eingerechnet). */
 export function totalLevelsOf(tier: number, level: number, maxLevel: number): number {
   return (tier - 1) * maxLevel + level;
+}
+
+/**
+ * Verbraucht `to` ein Produkt von `from`? Nur dann zeigt die Kette einen Pfeil (mit Rate) zwischen den Gliedern;
+ * unabhängige Quellen (z. B. Sammler, Jäger, Fischer, Feld) stehen ohne Pfeil untereinander.
+ */
+export function feedsInto(from: NodeDef, to: NodeDef): boolean {
+  const ins = new Set<string>();
+  for (const e of to.effects) if (e.type === 'convert') for (const r of Object.keys(e.input)) ins.add(r);
+  return from.effects.some(
+    (e) => (e.type === 'produce' && ins.has(e.res)) || (e.type === 'convert' && Object.keys(e.output).some((r) => ins.has(r))),
+  );
 }

@@ -10,7 +10,8 @@ import type { NodeDef } from '../../engine/types';
  *   Sägewerk     12 Stämme/min → 24 Bretter/min  (5 s je Stamm)
  *   Plattenwerk   8 Bretter/min → 4 Platten/min  (15 s je Platte)
  * Der Überschuss jedes Glieds landet im Lager und bezahlt die Level.
- * Frühe Level kosten viele einfache Güter, Level 4–5 wenige veredelte (`late`).
+ * Kosten nach Position in der Kette: Förster und Holzfäller wie gehabt, Sägewerk ×1,8, Plattenwerk ×3,24
+ * (`balance.costPerChainStep`); Sägewerk und Plattenwerk brauchen ab Level 2 zusätzlich Steine.
  */
 export const woodNodes: NodeDef[] = [
   {
@@ -38,7 +39,8 @@ export const woodNodes: NodeDef[] = [
     hint: 'Stämme allein bauen noch kein Haus.',
     discoverText: 'Die ersten Stämme liegen bereit. Ein Sägewerk könnte daraus Bretter machen.',
     effects: [{ type: 'convert', input: { logs: 1 }, output: { planks: 2 }, perMin: 12 }],
-    cost: { tiers: [{ logs: 30 }, { tools: 6, blocks: 4 }, { iron: 6, coins: 3 }] },
+    // Ab Level 2 zusätzlich Steine (Fundament und Schleifsteine); ×1,8 als erstes Verarbeitungsglied (balance.costPerChainStep)
+    cost: { tiers: [{ logs: 30 }, { tools: 6, blocks: 4 }, { iron: 6, coins: 3 }], second: { stone: 4 } },
   },
   {
     id: 'platemill', category: 'wood', name: 'Plattenwerk', icon: 'plate', hireLabel: 'Bauen',
@@ -47,16 +49,17 @@ export const woodNodes: NodeDef[] = [
     hint: 'Aus vielen Brettern ließe sich etwas Festeres machen.',
     discoverText: 'Bretter stapeln sich. Im Plattenwerk werden sie zu festen Platten verleimt.',
     effects: [{ type: 'convert', input: { planks: 2 }, output: { plates: 1 }, perMin: 4 }],
-    cost: { tiers: [{ planks: 40, logs: 40 }, { tools: 8, bronze: 6 }, { iron: 8, coins: 4 }] },
+    // Ab Level 2 zusätzlich Steine (Pressgewichte); ×1,8² als zweites Verarbeitungsglied
+    cost: { tiers: [{ planks: 40, logs: 40 }, { tools: 8, bronze: 6 }, { iron: 8, coins: 4 }], second: { stone: 4 } },
   },
   {
     id: 'woodstore', category: 'wood', name: 'Holzlager', icon: 'warehouse', hireLabel: 'Bauen',
     desc: 'Überdachter Platz für Stämme, Bretter und Platten.',
-    unlock: { any: [{ node: 'sawmill' }, { res: 'logs', gte: 40 }] },
+    unlock: { any: [{ node: 'sawmill' }, { res: 'logs', gte: 65 }] },
     tease: { visible: 'lumberjack' },
     hint: 'Irgendwann wird der Platz für all das Holz knapp.',
     discoverText: 'Die Stämme stapeln sich. Ein Holzlager schafft Platz.',
-    effects: [{ type: 'storage', group: 'wood', amount: 90 }],
+    effects: [{ type: 'storage', group: 'wood', amount: 140 }],
     cost: { tiers: [{ logs: 40 }, { blocks: 5, plates: 5 }, { iron: 5, blocks: 10 }] },
   },
 ];

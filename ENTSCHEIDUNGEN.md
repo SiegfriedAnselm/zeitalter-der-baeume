@@ -139,3 +139,26 @@ Eigene Entscheidungen bei der Umsetzung:
 - Spielstand Version 7. Inhaltliche Migrationen liegen jetzt in `src/data/migrations.ts` (`content.saveMigrations`), damit die Engine keine Rohstoff-Kennungen kennt. Umrechnung 1 Getreide = 1, 1 Mehl = 3, 1 Brot = 2 Nahrung (Rohwert plus Verarbeitung), ebenso die Statistik „hergestellt“; Mühle und Bäckerei werden mit allen bezahlten Levelkosten erstattet, ein Chronik-Eintrag erklärt es.
 - Kein „neues Spiel empfohlen“ für dieses Update: Die Migration rechnet alles um, alte Stände spielen normal weiter.
 - Sim misst jetzt je Zeitalter, wie lange ein Rohstoff am Lagerlimit liegt bzw. fehlt. „Dauerhaft“ = mindestens 75 % der Zeit voll bzw. mindestens 50 % fast leer (< 5 % des Lagers) und dabei Käufe blockierend.
+
+## Umbau Runde 2 – Phase 2b (Anpassungen nach Phase 2)
+
+- Kettenschritte werden aus den Daten berechnet (`chainSteps` in der Engine): Ein Verarbeitungsglied zählt 1 + den höchsten Schritt der Glieder **derselben Kategorie**, deren Produkt es verbraucht. Anfangsglieder zählen 0: reine Hersteller, Glieder, die einen Abbau-Rohstoff liefern (`raw`), und Glieder, deren Eingänge nur aus anderen Kategorien kommen. So gilt die Regel für alle Ketten ohne Einzelwerte in den Knoten.
+- Der Holzfäller zählt als Anfangsglied (Schritt 0), weil er Stämme aus dem Wald holt (Abbau-Rohstoff). Nur so passt das Beispiel des Auftrags (Sägewerk teurer, Förster und Holzfäller wie bisher) zur Regel „erstes Glied bleibt günstig“.
+- Unabhängige Quellen (Sammler, Jäger, Fischer, Feld; Kupfer- und Zinnmine; Steinsammler und Steinbruch; Lagerfeuer, Schreiber) bleiben alle bei Schritt 0, damit sie nicht wie eine Kette verteuert werden.
+- `costPerChainStep` 1,8 statt 2: Mit 2 lag Zeitalter 2 in der Sim bei 30–32 min (Sägewerk 60, Plattenwerk 160/160 Bretter/Stämme). 1,8 ist „etwa das Doppelte“ (Sägewerk 54 statt 30 Stämme, Plattenwerk ×3,24) und hält das Ziel 20–30 min (28:56).
+- Zeitalter 2 kostet 20 statt 30 Platten: Platten sind jetzt mehr als dreimal so teuer im Aufbau; ohne die Senkung lag Zeitalter 2 auch mit Faktor 1,8 bei 31 min.
+- Neue Grenze „erste Platten“: etwa 24 statt 15 min. Gewollte Folge des teureren Plattenwerks (Faktor 1 ergibt wieder 16 min); sie steht nicht unter den Zielen, die weiter gelten müssen (erste Bretter, Stillstand, Zeitalter 2).
+- Holzlager +140 statt +90 je Level-Grundwert, Stämme-Grundlager 70 statt 50: Sonst passt das Sägewerk (54 Stämme) nicht ins Grundlager und Plattenwerk Level 5 (≈ 5 100 Bretter) nicht ins Holzlager Stufe I. Die Preise der Lager bleiben.
+- Holzlager erscheint erst ab 65 Stämmen (vorher 40) oder mit dem Sägewerk: sonst kaufte man zuerst das billigere Lager und die ersten Bretter kamen nach über 5 min.
+- Testgrenze „Kosten passen ins Lager“: Verarbeiter brauchen je Kettenschritt ein Holzlager-Level mehr (höchstens 5), weil sie gewollt teurer sind.
+- Testgrenze Zeitalter 3: Der Bot erreicht es jetzt nach knapp 4 h statt 3 h; der Test simuliert deshalb 6 h statt 4 h (Ziel 2 → 3 ist ohnehin etwa 30 h).
+- Zweit-Rohstoff als Datenfeld `CostDef.second` (gilt auf Stufe I ab `balance.secondCostFromLevel` = 2, skaliert wie die Grundkosten). Höhere Stufen kosten ohnehin mehrere Rohstoffe.
+- Regel für den Zweit-Rohstoff: Jedes Verarbeitungsglied (Schritt ≥ 1) muss ab Level 2 einen Rohstoff aus einer **anderen** Kette kosten (Test). Nur Sägewerk (bisher nur Stämme) und Plattenwerk (Bretter + Stämme, beides Holz) brauchten dafür ein `second` – beide Steine (4 je Grundwert, Sägewerk Level 2 = 18 Steine). Steine gibt es, sobald die Nahrung läuft, also vor dem Sägewerk-Level 2. Alle anderen Verarbeiter (Steinmetz, Schmelze, Gießerei, Weberei, Rennofen, Hochofen, Münzprägung, späte Ketten) kosten schon Rohstoffe aus fremden Ketten.
+- Wellen starten nie mehr von selbst: `comesAt` und `firstWave.delay` entfallen. Die erste Welle wird nur angekündigt (Toast, Chronik, Wellen-Leiste bis zur ersten Welle). Die Wachglocke bleibt die einzige Automatik und muss selbst eingeschaltet werden.
+- Spielstand Version 8: Migration entfernt `comesAt`; eine angekündigte, noch nicht gestartete Welle wartet danach auf den Spieler. Test lädt einen v7-Stand.
+- Gegner-Blatt rechnet alles aus `planWave` (Engine-Funktion `waveGroups`), Wachstum aus `combat.waves`, eigene Stärke aus `heroStats`, `towerStats`, `unitStats`, `wallMaxHp` (`ownStrength`). Türme als Schaden je Ziel (wie die Wellen-Tafel), Boss = nächste Boss-Welle ab der aktuellen.
+- Pfeil-Regel der Ketten als Engine-Funktion `feedsInto`: Pfeil mit Rate nur, wenn das Glied ein Produkt des **direkt vorigen** verbraucht; sonst nur ein Abstand. Gilt für alle Ketten (z. B. auch Kupfermine → Zinnmine ohne Pfeil).
+- Toasts liegen über dem offenen Blatt: Das Blatt meldet seine Höhe als CSS-Variable `--sheet-h`, die Toast-Liste sitzt darüber. Kein Verschieben der Knöpfe nötig.
+- Bot: spart bei Neubauten zuerst für neue Kettenglieder (vor dem günstigsten Rest) und schont dabei die Eingänge der Hersteller des fehlenden Rohstoffs (z. B. Bäume, wenn er Stämme fürs Sägewerk spart). Wellen startet er wie bisher nur, wenn die Prognose einen Sieg mit Mauer-Rest zeigt.
+- Kein „neues Spiel empfohlen“: Kostenänderungen wirken sofort, der Spielstand wird migriert.
+
