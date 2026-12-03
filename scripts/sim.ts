@@ -62,6 +62,13 @@ for (const r of ['reed', 'ropes', 'arrowheads', 'arrows', 'bows', 'armor', 'swor
 const sawL2 = report.buyLog.find((b) => b.id === 'sawmill' && b.tier === 1 && b.level === 2)?.t;
 console.log(`  ${check(sawL2 !== undefined && report.firstMade.ropes !== undefined && report.firstMade.ropes <= sawL2)} Seile vor Sägewerk Level 2 (${t(sawL2)})`);
 
+// Phase 4: Gilden
+console.log('\nPhase 4 – Gilden:');
+const pct = (v: number) => `${Math.round(v * 100)} %`;
+console.log(`  Leerlauf durch fehlende Bewohner: ${pct(report.slotTime.total ? report.slotTime.empty / report.slotTime.total : 0)} aller Arbeitsplatz-Zeit`);
+for (const r of report.residents.filter((_, i, a) => i % 3 === 0 || i === a.length - 1))
+  console.log(`  ${t(r.t).padStart(12)}  ${String(r.count).padStart(3)} Bewohner, ${String(r.working).padStart(3)} arbeiten, leer ${pct(r.emptyShare).padStart(5)}, Fähigkeit Ø ×${r.avgSkill.toFixed(2)}`);
+
 const bronze = report.ageRes[2];
 if (bronze) {
   const name = (r: string) => content.resources.find((x) => x.id === r)?.name ?? r;

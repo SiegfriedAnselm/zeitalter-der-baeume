@@ -33,6 +33,8 @@ export type Selection =
   | { kind: 'village' }
   | { kind: 'settings' }
   | { kind: 'enemies' }
+  | { kind: 'resident'; id: number }
+  | { kind: 'residents' }
   | { kind: 'offline'; summary: OfflineSummary }
   | null;
 
@@ -200,6 +202,9 @@ class Store {
         { level: 3, realm: 'defense', cat: 'def_walls' },
       );
       if (!r.won && 'vibrate' in navigator) navigator.vibrate?.([80, 60, 80]);
+    } else if (e.type === 'resident') {
+      const r = g.state.residents.list.find((x) => x.id === e.id);
+      if (r) this.toast(`${r.name} zieht ins Dorf`, 'Antippen für die Bewohnerkarte', '#5f8a3a', undefined, { kind: 'resident', id: r.id });
     } else if (e.type === 'message') {
       this.toast(e.text);
     }

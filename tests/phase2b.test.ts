@@ -89,7 +89,7 @@ describe('Spielstand v7 → v8 (Phase 2b)', () => {
     raw.waves = { ...raw.waves, comesAt: 120 };
     const s = deserialize(JSON.stringify(raw), content);
     expect(s.version).toBe(SAVE_VERSION);
-    expect(SAVE_VERSION).toBe(8);
+    expect(SAVE_VERSION).toBeGreaterThanOrEqual(8); // Phase 4: v9 (Gilden)
     expect('comesAt' in s.waves).toBe(false);
     const g2 = new Game(content, s);
     g2.simulate(600);

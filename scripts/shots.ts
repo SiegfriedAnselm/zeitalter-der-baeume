@@ -567,6 +567,76 @@ try {
     await sleep(600);
     await shot('blatt-saegewerk');
   }
+  if (scenario === 'phase4') {
+    // Phase 4: Gilden-Reich, Wohnhaus, Berufs-Gilde, Bewohnerkarte, Bewohner-Menü, Arbeiter im Knotenblatt
+    await page.evaluate(() => {
+      const s = (window as any).__store;
+      const g = s.game;
+      const D = g.res('trees').constructor;
+      for (const [k, v] of Object.entries({ forester: 3, lumberjack: 3, sawmill: 2, woodstore: 2, gatherer: 2, granary: 3, stonecollector: 2, reedcutter: 1, d_wall: 1, house: 2, guild_woodcutter: 3, talent_woodcutter_learn: 1 }))
+        g.state.nodes[k] = { tier: 1, level: v };
+      g.state.nodes.forester = { tier: 2, level: 2 };
+      g.state.stats['made:planks'] = new D(300);
+      g.state.stats['residents.bought'] = new D(5);
+      const rs = g.state.residents;
+      const people: Array<[string, boolean, string | null, Record<string, number>, number?]> = [
+        ['Hanne', true, 'forester', { woodcutter: 140, gatherer: 20 }],
+        ['Jakob', false, 'forester', { woodcutter: 35 }],
+        ['Greta', true, 'lumberjack', { woodcutter: 80 }],
+        ['Mats', false, 'sawmill', { carpenter: 12, woodcutter: 50 }],
+        ['Lotte', true, 'gatherer', { gatherer: 60 }],
+        ['Bruno', false, null, { gatherer: 5 }, 200],
+      ];
+      rs.list = people.map(([name, female, at, xp, hurt], i) => ({ id: i + 1, name, female, at, xp, ...(hurt ? { woundedUntil: g.state.time + hurt } : {}) }));
+      rs.nextId = people.length + 1;
+      rs.list[0].fixed = true;
+      for (const [r, v] of Object.entries({ food: 60, logs: 80, planks: 40 })) g.state.res[r] = new D(v);
+      g.recompute();
+      g.checkDiscoveries(true);
+      g.simulate(1);
+      g.drainEvents();
+      s.toasts = [];
+      s.go({ level: 2, realm: 'guilds' });
+    });
+    await sleep(900);
+    await shot('reich-gilden');
+    await page.evaluate(() => (window as any).__store.go({ level: 3, realm: 'guilds', cat: 'g_house' }));
+    await sleep(900);
+    await shot('wohnhaus');
+    await page.evaluate(() => (window as any).__store.go({ level: 3, realm: 'guilds', cat: 'gj_woodcutter' }));
+    await sleep(900);
+    await shot('gilde-holzfaeller');
+    await page.evaluate(() => (window as any).__store.select({ kind: 'resident', id: 1 }));
+    await sleep(600);
+    await shot('bewohnerkarte');
+    await clickText('Arbeitsplatz wechseln');
+    await sleep(400);
+    await shot('bewohnerkarte-wechseln');
+    await page.evaluate(() => (window as any).__store.select({ kind: 'residents' }));
+    await sleep(600);
+    await shot('bewohner-menue');
+    await page.evaluate(() => (window as any).__store.go({ level: 3, realm: 'resources', cat: 'wood' }));
+    await page.evaluate(() => (window as any).__store.select({ kind: 'node', id: 'forester' }));
+    await sleep(700);
+    await page.evaluate(() => document.querySelector('.sheet')?.scrollTo(0, 2000));
+    await sleep(300);
+    await shot('blatt-foerster-arbeiter');
+    await page.evaluate(() => (window as any).__store.select({ kind: 'node', id: 'stonecollector' }));
+    await sleep(700);
+    await page.evaluate(() => document.querySelector('.sheet')?.scrollTo(0, 2000));
+    await sleep(300);
+    await clickText('Einteilen');
+    await sleep(400);
+    await page.evaluate(() => document.querySelector('.sheet')?.scrollTo(0, 2000));
+    await sleep(300);
+    await shot('blatt-steinsammler-einteilen');
+    await page.evaluate(() => (window as any).__store.select(null));
+    await sleep(500);
+    await shot('kette-holz-badges');
+    await page.evaluate(() => (window as any).__store.select({ kind: 'village' }));
+    await sleep(600);
+    await shot('dorf-blatt');
+  }
   if (scenario === 'banner') {
     await page.evaluate(() => (window as any).__store.showBanner('Bronzezeit', 'Neue Ringe öffnen sich', '#b0793a'));
     await page.evaluate(() => (window as any).__store.emit());

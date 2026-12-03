@@ -110,6 +110,22 @@ export interface CategoryDef {
   hint?: string;
   /** Darstellung in Ebene 3: Kette (mit Pfeilen) oder Liste. */
   layout?: 'chain' | 'list';
+  /** Gilden: Kategorie eines Berufs – Ebene 3 zeigt dazu die Bewohner mit diesem Beruf. */
+  job?: Id;
+  /** Gilden: Wohnhaus – Ebene 3 zeigt dazu „Bewohner aufnehmen“ und alle Bewohner. */
+  residents?: boolean;
+}
+
+/** Beruf (Gilden). Kettenglieder nennen ihren Beruf in `NodeDef.job`. */
+export interface ProfessionDef {
+  id: Id;
+  name: string;
+  /** Weibliche Form, z. B. „Holzfällerin“. */
+  female: string;
+  icon: string;
+  /** Epoche, in der die Gilde erscheint (früher, wenn ein Kettenglied mit diesem Beruf früher kommt). */
+  ring: number;
+  desc: string;
 }
 
 export interface CostDef {
@@ -160,6 +176,8 @@ export interface NodeDef {
   tierNames?: string[];
   /** Gruppe innerhalb der Kategorie (z. B. eine Einheit mit mehreren Werte-Knoten). */
   group?: Id;
+  /** Beruf der Arbeitsplätze dieses Kettenglieds (Gilden). Glieder mit Beruf brauchen zugewiesene Bewohner. */
+  job?: Id;
   /**
    * Nebel: Vorgänger, der gebaut sein muss, bevor dieser Knoten sichtbar wird („nur der nächste Schritt“).
    * In Ketten-Kategorien ist das automatisch das vorige Glied der Kette; `null` schaltet das ab.
@@ -277,9 +295,39 @@ export interface Balance {
   saveIntervalSec: number;
   /** Glättung der angezeigten Raten (Sekunden). */
   rateSmoothingSec: number;
+  /** Gilden: Bewohner, Arbeitsplätze, Lernen, Verwundung. */
+  residents: ResidentBalance;
+}
+
+export interface ResidentBalance {
+  /** Bewohnerplätze ohne Wohnhaus. */
+  baseCap: number;
+  /** Kosten des zweiten Bewohners (der erste ist gratis); jeder weitere × `costGrowth`. */
+  cost: Record<Id, number>;
+  /** Zusatzkosten, sobald es diesen Rohstoff gibt (z. B. Stoff): Rohstoff → Menge, gleiches Wachstum. */
+  laterCost: Record<Id, number>;
+  costGrowth: number;
+  /** Arbeitsplätze eines Kettenglieds je Stufe. */
+  slotsPerTier: number;
+  /** Leistung eines Arbeitsplatzes ohne Bewohner (0..1). */
+  unstaffed: number;
+  /** Fähigkeit = 1 + skillMax × (1 − ½^(Arbeitsminuten / skillHalfMin)) – abnehmende Lernkurve. */
+  skillMax: number;
+  skillHalfMin: number;
+  /** Abstand, in dem die Produktion die neue Fähigkeit übernimmt (s). */
+  learnRefreshSec: number;
+  /** Verwundung: Dauer (s) und Anteil der Bewohner bei verlorener Welle; bei Sieg mit wenig Mauer einer. */
+  woundSec: number;
+  woundShareLose: number;
+  woundWallBelow: number;
+  /** Startwert des Zufallsgenerators neuer Spiele. */
+  seed: number;
 }
 
 export interface Content {
+  /** Berufe der Gilden und Namenslisten der Bewohner. */
+  professions: ProfessionDef[];
+  names: { female: string[]; male: string[] };
   resources: ResourceDef[];
   storageGroups: StorageGroupDef[];
   realms: RealmDef[];
@@ -307,6 +355,30 @@ export interface NodeState {
   level: number;
   /** Auslastung 0..1 (fehlt = 100 %). 0 = pausiert. */
   load?: number;
+}
+
+/** Ein Bewohner: eigene Erfahrung je Beruf (Arbeitsminuten), Arbeitsplatz (Kettenglied), Verwundung. */
+export interface Resident {
+  id: number;
+  name: string;
+  female: boolean;
+  /** Arbeitsplatz (Knoten) oder null = ohne Arbeit. */
+  at: Id | null;
+  /** Arbeitsminuten je Beruf. */
+  xp: Record<Id, number>;
+  /** Verwundet bis (Spielzeit in s). */
+  woundedUntil?: number;
+  /** Vom Spieler selbst eingeteilt – die Automatik versetzt ihn nicht. */
+  fixed?: boolean;
+}
+
+export interface ResidentsState {
+  list: Resident[];
+  nextId: number;
+  /** Zustand des Zufallsgenerators (mulberry32). */
+  rng: number;
+  /** Neue und freie Bewohner automatisch auf leere Arbeitsplätze setzen. */
+  auto: boolean;
 }
 
 export interface LogEntry {
@@ -341,6 +413,8 @@ export interface GameState {
   legacy: { runs: number; bestAge: number; bestWave: number; earned: number };
   /** Forschung: erledigt (Zeitpunkt), Warteschlange, Fortschritt der ersten, Heureka-Momente. */
   research: { done: Record<Id, number>; queue: Id[]; progress: number; eureka: Record<Id, number> };
+  /** Gilden: Bewohner (ab Spielstand 9). */
+  residents: ResidentsState;
   log: LogEntry[];
 }
 
@@ -368,4 +442,5 @@ export type GameEvent =
   | { type: 'age'; age: number }
   | { type: 'full'; res: Id }
   | { type: 'load'; id: Id; load: number }
-  | { type: 'message'; text: string };
+  | { type: 'message'; text: string }
+  | { type: 'resident'; id: number };

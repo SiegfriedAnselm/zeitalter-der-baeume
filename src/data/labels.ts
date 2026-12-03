@@ -1,3 +1,5 @@
+import { professions } from './guilds';
+
 /** Anzeigetexte für Kennzahlen aus `stat`-Effekten. */
 export interface StatLabel {
   name: string;
@@ -10,6 +12,8 @@ export const statLabels: Record<string, StatLabel> = {
   'x:delivery': { name: 'Lieferung aus den Abbauzonen', fmt: 'pct' },
   'cost%:*': { name: 'Kosten aller Knoten', fmt: 'pct' },
   offlineHours: { name: 'Offline-Zeit', fmt: 'h' },
+  'residents.cap': { name: 'Plätze für Bewohner', fmt: 'num' },
+  'heal%': { name: 'Heiltempo Verwundeter', fmt: 'pct' },
   'storage%:*': { name: 'Lagerplatz überall', fmt: 'pct' },
   'power%': { name: 'Kampfkraft', fmt: 'pct' },
   'hero.atk': { name: 'Schaden', fmt: 'num' },
@@ -52,6 +56,9 @@ export function statLabel(key: string, resName: (id: string) => string, groupNam
   if (statLabels[key]) return statLabels[key];
   const [kind, id] = key.split(':');
   if (kind === 'prod%') return { name: `Produktion ${resName(id)}`, fmt: 'pct' };
+  const job = professions.find((p) => p.id === id)?.name;
+  if (kind === 'job%' && job) return { name: `Leistung ${job}`, fmt: 'pct' };
+  if (kind === 'learn%' && job) return { name: `Lerntempo ${job}`, fmt: 'pct' };
   if (kind === 'storage%') return { name: `Lagerplatz ${groupName(id)}`, fmt: 'pct' };
   const sr = /^start:(\w+)$/.exec(key);
   if (sr) return { name: `Start: ${resName(sr[1])}`, fmt: 'num' };

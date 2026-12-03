@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'preact/hooks';
 import { fmt, fmtInt, D } from '../engine/num';
 import { Icon } from './icons';
+import { ResidentSheet, ResidentsSheet } from './guilds';
 import { NodeSheet, OfflineSheet, ResourceSheet, SettingsSheet, VillageSheet } from './sheets';
 import { store, useStore, type Route } from './store';
 import { CategoryView, RealmView, VillageView } from './views';
@@ -165,6 +166,8 @@ function Sheet() {
   else if (sel.kind === 'settings') body = <SettingsSheet />;
   else if (sel.kind === 'res') body = <ResourceSheet id={sel.id} />;
   else if (sel.kind === 'enemies') body = <EnemySheet />;
+  else if (sel.kind === 'resident') body = <ResidentSheet id={sel.id} />;
+  else if (sel.kind === 'residents') body = <ResidentsSheet />;
   else body = <OfflineSheet summary={sel.summary} />;
   return (
     <>

@@ -27,6 +27,12 @@ export const realms: RealmDef[] = [
     discoverText: 'Die Kaserne steht. Das Dorf kann Truppen ausbilden.',
     hint: 'Ohne Kaserne keine Krieger.',
   },
+  {
+    id: 'guilds', name: 'Gilden', desc: 'Bewohner und Berufe', color: '#5f8a3a', icon: 'village', ring: 1,
+    unlock: { node: 'lumberjack' },
+    hint: 'Noch arbeitet nur eine Hand im Dorf …',
+    discoverText: 'Der Holzfäller braucht jemanden, der die Axt schwingt. In den Gilden nimmst du Bewohner auf und teilst sie ein.',
+  },
   { id: 'hero', name: 'Held', desc: 'Kampf, Fähigkeiten, Führung', color: '#8b5bcb', icon: 'hero', ring: 1 },
   {
     id: 'knowledge', name: 'Wissen', desc: 'Forschung und Heureka', color: '#3a78c6', icon: 'knowledge', ring: 2,

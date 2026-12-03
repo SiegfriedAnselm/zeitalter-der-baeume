@@ -1,6 +1,7 @@
 import { levelCost } from '../engine/formulas';
 import { D } from '../engine/num';
-import type { Content, NodeDef } from '../engine/types';
+import { newResident } from '../engine/residents';
+import type { Content, NodeDef, ResidentsState } from '../engine/types';
 
 /**
  * v6 → v7 (Umbau Phase 2): Getreide, Mehl und Brot werden zu Nahrung.
@@ -75,4 +76,31 @@ function v6to7(s: any, content: Content): any {
   return { ...s, version: 7, res, stats, nodes, discovered, viewed, log };
 }
 
-export const saveMigrations: Content['saveMigrations'] = { 6: v6to7 };
+/**
+ * v8 → v9 (Umbau Phase 4, Gilden): Alte Stände bekommen so viele Bewohner, wie ihre gebauten Kettenglieder
+ * Arbeitsplätze haben – schon zugewiesen, damit die Produktion nach dem Update nicht einbricht (Anfänger leisten ×1,
+ * also genau wie bisher). Mindestens einer (der Gratis-Bewohner). Das Wohnhaus wächst so weit mit, dass alle Platz haben.
+ */
+function v8to9(s: any, content: Content): any {
+  const b = content.balance.residents;
+  const nodes: Record<string, any> = { ...(s.nodes ?? {}) };
+  const seed = (Number(s.savedAt) || b.seed) ^ b.seed;
+  const rs: ResidentsState = { list: [], nextId: 1, rng: seed | 0, auto: true };
+  for (const n of content.nodes) {
+    const st = nodes[n.id];
+    if (!n.job || !st || st.level <= 0) continue;
+    for (let i = 0; i < st.tier * b.slotsPerTier; i++) {
+      const r = newResident(rs, content);
+      r.at = n.id;
+      rs.list.push(r);
+    }
+  }
+  if (!rs.list.length) rs.list.push(newResident(rs, content));
+  const house = content.nodes.find((n) => n.id === 'house');
+  const need = Math.ceil(Math.max(0, rs.list.length - b.baseCap) / 5);
+  if (house && need > 0 && !nodes.house) nodes.house = { tier: 1, level: Math.min(house.maxLevel ?? 5, need) };
+  const notes = [`Neu: Gilden. ${rs.list.length} Bewohner arbeiten schon in deinen Kettengliedern.`];
+  return { ...s, version: 9, nodes, residents: rs, log: [...notes.map((text) => ({ t: s.time ?? 0, text, kind: 'info' })), ...(s.log ?? [])] };
+}
+
+export const saveMigrations: Content['saveMigrations'] = { 6: v6to7, 8: v8to9 };
