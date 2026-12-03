@@ -235,7 +235,13 @@ Der Held kämpft in jeder Welle mit. Erfahrung/Ruhm aus Wellen bezahlt seine Kno
 ## 10. Wellen und Kampf
 
 - Wellen **starten nie von selbst**. Die erste Welle wird angekündigt und wartet, bis der Spieler „Welle starten“ tippt (kein Countdown). Danach startet der Spieler jede Welle selbst; die **Wachglocke** ist eine freiwillige Automatik, die man selbst einschaltet (Niederlage schaltet sie ab).
-- **Gegner-Übersicht** (Knopf „Gegner“ in der Wellen-Tafel): je Gegnertyp der aktuellen und nächsten Welle Name im Zeitalter, Anzahl, Leben, Schaden, Tempo, Rüstung, fliegend; der nächste Boss mit seiner Welle; Wachstum je Welle; eigene Stärke (Held, Türme, Mauer) zum Vergleich. Alles aus den Kampfdaten berechnet.
+- **Gegner-Wissen nur durch Aufklärung** (Phase 2c): Ohne Aufklärung zeigt die Wellen-Tafel nur Wellennummer, „Boss“, das letzte Ergebnis und die eigenen Werte – keine Gegnerwerte, keine Sieg-Prognose. Die Kategorie **Aufklärung** (Reich Verteidigung, erscheint mit der ersten angekündigten Welle) schaltet das Wissen schrittweise frei:
+  - Spähtrupp: Level 1 Anzahl und Gegnertypen, Level 2 Leben und Schaden
+  - Kundschafter: Level 1 Tempo, Rüstung, fliegend; Level 3 Boss-Werte
+  - Kriegsrat: Level 1 übernächste Welle; Level 3 Sieg-Prognose
+  - Welcher Knoten was freischaltet, steht in den Daten (Effekt `intel`); die Knoten geben dazu kleine Boni (Ruhm, Verlangsamung, Türme).
+- **Gegner-Übersicht** (Knopf „Gegner“ in der Wellen-Tafel): je Gegnertyp der aktuellen und nächsten Welle Name im Zeitalter, Anzahl, Leben, Schaden, Tempo, Rüstung, fliegend; der nächste Boss mit seiner Welle; Wachstum je Welle; eigene Stärke (Held, Türme, Mauer) zum Vergleich. Es zeigt nur, was die Aufklärung freigeschaltet hat; der Rest steht als „???“ mit Hinweis auf den Knoten (antippbar). Die eigene Stärke ist immer sichtbar.
+- [GEPLANT: Phase 6] **Held-Ultimates**: sehr starke aktive Fähigkeiten je Klasse, erforschbar erst nach Welle 50 (weitere bei 100, 150 …; Grenzen nach Phase 8 festlegen).
 - [GEPLANT: Phase 8] Der Aufstieg in Epoche 2 braucht mindestens **Welle 50**; die Wellenstärke wird auf etwa 20 h für Epoche 1 → 2 abgestimmt, ohne harte Wand. Stärke wächst exponentiell (z. B. ×1,15 pro Welle), alle 10 Wellen ein **Boss**.
 - Gegnertypen je Zeitalter: normal, schnell, gepanzert, **fliegend** (nur Fernkampf/Türme treffen), Bosse.
 - Kampf wird **abstrakt simuliert** (keine Grafik): Schaden pro Sekunde von Türmen + Einheiten + Held gegen Leben/Rüstung der Gegner über die Zeit, bis die Gegner die Mauer erreichen. Ergebnis als kurzes Kampfprotokoll und Fortschrittsbalken.

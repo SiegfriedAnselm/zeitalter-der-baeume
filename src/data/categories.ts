@@ -68,6 +68,11 @@ export const categories: CategoryDef[] = [
   // Verteidigung
   { id: 'def_walls', realm: 'defense', name: 'Mauern', desc: 'Mauer, Reparatur, Wache', icon: 'wall', ring: 1, layout: 'list' },
   { id: 'def_towers', realm: 'defense', name: 'Türme', desc: 'Ein neuer Turmtyp je Zeitalter', icon: 'tower', ring: 1, layout: 'list' },
+  {
+    id: 'def_scout', realm: 'defense', name: 'Aufklärung', desc: 'Wissen über die Gegner', icon: 'target', ring: 1, layout: 'list',
+    unlock: { flag: 'waveSeen' }, hint: 'Wer den Feind kennt, kann sich vorbereiten.',
+    discoverText: 'Niemand weiß, wie stark die Plünderer sind. Ein Spähtrupp könnte es herausfinden.',
+  },
   { id: 'def_traps', realm: 'defense', name: 'Fallen', desc: 'Verlangsamen und verletzen', icon: 'trap', ring: 1, layout: 'list', unlock: { node: 'd_wall' }, hint: 'Erst eine Mauer, dann Fallen davor.' },
   // Gebäude
   { id: 'b_village', realm: 'buildings', name: 'Dorfgebäude', desc: 'Langhaus, Lager, Windmühle', icon: 'village', ring: 1, layout: 'list' },

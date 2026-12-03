@@ -2,6 +2,15 @@ import type { CombatConfig } from '../engine/combat';
 
 /** Kampf-Grundwerte, Turmtypen, Gegner und Wellen. */
 export const combat: CombatConfig = {
+  // Gegner-Wissen aus der Aufklärung (welcher Knoten was freischaltet: src/data/nodes/defense.ts, Kategorie def_scout)
+  intel: {
+    count: 'Anzahl und Gegnertypen',
+    vitals: 'Leben und Schaden',
+    traits: 'Tempo, Rüstung, fliegend',
+    boss: 'Boss-Werte',
+    next: 'Übernächste Welle',
+    forecast: 'Sieg-Prognose',
+  },
   hero: { atk: 10, aps: 1, hp: 120, range: 2, crit: 0.05, critDmg: 2 },
   towers: [
     { id: 'wood', name: 'Holzturm', node: 'tw_wood', range: 35, targets: 1, antiAir: true },

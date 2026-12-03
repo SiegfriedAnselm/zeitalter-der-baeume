@@ -162,3 +162,19 @@ Eigene Entscheidungen bei der Umsetzung:
 - Bot: spart bei Neubauten zuerst für neue Kettenglieder (vor dem günstigsten Rest) und schont dabei die Eingänge der Hersteller des fehlenden Rohstoffs (z. B. Bäume, wenn er Stämme fürs Sägewerk spart). Wellen startet er wie bisher nur, wenn die Prognose einen Sieg mit Mauer-Rest zeigt.
 - Kein „neues Spiel empfohlen“: Kostenänderungen wirken sofort, der Spielstand wird migriert.
 
+## Umbau Runde 2 – Phase 2c (Gegner-Wissen nur durch Aufklärung)
+
+- Neuer Effekt-Typ `intel` (`info` + ab `level`) statt Kennzahl: Welches Wissen ab welchem Level kommt, steht so direkt in den Knotendaten; auf höheren Stufen bleibt alles freigeschaltet. Die Wissens-Kennungen und ihre Namen stehen in `combat.intel`.
+- Sechs Wissens-Stufen: Anzahl und Typen, Leben und Schaden, Tempo/Rüstung/fliegend, Boss-Werte, übernächste Welle, Sieg-Prognose – genau die Reihenfolge aus dem Auftrag, verteilt auf drei Knoten (je zwei Infos, die zweite auf Level 2 bzw. 3).
+- Knoten-Namen: „Spähtrupp“ statt „Späher“, weil „Späher“ schon die Reiter-Einheit im Stall ist (Verwechslung in Chronik und Sim). Dazu Kundschafter und Kriegsrat.
+- Jeder Aufklärungs-Knoten gibt zusätzlich einen kleinen Bonus je Level (Spähtrupp +3 % Ruhm, Kundschafter +2 % Gegner langsamer, Kriegsrat +3 % Turmschaden), damit Level über das Wissen hinaus nicht wertlos sind.
+- Kosten aus dem Zeitalter (`tiered(1, …)`): Spähtrupp ×0,5, Kundschafter ×1,2 + 40 Stämme, Kriegsrat ×3 + 8 Platten auf Stufe I – die Prognose (Kriegsrat Level 3) ist der teuerste Schritt.
+- Nebel: Kundschafter erscheint mit Spähtrupp Level 2, Kriegsrat mit Kundschafter Level 3; die Kategorie mit der ersten angekündigten Welle (Flag `waveSeen`).
+- Die Engine liefert nur das freigeschaltete Wissen (`scoutReport`); fehlende Werte sind im Objekt gar nicht vorhanden. Die UI bekommt die Sieg-Prognose nur über diesen Bericht, nicht mehr direkt aus `predictWave`.
+- „???“-Hinweis nennt den Knoten (mit Level) nur, wenn er schon sichtbar ist; sonst „weitere Aufklärung“, damit der Nebel nichts verrät. Antippen springt zum Knoten bzw. zur Kategorie.
+- Das Wachstum je Welle (×1,15, Anzahl, Boss alle 10) bleibt im Gegner-Blatt immer sichtbar: Es ist eine Spielregel, keine Information über eine bestimmte Welle.
+- Während eines Kampfs sieht man die Gegner auf dem Schlachtfeld wie bisher; das ist kein Vorwissen.
+- Keine neue Spielstand-Version: Die Aufklärung ergibt sich aus gebauten Knoten, der gespeicherte Zustand ändert sich nicht. Alte Stände haben die Knoten nicht und bekommen nichts geschenkt (Test lädt einen v8-Stand).
+- Bot: nutzt intern weiter den Probelauf (`predictWave`) für die Entscheidung, eine Welle zu starten – die Sim ist kein Spieler. Er kauft die Aufklärung wie alle sichtbaren Knoten gierig mit, damit ihre Kosten in der Sim zählen (Prognose in der Sim nach etwa 78 min).
+- Gegner-Blatt und Knoten-Blatt: Die „Jetzt/Level“-Zeilen zeigen keine Aufklärungs-Effekte mehr, dafür eine eigene Liste „✓ … / ab Level N: …“. Das Blatt-Raster (`.kv`) gibt der linken Spalte ihre natürliche Breite, weil lange Werte sonst „Jetzt“ überdeckten.
+

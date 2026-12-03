@@ -1,5 +1,5 @@
 import { D, Decimal, ZERO, dmin, roman } from './num';
-import { chainSteps, effectValue, levelCost, tierAgeRequirement, totalLevelsOf } from './formulas';
+import { chainSteps, effectValue, intelActive, levelCost, tierAgeRequirement, totalLevelsOf } from './formulas';
 import type {
   ResearchDef,
   AgeDef,
@@ -445,6 +445,25 @@ export class Game {
   /** Lieferung aus den Abbauzonen in die Stadt: startet bei 100 %, Logistik steigert sie multiplikativ. */
   delivery(): number {
     return this.stats['x:delivery'] ?? 1;
+  }
+
+  // ------------------------------------------------------------ Aufklärung
+
+  /** Ist dieses Gegner-Wissen (Kennung aus `combat.intel`) durch einen Aufklärungs-Knoten freigeschaltet? */
+  hasIntel(info: Id): boolean {
+    for (const n of this.content.nodes) {
+      const st = this.state.nodes[n.id];
+      if (!st || st.level <= 0) continue;
+      for (const e of n.effects) if (e.type === 'intel' && e.info === info && intelActive(e, st.tier, st.level)) return true;
+    }
+    return false;
+  }
+
+  /** Welcher Knoten (ab welchem Level) dieses Wissen freischaltet – für den „???“-Hinweis. */
+  intelSource(info: Id): { node: Id; level: number } | null {
+    for (const n of this.content.nodes)
+      for (const e of n.effects) if (e.type === 'intel' && e.info === info) return { node: n.id, level: e.level ?? 1 };
+    return null;
   }
 
   costFactor(): number {

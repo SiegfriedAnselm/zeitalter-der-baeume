@@ -1,7 +1,7 @@
 // Abstrakte Kampfsimulation: Gegner laufen eine Strecke auf die Mauer zu,
 // Verteidiger mit Reichweite (Meter vor der Mauer) machen Schaden pro Sekunde.
 // Keine Grafik – nur Zahlen, Balken und ein kurzes Protokoll.
-import type { Game } from './game';
+import type { Game, WavePrediction } from './game';
 import { D, type Decimal } from './num';
 import type { Cond, Id } from './types';
 
@@ -95,6 +95,12 @@ export interface WaveConfig {
 }
 
 export interface CombatConfig {
+  /**
+   * Gegner-Wissen, das Aufklärungs-Knoten freischalten (Kennung → Anzeigename). Die Engine kennt die Kennungen
+   * count (Anzahl und Typen), vitals (Leben, Schaden), traits (Tempo, Rüstung, fliegend), boss (Boss-Werte),
+   * next (übernächste Welle) und forecast (Sieg-Prognose); welcher Knoten welche freischaltet, steht in den Daten.
+   */
+  intel: Record<Id, string>;
   hero: HeroBase;
   towers: TowerDef[];
   units: UnitDef[];
@@ -612,5 +618,73 @@ export function ownStrength(g: Game) {
     armyDps,
     armyHp: army.hp,
     wallHp: wallMaxHp(g),
+  };
+}
+
+// ------------------------------------------------------------ Aufklärung (was der Spieler über die Gegner weiß)
+
+/** Ein Gegnertyp, wie ihn die Aufklärung zeigt: Werte fehlen, solange sie nicht freigeschaltet sind. */
+export interface KnownEnemy {
+  type: Id;
+  name: string;
+  count: number;
+  boss: boolean;
+  hp?: number;
+  dmg?: number;
+  speed?: number;
+  armor?: number;
+  flying?: boolean;
+}
+
+export interface KnownWave {
+  wave: number;
+  boss: boolean;
+  /** Nur mit `count`; sonst null. */
+  groups: KnownEnemy[] | null;
+}
+
+export interface ScoutReport {
+  /** Freigeschaltetes Wissen je Kennung aus `combat.intel`. */
+  known: Record<Id, boolean>;
+  current: KnownWave;
+  /** Übernächste Welle (nur mit `next`). */
+  next: KnownWave | null;
+  /** Nächste Boss-Welle mit Boss-Werten (nur mit `boss`). */
+  boss: { wave: number; enemy: KnownEnemy } | null;
+  /** Sieg-Prognose (nur mit `forecast`). */
+  forecast: WavePrediction | null;
+}
+
+function knownEnemy(e: EnemyGroup, known: Record<Id, boolean>, all = false): KnownEnemy {
+  const out: KnownEnemy = { type: e.type, name: e.name, count: e.count, boss: e.boss };
+  if (all || known.vitals) Object.assign(out, { hp: e.hp, dmg: e.dmg });
+  if (all || known.traits) Object.assign(out, { speed: e.speed, armor: e.armor, flying: e.flying });
+  return out;
+}
+
+function knownWave(g: Game, wave: number, known: Record<Id, boolean>): KnownWave {
+  const boss = isBossWave(g.content.combat.waves, wave);
+  if (!known.count) return { wave, boss, groups: null };
+  return { wave, boss, groups: waveGroups(g, wave).filter((e) => !e.boss).map((e) => knownEnemy(e, known)) };
+}
+
+/**
+ * Was der Spieler über die nächsten Wellen weiß. Ohne Aufklärung nur Wellennummer und „Boss“ – keine Gegnerwerte,
+ * keine Prognose. Die UI zeigt ausschließlich, was hier steht.
+ */
+export function scoutReport(g: Game): ScoutReport {
+  const known: Record<Id, boolean> = {};
+  for (const id of Object.keys(g.content.combat.intel)) known[id] = g.hasIntel(id);
+  const w = g.state.waves;
+  const cur = w.battle?.wave ?? w.next;
+  const cfg = g.content.combat.waves;
+  const bossAt = nextBossWave(cfg, cur);
+  const bossGroup = known.boss ? waveGroups(g, bossAt).find((e) => e.boss) : undefined;
+  return {
+    known,
+    current: knownWave(g, cur, known),
+    next: known.next ? knownWave(g, cur + 1, known) : null,
+    boss: bossGroup ? { wave: bossAt, enemy: knownEnemy(bossGroup, known, true) } : null,
+    forecast: known.forecast && !w.battle ? g.predictWave(cur) : null,
   };
 }

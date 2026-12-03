@@ -82,7 +82,7 @@ export function NodeSheet({ id }: { id: Id }) {
         {st.level > 0 && (
           <>
             <dt>Jetzt</dt>
-            <dd>{def.effects.map((e) => describeEffect(g, e, st.tier, st.level)).join(' · ')}</dd>
+            <dd>{def.effects.filter((e) => e.type !== 'intel').map((e) => describeEffect(g, e, st.tier, st.level)).filter(Boolean).join(' · ')}</dd>
             {g.machines[id] && (
               <>
                 <dt>Zustand</dt>
@@ -95,10 +95,23 @@ export function NodeSheet({ id }: { id: Id }) {
         {info.action !== 'none' && (
           <>
             <dt>{info.action === 'tier' ? `Stufe ${g.nodeName(id, info.nextTier).split(' ').pop()}` : `Level ${info.nextLevel}`}</dt>
-            <dd class="up">{def.effects.map((e) => describeEffect(g, e, info.nextTier, info.nextLevel)).join(' · ')}</dd>
+            <dd class="up">{def.effects.filter((e) => e.type !== 'intel').map((e) => describeEffect(g, e, info.nextTier, info.nextLevel)).filter(Boolean).join(' · ')}</dd>
           </>
         )}
       </dl>
+      {def.effects.some((e) => e.type === 'intel') && (
+        <ul class="intel" aria-label="Aufklärung">
+          {def.effects.map((e) => {
+            if (e.type !== 'intel') return null;
+            const have = st.level > 0 && (st.tier > 1 || st.level >= (e.level ?? 1));
+            return (
+              <li class={have ? 'ok' : ''}>
+                {have ? '✓' : `ab Level ${e.level ?? 1}:`} {g.content.combat.intel[e.info] ?? e.info}
+              </li>
+            );
+          })}
+        </ul>
+      )}
       {info.block?.kind === 'max' ? (
         <p class="mute">Höchste Stufe erreicht.</p>
       ) : (

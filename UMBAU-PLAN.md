@@ -139,6 +139,10 @@ Stand: 03.12.2026. Dieser Plan setzt `PROJEKTWISSEN.md` in Phasen um. Er wurde m
   - Ohrringe: Beweglichkeit, Ausweichen, Geschicklichkeit
 - **Neuwürfeln** eines Bonus gegen Kosten.
 - **Edelsteine:** neuer, sehr seltener Rohstoff (Quelle selbst festlegen, z. B. seltener Fund in Minen, Bosse). Verschiedene Sorten mit Zufallswerten (z. B. Stein der Hast, Stein des Widerstands), veredelbar, in die Sockel aus Phase 3 einsetzbar.
+- **Held-Ultimates, an Wellen gebunden** (eingetragen nach Phase 2c, noch nicht umgesetzt):
+  - Sehr starke aktive Fähigkeiten je Klasse (Nahkampf/Fernkampf), mit Abklingzeit wie die übrigen Fähigkeiten.
+  - Erforschbar erst nach einem Wellen-Meilenstein: die erste Ultimate nach erfolgreicher Welle 50, weitere bei höheren Wellen (z. B. 100, 150 …).
+  - Hinweis: Die Wellen-Grenzen erst nach dem Wellen-Balancing in Phase 8 festzurren.
 
 ### Phase 7 – Festung und Türme
 - **Drei Ringe:** Stadtkern, äußere Stadt, äußerer Ring mit den Abbauzonen. Im Verteidigungsbaum drei Tabs: Kern, Stadt, Ring.

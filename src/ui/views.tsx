@@ -239,7 +239,7 @@ function NodeCard({ n, color }: { n: NodeDef; color: string }) {
   const selected = s.sel?.kind === 'node' && s.sel.id === n.id;
   const status = statusText(g, n.id);
   const maxL = n.maxLevel ?? g.balance.maxLevel;
-  const fx = st.level > 0 ? n.effects.map((e) => describeEffect(g, e, st.tier, st.level)).join(' · ') : n.desc;
+  const fx = st.level > 0 ? n.effects.map((e) => describeEffect(g, e, st.tier, st.level)).filter(Boolean).join(' · ') : n.desc;
   const rate = m ? m.max.toNumber() : 0;
   // Fortschrittsbalken: bei langsamer Produktion „nächste Einheit“, sonst Auslastung
   const slow = rate > 0 && rate < 1.5;

@@ -242,6 +242,40 @@ Nach dem ersten Spieltest von Phase 1 war das Spiel zu schnell.
 8. Alter Spielstand mit laufendem Wellen-Countdown: Wartet die Welle nach dem Laden auf dich?
 9. Bronzezeit: Reichen 20 Platten für den Aufstieg? Liegen Stämme oder Nahrung auffällig oft voll im Lager?
 
+## Umbau Runde 2 – Phase 2c: Gegner-Wissen nur durch Aufklärung ✅
+- **Ohne Aufklärung** zeigt die Wellen-Tafel nur Wellennummer, „Boss“, das letzte Ergebnis und die eigenen Werte (Held, Türme, Mauer). Statt der Prognose steht: „Wie stark die Gegner sind, weißt du nicht.“
+- **Neue Kategorie Aufklärung** im Reich Verteidigung. Sie erscheint mit der ersten angekündigten Welle. Ihre Knoten haben Level 1–5, Stufen, Kosten aus dem Zeitalter, Nebel und Benötigt-Liste:
+  - **Spähtrupp:** Level 1 Anzahl und Gegnertypen, Level 2 Leben und Schaden (+3 % Ruhm je Level)
+  - **Kundschafter** (ab Spähtrupp Level 2): Level 1 Tempo, Rüstung, fliegend; Level 3 Boss-Werte (+2 % Gegner langsamer)
+  - **Kriegsrat** (ab Kundschafter Level 3): Level 1 übernächste Welle; Level 3 Sieg-Prognose (+3 % Turmschaden)
+  - Welches Wissen woher kommt, steht in den Daten (Effekt `intel`, Namen in `combat.intel`).
+- **Gegner-Blatt:** zeigt nur freigeschaltete Werte, den Rest als „???“ mit Hinweis auf den Knoten. Antippen springt hin. Unbekannte Knoten werden als „weitere Aufklärung“ umschrieben. Die eigene Stärke ist immer sichtbar.
+- **Knoten-Blatt** der Aufklärung: Liste „✓ … / ab Level N: …“. Nebenbei behoben: Lange Werte im Blatt überdeckten die Beschriftung „Jetzt“.
+- **Engine:** `scoutReport` liefert nur das freigeschaltete Wissen. Die UI holt Gegnerwerte und Prognose nur noch daraus.
+- **Bot:** Er entscheidet intern weiter mit dem Probelauf, kauft die Aufklärung aber mit (Spähtrupp nach 12 min, Prognose nach etwa 78 min).
+- **Plan:** In `UMBAU-PLAN.md` stehen bei Phase 6 die Held-Ultimates (ab Welle 50, 100, 150 …; Grenzen nach Phase 8 festlegen). Noch nicht umgesetzt.
+- **Spielstand:** Keine neue Version, der Zustand ändert sich nicht. Ein Test lädt einen v8-Stand, und es gibt keine geschenkte Aufklärung.
+- **Prüfungen:**
+  - 117 Tests grün, Typprüfung und Build ok. Neu getestet: ohne Aufklärung keine Gegnerwerte und keine Prognose in den UI-Daten; jedes Level schaltet genau sein Wissen frei; jedes Wissen hat genau einen Knoten.
+  - UI-Rauchtest `npx tsx scripts/shots.ts <ordner> phase2c` (Wellen-Tafel und Gegner-Blatt ohne, teilweise und voll, Kategorie, Kundschafter-Blatt, Sprung aus „???“) bei 360 px, hell und dunkel. Dazu `phase2b`, `waves`, `nav`, `chain`, `animals` und `research`. Keine Konsolenfehler.
+- **Sim** (`npm run sim`, 12 h). Die Phase-1-Ziele halten:
+  - erste Bretter 4:27
+  - längster Stillstand 2:25
+  - Zeitalter 2 nach 26:51
+  - Zeitalter 3 nach 3 h 31, Zeitalter 4 nach 9 h 48
+  - Bronzezeit: nichts mehr dauerhaft am Lagerlimit (in 2b lagen Stämme und Nahrung 75 % der Zeit voll). Bretter fehlen weiter 70 % der Zeit.
+
+### Bitte auf dem Handy testen
+1. Wellen-Tafel ohne Aufklärung: Steht dort keine Prognose mehr, aber Wellennummer, „Boss“, letztes Ergebnis und deine Werte?
+2. Erscheint die Kategorie „Aufklärung“ mit der ersten angekündigten Welle? Ist der Spähtrupp sofort kaufbar?
+3. Gegner-Blatt ohne Aufklärung: Sind die „???“-Zeilen verständlich? Springt das Antippen zum richtigen Knoten?
+4. Spähtrupp Level 1 und 2: Erscheinen erst Anzahl und Typen, dann Leben und Schaden?
+5. Kundschafter Level 1 und 3: Kommen Tempo, Rüstung, fliegend und dann die Boss-Werte dazu?
+6. Kriegsrat Level 1 und 3: Erst die übernächste Welle, dann die Prognose in Tafel und Blatt?
+7. Fühlen sich die Kosten richtig an? Ist die Prognose ein spürbares, aber erreichbares Ziel?
+8. Alter Spielstand: Ist die Prognose nach dem Laden weg, bis du den Kriegsrat auf Level 3 hast?
+9. Blätter allgemein: Überdeckt nichts mehr die Beschriftungen links (z. B. „Jetzt“)?
+
 ## Offen / Ideen für später
 - Wellen: Der Bot hängt ohne Prestige lange um Welle 19 (2–5 h) und erreicht nach 20 h etwa Welle 59; der Gegnerschaden (×1,15/Welle) überholt die Mauer schnell. Spielbar, aber für echte Spieler beobachten.
 - Bronzezeit: Kupfer, Zinn, Federn und Wolle liegen oft (etwa 40–65 % der Zeit) am Lagerlimit.
@@ -251,4 +285,4 @@ Nach dem ersten Spieltest von Phase 1 war das Spiel zu schnell.
 ## Bekannte Probleme
 - Langes Balancing nach Phase 1: Die Abstände zwischen den späten Zeitaltern wachsen nicht gleichmäßig. Z5 → Z6 dauert nur etwa 40 min, Z6 → Z7 fast 20 h mit Plateau, weil Eisen, Münzen, Nahrung (früher Brot) und Stahl knapp sind. Das gehört zu Phase 10 (Ziel 150 h).
 - Bronzezeit: Bronze und Bretter sind beim gierigen Bot mehr als die Hälfte der Zeit fast leer und blockieren Käufe (Bronze 60 %, Bretter 54 %). Vor Phase 2: Bronze 52 %, Quader 50 %. Ein Versuch (Schmelze mit Steinen statt Quadern) machte es schlechter und wurde zurückgenommen. Gehört zum Balancing in Phase 10.
-- Bronzezeit nach Phase 2b: Stämme und Nahrung liegen beim gierigen Bot 75 % der Zeit am Lagerlimit, Bretter fehlen 71 % der Zeit. Das teurere Sägewerk (Level 2 braucht Stämme + Steine) wird später gelevelt, deshalb stauen sich die Stämme. Gehört zum Balancing in Phase 10, eventuell auch zu den Seilen in Phase 3.
+- Bronzezeit nach Phase 2b: Stämme und Nahrung lagen beim gierigen Bot 75 % der Zeit am Lagerlimit (nach Phase 2c: 62 % bzw. 67 %), Bretter fehlen 70 % der Zeit. Das teurere Sägewerk (Level 2 braucht Stämme + Steine) wird später gelevelt, deshalb stauen sich die Stämme. Gehört zum Balancing in Phase 10, eventuell auch zu den Seilen in Phase 3.

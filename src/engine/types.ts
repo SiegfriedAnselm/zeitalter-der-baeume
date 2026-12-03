@@ -39,6 +39,11 @@ export type Effect =
       perMin: number;
     } & Scaling)
   | ({ type: 'storage'; group: Id; amount: number } & Scaling)
+  /**
+   * Aufklärung: schaltet ein Stück Gegner-Wissen frei (Kennung aus `combat.intel`), sobald der Knoten Level `level`
+   * (Standard 1) erreicht hat. Höhere Stufen behalten alles Freigeschaltete.
+   */
+  | { type: 'intel'; info: Id; level?: number }
   /** Allgemeiner Wert, der in die Kennzahlen (stats) einfließt, z. B. "prod%:trees". */
   | ({ type: 'stat'; key: string; amount: number; when?: Cond } & Scaling);
 

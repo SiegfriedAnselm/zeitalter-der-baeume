@@ -28,6 +28,10 @@ export function describeEffect(g: Game, e: Effect, tier: number, level: number):
       const grp = g.content.storageGroups.find((x) => x.id === e.group)?.name ?? e.group;
       return `+${fmt(v)} Lagerplatz (${grp})`;
     }
+    case 'intel': {
+      const name = g.content.combat.intel[e.info] ?? e.info;
+      return v.gt(0) ? name : '';
+    }
     case 'stat': {
       const l = statLabel(e.key, (id) => resName(g, id), (id) => g.content.storageGroups.find((x) => x.id === id)?.name ?? id);
       return `${l.name} ${fmtStat(v.toNumber(), l.fmt)}`;

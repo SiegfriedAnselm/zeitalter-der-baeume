@@ -105,6 +105,44 @@ export const defenseNodes: NodeDef[] = [
   },
   // ---------------------------------------------------------------- Türme
   ...towerNodes,
+  // ---------------------------------------------------------------- Aufklärung
+  // Gegner-Wissen gibt es nur durch Aufklärung. Welches Wissen ab welchem Level kommt, steht hier (Effekt „intel“).
+  {
+    id: 'sc_scout', category: 'def_scout', name: 'Spähtrupp', icon: 'target', hireLabel: 'Aussenden',
+    desc: 'Schleicht sich ans Lager der Gegner. Level 1: wie viele und welche Gegner kommen. Level 2: ihr Leben und ihr Schaden.',
+    effects: [
+      { type: 'intel', info: 'count', level: 1 },
+      { type: 'intel', info: 'vitals', level: 2 },
+      { type: 'stat', key: 'fame%', amount: 0.03, growth: 1 },
+    ],
+    cost: tiered(1, 0.5),
+  },
+  {
+    id: 'sc_ranger', category: 'def_scout', name: 'Kundschafter', icon: 'bow', hireLabel: 'Anwerben', after: 'sc_scout',
+    desc: 'Beobachtet die Gegner tagelang. Level 1: Tempo, Rüstung und wer fliegt. Level 3: die Werte des nächsten Bosses. Lockt Gegner auf Umwege (langsamer).',
+    unlock: { node: 'sc_scout', level: 2 },
+    hint: 'Ein Spähtrupp sieht nur, was offen daliegt.',
+    discoverText: 'Ein erfahrener Kundschafter bietet an, die Gegner länger zu beobachten.',
+    effects: [
+      { type: 'intel', info: 'traits', level: 1 },
+      { type: 'intel', info: 'boss', level: 3 },
+      { type: 'stat', key: 'enemy.slow%', amount: 0.02, growth: 1 },
+    ],
+    cost: tiered(1, 1.2, (r): Record<string, number> => (r === 1 ? { logs: 40 } : {})),
+  },
+  {
+    id: 'sc_council', category: 'def_scout', name: 'Kriegsrat', icon: 'crown', hireLabel: 'Einberufen', after: 'sc_ranger',
+    desc: 'Die Ältesten werten alle Berichte aus. Level 1: auch die übernächste Welle. Level 3: eine Sieg-Prognose vor jeder Welle. Bessere Pläne für die Türme.',
+    unlock: { node: 'sc_ranger', level: 3 },
+    hint: 'Wenn alle Berichte zusammenkämen …',
+    discoverText: 'Die Ältesten wollen einen Kriegsrat bilden.',
+    effects: [
+      { type: 'intel', info: 'next', level: 1 },
+      { type: 'intel', info: 'forecast', level: 3 },
+      { type: 'stat', key: 'tower%', amount: 0.03, growth: 1 },
+    ],
+    cost: tiered(1, 3, (r): Record<string, number> => (r === 1 ? { plates: 8 } : {})),
+  },
   // ---------------------------------------------------------------- Fallen
   {
     id: 'trap_pits', category: 'def_traps', name: 'Gruben', icon: 'trap',

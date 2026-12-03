@@ -45,10 +45,13 @@ export function effectBase(e: Effect): number {
     case 'storage':
     case 'stat':
       return e.amount;
+    case 'intel':
+      return 0;
   }
 }
 
 export function effectValue(e: Effect, tier: number, level: number, b: Balance): Decimal {
+  if (e.type === 'intel') return D(intelActive(e, tier, level) ? 1 : 0);
   if (e.type === 'storage') {
     // Lager wachsen je Level so stark wie die Levelkosten (geometrisch), sonst passen hohe Level nicht hinein.
     if (level <= 0) return D(0);
@@ -192,4 +195,10 @@ export function feedsInto(from: NodeDef, to: NodeDef): boolean {
   return from.effects.some(
     (e) => (e.type === 'produce' && ins.has(e.res)) || (e.type === 'convert' && Object.keys(e.output).some((r) => ins.has(r))),
   );
+}
+
+/** Ist ein Aufklärungs-Effekt auf Stufe/Level aktiv? (Ab Level `level` der Stufe I, auf höheren Stufen immer.) */
+export function intelActive(e: { level?: number }, tier: number, level: number): boolean {
+  if (level <= 0) return false;
+  return tier > 1 || level >= (e.level ?? 1);
 }

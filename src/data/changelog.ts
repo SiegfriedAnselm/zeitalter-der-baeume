@@ -12,6 +12,16 @@ export interface ChangelogEntry {
 
 export const changelog: ChangelogEntry[] = [
   {
+    version: '0.4.2',
+    date: '03.12.2026',
+    title: 'Aufklärung',
+    points: [
+      'Wie stark die nächste Welle ist, weißt du jetzt nicht mehr von selbst. Die Wellen-Tafel zeigt ohne Aufklärung keine Prognose.',
+      'Neu im Reich Verteidigung: Aufklärung mit Spähtrupp, Kundschafter und Kriegsrat. Sie verraten nach und nach Anzahl, Leben, Schaden, Tempo, Rüstung, Boss, die übernächste Welle und zuletzt die Sieg-Prognose.',
+      'Im Gegner-Blatt steht Unbekanntes als „???“ – antippen führt zum passenden Aufklärungs-Knoten. Deine eigene Stärke siehst du immer.',
+    ],
+  },
+  {
     version: '0.4.1',
     date: '03.12.2026',
     title: 'Ketten, Wellen und Gegner',

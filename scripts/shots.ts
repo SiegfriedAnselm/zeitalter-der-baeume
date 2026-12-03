@@ -467,6 +467,63 @@ try {
       if (g.state.waves.battle || g.state.waves.next !== 1) throw new Error('Welle ist von selbst gestartet!');
     });
   }
+  if (scenario === 'phase2c') {
+    // Phase 2c: Gegner-Wissen nur durch Aufklärung – ohne, teilweise, voll; dazu die Kategorie Aufklärung
+    const setScout = async (levels: Record<string, number>) => {
+      await page.evaluate((levels) => {
+        const s = (window as any).__store;
+        const g = s.game;
+        for (const id of ['sc_scout', 'sc_ranger', 'sc_council']) delete g.state.nodes[id];
+        for (const [k, v] of Object.entries(levels)) g.state.nodes[k] = { tier: 1, level: v };
+        g.recompute();
+        g.checkDiscoveries(true);
+        g.drainEvents();
+        s.toasts = [];
+        s.select(null);
+        s.go({ level: 3, realm: 'defense', cat: 'def_walls' });
+      }, levels);
+      await sleep(900);
+    };
+    await page.evaluate(() => {
+      const s = (window as any).__store;
+      const g = s.game;
+      const D = g.res('trees').constructor;
+      for (const [k, v] of Object.entries({ forester: 3, lumberjack: 3, sawmill: 1, woodstore: 2, gatherer: 2, d_wall: 1, tw_wood: 1 })) g.state.nodes[k] = { tier: 1, level: v };
+      g.state.stats['made:planks'] = new D(200);
+      for (const [r, v] of Object.entries({ food: 60, logs: 120, planks: 30 })) g.state.res[r] = new D(v);
+      g.state.waves.next = 4;
+      g.state.waves.best = 3;
+      g.recompute();
+      g.simulate(1);
+    });
+    for (const [label, levels] of [
+      ['ohne', {}],
+      ['teilweise', { sc_scout: 2 }],
+      ['voll', { sc_scout: 2, sc_ranger: 3, sc_council: 3 }],
+    ] as const) {
+      await setScout(levels as Record<string, number>);
+      await shot(`wellen-tafel-${label}`);
+      await clickText('Gegner');
+      await sleep(600);
+      await shot(`gegner-blatt-${label}`);
+      await page.evaluate(() => document.querySelector('.sheet')?.scrollTo(0, 2000));
+      await sleep(300);
+      await shot(`gegner-blatt-${label}-unten`);
+    }
+    await setScout({ sc_scout: 2, sc_ranger: 1 });
+    await page.evaluate(() => (window as any).__store.go({ level: 3, realm: 'defense', cat: 'def_scout' }));
+    await sleep(900);
+    await shot('kategorie-aufklaerung');
+    await page.evaluate(() => (window as any).__store.select({ kind: 'node', id: 'sc_ranger' }));
+    await sleep(500);
+    await shot('blatt-kundschafter');
+    // Sprung aus dem Gegner-Blatt zum Knoten
+    await page.evaluate(() => (window as any).__store.select({ kind: 'enemies' }));
+    await sleep(500);
+    await clickText('Boss-Werte');
+    await sleep(700);
+    await shot('sprung-zum-kundschafter');
+  }
   if (scenario === 'banner') {
     await page.evaluate(() => (window as any).__store.showBanner('Bronzezeit', 'Neue Ringe öffnen sich', '#b0793a'));
     await page.evaluate(() => (window as any).__store.emit());

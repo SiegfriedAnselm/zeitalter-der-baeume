@@ -1,4 +1,4 @@
-import { defenders, isBossWave, nextBossWave, ownStrength, wallMaxHp, waveGroups, type EnemyGroup } from '../engine/combat';
+import { defenders, isBossWave, ownStrength, scoutReport, wallMaxHp, type KnownEnemy, type KnownWave } from '../engine/combat';
 import { fmt, fmtTime, D } from '../engine/num';
 import type { Id } from '../engine/types';
 import { resName } from './describe';
@@ -57,7 +57,8 @@ export function WavePanel() {
     );
   }
 
-  const p = g.predictWave();
+  // Prognose nur mit Aufklärung (Kriegsrat) – sonst weiß der Spieler nicht, wie stark die Welle ist.
+  const p = scoutReport(g).forecast;
   const boss = isBossWave(cfg, w.next);
   const resting = t < w.restUntil;
   const defs = defenders(g);
@@ -69,11 +70,15 @@ export function WavePanel() {
         <span class="mute small">Bestwert {w.best}</span>
       </div>
       {w.next === 1 && !last && <p class="warn small">Plünderer warten am Waldrand. Sie greifen erst an, wenn du die Welle startest.</p>}
-      <p class={'small ' + (p.won ? 'ok' : 'bad')}>
-        {p.won
-          ? `Prognose: Sieg – die Mauer hält (${Math.round(p.wallLeft * 100)} % übrig).`
-          : `Prognose: Niederlage – ${p.killed} von ${p.total} Gegnern fallen. Erst stärker werden.`}
-      </p>
+      {p ? (
+        <p class={'small ' + (p.won ? 'ok' : 'bad')}>
+          {p.won
+            ? `Prognose: Sieg – die Mauer hält (${Math.round(p.wallLeft * 100)} % übrig).`
+            : `Prognose: Niederlage – ${p.killed} von ${p.total} Gegnern fallen. Erst stärker werden.`}
+        </p>
+      ) : (
+        <p class="small mute">Wie stark die Gegner sind, weißt du nicht. Aufklärung bringt Wissen über sie.</p>
+      )}
       <div class="wp-actions">
         <button class="btn color" style={{ '--c': '#c0504d' } as any} disabled={resting} onClick={() => { g.startWave(); s.emit(); }}>
           <Icon name="sword" /> {resting ? `Ruhe ${fmtTime(w.restUntil - t)}` : `Welle ${w.next} starten`}
@@ -138,21 +143,48 @@ function pct(v: number) {
   return `${Math.round(v * 100)} %`;
 }
 
-function EnemyTable({ groups }: { groups: EnemyGroup[] }) {
+/** „???“ mit Hinweis, welcher Aufklärungs-Knoten dieses Wissen freischaltet (antippbar). */
+function Locked({ info }: { info: Id }) {
+  const s = useStore();
+  const g = s.game;
+  const src = g.intelSource(info);
+  const def = src ? g.nodeById.get(src.node) : undefined;
+  const known = !!src && g.isVisible(src.node);
+  const name = g.content.combat.intel[info] ?? info;
+  // Noch unbekannte Knoten nicht verraten (Nebel): dann nur „weitere Aufklärung“.
+  const where = def && known ? `${def.name}${src!.level > 1 ? ` Level ${src!.level}` : ''}` : 'weitere Aufklärung';
+  return (
+    <button
+      class="locked"
+      onClick={() => {
+        if (src && known) s.jump({ kind: 'node', id: src.node });
+        else if (g.isVisible('def_scout')) s.go({ level: 3, realm: 'defense', cat: 'def_scout' });
+      }}
+    >
+      <b>???</b> <span>{name} – freigeschaltet durch {where}</span>
+    </button>
+  );
+}
+
+function val(v: number | undefined, f: (x: number) => string) {
+  return v === undefined ? '???' : f(v);
+}
+
+function EnemyTable({ groups }: { groups: KnownEnemy[] }) {
   return (
     <div class="foes">
       {groups.map((e) => (
         <div key={e.type + (e.boss ? ':b' : '')} class={'foecard' + (e.boss ? ' boss' : '')}>
           <div class="foe-h">
             <b>{e.count > 1 ? `${e.count} × ` : ''}{e.name}</b>
-            <span class="mute small">{e.boss ? 'Boss' : e.flying ? 'fliegend' : 'am Boden'}</span>
+            <span class="mute small">{e.boss ? 'Boss' : e.flying === undefined ? '' : e.flying ? 'fliegend' : 'am Boden'}</span>
           </div>
           <dl class="foe-kv">
-            <dt>Leben</dt><dd>{fmt(D(e.hp))}</dd>
-            <dt>Schaden</dt><dd>{fmt(D(e.dmg))}/s</dd>
-            <dt>Tempo</dt><dd>{fmt(D(e.speed))} m/s</dd>
-            <dt>Rüstung</dt><dd>{e.armor > 0 ? pct(e.armor) : '–'}</dd>
-            <dt>Fliegend</dt><dd>{e.flying ? 'ja' : 'nein'}</dd>
+            <dt>Leben</dt><dd>{val(e.hp, (x) => fmt(D(x)))}</dd>
+            <dt>Schaden</dt><dd>{val(e.dmg, (x) => `${fmt(D(x))}/s`)}</dd>
+            <dt>Tempo</dt><dd>{val(e.speed, (x) => `${fmt(D(x))} m/s`)}</dd>
+            <dt>Rüstung</dt><dd>{val(e.armor, (x) => (x > 0 ? pct(x) : '–'))}</dd>
+            <dt>Fliegend</dt><dd>{e.flying === undefined ? '???' : e.flying ? 'ja' : 'nein'}</dd>
           </dl>
         </div>
       ))}
@@ -160,26 +192,37 @@ function EnemyTable({ groups }: { groups: EnemyGroup[] }) {
   );
 }
 
-/** Blatt „Gegner“: aktuelle und nächste Welle je Gegnertyp, Boss, Wachstum und eigene Stärke – alles aus Daten und Engine. */
+function WaveBlock({ title, kw, known }: { title: string; kw: KnownWave; known: Record<Id, boolean> }) {
+  const count = kw.groups ? kw.groups.reduce((a, e) => a + e.count, 0) : null;
+  return (
+    <>
+      <h4 class="foe-title">
+        {title} {kw.wave}{count !== null ? ` · ${count} Gegner` : ''}{kw.boss ? ' + Boss' : ''}
+      </h4>
+      {kw.groups ? <EnemyTable groups={kw.groups} /> : <Locked info="count" />}
+      {kw.groups && !known.vitals && <Locked info="vitals" />}
+      {kw.groups && !known.traits && <Locked info="traits" />}
+    </>
+  );
+}
+
+/**
+ * Blatt „Gegner“: zeigt nur, was die Aufklärung freigeschaltet hat (aus `scoutReport`), den Rest als „???“
+ * mit Sprung zum passenden Aufklärungs-Knoten. Die eigene Stärke ist immer sichtbar.
+ */
 export function EnemySheet() {
   const s = useStore();
   const g = s.game;
   const w = g.state.waves;
   const cfg = g.content.combat.waves;
-  const cur = w.battle?.wave ?? w.next;
-  const nxt = cur + 1;
-  const bossAt = nextBossWave(cfg, cur);
-  const boss = waveGroups(g, bossAt).find((e) => e.boss);
+  const r = scoutReport(g);
   const own = ownStrength(g);
-  const sum = (gs: EnemyGroup[]) => gs.reduce((a, e) => a + e.count, 0);
-  const curG = waveGroups(g, cur).filter((e) => !e.boss);
-  const nxtG = waveGroups(g, nxt).filter((e) => !e.boss);
   return (
     <>
       <div class="sh">
         <div>
           <span class="tag" style={{ background: '#c0504d' }}>Gegner</span>
-          <h3 style={{ marginTop: 4 }}>Wer angreift</h3>
+          <h3 style={{ marginTop: 4 }}>Was die Aufklärung weiß</h3>
         </div>
         <button class="x" aria-label="Schließen" onClick={() => s.select(null)}>×</button>
       </div>
@@ -188,14 +231,29 @@ export function EnemySheet() {
         dazu kommt etwa jede {Math.round(1 / cfg.countPerWave)}. Welle ein Gegner mehr (höchstens {cfg.maxCount}).
         Alle {cfg.bossEvery} Wellen kommt ein Boss.
       </p>
-      <h4 class="foe-title">{w.battle ? 'Laufende' : 'Nächste'} Welle {cur} · {sum(curG)} Gegner{isBossWave(cfg, cur) ? ' + Boss' : ''}</h4>
-      <EnemyTable groups={curG} />
-      <h4 class="foe-title">Danach: Welle {nxt} · {sum(nxtG)} Gegner{isBossWave(cfg, nxt) ? ' + Boss' : ''}</h4>
-      <EnemyTable groups={nxtG} />
-      {boss && (
+      <WaveBlock title={w.battle ? 'Laufende Welle' : 'Nächste Welle'} kw={r.current} known={r.known} />
+      {r.forecast ? (
+        <p class={'small ' + (r.forecast.won ? 'ok' : 'bad')}>
+          Prognose: {r.forecast.won ? `Sieg, die Mauer hält (${Math.round(r.forecast.wallLeft * 100)} % übrig)` : `Niederlage, ${r.forecast.killed} von ${r.forecast.total} Gegnern fallen`}.
+        </p>
+      ) : (
+        !w.battle && <Locked info="forecast" />
+      )}
+      {r.next ? <WaveBlock title="Danach: Welle" kw={r.next} known={r.known} /> : (
         <>
-          <h4 class="foe-title">Boss in Welle {bossAt}</h4>
-          <EnemyTable groups={[boss]} />
+          <h4 class="foe-title">Danach: Welle {r.current.wave + 1}</h4>
+          <Locked info="next" />
+        </>
+      )}
+      {r.boss ? (
+        <>
+          <h4 class="foe-title">Boss in Welle {r.boss.wave}</h4>
+          <EnemyTable groups={[r.boss.enemy]} />
+        </>
+      ) : (
+        <>
+          <h4 class="foe-title">Nächster Boss</h4>
+          <Locked info="boss" />
         </>
       )}
       <h4 class="foe-title">Deine Stärke</h4>
