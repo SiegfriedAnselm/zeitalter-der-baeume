@@ -49,7 +49,13 @@ export function effectBase(e: Effect): number {
 }
 
 export function effectValue(e: Effect, tier: number, level: number, b: Balance): Decimal {
-  if (e.type === 'storage' && e.tierFactor === undefined) return scale(effectBase(e), { ...e, tierFactor: b.storageTierFactor }, tier, level, b);
+  if (e.type === 'storage') {
+    // Lager wachsen je Level so stark wie die Levelkosten (geometrisch), sonst passen hohe Level nicht hinein.
+    if (level <= 0) return D(0);
+    return D(e.amount)
+      .mul(D(b.storageLevelMult).pow(level - 1))
+      .mul(D(e.tierFactor ?? b.storageTierFactor).pow(tier - 1));
+  }
   return scale(effectBase(e), e, tier, level, b);
 }
 
@@ -60,10 +66,37 @@ export function tierCostBase(cost: CostDef, tier: number): Record<string, number
 }
 
 /**
+ * Zusatz-Rohstoffe der hohen Level: Ab Level `levelExtras.fromLevel` kommt je Level ein weiterer Rohstoff
+ * des Zeitalters dazu, in dem die Stufe frei wird (Level 4: einer, Level 5: zwei …). Rohstoffe, die schon in
+ * den Grundkosten stehen, werden übersprungen. Menge je Zusatz-Rohstoff: `share` × Durchschnitt der Grundkosten.
+ * Knoten können eigene Zusätze angeben (`CostDef.extras`) oder sie abschalten (`extras: false`).
+ */
+export function levelExtras(def: NodeDef, tier: number, level: number, b: Balance, ring = 1): Record<string, number> {
+  const x = b.levelExtras;
+  const extras = def.cost.extras;
+  if (extras === false || level < x.fromLevel) return {};
+  const base = tierCostBase(def.cost, tier);
+  if (b.prestige.resource in base) return {};
+  if (extras) {
+    const out: Record<string, number> = {};
+    for (let l = x.fromLevel; l <= level; l++) Object.assign(out, extras[l] ?? {});
+    return out;
+  }
+  const age = Math.min(tierAgeRequirement(tier, b, ring), b.tierAgeCap);
+  const pool = (x.perAge[age] ?? []).filter((r) => !(r in base));
+  const count = Math.min(level - x.fromLevel + 1, pool.length);
+  const vals = Object.values(base);
+  const avg = vals.length ? vals.reduce((a, v) => a + v, 0) / vals.length : 0;
+  const amount = Math.max(1, Math.round(avg * x.share));
+  const out: Record<string, number> = {};
+  for (const r of pool.slice(0, count)) out[r] = amount;
+  return out;
+}
+
+/**
  * Kosten, um Level `level` auf Stufe `tier` zu kaufen:
- * Basiskosten × levelMult^(L − 1) × tierMult^(T − 1) × Kostenfaktor
- * Verarbeiter (mit Umwandlung) haben einen steileren Level-Faktor. Ab Level `lateCostLevel`
- * gilt – falls vorhanden – der Satz `late` (wenige veredelte statt vieler einfacher Güter).
+ * (Grundkosten + Zusatz-Rohstoffe ab Level 4) × levelMult^(L − 1) × tierMult^(T − 1) × Kostenfaktor.
+ * Verarbeiter (mit Umwandlung) haben einen steileren Level-Faktor. `ring` = Einführungs-Zeitalter des Knotens.
  */
 export function levelCost(
   def: NodeDef,
@@ -71,10 +104,10 @@ export function levelCost(
   level: number,
   b: Balance,
   costFactor = 1,
+  ring = 1,
 ): Record<string, Decimal> {
   if (def.firstFree && tier === 1 && level === 1) return {};
-  const late = def.cost.late;
-  const base = level >= b.lateCostLevel && late && tier <= late.length ? late[tier - 1] : tierCostBase(def.cost, tier);
+  const base = { ...tierCostBase(def.cost, tier), ...levelExtras(def, tier, level, b, ring) };
   const processor = def.effects.some((e) => e.type === 'convert');
   const lm = def.cost.levelMult ?? (processor ? b.costLevelMultProcessor : b.costLevelMult);
   const tm = def.cost.tierMult ?? b.costTierMult;

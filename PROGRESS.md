@@ -114,6 +114,24 @@
 9. Ab Level 4 kostet der Förster Bretter statt Bäume: Wirkt das logisch oder überraschend?
 10. Alter Spielstand: Lädt er ohne Fehler, und sind pausierte Glieder jetzt auf 0 %?
 
+## Umbau Runde 2 – Phase 1b: Kosten und Offline ✅
+Nach dem ersten Spieltest von Phase 1 war das Spiel zu schnell.
+- Levelkosten ×2,2 je Level (Verarbeiter ×2,5) statt ×1,6/×1,8.
+- Level 4 und 5 brauchen zusätzliche Rohstoffe des Zeitalters (Förster I: Level 4 + Nahrung, Level 5 + Nahrung + Steine). Die alten „späten Kostensätze“ sind entfernt, weil Level 4 dadurch billiger war als Level 3.
+- Lager wachsen geometrisch (×2,6 je Level), damit Level 5 hineinpasst.
+- Offline-Leistung: Steinzeit 20 %, +10 % je Zeitalter, Zukunft 100 %; Grenze 8 h statt 2 h. „Willkommen zurück“ zeigt die Leistung an.
+- Zielzeiten (aktiv) in SPIELDESIGN.md: 20 / 30 / 35 / 45 / 55 / 70 / 90 / 120+ h je Aufstieg. Vorerst nicht eingestellt, weil Zeitalter 1 noch zu wenig Inhalt hat.
+- Prüfungen: 92 Tests grün, Typprüfung ok, UI-Rauchtest `chain` ohne Konsolenfehler.
+- Sim (12 h): erste Bretter 3:42, Förster I Level 5 nach 41:41 (vorher 11:41), erste Platten 16:07, Zeitalter 2 nach 23:41 (unverändert, der Aufstieg hängt an Leveln und Grundkosten), Zeitalter 3 nach 3 h 46 (vorher 2 h 02), Zeitalter 4 nicht mehr innerhalb von 12 h (vorher 4 h 45). Längste Wartezeit ohne Kauf ab etwa 8 h: 15–20 min.
+
+### Bitte auf dem Handy testen
+1. Neues Spiel: Fühlen sich die Level 2–5 des Försters jetzt spürbar teurer an?
+2. Förster Level 4: Steht Nahrung in den Kosten, und ist klar, woher sie kommt?
+3. Förster Level 5: Stehen Nahrung und Steine in den Kosten?
+4. Wird der Lagerausbau (Holzlager, Kornspeicher, Steinlager) jetzt wichtiger, ohne dass etwas unbezahlbar hängt?
+5. Spiel schließen, ein paar Minuten warten, wieder öffnen: Zeigt „Willkommen zurück“ die 20 % Leistung, und wirkt die Menge plausibel?
+6. Ist der Weg bis zur Bronzezeit (noch etwa 25 min) zu kurz? Das ist der nächste Hebel.
+
 ## Offen / Ideen für später
 - Wellen: Der Bot hängt ohne Prestige lange um Welle 19 (2–5 h) und erreicht nach 20 h etwa Welle 59; der Gegnerschaden (×1,15/Welle) überholt die Mauer schnell. Spielbar, aber für echte Spieler beobachten.
 - Bronzezeit: Getreide/Mehl/Brot/Zinn liegen oft am Lagerlimit, Kupfer und Stämme sind knapp.

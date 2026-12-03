@@ -425,7 +425,8 @@ export function OfflineSheet({ summary }: { summary: import('../engine/save').Of
       </div>
       <p class="mute">
         Du warst {fmtTime(summary.seconds)} weg.
-        {summary.simulated < summary.seconds && ` Dein Dorf hat ${fmtTime(summary.simulated)} weitergearbeitet (mehr Offline-Zeit lässt sich freischalten).`}
+        {summary.counted < summary.seconds && ` Angerechnet werden höchstens ${fmtTime(summary.counted)} (mehr Offline-Zeit lässt sich freischalten).`}
+        {` Ohne dich arbeitet das Dorf mit ${Math.round(summary.efficiency * 100)} % Leistung – das entspricht ${fmtTime(summary.simulated)} normaler Arbeit. Mit jedem Zeitalter wird es mehr.`}
       </p>
       <dl class="kv">
         {summary.gains.map((x) => (

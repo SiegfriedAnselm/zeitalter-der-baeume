@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { content } from '../src/data';
 import { Game } from '../src/engine/game';
 import { runBot } from '../src/engine/bot';
-import { D } from '../src/engine/num';
+import { D, type Decimal } from '../src/engine/num';
 import { effectValue, levelCost, tierAgeRequirement } from '../src/engine/formulas';
 
 describe('Kettenregeln (alle Ketten)', () => {
@@ -53,12 +53,30 @@ describe('Kettenregeln (alle Ketten)', () => {
     expect(ratio(saw)).toBeGreaterThan(ratio(forester));
   });
 
-  it('Späte Level kosten wenige veredelte Güter statt vieler einfacher', () => {
+  it('Jedes Level kostet mehr als das vorige, nie weniger (alle Knoten, Stufe I und II)', () => {
+    const g = new Game(content);
+    for (const n of content.nodes) {
+      const ring = n.ring ?? g.catById.get(n.category)?.ring ?? 1;
+      for (const tier of [1, 2]) {
+        let prev: Record<string, Decimal> | null = null;
+        for (let L = 2; L <= (n.maxLevel ?? content.balance.maxLevel); L++) {
+          const c = levelCost(n, tier, L, content.balance, 1, ring);
+          if (prev) {
+            for (const [r, v] of Object.entries(prev)) {
+              expect(c[r]?.gte(v), `${n.id} ${tier}/${L}: ${r} sinkt`).toBe(true);
+            }
+          }
+          prev = c;
+        }
+      }
+    }
+  });
+
+  it('Förster: Level 1–3 nur Bäume, Level 4 + Nahrung, Level 5 + Nahrung + Steine', () => {
     const forester = content.nodes.find((n) => n.id === 'forester')!;
     expect(Object.keys(levelCost(forester, 1, 3, content.balance))).toEqual(['trees']);
-    expect(Object.keys(levelCost(forester, 1, 4, content.balance))).toEqual(['planks']);
-    const saw = content.nodes.find((n) => n.id === 'sawmill')!;
-    expect(Object.keys(levelCost(saw, 1, 4, content.balance))).toEqual(['plates']);
+    expect(Object.keys(levelCost(forester, 1, 4, content.balance))).toEqual(['trees', 'food']);
+    expect(Object.keys(levelCost(forester, 1, 5, content.balance))).toEqual(['trees', 'food', 'stone']);
   });
 });
 

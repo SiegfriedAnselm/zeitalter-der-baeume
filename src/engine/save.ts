@@ -13,7 +13,11 @@ export interface StorageLike {
 
 export interface OfflineSummary {
   seconds: number;
-  /** Simulierte Zeit (gekappt). */
+  /** Angerechnete Abwesenheit (bis zur Offline-Grenze). */
+  counted: number;
+  /** Offline-Leistung (0–1). */
+  efficiency: number;
+  /** Tatsächlich simulierte Spielzeit = angerechnet × Leistung. */
   simulated: number;
   gains: Array<{ res: Id; amount: Decimal }>;
 }
@@ -39,11 +43,27 @@ export function offlineCapSec(game: Game): number {
   return (game.balance.offlineHours + (game.stats['offlineHours'] ?? 0)) * 3600;
 }
 
-/** Offline-Fortschritt anwenden; liefert Zusammenfassung oder null bei < 10 s. */
+/**
+ * Offline-Leistung (0–1): je Zeitalter aus den Balancing-Daten, plus Boni über die Kennzahl `offline%`
+ * (z. B. spätere Knoten oder Belohnungen), höchstens 100 %.
+ */
+export function offlineEfficiency(game: Game): number {
+  const t = game.balance.offlineEfficiency;
+  const base = t[Math.min(game.state.age, t.length) - 1] ?? 1;
+  return Math.min(1, base + (game.stats['offline%'] ?? 0));
+}
+
+/**
+ * Offline-Fortschritt anwenden; liefert Zusammenfassung oder null bei < 10 s.
+ * Offline läuft das Dorf mit verminderter Leistung: Die Abwesenheit (bis zur Grenze) zählt nur zum Anteil
+ * `offlineEfficiency` – Produktion, Forschung und Wellen-Uhr laufen entsprechend langsamer.
+ */
 export function applyOffline(game: Game, now = Date.now()): OfflineSummary | null {
   const seconds = Math.max(0, (now - game.state.savedAt) / 1000);
   if (seconds < 10) return null;
-  const simulated = Math.min(seconds, offlineCapSec(game));
+  const counted = Math.min(seconds, offlineCapSec(game));
+  const efficiency = offlineEfficiency(game);
+  const simulated = counted * efficiency;
   const before: Record<Id, Decimal> = {};
   for (const r of game.content.resources) before[r.id] = game.res(r.id);
   // Grobe Schritte sind genau genug, weil die Kette in Reihenfolge abgearbeitet wird.
@@ -55,7 +75,7 @@ export function applyOffline(game: Game, now = Date.now()): OfflineSummary | nul
     if (d.gt(0.5)) gains.push({ res: r.id, amount: d });
   }
   game.state.savedAt = now;
-  return { seconds, simulated, gains };
+  return { seconds, counted, efficiency, simulated, gains };
 }
 
 const EXPORT_PREFIX = 'ZDB1:';

@@ -6,7 +6,7 @@ export const foodNodes: NodeDef[] = [
     id: 'gatherer', category: 'food', name: 'Sammler', icon: 'food', hireLabel: 'Einstellen',
     desc: 'Sammelt Beeren, Pilze und Wurzeln.',
     effects: [{ type: 'produce', res: 'food', perMin: 8 }],
-    cost: { tiers: [{ logs: 10 }, { tools: 4, bread: 5 }, { iron: 4, bread: 10 }], late: [{ planks: 12 }] },
+    cost: { tiers: [{ logs: 10 }, { tools: 4, bread: 5 }, { iron: 4, bread: 10 }] },
   },
   {
     id: 'hunter', category: 'food', name: 'Jäger', icon: 'bow', hireLabel: 'Einstellen',
@@ -15,7 +15,7 @@ export const foodNodes: NodeDef[] = [
     hint: 'Im Wald gibt es mehr als Beeren …',
     discoverText: 'Spuren im Wald! Ein Jäger könnte mehr Nahrung bringen.',
     effects: [{ type: 'produce', res: 'food', perMin: 14 }],
-    cost: { tiers: [{ planks: 15, food: 15 }, { bronze: 5, bread: 5 }, { iron: 5, coins: 3 }], late: [{ plates: 5, food: 10 }] },
+    cost: { tiers: [{ planks: 15, food: 15 }, { bronze: 5, bread: 5 }, { iron: 5, coins: 3 }] },
   },
   {
     id: 'field', category: 'food', name: 'Feld', icon: 'wheat', hireLabel: 'Anlegen',
@@ -24,7 +24,7 @@ export const foodNodes: NodeDef[] = [
     hint: 'Wer sesshaft wird, könnte selbst etwas anbauen.',
     discoverText: 'Die Sammler haben Körner gefunden, die man aussäen kann. Das erste Feld!',
     effects: [{ type: 'produce', res: 'grain', perMin: 10 }],
-    cost: { tiers: [{ planks: 25, food: 30 }, { tools: 6 }, { iron: 6 }], late: [{ plates: 8 }] },
+    cost: { tiers: [{ planks: 25, food: 30 }, { tools: 6 }, { iron: 6 }] },
   },
   {
     id: 'mill', category: 'food', ring: 2, name: 'Mühle', icon: 'gear', hireLabel: 'Bauen',
@@ -50,7 +50,7 @@ export const foodNodes: NodeDef[] = [
     unlock: { stat: 'made:food', gte: 50 },
     tease: { visible: 'hunter' },
     hint: 'Nahrung verdirbt, wenn sie herumliegt.',
-    effects: [{ type: 'storage', group: 'granary', amount: 60, growth: 1 }],
-    cost: { tiers: [{ planks: 15, logs: 15 }, { blocks: 6, plates: 6 }, { iron: 6, blocks: 10 }], late: [{ plates: 6 }] },
+    effects: [{ type: 'storage', group: 'granary', amount: 60 }],
+    cost: { tiers: [{ planks: 15, logs: 15 }, { blocks: 6, plates: 6 }, { iron: 6, blocks: 10 }] },
   },
 ];

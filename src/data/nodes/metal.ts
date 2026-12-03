@@ -41,7 +41,7 @@ export const bronzeNodes: NodeDef[] = [
     unlock: { stat: 'made:copper', gte: 40 },
     tease: { visible: 'tinmine' },
     hint: 'Metall will sicher verwahrt sein.',
-    effects: [{ type: 'storage', group: 'metal', amount: 80, growth: 1 }],
+    effects: [{ type: 'storage', group: 'metal', amount: 80 }],
     cost: { tiers: [{ blocks: 20, planks: 20 }, { iron: 6, blocks: 10 }, { iron: 15, blocks: 20 }] },
   },
 ];
@@ -115,7 +115,7 @@ export const goldNodes: NodeDef[] = [
     unlock: { stat: 'made:gold', gte: 20 },
     tease: { visible: 'goldmine' },
     hint: 'Gold will bewacht werden.',
-    effects: [{ type: 'storage', group: 'treasury', amount: 100, growth: 1 }],
+    effects: [{ type: 'storage', group: 'treasury', amount: 100 }],
     cost: { tiers: [{ blocks: 40, iron: 20 }, { iron: 30, blocks: 30 }] },
   },
 ];

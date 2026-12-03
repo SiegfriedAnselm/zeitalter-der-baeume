@@ -21,7 +21,7 @@ Optische Referenz: `prototyp-v2.html` (zweiter Prototyp). Die Dorf-Übersicht do
 5. **Entscheidungen mit Gewicht.** Held: Nahkampf **oder** Fernkampf. Türme: Reichweite **oder** Mehrfachschuss **oder** … Diese Wahl gilt bis zum nächsten Prestige.
 6. **Zeitalter als Ringe.** 9 Zeitalter (Epochen) = 9 Ringe nach außen. Jeder Ring öffnet neue Knoten, Stufen, Turmtypen, Einheiten und Rohstoffe.
 7. **Prestige.** Neustart gegen dauerhafte Boni (Vermächtnis-Baum).
-8. **Endlos-Modus.** Ab dem Ende von Zeitalter 9, nach etwa **150 Stunden** oder mehr, wird nichts Neues mehr freigeschaltet, nur noch geskillt und gelevelt, ohne Obergrenze. Neue Inhalte kommen eventuell per Update. Wellen werden immer schwerer und größer.
+8. **Endlos-Modus.** Ab dem Ende von Zeitalter 9 (Zielkurve siehe „Zielzeiten“ in Abschnitt 3: mehrere hundert Stunden aktive Spielzeit, mit gedrosseltem Offline-Fortschritt real noch deutlich länger), wird nichts Neues mehr freigeschaltet, nur noch geskillt und gelevelt, ohne Obergrenze. Neue Inhalte kommen eventuell per Update. Wellen werden immer schwerer und größer.
 
 ---
 
@@ -53,8 +53,26 @@ Jeder levelbare Knoten hat **Stufe T** (1, 2, 3 …, römisch angezeigt) und **L
 - **Level wirken multiplikativ:** Level 1–5 = **×1 / ×1,5 / ×2,2 / ×3,2 / ×4,6**. Eine **neue Stufe = ×3** – gerechnet auf Level 5 der alten Stufe, damit es beim Stufenaufstieg keinen Einbruch gibt (Stufe II Level 1 = 4,6 × 3 = ×13,8).
   - Förster I: 10 / 15 / 22 / 32 / 46 Bäume pro Minute; Förster II startet bei 138.
   - ~~`Basis × (1 + 0,25 × (L − 1)) × 2,5^(T − 1)`~~ **[VERALTET]** – gilt nur noch für Werte, die ausdrücklich linear wachsen (Lagerplatz, Prozent-Boni mit `growth`).
-- Kosten: `Basiskosten × 1,6^(L − 1) × 16^(T − 1)`. Verarbeitungsglieder (alles, was etwas umwandelt) steigen steiler: `× 1,8^(L − 1)`. Je Stufe wachsen die Kosten (×16) etwas stärker als der Ertrag (×13,8), sonst läuft das Endlosspiel davon. ~~`6^(T − 1)`~~ **[VERALTET]**.
-- **Frühe Level kosten viele einfache Güter, späte Level wenige veredelte:** Level 1–3 bezahlt man mit dem Grundstoff (z. B. Stämme), ab Level 4 mit dem veredelten Gut (z. B. Platten).
+- Kosten: `Basiskosten × 2,2^(L − 1) × 16^(T − 1)`. Verarbeitungsglieder (alles, was etwas umwandelt) steigen steiler: `× 2,5^(L − 1)`. Je Level steigen die Kosten damit deutlich stärker als der Ertrag (×1,45), jedes weitere Level braucht spürbar länger zum Ansparen. Je Stufe wachsen die Kosten (×16) etwas stärker als der Ertrag (×13,8). ~~`1,6^(L − 1)` / `1,8^(L − 1)`~~ **[VERALTET]**.
+- **Hohe Level brauchen zusätzliche Rohstoffe:** Level 1–3 kosten nur die Grundkosten. Level 4 braucht zusätzlich einen weiteren Rohstoff, Level 5 zwei – aus der Liste des Zeitalters, in dem die Stufe frei wird (Steinzeit: Nahrung, Steine, Bretter; Bronzezeit: Bronze, Wissen, Quader; …, in `balance.ts`). Beispiel Förster I: Level 1–3 Bäume, Level 4 Bäume + Nahrung, Level 5 Bäume + Nahrung + Steine. Menge je Zusatz: die Hälfte der durchschnittlichen Grundkosten, gleich skaliert. Knoten können eigene Zusätze angeben oder sie abschalten. Kein Level ist je billiger als das vorige (Test).
+- ~~Frühe Level kosten viele einfache Güter, späte Level wenige veredelte~~ **[VERALTET]**: Das machte Level 4 billiger als Level 3, weil veredelte Güter durch die neuen Kettenverhältnisse viel weniger wert sind (1 Brett = 0,1 Baum). Veredelte Güter kommen jetzt über die Zusatz-Rohstoffe und die Kosten höherer Stufen ins Spiel.
+- **Lager wachsen geometrisch** (×2,6 je Level, ×16 je Stufe), damit Level 5 ins Lager passt. Teure Level machen so den Lagerausbau wichtig.
+
+### Zielzeiten (aktive Spielzeit, Stand 03.12.2026)
+Gemessen in aktiver Spielzeit (`npm run sim`). Offline läuft das Dorf gedrosselt (siehe Abschnitt 14), real dauert es also deutlich länger.
+
+| Aufstieg | Ziel (aktiv) |
+|---|---|
+| 1 → 2 | etwa 20 h |
+| 2 → 3 | etwa 30 h |
+| 3 → 4 | etwa 35 h |
+| 4 → 5 | etwa 45 h |
+| 5 → 6 | etwa 55 h |
+| 6 → 7 | etwa 70 h |
+| 7 → 8 | etwa 90 h |
+| 8 → 9 | etwa 120 h und mehr |
+
+Jede Epoche muss dafür genug zu tun bieten (Ketten, Gilden, Tiere, Gegenstände, Militär, Festung, Wellen), sonst ist es nur Warten. Die Zeiten werden deshalb Phase für Phase mit den Inhalten hochgezogen und in Phase 10 festgezurrt. **[GEPLANT: Phase 2–10]**
 - Alle Werte zentral in `src/data/balance.ts`, nicht im Code verstreut.
 - **Nächste Stufe** braucht: Level 5 der aktuellen Stufe **und** das passende Zeitalter (Stufe II ab Zeitalter 2, Stufe III ab Zeitalter 3 …). Ab Zeitalter 9 geht es ohne weitere Zeitalter-Sperre unendlich weiter (Stufe X, XI …).
 - Große Zahlen: Bibliothek für große Zahlen verwenden (z. B. `break_infinity.js`), Anzeige mit Kürzeln (k, Mio, Mrd, dann wissenschaftlich oder aa/ab …).
@@ -110,7 +128,7 @@ Prinzip wie Factorio: Rohstoff → Verarbeitung → besseres Produkt. Jede Stufe
 - **Auslastungsregler** pro Glied: 0 / 25 / 50 / 75 / 100 % (ersetzt den alten Pause-Knopf; 0 % = Pause). Wer weniger auslastet, hält Rohstoffe zurück, z. B. zum Bezahlen.
 - **Anzeige pro Glied/Rohstoff:** Produktion/Min, Verbrauch/Min, Netto, **Engpass-Hinweis** („Sägewerk wartet auf Stämme“, „… voll, staut sich“).
 - **Wert entsteht durch Zeit:** Verarbeitungsglieder haben eine Bearbeitungszeit pro Stück, ihre Levelkosten steigen stärker als die der Sammel-Glieder.
-- Frühe Level kosten viele einfache Güter, späte Level wenige veredelte Güter.
+- ~~Frühe Level kosten viele einfache Güter, späte Level wenige veredelte Güter.~~ **[VERALTET]** – ersetzt durch Zusatz-Rohstoffe ab Level 4 (Abschnitt 3).
 - **Gegenstände** sind echte Güter mit eigener Kette [GEPLANT: Phase 3]: Eisenbarren + Holz → Schmiede → Schwerter; Leder → Rüstung; Holz + Sehne → Bögen.
 
 ### Logistik (Lieferung)
@@ -129,7 +147,7 @@ Prinzip wie Factorio: Rohstoff → Verarbeitung → besseres Produkt. Jede Stufe
 
 Förster I liefert 10 Bäume/min. Also: **1 Baum → 5 Stämme → 10 Bretter → 5 Platten.** Ein Glied kann nur so viel verarbeiten, wie das vorherige liefert (Engpässe sichtbar machen: „Sägewerk wartet auf Stämme“).
 
-Ziele für den Anfang (per `npm run sim` geprüft): erste Bretter nach 3–5 min, Förster I auf Level 5 nach etwa 10 min, erste Platten nach etwa 15 min, kein Stillstand länger als 2–3 min, Zeitalter 2 nach 20–30 min.
+Ziele für den Anfang (per `npm run sim` geprüft): erste Bretter nach 3–5 min, Förster I auf Level 5 nach 25–60 min (Level 4–5 brauchen Nahrung und Steine), erste Platten nach etwa 15 min, kein Stillstand länger als 2–3 min, Zeitalter 2 nach 20–30 min.
 
 ### Weitere Ketten (gleiches Muster)
 - **Nahrung:** Sammler → Jäger → Feld → Mühle (Mehl) → Bäckerei (Brot); Lager: Kornspeicher. **Ziel [GEPLANT: Phase 2]:** ein einziger Rohstoff „Nahrung“, keine Sorten. Kommt von **Feldern** (Getreide, Mais, Kartoffeln) und **Fleisch**; Milch zählt als Nahrung.
@@ -257,7 +275,8 @@ Ziel: Die ersten 10 Minuten fühlen sich an wie ein Rätsel, das sich langsam ö
 
 ## 14. Weitere Systeme
 
-- **Offline-Fortschritt** (Standard 2 h, über Knoten erweiterbar), mit „Willkommen zurück“-Zusammenfassung.
+- **Offline-Fortschritt** mit „Willkommen zurück“-Zusammenfassung. Angerechnet werden bis zu 8 h (über Knoten erweiterbar). Offline arbeitet das Dorf nur mit **gedrosselter Leistung**: Steinzeit 20 %, jedes Zeitalter +10 %, Zukunft 100 % (Produktion, Forschung und Wellen-Uhr laufen entsprechend langsamer). Boni auf die Offline-Leistung laufen über die Kennzahl `offline%` (höchstens 100 %).
+- **[SPÄTER, Mindmap]** Schnellerer Offline-Fortschritt gegen Echtgeld oder Werbung. Nicht jetzt bauen; die Kennzahl `offline%` ist der Anschluss dafür.
 - **Speichern** automatisch (localStorage, versioniert, mit Migration), Export/Import als Text.
 - **Einstellungen:** Zahlenformat, Dunkel/Hell, Spieltempo nur im Entwicklermodus.
 - **Statistik** und **Chronik** (Ereignisprotokoll).

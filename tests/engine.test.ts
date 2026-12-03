@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { Game } from '../src/engine/game';
 import { levelCost, scale } from '../src/engine/formulas';
 import { D, fmt, fmtTime, roman } from '../src/engine/num';
-import { applyOffline, loadGame, saveGame, SAVE_KEY } from '../src/engine/save';
+import { applyOffline, loadGame, offlineEfficiency, saveGame, SAVE_KEY } from '../src/engine/save';
 import { deserialize, serialize } from '../src/engine/state';
 import { balance } from '../src/data/balance';
 import { fixture } from './fixture';
@@ -33,21 +33,37 @@ describe('Formeln', () => {
     expect(scale(10, { growth: 0.25 }, 2, 1, balance).toNumber()).toBe(25);
   });
 
-  it('Verarbeiter: Levelkosten steigen stärker; späte Level kosten den späten Satz', () => {
+  it('Verarbeiter: Levelkosten steigen stärker als bei Sammlern', () => {
     const conv = fixture().nodes[1];
-    expect(levelCost(conv, 1, 2, balance).a.toNumber()).toBe(9); // 5 × 1,8
-    const late = { ...fixture().nodes[0], firstFree: false, cost: { tiers: [{ a: 10 }], late: [{ b: 2 }] } };
-    expect(Object.keys(levelCost(late, 1, 3, balance))).toEqual(['a']);
-    expect(levelCost(late, 1, 4, balance).b.toNumber()).toBe(9); // 2 × 1,6³ = 8,2 → 9
+    expect(levelCost(conv, 1, 2, balance).a.toNumber()).toBe(13); // 5 × 2,5 = 12,5 → 13
   });
 
-  it('Kosten = Basis × 1,6^(L−1) × 16^(T−1)', () => {
+  it('Kosten = Basis × 2,2^(L−1) × 16^(T−1)', () => {
     const def = fixture().nodes[0];
     expect(levelCost(def, 1, 1, balance)).toEqual({}); // erstes Level gratis
-    expect(levelCost(def, 1, 2, balance).a.toNumber()).toBe(16);
-    expect(levelCost(def, 1, 3, balance).a.toNumber()).toBe(26); // 25,6 aufgerundet
+    expect(levelCost(def, 1, 2, balance).a.toNumber()).toBe(22);
+    expect(levelCost(def, 1, 3, balance).a.toNumber()).toBe(49); // 48,4 aufgerundet
     // Stufe II nutzt den zweiten Kostensatz; Kosten je Stufe ×16 (wachsen schneller als der Ertrag ×13,8)
     expect(levelCost(def, 2, 1, balance).b.toNumber()).toBe(160);
+  });
+
+  it('Level 4 und 5 brauchen zusätzliche Rohstoffe des Zeitalters', () => {
+    const def = { ...fixture().nodes[0], firstFree: false };
+    expect(Object.keys(levelCost(def, 1, 3, balance))).toEqual(['a']);
+    // Steinzeit: Level 4 + Nahrung, Level 5 + Nahrung + Steine; Menge = 50 % der Grundkosten, gleich skaliert
+    expect(Object.keys(levelCost(def, 1, 4, balance))).toEqual(['a', 'food']);
+    expect(Object.keys(levelCost(def, 1, 5, balance))).toEqual(['a', 'food', 'stone']);
+    expect(levelCost(def, 1, 4, balance).food.toNumber()).toBe(54); // 5 × 2,2³ = 53,2 → 54
+    // Was schon in den Grundkosten steht, wird übersprungen
+    const withFood = { ...def, cost: { tiers: [{ food: 10 }] } };
+    expect(Object.keys(levelCost(withFood, 1, 5, balance))).toEqual(['food', 'stone', 'planks']);
+    // Eigene Zusätze und Abschalten
+    const own = { ...def, cost: { tiers: [{ a: 10 }], extras: { 4: { b: 3 }, 5: { c: 2 } } } };
+    expect(Object.keys(levelCost(own, 1, 5, balance))).toEqual(['a', 'b', 'c']);
+    const none = { ...def, cost: { tiers: [{ a: 10 }], extras: false as const } };
+    expect(Object.keys(levelCost(none, 1, 5, balance))).toEqual(['a']);
+    // Höhere Stufe: Zusätze aus dem Zeitalter, in dem die Stufe frei wird (Stufe II → Bronzezeit)
+    expect(Object.keys(levelCost(def, 2, 4, balance))).toEqual(['b', 'bronze']);
   });
 
   it('Zahlenformat', () => {
@@ -308,7 +324,7 @@ describe('Speichern und Offline', () => {
     expect(() => deserialize(JSON.stringify({ version: 999 }), fixture())).toThrow();
   });
 
-  it('Speichern/Laden und Offline-Fortschritt (gekappt auf 2 h)', () => {
+  it('Speichern/Laden und Offline-Fortschritt (20 % Leistung in der Steinzeit, gekappt auf 8 h)', () => {
     const store = memStore();
     const g = new Game(fixture());
     g.buy('prod');
@@ -316,10 +332,22 @@ describe('Speichern und Offline', () => {
     expect(store.m.has(SAVE_KEY)).toBe(true);
     const g2 = loadGame(fixture(), store)!;
     const sum = applyOffline(g2, 1_000_000 + 3 * 60 * 1000)!;
-    expect(sum.simulated).toBe(180);
-    expect(g2.res('a').toNumber()).toBeCloseTo(30, 3);
+    expect(sum.counted).toBe(180);
+    expect(sum.efficiency).toBeCloseTo(0.2);
+    expect(sum.simulated).toBeCloseTo(36);
+    expect(g2.res('a').toNumber()).toBeCloseTo(6, 3);
     const sum2 = applyOffline(g2, 1_000_000 + 3 * 60 * 1000 + 10 * 3600 * 1000)!;
-    expect(sum2.simulated).toBe(7200);
+    expect(sum2.counted).toBe(8 * 3600);
+    expect(sum2.simulated).toBeCloseTo(8 * 3600 * 0.2);
+  });
+
+  it('Offline-Leistung steigt je Zeitalter bis 100 %', () => {
+    const g = new Game(fixture());
+    const eff = [1, 2, 5, 9, 12].map((age) => {
+      g.state.age = age;
+      return offlineEfficiency(g);
+    });
+    expect(eff.map((e) => Math.round(e * 100))).toEqual([20, 30, 60, 100, 100]);
   });
 
   it('Kaputter Spielstand liefert null statt Absturz', () => {

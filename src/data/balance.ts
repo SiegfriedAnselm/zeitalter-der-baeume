@@ -14,23 +14,50 @@ export const balance: Balance = {
   loadSteps: [0, 0.25, 0.5, 0.75, 1],
   /** Jedes Glied liefert bei gleichem Level mindestens 120 % dessen, was das nächste verbraucht. */
   chainSurplus: 1.2,
-  /** Level 4 und 5 kosten wenige veredelte Güter statt vieler einfacher (wo die Daten das angeben). */
-  lateCostLevel: 4,
+  /**
+   * Hohe Level brauchen zusätzliche Rohstoffe: Level 4 einen, Level 5 zwei aus der Liste des Zeitalters, in dem die
+   * Stufe frei wird (übersprungen wird, was schon in den Grundkosten steht). Beispiel Förster I:
+   * Level 1–3 nur Bäume, Level 4 Bäume + Nahrung, Level 5 Bäume + Nahrung + Steine.
+   * Menge je Zusatz-Rohstoff: `share` × Durchschnitt der Grundkosten, skaliert wie die Grundkosten.
+   */
+  levelExtras: {
+    fromLevel: 4,
+    share: 0.5,
+    perAge: {
+      1: ['food', 'stone', 'planks'],
+      2: ['bronze', 'knowledge', 'blocks'],
+      3: ['iron', 'coins', 'tools'],
+      4: ['marble', 'faith', 'coins'],
+      5: ['steel', 'culture', 'marble'],
+      6: ['books', 'gunpowder', 'steel'],
+      7: ['goods', 'steam', 'books'],
+      8: ['fuel', 'power', 'goods'],
+      9: ['chips', 'silicon', 'fuel'],
+    },
+  },
+  /** Offline arbeitet das Dorf nur mit einem Teil der Leistung: Steinzeit 20 %, jedes Zeitalter +10 %, Zukunft 100 %. */
+  offlineEfficiency: [0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1],
   /** Lager wachsen je Stufe so stark wie die Kosten (×16), damit höhere Stufen bezahlbar bleiben. */
   storageTierFactor: 16,
+  /** Lager wachsen je Level ×2,6 – etwas steiler als die Levelkosten (×2,2 bzw. ×2,5), damit Level 5 ins Lager passt. */
+  storageLevelMult: 2.6,
   researchQueue: 3,
   /**
    * Vermächtnis-Punkte = ageBase × (Zeitalter − minAge + 1)^agePow + beste Welle × perWave + Level / perLevels
    * (abgerundet). Ab Zeitalter 4.
    */
   prestige: { minAge: 4, realm: 'legacy', resource: 'legacy', ageBase: 15, agePow: 2, perWave: 0.5, perLevels: 15 },
-  /** Kosten: Basis × 1,6^(L − 1) × 16^(T − 1). Je Stufe stärker als der Ertrag (×13,8), sonst läuft das Endlosspiel davon. */
-  costLevelMult: 1.6,
+  /**
+   * Kosten: Basis × 2,2^(L − 1) × 16^(T − 1). Je Level steigen die Kosten deutlich stärker als der Ertrag (×1,45),
+   * damit jedes weitere Level länger zum Ansparen braucht. Je Stufe stärker als der Ertrag (×13,8).
+   */
+  costLevelMult: 2.2,
   /** Verarbeiter: Levelkosten steigen stärker als bei Sammlern. */
-  costLevelMultProcessor: 1.8,
+  costLevelMultProcessor: 2.5,
   costTierMult: 16,
   maxLevel: 5,
-  offlineHours: 2,
+  /** Grenze für Offline-Zeit (über Knoten erweiterbar). */
+  offlineHours: 8,
   tierAgeCap: 9,
   saveIntervalSec: 10,
   rateSmoothingSec: 3,

@@ -38,7 +38,7 @@ const forester5 = firstBuy('forester', 1, 5);
 const plates = report.firstMade.plates;
 console.log('\nZiele Phase 1:');
 console.log(`  ${check(planks !== undefined && planks >= 180 && planks <= 300)} erste Bretter nach ${t(planks)} (Ziel 3–5 min)`);
-console.log(`  ${check(forester5 !== undefined && forester5 >= 420 && forester5 <= 840)} Förster I auf Level 5 nach ${t(forester5)} (Ziel etwa 10 min)`);
+console.log(`  ${check(forester5 !== undefined && forester5 >= 25 * 60 && forester5 <= 60 * 60)} Förster I auf Level 5 nach ${t(forester5)} (Ziel 25–60 min, Level 4–5 brauchen Nahrung und Steine)`);
 console.log(`  ${check(plates !== undefined && plates >= 660 && plates <= 1200)} erste Platten nach ${t(plates)} (Ziel etwa 15 min)`);
 console.log(`  ${check(longest <= 180)} längster Stillstand bis Zeitalter 2: ${fmtTime(longest)} (Ziel höchstens 2–3 min)`);
 console.log(`  ${check(age2 !== undefined && age2 >= 1200 && age2 <= 1800)} Zeitalter 2 nach ${t(age2)} (Ziel 20–30 min)`);

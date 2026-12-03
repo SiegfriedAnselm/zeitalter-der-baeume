@@ -88,8 +88,9 @@ describe('Holz-Kette und langsamer Start', () => {
     const before = g.cap('logs')!.toNumber();
     g.state.nodes.woodstore = { tier: 1, level: 2 };
     g.recompute();
-    expect(g.cap('logs')!.toNumber()).toBe(before + 120);
-    expect(g.cap('planks')!.toNumber()).toBe(before + 120);
+    // 90 × 2,6 (Lager wachsen je Level ×2,6)
+    expect(g.cap('logs')!.toNumber()).toBe(before + 234);
+    expect(g.cap('planks')!.toNumber()).toBe(before + 234);
     expect(g.cap('trees')!.toNumber()).toBe(40);
   });
 
@@ -103,11 +104,13 @@ describe('Holz-Kette und langsamer Start', () => {
   });
 
   it('Alle Holz-Kosten passen in die Lager, wenn das Holzlager mitwächst', () => {
-    // Level L jedes Holzknotens (Stufe I) muss bezahlbar sein, wenn das Holzlager auf L−1 steht.
+    // Level L jedes Holzknotens (Stufe I) muss bezahlbar sein, wenn die Lager auf L−1 stehen
+    // (ab Level 4 kommen Nahrung und Steine dazu – dafür müssen Kornspeicher und Steinlager mitwachsen).
     const g = new Game(content);
     for (const id of ['forester', 'lumberjack', 'sawmill', 'platemill', 'woodstore']) {
       for (let L = 2; L <= 5; L++) {
-        g.state.nodes = { woodstore: { tier: 1, level: Math.max(0, L - 1) }, forester: { tier: 1, level: Math.max(1, L - 1) } };
+        const store = { tier: 1, level: Math.max(0, L - 1) };
+        g.state.nodes = { woodstore: store, granary: store, stonestore: store, forester: { tier: 1, level: Math.max(1, L - 1) } };
         g.recompute();
         g.state.nodes[id] = { tier: 1, level: L - 1 };
         g.recompute();

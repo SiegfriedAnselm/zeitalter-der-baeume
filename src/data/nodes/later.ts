@@ -9,7 +9,7 @@ const store = (id: string, category: string, name: string, group: string, ring: 
   id, category, name, icon: 'warehouse', hireLabel: 'Bauen', ring,
   desc: `+${amount} Platz im ${name} je Level.`,
   unlock: { node: firstNode },
-  effects: [{ type: 'storage', group, amount, growth: 1 }],
+  effects: [{ type: 'storage', group, amount }],
   cost: bootstrap(ring, 2),
 });
 

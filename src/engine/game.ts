@@ -747,9 +747,9 @@ export class Game {
       if (def.maxTier !== undefined && nextTier > def.maxTier)
         return { ok: false, action: 'none', nextTier: st.tier, nextLevel: st.level, cost: {}, block: { kind: 'max' } };
     }
-    const cost = levelCost(def, nextTier, nextLevel, b, this.costFactor());
-    if (!this.isVisible(id)) return { ok: false, action, nextTier, nextLevel, cost, block: { kind: 'hidden' } };
     const ring = def.ring ?? this.catById.get(def.category)?.ring ?? 1;
+    const cost = levelCost(def, nextTier, nextLevel, b, this.costFactor(), ring);
+    if (!this.isVisible(id)) return { ok: false, action, nextTier, nextLevel, cost, block: { kind: 'hidden' } };
     const needAge = tierAgeRequirement(nextTier, b, ring);
     if (this.state.age < needAge) return { ok: false, action, nextTier, nextLevel, cost, block: { kind: 'age', age: needAge } };
     const overCap = Object.keys(cost).filter((r) => {
@@ -870,7 +870,7 @@ export class Game {
     const costs: Id[] = [];
     for (const n of this.content.nodes) {
       if (n.effects.some((e) => e.type === 'convert' && e.input[res] !== undefined)) inputs.push(n.id);
-      const sets = [...n.cost.tiers, ...(n.cost.late ?? [])];
+      const sets = [...n.cost.tiers, ...(n.cost.extras ? Object.values(n.cost.extras) : [])];
       if (sets.some((t) => t[res] !== undefined)) costs.push(n.id);
     }
     const ages = this.content.ages.filter((a) => a.cost[res] !== undefined).map((a) => a.n);

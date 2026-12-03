@@ -101,8 +101,11 @@ export interface CategoryDef {
 export interface CostDef {
   /** Grundkosten je Stufe (Index T-1, bei höheren Stufen gilt der letzte Eintrag). */
   tiers: Array<Record<Id, number>>;
-  /** Kosten der späten Level (ab Balance `lateCostLevel`) je Stufe: wenige veredelte Güter statt vieler einfacher. Fehlt eine Stufe, gilt `tiers`. */
-  late?: Array<Record<Id, number>>;
+  /**
+   * Eigene Zusatz-Rohstoffe der hohen Level (Schlüssel = Level, Mengen auf Grundkosten-Niveau; gelten ab diesem Level
+   * kumulativ) oder `false` = keine Zusätze. Fehlt das Feld, gilt die Regel aus `Balance.levelExtras`.
+   */
+  extras?: Record<number, Record<Id, number>> | false;
   /** Abweichende Faktoren. */
   levelMult?: number;
   tierMult?: number;
@@ -225,14 +228,21 @@ export interface Balance {
   loadSteps: number[];
   /** Mindest-Überschuss eines Kettenglieds gegenüber dem nächsten (1,2 = 120 %). */
   chainSurplus: number;
-  /** Ab diesem Level gilt der späte Kostensatz (`CostDef.late`). */
-  lateCostLevel: number;
+  /**
+   * Hohe Level kosten zusätzliche Rohstoffe: ab `fromLevel` je Level einer mehr aus der Liste des Zeitalters,
+   * in dem die Stufe frei wird; Menge je Zusatz = `share` × Durchschnitt der Grundkosten.
+   */
+  levelExtras: { fromLevel: number; share: number; perAge: Record<number, Id[]> };
+  /** Offline-Leistung je Zeitalter (Index Zeitalter − 1), z. B. 0,2 = 20 % der normalen Produktion. */
+  offlineEfficiency: number[];
   /** Prestige: ab welchem Zeitalter, Reich des Vermächtnisses, Punkte-Formel. */
   prestige: { minAge: number; realm: Id; resource: Id; ageBase: number; agePow: number; perWave: number; perLevels: number };
   /** Plätze in der Forschungs-Warteschlange. */
   researchQueue: number;
   /** Stufenfaktor für Lager-Effekte (hält mit den Kosten Schritt). */
   storageTierFactor: number;
+  /** Lager wachsen je Level um diesen Faktor (geometrisch, mindestens so steil wie die Levelkosten). */
+  storageLevelMult: number;
   costLevelMult: number;
   /** Steilerer Level-Kostenfaktor für Verarbeiter (Wert entsteht durch Zeit). */
   costLevelMultProcessor: number;

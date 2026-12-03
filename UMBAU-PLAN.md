@@ -34,6 +34,9 @@ Stand: 03.12.2026. Dieser Plan setzt `PROJEKTWISSEN.md` in Phasen um. Er wurde m
 - **Glaube & Kultur:** bleibt und wird mit den neuen Systemen verknüpft (Priester als Beruf, Kultur-Boni für Bewohner, Wunder als Endpunkte).
 - **Edelsteine/Diamanten und Neuwürfeln** kommen jetzt mit hinein (Phase 6), nicht erst per späterem Update.
 - **Ideen aus `PROJEKTWISSEN.md` F:** Keystones mit Haken werden umgesetzt (Phase 9). Alles andere aus F nur, wenn eine Phase es ausdrücklich nennt.
+- **Kosten nach dem ersten Spieltest (Phase 1b, erledigt):** Levelkosten ×2,2 (Verarbeiter ×2,5); Level 4 braucht einen, Level 5 zwei zusätzliche Rohstoffe des Zeitalters; keine „späten veredelten Kosten“ mehr; Lager wachsen geometrisch.
+- **Zielzeiten (aktive Spielzeit):** 1→2 etwa 20 h, 2→3 30 h, 3→4 35 h, 4→5 45 h, 5→6 55 h, 6→7 70 h, 7→8 90 h, 8→9 120 h und mehr. Ersetzt die 150 h. Jede Phase zieht die Zeiten mit ihren Inhalten hoch; Phase 10 zurrt sie fest. Jede Epoche braucht genug zu tun, damit es nicht nur Warten ist.
+- **Offline:** Das Dorf arbeitet offline mit 20 % Leistung in der Steinzeit, +10 % je Zeitalter, 100 % in der Zukunft; angerechnet werden bis zu 8 h. Bezahlte Offline-Boni (Echtgeld, Werbung) kommen später (Mindmap), Anschluss über die Kennzahl `offline%`.
 - **3D-Karte (E):** nicht bauen, aber die Architektur offen halten. Türme, Gebäude und Zonen bekommen feste Platz-IDs.
 
 ## 3. Regeln für jede Phase
