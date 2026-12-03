@@ -11,7 +11,7 @@ mkdirSync(out, { recursive: true });
 const server = await createServer({ server: { port: 5199 }, logLevel: 'error' });
 await server.listen();
 const browser = await puppeteer.launch({
-  executablePath: '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
+  executablePath: process.env.CHROME_PATH ?? '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
   headless: true,
   args: ['--no-sandbox'],
 });
