@@ -349,14 +349,7 @@ export function SettingsSheet() {
         <button
           class="btn ghost"
           onClick={() => {
-            s.save();
-            const blob = new Blob([exportText(s.game)], { type: 'text/plain' });
-            const a = document.createElement('a');
-            a.href = URL.createObjectURL(blob);
-            a.download = `zeitalter-der-baeume-${new Date().toISOString().slice(0, 10)}.txt`;
-            a.click();
-            setTimeout(() => URL.revokeObjectURL(a.href), 1000);
-            setMsg('Datei gespeichert.');
+            if (s.downloadSave()) setMsg('Datei gespeichert.');
           }}
         >
           Als Datei
@@ -400,15 +393,14 @@ export function SettingsSheet() {
           ))}
       </div>
       <div class="row" style={{ marginTop: 20 }}>
-        <button
-          class="btn ghost"
-          style={{ color: 'var(--bad)', borderColor: 'var(--bad)' }}
-          onClick={() => {
-            if (confirm('Wirklich ganz von vorne anfangen? Alles geht verloren.')) s.reset();
-          }}
-        >
-          Neu beginnen
+        <button class="btn wide ghost" onClick={() => s.toTitle()}>
+          Zum Startbildschirm
         </button>
+      </div>
+      <p class="small mute" style={{ margin: '6px 0 0' }}>
+        Dort kannst du ein neues Spiel beginnen, einen Spielstand laden oder löschen. Dein Spiel wird vorher gespeichert.
+      </p>
+      <div>
       </div>
     </>
   );

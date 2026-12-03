@@ -114,3 +114,8 @@ Eigene Entscheidungen bei der Umsetzung:
 - Offline nur mit gedrosselter Leistung: 20 % in der Steinzeit, +10 % je Zeitalter, 100 % in der Zukunft (Wunsch des Spielers). Umgesetzt als verkürzte Simulationszeit (Abwesenheit × Leistung), damit Produktion, Forschung und Wellen-Uhr gleich behandelt werden. Grenze von 2 h auf 8 h angehoben, damit eine Nacht zählt.
 - Bezahlte Offline-Boni (Echtgeld, Werbung) erst später (Mindmap); Anschluss über die Kennzahl `offline%`.
 - Kein neuer Spielstand nötig: Die Änderungen betreffen nur Formeln und Daten, nicht den gespeicherten Zustand.
+- Startbildschirm (Wunsch des Spielers): Neues Spiel, Laden und Löschen leben dort statt im Einstellungs-Blatt; „Neu beginnen“ in den Einstellungen ist durch „Zum Startbildschirm“ ersetzt. Bestätigungen als aufklappende Felder statt `confirm()`, damit es auf dem Handy gut bedienbar ist.
+- Auf dem Startbildschirm läuft keine Zeit und es wird nicht gespeichert; der Offline-Fortschritt wird erst beim Weiterspielen verrechnet – sonst würde der Spielstand beim bloßen Öffnen „gerade eben“ gespeichert und die Offline-Zeit ginge verloren.
+- „Was ist neu“ als Daten (`src/data/changelog.ts`) mit Kennzeichen `newGame`: Kam seit dem letzten Besuch ein solches Update, empfiehlt der Startbildschirm ein neues Spiel. Die gesehene Version steht in den Einstellungen (`seenVersion`). Programmversion 0.3.0.
+- Ein Spielstand-Platz wie bisher; zusätzliche Stände über Sichern/Laden als Datei (keine Mehrfach-Plätze, hält es einfach).
+

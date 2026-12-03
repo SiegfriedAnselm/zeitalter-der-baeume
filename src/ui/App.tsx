@@ -5,6 +5,7 @@ import { NodeSheet, OfflineSheet, ResourceSheet, SettingsSheet, VillageSheet } f
 import { store, useStore, type Route } from './store';
 import { CategoryView, RealmView, VillageView } from './views';
 import { WaveBar } from './waves';
+import { TitleScreen } from './title';
 import { goals } from '../data/goals';
 
 function ResourceBar() {
@@ -187,6 +188,7 @@ function Main() {
 
 export function App() {
   const s = useStore();
+  if (s.screen === 'title') return <TitleScreen />;
   return (
     <>
       <header class="top">

@@ -132,6 +132,21 @@ Nach dem ersten Spieltest von Phase 1 war das Spiel zu schnell.
 5. Spiel schließen, ein paar Minuten warten, wieder öffnen: Zeigt „Willkommen zurück“ die 20 % Leistung, und wirkt die Menge plausibel?
 6. Ist der Weg bis zur Bronzezeit (noch etwa 25 min) zu kurz? Das ist der nächste Hebel.
 
+## Startbildschirm ✅
+- Neuer Startbildschirm vor dem Spiel: Weiterspielen, Neues Spiel (mit Bestätigung und „Erst sichern“), Spielstand laden (Datei oder Text), Sichern als Datei, Löschen (mit Bestätigung), Version mit „Was ist neu?“.
+- Nach großen Updates (Kennzeichen `newGame` in `src/data/changelog.ts`) empfiehlt er ein neues Spiel.
+- Offline-Fortschritt wird erst beim Weiterspielen verrechnet; auf dem Startbildschirm steht die Zeit still.
+- Einstellungen: „Neu beginnen“ ersetzt durch „Zum Startbildschirm“.
+- Prüfungen: 92 Tests grün, Build ok, UI-Rauchtest `title` (hell und dunkel) und `chain` ohne Konsolenfehler.
+
+### Bitte auf dem Handy testen
+1. App öffnen: Erscheint der Startbildschirm mit deinem Dorf, der Spielzeit und dem Hinweis auf ein neues Spiel?
+2. „Weiterspielen“: Kommt „Willkommen zurück“ mit der Offline-Leistung?
+3. „Neues Spiel“ → „Erst sichern“: Landet eine Datei auf dem Handy?
+4. „Spielstand laden“ mit dieser Datei: Ist alles wieder da?
+5. Einstellungen → „Zum Startbildschirm“ und zurück: Läuft das Spiel normal weiter?
+6. „Löschen“ → „Endgültig löschen“: Bleiben danach nur „Neues Spiel“ und „Spielstand laden“?
+
 ## Offen / Ideen für später
 - Wellen: Der Bot hängt ohne Prestige lange um Welle 19 (2–5 h) und erreicht nach 20 h etwa Welle 59; der Gegnerschaden (×1,15/Welle) überholt die Mauer schnell. Spielbar, aber für echte Spieler beobachten.
 - Bronzezeit: Getreide/Mehl/Brot/Zinn liegen oft am Lagerlimit, Kupfer und Stämme sind knapp.

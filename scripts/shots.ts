@@ -52,7 +52,45 @@ const speed = async (v: number) => {
 await page.goto('http://localhost:5199/');
 await page.evaluate(() => localStorage.clear());
 await page.reload();
-await sleep(600);
+await sleep(900);
+await shot('start-neu');
+if (scenario === 'title') {
+  // Startbildschirm mit vorhandenem Spielstand: Infos, Bestätigungen, Was ist neu
+  await clickText('Neues Spiel');
+  await sleep(500);
+  await page.evaluate(() => {
+    const s = (window as any).__store;
+    const g = s.game;
+    const D = g.res('trees').constructor;
+    g.state.nodes.forester = { tier: 1, level: 3 };
+    g.state.res.trees = new D(25);
+    g.state.time = 3 * 3600 + 25 * 60;
+    s.toTitle();
+  });
+  await page.evaluate(() => localStorage.setItem('zeitalter-der-baeume/settings', JSON.stringify({ theme: 'auto', numberFormat: 'short', dev: false, speed: 1, seenVersion: '0.1.0' })));
+  await page.reload();
+  await sleep(900);
+  await shot('start-mit-spielstand');
+  await clickText('Neues Spiel');
+  await sleep(300);
+  await shot('start-neues-spiel-bestaetigen');
+  await clickText('Löschen');
+  await sleep(300);
+  await shot('start-loeschen-bestaetigen');
+  await clickText('Spielstand laden');
+  await sleep(300);
+  await shot('start-laden');
+  await clickText('Version');
+  await sleep(300);
+  await shot('start-was-ist-neu');
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await clickText('Weiterspielen');
+  await sleep(900);
+}
+if (scenario !== 'title') {
+  await clickText('Neues Spiel');
+  await sleep(700);
+}
 await shot('dorf-start');
 
 try {

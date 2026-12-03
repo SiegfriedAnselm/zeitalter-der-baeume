@@ -275,6 +275,7 @@ Ziel: Die ersten 10 Minuten fühlen sich an wie ein Rätsel, das sich langsam ö
 
 ## 14. Weitere Systeme
 
+- **Startbildschirm:** Titel mit Zierbild (Dorf, Ringe, Äste), Karte „Dein Dorf“ (Zeitalter, Spielzeit, zuletzt gespielt), Knöpfe Weiterspielen, Neues Spiel (mit Bestätigung und „Erst sichern“), Spielstand laden (Datei oder Text), Sichern (als Datei), Löschen (mit Bestätigung). Darunter Version und „Was ist neu?“ (`src/data/changelog.ts`); nach Updates mit `newGame` empfiehlt er ein neues Spiel. Auf dem Startbildschirm steht die Zeit still, der Offline-Fortschritt wird erst beim Weiterspielen verrechnet. Aus dem Spiel führt „Zum Startbildschirm“ in den Einstellungen zurück.
 - **Offline-Fortschritt** mit „Willkommen zurück“-Zusammenfassung. Angerechnet werden bis zu 8 h (über Knoten erweiterbar). Offline arbeitet das Dorf nur mit **gedrosselter Leistung**: Steinzeit 20 %, jedes Zeitalter +10 %, Zukunft 100 % (Produktion, Forschung und Wellen-Uhr laufen entsprechend langsamer). Boni auf die Offline-Leistung laufen über die Kennzahl `offline%` (höchstens 100 %).
 - **[SPÄTER, Mindmap]** Schnellerer Offline-Fortschritt gegen Echtgeld oder Werbung. Nicht jetzt bauen; die Kennzahl `offline%` ist der Anschluss dafür.
 - **Speichern** automatisch (localStorage, versioniert, mit Migration), Export/Import als Text.

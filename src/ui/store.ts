@@ -2,7 +2,8 @@ import { useEffect, useReducer } from 'preact/hooks';
 import { content } from '../data';
 import { Game } from '../engine/game';
 import { D, fmt, setNumberFormat, type NumberFormat } from '../engine/num';
-import { applyOffline, loadGame, saveGame, SAVE_KEY, type OfflineSummary } from '../engine/save';
+import { applyOffline, exportText, loadGame, saveGame, SAVE_KEY, type OfflineSummary } from '../engine/save';
+import { appVersion } from '../data/changelog';
 import type { GameEvent, Id } from '../engine/types';
 
 export type Route = { level: 1 } | { level: 2; realm: Id } | { level: 3; realm: Id; cat: Id };
@@ -12,6 +13,8 @@ export interface Settings {
   numberFormat: NumberFormat;
   dev: boolean;
   speed: number;
+  /** Zuletzt auf dem Startbildschirm gesehene Version (für „Neu“). */
+  seenVersion?: string;
 }
 
 export interface Toast {
@@ -46,6 +49,12 @@ function loadSettings(): Settings {
 
 class Store {
   game: Game;
+  /** Startbildschirm oder Spiel. Auf dem Startbildschirm steht die Zeit still. */
+  screen: 'title' | 'game' = 'title';
+  /** Gibt es einen gespeicherten Spielstand? */
+  hasSave = false;
+  /** Version, die beim letzten Öffnen des Startbildschirms galt (vor dem Aktualisieren). */
+  lastSeenVersion: string | undefined;
   route: Route = { level: 1 };
   /** Richtung der letzten Navigation, für die Animation. */
   navDir: 'in' | 'out' = 'in';
@@ -66,11 +75,8 @@ class Store {
   constructor() {
     const loaded = ls ? loadGame(content, ls) : null;
     this.game = loaded ?? new Game(content);
-    if (loaded) {
-      const summary = applyOffline(this.game);
-      this.game.drainEvents();
-      if (summary && summary.gains.length) this.sel = { kind: 'offline', summary };
-    }
+    this.hasSave = !!loaded;
+    this.lastSeenVersion = this.settings.seenVersion;
     this.applySettings();
   }
 
@@ -78,6 +84,7 @@ class Store {
     this.last = performance.now();
     setInterval(() => this.loop(), 100);
     document.addEventListener('visibilitychange', () => {
+      if (this.screen !== 'game') return;
       if (document.visibilityState === 'hidden') this.save();
       else this.catchUp();
     });
@@ -95,6 +102,10 @@ class Store {
 
   private loop() {
     const now = performance.now();
+    if (this.screen !== 'game') {
+      this.last = now;
+      return;
+    }
     let dt = (now - this.last) / 1000;
     this.last = now;
     if (dt > 5) {
@@ -214,26 +225,88 @@ class Store {
   }
 
   save() {
-    if (ls) saveGame(this.game, ls);
+    // Auf dem Startbildschirm nicht speichern: sonst ginge die Offline-Zeit bis zum Weiterspielen verloren.
+    if (ls && this.screen === 'game') {
+      saveGame(this.game, ls);
+      this.hasSave = true;
+    }
   }
 
+  private enterGame() {
+    this.screen = 'game';
+    this.route = { level: 1 };
+    this.toasts = [];
+    this.last = performance.now();
+    this.sinceSave = 0;
+    this.markSeen();
+  }
+
+  /** Startbildschirm: gespeichertes Spiel fortsetzen, Offline-Fortschritt jetzt verrechnen. */
+  continueGame() {
+    this.sel = null;
+    const summary = applyOffline(this.game);
+    this.game.drainEvents();
+    this.enterGame();
+    if (summary && summary.gains.length) this.sel = { kind: 'offline', summary };
+    this.ageReady = this.game.ageInfo().ok;
+    this.save();
+    this.emit();
+  }
+
+  /** Neues Spiel (überschreibt den gespeicherten Stand). */
   reset() {
     ls?.removeItem(SAVE_KEY);
     this.game = new Game(content);
-    this.route = { level: 1 };
     this.sel = null;
-    this.toasts = [];
+    this.enterGame();
+    this.ageReady = false;
     this.save();
     this.emit();
   }
 
-  /** Spielstand-Text importieren. */
+  /** Spielstand löschen und auf dem Startbildschirm bleiben. */
+  deleteSave() {
+    ls?.removeItem(SAVE_KEY);
+    this.game = new Game(content);
+    this.hasSave = false;
+    this.sel = null;
+    this.emit();
+  }
+
+  /** Geladenen Spielstand übernehmen (Import aus Text oder Datei) und spielen. */
   replaceGame(g: Game) {
     this.game = g;
-    this.route = { level: 1 };
     this.sel = null;
+    this.enterGame();
+    this.ageReady = this.game.ageInfo().ok;
     this.save();
     this.emit();
+  }
+
+  /** Zurück zum Startbildschirm (speichert vorher). */
+  toTitle() {
+    this.save();
+    this.sel = null;
+    this.toasts = [];
+    this.screen = 'title';
+    this.emit();
+  }
+
+  /** Spielstand als Datei herunterladen. */
+  downloadSave(): boolean {
+    if (typeof document === 'undefined') return false;
+    if (this.screen === 'game') this.save();
+    const blob = new Blob([exportText(this.game)], { type: 'text/plain' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = `zeitalter-der-baeume-${new Date().toISOString().slice(0, 10)}.txt`;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+    return true;
+  }
+
+  private markSeen() {
+    if (this.settings.seenVersion !== appVersion) this.setSettings({ seenVersion: appVersion });
   }
 
   go(r: Route) {
