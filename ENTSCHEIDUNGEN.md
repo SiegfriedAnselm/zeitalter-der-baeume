@@ -68,3 +68,4 @@ Eine Zeile pro Entscheidung, mit Begründung.
 - Export mit Kennung `ZDB1:` plus Base64 über UTF-8 (alte Exporte ohne Kennung werden weiter erkannt).
 - Zeitalter-Banner ersetzt den Toast beim Aufstieg; Antippen schließt es sofort.
 - Endgültige Level-Anforderungen: Z4 220, Z5 500, Z6 615, Z7 860, Z8 1080, Z9 1350 (aus der Sim, damit jeder Abstand wächst).
+- Veröffentlichung über GitHub Pages per Actions-Workflow (baut, testet, lädt dist/ hoch); der Service Worker speichert beim Installieren auch die gebauten assets, damit schon der erste Besuch offline startet.

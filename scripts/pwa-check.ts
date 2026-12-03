@@ -17,12 +17,13 @@ await page.goto(url, { waitUntil: 'networkidle0' });
 const manifest = await page.evaluate(async () => (await fetch(document.querySelector('link[rel=manifest]')!.getAttribute('href')!)).json());
 console.log('Manifest:', manifest.name, manifest.icons.length, 'Symbole');
 await page.evaluate(() => navigator.serviceWorker.ready);
-await page.reload({ waitUntil: 'networkidle0' }); // jetzt kontrolliert der Worker die Seite
-const controlled = await page.evaluate(() => !!navigator.serviceWorker.controller);
-console.log('Service Worker aktiv:', controlled);
+// Kein Neuladen vorher: Schon nach dem allerersten Besuch muss der Offline-Start klappen.
+await new Promise((r) => setTimeout(r, 500));
 await page.setOfflineMode(true);
 await page.reload({ waitUntil: 'domcontentloaded' });
 await new Promise((r) => setTimeout(r, 1000));
+const controlled = await page.evaluate(() => !!navigator.serviceWorker.controller);
+console.log('Service Worker aktiv:', controlled);
 const text = await page.evaluate(() => document.body.innerText);
 const ok = text.includes('Dorf') || text.includes('Förster');
 console.log('Offline geladen:', ok);

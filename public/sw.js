@@ -1,9 +1,21 @@
 // Offline-Cache: App-Hülle beim Installieren, danach „erst Cache, im Hintergrund aktualisieren“.
-const CACHE = 'zeitalter-v1';
+const CACHE = 'zeitalter-v2';
 const SHELL = ['./', './index.html', './manifest.webmanifest', './icon.svg', './icon-192.png', './icon-512.png'];
 
 self.addEventListener('install', (e) => {
-  e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting()));
+  // Neben der Hülle auch die gebauten Dateien (assets/…) sofort speichern,
+  // damit schon der allererste Besuch offline wieder startet.
+  e.waitUntil(
+    caches
+      .open(CACHE)
+      .then(async (c) => {
+        await c.addAll(SHELL);
+        const html = await (await c.match('./index.html')).text();
+        const assets = [...html.matchAll(/(?:src|href)="(\.?\/?assets\/[^"]+)"/g)].map((m) => m[1]);
+        await c.addAll(assets);
+      })
+      .then(() => self.skipWaiting()),
+  );
 });
 
 self.addEventListener('activate', (e) => {
