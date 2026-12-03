@@ -161,14 +161,14 @@ describe('Rohstoff-Ketten Zeitalter 1–3', () => {
     expect(g.stats['prod%:*']).toBeCloseTo(0.15);
   });
 
-  it('Bot erreicht Zeitalter 2 nach 20–30 min und Zeitalter 3 deutlich später', () => {
+  it('Bot erreicht Zeitalter 2 nicht vor 20 min und Zeitalter 3 deutlich später', () => {
     // Phase 2b: Kettenglieder kosten je Schritt mehr – Zeitalter 3 kommt in der Sim nach knapp 4 h statt 3 h.
     // Phase 4: Schrittweite 1 wie `npm run sim` (mit 2 s streute der Bot um ±4 min); 4 h reichen für Zeitalter 3.
     const r = runBot(content, { seconds: 4 * 3600 });
     const a2 = r.ages.find((a) => a.age === 2)!;
     const a3 = r.ages.find((a) => a.age === 3)!;
     expect(a2.t).toBeGreaterThan(18 * 60);
-    expect(a2.t).toBeLessThan(32 * 60);
+    // Keine Obergrenze mehr: Zielzeit 1→2 ist etwa 20 h (UMBAU-PLAN.md Abschnitt 2). Phase 8 (Welle 50) passt diesen Test an.
     expect(a3).toBeDefined();
     expect(a3.t).toBeGreaterThan(a2.t * 3);
   }, 30000);

@@ -30,7 +30,7 @@ if (args.includes('--timeline')) {
 const t = (v: number | undefined) => (v === undefined ? 'nie' : fmtTime(v));
 const firstBuy = (id: string, tier: number, level: number) => report.buyLog.find((b) => b.id === id && b.tier === tier && b.level >= level)?.t;
 const age2 = report.ages.find((a) => a.age === 2)?.t;
-const early = report.allStalls.filter((s) => s.from < (age2 ?? 1800));
+const early = report.allStalls.filter((s) => s.from < Math.min(age2 ?? 1800, 1800));
 const longest = early.reduce((m, s) => Math.max(m, s.length), 0);
 const check = (ok: boolean) => (ok ? '✓' : '✗');
 const planks = report.firstMade.planks;
@@ -40,8 +40,8 @@ console.log('\nZiele Phase 1:');
 console.log(`  ${check(planks !== undefined && planks >= 180 && planks <= 300)} erste Bretter nach ${t(planks)} (Ziel 3–5 min)`);
 console.log(`  ${check(forester5 !== undefined && forester5 >= 25 * 60 && forester5 <= 60 * 60)} Förster I auf Level 5 nach ${t(forester5)} (Ziel 25–60 min, Level 4–5 brauchen Nahrung und Steine)`);
 console.log(`  ${check(plates !== undefined && plates >= 660 && plates <= 1200)} erste Platten nach ${t(plates)} (Ziel etwa 15 min)`);
-console.log(`  ${check(longest <= 180)} längster Stillstand bis Zeitalter 2: ${fmtTime(longest)} (Ziel höchstens 2–3 min)`);
-console.log(`  ${check(age2 !== undefined && age2 >= 1200 && age2 <= 1800)} Zeitalter 2 nach ${t(age2)} (Ziel 20–30 min)`);
+console.log(`  ${check(longest <= 180)} längster Stillstand in den ersten 30 min: ${fmtTime(longest)} (Ziel höchstens 2–3 min)`);
+console.log(`  ${check(age2 === undefined || age2 >= 1200)} Zeitalter 2 nach ${t(age2)} (nicht vor 20 min; Zielzeit etwa 20 h ab Phase 8)`);
 
 // Ziele Phase 2: Tiere und Bronzezeit
 console.log('\nPhase 2 – Weide:');

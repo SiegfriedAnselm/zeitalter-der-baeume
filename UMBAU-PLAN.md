@@ -83,7 +83,7 @@ Stand: 03.12.2026. Dieser Plan setzt `PROJEKTWISSEN.md` in Phasen um. Er wurde m
    - Förster I auf Level 5 nach etwa 10 min
    - erste Platten nach etwa 15 min
    - kein Stillstand länger als 2–3 min
-   - Epoche 2 weiterhin nach 20–30 min
+   - ~~Epoche 2 weiterhin nach 20–30 min~~ (überholt seit Phase 4: Zielzeit 1→2 etwa 20 h laut Abschnitt 2; bis Phase 8 gilt nur „nicht vor 20 min“)
 
 ### Phase 2 – Nahrung und Tiere
 - Getreide, Mehl und Brot entfallen, und es gibt nur noch **Nahrung**. Mühle und Bäckerei fallen weg oder werden umgedeutet. Bestände per Migration in Nahrung umrechnen, alle Kosten umstellen, die Bronze/Eisen-Rezepte anpassen.
@@ -158,7 +158,7 @@ Stand: 03.12.2026. Dieser Plan setzt `PROJEKTWISSEN.md` in Phasen um. Er wurde m
 - **Schaden:** Gegner beschädigen Gebäude, Mauern, Türme und Zonen. Beschädigtes produziert anteilig weniger, Zerstörtes gar nichts.
 - **Reparatur:** kostet etwa 30 % der Baukosten und braucht Zeit; der Baumeister ist schneller.
 - **Balancing:** Wellen werden größer. Die harte Wand um Welle 19 aus der alten Sim beseitigen; keine Phase ohne Ruhm-Einnahmen länger als etwa 45 min.
-- **Aufstieg in Epoche 2 braucht mindestens Welle 50** (eingetragen nach Phase 2b, noch nicht umgesetzt). Die Wellenstärke so balancieren, dass das zum Ziel von etwa 20 h für Epoche 1 → 2 passt, ohne harte Wand.
+- **Aufstieg in Epoche 2 braucht mindestens Welle 50** (eingetragen nach Phase 2b, noch nicht umgesetzt). Die Wellenstärke so balancieren, dass das zum Ziel von etwa 20 h für Epoche 1 → 2 passt, ohne harte Wand. Dabei den Bot-Test in `tests/chains.test.ts` und das Ziel in `scripts/sim.ts` auf etwa 20 h umstellen.
 
 ### Phase 9 – Wissen, Glaube & Kultur, Keystones, späte Inhalte
 - Glaube & Kultur mit den neuen Systemen verknüpfen: Priester/Gelehrter als Beruf, Kultur-Boni für Bewohner, Wunder als Endpunkte der Äste.

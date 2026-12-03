@@ -157,7 +157,7 @@ Prinzip wie Factorio: Rohstoff → Verarbeitung → besseres Produkt. Jede Stufe
 
 Förster I liefert 10 Bäume/min. Also: **1 Baum → 5 Stämme → 10 Bretter → 5 Platten.** Ein Glied kann nur so viel verarbeiten, wie das vorherige liefert (Engpässe sichtbar machen: „Sägewerk wartet auf Stämme“).
 
-Ziele für den Anfang (per `npm run sim` geprüft): erste Bretter nach 3–5 min, Förster I auf Level 5 nach 25–60 min (Level 4–5 brauchen Nahrung und Steine), erste Platten nach etwa 15 min, kein Stillstand länger als 2–3 min, Zeitalter 2 nach 20–30 min.
+Ziele für den Anfang (per `npm run sim` geprüft): erste Bretter nach 3–5 min, Förster I auf Level 5 nach 25–60 min (Level 4–5 brauchen Nahrung und Steine), erste Platten nach etwa 15 min, kein Stillstand länger als 2–3 min in den ersten 30 min. Zeitalter 2 nicht vor 20 min; Zielzeit 1→2 etwa 20 h (siehe `UMBAU-PLAN.md` Abschnitt 2, Sperre mit Welle 50 in Phase 8).
 
 ### Weitere Ketten (gleiches Muster)
 - **Nahrung:** ein einziger Rohstoff „Nahrung“, keine Sorten. Steinzeit: Sammler → Jäger → Fischer → Feld (Getreide, Mais, Kartoffeln), Lager: **Nahrungslager**. Fleisch und Milch (Weide) zählen als Nahrung. ~~Feld → Mühle (Mehl) → Bäckerei (Brot); Kornspeicher~~ **[VERALTET]** – Getreide, Mehl und Brot sind entfallen, alte Spielstände werden umgerechnet (1 Getreide = 1, 1 Mehl = 3, 1 Brot = 2 Nahrung), Mühle und Bäckerei erstattet. Die **Windmühle** (Gebäude) gibt jetzt +10 % Nahrung je Level.
