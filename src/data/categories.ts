@@ -5,7 +5,8 @@ export const categories: CategoryDef[] = [
   { id: 'wood', realm: 'resources', name: 'Holz', desc: 'Vom Setzling bis zur Platte', icon: 'tree', ring: 1, layout: 'chain' },
   {
     id: 'food', realm: 'resources', name: 'Nahrung', desc: 'Sammeln, jagen, fischen, anbauen', icon: 'food', ring: 1, layout: 'chain',
-    unlock: { any: [{ node: 'woodstore' }, { stat: 'made:planks', gte: 10 }] },
+    // Phase 4: schon mit dem Sägewerk – Bewohner kosten Nahrung, das Dorf soll früh wachsen können
+    unlock: { any: [{ node: 'woodstore' }, { node: 'sawmill' }, { stat: 'made:planks', gte: 10 }] },
     hint: 'Wer schwer arbeitet, bekommt Hunger.',
     discoverText: 'Die Arbeiter murren: Wer den ganzen Tag sägt, braucht etwas zu essen. Nahrung wird wichtig.',
   },

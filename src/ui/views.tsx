@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
+import { HousePanel, JobResidents, WorkerBadge } from './guilds';
 import { heroStats, unitStats } from '../engine/combat';
 import type { Game } from '../engine/game';
 import { convertInput, feedsInto } from '../engine/formulas';
@@ -312,6 +313,7 @@ function NodeCard({ n, color }: { n: NodeDef; color: string }) {
         <div class={'status ' + status.cls} style={{ gridColumn: '2 / -1' }}>
           {!n.ability && <span class="dotlive" />}
           {!n.ability && status.text}
+          {n.job && <WorkerBadge id={n.id} />}
           {m && m.limit !== 'paused' && st.level > 0 && <span class="mute num">· {outRateText(g, n)}</span>}
           {n.ability && <AbilityButton id={n.id} />}
           {m && <LoadButton id={n.id} />}
@@ -580,6 +582,8 @@ export function CategoryView({ realm, cat }: { realm: Id; cat: Id }) {
       })()}
       {realm === 'hero' && g.chosen('heroClass') && <HeroPanel />}
       {realm === 'defense' && <WavePanel />}
+      {c.residents && <HousePanel />}
+      {c.job && <JobResidents job={c.job} />}
       {(g.researchOfCat.get(cat) ?? []).length > 0 && (
         <>
           <ResearchQueue />

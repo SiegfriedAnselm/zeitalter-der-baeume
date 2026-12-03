@@ -206,3 +206,29 @@ Eigene Entscheidungen bei der Umsetzung:
 - Kopfzeile der Kategorie bricht um, wenn Titel und Beschreibung nicht nebeneinander passen („Waffenkammer“ überdeckte die Beschreibung).
 - Pushen: ab jetzt nach jedem Commit `git push origin main` (Auftrag Phase 3), in CLAUDE.md und UMBAU-PLAN Abschnitt 3 eingetragen; die bisher offene CLAUDE.md-Änderung (Technik-Zeilen entfernt) geht mit in den Commit.
 
+
+## Umbau Runde 2 – Phase 4 (Gilden: Bewohner und Berufe)
+- Arbeitsplätze: jedes Kettenglied (Knoten mit `job`) hat je Stufe einen Platz (`slotsPerTier` 1). Lager, Gilden-Knoten und Ausbau haben keine Plätze. So wächst der Bedarf mit den Stufen, ohne dass jedes Level einen Bewohner verlangt.
+- Unbesetzte Plätze arbeiten mit 65 % (`unstaffed` 0,65) statt still zu stehen. Mit 0 % wäre der langsame Start mit einem Gratis-Bewohner unspielbar (Förster ODER Holzfäller), mit 60 % rutschte Zeitalter 2 über 30 min, mit 70 % wurden Bewohner fast egal.
+- Rechnung je Glied: `(besetzte × Beruf × Ø Fähigkeit + leere × 0,65) / Plätze`, Beruf = 1 + Gilden-Bonus (`job%:<beruf>`). Gilt auch für Nebenprodukte (Federn, Leder).
+- Lernen: Fähigkeit = 1 + 0,8 × (1 − 0,5^(Minuten/90)) – nach 90 min ×1,4, Obergrenze ×1,8. Gelernt wird nur im ausgeübten Beruf und nur, wenn das Glied läuft (Last > 0); Talent „Lehrlinge“ +25 % Lerntempo je Level. Neuberechnung der Produktion alle 15 s, damit der Tick billig bleibt.
+- Offline wird gelernt, mit der Offline-Leistung (die simulierte Zeit läuft durch denselben Tick). Begründung: Der Spieler soll beim Zurückkommen Fortschritt sehen; die Offline-Effizienz bremst ohnehin.
+- Berufsring = kleinerer Wert aus B.5 und dem Ring des frühesten zugeordneten Glieds. Beispiel: Zimmermann steht in B.5 bei Z2, arbeitet aber im Sägewerk (Z1) – die Gilde erscheint deshalb schon in der Steinzeit.
+- Zuordnung Glied → Beruf liegt in `src/data/guilds.ts` (`jobOfNode`); ein Test prüft, dass jedes Produktions- und Verarbeitungsglied einen Beruf hat.
+- Je Beruf eine Gilde (Kategorie `gj_<beruf>`) mit Gilden-Knoten (+15 % je Level), „Lehrlinge“ (ab Gilde L2) und „Meisterstück“ (+8 %, ab Gilde L3). Die Gilde erscheint mit dem ersten Glied des Berufs (Nebel wie sonst, unbekannte Berufe auf der Bewohnerkarte als „???“ mit Hinweis).
+- Gilden-Kosten Faktor 0,35/0,6/1 auf die Ring-Stufenkosten – mit 0,6/0,8/1,2 kauften Spieler und Bot sie kaum und Zeitalter 3+ zogen sich.
+- Bewohner kosten 6 Nahrung (×1,5 je weiterem), nach dem ersten Stoff zusätzlich 3 Stoff (×1,5). 8 Nahrung verzögerte den Anfang zu stark.
+- Wohnhaus: Grundplatz 3 Bewohner, jedes Level +5, höchstens Level 20. Es erscheint nach dem ersten gekauften Bewohner (sonst baute der Bot es vor dem Sägewerk). Kosten 30 Stämme, ab Level 2 + Nahrung, ×1,55 je Level.
+- Die Kategorie Nahrung öffnet sich jetzt auch mit dem Sägewerk (oder Holzlager, oder 10 Bretter): Ohne Nahrung kann niemand Bewohner kaufen.
+- Startverteilung: Der Gratis-Bewohner ist frei; die Automatik setzt ihn auf das erste Glied (Förster). Kommt der Holzfäller dazu, wandert er dorthin, weil der Förster Überschuss hat.
+- Automatisch einteilen (Standard an, abschaltbar): freie Bewohner auf leere Plätze, erfahrenste zuerst. Ein nicht festgelegter Bewohner wandert von einem Lieferanten mit Überschuss (netto > 0 oder Lager ≥ 90 %) zu einem Verbraucher mit leerem Platz. Wen der Spieler selbst einteilt, ist `fixed` und wird nie versetzt.
+- Verwundung: verlorene Welle → 25 % der gesunden Bewohner (mind. 1) fallen 5 min aus; gewonnene Welle mit Mauer unter 50 % → 1 Verwundeter. Verwundete belegen ihren Platz weiter, arbeiten aber nicht (Platz zählt wie leer).
+- Krankenhaus als Gebäude-Knoten im Dorf (Heilerhütte/Krankenhaus/Hospital), +30 % Heiltempo je Level; erscheint mit Wohnhaus und erster Welle.
+- Miliz (Ring 4) nur als Beruf in den Daten, ohne Glied – der Kampf folgt in Phase 5.
+- Zufall: mulberry32 mit Zustand im Spielstand (`residents.rng`). Ein neues Zeitalter der Menschheit (Prestige) startet mit einem neuen, aus dem alten abgeleiteten Startwert.
+- Spielstand v9: Die Migration gibt jedem gebauten Glied so viele Bewohner wie es Plätze hat (Produktion bricht nicht ein) und hebt das Wohnhaus so weit, dass alle Platz haben. Leere Stände bekommen den Gratis-Bewohner.
+- Bot: Ein Bewohner ist eine Kaufoption wie jede andere (Preis × 0,3 wie ein neues Glied), nur solange Plätze leer sind; ist kein Platz frei, baut er das Wohnhaus. Er spart nicht gezielt für Bewohner (das blockierte das Sparen für Ketten). Vorher kaufte er Bewohner vorab und gierig – Zeitalter 2 schwankte dann zwischen 28 und 37 min.
+- Plattenwerk ab 150 statt 200 gemachten Brettern (Platten fehlten für Zeitalter 2 am längsten).
+- Zeitalter-Schwellen ab Z4 angehoben (Z4 480 → 570 Level, Z5–Z9 je +200 bis +250), weil die Gilden viele billige Level bringen (zum Aufstieg in Z4 etwa 180 von 510 Leveln). Z4 kommt in der Sim jetzt nach knapp 8 h statt 5 h 30.
+- Tests: Ketten-Raten-Tests setzen Bewohner per `fillWorkplaces(g)` ein (sie prüfen Kettenverhältnisse, nicht Personal). Der Bot-Zeitalter-Test läuft mit Schrittweite 1 wie die Sim (mit 2 s streute er um ±4 min) über 4 h. wood.test vergleicht die Stämme nach Lernen mit `toBeCloseTo(30, 0)`. phase2b prüft `SAVE_VERSION ≥ 8`.
+- Oberfläche: Arbeiter im Knotenblatt mit Rechnung „Grundrate × Beruf × Bewohner“; „Grundrate“ enthält alle übrigen Boni (Doktrin, Forschung), damit die drei Faktoren das Ergebnis genau ergeben.

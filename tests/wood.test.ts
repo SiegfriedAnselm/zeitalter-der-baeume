@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { content } from '../src/data';
 import { Game } from '../src/engine/game';
+import { fillWorkplaces } from '../src/engine/residents';
 import { runBot } from '../src/engine/bot';
 import { D } from '../src/engine/num';
 
@@ -22,6 +23,7 @@ describe('Holz-Kette und langsamer Start', () => {
     g.simulate(10);
     expect(g.isVisible('lumberjack')).toBe(true);
     expect(g.buy('lumberjack')).toBe(true);
+    fillWorkplaces(g); // Bewohner für den Holzfäller (hier geht es nur um die Freischaltung)
     g.simulate(30);
     expect(g.res('logs').toNumber()).toBeGreaterThan(5);
     expect(g.isVisible('sawmill')).toBe(true);
@@ -34,10 +36,10 @@ describe('Holz-Kette und langsamer Start', () => {
     g.state.nodes.lumberjack = { tier: 1, level: 1 };
     g.state.nodes.woodstore = { tier: 1, level: 5 }; // genug Platz für die Stämme
     g.state.res.trees = D(30);
-    g.recompute();
+    fillWorkplaces(g);
     g.simulate(60);
     expect(g.res('trees').toNumber()).toBeCloseTo(24, 1);
-    expect(g.res('logs').toNumber()).toBeCloseTo(30, 1);
+    expect(g.res('logs').toNumber()).toBeCloseTo(30, 0); // Lernen durch Tun hebt die Rate in der Minute minimal (Phase 4)
     g.simulate(600);
     expect(g.res('trees').toNumber()).toBeCloseTo(10, 5); // Reserve
   });
@@ -73,7 +75,7 @@ describe('Holz-Kette und langsamer Start', () => {
     g.state.nodes.lumberjack = { tier: 1, level: 1 };
     g.state.nodes.sawmill = { tier: 1, level: 5 }; // braucht 55 Stämme/min, bekommt 30
     g.state.nodes.woodstore = { tier: 1, level: 5 }; // Bretter stauen sich nicht
-    g.recompute();
+    fillWorkplaces(g);
     g.simulate(120);
     expect(g.machines.sawmill.limit).toBe('input');
     expect(g.machines.sawmill.limitRes).toBe('logs');

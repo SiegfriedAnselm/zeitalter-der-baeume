@@ -20,14 +20,20 @@ import { research } from './research';
 import { legacyChoices, legacyNodes } from './nodes/legacy';
 import { ages } from './ages';
 import { combat } from './combat';
+import { hospitalNode, names, withJobs } from './guilds';
+
+const baseNodes = [...woodNodes, ...foodNodes, ...stoneNodes, ...reedNodes, ...armoryNodes, ...bronzeNodes, ...herdingNodes, ...loreNodes, ...ironNodes, ...goldNodes, ...economyNodes, ...heroNodes, ...defenseNodes, ...buildingNodes, hospitalNode, ...militaryNodes, ...laterNodes, ...faithNodes, ...legacyNodes];
+const guilds = withJobs(baseNodes, categories);
 
 export const content: Content = {
   balance,
+  professions: guilds.professions,
+  names,
   resources,
   storageGroups,
   realms,
-  categories,
-  nodes: [...woodNodes, ...foodNodes, ...stoneNodes, ...reedNodes, ...armoryNodes, ...bronzeNodes, ...herdingNodes, ...loreNodes, ...ironNodes, ...goldNodes, ...economyNodes, ...heroNodes, ...defenseNodes, ...buildingNodes, ...militaryNodes, ...laterNodes, ...faithNodes, ...legacyNodes],
+  categories: [...categories, ...guilds.categories],
+  nodes: [...guilds.nodes, ...guilds.guildNodes],
   research,
   choices: [...heroChoices, ...defenseChoices, ...legacyChoices],
   ages,

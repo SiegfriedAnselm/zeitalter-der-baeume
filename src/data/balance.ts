@@ -70,4 +70,24 @@ export const balance: Balance = {
   tierAgeCap: 9,
   saveIntervalSec: 10,
   rateSmoothingSec: 3,
+  /**
+   * Gilden (Phase 4): Jedes Kettenglied hat je Stufe einen Arbeitsplatz. Ein Bewohner dort leistet Beruf × Fähigkeit
+   * (Anfänger ×1, also wie bisher), ein leerer Platz nur `unstaffed`. Der erste Bewohner ist gratis, jeder weitere
+   * kostet ×costGrowth mehr (Nahrung, sobald es Stoff gibt auch Stoff). Kein Unterhalt.
+   */
+  residents: {
+    baseCap: 3,
+    cost: { food: 6 },
+    laterCost: { cloth: 3 },
+    costGrowth: 1.5,
+    slotsPerTier: 1,
+    unstaffed: 0.65,
+    skillMax: 0.8,
+    skillHalfMin: 90,
+    learnRefreshSec: 15,
+    woundSec: 300,
+    woundShareLose: 0.25,
+    woundWallBelow: 0.5,
+    seed: 20260603,
+  },
 };

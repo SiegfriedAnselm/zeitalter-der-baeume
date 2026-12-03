@@ -74,7 +74,7 @@ Gemessen in aktiver Spielzeit (`npm run sim`). Offline läuft das Dorf gedrossel
 | 7 → 8 | etwa 90 h |
 | 8 → 9 | etwa 120 h und mehr |
 
-Jede Epoche muss dafür genug zu tun bieten (Ketten, Gilden, Tiere, Gegenstände, Militär, Festung, Wellen), sonst ist es nur Warten. Die Zeiten werden deshalb Phase für Phase mit den Inhalten hochgezogen und in Phase 10 festgezurrt. **[GEPLANT: Phase 2–10]**
+Jede Epoche muss dafür genug zu tun bieten (Ketten, Gilden, Tiere, Gegenstände, Militär, Festung, Wellen), sonst ist es nur Warten. Die Zeiten werden deshalb Phase für Phase mit den Inhalten hochgezogen und in Phase 10 festgezurrt. **[GEPLANT: Phase 5–10]**
 - Alle Werte zentral in `src/data/balance.ts`, nicht im Code verstreut.
 - **Nächste Stufe** braucht: Level 5 der aktuellen Stufe **und** das passende Zeitalter (Stufe II ab Zeitalter 2, Stufe III ab Zeitalter 3 …). Ab Zeitalter 9 geht es ohne weitere Zeitalter-Sperre unendlich weiter (Stufe X, XI …).
 - Große Zahlen: Bibliothek für große Zahlen verwenden (z. B. `break_infinity.js`), Anzeige mit Kürzeln (k, Mio, Mrd, dann wissenschaftlich oder aa/ab …).
@@ -113,7 +113,7 @@ Aufstieg ins nächste Zeitalter im Dorf: kostet Rohstoffe und braucht eine Anzah
 | **Militär** | Kaserne gebaut | Einheiten aus den Gebäuden, jede mit eigenen Werten |
 | **Wissen** | Zeitalter 2 | Forschung mit Zeit (wie Civ), Heureka-Boni |
 | **Glaube & Kultur** | Zeitalter 4 | Tempel, Wunder, Kultur-Boni; verknüpft mit Priestern (Beruf), Kultur-Boni für Bewohner, Wunder als Endpunkte |
-| **Gilden** [GEPLANT: Phase 4] | früh (erster Bewohner) | Bewohner und Berufe, siehe Abschnitt 16 |
+| **Gilden** | früh (erster Bewohner) | Bewohner und Berufe, siehe Abschnitt 16 |
 
 Alle Zahlen und Freischaltbedingungen sind Vorschläge – zentral in den Daten halten.
 
@@ -317,7 +317,7 @@ Ziel: Die ersten 10 Minuten fühlen sich an wie ein Rätsel, das sich langsam ö
 
 ---
 
-## 16. Gilden: Bewohner und Berufe [GEPLANT: Phase 4]
+## 16. Gilden: Bewohner und Berufe
 
 - Neuer Ast **„Gilden“**.
 - **Bewohner kaufen:** Der erste ist gratis, jeder weitere wird teurer (Vorschlag ×1,5). **Kein laufender Unterhalt.**
@@ -331,6 +331,15 @@ Ziel: Die ersten 10 Minuten fühlen sich an wie ein Rätsel, das sich langsam ö
 - **Berufe pro Zeitalter:** Z1 Sammler, Holzfäller, Jäger, Fischer, Bauer · Z2 Hirte, Steinmetz, Zimmermann, Köhler, Gerber · Z3 Bergmann, Schmelzer, Schmied, Bogenbauer · später Baumeister, Händler, Gelehrter, Priester, Miliz · Moderne Mathematiker, Physiker, Chemiker, Ingenieur (ggf. Arzt).
 - **Bewohner sterben nicht**, sie werden verwundet und fallen eine Zeit aus. Das **Krankenhaus** heilt sie schneller.
 - **Ab etwa Zeitalter 4** kämpfen Bewohner mit (Beruf **Miliz**) und sammeln Kampferfahrung.
+- **Umsetzung (Phase 4):**
+  - **Arbeitsplätze:** Jedes Kettenglied hat je Stufe einen Arbeitsplatz. Ein leerer Platz arbeitet mit 65 %.
+  - **Grundwerte:** Bewohner kosten 6 Nahrung (×1,5), mit Stoff + 3 Stoff. Platzgrenze 3 + 5 je Wohnhaus-Level.
+  - **Gilden:**
+    - Gilden-Level +15 % je Level. Talent „Lehrlinge“ +25 % Lerntempo, Talent „Meisterstück“ +8 %.
+    - Eine Gilde erscheint mit dem ersten Glied ihres Berufs. Ihr Ring ist der kleinere Wert aus Berufsliste und Ring des Glieds (Zimmermann wegen Sägewerk schon Z1).
+  - **Lernen:** Fähigkeit = 1 + 0,8 × (1 − 0,5^(Minuten/90)). Gelernt wird nur, wenn das Glied läuft, auch offline.
+  - **Automatik:** Automatisches Einteilen ist abschaltbar. Selbst Eingeteilte bleiben, wo sie sind.
+  - **Verwundung:** Eine verlorene Welle verwundet 25 % der Bewohner für 5 min. Das Krankenhaus (Dorf) gibt +30 % Heiltempo je Level.
 
 ---
 

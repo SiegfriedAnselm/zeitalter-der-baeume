@@ -12,6 +12,19 @@ export interface ChangelogEntry {
 
 export const changelog: ChangelogEntry[] = [
   {
+    version: '0.4.4',
+    date: '03.12.2026',
+    title: 'Gilden: Bewohner und Berufe',
+    points: [
+      'Neues Reich Gilden: Nimm im Wohnhaus Bewohner auf – der erste ist gratis, jeder weitere kostet Nahrung (später auch Stoff). Jedes Wohnhaus-Level gibt Platz für 5 mehr.',
+      'Jedes Kettenglied hat je Stufe einen Arbeitsplatz. Ohne Bewohner arbeitet es nur mit 65 %. Bewohner werden automatisch eingeteilt – oder von dir, dann bleiben sie dort.',
+      'Bewohner lernen durch Tun: Je länger sie einen Beruf ausüben, desto besser werden sie (auch offline). Jede Bewohnerkarte zeigt die Fähigkeiten je Beruf.',
+      'Jeder Beruf hat eine Gilde mit Leveln und Talenten, die für alle Bewohner dieses Berufs gelten. Das Knotenblatt zeigt die Rechnung: Grundrate × Beruf × Bewohner.',
+      'Verlorene Wellen verwunden Bewohner. Das neue Krankenhaus im Dorf heilt sie schneller.',
+      'Alte Spielstände bekommen Bewohner für alle laufenden Glieder – nichts wird langsamer.',
+    ],
+  },
+  {
     version: '0.4.3',
     date: '03.12.2026',
     title: 'Gegenstände, Schilf und Seile',

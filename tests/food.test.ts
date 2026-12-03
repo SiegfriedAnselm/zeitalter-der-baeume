@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { content } from '../src/data';
 import { foodConversion, paidCost } from '../src/data/migrations';
 import { Game } from '../src/engine/game';
+import { fillWorkplaces } from '../src/engine/residents';
 import { D } from '../src/engine/num';
 import { deserialize, SAVE_VERSION, serialize } from '../src/engine/state';
 
@@ -108,7 +109,7 @@ describe('Weide (Phase 2): Tiere', () => {
     g.state.age = 2;
     g.state.nodes.weaver = { tier: 1, level: 1 };
     g.state.res.wool = D(30);
-    g.recompute();
+    fillWorkplaces(g);
     g.simulate(60);
     // 4 Stoff/min aus 8 Wolle; die letzten 10 Wolle bleiben als Reserve liegen
     expect(g.res('cloth').toNumber()).toBeCloseTo(4, 0);
@@ -130,7 +131,7 @@ describe('Weide (Phase 2): Tiere', () => {
     g.state.nodes.cattle = { tier: 1, level: 1 };
     g.state.nodes.chickens = { tier: 1, level: 1 };
     g.state.nodes.granary = { tier: 1, level: 3 };
-    g.recompute();
+    fillWorkplaces(g);
     g.simulate(60);
     expect(g.res('leather').toNumber()).toBeCloseTo(3, 0);
     expect(g.res('feathers').toNumber()).toBeCloseTo(5, 0);

@@ -18,6 +18,7 @@ import type {
 } from './types';
 import { deserialize, newState, serialize } from './state';
 import { estimateWave, finishBattle, startBattle, stepBattle } from './combat';
+import { autoAssign, newResidents, rngSeedFrom, tickResidents, woundResidents, workInfo } from './residents';
 
 export type Limit = 'ok' | 'idle' | 'input' | 'output' | 'paused';
 
@@ -115,6 +116,7 @@ export class Game {
   private flowIn: Record<Id, Decimal> = {};
   private flowOut: Record<Id, Decimal> = {};
   private fullWarned = new Set<Id>();
+  private learnRefreshedAt = 0;
 
   constructor(content: Content, state?: GameState) {
     this.content = content;
@@ -158,6 +160,8 @@ export class Game {
       this.researchOfCat.set(r.category, list);
     }
     this.state = state ?? newState(content);
+    if (!this.state.residents) this.state.residents = newResidents(content);
+    this.learnRefreshedAt = this.state.time;
     this.recompute();
     this.checkDiscoveries(true);
     this.events = [];
@@ -410,12 +414,14 @@ export class Game {
       const st = this.state.nodes[def.id];
       const prod = def.effects.find((e) => e.type === 'produce' || e.type === 'convert');
       if (!prod) continue;
+      // Gilden: Grundrate × Beruf × Bewohner (leere Arbeitsplätze leisten nur einen kleinen Teil); gilt auch für Nebenprodukte
+      const work = def.job && st ? workInfo(this, def.id).factor : 1;
       let max = st ? effectValue(prod, st.tier, st.level, b).div(60) : ZERO;
-      max = max.mul(this.prodMult(prod));
+      max = max.mul(this.prodMult(prod)).mul(work);
       // Nebenprodukte (weitere produce-Effekte, z. B. Fleisch neben Leder) laufen mit eigener Rate.
       def.effects.forEach((e, i) => {
         if (e === prod || e.type !== 'produce') return;
-        this.sideRates[def.id + '#' + i] = st ? effectValue(e, st.tier, st.level, b).div(60).mul(this.prodMult(e)) : ZERO;
+        this.sideRates[def.id + '#' + i] = st ? effectValue(e, st.tier, st.level, b).div(60).mul(this.prodMult(e)).mul(work) : ZERO;
       });
       const prev = this.machines[def.id];
       this.machines[def.id] = {
@@ -512,6 +518,15 @@ export class Game {
       this.made[r] = (this.made[r] ?? 0) + (inn - (this.made[r] ?? 0)) * alpha;
       this.used[r] = (this.used[r] ?? 0) + (out - (this.used[r] ?? 0)) * alpha;
     }
+    if (tickResidents(this, dt)) {
+      if (this.state.residents.auto) autoAssign(this);
+      this.dirty = true;
+    }
+    // Lernen durch Tun: die Produktion übernimmt die neue Fähigkeit in festen Abständen
+    if (this.state.time - this.learnRefreshedAt >= this.balance.residents.learnRefreshSec) {
+      this.learnRefreshedAt = this.state.time;
+      this.dirty = true;
+    }
     this.tickResearch(dt);
     this.tickWaves(dt);
     this.checkDiscoveries(false);
@@ -568,6 +583,11 @@ export class Game {
     w.battle = null;
     w.last = result;
     w.restUntil = this.state.time + this.content.combat.waves.restSec;
+    // Gilden: Wellen-Schaden verwundet Bewohner (sie sterben nicht, fallen aber eine Zeit aus)
+    const rb = this.balance.residents;
+    const healthy = this.state.residents.list.filter((r) => !(r.woundedUntil! > this.state.time)).length;
+    const wounded = !won ? Math.max(1, Math.round(healthy * rb.woundShareLose)) : b.wallHp / b.wallMax < rb.woundWallBelow ? 1 : 0;
+    if (wounded > 0) woundResidents(this, wounded);
     if (won) {
       w.best = Math.max(w.best, b.wave);
       w.next = b.wave + 1;
@@ -836,6 +856,8 @@ export class Game {
     else if (info.action === 'tier') this.log(`${this.nodeName(id)} erreicht eine neue Stufe.`, 'level');
     this.fullWarned.clear();
     this.recompute();
+    // Gilden: neue Arbeitsplätze (neues Glied oder neue Stufe) mit freien Bewohnern besetzen
+    if (def.job && info.action !== 'level' && this.state.residents.auto && autoAssign(this)) this.recompute();
     this.checkDiscoveries(false);
     return true;
   }
@@ -1027,6 +1049,8 @@ export class Game {
     ns.flags.prestiged = '1';
     ns.log = old.log.slice(0, 40);
     ns.savedAt = old.savedAt;
+    // Neue Bewohner für den neuen Durchgang – anderer Startwert, damit nicht dieselben Namen kommen
+    ns.residents = newResidents(this.content, rngSeedFrom(old.residents.rng, ns.legacy.runs));
     ns.time = old.time; // Spielzeit läuft weiter (Chronik, Statistik)
     this.state = ns;
     this.predictCache = null;

@@ -325,6 +325,46 @@ Nach dem ersten Spieltest von Phase 1 war das Spiel zu schnell.
 9. Reich Rohstoffe in der Eisenzeit: Überlappen Beschriftungen der Kategorien noch irgendwo?
 10. Alter Spielstand: Lädt er, und stehen Schilf, Seile und Gegenstände auf 0?
 
+## Umbau Runde 2 – Phase 4: Gilden – Bewohner und Berufe ✅
+- **Neues Reich „Gilden“** (Ring 1, erscheint mit dem Holzfäller):
+  - Wohnhaus mit „Bewohner aufnehmen“ (erster gratis, dann 6 Nahrung ×1,5, nach dem ersten Stoff + Stoff), Platzgrenze 3 + 5 je Wohnhaus-Level, kein Unterhalt.
+  - Je Beruf eine Gilde mit Gilden-Level (+15 % Leistung je Level, „Holzfäller L3“ = ×1,45) und zwei Talenten (Lehrlinge: schneller lernen, Meisterstück).
+  - Berufe aus B.5 (14 bis Zeitalter 3, später Baumeister bis Physiker; Miliz ab Z4 nur als Daten). Jedes Kettenglied hat einen Beruf.
+- **Bewohner:** Name und Geschlecht aus dem gespeicherten Zufallsgenerator, Fähigkeit je Beruf, Lernen nur im ausgeübten Beruf (abnehmende Kurve, Obergrenze ×1,8), auch offline.
+- **Arbeitsplätze:** jedes Glied hat je Stufe einen Platz; leer arbeitet es mit 65 %. Automatisches Einteilen (abschaltbar), selbst Eingeteilte bleiben, wo sie sind.
+- **Verwundung und Krankenhaus:** Verlorene Wellen verwunden Bewohner (5 min Ausfall), das Krankenhaus (Dorf) heilt schneller.
+- **Oberfläche:**
+  - Bewohnerkarte (Arbeitsplatz wechseln, Fähigkeitsbalken, unbekannte Berufe als „???“).
+  - Bewohner-Menü (aus Wohnhaus und Dorf-Blatt).
+  - Gilden-Ansicht mit „bei der Arbeit“-Liste.
+  - Knotenblatt mit Abschnitt „Arbeiter“ und Rechnung „Grundrate × Beruf × Bewohner = …“, Einteilen und Abziehen.
+  - Knotenkarte mit Anzeige der Arbeiter (n/Plätze, gelb wenn leer); Meldung beim Einzug.
+- **Spielstand v9** mit Migration: alte Stände bekommen Bewohner auf allen laufenden Gliedern, das Wohnhaus wächst mit.
+- **Bot** kauft Bewohner als normale Kaufoption, baut das Wohnhaus bei vollem Haus; die Automatik teilt ein.
+- **Prüfungen:**
+  - 141 Tests grün (neu `tests/phase4.test.ts`: Kosten, Platzgrenze, Zufall, Rechnung, Lernen, offline, Verwundung, Krankenhaus, Nebel, v8-Stand), Typprüfung und Build ok.
+  - UI-Rauchtest `npx tsx scripts/shots.ts <ordner> phase4` bei 360 px, hell und dunkel, keine Konsolenfehler; dazu `phase3`.
+  - Das ältere Szenario `wood` bricht beim Neuladen mit Tempo 20 ab („Rohstoffe“ nicht gefunden). Es tat das schon vor Phase 4.
+- **Sim** (`npm run sim`, 12 h):
+  - erste Bretter 4:47 ✓, längster Stillstand bis Z2 2:45 ✓, **Zeitalter 2 nach 27:51** ✓
+  - Zeitalter 3 nach 2 h 51, Zeitalter 4 nach 7 h 57 (Schwellen ab Z4 angehoben, siehe ENTSCHEIDUNGEN)
+  - erste Seile 11:02 (vor Sägewerk L2 bei 35:16) ✓, erste Pfeile 36:17, erste Schwerter 3 h 29
+  - erste Platten 23:52, Förster I L5 erst nach 2 h 8 (beide Ziele aus Phase 1 schon vorher verfehlt, siehe Bekannte Probleme)
+  - Bewohner: 7 nach 30 min, 9 nach 1 h, 13 nach 3 h, 14 nach 12 h; Ø Fähigkeit ×1,08 → ×1,35 (2 h) → ×1,79 (12 h)
+  - Leerlauf durch fehlende Bewohner beim gierigen Bot: etwa 60–70 % der Arbeitsplatz-Zeit. Der Bot kauft lieber Level, als Plätze zu füllen. Leere Plätze kosten nur 35 %, das ist also gewollt spürbar, aber nicht hart.
+
+### Bitte auf dem Handy testen
+1. Neues Spiel: Arbeitet der Gratis-Bewohner zuerst im Förster und wechselt er von selbst zum Holzfäller, sobald der steht? Kommen die ersten Bretter nach 3–5 min?
+2. Erscheint das Reich „Gilden“ mit dem Holzfäller und die Nahrung spätestens mit dem Sägewerk? Kannst du den zweiten Bewohner bald bezahlen?
+3. Wohnhaus: Stimmen Kosten (×1,5) und die Platzgrenze (+5 je Level)? Kommt nach dem ersten Stoff Stoff zu den Kosten?
+4. Knotenblatt eines Glieds (z. B. Förster): Ist die Rechnung „Grundrate × Beruf × Bewohner“ verständlich, und klappen Einteilen und Abziehen mit dem Daumen?
+5. Bewohnerkarte: Name, Frau/Mann, Fähigkeitsbalken lesbar? Unbekannte Berufe als „???“ mit Hinweis?
+6. Automatisch einteilen: Bleibt ein selbst eingeteilter Bewohner wirklich, wo er ist? Ist die Automatik ohne Haken still?
+7. Steigt die Fähigkeit beim Spielen sichtbar (z. B. ×1,2 nach etwa 30 min) – auch nach einer Offline-Pause?
+8. Eine Welle verlieren: Werden Bewohner verwundet (rot, mit Restzeit), und heilt das Krankenhaus schneller?
+9. Alter Spielstand: Laufen alle Glieder nach dem Laden mit voller Leistung weiter, und hat das Wohnhaus genug Platz?
+10. Gilden-Knoten: Fühlt sich „Holzfäller-Gilde“ leveln lohnend an (Leistung +15 % je Level)?
+
 ## Offen / Ideen für später
 - Wellen: Der Bot hängt ohne Prestige lange um Welle 19 (2–5 h) und erreicht nach 20 h etwa Welle 59; der Gegnerschaden (×1,15/Welle) überholt die Mauer schnell. Spielbar, aber für echte Spieler beobachten.
 - Bronzezeit: Kupfer, Zinn, Federn und Wolle liegen oft (etwa 40–65 % der Zeit) am Lagerlimit.

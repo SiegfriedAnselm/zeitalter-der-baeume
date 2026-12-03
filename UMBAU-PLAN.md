@@ -108,7 +108,7 @@ Stand: 03.12.2026. Dieser Plan setzt `PROJEKTWISSEN.md` in Phasen um. Er wurde m
   - Seile werden gebraucht für Bögen und zum Binden von Balken bei Bauten: z. B. Sägewerk ab Level 2 zusätzlich Seile, Gebäude, Palisade.
   - Schilf direkt für die Tragekörbe (Logistik).
 
-### Phase 4 – Gilden: Bewohner und Berufe
+### Phase 4 – Gilden: Bewohner und Berufe ✅ (umgesetzt, siehe `PROGRESS.md`)
 - Neues Reich **Gilden**.
 - **Wohnhaus und Bewohner:**
   - Ein einziges Wohnhaus, jedes Level +5 Bewohnerplätze.

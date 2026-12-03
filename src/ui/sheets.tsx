@@ -1,4 +1,5 @@
 import { useState } from 'preact/hooks';
+import { WorkersBlock } from './guilds';
 import { convertInput } from '../engine/formulas';
 import { content } from '../data';
 import { D, fmt, fmtInt, fmtTime } from '../engine/num';
@@ -137,6 +138,7 @@ export function NodeSheet({ id }: { id: Id }) {
           </button>
         </>
       )}
+      <WorkersBlock id={id} />
       {g.machines[id] && st.level > 0 && <LoadControl id={id} />}
     </>
   );
@@ -157,6 +159,11 @@ export function VillageSheet() {
         </div>
         <button class="x" aria-label="Schließen" onClick={() => s.select(null)}>×</button>
       </div>
+      {g.isVisible('guilds') && (
+        <button class="btn wide" style={{ marginTop: 8 }} onClick={() => s.select({ kind: 'residents' })}>
+          Bewohner ({g.state.residents.list.length}) – Arbeit und Fähigkeiten
+        </button>
+      )}
       {ai.def ? (
         <>
           <h3 style={{ marginTop: 12, fontSize: 16 }}>Aufstieg in die {ai.def.name}</h3>

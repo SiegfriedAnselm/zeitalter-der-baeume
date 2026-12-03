@@ -45,7 +45,7 @@ export const woodNodes: NodeDef[] = [
   {
     id: 'platemill', category: 'wood', name: 'Plattenwerk', icon: 'plate', hireLabel: 'Bauen',
     desc: 'Leimt zwei Bretter zu einer festen Platte. Platten braucht man für Größeres.',
-    unlock: { stat: 'made:planks', gte: 200 },
+    unlock: { stat: 'made:planks', gte: 150 },
     hint: 'Aus vielen Brettern ließe sich etwas Festeres machen.',
     discoverText: 'Bretter stapeln sich. Im Plattenwerk werden sie zu festen Platten verleimt.',
     effects: [{ type: 'convert', input: { planks: 2 }, output: { plates: 1 }, perMin: 4 }],

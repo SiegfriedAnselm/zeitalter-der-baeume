@@ -1,6 +1,7 @@
 import { Game } from './game';
 import { convertInput } from './formulas';
 import { fmt } from './num';
+import { assignedTo, buyResident, isWounded, openSlots, residentBlock, residentCost, skillOf, slotsOf } from './residents';
 import type { Content, NodeDef } from './types';
 
 export interface BotReport {
@@ -20,6 +21,10 @@ export interface BotReport {
    * `time` = Dauer des Zeitalters (bis zum Aufstieg bzw. Ende).
    */
   ageRes: Record<number, { time: number; cap: Record<string, number>; missing: Record<string, number>; empty: Record<string, number> }>;
+  /** Gilden: Bewohner, leere Arbeitsplätze (Anteil) und durchschnittliche Fähigkeit über die Zeit. */
+  residents: Array<{ t: number; count: number; working: number; emptyShare: number; avgSkill: number }>;
+  /** Arbeitsplatz-Sekunden gesamt und davon leer (Leerlauf durch fehlende Bewohner). */
+  slotTime: { total: number; empty: number };
   /** Das Spiel am Ende (zum Auswerten). */
   game?: Game;
 }
@@ -52,7 +57,7 @@ export function runBot(content: Content, opt: BotOptions): BotReport {
   const g = new Game(content);
   const step = opt.step ?? 1;
   const think = opt.thinkEvery ?? 5;
-  const report: BotReport = { milestones: [], ages: [], stalls: [], timeline: [], final: { age: 1, levels: 0, buys: 0, resources: [], bestWave: 0 }, firstMade: {}, buyLog: [], allStalls: [], ageRes: {} };
+  const report: BotReport = { milestones: [], ages: [], stalls: [], timeline: [], final: { age: 1, levels: 0, buys: 0, resources: [], bestWave: 0 }, firstMade: {}, buyLog: [], allStalls: [], ageRes: {}, residents: [], slotTime: { total: 0, empty: 0 } };
   let lastBuy = 0;
   let buys = 0;
   let sinceThink = think;
@@ -79,6 +84,28 @@ export function runBot(content: Content, opt: BotOptions): BotReport {
       });
     }
     opt.extra?.(g);
+    // Gilden: Arbeitsplätze und Fähigkeit mitschreiben
+    {
+      let total = 0;
+      let empty = 0;
+      let skill = 0;
+      let working = 0;
+      for (const n of content.nodes) {
+        const s = slotsOf(g, n.id);
+        if (!s || g.load(n.id) <= 0) continue;
+        const w = assignedTo(g, n.id).filter((r) => !isWounded(g, r));
+        total += s;
+        empty += Math.max(0, s - w.length);
+        for (const r of w) {
+          skill += skillOf(g, r, n.job!);
+          working++;
+        }
+      }
+      report.slotTime.total += total * think;
+      report.slotTime.empty += empty * think;
+      if (Math.floor(g.state.time / 600) !== Math.floor((g.state.time - think) / 600))
+        report.residents.push({ t: g.state.time, count: g.state.residents.list.length, working, emptyShare: total ? empty / total : 0, avgSkill: working ? skill / working : 1 });
+    }
     // Lager-Limits und Mangel je Zeitalter mitschreiben
     {
       const a = (report.ageRes[g.state.age] ??= { time: 0, cap: {}, missing: {}, empty: {} });
@@ -179,6 +206,15 @@ export function runBot(content: Content, opt: BotOptions): BotReport {
         .filter((x) => !keep || Object.entries(x.info.cost).every(([r, v]) => keep[r] === undefined || g.res(r).sub(v).gte(keep[r])))
         // Neues (Level 0) ist doppelt so attraktiv: öffnet Inhalte
         .sort((a, b) => priceScore(g, a.info.cost) * (a.info.action === 'hire' ? 0.3 : 1) - priceScore(g, b.info.cost) * (b.info.action === 'hire' ? 0.3 : 1));
+      // Gilden: ein Bewohner ist eine Kaufoption wie jede andere, solange Arbeitsplätze leer sind
+      const hire = residentOption(g, saving, keep);
+      if (hire !== null && (!options.length || hire < priceScore(g, options[0].info.cost) * (options[0].info.action === 'hire' ? 0.3 : 1))) {
+        if (buyResident(g)) {
+          buys++;
+          lastBuy = g.state.time;
+          continue;
+        }
+      }
       if (!options.length) break;
       const pick = options[0];
       // Nicht das Zeitalter-Ziel verhungern lassen: Nur kaufen, wenn es den Aufstieg nicht verhindert.
@@ -282,4 +318,25 @@ function doResearch(g: Game, saving: Set<string>) {
 /** Maschine einer Ketten-Kategorie (Hersteller oder Verarbeiter), kein Lager oder Bonus. */
 function isChainMachine(g: Game, n: NodeDef): boolean {
   return g.catById.get(n.category)?.layout === 'chain' && n.effects.some((e) => e.type === 'produce' || e.type === 'convert');
+}
+
+/**
+ * Bewertung des nächsten Bewohners (kleiner = eher kaufen) oder null, wenn er nicht in Frage kommt:
+ * nur bei leeren Arbeitsplätzen, bezahlbar, ohne gespartes Material anzugreifen. Fehlt Platz, wird das Wohnhaus gebaut.
+ * Ein Bewohner hebt ein Glied von „ohne Bewohner“ auf volle Leistung – so viel wie ein neues Glied, daher Faktor 0,3.
+ */
+function residentOption(g: Game, saving: Set<string>, keep: Record<string, number> | null): number | null {
+  const idle = g.state.residents.list.filter((r) => r.at === null && !isWounded(g, r)).length;
+  if (openSlots(g).length <= idle) return null;
+  const cost = residentCost(g);
+  if (Object.keys(cost).some((r) => saving.has(r))) return null;
+  if (keep && !Object.entries(cost).every(([r, v]) => keep[r] === undefined || g.res(r).sub(v).gte(keep[r]))) return null;
+  const block = residentBlock(g);
+  if (block?.kind === 'cap') {
+    const h = g.buyInfo('house');
+    if (h.ok && !Object.keys(h.cost).some((r) => saving.has(r))) g.buy('house');
+    return null;
+  }
+  if (block) return null;
+  return priceScore(g, cost) * 0.3;
 }

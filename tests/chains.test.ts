@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { content } from '../src/data';
 import { Game } from '../src/engine/game';
+import { fillWorkplaces } from '../src/engine/residents';
 import { runBot } from '../src/engine/bot';
 import { D, type Decimal } from '../src/engine/num';
 import { effectValue, levelCost, tierAgeRequirement } from '../src/engine/formulas';
@@ -46,7 +47,7 @@ describe('Kettenregeln (alle Ketten)', () => {
     const forester = g.nodeById.get('forester')!;
     // Sägewerk: 12 Stämme/min → 5 s je Stamm
     g.state.nodes.sawmill = { tier: 1, level: 1 };
-    g.recompute();
+    fillWorkplaces(g);
     expect(1 / g.machines.sawmill.max.toNumber()).toBeCloseTo(5);
     const ratio = (n: typeof saw) => {
       const c2 = levelCost(n, 1, 2, content.balance);
@@ -120,7 +121,7 @@ describe('Rohstoff-Ketten Zeitalter 1–3', () => {
     g.state.nodes.smelter = { tier: 1, level: 1 };
     g.state.res.copper = D(30);
     g.state.res.tin = D(30);
-    g.recompute();
+    fillWorkplaces(g);
     g.simulate(60);
     expect(g.res('bronze').toNumber()).toBeCloseTo(5, 1); // 2,5 Güsse/min
     expect(g.res('copper').toNumber()).toBeCloseTo(22.5, 1);
@@ -162,7 +163,8 @@ describe('Rohstoff-Ketten Zeitalter 1–3', () => {
 
   it('Bot erreicht Zeitalter 2 nach 20–30 min und Zeitalter 3 deutlich später', () => {
     // Phase 2b: Kettenglieder kosten je Schritt mehr – Zeitalter 3 kommt in der Sim nach knapp 4 h statt 3 h.
-    const r = runBot(content, { seconds: 6 * 3600, step: 2 });
+    // Phase 4: Schrittweite 1 wie `npm run sim` (mit 2 s streute der Bot um ±4 min); 4 h reichen für Zeitalter 3.
+    const r = runBot(content, { seconds: 4 * 3600 });
     const a2 = r.ages.find((a) => a.age === 2)!;
     const a3 = r.ages.find((a) => a.age === 3)!;
     expect(a2.t).toBeGreaterThan(18 * 60);
