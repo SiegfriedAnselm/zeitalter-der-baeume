@@ -19,7 +19,7 @@ export const foodNodes: NodeDef[] = [
     hint: 'Im Wald gibt es mehr als Beeren …',
     discoverText: 'Spuren im Wald! Ein Jäger könnte mehr Nahrung bringen.',
     effects: [{ type: 'produce', res: 'food', perMin: 14 }],
-    cost: { tiers: [{ planks: 15, food: 15 }, { bronze: 5, feathers: 5 }, { iron: 5, coins: 3 }] },
+    cost: { tiers: [{ planks: 15, food: 15 }, { bronze: 5, arrows: 10 }, { iron: 5, coins: 3 }] },
   },
   {
     id: 'fisher', category: 'food', name: 'Fischer', icon: 'fish', hireLabel: 'Einstellen',

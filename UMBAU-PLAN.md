@@ -52,8 +52,8 @@ Stand: 03.12.2026. Dieser Plan setzt `PROJEKTWISSEN.md` in Phasen um. Er wurde m
   - `npm run sim` mit den Zielen der Phase
   - UI-Rauchtest (`npx tsx scripts/shots.ts`) auf 360 px Breite, hell und dunkel; Bildschirmfotos selbst ansehen, Konsolenfehler beheben
   - `PROGRESS.md` aktualisieren, mit einem Abschnitt **„Bitte auf dem Handy testen“** (5–10 konkrete Punkte)
-  - Commit
-- Nicht pushen, nichts veröffentlichen, nichts außerhalb des Projektordners anfassen.
+  - Commit und Push
+- Nach jedem Commit automatisch nach origin/main pushen (`git push origin main`). Sonst nichts veröffentlichen, nichts außerhalb des Projektordners anfassen. Schlägt der Push fehl: Fehler in `PROGRESS.md` notieren, nicht force-pushen.
 - Steckt etwas fest: in `PROGRESS.md` beschreiben, committen und den Rest der Phase fertig machen.
 
 ## 4. Phasen
@@ -94,7 +94,7 @@ Stand: 03.12.2026. Dieser Plan setzt `PROJEKTWISSEN.md` in Phasen um. Er wurde m
   - Schweine und Kühe → Leder (dazu Fleisch als Nahrung)
 - Diese Materialien kommen nur von Tieren.
 
-### Phase 3 – Gegenstände und Schmiede
+### Phase 3 – Gegenstände und Schmiede ✅ (umgesetzt, siehe `PROGRESS.md`)
 - Gegenstände sind echte Güter mit eigener Kette, zum Beispiel:
   - Eisen + Holz → Schmiede → Schwerter
   - Pfeilspitzen; Holz + Spitze (+ später Federn) → Pfeile

@@ -1,4 +1,5 @@
 import { Game } from './game';
+import { convertInput } from './formulas';
 import { fmt } from './num';
 import type { Content, NodeDef } from './types';
 
@@ -152,7 +153,7 @@ export function runBot(content: Content, opt: BotOptions): BotReport {
           if (g.node(n.id).level <= 0) continue;
           for (const e of n.effects)
             if (e.type === 'convert' && target.info.block.missing.some((r) => e.output[r] !== undefined))
-              for (const r of Object.keys(e.input)) saving.add(r);
+              for (const r of Object.keys(convertInput(e, g.node(n.id).tier))) saving.add(r);
         }
       }
     }
@@ -244,7 +245,7 @@ function managePauses(g: Game, content: Content, saving: Set<string>) {
     if (!st || st.level <= 0) continue;
     const conv = n.effects.find((e) => e.type === 'convert');
     if (!conv || conv.type !== 'convert') continue;
-    const eatsMissing = Object.keys(conv.input).some((r) => missing.has(r));
+    const eatsMissing = Object.keys(convertInput(conv, st.tier)).some((r) => missing.has(r));
     const makesMissing = Object.keys(conv.output).some((r) => missing.has(r));
     const shouldPause = eatsMissing && !makesMissing;
     const paused = (st.load ?? 1) <= 0;

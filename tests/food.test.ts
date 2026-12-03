@@ -72,8 +72,9 @@ describe('Weide (Phase 2): Tiere', () => {
     // Stoff und Leder braucht der Aufstieg in die Eisenzeit
     expect(g.usedFor('cloth').ages).toContain(3);
     expect(g.usedFor('leather').ages).toContain(3);
-    // Federn für Pfeile: Fernkämpfer-Ausbildung und Bogenturm
-    expect(g.usedFor('feathers').costs).toEqual(expect.arrayContaining(['tw_bow']));
+    // Federn für Pfeile (Phase 3: über den Pfeilmacher ab Stufe II); die Pfeile brauchen Bogenturm und Fernkämpfer
+    expect(g.usedFor('feathers').inputs).toContain('fletcher');
+    expect(g.usedFor('arrows').costs).toEqual(expect.arrayContaining(['tw_bow', 'b_range', 'u_archer']));
   });
 
   it('Weide erscheint erst in der Bronzezeit; Nebel pro Kettenschritt', () => {

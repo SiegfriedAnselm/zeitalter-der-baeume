@@ -1,5 +1,5 @@
 import { D, Decimal } from './num';
-import type { Balance, CostDef, Effect, NodeDef, Scaling } from './types';
+import type { Balance, CostDef, Effect, Id, NodeDef, Scaling } from './types';
 
 /**
  * Multiplikator für Level L nach der Level-Tabelle (×1 / ×1,5 / ×2,2 / ×3,2 / ×4,6).
@@ -124,7 +124,7 @@ export function chainSteps(nodes: NodeDef[], isRaw: (res: string) => boolean): M
     }
     visiting.add(n.id);
     let best = -1;
-    for (const res of Object.keys(conv.input)) {
+    for (const res of Object.keys(allInputs(conv))) {
       for (const m of byCat.get(n.category) ?? []) {
         if (m === n) continue;
         const makes = m.effects.some(
@@ -191,7 +191,7 @@ export function totalLevelsOf(tier: number, level: number, maxLevel: number): nu
  */
 export function feedsInto(from: NodeDef, to: NodeDef): boolean {
   const ins = new Set<string>();
-  for (const e of to.effects) if (e.type === 'convert') for (const r of Object.keys(e.input)) ins.add(r);
+  for (const e of to.effects) if (e.type === 'convert') for (const r of Object.keys(allInputs(e))) ins.add(r);
   return from.effects.some(
     (e) => (e.type === 'produce' && ins.has(e.res)) || (e.type === 'convert' && Object.keys(e.output).some((r) => ins.has(r))),
   );
@@ -201,4 +201,28 @@ export function feedsInto(from: NodeDef, to: NodeDef): boolean {
 export function intelActive(e: { level?: number }, tier: number, level: number): boolean {
   if (level <= 0) return false;
   return tier > 1 || level >= (e.level ?? 1);
+}
+
+type ConvertEffect = Extract<Effect, { type: 'convert' }>;
+
+/** Eingänge eines Verarbeiters auf Stufe `tier`: Grundrezept plus alle `tierInputs` bis zu dieser Stufe. */
+export function convertInput(e: ConvertEffect, tier: number): Record<Id, number> {
+  if (!e.tierInputs) return e.input;
+  const out: Record<Id, number> = { ...e.input };
+  for (const [t, extra] of Object.entries(e.tierInputs)) if (Number(t) <= tier) Object.assign(out, extra);
+  return out;
+}
+
+/** Alle Eingänge, die ein Verarbeiter auf irgendeiner Stufe braucht (für Inhalts-Fragen wie „Wird gebraucht für“). */
+export function allInputs(e: ConvertEffect): Record<Id, number> {
+  return convertInput(e, Infinity);
+}
+
+/** Alle Rohstoffe, die in den Kosten eines Knotens vorkommen können (Stufen, Zweit-Rohstoff, eigene Zusätze). */
+export function costResources(cost: CostDef): Set<Id> {
+  const out = new Set<Id>();
+  for (const t of cost.tiers) Object.keys(t).forEach((r) => out.add(r));
+  if (cost.second) Object.keys(cost.second).forEach((r) => out.add(r));
+  if (cost.extras) for (const x of Object.values(cost.extras)) Object.keys(x).forEach((r) => out.add(r));
+  return out;
 }

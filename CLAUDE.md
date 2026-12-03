@@ -6,14 +6,11 @@ Handy-Incremental-Spiel, das nur aus radialen Skillbäumen besteht. Das vollstä
 
 - Arbeite die **Meilensteine unten der Reihe nach** ab, ohne Rückfragen. Wenn etwas unklar ist: sinnvoll entscheiden, in `ENTSCHEIDUNGEN.md` notieren (eine Zeile pro Entscheidung, mit Begründung) und weitermachen.
 - Nach **jedem Meilenstein**: Tests und Typprüfung laufen lassen, Fehler beheben, `PROGRESS.md` aktualisieren (was fertig ist, was offen ist, bekannte Probleme), dann **git commit** mit klarer Nachricht.
-- Nie Arbeit verwerfen, die bereits committet ist. Keine Dateien außerhalb dieses Projektordners anfassen. Nichts pushen, nichts veröffentlichen.
+- Nie Arbeit verwerfen, die bereits committet ist. Nach jedem Commit automatisch nach origin/main pushen (`git push origin main`; schlägt er fehl: in `PROGRESS.md` notieren, nie force-pushen). Sonst nichts veröffentlichen, nichts außerhalb des Projektordners anfassen.
 - Wenn ein Meilenstein feststeckt: Problem in `PROGRESS.md` beschreiben und mit dem nächsten Meilenstein weitermachen.
 
 ## Technik
 
-- **Vite + TypeScript**, Oberfläche mit **Preact** (oder reinem DOM, wenn einfacher), Bäume als **SVG**.
-- Große Zahlen mit `break_infinity.js`.
-- Tests mit **Vitest**. Befehle: `npm run dev`, `npm run build`, `npm test`, `npm run sim`.
 - **Datengetrieben:** Alle Inhalte (Reiche, Kategorien, Knoten, Ketten, Kosten, Effekte, Zeitalter, Turmtypen, Einheiten) liegen in `src/data/` als typisierte Objekte. Die Engine (`src/engine/`) kennt keine konkreten Inhalte. Balancing-Konstanten zentral in `src/data/balance.ts`.
 - Spiellogik getrennt von der Oberfläche (Engine ist ohne Browser testbar).
 - Speichern in localStorage mit Versionsnummer und Migrationen. Offline-Fortschritt beim Laden.

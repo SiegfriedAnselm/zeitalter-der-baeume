@@ -12,6 +12,18 @@ export interface ChangelogEntry {
 
 export const changelog: ChangelogEntry[] = [
   {
+    version: '0.4.3',
+    date: '03.12.2026',
+    title: 'Gegenstände, Schilf und Seile',
+    points: [
+      'Neu im Reich Rohstoffe: Schilf. Der Schilfsammler schneidet am Ufer, die Seilerei dreht daraus Seile. Das Sägewerk braucht ab Level 2 Seile, die Palisade ebenso; Tragekörbe werden aus Schilf geflochten.',
+      'Neu: die Waffenkammer. Pfeilspitzen, Pfeile, Bögen, Rüstungen und Schwerter sind jetzt echte Güter mit eigener Kette und Lager (Zeughaus).',
+      'Türme, Schießstand, Jäger, Truppen und Held bezahlen ihre Ausrüstung mit diesen Gegenständen statt mit Federn und Leder. Der Pfeilmacher braucht ab Stufe II Federn.',
+      'Schwerter, Rüstungen und Bögen haben Sockel für Edelsteine – noch leer, Edelsteine kommen später.',
+      '„Wird gebraucht für“ zeigt jetzt auch Rohstoffe, die erst ab Level 2 gebraucht werden (z. B. Steine und Seile für das Sägewerk).',
+    ],
+  },
+  {
     version: '0.4.2',
     date: '03.12.2026',
     title: 'Aufklärung',

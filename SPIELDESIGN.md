@@ -55,7 +55,7 @@ Jeder levelbare Knoten hat **Stufe T** (1, 2, 3 …, römisch angezeigt) und **L
   - ~~`Basis × (1 + 0,25 × (L − 1)) × 2,5^(T − 1)`~~ **[VERALTET]** – gilt nur noch für Werte, die ausdrücklich linear wachsen (Lagerplatz, Prozent-Boni mit `growth`).
 - Kosten: `Basiskosten × 2,2^(L − 1) × 16^(T − 1)`. Verarbeitungsglieder (alles, was etwas umwandelt) steigen steiler: `× 2,5^(L − 1)`. Je Level steigen die Kosten damit deutlich stärker als der Ertrag (×1,45), jedes weitere Level braucht spürbar länger zum Ansparen. Je Stufe wachsen die Kosten (×16) etwas stärker als der Ertrag (×13,8). ~~`1,6^(L − 1)` / `1,8^(L − 1)`~~ **[VERALTET]**.
 - **Kosten nach Position in der Kette** (Phase 2b): Das erste Glied jeder Kette bleibt günstig (Förster kostenlos), jedes Verarbeitungsglied kostet ×1,8 gegenüber dem Glied, dessen Produkt es verbraucht – beim Bauen und je Level (`balance.costPerChainStep`). Anfangsglieder sind Hersteller, Glieder mit Abbau-Rohstoff (Holzfäller) und Glieder ohne Lieferanten in der eigenen Kette. Holz: Förster, Holzfäller ×1, Sägewerk ×1,8, Plattenwerk ×3,24. Unabhängige Quellen (Sammler, Jäger, Fischer, Feld) bleiben alle ×1. Lager behalten ihre Preise.
-- **Zweit-Rohstoff ab Level 2** (Phase 2b): Jedes Verarbeitungsglied kostet ab Level 2 auch einen Rohstoff aus einer anderen Kette, nicht nur mehr vom selben (Sägewerk und Plattenwerk: + Steine; die übrigen Verarbeiter kosten ohnehin fremde Rohstoffe). [GEPLANT: Phase 3] Sägewerk ab Level 2 zusätzlich Seile.
+- **Zweit-Rohstoff ab Level 2** (Phase 2b): Jedes Verarbeitungsglied kostet ab Level 2 auch einen Rohstoff aus einer anderen Kette, nicht nur mehr vom selben (Sägewerk und Plattenwerk: + Steine; die übrigen Verarbeiter kosten ohnehin fremde Rohstoffe). Sägewerk ab Level 2 zusätzlich Seile (umgesetzt in Phase 3).
 - **Hohe Level brauchen zusätzliche Rohstoffe:** Level 1–3 kosten nur die Grundkosten. Level 4 braucht zusätzlich einen weiteren Rohstoff, Level 5 zwei – aus der Liste des Zeitalters, in dem die Stufe frei wird (Steinzeit: Nahrung, Steine, Bretter; Bronzezeit: Bronze, Wissen, Quader; …, in `balance.ts`). Beispiel Förster I: Level 1–3 Bäume, Level 4 Bäume + Nahrung, Level 5 Bäume + Nahrung + Steine. Menge je Zusatz: die Hälfte der durchschnittlichen Grundkosten, gleich skaliert. Knoten können eigene Zusätze angeben oder sie abschalten. Kein Level ist je billiger als das vorige (Test).
 - ~~Frühe Level kosten viele einfache Güter, späte Level wenige veredelte~~ **[VERALTET]**: Das machte Level 4 billiger als Level 3, weil veredelte Güter durch die neuen Kettenverhältnisse viel weniger wert sind (1 Brett = 0,1 Baum). Veredelte Güter kommen jetzt über die Zusatz-Rohstoffe und die Kosten höherer Stufen ins Spiel.
 - **Lager wachsen geometrisch** (×2,6 je Level, ×16 je Stufe), damit Level 5 ins Lager passt. Teure Level machen so den Lagerausbau wichtig.
@@ -131,7 +131,15 @@ Prinzip wie Factorio: Rohstoff → Verarbeitung → besseres Produkt. Jede Stufe
 - **Anzeige pro Glied/Rohstoff:** Produktion/Min, Verbrauch/Min, Netto, **Engpass-Hinweis** („Sägewerk wartet auf Stämme“, „… voll, staut sich“).
 - **Wert entsteht durch Zeit:** Verarbeitungsglieder haben eine Bearbeitungszeit pro Stück, ihre Levelkosten steigen stärker als die der Sammel-Glieder.
 - ~~Frühe Level kosten viele einfache Güter, späte Level wenige veredelte Güter.~~ **[VERALTET]** – ersetzt durch Zusatz-Rohstoffe ab Level 4 (Abschnitt 3).
-- **Gegenstände** sind echte Güter mit eigener Kette [GEPLANT: Phase 3]: Eisenbarren + Holz → Schmiede → Schwerter; Leder → Rüstung; Holz + Sehne → Bögen.
+- **Gegenstände** sind echte Güter mit eigener Kette (umgesetzt in Phase 3), Kategorie **Waffenkammer** im Reich Rohstoffe, Lager **Zeughaus**:
+  - Spitzenmacher (Z1): 1 Stein → 3 Pfeilspitzen
+  - Pfeilmacher (Z1): 1 Brett + 2 Spitzen → 4 Pfeile; ab Stufe II zusätzlich 2 Federn (Rezept je Stufe, `tierInputs`)
+  - Bogenbauer (Z2): 2 Bretter + 1 Seil (Sehne) → 1 Bogen
+  - Rüstmacher (Z2): 2 Leder → 1 Rüstung
+  - Waffenschmied (Z3): 2 Eisen + 1 Brett → 1 Schwert (das Militärgebäude heißt weiter „Schmiede“)
+  - Werkzeuge bleiben in der Bronze-Kette. Jeder Gegenstand zeigt „Hergestellt von“ und „Wird gebraucht für“.
+  - **Sockel:** Schwerter 2, Rüstungen 2, Bögen 1 – im Blatt „Sockel: n (leer)“; Edelsteine kommen in Phase 6.
+  - **Abnehmer:** Pfeile – Holzturm (Stufe II, ab Level 2), Bogenturm, Schießstand, Jäger II, Fernkämpfer; Bögen – Fernkämpfer (nicht Schleuderer; die zahlen mit Pfeilspitzen), Held-Fernwaffe ab Stufe II; Rüstungen – Fußtruppen und Reiterei ab Stufe II, Held-Rüstung ab Stufe II; Schwerter – Fußtruppen und Reiterei ab der Eisenzeit, Held-Nahkampfwaffe ab Stufe III. Einheiten zahlen Gegenstände bis zum Mittelalter.
 
 ### Logistik (Lieferung)
 - Transport läuft sofort, kein eigener Beruf.
@@ -155,9 +163,9 @@ Ziele für den Anfang (per `npm run sim` geprüft): erste Bretter nach 3–5 min
 - **Nahrung:** ein einziger Rohstoff „Nahrung“, keine Sorten. Steinzeit: Sammler → Jäger → Fischer → Feld (Getreide, Mais, Kartoffeln), Lager: **Nahrungslager**. Fleisch und Milch (Weide) zählen als Nahrung. ~~Feld → Mühle (Mehl) → Bäckerei (Brot); Kornspeicher~~ **[VERALTET]** – Getreide, Mehl und Brot sind entfallen, alte Spielstände werden umgerechnet (1 Getreide = 1, 1 Mehl = 3, 1 Brot = 2 Nahrung), Mühle und Bäckerei erstattet. Die **Windmühle** (Gebäude) gibt jetzt +10 % Nahrung je Level.
 - **Weide (Tiere, ab Bronzezeit):** Schafhirte (Wolle, etwas Milch) → Weberei (2 Wolle → 1 Stoff) · Hühnerhof (Federn + Eier) · Viehweide (Schweine und Kühe: Leder + Fleisch/Milch) · Lager: **Scheune**. Wolle, Stoff, Federn und Leder kommen **nur** von Tieren; Wolle hat eine Reserve von 10. Nebel: Weberei und Hühnerhof nach dem Schafhirten, Viehweide nach dem Hühnerhof.
   - Abnehmer: Stoff und Leder für den Aufstieg in die Eisenzeit, Stoff/Leder als Zusatz-Rohstoffe für Level 4–5 der Bronzezeit-Stufen; Federn für Pfeile (Holzturm II, Bogenturm, Schießstand, Fernkämpfer, Heldenbogen II, Jäger II); Leder für Rüstungen und Ausrüstung (Heldenrüstung II, Kaserne II, Stall, Fußtruppen/Reiterei ab Stufe II, Feld II); Stoff z. B. Sammler II, Fischer II, Zeitalter-Kosten der Eisenzeit.
-  - Gegenstände (Schwerter, Rüstungen, Bögen) folgen in Phase 3.
+  - Gegenstände (Schwerter, Rüstungen, Bögen, Pfeile) gibt es seit Phase 3 (Waffenkammer).
 - **Stein:** Steinsammler → Steinbruch → Steinmetz (Quader); Lager: Steinlager
-- [GEPLANT: Phase 3] **Schilf:** Schilfsammler am Ufer (Epoche 1) → Seilerei → Seile. Seile für Bögen und zum Binden von Balken (Sägewerk ab Level 2, Gebäude, Palisade), Schilf für die Tragekörbe.
+- **Schilf** (Phase 3): Schilfsammler am Ufer (Epoche 1, 8 Schilf/min) → Seilerei (2 Schilf → 1 Seil) → Seile; Lager: Schilfschuppen. Die Kategorie erscheint mit dem Sägewerk. Seile für Bögen und zum Binden von Balken (Sägewerk ab Level 2, Palisade ab Level 2, Langhaus, Holzfällerlager), Schilf direkt für die Tragekörbe.
 - **Pfeile in der Kettenansicht** nur zwischen Gliedern, bei denen das zweite wirklich das Produkt des vorigen verbraucht; unabhängige Quellen stehen ohne Pfeil untereinander.
 - **Kupfer + Zinn → Bronze:** Mine → Schmelze → Gießerei
 - **Eisen:** Eisenmine + Köhlerei (Kohle) → Rennofen → Hochofen → (Mittelalter) Stahlwerk (Eisenerz + Kohle → Eisen → Stahl)

@@ -9,9 +9,9 @@ import type { NodeDef } from '../../engine/types';
 export const economyNodes: NodeDef[] = [
   {
     id: 'baskets', category: 'logistics', name: 'Tragekörbe', icon: 'resources',
-    desc: 'Wer mehr tragen kann, bringt mehr aus den Abbauzonen in die Stadt. Steigert die Lieferung.',
+    desc: 'Aus Schilf geflochten: Wer mehr tragen kann, bringt mehr aus den Abbauzonen in die Stadt. Steigert die Lieferung.',
     effects: [{ type: 'stat', key: 'x:delivery', amount: 0.1 }],
-    cost: { tiers: [{ planks: 20, logs: 30 }, { tools: 5, plates: 5 }, { iron: 5, coins: 5 }] },
+    cost: { tiers: [{ reed: 20, logs: 30 }, { tools: 5, plates: 5 }, { iron: 5, coins: 5 }] },
   },
   {
     id: 'stacking', category: 'logistics', name: 'Ordentliches Stapeln', icon: 'warehouse',

@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { heroStats, unitStats } from '../engine/combat';
 import type { Game } from '../engine/game';
-import { feedsInto } from '../engine/formulas';
+import { convertInput, feedsInto } from '../engine/formulas';
 import { fmt, fmtInt, D } from '../engine/num';
 import type { Id, NodeDef } from '../engine/types';
 import { condText, describeEffect, resName } from './describe';
@@ -51,6 +51,20 @@ function rings(g: Game, maxRing: number): RRing[] {
 /** Winkel gleichmäßig verteilt, oben frei für die Ring-Beschriftung. */
 function spread(i: number, n: number): number {
   return -90 + (360 / n) * (i + 0.5);
+}
+
+/**
+ * Ringe verzahnen: Jeder Zeitalter-Ring verteilt seine Kategorien gleichmäßig über den Kreis, damit die vielen
+ * Kategorien des inneren Rings nicht alle nebeneinander liegen (Beschriftungen überlappen sonst). Reihenfolge je Ring bleibt.
+ */
+function interleaveRings<T extends { ring: number }>(list: T[]): T[] {
+  const byRing = new Map<number, T[]>();
+  for (const c of list) byRing.set(c.ring, [...(byRing.get(c.ring) ?? []), c]);
+  const keyed = list.map((c) => {
+    const group = byRing.get(c.ring)!;
+    return { c, pos: (group.indexOf(c) + 0.5) / group.length };
+  });
+  return keyed.sort((a, b) => a.pos - b.pos || a.c.ring - b.c.ring).map((x) => x.c);
 }
 
 // ------------------------------------------------------------ Ebene 1: Dorf
@@ -104,7 +118,7 @@ export function RealmView({ realm }: { realm: Id }) {
   const items: RItem[] = [];
   // Gleichmäßig über die Kategorien der schon erreichten Zeitalter verteilt (Plätze ändern sich nur beim
   // Aufstieg, wenn ohnehin ein neuer Ring erscheint), Abstand nach Zeitalter-Ring.
-  const placed = cats.filter((c) => c.ring <= g.state.age || g.isVisible(c.id));
+  const placed = interleaveRings(cats.filter((c) => c.ring <= g.state.age || g.isVisible(c.id)));
   placed.forEach((c, i) => {
     const vis = g.isVisible(c.id);
     const tease = !vis && g.isTeased(c.id);
@@ -189,7 +203,7 @@ function outRateText(g: Game, n: NodeDef): string {
 
 function inputs(n: NodeDef): Id[] {
   const out: Id[] = [];
-  for (const e of n.effects) if (e.type === 'convert') out.push(...Object.keys(e.input));
+  for (const e of n.effects) if (e.type === 'convert') out.push(...Object.keys(convertInput(e, store.game.node(n.id).tier)));
   return out;
 }
 

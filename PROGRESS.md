@@ -276,6 +276,55 @@ Nach dem ersten Spieltest von Phase 1 war das Spiel zu schnell.
 8. Alter Spielstand: Ist die Prognose nach dem Laden weg, bis du den Kriegsrat auf Level 3 hast?
 9. Blätter allgemein: Überdeckt nichts mehr die Beschriftungen links (z. B. „Jetzt“)?
 
+## Umbau Runde 2 – Phase 3: Gegenstände, Schmiede, Schilf und Seile ✅
+- **Schilf** (neue Kategorie im Reich Rohstoffe, erscheint mit dem Sägewerk):
+  - Schilfsammler → Seilerei → Seile, Lager Schilfschuppen
+  - Seile brauchen: Sägewerk ab Level 2 (+ Steine), Palisade ab Level 2, Langhaus, Holzfällerlager, Bogenbauer
+  - Tragekörbe kosten Schilf statt Bretter
+- **Waffenkammer** (neue Kategorie, erscheint mit dem Holzturm, Lager Zeughaus):
+  - Spitzenmacher (Stein → Pfeilspitzen)
+  - Pfeilmacher (Brett + Spitzen → Pfeile, ab Stufe II mit Federn)
+  - Bogenbauer (Z2, Bretter + Seil → Bogen)
+  - Rüstmacher (Z2, Leder → Rüstung)
+  - Waffenschmied (Z3, Eisen + Brett → Schwert)
+- **Sockel:** Schwerter 2, Rüstungen 2, Bögen 1. Im Blatt steht „Sockel: n (leer)“, der Kopf sagt „Gegenstand“.
+- **Abnehmer umgestellt** (Einzelheiten in `ENTSCHEIDUNGEN.md`):
+  - Pfeile statt Federn: Holzturm (Stufe II, ab Level 2), Bogenturm, Schießstand, Jäger II, Fernkämpfer
+  - Bögen: Fernkämpfer (Schleuderer zahlen Spitzen), Held-Fernwaffe
+  - Rüstungen: Truppen ab Stufe II, Held-Rüstung
+  - Schwerter: Truppen ab der Eisenzeit, Held-Nahkampfwaffe Stufe III
+- **Engine:**
+  - Rezept je Stufe (`tierInputs`, `convertInput`, `allInputs`)
+  - `usedFor` liest jetzt auch `cost.second` (Fehler behoben: Die Steine des Sägewerks fehlten unter „Wird gebraucht für“)
+  - Felder `sockets` und `item` an Rohstoffen
+- **Oberfläche:**
+  - Kategorien im Reich werden je Ring verzahnt, damit Beschriftungen nicht überlappen.
+  - Die Kopfzeile der Kategorie bricht um.
+- **Spielstand:** keine neue Version (keine neuen Zustandsfelder). Ein Test lädt einen v8-Stand: neue Güter 0, alles läuft.
+- **Prüfungen:**
+  - 125 Tests grün (neu `tests/phase3.test.ts`), Typprüfung und Build ok.
+  - Der 120-%-Test deckt jetzt Seilerei und Pfeilmacher ab.
+  - UI-Rauchtest `npx tsx scripts/shots.ts <ordner> phase3` (Schilf-Kette, Waffenkammer, Reich Rohstoffe, Blätter Schwerter/Seile/Pfeilmacher/Sägewerk) bei 360 px, hell und dunkel. Dazu `phase2c`, `phase2b`, `waves`, `nav`, `chain` und `animals`. Keine Konsolenfehler.
+- **Sim** (`npm run sim`, 12 h):
+  - erste Bretter 4:27 ✓, längster Stillstand bis Z2 2:30 ✓, Zeitalter 2 nach 27:51 ✓
+  - Zeitalter 3 nach 2 h 50, Zeitalter 4 nach 8 h 56
+  - erstes Schilf 5:37, **erste Seile 8:12** (Sägewerk Level 2 erst nach 31:41)
+  - erste Pfeilspitzen 30:12, **erste Pfeile 30:57**, erste Bögen 1 h 24, **erste Rüstung 1 h 24**, **erstes Schwert 3 h 20**
+  - Bronzezeit: Pfeile 77 % der Zeit am Lagerlimit (wenige Abnehmer, der Pfeilmacher stoppt dann von selbst), Bretter fehlen 80 % der Zeit (vorher 70 %)
+- **Pushen:** ab jetzt nach jedem Commit automatisch (`CLAUDE.md`, `UMBAU-PLAN.md` Abschnitt 3).
+
+### Bitte auf dem Handy testen
+1. Erscheint „Schilf“ im Reich Rohstoffe, sobald das Sägewerk steht? Sind die ersten Seile da, bevor du das Sägewerk auf Level 2 bringen willst?
+2. Sägewerk-Blatt: Stehen bei Level 2 Stämme, Steine und Seile als Kosten?
+3. Palisade: Level 1 ohne Seile, Level 2 mit Seilen?
+4. Erscheint die Waffenkammer mit dem Holzturm? Laufen Spitzenmacher und Pfeilmacher flüssig, ohne dir die Bretter wegzufressen?
+5. Blatt eines Gegenstands (z. B. Seile, Pfeile, Schwerter antippen): Steht oben „Gegenstand“, darunter „Sockel: n (leer)“ und „Wird gebraucht für“?
+6. Holzturm Level 2 und Bogenturm: Kosten sie jetzt Pfeile statt Federn?
+7. Pfeilmacher Stufe II: Braucht er Federn, und zeigt das Blatt das an?
+8. Truppen und Held ab der Bronzezeit: Fühlen sich die Kosten mit Bögen, Rüstungen und Schwertern machbar an?
+9. Reich Rohstoffe in der Eisenzeit: Überlappen Beschriftungen der Kategorien noch irgendwo?
+10. Alter Spielstand: Lädt er, und stehen Schilf, Seile und Gegenstände auf 0?
+
 ## Offen / Ideen für später
 - Wellen: Der Bot hängt ohne Prestige lange um Welle 19 (2–5 h) und erreicht nach 20 h etwa Welle 59; der Gegnerschaden (×1,15/Welle) überholt die Mauer schnell. Spielbar, aber für echte Spieler beobachten.
 - Bronzezeit: Kupfer, Zinn, Federn und Wolle liegen oft (etwa 40–65 % der Zeit) am Lagerlimit.

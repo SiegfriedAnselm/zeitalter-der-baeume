@@ -5,6 +5,8 @@ export const storageGroups: StorageGroupDef[] = [
   { id: 'wood', name: 'Holzlager' },
   { id: 'granary', name: 'Nahrungslager' },
   { id: 'barn', name: 'Scheune' },
+  { id: 'reedshed', name: 'Schilfschuppen' },
+  { id: 'armory', name: 'Zeughaus' },
   { id: 'stone', name: 'Steinlager' },
   { id: 'metal', name: 'Metalllager' },
   { id: 'treasury', name: 'Schatzkammer' },
@@ -22,6 +24,15 @@ export const resources: ResourceDef[] = [
   { id: 'logs', name: 'Stämme', icon: 'log', color: '#9a6a3a', baseCap: 70, storage: 'wood', raw: true },
   { id: 'planks', name: 'Bretter', icon: 'plank', color: '#c08a4a', baseCap: 50, storage: 'wood' },
   { id: 'plates', name: 'Platten', icon: 'plate', color: '#d9a866', baseCap: 50, storage: 'wood' },
+  // Schilf (Epoche 1)
+  { id: 'reed', name: 'Schilf', icon: 'wheat', color: '#a8b45a', baseCap: 60, storage: 'reedshed', raw: true },
+  { id: 'ropes', name: 'Seile', icon: 'resources', color: '#b89a64', baseCap: 40, storage: 'reedshed' },
+  // Gegenstände (Waffenkammer, Lager: Zeughaus). Ausrüstung hat Sockel für Edelsteine (befüllt ab Phase 6).
+  { id: 'arrowheads', item: true, name: 'Pfeilspitzen', icon: 'target', color: '#9a9a9a', baseCap: 60, storage: 'armory' },
+  { id: 'arrows', item: true, name: 'Pfeile', icon: 'bow', color: '#b07a4a', baseCap: 60, storage: 'armory' },
+  { id: 'bows', item: true, name: 'Bögen', icon: 'bow', color: '#8a5a2a', baseCap: 30, storage: 'armory', sockets: 1 },
+  { id: 'armor', item: true, name: 'Rüstungen', icon: 'shield', color: '#7a6a5a', baseCap: 30, storage: 'armory', sockets: 2 },
+  { id: 'swords', item: true, name: 'Schwerter', icon: 'sword', color: '#a0aab4', baseCap: 30, storage: 'armory', sockets: 2 },
   // Nahrung
   { id: 'food', name: 'Nahrung', icon: 'food', color: '#c9a227', baseCap: 80, storage: 'granary', raw: true },
   // Tiere (Weide, ab Bronzezeit) – Wolle, Stoff, Federn und Leder kommen nur von Tieren

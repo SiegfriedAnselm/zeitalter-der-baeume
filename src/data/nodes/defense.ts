@@ -4,8 +4,8 @@ import { tiered } from '../costs';
 
 /** Turm-Knoten: Grundschaden je Zeitalter, Kosten aus den Rohstoffen ihres Zeitalters. */
 const towerData: Array<{ id: string; ring: number; dps: number; icon: string; desc: string; cost: CostDef }> = [
-  { id: 'wood', ring: 1, dps: 4, icon: 'tower', desc: 'Ein Bogenschütze auf einem Holzgerüst. Trifft auch Vögel.', cost: { tiers: [{ logs: 20, stone: 10 }, { tools: 6, blocks: 6, feathers: 6 }, { iron: 6, coins: 3 }] } },
-  { id: 'bow', ring: 2, dps: 10, icon: 'bow', desc: 'Mehrere Schützen, große Reichweite.', cost: { tiers: [{ bronze: 20, planks: 30, feathers: 10 }, { iron: 8, coins: 4 }, { iron: 20, coins: 10 }] } },
+  { id: 'wood', ring: 1, dps: 4, icon: 'tower', desc: 'Ein Bogenschütze auf einem Holzgerüst. Trifft auch Vögel.', cost: { tiers: [{ logs: 20, stone: 10 }, { tools: 6, blocks: 6, arrows: 12 }, { iron: 6, coins: 3 }], second: { arrows: 4 } } },
+  { id: 'bow', ring: 2, dps: 10, icon: 'bow', desc: 'Mehrere Schützen, große Reichweite.', cost: { tiers: [{ bronze: 20, planks: 30, arrows: 20 }, { iron: 8, coins: 4 }, { iron: 20, coins: 10 }] } },
   { id: 'fire', ring: 3, dps: 16, icon: 'fire', desc: 'Schleudert brennendes Pech auf zwei Gegner zugleich.', cost: { tiers: [{ iron: 30, coal: 30 }, { iron: 30, coins: 15 }] } },
   { id: 'ballista', ring: 4, dps: 45, icon: 'bow', desc: 'Riesige Armbrust, durchschlägt Rüstung.', cost: tiered(4, 3) },
   { id: 'trebuchet', ring: 5, dps: 70, icon: 'stone', desc: 'Wirft Felsbrocken weit über das Feld. Trifft keine Fliegenden.', cost: tiered(5, 3) },
@@ -69,7 +69,8 @@ export const defenseNodes: NodeDef[] = [
     desc: 'Hält die Gegner auf. Fällt die Mauer, wird geplündert.',
     tierNames: ['Palisade', 'Steinmauer', 'Burgmauer', 'Festungsmauer', 'Bastion', 'Sternschanze', 'Stahlbeton', 'Bunker', 'Kraftfeld'],
     effects: [{ type: 'stat', key: 'wall.hp', amount: 150 }],
-    cost: { tiers: [{ logs: 25 }, { blocks: 10, bronze: 4 }, { iron: 10, blocks: 15 }] },
+    // Ab Level 2 Seile zum Binden der Pfähle – Level 1 geht vor der ersten Welle ohne Seile.
+    cost: { tiers: [{ logs: 25 }, { blocks: 10, bronze: 4 }, { iron: 10, blocks: 15 }], second: { ropes: 2 } },
   },
   {
     id: 'd_repair', category: 'def_walls', name: 'Ausbesserung', icon: 'hammer',

@@ -1,0 +1,129 @@
+import { describe, expect, it } from 'vitest';
+import { content } from '../src/data';
+import { Game } from '../src/engine/game';
+import { convertInput, levelCost } from '../src/engine/formulas';
+import { deserialize, SAVE_VERSION, serialize } from '../src/engine/state';
+import { D } from '../src/engine/num';
+
+const node = (id: string) => content.nodes.find((n) => n.id === id)!;
+const conv = (id: string) => node(id).effects.find((e) => e.type === 'convert') as Extract<(typeof content.nodes)[0]['effects'][0], { type: 'convert' }>;
+const newGoods = ['reed', 'ropes', 'arrowheads', 'arrows', 'bows', 'armor', 'swords'];
+
+describe('Phase 3: Rezept je Stufe', () => {
+  it('Pfeilmacher: Stufe I Bretter + Spitzen, ab Stufe II zusätzlich Federn', () => {
+    expect(convertInput(conv('fletcher'), 1)).toEqual({ planks: 1, arrowheads: 2 });
+    expect(convertInput(conv('fletcher'), 2)).toEqual({ planks: 1, arrowheads: 2, feathers: 2 });
+    expect(convertInput(conv('fletcher'), 3)).toEqual({ planks: 1, arrowheads: 2, feathers: 2 });
+    // Knoten ohne Stufenrezept bleiben unverändert
+    expect(convertInput(conv('sawmill'), 3)).toEqual({ logs: 1 });
+  });
+
+  it('die Engine verbraucht auf Stufe II die Federn und stockt ohne sie', () => {
+    const g = new Game(content);
+    g.state.nodes.fletcher = { tier: 2, level: 1 };
+    g.state.res.planks = D(50);
+    g.state.res.arrowheads = D(50);
+    g.state.res.feathers = D(0);
+    g.recompute();
+    g.simulate(30);
+    expect(g.res('arrows').toNumber()).toBe(0);
+    expect(g.consumersOf('feathers').map((n) => n.id)).toContain('fletcher');
+    g.state.res.feathers = D(50);
+    g.simulate(30);
+    expect(g.res('arrows').toNumber()).toBeGreaterThan(0);
+    expect(g.res('feathers').toNumber()).toBeLessThan(50);
+    // Stufe I braucht keine Federn
+    const g1 = new Game(content);
+    g1.state.nodes.fletcher = { tier: 1, level: 1 };
+    g1.state.res.planks = D(50);
+    g1.state.res.arrowheads = D(50);
+    g1.recompute();
+    g1.simulate(30);
+    expect(g1.res('arrows').toNumber()).toBeGreaterThan(0);
+    expect(g1.consumersOf('feathers')).toEqual([]);
+  });
+});
+
+describe('Phase 3: Wird gebraucht für', () => {
+  it('liest auch den Zweit-Rohstoff ab Level 2 (cost.second) – Steine und Seile des Sägewerks', () => {
+    const g = new Game(content);
+    expect(g.usedFor('stone').costs).toContain('sawmill');
+    expect(g.usedFor('ropes').costs).toEqual(expect.arrayContaining(['sawmill', 'd_wall', 'b_longhouse']));
+    expect(g.usedFor('ropes').inputs).toContain('bowyer');
+    expect(g.usedFor('reed').inputs).toContain('ropery');
+    expect(g.usedFor('reed').costs).toContain('baskets');
+    expect(g.usedFor('feathers').inputs).toContain('fletcher');
+  });
+
+  it('jeder neue Gegenstand hat Hersteller und Abnehmer', () => {
+    const g = new Game(content);
+    for (const r of newGoods) {
+      const u = g.usedFor(r);
+      expect(g.makersOf(r).length, r).toBeGreaterThan(0);
+      expect(u.inputs.length + u.costs.length + u.ages.length, r).toBeGreaterThan(0);
+    }
+    expect(g.usedFor('swords').costs).toEqual(expect.arrayContaining(['g_weapon_m', 'u_spear', 'u_scout']));
+    expect(g.usedFor('bows').costs).toEqual(expect.arrayContaining(['g_weapon_r', 'u_archer']));
+    expect(g.usedFor('armor').costs).toEqual(expect.arrayContaining(['g_armor', 'u_club']));
+    expect(g.usedFor('arrows').costs).toEqual(expect.arrayContaining(['tw_wood', 'tw_bow', 'b_range', 'hunter']));
+    expect(g.usedFor('arrowheads').costs).toContain('u_sling');
+    expect(g.usedFor('bows').costs).not.toContain('u_sling');
+  });
+});
+
+describe('Phase 3: Sockel', () => {
+  it('Schwerter, Bögen und Rüstungen haben leere Sockel, andere Güter keine', () => {
+    const s = (id: string) => content.resources.find((r) => r.id === id)!.sockets;
+    for (const id of ['swords', 'bows', 'armor']) expect(s(id), id).toBeGreaterThan(0);
+    for (const id of ['arrows', 'arrowheads', 'ropes', 'planks', 'tools']) expect(s(id), id).toBeUndefined();
+  });
+});
+
+describe('Phase 3: Schilf und Seile', () => {
+  it('Schilf-Kategorie erscheint mit dem Sägewerk, Seilerei nach Schilfsammler und erstem Schilf', () => {
+    const g = new Game(content);
+    expect(g.isVisible('reed')).toBe(false);
+    g.state.nodes.sawmill = { tier: 1, level: 1 };
+    g.recompute();
+    g.checkDiscoveries(true);
+    expect(g.isVisible('reed')).toBe(true);
+    expect(g.isVisible('reedcutter')).toBe(true);
+    expect(g.isVisible('ropery')).toBe(false);
+    g.state.nodes.reedcutter = { tier: 1, level: 1 };
+    g.state.stats['made:reed'] = D(10);
+    g.recompute();
+    g.checkDiscoveries(true);
+    expect(g.isVisible('ropery')).toBe(true);
+  });
+
+  it('Palisade Level 1 ohne Seile, ab Level 2 mit; Tragekörbe kosten Schilf statt Bretter', () => {
+    expect(Object.keys(levelCost(node('d_wall'), 1, 1, content.balance))).toEqual(['logs']);
+    expect(Object.keys(levelCost(node('d_wall'), 1, 2, content.balance))).toContain('ropes');
+    const baskets = levelCost(node('baskets'), 1, 1, content.balance);
+    expect(baskets.reed).toBeDefined();
+    expect(baskets.planks).toBeUndefined();
+  });
+});
+
+describe('Spielstand v8 → Phase 3', () => {
+  it('ein v8-Stand lädt, die neuen Güter stehen auf 0 und alles läuft', () => {
+    const g = new Game(content);
+    g.state.nodes.forester = { tier: 1, level: 2 };
+    g.state.nodes.lumberjack = { tier: 1, level: 1 };
+    g.state.nodes.sawmill = { tier: 1, level: 1 };
+    g.state.res.logs = D(50);
+    const raw = JSON.parse(serialize(g.state));
+    raw.version = 8;
+    for (const r of newGoods) delete raw.res[r];
+    const s = deserialize(JSON.stringify(raw), content);
+    expect(s.version).toBe(SAVE_VERSION);
+    const g2 = new Game(content, s);
+    for (const r of newGoods) expect(g2.res(r).toNumber(), r).toBe(0);
+    g2.simulate(120);
+    g2.checkDiscoveries(true);
+    expect(g2.isVisible('reed')).toBe(true);
+    expect(g2.buy('reedcutter')).toBe(true);
+    g2.simulate(60);
+    expect(g2.res('reed').toNumber()).toBeGreaterThan(0);
+  });
+});

@@ -51,6 +51,17 @@ for (const r of ['wool', 'cloth', 'feathers', 'leather']) {
   const rel = at !== undefined && age2 !== undefined ? ` (${fmtTime(at - age2)} nach Zeitalter 2)` : '';
   console.log(`  ${check(at !== undefined)} erste ${name} nach ${t(at)}${rel}`);
 }
+
+// Phase 3: Gegenstände
+console.log('\nPhase 3 – Schilf und Gegenstände:');
+for (const r of ['reed', 'ropes', 'arrowheads', 'arrows', 'bows', 'armor', 'swords']) {
+  const name = content.resources.find((x) => x.id === r)!.name;
+  const at = report.firstMade[r];
+  console.log(`  ${check(at !== undefined)} erste ${name} nach ${t(at)}`);
+}
+const sawL2 = report.buyLog.find((b) => b.id === 'sawmill' && b.tier === 1 && b.level === 2)?.t;
+console.log(`  ${check(sawL2 !== undefined && report.firstMade.ropes !== undefined && report.firstMade.ropes <= sawL2)} Seile vor Sägewerk Level 2 (${t(sawL2)})`);
+
 const bronze = report.ageRes[2];
 if (bronze) {
   const name = (r: string) => content.resources.find((x) => x.id === r)?.name ?? r;

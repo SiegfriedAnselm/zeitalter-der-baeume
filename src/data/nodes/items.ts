@@ -1,0 +1,99 @@
+import type { NodeDef } from '../../engine/types';
+
+/**
+ * Schilf (Epoche 1): Schilfsammler am Ufer → Seilerei → Seile, Lager: Schilfschuppen.
+ *   Schilfsammler  8 Schilf/min
+ *   Seilerei       6 Schilf/min → 3 Seile/min   (20 s je Seil)
+ * Seile binden Balken (Sägewerk ab Level 2, Palisade ab Level 2, Langhaus, Holzfällerlager) und sind die Sehne der Bögen.
+ * Schilf direkt: Tragekörbe.
+ */
+export const reedNodes: NodeDef[] = [
+  {
+    id: 'reedcutter', category: 'reed', name: 'Schilfsammler', icon: 'wheat', hireLabel: 'Einstellen',
+    desc: 'Schneidet Schilf am Ufer. Leicht, biegsam und schnell nachgewachsen.',
+    effects: [{ type: 'produce', res: 'reed', perMin: 8 }],
+    cost: { tiers: [{ logs: 15 }, { tools: 4, food: 15 }, { iron: 4 }] },
+  },
+  {
+    id: 'ropery', category: 'reed', name: 'Seilerei', icon: 'resources', hireLabel: 'Bauen',
+    desc: 'Dreht zwei Bündel Schilf zu einem Seil (20 s je Stück). Seile binden Balken und spannen Bögen.',
+    unlock: { stat: 'made:reed', gte: 10 },
+    hint: 'Aus Schilf lässt sich etwas drehen.',
+    discoverText: 'Schilf liegt bereit. In der Seilerei wird daraus Seil.',
+    effects: [{ type: 'convert', input: { reed: 2 }, output: { ropes: 1 }, perMin: 3 }],
+    // Bewusst günstig: Seile brauchen schon das Sägewerk Level 2 (Zeitalter 2 soll nicht später kommen).
+    cost: { tiers: [{ reed: 12, logs: 10 }, { tools: 5, cloth: 6 }, { iron: 6, coins: 3 }] },
+  },
+  {
+    id: 'reedstore', category: 'reed', name: 'Schilfschuppen', icon: 'warehouse', hireLabel: 'Bauen',
+    desc: 'Ein luftiger Schuppen für Schilf und Seile.',
+    unlock: { stat: 'made:reed', gte: 30 },
+    tease: { visible: 'ropery' },
+    hint: 'Feuchtes Schilf fault.',
+    effects: [{ type: 'storage', group: 'reedshed', amount: 50 }],
+    cost: { tiers: [{ reed: 20, logs: 20 }, { blocks: 5, plates: 5 }, { iron: 5, blocks: 10 }] },
+  },
+];
+
+/**
+ * Waffenkammer: Gegenstände sind echte Güter. Lager: Zeughaus.
+ *   Spitzenmacher (Z1)  4 Steine/min → 12 Pfeilspitzen/min   (Zerlegen: ein Stein, drei Spitzen)
+ *   Pfeilmacher   (Z1)  4 Bretter + 8 Spitzen/min → 16 Pfeile/min, ab Stufe II zusätzlich 8 Federn
+ *   Bogenbauer    (Z2)  Bretter + Seile (Sehne) → Bögen
+ *   Rüstmacher    (Z2)  Leder → Rüstungen
+ *   Waffenschmied (Z3)  Eisen + Bretter → Schwerter (nicht „Schmiede“: so heißt das Militärgebäude)
+ * Werkzeuge bleiben in der Bronze-Kette.
+ */
+export const armoryNodes: NodeDef[] = [
+  {
+    id: 'tipmaker', category: 'armory', name: 'Spitzenmacher', icon: 'target', hireLabel: 'Einstellen',
+    desc: 'Schlägt aus jedem Stein drei scharfe Pfeilspitzen.',
+    effects: [{ type: 'convert', input: { stone: 1 }, output: { arrowheads: 3 }, perMin: 4 }],
+    cost: { tiers: [{ stone: 20, logs: 15 }, { tools: 5, blocks: 5 }, { iron: 5, coins: 3 }] },
+  },
+  {
+    id: 'fletcher', category: 'armory', name: 'Pfeilmacher', icon: 'bow', hireLabel: 'Einstellen',
+    desc: 'Schnitzt aus einem Brett vier Schäfte und setzt zwei Spitzen darauf: vier Pfeile je Gang. Ab Stufe II mit Federn – die fliegen gerader.',
+    unlock: { stat: 'made:arrowheads', gte: 10 },
+    hint: 'Spitzen allein fliegen nicht.',
+    discoverText: 'Die ersten Spitzen sind fertig. Ein Pfeilmacher setzt sie auf Schäfte.',
+    effects: [{ type: 'convert', input: { planks: 1, arrowheads: 2 }, output: { arrows: 4 }, perMin: 4, tierInputs: { 2: { feathers: 2 } } }],
+    cost: { tiers: [{ planks: 15, stone: 10 }, { bronze: 5, feathers: 6 }, { iron: 6, coins: 3 }] },
+  },
+  {
+    id: 'bowyer', category: 'armory', name: 'Bogenbauer', icon: 'bow', hireLabel: 'Einstellen', ring: 2,
+    desc: 'Biegt zwei Bretter zu einem Bogen und spannt ein Seil als Sehne.',
+    unlock: { age: 2 },
+    hint: 'Ab der Bronzezeit.',
+    discoverText: 'Ein Bogenbauer zieht ins Dorf – Bretter und Seile werden zu Bögen.',
+    effects: [{ type: 'convert', input: { planks: 2, ropes: 1 }, output: { bows: 1 }, perMin: 2 }],
+    cost: { tiers: [{ bronze: 6, ropes: 10, planks: 20 }, { iron: 6, ropes: 20 }, { iron: 15, coins: 6 }] },
+  },
+  {
+    id: 'armorer', category: 'armory', name: 'Rüstmacher', icon: 'shield', hireLabel: 'Einstellen', ring: 2,
+    desc: 'Näht und härtet zwei Leder zu einer Rüstung.',
+    unlock: { all: [{ age: 2 }, { stat: 'made:leather', gte: 10 }] },
+    hint: 'Ab der Bronzezeit, wenn es Leder gibt.',
+    discoverText: 'Leder ist da – ein Rüstmacher fertigt Schutz für Held und Truppen.',
+    effects: [{ type: 'convert', input: { leather: 2 }, output: { armor: 1 }, perMin: 1.5 }],
+    cost: { tiers: [{ bronze: 8, leather: 10 }, { iron: 8, blocks: 8 }, { iron: 15, coins: 6 }] },
+  },
+  {
+    id: 'weaponsmith', category: 'armory', name: 'Waffenschmied', icon: 'sword', hireLabel: 'Einstellen', ring: 3,
+    desc: 'Schmiedet aus zwei Eisen eine Klinge und setzt einen Holzgriff an.',
+    unlock: { all: [{ age: 3 }, { stat: 'made:iron', gte: 10 }] },
+    hint: 'Ab der Eisenzeit, wenn das erste Eisen geschmolzen ist.',
+    discoverText: 'Ein Waffenschmied baut seine Esse auf – die ersten Schwerter!',
+    effects: [{ type: 'convert', input: { iron: 2, planks: 1 }, output: { swords: 1 }, perMin: 1 }],
+    cost: { tiers: [{ iron: 15, coal: 15, planks: 30 }, { iron: 30, coins: 10 }, { iron: 60, coins: 25 }] },
+  },
+  {
+    id: 'armory_store', category: 'armory', name: 'Zeughaus', icon: 'warehouse', hireLabel: 'Bauen',
+    desc: 'Gestelle und Truhen für Spitzen, Pfeile, Bögen, Rüstungen und Schwerter.',
+    unlock: { stat: 'made:arrows', gte: 20 },
+    tease: { visible: 'fletcher' },
+    hint: 'Pfeile liegen überall herum.',
+    effects: [{ type: 'storage', group: 'armory', amount: 40 }],
+    cost: { tiers: [{ planks: 30, stone: 20 }, { blocks: 8, bronze: 4 }, { iron: 8, blocks: 12 }] },
+  },
+];

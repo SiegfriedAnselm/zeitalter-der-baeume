@@ -524,6 +524,49 @@ try {
     await sleep(700);
     await shot('sprung-zum-kundschafter');
   }
+  if (scenario === 'phase3') {
+    // Phase 3: Schilf-Kette, Waffenkammer, Gegenstands-Blatt (Wird gebraucht für, Sockel), Sägewerk-Kosten
+    await page.evaluate(() => {
+      const s = (window as any).__store;
+      const g = s.game;
+      const D = g.res('trees').constructor;
+      for (const [k, v] of Object.entries({ forester: 3, lumberjack: 3, sawmill: 1, woodstore: 2, gatherer: 2, stonecollector: 2, d_wall: 1, tw_wood: 1, reedcutter: 2, ropery: 1, tipmaker: 1, fletcher: 1 }))
+        g.state.nodes[k] = { tier: 1, level: v };
+      g.state.age = 3;
+      g.state.nodes.bowyer = { tier: 1, level: 1 };
+      g.state.nodes.armorer = { tier: 1, level: 1 };
+      for (const k of ['made:planks', 'made:reed', 'made:arrowheads', 'made:arrows', 'made:leather', 'made:iron', 'made:stone']) g.state.stats[k] = new D(200);
+      for (const [r, v] of Object.entries({ food: 60, logs: 120, planks: 40, stone: 50, reed: 30, ropes: 6, arrowheads: 20, arrows: 24, bows: 3, armor: 2, swords: 1, leather: 20, iron: 10 })) g.state.res[r] = new D(v);
+      g.recompute();
+      g.checkDiscoveries(true);
+      g.simulate(2);
+      g.drainEvents();
+      s.toasts = [];
+      s.go({ level: 3, realm: 'resources', cat: 'reed' });
+    });
+    await sleep(900);
+    await shot('kette-schilf');
+    await page.evaluate(() => (window as any).__store.go({ level: 3, realm: 'resources', cat: 'armory' }));
+    await sleep(900);
+    await shot('waffenkammer');
+    await page.evaluate(() => document.querySelector('main, .view, .scroll')?.scrollTo(0, 2000));
+    await sleep(300);
+    await shot('waffenkammer-unten');
+    await page.evaluate(() => (window as any).__store.go({ level: 2, realm: 'resources' }));
+    await sleep(900);
+    await shot('reich-rohstoffe');
+    for (const r of ['swords', 'ropes']) {
+      await page.evaluate((r) => (window as any).__store.select({ kind: 'res', id: r }), r);
+      await sleep(600);
+      await shot(`blatt-${r}`);
+    }
+    await page.evaluate(() => (window as any).__store.select({ kind: 'node', id: 'fletcher' }));
+    await sleep(600);
+    await shot('blatt-pfeilmacher');
+    await page.evaluate(() => (window as any).__store.select({ kind: 'node', id: 'sawmill' }));
+    await sleep(600);
+    await shot('blatt-saegewerk');
+  }
   if (scenario === 'banner') {
     await page.evaluate(() => (window as any).__store.showBanner('Bronzezeit', 'Neue Ringe öffnen sich', '#b0793a'));
     await page.evaluate(() => (window as any).__store.emit());

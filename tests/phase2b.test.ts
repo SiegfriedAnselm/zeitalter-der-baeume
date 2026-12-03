@@ -61,9 +61,9 @@ describe('Phase 2b: Kosten nach Position in der Kette', () => {
       if (!Object.keys(cost).some((r) => !own.has(r))) bad.push(n.id);
     }
     expect(bad).toEqual([]);
-    // Sägewerk: Level 1 nur Stämme, ab Level 2 Stämme + Steine
+    // Sägewerk: Level 1 nur Stämme, ab Level 2 Stämme + Steine + Seile (Phase 3)
     expect(Object.keys(levelCost(node('sawmill'), 1, 1, content.balance))).toEqual(['logs']);
-    expect(Object.keys(levelCost(node('sawmill'), 1, 2, content.balance))).toEqual(['logs', 'stone']);
+    expect(Object.keys(levelCost(node('sawmill'), 1, 2, content.balance))).toEqual(['logs', 'stone', 'ropes']);
     // Steine gibt es, bevor das Sägewerk Level 2 braucht: Stein-Kategorie kommt mit der Nahrung (vor Bretter-Massen)
     expect(levelCost(node('sawmill'), 1, 2, content.balance).stone.toNumber()).toBeLessThanOrEqual(content.resources.find((r) => r.id === 'stone')!.baseCap!);
   });

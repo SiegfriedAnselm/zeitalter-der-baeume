@@ -112,7 +112,8 @@ describe('Holz-Kette und langsamer Start', () => {
     for (const id of ['forester', 'lumberjack', 'sawmill', 'platemill', 'woodstore']) {
       for (let L = 2; L <= 5; L++) {
         const store = { tier: 1, level: Math.min(5, Math.max(0, L - 1 + (g.chainStep.get(id) ?? 0))) };
-        g.state.nodes = { woodstore: store, granary: store, stonestore: store, forester: { tier: 1, level: Math.max(1, L - 1) } };
+        // Phase 3: Seile für das Sägewerk – der Schilfschuppen wächst mit
+        g.state.nodes = { woodstore: store, granary: store, stonestore: store, reedstore: store, forester: { tier: 1, level: Math.max(1, L - 1) } };
         g.recompute();
         g.state.nodes[id] = { tier: 1, level: L - 1 };
         g.recompute();

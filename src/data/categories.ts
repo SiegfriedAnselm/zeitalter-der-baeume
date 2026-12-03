@@ -15,6 +15,18 @@ export const categories: CategoryDef[] = [
     hint: 'Holz brennt. Etwas Festeres wäre gut.',
     discoverText: 'Satte Arbeiter haben Ideen: Mit Steinen ließe sich fester bauen.',
   },
+  {
+    id: 'reed', realm: 'resources', name: 'Schilf', desc: 'Schilf am Ufer, Seile aus der Seilerei', icon: 'wheat', ring: 1, layout: 'chain',
+    unlock: { node: 'sawmill' },
+    hint: 'Balken halten besser, wenn man sie bindet.',
+    discoverText: 'Am Ufer wächst Schilf. Daraus lassen sich Seile drehen – das Sägewerk wird sie brauchen.',
+  },
+  {
+    id: 'armory', realm: 'resources', name: 'Waffenkammer', desc: 'Pfeile, Bögen, Rüstungen, Schwerter', icon: 'bow', ring: 1, layout: 'chain',
+    unlock: { node: 'tw_wood' },
+    hint: 'Die Schützen auf dem Turm brauchen Pfeile.',
+    discoverText: 'Der Holzturm steht – seine Schützen brauchen Pfeile. Die Waffenkammer öffnet sich.',
+  },
   { id: 'bronze', realm: 'resources', name: 'Bronze', desc: 'Kupfer und Zinn werden Bronze', icon: 'bronze', ring: 2, layout: 'chain' },
   {
     id: 'herding', realm: 'resources', name: 'Weide', desc: 'Schafe, Hühner, Schweine und Kühe', icon: 'sheep', ring: 2, layout: 'chain',

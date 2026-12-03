@@ -1,5 +1,5 @@
 import { D, Decimal, ZERO, dmin, roman } from './num';
-import { chainSteps, effectValue, intelActive, levelCost, tierAgeRequirement, totalLevelsOf } from './formulas';
+import { allInputs, chainSteps, convertInput, costResources, effectValue, intelActive, levelCost, tierAgeRequirement, totalLevelsOf } from './formulas';
 import type {
   ResearchDef,
   AgeDef,
@@ -681,7 +681,8 @@ export class Game {
     let cycles = m.max.mul(dt).mul(load);
     let limit: Limit = 'ok';
     let limitRes: Id | undefined;
-    for (const [r, amt] of Object.entries(e.input)) {
+    const input = convertInput(e, st.tier);
+    for (const [r, amt] of Object.entries(input)) {
       // Reserve: Verbraucher nehmen nur, was über der Reserve liegt.
       const avail = this.res(r).sub(this.resById.get(r)?.reserve ?? 0);
       const possible = avail.lt(0) ? ZERO : avail.div(amt);
@@ -705,7 +706,7 @@ export class Game {
     }
     if (cycles.lt(0)) cycles = ZERO;
     if (cycles.gt(0)) {
-      for (const [r, amt] of Object.entries(e.input)) this.subRes(r, dmin(cycles.mul(amt), this.res(r)));
+      for (const [r, amt] of Object.entries(input)) this.subRes(r, dmin(cycles.mul(amt), this.res(r)));
       for (const [r, amt] of Object.entries(e.output)) this.addRes(r, cycles.mul(amt));
     }
     m.limit = limit;
@@ -852,7 +853,7 @@ export class Game {
     return this.content.nodes.filter((n) => {
       const st = this.state.nodes[n.id];
       if (!st || st.level <= 0 || (st.load ?? 1) <= 0) return false;
-      return n.effects.some((e) => e.type === 'convert' && e.input[res] !== undefined);
+      return n.effects.some((e) => e.type === 'convert' && convertInput(e, st.tier)[res] !== undefined);
     });
   }
 
@@ -918,9 +919,9 @@ export class Game {
     const inputs: Id[] = [];
     const costs: Id[] = [];
     for (const n of this.content.nodes) {
-      if (n.effects.some((e) => e.type === 'convert' && e.input[res] !== undefined)) inputs.push(n.id);
-      const sets = [...n.cost.tiers, ...(n.cost.extras ? Object.values(n.cost.extras) : [])];
-      if (sets.some((t) => t[res] !== undefined)) costs.push(n.id);
+      if (n.effects.some((e) => e.type === 'convert' && allInputs(e)[res] !== undefined)) inputs.push(n.id);
+      // Kosten aller Stufen, Zweit-Rohstoff ab Level 2 (`cost.second`) und eigene Zusätze
+      if (costResources(n.cost).has(res)) costs.push(n.id);
     }
     const ages = this.content.ages.filter((a) => a.cost[res] !== undefined).map((a) => a.n);
     const v = { inputs, costs, ages };

@@ -10,7 +10,7 @@ export const buildingNodes: NodeDef[] = [
     id: 'b_longhouse', category: 'b_village', name: 'Langhaus', icon: 'village', hireLabel: 'Bauen',
     desc: 'Mehr Leute unter einem Dach: +8 % Produktion je Level.',
     effects: [{ type: 'stat', key: 'prod%:*', amount: 0.08, growth: 1 }],
-    cost: { tiers: [{ planks: 40, stone: 30 }, { blocks: 20, bronze: 6 }, { iron: 15, blocks: 30 }] },
+    cost: { tiers: [{ planks: 40, stone: 30, ropes: 8 }, { blocks: 20, bronze: 6 }, { iron: 15, blocks: 30 }] },
   },
   {
     id: 'b_camp', category: 'b_village', name: 'Holzfällerlager', icon: 'axe', hireLabel: 'Bauen',
@@ -21,7 +21,7 @@ export const buildingNodes: NodeDef[] = [
       { type: 'stat', key: 'prod%:logs', amount: 0.15, growth: 1 },
       { type: 'stat', key: 'prod%:trees', amount: 0.15, growth: 1 },
     ],
-    cost: { tiers: [{ planks: 30, logs: 40 }, { tools: 8, planks: 60 }, { iron: 10, plates: 20 }] },
+    cost: { tiers: [{ planks: 30, logs: 40, ropes: 6 }, { tools: 8, planks: 60 }, { iron: 10, plates: 20 }] },
   },
   {
     id: 'b_warehouse', category: 'b_village', name: 'Lagerhaus', icon: 'warehouse', hireLabel: 'Bauen',
@@ -65,7 +65,7 @@ export const buildingNodes: NodeDef[] = [
     unlock: { node: 'b_barracks' },
     hint: 'Erst eine Kaserne.',
     effects: [{ type: 'stat', key: 'army.b_range%', amount: 0.1, growth: 1 }],
-    cost: { tiers: [{ planks: 35, bronze: 15, feathers: 15 }, { iron: 15, planks: 100 }, { iron: 35, coins: 15 }] },
+    cost: { tiers: [{ planks: 35, bronze: 15, arrows: 30 }, { iron: 15, planks: 100 }, { iron: 35, coins: 15 }] },
   },
   {
     id: 'b_stable', category: 'b_military', name: 'Stall', icon: 'horse', hireLabel: 'Bauen', ring: 3,
@@ -96,6 +96,21 @@ const catOfBuilding: Record<string, string> = {
   b_stable: 'm_cavalry',
   b_workshop: 'm_siege',
 };
+
+/**
+ * Ausrüstung aus der Waffenkammer (bis zum Mittelalter, danach Feuerwaffen und Fabrikware):
+ * Fernkämpfer Pfeile und Bögen ab Stufe I, Schleuderer statt Bögen und Pfeilen geschliffene Spitzen als Wurfgeschosse;
+ * Fußtruppen und Reiterei Rüstungen ab Stufe II, Schwerter ab der Eisenzeit.
+ */
+function unitGear(u: { id: string; building: string; ring: number }, r: number): Record<string, number> {
+  if (r > 5 || u.building === 'b_workshop') return {};
+  const k = r - u.ring + 1;
+  if (u.building === 'b_range') return u.id === 'sling' ? { arrowheads: 6 * k } : { arrows: 8 * k, bows: 2 * k };
+  const out: Record<string, number> = {};
+  if (r > u.ring) out.armor = 3 * (r - u.ring);
+  if (r >= 3) out.swords = 2 * (r - 2);
+  return out;
+}
 
 function unitNodes(): NodeDef[] {
   const out: NodeDef[] = [];
@@ -131,8 +146,7 @@ function unitNodes(): NodeDef[] {
       hint: `Ab Zeitalter ${u.ring}.`,
       discoverText: `Neue Einheit: ${u.name}.`,
       effects: [{ type: 'stat', key: `unit.${u.id}.size`, amount: 2, growth: 0.5, tierFactor: 3.5 }],
-      // Ausrüstung von den Tieren (bis Antike): Federn für Fernkämpfer (Pfeile, ab Stufe I), Leder für alle anderen ab Stufe II.
-      cost: tiered(u.ring, 1, (r): Record<string, number> => (r > 4 ? {} : u.building === 'b_range' ? { feathers: 6 * (r - u.ring + 1) } : r === u.ring ? {} : { leather: 4 * (r - u.ring) })),
+      cost: tiered(u.ring, 1, (r) => unitGear(u, r)),
     });
     out.push(stat('atk', 'Angriff', 'sword', 'Härter zuschlagen.', 1, 0.2, 10));
     out.push(stat('def', 'Verteidigung', 'shield', 'Weniger Verluste an der Mauer.', 2, 0.2, 10));

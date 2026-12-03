@@ -37,6 +37,11 @@ export type Effect =
       output: Record<Id, number>;
       /** Arbeitsgänge pro Minute auf Level 1, Stufe I. */
       perMin: number;
+      /**
+       * Rezept je Stufe: ab Stufe T kommen diese Eingänge zum Grundrezept dazu (kumulativ), z. B. Pfeile ab Stufe II
+       * zusätzlich mit Federn. Immer über `convertInput(e, tier)` lesen.
+       */
+      tierInputs?: Record<number, Record<Id, number>>;
     } & Scaling)
   | ({ type: 'storage'; group: Id; amount: number } & Scaling)
   /**
@@ -60,6 +65,10 @@ export interface ResourceDef {
   raw?: boolean;
   icon?: string;
   color?: string;
+  /** Gegenstand (Waffenkammer) statt Rohstoff – nur für die Anzeige. */
+  item?: boolean;
+  /** Sockel für Edelsteine (Ausrüstungs-Gegenstände). Werden in Phase 6 befüllt; bis dahin leer. */
+  sockets?: number;
   /** Erscheint in der Rohstoffleiste, sobald einmal > 0. */
   bar?: boolean;
   unit?: string;

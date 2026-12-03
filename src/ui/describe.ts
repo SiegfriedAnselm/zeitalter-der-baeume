@@ -1,5 +1,5 @@
 import { statLabel } from '../data/labels';
-import { effectValue } from '../engine/formulas';
+import { convertInput, effectValue } from '../engine/formulas';
 import type { Game } from '../engine/game';
 import { D, fmt, type Decimal } from '../engine/num';
 import type { Cond, Effect, Id } from '../engine/types';
@@ -22,7 +22,7 @@ export function describeEffect(g: Game, e: Effect, tier: number, level: number):
       return `${fmt(v.mul(g.prodMult(e)))} ${resName(g, e.res)}/min`;
     case 'convert': {
       const cycles = v.mul(g.prodMult(e));
-      return `${list(g, e.input, cycles)} → ${list(g, e.output, cycles)} /min`;
+      return `${list(g, convertInput(e, tier), cycles)} → ${list(g, e.output, cycles)} /min`;
     }
     case 'storage': {
       const grp = g.content.storageGroups.find((x) => x.id === e.group)?.name ?? e.group;

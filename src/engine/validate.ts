@@ -1,3 +1,4 @@
+import { allInputs } from './formulas';
 import type { Cond, Content, Effect } from './types';
 
 /** Prüft Inhalte auf doppelte IDs und kaputte Verweise. Liefert Fehlermeldungen. */
@@ -40,7 +41,7 @@ export function validateContent(c: Content): string[] {
   const eff = (where: string, e: Effect) => {
     if (e.type === 'produce' && !res.has(e.res)) errors.push(`${where}: Rohstoff ${e.res} fehlt`);
     if (e.type === 'convert')
-      for (const r of [...Object.keys(e.input), ...Object.keys(e.output)])
+      for (const r of [...Object.keys(allInputs(e)), ...Object.keys(e.output)])
         if (!res.has(r)) errors.push(`${where}: Rohstoff ${r} fehlt`);
     if (e.type === 'storage' && !groups.has(e.group)) errors.push(`${where}: Lagergruppe ${e.group} fehlt`);
     if (e.type === 'stat') cond(where, e.when);

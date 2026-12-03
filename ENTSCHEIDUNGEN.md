@@ -178,3 +178,31 @@ Eigene Entscheidungen bei der Umsetzung:
 - Bot: nutzt intern weiter den Probelauf (`predictWave`) für die Entscheidung, eine Welle zu starten – die Sim ist kein Spieler. Er kauft die Aufklärung wie alle sichtbaren Knoten gierig mit, damit ihre Kosten in der Sim zählen (Prognose in der Sim nach etwa 78 min).
 - Gegner-Blatt und Knoten-Blatt: Die „Jetzt/Level“-Zeilen zeigen keine Aufklärungs-Effekte mehr, dafür eine eigene Liste „✓ … / ab Level N: …“. Das Blatt-Raster (`.kv`) gibt der linken Spalte ihre natürliche Breite, weil lange Werte sonst „Jetzt“ überdeckten.
 
+## Umbau Runde 2 – Phase 3 (Gegenstände, Schmiede, Schilf und Seile)
+
+- Rezept je Stufe als `tierInputs` am convert-Effekt (kumulativ: ab Stufe T kommen diese Eingänge dazu), gelesen nur über `convertInput(e, tier)`; Inhalts-Fragen (Wird gebraucht für, Kettenpfeile, Kettenschritte, Prüfung) nutzen `allInputs(e)` = alle Stufen. So bleibt das Grundrezept unverändert, und spätere Stufen können weitere Zutaten verlangen.
+- `Game.usedFor` liest jetzt alle Kostenrohstoffe über `costResources(cost)` (Stufen, `cost.second`, eigene Zusätze). Vorher fehlten die Steine des Sägewerks unter „Wird gebraucht für“.
+- Schilf als eigene Kategorie „Schilf“ (Ring 1, Kette, Lager Schilfschuppen), freigeschaltet mit dem Sägewerk: So ist sie da, bevor das Sägewerk Level 2 Seile braucht (Sim: erste Seile nach 8 min, Sägewerk L2 nach 32 min).
+- Schilfsammler 8/min, Seilerei 2 Schilf → 1 Seil, 3 Gänge/min (8 ≥ 1,2 × 6). Seilerei bewusst günstig (12 Schilf + 10 Stämme, ×1,8 als Kettenglied), damit Zeitalter 2 nicht über 30 min rutscht.
+- Sägewerk ab Level 2 nur 1 Seil (statt 2) zusätzlich zu den Steinen: Mit 2 Seilen kostete Level 5 über 140 Seile bei 3 Seilen/min – zu zäh für ein Brot-und-Butter-Glied.
+- Palisade (d_wall) ab Level 2 + 2 Seile über `cost.second`; Level 1 bleibt vor der ersten Welle ohne Seile möglich.
+- Langhaus Stufe I + 8 Seile, Holzfällerlager Stufe I + 6 Seile (Balken binden). Tragekörbe kosten 20 Schilf statt 20 Bretter (geflochten).
+- Gegenstände als eigene Kategorie „Waffenkammer“ (Ring 1, Kette) mit Lager „Zeughaus“. Freigeschaltet mit dem Holzturm, weil dessen Schützen als erste Pfeile brauchen.
+- Kette Pfeile nach dem Muster Zerlegen/Veredeln: Spitzenmacher 1 Stein → 3 Spitzen (4/min), Pfeilmacher 1 Brett + 2 Spitzen → 4 Pfeile (4/min); 12 Spitzen ≥ 1,2 × 8. Erst 1 Brett + 1 Spitze → 2 Pfeile mit 8 Gängen – das fraß in der Bronzezeit die Bretter (80 % fehlend), daher halber Bretterverbrauch je Pfeil.
+- Pfeilmacher ab Stufe II zusätzlich 2 Federn je Gang (`tierInputs`) – „später Federn“ aus dem Plan; Federn haben damit einen dauerhaften Abnehmer.
+- Bogenbauer (Z2): 2 Bretter + 1 Seil → 1 Bogen; Rüstmacher (Z2): 2 Leder → 1 Rüstung; Waffenschmied (Z3): 2 Eisen + 1 Brett → 1 Schwert. Name „Waffenschmied“, weil b_smithy schon „Schmiede“ heißt.
+- Der 120-%-Test deckt Seilerei und Pfeilmacher ab (Lieferant in derselben Kategorie); Bogenbauer, Rüstmacher und Waffenschmied haben nur fremde Eingänge und sind wie das Lagerfeuer Anfangsglieder (Kettenschritt 0).
+- Neues Rohstoff-Feld `item` (nur Anzeige: Blatt sagt „Gegenstand“ statt „Rohstoff“) und `sockets` (Schwerter 2, Rüstungen 2, Bögen 1; Pfeile und Spitzen keine – Verbrauchsgut). Sockel sind reine Daten, bis Phase 6 leer.
+- Umstellung Federn → Pfeile: Holzturm Stufe II 12 Pfeile statt 6 Federn und ab Level 2 + 4 Pfeile (`second`), Bogenturm 20 Pfeile statt 10 Federn, Schießstand 30 Pfeile statt 15 Federn, Jäger II 10 Pfeile statt 5 Federn.
+- Fernkämpfer-Einheiten: 8 Pfeile + 2 Bögen je Stufenschritt statt Federn; Schleuderer statt Bögen 6 Pfeilspitzen (geschliffene Wurfsteine), weil ein Schleuderer keinen Bogen trägt.
+- Fußtruppen und Reiterei: Rüstungen ab Stufe II (3 je Stufe über der ersten) statt Leder, Schwerter ab der Eisenzeit (2 je Zeitalter ab Z3). Gegenstände nur bis zum Mittelalter (danach Feuerwaffen und Fabrikware, die eigene Güter bekommen).
+- Held: Nahkampfwaffe Stufe III + 3 Schwerter; Fernwaffe Stufe II 2 Bögen + 10 Pfeile statt 6 Federn (Stufe III 3 Bögen + 15 Pfeile); Rüstung Stufe II 2 Rüstungen statt 6 Leder (Stufe III 3 Rüstungen).
+- Leder behält Abnehmer: Kaserne II, Stall, Steinbruch II, Fischer, Metall-Knoten, Held-Grundwerte, Zeitalter 3 und 4, dazu der Rüstmacher.
+- Testgrenzen angepasst (gewollt, nicht abgeschwächt): food.test erwartet Federn jetzt beim Pfeilmacher und Pfeile bei Bogenturm/Schießstand/Bogenschützen; phase2b erwartet beim Sägewerk L2 Stämme + Steine + Seile; wood.test lässt für die Lagerprüfung den Schilfschuppen mitwachsen.
+- Keine neue Spielstand-Version: `deserialize` legt fehlende Rohstoffe mit 0 an, der Zustand hat keine neuen Felder. Test lädt einen v8-Stand ohne die neuen Güter.
+- Bot: kauft Schilf, Seilerei und die Waffenkammer wie alle sichtbaren Ketten (bevorzugt neue Kettenglieder); sein Sparen und Pausieren liest die Eingänge über `convertInput` der aktuellen Stufe.
+- Sim misst neu: erste Schilf/Seile/Spitzen/Pfeile/Bögen/Rüstungen/Schwerter und „Seile vor Sägewerk Level 2“.
+- Reich-Ansicht: Kategorien werden je Zeitalter-Ring gleichmäßig über den Kreis verteilt und verzahnt (`interleaveRings`), weil fünf Kategorien im inneren Ring sonst nebeneinander lagen und Beschriftungen überlappten.
+- Kopfzeile der Kategorie bricht um, wenn Titel und Beschreibung nicht nebeneinander passen („Waffenkammer“ überdeckte die Beschreibung).
+- Pushen: ab jetzt nach jedem Commit `git push origin main` (Auftrag Phase 3), in CLAUDE.md und UMBAU-PLAN Abschnitt 3 eingetragen; die bisher offene CLAUDE.md-Änderung (Technik-Zeilen entfernt) geht mit in den Commit.
+

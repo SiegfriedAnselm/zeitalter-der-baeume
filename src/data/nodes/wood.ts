@@ -11,7 +11,7 @@ import type { NodeDef } from '../../engine/types';
  *   Plattenwerk   8 Bretter/min → 4 Platten/min  (15 s je Platte)
  * Der Überschuss jedes Glieds landet im Lager und bezahlt die Level.
  * Kosten nach Position in der Kette: Förster und Holzfäller wie gehabt, Sägewerk ×1,8, Plattenwerk ×3,24
- * (`balance.costPerChainStep`); Sägewerk und Plattenwerk brauchen ab Level 2 zusätzlich Steine.
+ * (`balance.costPerChainStep`); Sägewerk und Plattenwerk brauchen ab Level 2 zusätzlich Steine, das Sägewerk auch Seile.
  */
 export const woodNodes: NodeDef[] = [
   {
@@ -39,8 +39,8 @@ export const woodNodes: NodeDef[] = [
     hint: 'Stämme allein bauen noch kein Haus.',
     discoverText: 'Die ersten Stämme liegen bereit. Ein Sägewerk könnte daraus Bretter machen.',
     effects: [{ type: 'convert', input: { logs: 1 }, output: { planks: 2 }, perMin: 12 }],
-    // Ab Level 2 zusätzlich Steine (Fundament und Schleifsteine); ×1,8 als erstes Verarbeitungsglied (balance.costPerChainStep)
-    cost: { tiers: [{ logs: 30 }, { tools: 6, blocks: 4 }, { iron: 6, coins: 3 }], second: { stone: 4 } },
+    // Ab Level 2 zusätzlich Steine (Fundament, Schleifsteine) und Seile (Balken binden); ×1,8 als erstes Verarbeitungsglied
+    cost: { tiers: [{ logs: 30 }, { tools: 6, blocks: 4 }, { iron: 6, coins: 3 }], second: { stone: 4, ropes: 1 } },
   },
   {
     id: 'platemill', category: 'wood', name: 'Plattenwerk', icon: 'plate', hireLabel: 'Bauen',

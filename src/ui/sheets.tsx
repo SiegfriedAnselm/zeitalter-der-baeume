@@ -1,4 +1,5 @@
 import { useState } from 'preact/hooks';
+import { convertInput } from '../engine/formulas';
 import { content } from '../data';
 import { D, fmt, fmtInt, fmtTime } from '../engine/num';
 import { exportText, importText } from '../engine/save';
@@ -481,7 +482,7 @@ function NodeFlows({ id }: { id: Id }) {
       rows.push(['Dazu', `${fmt(now)} ${resName(g, e.res)}/min`]);
     } else if (e.type === 'produce') rows.push(['Liefert', `${fmt(D(m.actual * 60))} ${resName(g, e.res)}/min (max. ${fmt(m.max.mul(60))})`]);
     if (e.type === 'convert') {
-      rows.push(['Verbraucht', Object.entries(e.input).map(([r, a]) => `${fmt(D(m.actual * 60 * a))} ${resName(g, r)}`).join(' + ') + '/min']);
+      rows.push(['Verbraucht', Object.entries(convertInput(e, g.node(id).tier)).map(([r, a]) => `${fmt(D(m.actual * 60 * a))} ${resName(g, r)}`).join(' + ') + '/min']);
       rows.push(['Liefert', Object.entries(e.output).map(([r, a]) => `${fmt(D(m.actual * 60 * a))} ${resName(g, r)}`).join(' + ') + '/min']);
     }
   });
@@ -522,7 +523,7 @@ export function ResourceSheet({ id }: { id: Id }) {
     <>
       <div class="sh">
         <div>
-          <span class="tag" style={{ background: def.color ?? 'var(--mute)' }}>Rohstoff</span>
+          <span class="tag" style={{ background: def.color ?? 'var(--mute)' }}>{def.item ? 'Gegenstand' : 'Rohstoff'}</span>
           <h3 style={{ marginTop: 4 }}>{def.name}</h3>
         </div>
         <button class="x" aria-label="Schließen" onClick={() => s.select(null)}>×</button>
@@ -536,6 +537,12 @@ export function ResourceSheet({ id }: { id: Id }) {
         <dd>{used < 0.005 ? '0' : '−' + fmt(D(used))}/min</dd>
         <dt>Netto</dt>
         <dd>{net >= 0 ? '+' : ''}{fmt(D(net))}/min</dd>
+        {def.sockets ? (
+          <>
+            <dt>Sockel</dt>
+            <dd title="Edelsteine kommen später">{def.sockets} (leer)</dd>
+          </>
+        ) : null}
         {def.reserve ? (
           <>
             <dt>Reserve</dt>

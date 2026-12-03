@@ -35,8 +35,8 @@ describe('Kettenregeln (alle Ketten)', () => {
       }
     }
     expect(checked).toBeGreaterThan(50);
-    // Holz, Bronze und die Weide (Wolle → Stoff) sind abgedeckt
-    for (const id of ['sawmill', 'platemill', 'smelter', 'weaver']) expect(covered.has(id)).toBe(true);
+    // Holz, Bronze, die Weide (Wolle → Stoff), Schilf (Seile) und die Waffenkammer (Pfeile) sind abgedeckt
+    for (const id of ['sawmill', 'platemill', 'smelter', 'weaver', 'ropery', 'fletcher']) expect(covered.has(id)).toBe(true);
     expect(bad).toEqual([]);
   });
 
