@@ -126,7 +126,7 @@ Epoche 10 heißt **„Zeitalter der Magie und des Glaubens“**. Glaube und Magi
 - **Gegner** (AS B.8) bekommen die Glaubensseite: Schattenwesen/Untote werden Dämonen und Untote, gefallene Lichtpriester werden gefallene Engel; **Bosse** der Epoche 10 sind Erzdämonen bzw. ein gefallener Erzengel.
 - **Türme:** Lichtturm → **Kathedralturm** (göttlich), Schattenobelisk → **Höllenschlund** (satanisch), Bannturm bleibt.
 - **Wunder** von Glaube & Kultur bekommen in Epoche 10 ein letztes Wunder je Seite (z. B. „Himmelspforte“ / „Höllentor“).
-- Meisterberufe bleiben Erzmagier, Druide, Bestienbändiger; dazu als Endberufe der Schamanen-Linie **Hohepriester** (göttlich) und **Hexenmeister** (satanisch).
+- Meisterberufe bleiben Erzmagier, Druide, Bestienbändiger (an die drei Startberufe gebunden). **Zusätzlich** gibt es zwei neue Endberufe am Ende der Schamanen-Linie (aus dem Jäger): **Hohepriester** (göttlich) und **Hexenmeister** (satanisch). Ein Okkultist/Spiritist wählt in Epoche 10 seine Seite – die Glaubenswahl ist damit auch eine Wahl je Bewohner. Sie sind keine Meisterberufe (auch Setzlinge und Pfropfreiser können sie erreichen). (Spieler, 04.12.)
 
 ## 3. Regeln für jede Phase
 
