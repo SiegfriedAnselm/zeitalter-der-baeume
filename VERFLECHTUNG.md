@@ -1,10 +1,12 @@
 # Verflechtungsplan – warum es nicht schneller geht
 
-Stand: 03.12.2026 (nach Phase 4). Rangfolge: Dieser Plan gilt für **Kosten, Hürden, Forschung und Querverbindungen** aller Knoten. Er ergänzt `UMBAU-PLAN.md`; jede spätere Phase, die neue Knoten baut, trägt sie nach den Mustern hier ein.
+Stand: 04.12.2026 (Runde 3, Phase 0: Kostenleiter „Level n = n Ressourcen“, Verschleiß 25 %, 10 Epochen, Schlüsselgüter nach den Produktionsketten, Aufstieg mit drei Bedingungen). Rangfolge: Dieser Plan gilt für **Kosten, Hürden, Forschung und Querverbindungen** aller Knoten. Er ergänzt `UMBAU-PLAN.md` (Runde 3); wo beide sich widersprechen, gilt `UMBAU-PLAN.md`. Jede spätere Phase, die neue Knoten baut, trägt sie nach den Mustern hier ein.
+
+**Epochen:** Ab Runde 3 gibt es 10 Epochen: 1 Urzeit, 2 Jungsteinzeit, 3 Bronzezeit, 4 Eisenzeit (Antike), 5 Mittelalter, 6 Renaissance, 7 Industrialisierung, 8 Moderne, 9 Zukunft, 10 Zeitalter der Magie und des Glaubens. In den Tabellen unten (Stand Runde 2) bedeutet „Steinzeit“ die heutige Epoche 1, aufgeteilt auf Urzeit und Jungsteinzeit; „(Z2)“ = heutige Bronzezeit = neue Epoche 3; „(Z3)“ = heutige Eisenzeit = neue Epoche 4. Die feste Zuordnung jedes Knotens steht in `SPIELDESIGN.md` Abschnitt 23.
 
 ## 0. Ziel und Grundgedanke
 
-Die langen Spielzeiten (Epoche 1 → 2 etwa 20 h, danach länger) sollen **nicht** durch große Zahlen entstehen, sondern weil jeder Knoten mehrere Bäume braucht und der Spieler ständig abwägen muss:
+Die langen Spielzeiten (keine Zielzeiten, mehrere hundert Stunden sind erwünscht) sollen **nicht** durch große Zahlen entstehen, sondern weil jeder Knoten mehrere Bäume braucht und der Spieler ständig abwägen muss:
 
 - Wohin gehen meine Seile: zum Sägewerk, zur Palisade, zum Fischer oder zum Bogenbauer?
 - Forsche ich zuerst Knotenkunde (Seile) oder Steinschliff (Quader)?
@@ -19,41 +21,44 @@ Die langen Spielzeiten (Epoche 1 → 2 etwa 20 h, danach länger) sollen **nicht
 
 | # | Werkzeug | Was es tut | Technik |
 |---|---|---|---|
-| W1 | **Kostenleiter** | Jeder Knoten kostet je Level andere Dinge: Bau = eigene Kette, L2–3 = +1 fremde Kette, L4 = +1 Veredeltes/Gegenstand, L5 = +1 weiteres. Thematisch je Knoten, nicht aus einer Liste. | vorhandenes `cost.extras` (Level → Rohstoffe) je Knoten füllen; `second` geht darin auf. Die generische Liste `levelExtras.perAge` bleibt nur als Rückfall für Knoten ohne eigene Leiter (Test: E1–E3 haben alle eine eigene). |
+| W1 | **Kostenleiter: Level n = n Ressourcen** | Level 1 kostet **eine** Ressource (die eigene Kette), Level 2 zwei verschiedene, Level 3 drei, Level 4 vier, Level 5 fünf (PK 0.6). Die zusätzlichen kommen möglichst aus **anderen Ästen** und thematisch je Knoten, nicht aus einer Liste. Level 4/5 brauchen oft Güter späterer Epochen und sind dann erst dort möglich. ~~Bau + L2–3 + L4 + L5 (≈ 4 Güter)~~ [VERALTET: Phase 1]. | `cost.extras` (Level → Rohstoffe) je Knoten, kumulativ genau eine neue Ressource je Level; `second` und `levelExtras.perAge` entfallen. Test: Level n hat genau n verschiedene Ressourcen (Runde 3, Phase 1). |
 | W2 | **Hürden** | Bedingungen für bestimmte Level und Stufen, die kein Rohstoff sind: Forschung, Level eines anderen Knotens, Gildenlevel, Fähigkeit eines Bewohners, gewonnene Wellen. | neues Feld `NodeDef.gates: { level?: Record<number, Cond>; tier?: Record<number, Cond> }`; erscheint in der „Benötigt“-Liste, antippbar. |
 | W3 | **Forschung als Schlüssel** | Jede Kette braucht für **Stufe II, III, IV** eine eigene Kettenforschung. Viele **Level 5** brauchen eine Handwerksforschung. Forschung kostet Wissen + Zeit; ihr **Heureka** kommt immer aus einem **anderen** Baum. | Hürden mit `{ flag: 'research:<id>' }` (gibt es schon). |
 | W4 | **Wissen ab der Steinzeit** | Das Lagerfeuer kommt in Epoche 1 (spät), damit es 10 Steinzeit-Forschungen gibt. Es verbrennt Stämme → Konkurrenz zu Brettern und Kohle. | Lagerfeuer `ring: 1`, Kategorie Gelehrsamkeit sichtbar ab Steinmetz. Neue Kategorie `r_stone` (Ring 1) im Wissen-Reich. |
-| W5 | **Verschleiß (Betriebsstoff)** | Ab Stufe II verbrauchen Abbau- und Werkglieder langsam Werkzeuge, Seile oder Pfeile. Fehlt der Betriebsstoff, arbeitet das Glied mit **50 %** (stumpfe Werkzeuge), es bleibt nie stehen. Kein Unterhalt für Bewohner oder Soldaten. | neues Feld am Effekt: `wear: { res, per: n, fromTier }` = 1 Stück je n Arbeitsgänge/Stück Ertrag; Anzeige „Verschleiß“ im Blatt. |
+| W5 | **Verschleiß (Betriebsstoff)** | Abbau- und Werkglieder verbrauchen langsam Werkzeuge, Seile oder Speere (Steinwerkzeuge ab Stufe I Level 4, sonst ab Stufe II). Fehlt der Betriebsstoff, arbeitet das Glied mit **25 %** (PK 0.3; ~~50 %~~ [VERALTET: Phase 1]), es bleibt nie stehen. Ab Phase 7 verschleißen auch Waffen und Rüstungen der Soldaten nach jeder Welle. Laufende Nahrung nur für Soldaten während Wellen. | neues Feld am Effekt: `wear: { res, per: n, fromTier }` = 1 Stück je n Arbeitsgänge/Stück Ertrag; Anzeige „Verschleiß“ im Blatt. |
 | W6 | **Querverbindungen (Push)** | Level eines Knotens stärkt einen Knoten in einem **anderen** Baum (z. B. Förster → Jäger). So lohnt sich das Leveln von Dingen, die man selbst gar nicht braucht. | neue Kennzahl `node%:<id>` (+x je Level des Gebers). |
 | W7 | **Schutz der Abbauzonen** | Abbauzonen liegen im äußeren Ring. Ihre hohen Level brauchen Mauer- oder Turmlevel. Ab Phase 8 werden sie auch beschädigt. | Hürden (W2) mit `{ node: 'd_wall', level }` bzw. Türmen. |
 
 Grenzen, damit es nicht frustriert:
 - Eine Hürde zeigt immer, **was** fehlt, und springt hin. Keine versteckten Bedingungen.
 - Jede Hürde ist ohne sich selbst erreichbar (Test: kein Kreis im Hürden-Graph).
-- Level 1–3 bleiben leicht (höchstens eine fremde Kette). Die Verflechtung beißt ab Level 4 und bei Stufenwechseln.
+- Level 1–3 bleiben leicht: Ihre Ressourcen stammen aus der eigenen oder einer früheren Epoche. Die Verflechtung beißt ab Level 4 (Güter späterer Epochen) und bei Stufenwechseln.
 - Bewohner-Hürden verlangen höchstens „Geselle“ (Fähigkeit ≥ 40 %) für Level 5 und „Meister“ (≥ 60 %) erst ab Stufe III.
 
 ## 2. Schlüsselgüter je Epoche (gewollte Engpässe)
 
-Jede Epoche hat 3–4 Güter, die **viele** Abnehmer haben (Bedarfsmatrix, Abschnitt 6). Um sie dreht sich das Abwägen.
+Jede Epoche hat 3–4 Güter, die **viele** Abnehmer haben (Bedarfsmatrix, Abschnitt 6). Um sie dreht sich das Abwägen. Nach den Produktionsketten (PK, „Engpass“ und „Verknüpfungen“ je Epoche); Details je Gut in `docs/REZEPTE.md`.
 
 | Epoche | Schlüsselgüter | Warum knapp |
 |---|---|---|
-| 1 Steinzeit | **Seile, Quader, Platten**, Wissen | Seile 3/min, Quader 3 Steine → 1, Platten am Ende der Holzkette; Wissen nur aus verbrannten Stämmen |
-| 2 Bronzezeit | **Werkzeuge, Stoff, Leder**, Bronze | Werkzeuge brauchen Bronze + Stämme; Stoff und Leder nur von Tieren; Werkzeuge werden ab Stufe II zusätzlich verschlissen |
-| 3 Eisenzeit | **Eisen, Kohle, Münzen**, Schwerter | Kohle frisst Stämme; Eisen braucht Kohle; Münzen brauchen Gold aus geschützten Minen |
-| 4 Antike | Marmor, Münzen, Glaube | |
-| 5 Mittelalter | Stahl, Kultur | |
-| 6 Renaissance | Bücher, Pulver | |
-| 7 Industrie | Dampf, Waren | |
-| 8 Moderne | Treibstoff, Strom | |
-| 9 Zukunft | Chips, Silizium | |
+| 1 Urzeit | **Seil**, **Feuerstein**, Steinwerkzeuge, Knochen | Seil aus 3 Fasern steckt in Werkzeugen, Speeren, Palisade und Level 3 der Gebäude; Feuerstein ist selten (Werkzeug **oder** Speer); Knochen nur vom Jäger, der selbst Speere verschleißt (Kreislauf) |
+| 2 Jungsteinzeit | **Holzkohle**, **Holz**, Getreide (Saatgut), Leder | Holz wird dreifach gebraucht (Bau, Holzkohle, Backen), der Wald schrumpft ohne Förster; Holzkohle für Töpferei, Ziegel und ab Epoche 3 die Schmelze; Saatgut-Rücklage |
+| 3 Bronzezeit | **Zinn** (Bronze 3 : 1), **Salz**, Holzkohle, Leder | Zinn ist seltener; Salz und Schmelze konkurrieren um Holzkohle und Wasser; Bronzewerkzeuge brauchen Leder; Ochsen fressen Getreide |
+| 4 Eisenzeit (Antike) | **Eisenbarren**, **Holzkohle**, Nägel, Brot | Rennofen frisst Holzkohle (Köhlerei L4–5 braucht Brot und Leder); Schlacke blockiert; Wasserkraft auf wenigen Fluss-Knoten; Soldaten brauchen Brot |
+| 5 Mittelalter | **Stahl**, **Pferde**, Leim, Quaderstein | Pferde teilen sich Militär und Logistik; Ritter brauchen fünf Ketten gleichzeitig; Knochen werden über Leim wieder wichtig |
+| 6 Renaissance | **Bücher**, **Schießpulver**, Glas, Salpeter | Forschungen kosten Bücher; Pulver braucht Mist vom Stall; Glas braucht Pottasche |
+| 7 Industrialisierung | **Dampf**, **Maschinenteile**, Koks, Stahl | fehlender Dampf bremst alle Fabriken; Leder für Treibriemen; Zinn für Weißblech |
+| 8 Moderne | **Strom**, **Kunststoff**, Kupferdraht, Raffinerie-Gleichgewicht | Strom-Prioritäten; die Raffinerie stoppt, wenn eines ihrer vier Produkte nicht abgenommen wird |
+| 9 Zukunft | **Chips**, **Prozessoren**, **Daten**, Akkus | Daten teilen sich KI und später Magie; Solar teuer, Kohle und Öl laufen weiter |
+| 10 Magie und Glaube | **Weisheit**, **Mana**, Glaubenspunkte, Verfall | Weisheit braucht Bücher, Daten und erfahrene Bewohner; Ley-Knoten begrenzt; Verderbnis als Gegengewicht |
+
+~~Alte Tabelle (Steinzeit: Seile, Quader, Platten; Bronzezeit: Werkzeuge, Stoff, Leder; Eisenzeit: Eisen, Kohle, Münzen …)~~ [VERALTET: Runde 3] – Quader und Platten wandern in Epoche 2 bzw. 3 (`SPIELDESIGN.md` 23.1).
 
 ## 3. Forschungsbaum
 
-Kosten wachsen grob ×4 je Epoche; Zeiten Steinzeit 3–15 min, Bronzezeit 15–45 min, Eisenzeit 45–120 min. Bonus jeder Forschung höchstens +10 % (wie entschieden). Wichtig ist der **Schlüssel**: was die Forschung freigibt.
+Kosten wachsen grob ×4 je Epoche; Zeiten Epoche 1–2 3–15 min, Epoche 3 15–45 min, Epoche 4 45–120 min. **Runde 3:** 1 aktiv + 1 Warteschlange, jede Forschung levelbar (Phase 4); die neue Epoche jeder Forschung steht in `SPIELDESIGN.md` 23.3. Die Hürden (Schlüssel) unten bleiben gültig. Bonus jeder Forschung höchstens +10 % (wie entschieden). Wichtig ist der **Schlüssel**: was die Forschung freigibt.
 
-### 3.1 Steinzeit (neu, Kategorie „Urwissen“ `r_stone`, Wissen aus dem Lagerfeuer)
+### 3.1 Heutige Steinzeit = Urzeit (1) und Jungsteinzeit (2) (Kategorie „Urwissen“ `r_stone`, Wissen aus dem Lagerfeuer)
 
 | Forschung | braucht | Heureka (anderer Baum) | Bonus | Schlüssel für |
 |---|---|---|---|---|
@@ -66,9 +71,9 @@ Kosten wachsen grob ×4 je Epoche; Zeiten Steinzeit 3–15 min, Bronzezeit 15–
 | Leimsieden | Fallenstellen | Jäger Level 4 | +10 % Platten | Plattenwerk L5, Langhaus L5 |
 | Feuerhärtung | – | Welle 20 gewonnen | +10 % Mauer-Leben | Palisade L5, Holzturm L4 |
 | Mondkalender | – | Feld Level 3 | +10 % Nahrung aus Feldern | Feld L5, Schafhirte (später) L5 |
-| **Erzkunde** | Steinschliff, Feuerhärtung | 2000 Steine gesammelt | – | **Aufstieg in die Bronzezeit**, Kupfermine bauen |
+| **Erzkunde** | Steinschliff, Feuerhärtung | 2000 Steine gesammelt | – | Kupfermine bauen (~~Aufstieg in die Bronzezeit~~ [VERALTET: Phase 4] – Aufstieg = Welle + Tribut + Meilenstein) |
 
-### 3.2 Bronzezeit
+### 3.2 Heutige Bronzezeit = Epoche 3
 
 | Forschung | braucht | Heureka | Schlüssel für |
 |---|---|---|---|
@@ -85,9 +90,9 @@ Kosten wachsen grob ×4 je Epoche; Zeiten Steinzeit 3–15 min, Bronzezeit 15–
 | Webstuhl (neu) | – | 50 Stoff | Weberei L5 |
 | Rad (vorh.) | Töpferei | 1000 Stämme | **Logistik Stufe II**, Ochsenkarren L5, Steinsammler II |
 | Kräuterkunde (neu) | Töpferei | Krankenhaus L2 | Krankenhaus II, Sammler L5 (Stufe II) |
-| **Metallurgie** (neu) | Bronzeguss, Grubenbau | 100 Werkzeuge gegossen | **Aufstieg in die Eisenzeit** |
+| **Metallurgie** (neu) | Bronzeguss, Grubenbau | 100 Werkzeuge gegossen | Eisenmine bauen (~~Aufstieg in die Eisenzeit~~ [VERALTET: Phase 4]) |
 
-### 3.3 Eisenzeit
+### 3.3 Heutige Eisenzeit = Epoche 4
 
 | Forschung | braucht | Heureka | Schlüssel für |
 |---|---|---|---|
@@ -101,15 +106,17 @@ Kosten wachsen grob ×4 je Epoche; Zeiten Steinzeit 3–15 min, Bronzezeit 15–
 | Klingenhärtung (neu) | Eisenverhüttung | 20 Schwerter | Waffenschmied L5, **Waffenkammer Stufe III** |
 | Straßenbau (neu) | Rad, Mathematik | Ochsenkarren L3 | **Logistik Stufe III** |
 | Währung (vorh.) | Mathematik | 100 Münzen | Münzprägung L5, Händler-Gilde |
-| Mathematik, Taktik, Philosophie (vorh.) | wie heute | wie heute | Philosophie: Aufstieg Antike, Universität L5 |
+| Mathematik, Taktik, Philosophie (vorh.) | wie heute | wie heute | Philosophie: Lyzeum (heute Universität) L5 (~~Aufstieg Antike~~ [VERALTET: Antike und Eisenzeit sind eine Epoche]) |
 
-### 3.4 Epoche 4–9 (Muster)
+### 3.4 Epoche 5–10 (Muster)
 
-Jede Kette bekommt je weiterer Stufe genau **eine** Kettenforschung (Stufe IV in der Antike, V im Mittelalter …), jede neue Kette (Marmor, Stahl, …) eine Forschung für Level 5 und eine für Stufe II. Benennung nach Epoche, z. B. Holz IV „Baukunst“, Stein IV „Gewölbe“, Eisen II „Hochofenbau“, Gold II „Bankwesen“, Stahl II „Tiegelstahl“, Bücher II „Buchbinderei“, Dampf II „Präzisionsmechanik“. Ab Epoche 7 kosten Forschungen zusätzlich Bücher bzw. Chips (nicht nur Wissen).
+Jede Kette bekommt je weiterer Stufe genau **eine** Kettenforschung (Stufe IV eine Epoche nach Stufe III usw.), jede neue Kette (Marmor, Stahl, …) eine Forschung für Level 5 und eine für Stufe II. Benennung nach Epoche, z. B. Holz IV „Baukunst“, Stein IV „Gewölbe“, Eisen II „Hochofenbau“, Gold II „Bankwesen“, Stahl II „Tiegelstahl“, Bücher II „Buchbinderei“, Dampf II „Präzisionsmechanik“. Ab **Epoche 6** kosten Forschungen zusätzlich Bücher (PK), ab Epoche 9 auch Daten.
 
 ## 4. Kostenleitern und Hürden je Knoten (Epoche 1–3)
 
-Lesart: **Bau** = Level 1 (Mengen wie heute). **+L2** = kommt ab Level 2 dazu, **+L4**, **+L5** ebenso (kumulativ, Mengen auf Grundkosten-Niveau wie `extras`). **Hürde L5** = Bedingung für Level 5. **Stufe II/III** = Hürden für den Stufenwechsel (zusätzlich zum Zeitalter). **Verschleiß** ab Stufe II. **Push** = was dieser Knoten anderen gibt.
+**Runde 3 – Umrechnung auf „Level n = n Ressourcen“ (Phase 1):** Die Tabellen bleiben die Vorlage. **Bau** wird Level 1 mit **genau einer** Ressource (die erste der Spalte, meist die eigene Kette; eine zweite Bau-Ressource rückt nach L2). **+L2** wird die zweite Ressource. Für **Level 3** kommt eine neue dritte dazu (aus einem anderen Ast, Vorschläge in `docs/REZEPTE.md` Abnehmer-Spalte, z. B. Seil). **+L4** und **+L5** werden die vierte und fünfte. Hat ein Knoten mehr Güter als Level, fällt das am wenigsten thematische weg. Güter, die in Runde 3 die Epoche wechseln (Quader → 2, Platten → 3, Bretter → 2, Holzkohle → 2), dürfen Level-Kosten früherer Epochen nicht mehr bezahlen; dort tritt ein Gut der eigenen Epoche ein. Beispiel Holzfäller: Holz · Steinaxt · Seil · Bronzewerkzeug + Brot · Eisenwerkzeug + Leder (PK 0.6).
+
+Lesart (Stand Runde 2): **Bau** = Level 1 (Mengen wie heute). **+L2** = kommt ab Level 2 dazu, **+L4**, **+L5** ebenso (kumulativ, Mengen auf Grundkosten-Niveau wie `extras`). **Hürde L5** = Bedingung für Level 5. **Stufe II/III** = Hürden für den Stufenwechsel (zusätzlich zum Zeitalter). **Verschleiß** ab Stufe II. **Push** = was dieser Knoten anderen gibt.
 
 ### Holz
 | Knoten | Bau | +L2 | +L4 | +L5 | Hürde L5 | Stufe II | Stufe III | Verschleiß | Push |
@@ -252,7 +259,7 @@ Pushes sind klein (2–5 % je Level), sollen aber in der Vorschau sichtbar sein 
 | Kohle | Rennofen, Hochofen, Waffenschmied, Münzprägung, Schmelze II | 5 |
 | Münzen | Waffenschmied, Rennofen, Hochofen, Universität, Schmiede, Schatzkammer | 6 |
 
-## 7. Ablauf der Steinzeit (wie die 20 h entstehen)
+## 7. Ablauf der Steinzeit (Stand Runde 2, nur noch Orientierung) und Aufstieg
 
 | Zeit | Was passiert | Was bremst |
 |---|---|---|
@@ -262,27 +269,39 @@ Pushes sind klein (2–5 % je Level), sollen aber in der Vorschau sichtbar sein 
 | 5–12 h | Level 4 überall (Quader, Platten, Seile als Zusatz), Bewohner werden Gesellen, Steinbruch L5 braucht Palisade L3 | drei Schlüsselgüter gleichzeitig knapp, Wellen 20–35 |
 | 12–20 h | Level 5 mit Forschungshürden, Leimsieden, Feuerhärtung, Erzkunde (Heureka 2000 Steine), Welle 50 | Aufstieg braucht Querschnitt aller Bäume |
 
-**Aufstieg** braucht künftig zusätzlich zu den Rohstoffen einen Querschnitt:
-- → Bronzezeit: Erzkunde, Welle 50, Langhaus L3, 8 Bewohner, in **jeder** E1-Kette ein Glied auf L5.
-- → Eisenzeit: Metallurgie, Kaserne L3, 20 Bewohner, drei Gilden auf L3, eine Stufe II in jeder E1-Kette.
-- → Antike: Philosophie (wie heute), Universität L1, Schmiede L3, 35 Bewohner, ein Bewohner „Meister“.
-- Spätere Epochen nach demselben Muster (Forschung + Gebäude + Bewohner + Welle + Stufenbreite).
+~~**Aufstieg** braucht künftig zusätzlich zu den Rohstoffen einen Querschnitt (Erzkunde, Welle 50, Langhaus L3, 8 Bewohner, in jeder E1-Kette ein Glied auf L5 …)~~ [VERALTET: Phase 4].
+
+**Aufstieg (Runde 3, `UMBAU-PLAN.md` 2.5):** immer **alle drei** Bedingungen – **Wellenziel** + **Tribut** + **Epochen-Meilenstein** (eine Mindestzahl im System, das die Epoche neu einführt). Man muss nicht alles erforschen; Überspringen ist erlaubt, Nachholen ohne Abkürzung.
+
+| Aufstieg | Wellenziel | Tribut (Startwerte) | Epochen-Meilenstein |
+|---|---|---|---|
+| 1 → 2 | 20 | Fleisch, Holz, Steinwerkzeuge | 4 Bewohner mit Hauptberuf |
+| 2 → 3 | 60 | Getreide, Ziegel, Leder | 8 Forschungs-Level, 3 Beförderungen |
+| 3 → 4 | 120 | Bronze, Pökelfleisch, Leinen | 4 Gebäude mit Energie, 100 haltbare Nahrung |
+| 4 → 5 | 200 | Eisenbarren, Brot, Schwerter | 20 Soldaten (10 Schwertkämpfer), 5 Träger |
+| 5 → 6 | 300 | Stahl, Pferde, Quaderstein | 4 Teamjobs voll, 10 Reiter |
+| 6 → 7 | 420 | Bücher, Schießpulver, Glas | 25 Forschungs-Level mit Büchern, Aufklärung Stufe 5 |
+| 7 → 8 | 560 | Maschinenteile, Beton, Konserven | 10 Gebäude mit Dampf, 5 Bewohner aus der Schule |
+| 8 → 9 | 720 | Elektronik, Kunststoff, Stahlbeton | 15 Gebäude am Strom, Aufklärung Stufe 7 |
+| 9 → 10 | 900 | Prozessoren, Satellit | KI-Modell Stufe 3 mit Ausrichtung ≥ Fähigkeit |
+
+Mengen in `SPIELDESIGN.md` 4.1. Die Verflechtung (Hürden, Level 4/5 mit Gütern späterer Epochen) sorgt dafür, dass der Weg zum Meilenstein mehrere Bäume braucht; der Aufstieg selbst prüft keinen Querschnitt mehr.
 
 ## 8. Zahlen dazu
 
 - Wenn die Verflechtung steht: `costLevelMult` 2,2 → **2,0**, `costLevelMultProcessor` 2,5 → **2,2**. Die Zeit soll aus Hürden und Konkurrenz kommen.
-- Zusatz-Mengen der Leiter: +L2 = 30 %, +L4 = 40 %, +L5 = 50 % des Durchschnitts der Grundkosten (skaliert wie die Grundkosten).
+- Zusatz-Mengen der Leiter: L2 = 30 %, L3 = 35 %, L4 = 40 %, L5 = 50 % des Durchschnitts der Grundkosten (skaliert wie die Grundkosten).
 - Verschleiß so wählen, dass er bei Level 5 höchstens 15 % der Herstellung des Betriebsstoffs frisst (Test).
 - Steinzeit-Forschungen: 10–80 Wissen, 3–15 min; Lagerfeuer 4 Wissen/min auf L1.
-- Sim-Ziele: Epoche 2 nach **etwa 20 h** (Zielzeit aus Abschnitt 2 des Umbau-Plans), kein Stillstand > 5 min, mindestens 4 sinnvolle Kaufoptionen zu jedem Zeitpunkt ab 1 h.
+- Sim-Ziele: ~~Epoche 2 nach etwa 20 h~~ (keine Zielzeiten mehr); kein Stillstand > 2–3 min in den ersten 30 min, danach > 5 min; in der ersten Stunde keine Minute ohne Neuigkeit; mindestens 4 sinnvolle Kaufoptionen zu jedem Zeitpunkt ab 1 h.
 
 ## 9. Tests (Regeln, die der Code einhalten muss)
 
-1. Jeder Knoten aus Epoche 1–3 hat eine eigene Kostenleiter (`extras`) und keinen Rückfall auf `levelExtras.perAge`.
-2. Ab Level 4 berührt jeder Knoten mindestens **drei verschiedene Ketten** (Bau + Zusätze).
+1. Jeder Knoten hat eine eigene Kostenleiter mit **genau n verschiedenen Ressourcen auf Level n** (Runde 3; vorher: eigene Leiter statt `levelExtras.perAge`).
+2. Ab Level 4 berührt jeder Knoten mindestens **drei verschiedene Äste** (Bau + Zusätze).
 3. Jede Stufe II/III eines Kettenglieds hat eine Forschungs-Hürde.
 4. Jedes Heureka zeigt auf einen **anderen** Baum als die Forschung selbst.
 5. Jedes Gut hat in seiner Epoche mindestens 3 Abnehmer.
 6. Kein Kreis im Hürden-Graph; jede Hürde ist von einem frischen Spielstand aus erreichbar (Graph-Durchlauf).
-7. Verschleiß ≤ 15 % der Herstellung; fehlender Betriebsstoff halbiert nur, stoppt nie.
+7. Verschleiß ≤ 15 % der Herstellung; fehlender Betriebsstoff senkt auf **25 %**, stoppt nie.
 8. Kein Level ist billiger als das vorige (bestehender Test bleibt).

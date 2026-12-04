@@ -532,6 +532,37 @@ Nach dem ersten Spieltest von Phase 1 war das Spiel zu schnell.
 8. Alter Spielstand mit Truppen: Sind alle Krieger als ausgerüstete Soldaten da (Hinweis in der Chronik)?
 9. Fühlt sich die Wahl „Miliz oder Berufssoldaten“ echt an – fehlen die Milizionäre spürbar in den Ketten?
 
+## Runde 3 – Phase 0: Design zusammengeführt ✅ (nur Dokumente)
+- **`SPIELDESIGN.md` neu** als vollständige Quelle für Runde 3:
+  - 10 Epochen mit Energie, Brennstoff, neuem System, Schlüsselgütern und Offline-Leistung je Epoche
+  - Aufstieg mit drei Bedingungen (Wellenziel, Tribut, Epochen-Meilenstein) als Tabelle mit Startwerten
+  - Produktion: Rezepte, Puffer 15 %, Nebenprodukte, Verschleiß 25 %, Verderb, Energie, Brennstoff, Logistik
+  - Nahrung als Mischform mit Nährwert-Tabelle
+  - Bewohner: Hauptberuf, Beförderung, 15 % ohne Bewohner (Starttätigkeiten 50 %), Herkunft, Teamjobs, **fünf Meisterberufe** und der vollständige Berufsbaum (ergänzt um den Priesterzweig zum Hohepriester und den Hexenmeister)
+  - Forschung, Held, Militär mit Konter-Dreieck, Türme je Epoche, Wellen (Wellenziele, flacheres Wachstum, Gegnertypen je Epoche, zwölf in Epoche 10), Aufklärung in 11 Stufen, KI, Epoche 10 mit Gott/Satan/Bann, Prestige, Drehbuch der Urzeit
+  - **feste Zuordnungstabelle** (Abschnitt 23): jedes Gut, jeder Knoten, jede Forschung und jeder Beruf aus `src/data/` mit neuer Epoche, aus dem Code ausgelesen
+  - Markierungen: [GEPLANT: Phase N], [VERALTET: Phase N], (ergänzt)
+- **`docs/REZEPTE.md` neu:** alle Güter der Epochen 1–4 (rund 90 Zeilen) mit Herkunft, Gebäude, Beruf, Inputs, Output, Nebenprodukt, Energie, Verderb/Nährwert, mindestens 3 Abnehmern und Quelle; Lücken als **ergänzt** markiert (z. B. Rinde: Bast, Rindendach, Holzfäller L3; Pferch und Ahnenfeuer in Epoche 2; Leim auf Epoche 3 vorgezogen).
+- **`VERFLECHTUNG.md`:**
+  - Kostenleiter auf „Level n = n Ressourcen“ mit Umrechnungsregel für die Runde-2-Tabellen
+  - Verschleiß 25 %
+  - 10 Epochen
+  - neue Schlüsselgüter-Tabelle nach den Produktionsketten
+  - Aufstieg nach Plan 2.5
+  - Tests 1, 2 und 7 angepasst
+- **`CLAUDE.md`:** 10 Epochen, Abschnitt „Aktuelle Runde“ mit Verweis auf `UMBAU-PLAN.md` und `docs/`, Arbeitsweise auf Phasen umgestellt, alte Meilensteine als „Runde 1 – erledigt“.
+- **`ENTSCHEIDUNGEN.md`:** alle Entscheidungen aus Plan 2.1–2.6 und 29 eigene Entscheidungen dieser Phase.
+- **Prüfungen:** Es wurde kein Code geändert. `npm test`: 193 Tests grün (18 Dateien). `npm run build` ok.
+
+### Offene Fragen an den Spieler
+1. **Kaserne schon in der Urzeit?** Ich habe Kaserne, Schießhaus, Keulenkrieger und Schleuderer in die Urzeit gelegt (spät, nach der Palisade), weil die Armee-Strategie Urzeit-Einheiten vorsieht. Oder soll die Urzeit nur Held + Palisade haben?
+2. **Hohepriester-Weg:** Passt der neue Priesterzweig Mönch → Prediger → Pfarrer → Seelsorger → Theologe → Hohepriester? Und passt der Hexenmeister über den Datenanalysten?
+3. **Tribut-Mengen** (z. B. 1 → 2: 150 Fleisch, 300 Holz, 20 Steinwerkzeuge) und die **Gegnertypen je Epoche** sind Vorschläge. Gibt es Wünsche?
+4. **Neue Namen:** Holz statt Stämme, Holzkohle, Werkplatz, Lyzeum statt Universität, Volksbildung statt Schulen. Einverstanden?
+5. **Wald in der Urzeit:** Bäume wachsen langsam nach, der Wald schrumpft beim Fällen, und Jäger und Sammler werden langsamer, wenn der Wald kleiner wird. Ist das zu hart für den Start?
+6. **Weihe als Doktrin von Epoche 10** (Kirche / Unterwelt / Gleichgewicht): Soll man sie später ändern dürfen, oder bleibt sie fest bis zum Prestige?
+7. **Trebuchet-Turm:** Er fällt weg und wird zum Bogenschützenturm mit Langbögen. In Ordnung?
+
 ## Offen / Ideen für später
 - Wellen: Der Bot hängt ohne Prestige lange um Welle 19 (2–5 h) und erreicht nach 20 h etwa Welle 59; der Gegnerschaden (×1,15/Welle) überholt die Mauer schnell. Spielbar, aber für echte Spieler beobachten.
 - Bronzezeit: Kupfer, Zinn, Federn und Wolle liegen oft (etwa 40–65 % der Zeit) am Lagerlimit.

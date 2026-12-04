@@ -307,3 +307,56 @@ Eigene Entscheidungen bei der Umsetzung:
 - Spielstand v12: Alte Trupps (Größe aus den Leveln: 2 × (1 + 0,5 × (Level − 1)) × 3,5^(Stufe − 1)) werden ausgebildete, ausgerüstete Soldaten; die Level bleiben und zählen als Drill. Damit ist kein alter Stand schwächer (Test). Wer schon über den neuen Plätzen liegt, behält alle, kann aber erst nach Verlusten nachbilden.
 - Bot: neue Option `army: 'pro' | 'militia'`. „pro“ (Standard) bildet die stärkste verfügbare Einheit ausgerüstet aus und lässt die Bürgerwehr leer; „militia“ stellt ein Viertel der Bewohner in die Bürgerwehr und bildet die billigste Einheit einfach aus. Beide bilden nur aus Überschuss aus (Kosten ≤ 40 % des Vorrats). Die Sim vergleicht beide über 12 h.
 - Angepasste Tests: `tests/military.test.ts` setzt die Truppgröße jetzt über `state.army` (statt über Level) und rechnet den Drill-Bonus mit ein; `tests/phase4.test.ts` erwartet die Miliz in Epoche 2; `tests/phase4c.test.ts` erwartet SAVE_VERSION ≥ 11.
+
+## Runde 3 – Phase 0 (Design zusammenführen, 04.12.2026)
+
+### Aus UMBAU-PLAN Abschnitt 2 (übernommen)
+- 10 Epochen wie in den Dokumenten: Steinzeit → Urzeit + Jungsteinzeit, Eisenzeit und Antike werden „Eisenzeit (Antike)“, Epoche 10 „Zeitalter der Magie und des Glaubens“; Karte und Bäume bekommen 10 Ringe (Spieler, 2.1).
+- Nahrung als Mischform: Sorten sind echte Güter mit Verderb und Nährwert, alles mit „Nahrung“ zieht aus der Summe, Verbrauch zuerst, was am schnellsten verdirbt (Spieler, 2.1/2.2).
+- Bestehendes behalten und auf die Epochen verteilen, Neues aus den Produktionsketten ergänzen, Doppeltes zusammenlegen (Spieler, 2.1/2.3).
+- Ein Schnitt bei den Spielständen mit Phase 1: neues Spiel, alter Stand wird nicht migriert, „Erst sichern“ bleibt; danach wieder Migrationen (Spieler, 2.1).
+- Kein Unterhalt pro Bewohner; nur Soldaten verbrauchen laufend Nahrung, und nur während Wellen; „pro Haus“ als nächster Hebel vorbereitet – Unterhalt für alle wurde in Runde 2 verworfen, DE nennt „nur Soldaten“ als Alternative (2.2).
+- Bestimmte Rezepte und Einheiten dürfen bestimmte Sorten verlangen (Pökelei Fleisch, Soldaten ab Epoche 4 Brot, Reiter Hafer); die Leiste zeigt nur die Summe (2.2).
+- Zuordnung der bestehenden Inhalte nach Tabelle 2.3 (Holzfäller, Sammler, Jäger Urzeit; Förster, Fischer, Feld, Sägewerk, Steinbruch, Steinmetz, Köhlerei, Gerberei Jungsteinzeit; Plattenwerk, Bronze, Weide Bronzezeit; Eisen, Gold, Münzen, Marmor Eisenzeit), feste Fassung in `SPIELDESIGN.md` 23 (2.3).
+- Puffer je Produktionsgebäude: Eingang und Ausgang je 15 % der Lagergrenze; voller Ausgang stoppt, ab Epoche 4 auch wegen nicht abgenommener Nebenprodukte (Spieler, 2.4).
+- Logistik: bis Epoche 3 Multiplikator ab 100 %, ab Epoche 4 Träger; neue Gebäude ohne Träger 70 %, ältere bleiben 100 % (2.4).
+- Offline: höchstens 8 h, Urzeit 15 %, je Epoche +5 % bis 50 %, nach 2 h nur noch die Hälfte – DE und PK sagen „bremsen“ (2.4).
+- Wellenziele 20/60/120/200/300/420/560/720/900, Wachstum je Welle deutlich flacher und getrennt vom Sprung je Epoche; mindestens ein neuer Gegnertyp je Epoche, in Epoche 10 mindestens 10, je Welle nur eine Auswahl (Spieler, 2.4).
+- Verschleiß ohne Werkzeug 25 % statt 50 % (PK, 2.4).
+- Bewohner-Fähigkeit wird Level 1–5 je Tätigkeit; Gilden-Level bleiben als Skilltree-Ebene (2.4).
+- Gebäude ohne Bewohner laufen mit 15 % (Spanne 10–20 %), die drei Urzeit-Starttätigkeiten mit 50 % (Spieler, 2.4).
+- Die neue Epochen-Zählung macht Phase 1 vollständig (Ringe, Kosten, Aufstieg, Stufen-Sperren, Offline, Doktrinen, Karte, Sim), auch wenn Inhalte fehlen (2.4).
+- Aufstieg braucht drei Bedingungen: Wellenziel + Tribut + Epochen-Meilenstein nach Tabelle 2.5; bis eine Phase das System einer Epoche baut, gilt dort nur Welle + Tribut (Spieler, 2.5).
+- Epoche 10: göttliche Magie (Gott, Mana + Glaubenspunkte, Engel), satanische Magie (Satan, Mana + Verfall, Pakte, Verderbnis, Dämonen), Anti-Magie (Bann) als neutrale Seite; Verderbnis gegen Reinigung als Gleichgewicht; Kathedralturm/Höllenschlund; letzte Wunder Himmelspforte/Höllentor (Spieler, 2.6).
+- Fünf Meisterberufe nur für Wurzel-Bewohner, je eine Stelle: Sammler → Erzmagier oder Hohepriester, Jäger → Bestienbändiger oder Hexenmeister, Holzfäller → Druide (Spieler, 2.6).
+
+### Eigene Entscheidungen dieser Phase
+- „Stämme“ heißt künftig „Holz“ (ein Gut), „Kohle“ heißt „Holzkohle“, „Kupfer/Zinn“ werden „Kupfererz/Zinnerz“, „Eisen“ wird „Eisenbarren“ – die IDs bleiben, damit nur Namen und Rezepte wechseln. Steinkohle wird in Epoche 6 ein eigenes Gut.
+- Hohepriester-Weg: neuer Priesterzweig der Wissens-Linie Mönch → Prediger (6) → Pfarrer (7) → Seelsorger (8) → Theologe (9) → Hohepriester – PK hatte keinen passenden Endberuf; Theologe auch aus Professor erreichbar, damit Wege sich treffen.
+- Hexenmeister als zusätzlicher Nachfolger des Datenanalysten (Schamanen-Linie: … Spiritist → Psychologe → Datenanalyst) – das ist der einzige Epoche-9-Beruf, der nur aus der Schamanen-Linie kommt.
+- Doktrin beim Aufstieg in Epoche 10 ist die Weihe (Kirche / Unterwelt / Gleichgewicht des Banns) – verbindet die Keystone-artige Wahl aus 2.6 mit dem bestehenden Doktrin-System, statt ein drittes System zu bauen.
+- Doktrin-Sätze: Aufstieg in 2 = heutiger Bronzezeit-Satz, in 3 = heutiger Eisenzeit-Satz, 4–9 = heutige Antike … Zukunft – kein Satz geht verloren.
+- Wellen-Wachstum als Startwert g ≈ 1,03 je Welle seit Epochenbeginn plus eigener Sprung je Epoche – mit ×1,15 wären 900 Wellen unspielbar.
+- Die Welle des Wellenziels ist immer eine Epochen-Boss-Welle – macht das Ziel spürbar.
+- Neue Gegnertypen je Epoche als Vorschlagsliste (E1 Plünderer, Steinwerfer, Wolfsrudel … E10 zwölf magische Typen inkl. Sukkubus und Skelettkrieger) – AS nennt Klassen und Eigenschaften, aber nicht je Epoche einen Namen.
+- Tribut-Mengen als Startwerte (z. B. 1 → 2: 150 Fleisch, 300 Holz, 20 Steinwerkzeuge) – PK nennt nur die Güter.
+- Held-Ultimates nach neuer Zählung an Welle 60, 200, 420 statt 50/100/150 – fallen auf Wellenziele.
+- Kaserne, Schießhaus, Bürgerwehr, Keulenkrieger und Schleuderer in die Urzeit (spät, nach der Palisade) – AS B.3 und PK Anhang B sehen Urzeit-Einheiten vor; Speerträger in die Jungsteinzeit.
+- Stall in Epoche 3 (Streitwagen, AS), Späher-Einheit wird Streitwagen; Führung des Helden in Epoche 2 statt 3, damit der Held früh wächst.
+- Hochofen und Hochofenbau nach Epoche 6, Kohlenzeche nach 6, Sandgrube nach 6 – folgt PK (Gusseisen, Steinkohle und Sand erst in der Renaissance), Abweichung von der Grundregel „Ring 3/4 → 4“.
+- Windmühle nach Epoche 5 (Windkraft laut PK), Lagerhaus nach 2, Heilerhütte/Krankenhaus nach 2 (Beruf Heiler), Pech-Falle nach 2 (Teer aus der Köhlerei).
+- Legierungen und Viehzucht in Epoche 3 statt 4 – PK führt Legierung 3 : 1 und Ochsen in der Bronzezeit ein.
+- Rüstmacher/Lederrüstung in Epoche 2 – Leder kommt dort aus der Gerberei, AS hat „Krieger mit Lederschild“ in Epoche 2.
+- Viehweide liefert Fleisch + Fell statt Leder direkt – Leder soll nur aus der Gerberei kommen (Kette Fell → Leder).
+- Leim von Epoche 5 auf 3 vorgezogen (Leimsiederei, Knochen + Wasser + Holzkohle) – Plan 2.3 verlangt Leim für das Plattenwerk in der Bronzezeit.
+- Pfeilspitzen aus Feuerstein statt Stein, Spitzenmacher geht im Werkplatz auf; Werkbank heißt „Werkplatz“ (PK).
+- Steinaxt und Schaber brauchen Feuerstein, Steinhammer und Grabstock nicht – so bleibt die PK-Knappheit „Werkzeug oder Speer“ spürbar, ohne alle vier Werkzeuge zu blockieren.
+- Wald-Knoten: Bäume wachsen langsam von selbst (2/min), Holzfäller fällt (1 Baum → 4 Holz + 1 Rinde); Jäger und Sammler werden langsamer, wenn der Wald schrumpft – gibt Rinde und Wald in der Urzeit mehrere Abnehmer.
+- Ergänzte Urzeit-Abnehmer: Rinde (Bast → Faser, Rindendach, Holzfäller L3), Fell (Decken, Fellumhang, Held-Rüstung), Knochen (Knochenkeule, Knochennadel), Beeren (Köder für Fallen, Lagerfeuer L2), Fasern (Tragenetz, Schlingen) – jedes Gut braucht 3 Abnehmer in seiner Epoche.
+- Ergänzte Jungsteinzeit-Inhalte: Pferch (Ziegen, Viehhalter) und Ahnenfeuer (Wissen, Schamane), damit beide Epoche-2-Berufe aus PK eine Tätigkeit haben; Asche düngt das Feld; Teer für Palisade und Boot.
+- Fischer ist kein eigener Beruf mehr (Tätigkeit der Jäger-Linie), Werkzeugmacher und Händler entfallen (Werkplatz-Tätigkeit bzw. Schmied) – der PK-Berufsbaum kennt sie nicht.
+- „Universität“ (heutiger Wissens-Knoten, Epoche 4) heißt „Lyzeum“, „Schulen“ (Kultur) heißt „Volksbildung“ – die Namen Universität (Epoche 9) und Schule (Epoche 7) sind in PK belegt.
+- Trebuchet-Turm wird abgelöst (Tribok ist laut AS eine Belagerungseinheit); sein Platz wird Bogenschützenturm mit Langbögen (PK Epoche 5).
+- Erzkunde und Metallurgie bleiben Schlüssel für Kupfer- bzw. Eisenmine statt Aufstiegsbedingung – der Aufstieg prüft nur noch die drei Bedingungen.
+- Umrechnung der Kostenleitern auf „Level n = n Ressourcen“: Bau → L1 (nur eine Ressource), +L2 → L2, neue dritte Ressource für L3, +L4 → L4, +L5 → L5; Zusatzmengen 30/35/40/50 % – so bleibt die thematische Arbeit aus Runde 2 erhalten.
+- „Jede Minute etwas Neues“ wird ab Phase 1 als Sim-Messgröße geführt; das Drehbuch der Urzeit in `SPIELDESIGN.md` 20 ist ein Startvorschlag.
