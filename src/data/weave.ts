@@ -133,7 +133,7 @@ export const weaves: Record<Id, Weave> = {
   stonestore: { ladder: { 2: ['logs'], 4: ['blocks'], 5: ['plates'] }, l5: R('storagepits'), t2: N('b_warehouse', 2), t3: N('b_warehouse', 4) },
 
   // ---------------------------------------------------------------- Schilf
-  reedcutter: { ladder: { 2: ['food'], 4: ['arrowheads'], 5: ['planks'] }, l5: N('fisher', 3), t2: R('weaving'), t3: R('ropecraft'), push: { fisher: 0.03 } },
+  reedcutter: { ladder: { 2: ['food'], 4: ['arrowheads'], 5: ['planks'] }, l5: N('hunter', 3) /* Runde 3: Fischer ist Jungsteinzeit */, t2: R('weaving'), t3: R('ropecraft'), push: { fisher: 0.03 } },
   ropery: {
     ladder: { 2: ['planks'], 4: ['stone'], 5: ['blocks'] },
     l5: R('knots'),
@@ -229,7 +229,7 @@ export const weaves: Record<Id, Weave> = {
 
   // ---------------------------------------------------------------- Militär (Phase 5)
   // Bürgerwehr: Rüstungen und Spitzen ab L4, Hürde Heilerhütte 2 (Verwundete brauchen Pflege), stärkt das Krankenhaus.
-  m_militia: { ladder: { 2: ['planks'], 4: ['armor'], 5: ['arrowheads'] }, l5: N('b_hospital', 2), t2: R('tactics'), push: { b_hospital: 0.02 } },
+  m_militia: { ladder: { 2: ['planks'], 4: ['armor'], 5: ['arrowheads'] }, l5: N('d_wall', 3) /* Runde 3: Heilerhütte ist Jungsteinzeit */, t2: R('tactics'), push: { b_hospital: 0.02 } },
   // Drill der Einheiten: eigene Leiter aus ihrer Ausrüstung, Hürde ihr Gebäude, Stufe II über Taktik bzw. Bogenschießen
   u_club: { ladder: { 2: ['logs'], 4: ['armor'], 5: ['leather'] }, l5: N('b_barracks', 3), t2: R('tactics'), push: { d_wall: 0.02 } },
   u_sling: { ladder: { 2: ['ropes'], 4: ['arrowheads'], 5: ['leather'] }, l5: N('b_range', 3), t2: R('archery') },
@@ -240,7 +240,7 @@ export const weaves: Record<Id, Weave> = {
   // ---------------------------------------------------------------- Verteidigung (nur vorhandene Knoten)
   d_wall: { ladder: { 2: ['ropes'], 4: ['stone'], 5: ['blocks'] }, l4: R('knots'), l5: R('firehardening'), t2: all(R('masonry'), N('mason', 4)) },
   // Holzturm: ab L2 Munition (Pfeile), ab L4 ein Gegenstand der Steinzeit (Pfeilspitzen), L5 Platten
-  tw_wood: { ladder: { 2: { arrows: 4 }, 4: ['arrowheads'], 5: ['plates'] }, l4: R('firehardening'), l5: N('fletcher', 3), t2: R('archery') },
+  tw_wood: { ladder: { 2: { arrows: 4 }, 4: ['arrowheads'], 5: ['plates'] }, l4: R('firehardening'), l5: N('tipmaker', 3) /* Runde 3: Pfeilmacher ist Bronzezeit */, t2: R('archery') },
 
   // ---------------------------------------------------------------- Held: Ausrüstung kostet ab Level 2 echte Gegenstände
   g_weapon_m: { ladder: { 2: ['arrowheads'], 4: ['ropes'], 5: ['blocks'] } },

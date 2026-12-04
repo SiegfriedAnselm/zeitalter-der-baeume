@@ -11,7 +11,8 @@ export const reedNodes: NodeDef[] = [
   {
     id: 'reedcutter', category: 'reed', name: 'Schilfsammler', icon: 'wheat', hireLabel: 'Einstellen',
     desc: 'Schneidet Schilf am Ufer. Leicht, biegsam und schnell nachgewachsen.',
-    effects: [{ type: 'produce', res: 'reed', perMin: 8 }],
+    // Runde 3: 8 → 10, damit der Schilfsammler die schnellere Seilerei (4/min = 8 Schilf) mit 120 % versorgt
+    effects: [{ type: 'produce', res: 'reed', perMin: 10 }],
     cost: { tiers: [{ logs: 15 }, { sickle: 4, food: 15 }, { iron: 4 }] },
   },
   {
@@ -20,7 +21,8 @@ export const reedNodes: NodeDef[] = [
     unlock: { stat: 'made:reed', gte: 10 },
     hint: 'Aus Schilf lässt sich etwas drehen.',
     discoverText: 'Schilf liegt bereit. In der Seilerei wird daraus Seil.',
-    effects: [{ type: 'convert', input: { reed: 2 }, output: { ropes: 1 }, perMin: 3 }],
+    // Runde 3: Seile stecken durch „Level n = n“ in viel mehr Kosten – 3 → 4 Seile je Minute (Sim: Seile fehlten 78 % der Bronzezeit)
+    effects: [{ type: 'convert', input: { reed: 2 }, output: { ropes: 1 }, perMin: 4 }],
     // Bewusst günstig: Seile brauchen schon das Sägewerk Level 2 (Zeitalter 2 soll nicht später kommen).
     cost: { tiers: [{ reed: 12, logs: 10 }, { scraper: 5, cloth: 6 }, { iron: 6, coins: 3 }] },
   },

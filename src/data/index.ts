@@ -24,7 +24,7 @@ import { combat } from './combat';
 import { hospitalNode, names, withJobs } from './guilds';
 import { weave } from './weave';
 import { makeRecipes } from './recipes';
-import { withLevels } from './levels';
+import { fitGatesToEpochs, withLevels } from './levels';
 
 const baseNodes = [...woodNodes, ...foodNodes, ...stoneNodes, ...reedNodes, ...toolNodes, ...armoryNodes, ...bronzeNodes, ...herdingNodes, ...loreNodes, ...ironNodes, ...goldNodes, ...economyNodes, ...heroNodes, ...defenseNodes, ...buildingNodes, hospitalNode, ...militaryNodes, ...laterNodes, ...faithNodes, ...legacyNodes];
 // Verflechtung (Kostenleitern, Hürden, Verschleiß, Querverbindungen) vor den Gilden, damit deren Stufen-Hürde dazukommt
@@ -32,7 +32,8 @@ const guilds = withJobs(weave(baseNodes), categories);
 
 const allCategories = [...categories, ...guilds.categories];
 // Level n = n Ressourcen (Runde 3): aus Grundkosten und Leiter die Güter-Reihenfolge je Stufe bauen
-const allNodes = withLevels([...guilds.nodes, ...weave(guilds.guildNodes)], allCategories);
+// und Hürden, die nach dem Umhängen auf spätere Epochen zeigen, kürzen
+const allNodes = fitGatesToEpochs(withLevels([...guilds.nodes, ...weave(guilds.guildNodes)], allCategories), allCategories, research);
 
 export const content: Content = {
   balance,

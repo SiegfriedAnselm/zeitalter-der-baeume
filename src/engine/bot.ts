@@ -591,3 +591,24 @@ function residentOption(g: Game, saving: Set<string>, keep: Record<string, numbe
   if (block) return null;
   return priceScore(g, cost) * 0.3;
 }
+
+/**
+ * „Jede Minute etwas Neues“ (Runde 3, UMBAU-PLAN 3): Zeitpunkte mit einer Neuigkeit – neuer Knoten (entdeckt oder
+ * gekauft), Level-Aufstieg, neues Gut, Epochen-Aufstieg (später auch Beförderung). Liefert die längste Strecke ohne
+ * Neuigkeit bis `until` (Sekunden) mit Beginn.
+ */
+export function noveltyGap(report: BotReport, until: number): { from: number; length: number } {
+  const times = [
+    0,
+    ...report.buyLog.map((b) => b.t),
+    ...Object.values(report.firstMade),
+    ...report.milestones.filter((m) => m.text.startsWith('entdeckt:')).map((m) => m.t),
+    ...report.ages.map((a) => a.t),
+  ]
+    .filter((t) => t <= until)
+    .sort((a, b) => a - b);
+  times.push(until);
+  let best = { from: 0, length: 0 };
+  for (let i = 1; i < times.length; i++) if (times[i] - times[i - 1] > best.length) best = { from: times[i - 1], length: times[i] - times[i - 1] };
+  return best;
+}

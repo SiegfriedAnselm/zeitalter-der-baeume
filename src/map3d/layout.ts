@@ -28,7 +28,7 @@ export function layoutFromGame(g: MapSource): MapLayout {
   });
   const walls: PlacedWall[] = mapWalls
     .filter((w) => w.node && g.isBuilt(w.node))
-    .map((w) => ({ id: w.id, ring: w.ring, radius: w.radius, stone: age >= 2 }));
+    .map((w) => ({ id: w.id, ring: w.ring, radius: w.radius, stone: age >= 3 })); // Runde 3: Holz in Ur- und Jungsteinzeit, Stein ab der Bronzezeit
   // Noch gibt es Türme nur als Typen mit Level (Phase 7 macht jeden Turm einzeln). Bis dahin:
   // so viele innere Turmplätze bebaut, wie Turm-Level gekauft sind.
   const levels = TOWER_NODES.reduce((sum, id) => sum + (g.isBuilt(id) ? g.state.nodes[id]?.level ?? 0 : 0), 0);

@@ -12,6 +12,20 @@ export interface ChangelogEntry {
 
 export const changelog: ChangelogEntry[] = [
   {
+    version: '0.7.0',
+    date: '04.12.2026',
+    title: 'Neues Spiel mit 10 Epochen',
+    newGame: true,
+    points: [
+      'Das Spiel wurde von Grund auf umgebaut – dein bisheriger Spielstand passt nicht mehr und muss neu beginnen. Auf dem Startbildschirm kannst du ihn vorher als Datei sichern.',
+      'Statt 9 Zeitaltern gibt es jetzt 10 Epochen: Urzeit, Jungsteinzeit, Bronzezeit, Eisenzeit (Antike), Mittelalter, Renaissance, Industrialisierung, Moderne, Zukunft – und ganz außen das Zeitalter der Magie und des Glaubens (kommt später).',
+      'Die Urzeit kommt ohne Bretter aus: Sägewerk, Steinbruch, Fischer und Feld gibt es ab der Jungsteinzeit, Kaserne und Schießhaus schon spät in der Urzeit.',
+      'Jedes Gebäude hat jetzt einen kleinen Eingangs- und Ausgangspuffer. Ist das Lager voll, füllt sich erst der Puffer, dann hält das Gebäude an. Im Blatt siehst du beide als Balken.',
+      'Neue Kostenregel: Level 1 kostet ein Gut, Level 2 zwei verschiedene … Level 5 fünf verschiedene.',
+      'Ohne Werkzeug arbeitet ein Glied nur noch mit 25 % statt 50 %.',
+    ],
+  },
+  {
     version: '0.6.0',
     date: '04.12.2026',
     title: 'Militär: Soldaten werden ausgebildet',

@@ -45,8 +45,11 @@ function rings(g: Game, maxRing: number): RRing[] {
   const last = Math.max(1, Math.min(maxRing, g.state.age));
   for (let n = 1; n <= last; n++) {
     const a = g.content.ages.find((x) => x.n === n);
-    out.push({ n, name: a?.name ?? `Zeitalter ${n}`, state: 'open', showLabel: true });
+    out.push({ n, name: a?.name ?? `Epoche ${n}`, state: 'open', showLabel: true });
   }
+  // Runde 3: Eine gesperrte nächste Epoche (Epoche 10 bis Phase 13) ist als Ring mit Schloss zu sehen – „kommt später“
+  const next = g.content.ages.find((x) => x.n === g.state.age + 1);
+  if (next?.locked && maxRing >= next.n) out.push({ n: next.n, name: `${next.name} – kommt später`, state: 'locked', showLabel: true });
   return out;
 }
 
@@ -95,7 +98,8 @@ export function VillageView() {
     });
   });
   const age = g.content.ages.find((a) => a.n === g.state.age);
-  const fit = Math.min(9, Math.max(2, g.state.age, ...items.map((i) => i.ring)));
+  const nextLocked = g.content.ages.find((x) => x.n === g.state.age + 1)?.locked ? g.state.age + 1 : 0;
+  const fit = Math.min(g.content.ages.length, Math.max(2, g.state.age, nextLocked, ...items.map((i) => i.ring)));
   const ai = g.ageInfo();
   return (
     <RadialTree
@@ -141,7 +145,8 @@ export function RealmView({ realm }: { realm: Id }) {
       badge: vis && catHasNew(g, c.id),
     });
   });
-  const fit = Math.min(9, Math.max(2, g.state.age, ...items.map((i) => i.ring)));
+  const nextLocked = g.content.ages.find((x) => x.n === g.state.age + 1)?.locked ? g.state.age + 1 : 0;
+  const fit = Math.min(g.content.ages.length, Math.max(2, g.state.age, nextLocked, ...items.map((i) => i.ring)));
   if (!items.length) {
     return (
       <div class="cat">

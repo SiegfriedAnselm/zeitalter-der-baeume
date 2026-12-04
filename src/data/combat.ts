@@ -6,10 +6,11 @@ import { ageCost } from './costs';
  * Waffenkammer (nur „ausgerüstet“). Bis zum Mittelalter feste Werte, danach wachsend nach Zeitalter (grob).
  */
 const trainTable: Record<string, NonNullable<UnitDef['train']>> = {
+  // Runde 3: Keulenkrieger in der Urzeit; Ausrüstung (Rüstung) ist freiwillig und kommt mit dem Leder (Bronzezeit)
   club: { sec: 20, cost: { food: 15 }, gear: { armor: 1 } },
   sling: { sec: 20, cost: { food: 12 }, gear: { arrowheads: 4 } },
-  // Runde 3: Speerträger in der Jungsteinzeit – Stoff und Rüstung gibt es erst in der Bronzezeit, dafür Seile und mehr Spitzen
-  spear: { sec: 30, cost: { food: 25, ropes: 2 }, gear: { arrowheads: 5 } },
+  // Runde 3: Speerträger in der Jungsteinzeit – Stoff und Rüstung gibt es erst in der Bronzezeit, dafür Holz (Schaft) und mehr Spitzen
+  spear: { sec: 30, cost: { food: 25, logs: 4 }, gear: { arrowheads: 5 } },
   archer: { sec: 30, cost: { food: 20, cloth: 2, arrows: 4 }, gear: { bows: 1, armor: 1 } },
   scout: { sec: 40, cost: { food: 40, cloth: 2, leather: 2 }, gear: { armor: 1, swords: 1 } },
   sword: { sec: 40, cost: { food: 40, cloth: 4 }, gear: { swords: 1, armor: 2 } },

@@ -1,4 +1,4 @@
-import type { CategoryDef, CostDef, Id, NodeDef } from '../engine/types';
+import type { CategoryDef, Cond, CostDef, Id, NodeDef } from '../engine/types';
 import { balance } from './balance';
 
 /**
@@ -76,5 +76,80 @@ export function withLevels(nodes: NodeDef[], categories: CategoryDef[]): NodeDef
     const { second: _s, extras: _x, ...rest } = c;
     const cost: CostDef = { ...rest, levels };
     return { ...n, cost };
+  });
+}
+
+/**
+ * Hürden an die 10 Epochen anpassen (Runde 3, Phase 1): Die Hürden aus Runde 2 (weave.ts) wurden für die alten
+ * 9 Zeitalter geschrieben. Nach dem Umhängen zeigen manche auf Knoten oder Forschungen einer späteren Epoche als die
+ * Stufe, die sie sperren (z. B. Stufe II des Försters → Zimmerei aus der Bronzezeit). Eine Hürde darf nur auf Dinge
+ * zeigen, die es in der Epoche des Levels (Knoten-Epoche) bzw. der Stufe (Epoche + T − 1) schon gibt:
+ * eine zu späte Forschung wird durch ihre späteste Voraussetzung ersetzt, die schon passt (Stufe II/III behält so eine
+ * Forschungs-Hürde); ein zu später Knoten fällt weg. Bleibt nichts übrig, entfällt die Hürde. Phase 2 ff. schreiben die
+ * Hürden je Epoche neu.
+ */
+export function fitGatesToEpochs(nodes: NodeDef[], categories: CategoryDef[], research: Array<{ id: Id; ring: number; requires?: Id[] }>): NodeDef[] {
+  const researchById = new Map(research.map((r) => [r.id, r]));
+  /** Späteste Voraussetzung (Breitensuche rückwärts), die es in Epoche `age` schon gibt. */
+  const earlierResearch = (id: Id, age: number): Id | null => {
+    let frontier = [...(researchById.get(id)?.requires ?? [])];
+    const seen = new Set<Id>();
+    while (frontier.length) {
+      const fits = frontier.filter((x) => (researchById.get(x)?.ring ?? 99) <= age).sort((a, b) => researchById.get(b)!.ring - researchById.get(a)!.ring);
+      if (fits.length) return fits[0];
+      const next: Id[] = [];
+      for (const x of frontier) if (!seen.has(x)) { seen.add(x); next.push(...(researchById.get(x)?.requires ?? [])); }
+      frontier = next;
+    }
+    // Keine passende Voraussetzung: späteste passende Forschung derselben Kategorie
+    const cat = (researchById.get(id) as { category?: Id } | undefined)?.category;
+    const same = research.filter((r) => (r as { category?: Id }).category === cat && r.ring <= age).sort((a, b) => b.ring - a.ring);
+    return same[0]?.id ?? null;
+  };
+  const cat = new Map(categories.map((c) => [c.id, c.ring]));
+  const ageOfNode = new Map(nodes.map((n) => [n.id, Math.max(n.ring ?? 0, cat.get(n.category) ?? 1)]));
+  const ageOfResearch = new Map(research.map((r) => [r.id, r.ring]));
+  const ageOf = (c: Cond): number => {
+    if (typeof c !== 'object') return 0;
+    if ('node' in c) return ageOfNode.get(c.node) ?? 0;
+    if ('flag' in c && c.flag.startsWith('research:')) return ageOfResearch.get(c.flag.slice(9)) ?? 0;
+    return 0;
+  };
+  /** Bedingung ohne Teile nach `age`; `null` = nichts bleibt übrig. */
+  const fit = (c: Cond, age: number): Cond | null => {
+    if (typeof c !== 'object') return c;
+    if ('all' in c) {
+      const parts = c.all.map((x) => fit(x, age)).filter((x): x is Cond => x !== null);
+      return parts.length ? (parts.length === 1 ? parts[0] : { all: parts }) : null;
+    }
+    if ('any' in c) {
+      const parts = c.any.map((x) => fit(x, age)).filter((x): x is Cond => x !== null);
+      return parts.length ? { any: parts } : null;
+    }
+    if ('atLeast' in c) {
+      const parts = c.of.map((x) => fit(x, age)).filter((x): x is Cond => x !== null);
+      return parts.length ? { atLeast: Math.min(c.atLeast, parts.length), of: parts } : null;
+    }
+    if (ageOf(c) <= age) return c;
+    if ('flag' in c && c.flag.startsWith('research:')) {
+      const alt = earlierResearch(c.flag.slice(9), age);
+      return alt ? { flag: 'research:' + alt } : null;
+    }
+    return null;
+  };
+  return nodes.map((n) => {
+    if (!n.gates) return n;
+    const age = ageOfNode.get(n.id) ?? 1;
+    const level: Record<number, Cond> = {};
+    const tier: Record<number, Cond> = {};
+    for (const [k, c] of Object.entries(n.gates.level ?? {})) {
+      const f = fit(c, age);
+      if (f !== null) level[Number(k)] = f;
+    }
+    for (const [k, c] of Object.entries(n.gates.tier ?? {})) {
+      const f = fit(c, age + Number(k) - 1);
+      if (f !== null) tier[Number(k)] = f;
+    }
+    return { ...n, gates: { ...n.gates, level, tier } };
   });
 }

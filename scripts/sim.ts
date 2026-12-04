@@ -1,7 +1,7 @@
 // Bot-Spieler: kauft gierig und berichtet, wann was passiert.
 // Aufruf: npm run sim [-- --hours 12 --step 1 --prestige 4]
 import { content } from '../src/data';
-import { runBot } from '../src/engine/bot';
+import { noveltyGap, runBot } from '../src/engine/bot';
 import { fmtTime } from '../src/engine/num';
 
 const args = process.argv.slice(2);
@@ -15,9 +15,9 @@ const report = runBot(content, { seconds: hours * 3600, step: arg('step', 1), ti
 console.log(`\nSimulation: ${hours} h Spielzeit\n`);
 console.log('Meilensteine:');
 for (const m of report.milestones) console.log(`  ${fmtTime(m.t).padStart(10)}  ${m.text}`);
-console.log('\nZeitalter erreicht:');
-for (const a of report.ages) console.log(`  ${fmtTime(a.t).padStart(10)}  Zeitalter ${a.age}: ${a.name}`);
-console.log(`\nEnde: Zeitalter ${report.final.age}, ${report.final.levels} Level gesamt, ${report.final.buys} Käufe, beste Welle ${report.final.bestWave}`);
+console.log('\nEpochen erreicht:');
+for (const a of report.ages) console.log(`  ${fmtTime(a.t).padStart(10)}  Epoche ${a.age}: ${a.name}`);
+console.log(`\nEnde: Epoche ${report.final.age}, ${report.final.levels} Level gesamt, ${report.final.buys} Käufe, beste Welle ${report.final.bestWave}`);
 if (report.stalls.length) {
   console.log('\nLängste Wartezeiten ohne Kauf:');
   for (const s of report.stalls) console.log(`  ${fmtTime(s.from).padStart(10)}  ${fmtTime(s.length).padStart(10)} gewartet – nächster Kauf: ${s.next}`);
@@ -42,6 +42,19 @@ console.log(`     Förster I auf Level 5 nach ${t(forester5)}`);
 console.log(`     erste Platten nach ${t(plates)}`);
 console.log(`  ${check(longest <= 180)} längster Stillstand in den ersten 30 min: ${fmtTime(longest)} (Ziel höchstens 2–3 min)`);
 console.log(`     Zeitalter 2 nach ${t(age2)}`);
+
+// Runde 3, Phase 1: 10 Epochen, „jede Minute etwas Neues“ und Stillstand (UMBAU-PLAN 3)
+console.log('\nRunde 3 – Phase 1 (Gerüst):');
+for (const a of content.ages) {
+  const at = report.ages.find((x) => x.age === a.n)?.t;
+  if (a.n > 1) console.log(`     Epoche ${String(a.n).padStart(2)} ${a.name.padEnd(36)} ${a.locked ? 'gesperrt (kommt später)' : t(at)}`);
+}
+const nov = noveltyGap(report, Math.min(3600, hours * 3600));
+console.log(`  ${check(nov.length <= 60)} längste Strecke ohne Neuigkeit in der ersten Stunde: ${fmtTime(nov.length)} ab ${fmtTime(nov.from)} (Ziel: jede Minute etwas Neues)`);
+const idle30 = report.idle.filter((s) => s.from < 1800).reduce((m, s) => Math.max(m, s.length), 0);
+const idleLater = report.idle.filter((s) => s.from >= 1800).reduce((m, s) => Math.max(m, s.length), 0);
+console.log(`  ${check(idle30 <= 180)} längster Stillstand (nichts bezahlbar) in den ersten 30 min: ${fmtTime(idle30)} (Ziel höchstens 2–3 min)`);
+console.log(`  ${check(idleLater <= 300)} längster Stillstand danach: ${fmtTime(idleLater)} (Ziel höchstens 5 min)`);
 
 // Ziele Phase 2: Tiere und Bronzezeit
 console.log('\nPhase 2 – Weide:');

@@ -49,11 +49,26 @@ describe('3D-Karte: Belegung', () => {
     expect(forest.status).toBe('built');
   });
 
-  it('Vorschau wächst mit dem Zeitalter', () => {
+  // Runde 3: Die innere Turmreihe ist in der Eisenzeit (Epoche 4) voll statt in Zeitalter 3
+  it('Vorschau wächst mit der Epoche', () => {
     const n = (a: number) => layoutPreview(a).slots.filter((s) => s.status === 'built').length;
     expect(n(1)).toBeLessThan(n(2));
     expect(n(2)).toBeLessThan(n(3));
-    expect(layoutPreview(3).towers.filter((t) => t.built && t.ring === 'kern').length).toBe(8);
+    expect(layoutPreview(4).towers.filter((t) => t.built && t.ring === 'kern').length).toBe(8);
     expect(layoutPreview(1).towers.filter((t) => t.built).length).toBe(3);
+  });
+});
+
+describe('3D-Karte: Epochen der Plätze (Runde 3)', () => {
+  it('die drei räumlichen Ringe bleiben, jeder Platz mit Knoten trägt die Epoche seines Knotens', async () => {
+    const { mapRings, mapSlots } = await import('../src/data/map');
+    const { content } = await import('../src/data');
+    expect(mapRings.map((r) => r.id)).toEqual(['kern', 'stadt', 'ring']);
+    const cat = new Map(content.categories.map((c) => [c.id, c.ring]));
+    for (const s of mapSlots) {
+      if (!s.node) continue;
+      const n = content.nodes.find((x) => x.id === s.node)!;
+      expect(s.age, s.id).toBe(Math.max(n.ring ?? 0, cat.get(n.category) ?? 1));
+    }
   });
 });

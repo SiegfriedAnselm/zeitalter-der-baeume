@@ -588,6 +588,46 @@ Nach dem ersten Spieltest von Phase 1 war das Spiel zu schnell.
 3. Trebuchet-Turm: Wucht mit Fläche und großer Reichweite, Munition Quader. Passt das?
 4. Sand schon im Mittelalter (für Mörtel). In Ordnung?
 
+## Runde 3 – Phase 1: Gerüst – 10 Epochen, Rezept-Engine, neue Grundregeln ✅ (0.7.0)
+
+### Fertig
+- **10 Epochen** (`src/data/ages.ts`): Urzeit, Jungsteinzeit, Bronzezeit, Eisenzeit (Antike), Mittelalter, Renaissance, Industrialisierung, Moderne, Zukunft, Zeitalter der Magie und des Glaubens. Epoche 10 ist sichtbar, aber gesperrt (`locked`, „kommt später“ im Dorf-Blatt und als Ring mit Schloss). Doktrinen ab der Jungsteinzeit; Eisenzeit und Antike zusammengelegt.
+- **Inhalte umgehängt** nach SPIELDESIGN 23: Kategorien, Knoten, Forschung (Urwissen Epoche 1, Jungsteinzeit 2, Bronzezeit 3 …), Gebäude, Einheiten, Türme, Gegner- und Bossnamen (10), Ausrüstungsnamen (Stufe T = Epoche T), Wunder, Berufe, Leitfaden, Kosten der Urzeit ohne Bretter. Knoten mit eigener Epoche erscheinen erst in dieser Epoche („???“ mit Epochen-Hinweis). Offline-Tabelle auf 10 Einträge, Wellenziele 20/60/…/900 in `balance.ts` (wirken ab Phase 4).
+- **Hürden passen zu den Epochen:** Hürden, die nach dem Umhängen auf eine spätere Epoche zeigten (55), werden beim Zusammenbau angepasst (`fitGatesToEpochs`); Test.
+- **Rezept-Engine mit Puffern** (`src/engine/recipes.ts`, `runRecipe` in `game.ts`): Alle Ketten laufen über Rezepte (Eingänge, Ausgänge, Nebenprodukte, Takt, Epoche, Energie, Beruf). Je Gebäude Eingangs- und Ausgangspuffer (je 15 % der Lagergrenze); Lager voll → Ausgangspuffer füllt sich → Gebäude hält an. Puffer zählen nicht zum Lager und stehen als zwei Balken im Knoten-Blatt. Nebenprodukte der Weide sind echte Rezept-Ausgaben, Schalter „blockiert ab Epoche“ liegt in den Daten (wirkt ab Phase 6).
+- **Level n = n Ressourcen** (`src/data/levels.ts`, `cost.levels`): Level 1 ein Gut … Level 5 fünf verschiedene, aus Grundkosten + alter Leiter, aufgefüllt mit Gütern der Epoche aus anderen Ästen. Ersetzt `cost.second`, `ladderShares`-Zusätze und `levelExtras.perAge`. Test für jeden Knoten.
+- **Verschleiß ohne Werkzeug 25 %** statt 50 %.
+- **Spielstand-Schnitt:** `SAVE_VERSION` 13; alte Stände werden abgelehnt (`OldSaveError`), der Startbildschirm erklärt den Umbau, bietet „Alten Stand sichern“ (Datei mit dem unveränderten alten Stand) und „Neu beginnen“. Der alte Stand bleibt im Speicher, bis „Neu beginnen“ gewählt wird. Tests: v12 wird abgelehnt, nichts stürzt ab, Sichern funktioniert.
+- **3D-Karte:** behält Kern, Stadt, Ring; die Plätze tragen die Epoche ihres Knotens, Holz bis zur Jungsteinzeit, Stein ab der Bronzezeit.
+- **Sim:** 10 Epochen in der Ausgabe, neue Messgröße „längste Strecke ohne Neuigkeit“ (erste Stunde) und Stillstand (erste 30 min / danach).
+
+### Sim (12 h, gieriger Bot, `npm run sim`)
+- Jungsteinzeit nach 54 min, Bronzezeit nach 2 h 14, Eisenzeit (Antike) nach 4 h 47; Ende Epoche 4, 1 223 Level, beste Welle 49.
+- Längster Stillstand (nichts bezahlbar): erste 30 min 2 min ✓, danach 0 s ✓.
+- Längste Strecke ohne Neuigkeit in der ersten Stunde: 1 min 59 s ✗ (ganz am Anfang: der Förster pflanzt die ersten 20 Bäume). Das Urzeit-Drehbuch kommt mit Phase 2.
+- Werkzeug-Bots: beide Wege spielbar (billig: Stillstand 0 s).
+- Militär-Bots (12 h): Berufssoldaten ✓ (Stillstand 0 s, Welle 49); Miliz + billig: Bronzezeit nach 3 h 13, Welle 39, aber einzelne Stillstände bis 12 min in der Bronzezeit (Seile). Im 4-h-Test spielbar.
+- Bronzezeit: Nahrung 88 % und Schilf 79 % der Zeit am Lagerlimit, Quader 63 % knapp.
+
+### Offen / bekannte Probleme
+- Miliz-Bot: Stillstände von 6–12 min ab etwa 6 h (Bronzezeit), weil die Seile ständig leer sind – Bewohner der Miliz fehlen in der Seilerei, und Seile stehen in vielen Kosten-Reihen. Seile ohne Füll-Güter auszuprobieren hat es verschlimmert (zurückgenommen). Seile werden in Phase 2/3 neu aufgebaut.
+- Erste zwei Minuten ohne Neuigkeit (Förster wartet auf 20 Bäume) – Phase 2 (Start mit Jäger, Sammler, Holzfäller).
+- Rüstmacher (Jungsteinzeit) braucht Leder, das es erst mit der Weide (Bronzezeit) gibt – Häute kommen in Phase 2/3.
+- Speerträger kosten vorerst Holz statt Stoff und tragen Spitzen statt Rüstung, bis Leder und Stoff früher kommen.
+- Viele Bezeichner und Texte sprechen noch von „Zeitalter“ (z. B. Sim-Abschnitte älterer Phasen, Prestige-Text); die Namen (Holz statt Stämme, Werkplatz, Lyzeum …) kommen mit ihren Phasen.
+
+### Bitte auf dem Handy testen
+1. Startbildschirm mit deinem alten Spielstand: Erscheint der Hinweis „Neues Spiel mit 10 Epochen“? Lädt „Alten Stand sichern“ eine Datei herunter? Startet „Neu beginnen“ ein frisches Spiel?
+2. Die ersten 30 Minuten: Förster, Holzfäller, Palisade, Holzlager, Sammler, Steinsammler, Schilf, Seilerei, Werkbank, Lagerfeuer – fühlt es sich flüssig an, gibt es Stillstand?
+3. Sägewerk, Steinbruch, Fischer und Feld erscheinen erst in der Jungsteinzeit als „???“ mit Hinweis – verständlich?
+4. Puffer-Balken im Blatt eines Gebäudes (z. B. Holzfäller, Sägewerk): verständlich? Was passiert, wenn das Lager voll ist?
+5. Neue Kosten (Level 1 ein Gut, Level 5 fünf verschiedene): Lesbar in den Kosten-Chips, nichts unbezahlbar?
+6. Kaserne und Schießhaus nach der Palisade (Level 2) noch in der Urzeit – Keulenkrieger und Schleuderer ausbilden.
+7. Aufstieg in die Jungsteinzeit (Welle 10, Langhaus L2, 5 Bewohner, je Kette ein Glied auf L3): klar, was fehlt?
+8. Dorf-Ansicht: Ringe mit den neuen Epochen-Namen; später (Zukunft) der gesperrte Ring „Zeitalter der Magie und des Glaubens – kommt später“.
+9. 3D-Karte: drei Ringe wie bisher, Gebäude passend zur Epoche.
+10. Ohne Werkzeug arbeitet ein Glied nur noch mit 25 % – merkt man das, ist es zu hart?
+
 ## Offen / Ideen für später
 - Wellen: Der Bot hängt ohne Prestige lange um Welle 19 (2–5 h) und erreicht nach 20 h etwa Welle 59; der Gegnerschaden (×1,15/Welle) überholt die Mauer schnell. Spielbar, aber für echte Spieler beobachten.
 - Bronzezeit: Kupfer, Zinn, Federn und Wolle liegen oft (etwa 40–65 % der Zeit) am Lagerlimit.

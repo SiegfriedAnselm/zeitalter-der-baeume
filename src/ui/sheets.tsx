@@ -206,7 +206,13 @@ export function VillageSheet() {
           Bewohner ({g.state.residents.list.length}) – Arbeit und Fähigkeiten
         </button>
       )}
-      {ai.def ? (
+      {ai.def?.locked ? (
+        <>
+          <h3 style={{ marginTop: 12, fontSize: 16 }}>Nächste Epoche: {ai.def.name}</h3>
+          <p class="mute small" style={{ margin: '4px 0' }}>{ai.def.desc}</p>
+          <p class="hint">Kommt später – diese Epoche ist noch gesperrt.</p>
+        </>
+      ) : ai.def ? (
         <>
           <h3 style={{ marginTop: 12, fontSize: 16 }}>Aufstieg in die {ai.def.name}</h3>
           <p class="mute small" style={{ margin: '4px 0' }}>{ai.def.desc}</p>
@@ -261,7 +267,7 @@ export function VillageSheet() {
           </div>
         </>
       ) : (
-        <p class="mute">Kein weiteres Zeitalter verfügbar.</p>
+        <p class="mute">Keine weitere Epoche verfügbar.</p>
       )}
       <PrestigeBlock />
       {Object.keys(g.state.doctrines).length > 0 && (

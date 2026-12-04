@@ -117,7 +117,7 @@ function unitGear(u: { id: string; building: string; ring: number }, r: number):
   const k = r - u.ring + 1;
   if (u.building === 'b_range') return u.id === 'sling' ? { arrowheads: 6 * k } : { arrows: 8 * k, bows: 2 * k };
   const out: Record<string, number> = {};
-  if (r > u.ring) out.armor = 3 * (r - u.ring);
+  if (r > u.ring && r >= 3) out.armor = 3 * (r - u.ring); // Rüstung (Leder) ab der Bronzezeit
   if (r >= 4) out.swords = 2 * (r - 3); // Schwerter ab der Eisenzeit (Epoche 4)
   return out;
 }

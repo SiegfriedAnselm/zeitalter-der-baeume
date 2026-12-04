@@ -87,7 +87,22 @@ if (scenario === 'title') {
   await clickText('Weiterspielen');
   await sleep(900);
 }
-if (scenario !== 'title') {
+if (scenario === 'runde3') {
+  // Runde 3, Phase 1: Ein alter Spielstand (v12) wird nicht geladen – Hinweis, Sichern, Neu beginnen
+  await page.evaluate(() => {
+    const raw = { version: 12, time: 7200, savedAt: Date.now() - 60000, age: 3, res: {}, nodes: { forester: { tier: 1, level: 4 } }, stats: {}, flags: {} };
+    localStorage.setItem('zeitalter-der-baeume/save', JSON.stringify(raw));
+  });
+  await page.reload();
+  await sleep(900);
+  await shot('start-alter-stand');
+  await clickText('Alten Stand sichern');
+  await sleep(300);
+  await shot('start-alter-stand-gesichert');
+  await clickText('Neu beginnen');
+  await sleep(700);
+}
+if (scenario !== 'title' && scenario !== 'runde3') {
   await clickText('Neues Spiel');
   await sleep(700);
 }
@@ -179,7 +194,7 @@ try {
       const g = s.game;
       const D = g.res('trees').constructor;
       for (const [k, v] of Object.entries({ forester: 2, lumberjack: 2, sawmill: 2, woodstore: 1, gatherer: 1 })) g.state.nodes[k] = { tier: 1, level: v };
-      g.state.stats['made:planks'] = new D(20);
+      g.state.stats['made:logs'] = new D(80); // Runde 3: erste Welle nach 60 Stämmen
       g.state.res.logs = new D(45); g.state.res.stone = new D(40); g.state.res.food = new D(60);
       g.recompute();
       g.simulate(1);
@@ -213,8 +228,10 @@ try {
       const D = g.res('trees').constructor;
       g.state.age = 2;
       g.state.stats['made:planks'] = new D(60);
+      g.state.stats['made:logs'] = new D(200); // Runde 3: Gebäude nach 150 Stämmen
       for (const r of ['food', 'planks', 'bronze', 'fame', 'stone']) g.state.res[r] = new D(80);
       g.state.discovered['res:bronze'] = true; g.state.discovered['res:fame'] = true;
+      g.state.nodes.d_wall = { tier: 1, level: 2 }; // Runde 3: Militärgebäude nach der Palisade L2
       g.state.nodes.b_barracks = { tier: 1, level: 1 };
       g.state.nodes.u_club = { tier: 1, level: 3 };
       g.recompute();
@@ -298,6 +315,63 @@ try {
     await page.evaluate(() => (window as any).__store.go({ level: 3, realm: 'legacy', cat: 'lg_growth' }));
     await sleep(900);
     await shot('vermaechtnis');
+  }
+  if (scenario === 'runde3') {
+    // Kette mit Puffer-Balken (Jungsteinzeit: Sägewerk)
+    await page.evaluate(() => {
+      const s = (window as any).__store;
+      const g = s.game;
+      const D = g.res('trees').constructor;
+      g.state.age = 2;
+      for (const [k, v] of Object.entries({ forester: 3, lumberjack: 2, sawmill: 2, woodstore: 1 })) g.state.nodes[k] = { tier: 1, level: v };
+      g.state.res.trees = new D(30);
+      g.state.res.logs = new D(80);
+      g.recompute();
+      g.checkDiscoveries(true);
+      g.simulate(40);
+      g.drainEvents();
+      s.toasts = [];
+      s.go({ level: 3, realm: 'resources', cat: 'wood' });
+    });
+    await sleep(900);
+    await shot('kette-holz-jungsteinzeit');
+    await page.evaluate(() => (window as any).__store.select({ kind: 'node', id: 'sawmill' }));
+    await sleep(500);
+    await page.evaluate(() => document.querySelector('.bufbar')?.scrollIntoView({ block: 'center' }));
+    await sleep(300);
+    await shot('saegewerk-puffer');
+    // Reich in der Bronzezeit
+    await page.evaluate(() => {
+      const s = (window as any).__store;
+      s.select(null);
+      s.game.state.age = 3;
+      s.game.recompute();
+      s.game.checkDiscoveries(true);
+      s.game.drainEvents();
+      s.toasts = [];
+      s.go({ level: 2, realm: 'resources' });
+    });
+    await sleep(900);
+    await shot('reich-rohstoffe-bronzezeit');
+    // Dorf in der Zukunft: 10 Ringe, Epoche 10 gesperrt
+    await page.evaluate(() => {
+      const s = (window as any).__store;
+      s.game.state.age = 9;
+      s.game.recompute();
+      s.game.drainEvents();
+      s.toasts = [];
+      s.go({ level: 1 });
+    });
+    await sleep(900);
+    await shot('dorf-10-ringe');
+    await page.evaluate(() => (window as any).__store.select({ kind: 'village' }));
+    await sleep(500);
+    await shot('dorf-epoche-10-gesperrt');
+    await page.evaluate(() => (window as any).__store.select(null));
+    // 3D-Karte (drei räumliche Ringe, Vorschau Eisenzeit)
+    await page.goto('http://localhost:5199/karte.html?age=4');
+    await sleep(2500);
+    await shot('karte-3d-eisenzeit');
   }
   if (scenario === 'chain') {
     // Phase 1: Auslastungsregler, Benötigt-Liste, Wird gebraucht für, Engpass, Nebel

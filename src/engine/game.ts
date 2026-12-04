@@ -1391,7 +1391,8 @@ export class Game {
     this.predictCache = null;
     this.recompute();
     // Startboni: Zeitalter und Rohstoffe
-    const startAge = Math.min(this.content.ages.length, 1 + Math.floor(this.stats['start.age'] ?? 0));
+    // Runde 3: nie in eine gesperrte Epoche (Epoche 10 bis Phase 13) starten
+    const startAge = Math.min(this.content.ages.filter((a) => !a.locked).length, 1 + Math.floor(this.stats['start.age'] ?? 0));
     if (startAge > 1) this.state.age = startAge;
     for (const [k, v] of Object.entries(this.stats)) {
       const m = /^start:(.+)$/.exec(k);

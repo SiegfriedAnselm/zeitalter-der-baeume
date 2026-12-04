@@ -139,7 +139,7 @@ function render(layout: MapLayout) {
   for (const t of layout.towers) {
     if (!t.built) continue;
     const p = polar(t.angle, t.radius);
-    const tower = buildTower(t.ring === 'kern' ? layout.age : Math.max(2, layout.age));
+    const tower = buildTower(t.ring === 'kern' ? layout.age : Math.max(3, layout.age));
     tower.position.set(p.x, 0, p.z);
     tower.userData = { tower: t };
     world.add(tower);
@@ -226,7 +226,7 @@ let game: ReturnType<typeof loadGame> = null;
 try { game = loadGame(content, localStorage); } catch { /* ohne Speicher (z. B. eingebettet) nur Vorschau */ }
 const opts: string[] = [];
 if (game) opts.push(`<option value="save">Mein Spielstand</option>`);
-for (const n of [1, 2, 3, 5, 7]) opts.push(`<option value="${n}">Vorschau: ${ages[n - 1]?.name ?? 'Zeitalter ' + n}</option>`);
+for (const n of [1, 2, 3, 4, 5, 7, 9]) opts.push(`<option value="${n}">Vorschau: ${ages[n - 1]?.name ?? 'Zeitalter ' + n}</option>`);
 modeSel.innerHTML = opts.join('');
 modeSel.value = game ? 'save' : (new URLSearchParams(location.search).get('age') ?? '3');
 const apply = () => render(modeSel.value === 'save' && game ? layoutFromGame(game) : layoutPreview(Number(modeSel.value)));

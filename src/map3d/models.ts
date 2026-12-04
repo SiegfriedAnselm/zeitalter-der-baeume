@@ -117,11 +117,11 @@ function rnd(seed: number) {
 
 /**
  * Baut ein Modell. `tier` (Stufe 1–3+) macht Gebäude größer und prächtiger, `age` wählt Baustoffe
- * (Holz in der Steinzeit, Stein danach).
+ * (Holz in Ur- und Jungsteinzeit, Stein ab der Bronzezeit – Runde 3: 10 Epochen).
  */
 export function buildModel(kind: MapModel, tier: number, age: number, anims: Anim[]): THREE.Group {
   const g = new THREE.Group();
-  const stoneAge = age <= 1;
+  const stoneAge = age <= 2;
   const wall = stoneAge ? C.woodLight : C.plaster;
   const roofC = stoneAge ? C.thatch : C.roofRed;
   const r = rnd(kind.length * 97 + tier * 13);
@@ -466,7 +466,7 @@ function questionSprite() {
 /** Turm je Zeitalter: Holzgerüst, Steinturm, später mit Dach und Banner. */
 export function buildTower(age: number): THREE.Group {
   const g = new THREE.Group();
-  if (age <= 1) {
+  if (age <= 2) {
     for (const [x, z] of [[-0.8, -0.8], [0.8, -0.8], [-0.8, 0.8], [0.8, 0.8]]) g.add(box(0.25, 5, 0.25, C.wood, x, 0, z));
     g.add(box(2.4, 0.25, 2.4, C.woodLight, 0, 5, 0));
     g.add(box(2.4, 0.7, 0.15, C.wood, 0, 5.25, 1.15), box(2.4, 0.7, 0.15, C.wood, 0, 5.25, -1.15));
@@ -478,7 +478,7 @@ export function buildTower(age: number): THREE.Group {
       const a = (i / 8) * Math.PI * 2;
       g.add(box(0.5, 0.6, 0.5, C.stone, Math.cos(a) * 1.35, 6.5, Math.sin(a) * 1.35));
     }
-    if (age >= 3) g.add(cone(1.9, 2.4, C.roofSlate, 0, 7.1, 0, 8));
+    if (age >= 4) g.add(cone(1.9, 2.4, C.roofSlate, 0, 7.1, 0, 8));
   }
   return g;
 }

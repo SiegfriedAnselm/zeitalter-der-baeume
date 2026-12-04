@@ -12,7 +12,7 @@ Ein Incremental-/Idle-Spiel fürs Handy, das **nur aus Skillbäumen** besteht. E
 > **Rangfolge bei Widersprüchen:** Plan → DE → PK → AS → `VERFLECHTUNG.md` → dieses Dokument → `PROJEKTWISSEN.md` → `ENTSCHEIDUNGEN.md`. Dieses Dokument versucht, alle Widersprüche bereits aufzulösen; wo es das nicht schafft, gilt die Rangfolge.
 >
 > **Markierungen:**
-> - ohne Markierung = so im Spiel (Version 0.6.0) und bleibt so
+> - ohne Markierung = so im Spiel (Version 0.7.0, Phase 1 umgesetzt) und bleibt so
 > - **[GEPLANT: Phase N]** = kommt mit Phase N aus Plan Abschnitt 4
 > - **[VERALTET]** = heute im Spiel, wird abgelöst (mit Phase, in der es ersetzt wird); durchgestrichen, wenn die Regel nur noch zur Erklärung dasteht
 > - **(ergänzt)** = Lücke in PK/AS, in Phase 0 sinnvoll gefüllt (Begründung in `ENTSCHEIDUNGEN.md`)
@@ -31,10 +31,10 @@ Optische Referenz: `prototyp-v2.html`. Die Dorf-Übersicht als **radialer Baum**
 4. **Langsamer Start, aber jede Minute etwas Neues** (DE). Die Urzeit beginnt mit drei Tätigkeiten: **Jäger, Sammler, Holzfäller** [GEPLANT: Phase 2]. ~~Start mit einem einzigen Förster~~ [VERALTET: Phase 2].
 5. **Freie Entscheidungen, unterschiedliche Spiele (Kernziel).** Kein vorgegebener Weg; jede Wahl verändert sichtbar etwas (Berufswege, Werkzeugwahl, Energie-Verteilung, Turm-Spezialisierung, göttlich/satanisch/Bann, KI schnell oder sicher …). Regelbasiert in den Daten, keine KI zur Laufzeit. Man muss nicht alles erforschen, um aufzusteigen.
 6. **Factorio-Anteil deutlich stärker** (DE, PK): Rezepte mit Mengen, Stillstand ohne Inputs, Nebenprodukte, Puffer, Energie, Logistik. Alte Rohstoffe bleiben bis zum Ende wichtig (PK Anhang A). Jedes Gut hat in seiner Epoche mindestens **3 Abnehmer**.
-7. **10 Epochen als Ringe.** 10 Epochen = 10 Ringe nach außen [GEPLANT: Phase 1]. ~~9 Zeitalter (Steinzeit … Zukunft)~~ [VERALTET: Phase 1].
+7. **10 Epochen als Ringe.** 10 Epochen = 10 Ringe nach außen.
 8. **Systeme dort, wo sie historisch hingehören** (PK 0.0): Die erste Epoche ist die einfachste, die letzte die umfangreichste.
 9. **Prestige** setzt nicht alles zurück (DE) [GEPLANT: Phase 14].
-10. **Endlos-Modus:** Nach Epoche 10 wird nichts Neues mehr freigeschaltet, nur weiter gelevelt; Wellen wachsen weiter. Keine Zielzeiten: mehrere hundert Stunden sind erwünscht. Einzige Zeitregeln: **keine langen Stillstände** (erste 30 min höchstens 2–3 min ohne bezahlbaren Kauf, danach höchstens 5 min) und **in der ersten Stunde keine Minute ohne Neuigkeit** (Knoten, Level, Gut, Beförderung) [Messgröße GEPLANT: Phase 1].
+10. **Endlos-Modus:** Nach Epoche 10 wird nichts Neues mehr freigeschaltet, nur weiter gelevelt; Wellen wachsen weiter. Keine Zielzeiten: mehrere hundert Stunden sind erwünscht. Einzige Zeitregeln: **keine langen Stillstände** (erste 30 min höchstens 2–3 min ohne bezahlbaren Kauf, danach höchstens 5 min) und **in der ersten Stunde keine Minute ohne Neuigkeit** (Knoten, Level, Gut, Beförderung) (Messgröße in `npm run sim`).
 
 ---
 
@@ -62,7 +62,7 @@ Ebene 3  Eine Kategorie als Kette, z. B. Wald → Holzfäller → Spaltplatz/Sä
 - Knoten haben **Stufe T** (I, II, III …) und **Level L** (1–5).
 - **Ertrag:** Level 1–5 = ×1 / ×1,5 / ×2,2 / ×3,2 / ×4,6; neue Stufe = ×3 auf Level 5 der alten (kein Einbruch).
 - **Mengen der Kosten:** `Basiskosten × 2,2^(L − 1) × 16^(T − 1)`, Verarbeitungsglieder `× 2,5^(L − 1)`; jedes Verarbeitungsglied kostet ×1,8 gegenüber dem Glied, dessen Produkt es verbraucht (`costPerChainStep`). Kein Level ist billiger als das vorige (Test).
-- **Level n = n Ressourcen** [GEPLANT: Phase 1] (PK 0.6, Plan 3): Level 1 kostet **eine** Ressource, Level 2 zwei verschiedene, … Level 5 fünf verschiedene. Die zusätzlichen kommen möglichst aus **anderen Ästen**. Level 4/5 sind dadurch oft erst in späteren Epochen möglich (gewollte Bremse). Beispiel Holzfäller:
+- **Level n = n Ressourcen** (PK 0.6, Plan 3): Level 1 kostet **eine** Ressource, Level 2 zwei verschiedene, … Level 5 fünf verschiedene. Die zusätzlichen kommen möglichst aus **anderen Ästen**. Umgesetzt (Phase 1): Es zählen nur Güter, die es in der Epoche der Stufe schon gibt; Leiter-Güter einer späteren Epoche rücken nur nach, wenn die Epoche nicht genug hergibt – sonst hingen Level 4/5 bis zur nächsten Epoche fest (Stillstand, siehe `ENTSCHEIDUNGEN.md`). Beispiel Holzfäller:
 
   | Level | Kosten |
   |---|---|
@@ -72,7 +72,7 @@ Ebene 3  Eine Kategorie als Kette, z. B. Wald → Holzfäller → Spaltplatz/Sä
   | 4 | Holz, Bronzewerkzeug, Seil, Brot |
   | 5 | Holz, Eisenwerkzeug, Seil, Brot, Leder |
 
-  - ~~Kostenleiter Bau + L2 + L4 + L5 (≈ 4 Güter), `cost.second`, `levelExtras.perAge`~~ [VERALTET: Phase 1]. Die heutigen Leitern aus `src/data/weave.ts` werden dabei übernommen: Bau → L1, „+L2“ → L2, neue dritte Ressource für L3, „+L4“ → L4, „+L5“ → L5 (siehe `VERFLECHTUNG.md` Abschnitt 4).
+  - Die Leitern aus `src/data/weave.ts` werden dabei übernommen: Bau → L1, „+L2“ → L2, neue dritte Ressource für L3, „+L4“ → L4, „+L5“ → L5 (siehe `VERFLECHTUNG.md` Abschnitt 4).
   - Gilt auch für Stufe II+: jede Stufe beginnt wieder mit der Ressourcenzahl ihres Levels, die Güter dürfen aber aus späteren Epochen sein.
 - **Lager** wachsen geometrisch (×2,6 je Level, ×16 je Stufe).
 - **Nächste Stufe** braucht Level 5 der aktuellen Stufe und die passende Epoche: Stufe I im Ring der Kategorie, jede weitere Stufe eine Epoche später. Ab Epoche 10 ohne weitere Sperre unendlich.
@@ -149,14 +149,14 @@ Alle Freischaltbedingungen stehen in den Daten.
 
 ## 6. Produktion
 
-### 6.1 Rezepte [GEPLANT: Phase 1]
+### 6.1 Rezepte
 - Jedes Gebäude verarbeitet **Inputs zu Outputs** nach einem Rezept (Gebäude, Inputs mit Mengen, Outputs inkl. Nebenprodukte, Zykluszeit, Epoche, Energiebedarf, Beruf) – PK 0.1 und Anhang C. Abbau-Gebäude (Jäger, Sammler, Holzfäller, Minen) haben keine Inputs außer Verschleiß.
 - Ein Gebäude ohne **vollständige** Inputs steht still. Kein Teil-Output.
 - Mehrere Rezepte je Gebäude: Es stellt eines nach dem anderen her (Wahl im Blatt oder Automatik „macht, was am knappsten ist“) – so heute schon bei Werkbank, Gießerei, Zeugschmiede.
 - Die heutigen Glieder (Umwandlung mit Rate, Verbraucher-Ketten) laufen ab Phase 1 über dieselbe Rezept-Engine. **Bleibt:** Auslastungsregler 0/25/50/75/100 %, Reserve, Engpass-Zeile („wartet auf Holz“, „Lager voll“), Rohstoff-Blatt, Benötigt-Liste, „Wird gebraucht für“.
 - Kettenregel: Jedes Glied liefert bei gleichem Level mindestens 120 % dessen, was das nächste verbraucht (Test).
 
-### 6.2 Puffer je Gebäude [GEPLANT: Phase 1]
+### 6.2 Puffer je Gebäude
 - Jedes Produktionsgebäude hat einen **Eingangspuffer und einen Ausgangspuffer von je 15 % der Lagergrenze** des jeweiligen Guts.
 - Das Gebäude holt seine Inputs in den Eingangspuffer und überbrückt damit kurze Lücken. Fertige Ware geht in den Ausgangspuffer und von dort ins Lager.
 - Ist das Lager voll, füllt sich der Ausgangspuffer; ist auch er voll, **steht das Gebäude**. Ab Epoche 4 auch dann, wenn nur ein **Nebenprodukt** nicht abgenommen wird.
@@ -166,12 +166,12 @@ Alle Freischaltbedingungen stehen in den Daten.
 - Viele Rezepte erzeugen ein zweites Produkt (Fell, Knochen, Rinde, Asche, Teer, Schlacke, Spreu, Gas, Schrott, Verfall – PK 0.4).
 - **Epoche 1–3:** nur Zusatzertrag; nicht gebraucht = verfällt.
 - **Ab Epoche 4:** nicht abgenommen → Ausgangspuffer voll → Gebäude stoppt (Datenfeld „blockiert ab Epoche“). Verwertung: Straßen (Schlacke + Stein), Pottasche (Asche), Viehfutter (Spreu).
-- ~~Nebenprodukte mit eigener Rate (Eier, Fleisch an Weide-Gliedern)~~ [VERALTET: Phase 1] → echte Rezept-Outputs.
+- Nebenprodukte (Eier, Fleisch an Weide-Gliedern) sind echte Rezept-Outputs.
 
 ### 6.4 Verschleiß
 - Werkzeuge haben Haltbarkeit; jeder Arbeitsplatz verbraucht z. B. 1 Werkzeug je 50 Zyklen. Werkzeugstufen: Steinwerkzeug → Bronzewerkzeug → Eisenwerkzeug → Stahlwerkzeug → Maschinenteile.
 - Zwölf Werkzeuge als einzelne Güter (Runde 2, Phase 4c): Steinhammer, Steinaxt, Grabstock, Schaber (Urzeit, Werkplatz) · Bronzemeißel, Sichel, Schere, Blasebalg (Bronzezeit, Gießerei) · Säge, Spitzhacke, Zange & Amboss, Pflug (Eisenzeit, Zeugschmiede). Werkzeugwahl je Glied (billig oder besser: hält 3× so lange, +20–40 %), Automatik = bestes vorhandenes.
-- **Ohne Werkzeug 25 % Tempo** [GEPLANT: Phase 1] (PK 0.3). ~~50 %~~ [VERALTET: Phase 1]. Das Spiel bleibt nie ganz stehen.
+- **Ohne Werkzeug 25 % Tempo** (PK 0.3). Das Spiel bleibt nie ganz stehen.
 - Auch **Waffen und Rüstungen** gehen nach jeder Welle zum Teil kaputt [GEPLANT: Phase 7].
 - Betriebsstoffe statt Werkzeug bleiben, wo sie passen (Jäger: Knochenspeer statt heute Pfeile [Phase 2], Fischer: Seile).
 
@@ -636,12 +636,12 @@ Startwerte; Phase 2 belegt das Drehbuch mit der Sim („jede Minute etwas Neues�
 ## 21. Weitere Systeme
 
 - **Startbildschirm:** Titel, Karte „Dein Dorf“, Weiterspielen, Neues Spiel, Laden (Datei/Text), Sichern, Löschen, Version und „Was ist neu?“. Zeit steht dort still.
-- **Spielstand-Schnitt** [GEPLANT: Phase 1] (Plan 2.1): Mit Phase 1 startet ein neues Spiel. Der Startbildschirm erklärt den Umbau und bietet „Alten Stand sichern“ (Datei) an; der alte Stand wird nicht migriert und sauber abgelehnt. Danach wieder Version + Migration + Ladetest je Zustandsänderung.
+- **Spielstand-Schnitt** (Plan 2.1): Mit Phase 1 startet ein neues Spiel. Der Startbildschirm erklärt den Umbau und bietet „Alten Stand sichern“ (Datei) an; der alte Stand wird nicht migriert und sauber abgelehnt. Danach wieder Version + Migration + Ladetest je Zustandsänderung.
 - **Offline-Fortschritt** mit „Willkommen zurück“. Angerechnet höchstens 8 h. **Neu** [GEPLANT: Phase 2]: Leistung Urzeit 15 %, je Epoche +5 % bis höchstens **50 %**; nach 2 h nur noch die Hälfte davon (Rückgang). ~~20 % (Steinzeit) bis 100 % (Zukunft)~~ [VERALTET: Phase 2]. Kennzahl `offline%` bleibt der Anschluss für spätere bezahlte Offline-Boni (nicht jetzt bauen).
 - **Speichern** automatisch (localStorage, versioniert, Migrationen), Export/Import als Text/Datei. PWA mit Offline-Cache.
 - **Einstellungen:** Zahlenformat, Hell/Dunkel/Auto, Spieltempo nur im Entwicklermodus.
 - **Statistik** und **Chronik**.
-- **3D-Karte** (`karte.html`, eigenes Modul): zeigt **nur den aktuellen Stand** [GEPLANT: Phase 2], keine Vorschau-Modi mehr im Spiel; ein Tipp auf ein Feld springt zum passenden Knoten im Baum. 10 Ringe [Phase 1]. ~~Vorschau je Zeitalter~~ [VERALTET: Phase 2].
+- **3D-Karte** (`karte.html`, eigenes Modul): zeigt **nur den aktuellen Stand** [GEPLANT: Phase 2], keine Vorschau-Modi mehr im Spiel; ein Tipp auf ein Feld springt zum passenden Knoten im Baum. Die Karte behält ihre drei räumlichen Ringe (Kern, Stadt, Ring); die Plätze tragen die Epoche ihres Knotens (1–10). ~~Vorschau je Zeitalter~~ [VERALTET: Phase 2].
 
 ---
 
