@@ -6,11 +6,12 @@ import { ageCost } from './costs';
  * Waffenkammer (nur „ausgerüstet“). Bis zum Mittelalter feste Werte, danach wachsend nach Zeitalter (grob).
  */
 const trainTable: Record<string, NonNullable<UnitDef['train']>> = {
-  // Runde 3: Keulenkrieger in der Urzeit; Ausrüstung (Rüstung) ist freiwillig und kommt mit dem Leder (Bronzezeit)
-  club: { sec: 20, cost: { food: 15 }, gear: { armor: 1 } },
-  sling: { sec: 20, cost: { food: 12 }, gear: { arrowheads: 4 } },
-  // Runde 3: Speerträger in der Jungsteinzeit – Stoff und Rüstung gibt es erst in der Bronzezeit, dafür Holz (Schaft) und mehr Spitzen
-  spear: { sec: 30, cost: { food: 25, logs: 4 }, gear: { arrowheads: 5 } },
+  // Runde 3, Phase 2: Urzeit-Truppen kosten Urzeit-Güter – Keulenkrieger: Nahrung + Fell, ausgerüstet mit Knochenspeer
+  club: { sec: 20, cost: { food: 15, fur: 1 }, gear: { bonespear: 1 } },
+  // Schleuderer: Nahrung + Fasern (Schleuder), ausgerüstet mit Pfeilspitzen aus Feuerstein als Geschosse
+  sling: { sec: 20, cost: { food: 12, fibers: 2 }, gear: { arrowheads: 3 } },
+  // Speerträger (Jungsteinzeit): Knochenspeer statt Holz, Fell als Schutz – kein Stoff/Leder vor der Bronzezeit
+  spear: { sec: 30, cost: { food: 25, bonespear: 1 }, gear: { fur: 2, arrowheads: 3 } },
   archer: { sec: 30, cost: { food: 20, cloth: 2, arrows: 4 }, gear: { bows: 1, armor: 1 } },
   scout: { sec: 40, cost: { food: 40, cloth: 2, leather: 2 }, gear: { armor: 1, swords: 1 } },
   sword: { sec: 40, cost: { food: 40, cloth: 4 }, gear: { swords: 1, armor: 2 } },
@@ -93,7 +94,8 @@ export const combat: CombatConfig = {
       names: ['Wolf', 'Wolfsrudel', 'Streitwagen', 'Reiter', 'Husar', 'Dragoner', 'Kradmelder', 'Jeep', 'Schwebegleiter', 'Schattenreiter'],
     },
     {
-      id: 'armored', share: 1, fromAge: 1, fromWave: 6, hp: 40, speed: 4, dmg: 4, armor: 0.45,
+      // Runde 3, Phase 2 (AS B.7): Rüstung erst ab der Bronzezeit – die Urzeit kennt keine gepanzerten Gegner
+      id: 'armored', share: 1, fromAge: 3, fromWave: 1, hp: 40, speed: 4, dmg: 4, armor: 0.45,
       names: ['Bär', 'Höhlenbär', 'Schildträger', 'Kriegselefant', 'Panzerritter', 'Kürassier', 'Panzerzug', 'Panzer', 'Mech', 'Dämon'],
     },
     {
@@ -102,7 +104,7 @@ export const combat: CombatConfig = {
     },
   ],
   waves: {
-    growth: 1.15,
+    // Runde 3, Phase 2: Wachstum je Welle und Sprung je Epoche stehen jetzt in balance.ts (waveGrowth, waveAgeJump)
     baseCount: 5,
     countPerWave: 0.5,
     maxCount: 30,
@@ -125,7 +127,7 @@ export const combat: CombatConfig = {
       cond: { stat: 'made:logs', gte: 60 },
       text: 'Späher melden Plünderer am Waldrand. Sie greifen an, sobald du die Welle startest – bereite dich vor.',
     },
-    reward: { fame: 4, fameGrowth: 1.13, bossFameMult: 5, loot: { food: 8, logs: 8 }, lootGrowth: 1.12 },
+    reward: { fame: 4, fameGrowth: 1.13, bossFameMult: 5, loot: { food: 8, logs: 8 }, lootGrowth: 1.08 },
     defeatLoss: 0.1,
   },
 };

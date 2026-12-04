@@ -49,7 +49,7 @@ export const laterNodes: NodeDef[] = [
   // ---------------------------------------------------------------- Renaissance: Bücher und Pulver
   {
     id: 'papermill', category: 'printing', name: 'Papiermühle', icon: 'scroll', hireLabel: 'Bauen', ring: 6,
-    desc: '3 Stämme → 2 Papier.',
+    desc: '3 Holz → 2 Papier.',
     effects: [{ type: 'convert', input: { logs: 3 }, output: { paper: 2 }, perMin: 6 }],
     cost: bootstrap(6, 2),
   },

@@ -16,7 +16,7 @@ export const legacyNodes: NodeDef[] = [
   },
   {
     id: 'lg_supplies', category: 'lg_growth', name: 'Vorräte der Ahnen', icon: 'warehouse', hireLabel: 'Vererben',
-    desc: 'Jeder Durchgang beginnt mit Stämmen, Nahrung und Steinen.',
+    desc: 'Jeder Durchgang beginnt mit Holz, Nahrung und Steinen.',
     effects: [
       { type: 'stat', key: 'start:logs', amount: 20, growth: 1 },
       { type: 'stat', key: 'start:food', amount: 30, growth: 1 },
@@ -110,7 +110,7 @@ export const legacyChoices: ChoiceDef[] = [
     hint: 'Erst Wanderung der Völker vererben.',
     options: [
       {
-        id: 'forest', name: 'Waldvolk', icon: 'tree', desc: '+40 % Bäume, Stämme und Bretter.',
+        id: 'forest', name: 'Waldvolk', icon: 'tree', desc: '+40 % Bäume, Holz und Bretter.',
         effects: ['trees', 'logs', 'planks'].map((r) => ({ type: 'stat' as const, key: `prod%:${r}`, amount: 0.4, growth: 0, tierFactor: 1 })),
       },
       {

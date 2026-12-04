@@ -1,6 +1,10 @@
 // Einfache Strich-Icons (24×24). Unbekannte Namen fallen auf einen Punkt zurück.
 const P: Record<string, string> = {
   tree: 'M12 2 6 10h3l-4 6h5v6h4v-6h5l-4-6h3z',
+  // Urzeit (Runde 3, Phase 2)
+  berry: 'M9 14a3 3 0 1 1 0 6 3 3 0 0 1 0-6zM15 13a3 3 0 1 1 0 6 3 3 0 0 1 0-6zM12 8a3 3 0 1 1 0 6 3 3 0 0 1 0-6zM12 8V4l3-1',
+  meat: 'M15 4c3 0 5 2 5 5 0 5-6 9-10 9l-3 3-3-3 3-3c0-4 4-11 8-11zM9 15l-2-2',
+  bone: 'M7 4a2 2 0 0 1 3 2l7 7a2 2 0 1 1 1 4 2 2 0 1 1-4 1l-7-7a2 2 0 1 1-1-4 2 2 0 0 1 1-3z',
   sapling: 'M12 21v-9M12 12c0-4 3-6 7-6 0 4-3 6-7 6zM12 14c0-3-2-5-6-5 0 3 2 5 6 5zM7 21h10',
   log: 'M4 8h13a3 4 0 0 1 0 8H4a3 4 0 0 1 0-8zM17 8a3 4 0 0 0 0 8M17 11a1 1 0 0 0 0 2',
   axe: 'M14 4l6 6-3 3-6-6zM12 9 3 18l3 3 9-9M17 7l3-3',

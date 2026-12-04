@@ -80,8 +80,6 @@ export interface EnemyTypeDef {
 }
 
 export interface WaveConfig {
-  /** Stärke-Faktor pro Welle (×1,15). */
-  growth: number;
   baseCount: number;
   countPerWave: number;
   maxCount: number;
@@ -366,14 +364,33 @@ function pickName(names: string[], age: number) {
   return names[Math.min(age, names.length) - 1] ?? names[names.length - 1];
 }
 
+/**
+ * Stärke einer Welle (Runde 3, Phase 2): Wachstum je Welle und Sprung je Epoche getrennt und deutlich flacher als die
+ * alten ×1,15 je Welle (`balance.waveGrowth`, `balance.waveAgeJump`).
+ */
+export function waveStrength(g: Game, wave: number, age = g.state.age): number {
+  const b = g.balance;
+  return Math.pow(b.waveGrowth, wave - 1) * Math.pow(b.waveAgeJump, age - 1);
+}
+
+/** Gegnerklassen je Welle in der aktuellen Epoche (AS B.7). */
+export function classesPerWave(g: Game): number {
+  let n = 99;
+  for (const [age, k] of Object.entries(g.balance.waveClasses)) if (g.state.age >= Number(age)) n = k;
+  return n;
+}
+
 /** Zusammensetzung einer Welle (deterministisch). */
 export function planWave(g: Game, wave: number): EnemyState[] {
   const c = g.content.combat;
   const w = c.waves;
   const age = g.state.age;
-  const strength = Math.pow(w.growth, wave - 1);
+  const strength = waveStrength(g, wave);
   const count = Math.min(w.maxCount, Math.floor(w.baseCount + w.countPerWave * (wave - 1)));
-  const avail = c.enemies.filter((e) => age >= e.fromAge && wave >= e.fromWave);
+  // AS B.7: je Welle nur eine Auswahl der Gegnerklassen (Epoche 1–2 eine, 3–4 zwei, ab 5 drei), reihum je Welle
+  const all = c.enemies.filter((e) => age >= e.fromAge && wave >= e.fromWave);
+  const n = classesPerWave(g);
+  const avail = n >= all.length ? all : Array.from({ length: n }, (_, i) => all[(wave - 1 + i) % all.length]);
   const totalShare = avail.reduce((s, e) => s + e.share, 0);
   const out: EnemyState[] = [];
   // Gleichmäßig nach Anteilen verteilen (ohne Zufall, damit die Vorschau stimmt)
@@ -551,7 +568,7 @@ export function finishBattle(g: Game, b: BattleState, won: boolean): WaveResult 
       const cap = g.cap(r);
       const add = cap ? Math.min(amount, Math.max(0, cap.sub(g.res(r)).toNumber())) : amount;
       if (add > 0) {
-        g.state.res[r] = g.res(r).add(add);
+        g.gain(r, D(add));
         loot[r] = add;
       }
     }
@@ -622,9 +639,10 @@ export function nextBossWave(cfg: WaveConfig, from: number): number {
   return Math.ceil(from / cfg.bossEvery) * cfg.bossEvery;
 }
 
-/** Wie viel stärker die Gegner je Welle werden (Leben und Schaden) und wie die Anzahl wächst. */
-export function waveGrowth(cfg: WaveConfig) {
-  return { strength: cfg.growth, countPerWave: cfg.countPerWave, maxCount: cfg.maxCount, bossEvery: cfg.bossEvery };
+/** Wie viel stärker die Gegner je Welle und je Epoche werden (Leben und Schaden) und wie die Anzahl wächst. */
+export function waveGrowth(g: Game) {
+  const cfg = g.content.combat.waves;
+  return { strength: g.balance.waveGrowth, ageJump: g.balance.waveAgeJump, countPerWave: cfg.countPerWave, maxCount: cfg.maxCount, bossEvery: cfg.bossEvery };
 }
 
 /** Eigene Stärke zum Vergleich: Held, Türme, Fallen, Truppen (Schaden/s) und Mauer (Leben). */

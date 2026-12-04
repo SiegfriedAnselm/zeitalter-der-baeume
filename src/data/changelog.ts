@@ -12,6 +12,22 @@ export interface ChangelogEntry {
 
 export const changelog: ChangelogEntry[] = [
   {
+    version: '0.8.0',
+    date: '05.12.2026',
+    title: 'Die Urzeit neu',
+    newGame: true,
+    points: [
+      'Neuer Start: Der Holzfäller ist gratis und fällt Bäume im Wald – Holz (früher „Stämme“) und Rinde. Der Sammler (10 Holz) bringt Beeren und Fasern, der Jäger Fleisch, Fell und Knochen, der Steinsammler Lesesteine. Manchmal findet sich ein Feuerstein.',
+      'Der Wald ist jetzt ein eigener Knoten: 400 Bäume, wächst langsam nach (2 je Minute). Wird er kleiner, arbeiten Jäger und Sammler langsamer (in der Urzeit höchstens 25 %).',
+      'Nahrung besteht aus Sorten: Beeren (1), Fleisch (2), gebratenes Fleisch (3). Oben steht nur „Nahrung“; ein Tipp zeigt die Sorten, und du kannst einstellen, was zuerst gegessen wird.',
+      'Lagerfeuer: Seil aus Fasern oder aus Schilf und Faser, gebratenes Fleisch und Wissen. Erste Forschungen: Feuer machen, Werkzeugbau, Fallen, Vorratsgruben.',
+      'Der Werkplatz ersetzt die Werkbank: Steinaxt, Steinhammer, Grabstock, Schaber, Knochenspeer, Pfeilspitzen und Bast. Feuerstein ist knapp – Werkzeug oder Waffen?',
+      'Förster, Sägewerk, Seilerei, Steinmetz, Fischer und Feld kommen erst in der Jungsteinzeit. Kaserne, Schießhaus und Truppen kosten Urzeit-Güter; jede Welle bringt jetzt nur eine Gegnerart.',
+      'Bewohner kommen langsamer; leere Arbeitsplätze laufen mit 15 % (Holzfäller, Sammler, Jäger mit 50 %). Offline zählt in der Urzeit 15 %, nach 2 Stunden nur noch die Hälfte.',
+      'Alte Spielstände laufen weiter (Nahrung wird zu Beeren), ein neues Spiel wird aber empfohlen.',
+    ],
+  },
+  {
     version: '0.7.3',
     date: '04.12.2026',
     title: 'Nahrung von Anfang an',

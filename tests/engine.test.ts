@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { Game } from '../src/engine/game';
 import { levelCost, scale } from '../src/engine/formulas';
 import { D, fmt, fmtTime, roman } from '../src/engine/num';
-import { applyOffline, loadGame, offlineEfficiency, saveGame, SAVE_KEY } from '../src/engine/save';
+import { applyOffline, loadGame, offlineEfficiency, offlineSimulated, saveGame, SAVE_KEY } from '../src/engine/save';
 import { deserialize, OldSaveError, serialize } from '../src/engine/state';
 import { balance } from '../src/data/balance';
 import { fixture } from './fixture';
@@ -333,7 +333,8 @@ describe('Speichern und Offline', () => {
     expect(() => deserialize(JSON.stringify({ version: 999 }), fixture())).toThrow();
   });
 
-  it('Speichern/Laden und Offline-Fortschritt (20 % Leistung in der Steinzeit, gekappt auf 8 h)', () => {
+  // Runde 3, Phase 2 (Plan 2.7): Urzeit 15 %, nach 2 h nur noch die Hälfte, höchstens 8 h
+  it('Speichern/Laden und Offline-Fortschritt (15 % Leistung in der Urzeit, nach 2 h halbiert, gekappt auf 8 h)', () => {
     const store = memStore();
     const g = new Game(fixture());
     g.buy('prod');
@@ -342,22 +343,33 @@ describe('Speichern und Offline', () => {
     const g2 = loadGame(fixture(), store)!;
     const sum = applyOffline(g2, 1_000_000 + 3 * 60 * 1000)!;
     expect(sum.counted).toBe(180);
-    expect(sum.efficiency).toBeCloseTo(0.2);
-    expect(sum.simulated).toBeCloseTo(36);
-    expect(g2.res('a').toNumber()).toBeCloseTo(6, 3);
+    expect(sum.efficiency).toBeCloseTo(0.15);
+    expect(sum.simulated).toBeCloseTo(27);
+    expect(g2.res('a').toNumber()).toBeCloseTo(4.5, 3);
     const sum2 = applyOffline(g2, 1_000_000 + 3 * 60 * 1000 + 10 * 3600 * 1000)!;
     expect(sum2.counted).toBe(8 * 3600);
-    expect(sum2.simulated).toBeCloseTo(8 * 3600 * 0.2);
+    // 2 h mit 15 %, die übrigen 6 h mit 7,5 %
+    expect(sum2.efficiencyLate).toBeCloseTo(0.075);
+    expect(sum2.decayAfter).toBe(2 * 3600);
+    expect(sum2.simulated).toBeCloseTo(2 * 3600 * 0.15 + 6 * 3600 * 0.075);
   });
 
-  it('Offline-Leistung steigt je Zeitalter bis 100 %', () => {
+  it('Offline-Leistung steigt je Epoche um 5 % bis höchstens 50 %', () => {
     const g = new Game(fixture());
-    const eff = [1, 2, 5, 9, 12].map((age) => {
+    const eff = [1, 2, 5, 8, 9, 12].map((age) => {
       g.state.age = age;
       return offlineEfficiency(g);
     });
-    // Runde 3: Tabelle auf 10 Epochen gestreckt (Jungsteinzeit 25 %, Mittelalter 60 %, Zukunft/Epoche 10 100 %)
-    expect(eff.map((e) => Math.round(e * 100))).toEqual([20, 25, 60, 100, 100]);
+    // Runde 3, Phase 2: Urzeit 15 %, +5 % je Epoche, höchstens 50 %
+    expect(eff.map((e) => Math.round(e * 100))).toEqual([15, 20, 35, 50, 50, 50]);
+  });
+
+  it('Offline: genau 2 h zählen voll, jede Stunde danach nur halb', () => {
+    const g = new Game(fixture());
+    const two = offlineSimulated(g, 2 * 3600);
+    expect(two.simulated).toBeCloseTo(2 * 3600 * 0.15);
+    const three = offlineSimulated(g, 3 * 3600);
+    expect(three.simulated - two.simulated).toBeCloseTo(3600 * 0.075);
   });
 
   it('Kaputter Spielstand liefert null statt Absturz', () => {

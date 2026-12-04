@@ -14,7 +14,7 @@ function barracksEffects(id: string, cap: number): NodeDef['effects'] {
 }
 
 export const buildingNodes: NodeDef[] = [
-  // Dorfgebäude (ab 150 Stämmen)
+  // Dorfgebäude (ab 150 Holz)
   {
     id: 'b_longhouse', category: 'b_village', name: 'Langhaus', icon: 'village', hireLabel: 'Bauen',
     desc: 'Mehr Leute unter einem Dach: +8 % Produktion je Level.',
@@ -23,7 +23,7 @@ export const buildingNodes: NodeDef[] = [
   },
   {
     id: 'b_camp', category: 'b_village', name: 'Holzfällerlager', icon: 'axe', hireLabel: 'Bauen',
-    desc: 'Ausbau für die Holzfäller: +15 % Stämme und Bäume je Level.',
+    desc: 'Ausbau für die Holzfäller: +15 % Holz und Bäume je Level.',
     unlock: { node: 'b_longhouse' },
     hint: 'Erst ein Langhaus.',
     effects: [
@@ -67,7 +67,8 @@ export const buildingNodes: NodeDef[] = [
     hint: 'Nach der Palisade lassen sich Krieger ausbilden.',
     discoverText: 'Eine Kaserne ist möglich – das Dorf bekommt eigene Krieger.',
     effects: barracksEffects('b_barracks', 4),
-    cost: { tiers: [{ logs: 50, food: 50, stone: 20 }, { planks: 30, blocks: 10 }, { bronze: 12, leather: 15 }] },
+    // Runde 3, Phase 2: aus Urzeit-Gütern (Fell statt Leder)
+    cost: { tiers: [{ logs: 50, food: 40, fur: 10 }, { planks: 30, blocks: 10 }, { bronze: 12, armor: 10 }] },
   },
   {
     id: 'b_range', category: 'b_military', name: 'Schießhaus', icon: 'bow', hireLabel: 'Bauen',
@@ -75,7 +76,7 @@ export const buildingNodes: NodeDef[] = [
     unlock: { node: 'b_barracks' },
     hint: 'Erst eine Kaserne.',
     effects: barracksEffects('b_range', 4),
-    cost: { tiers: [{ logs: 60, arrowheads: 20 }, { planks: 40, blocks: 15 }, { bronze: 15, arrows: 30 }] },
+    cost: { tiers: [{ logs: 60, bones: 10, arrowheads: 12 }, { planks: 40, blocks: 15 }, { bronze: 15, arrows: 20, bows: 6 }] },
   },
   {
     id: 'b_stable', category: 'b_military', name: 'Stall', icon: 'horse', hireLabel: 'Bauen', ring: 3,

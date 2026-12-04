@@ -49,7 +49,9 @@ describe('Prestige: Neues Zeitalter der Menschheit', () => {
     expect(g.isResearched('writing')).toBe(false);
     expect(g.state.legacy).toEqual({ runs: 1, bestAge: 4, bestWave: 40, earned: 36 });
     expect(g.isVisible('legacy')).toBe(true);
-    expect(g.isVisible('forester')).toBe(true);
+    // Runde 3, Phase 2: neuer Start – Wald steht wieder, Sammler sichtbar (der Förster ist Jungsteinzeit)
+    expect(g.state.nodes.forest).toEqual({ tier: 1, level: 1 });
+    expect(g.isVisible('gatherer')).toBe(true);
     expect(g.stats['prod%:*']).toBeCloseTo(0.3);
   });
 

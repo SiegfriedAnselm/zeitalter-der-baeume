@@ -12,7 +12,8 @@ Ein Incremental-/Idle-Spiel fürs Handy, das **nur aus Skillbäumen** besteht. E
 > **Rangfolge bei Widersprüchen:** Plan → DE → PK → AS → `VERFLECHTUNG.md` → dieses Dokument → `PROJEKTWISSEN.md` → `ENTSCHEIDUNGEN.md`. Dieses Dokument versucht, alle Widersprüche bereits aufzulösen; wo es das nicht schafft, gilt die Rangfolge.
 >
 > **Markierungen:**
-> - ohne Markierung = so im Spiel (Version 0.7.0, Phase 1 umgesetzt) und bleibt so
+> - ohne Markierung = so im Spiel (Version 0.8.0, Phasen 1 und 2 umgesetzt) und bleibt so
+> - **[umgesetzt: Phase N, Version]** = war geplant, ist jetzt so im Spiel
 > - **[GEPLANT: Phase N]** = kommt mit Phase N aus Plan Abschnitt 4
 > - **[VERALTET]** = heute im Spiel, wird abgelöst (mit Phase, in der es ersetzt wird); durchgestrichen, wenn die Regel nur noch zur Erklärung dasteht
 > - **(ergänzt)** = Lücke in PK/AS, in Phase 0 sinnvoll gefüllt (Begründung in `ENTSCHEIDUNGEN.md`)
@@ -28,7 +29,7 @@ Optische Referenz: `prototyp-v2.html`. Die Dorf-Übersicht als **radialer Baum**
 1. **Alles ist ein Baum.** Jede Ebene ist ein radialer Baum, den man antippt, um tiefer zu gehen. Erst auf der untersten Ebene öffnet sich eine Kette/Liste mit levelbaren Knoten.
 2. **Nebel überall.** Man sieht nur Erreichbares; direkte Nachbarn erscheinen als „???“. Der Ring einer Epoche ist erst sichtbar, wenn man in ihr ist. In jedem Zweig ist nur der nächste Schritt sichtbar. Gesperrte Knoten zeigen „Benötigt“ (✓/rot, antippbar, auch über Bäume hinweg). Jedes Gut zeigt „Wird gebraucht für“ und „Hergestellt von“.
 3. **Leveln statt nur Freischalten.** Jeder Knoten hat Level 1–5, danach die nächste Stufe (I, II, III …), unendlich skalierend.
-4. **Langsamer Start, aber jede Minute etwas Neues** (DE). Die Urzeit beginnt mit drei Tätigkeiten: **Jäger, Sammler, Holzfäller** [GEPLANT: Phase 2]. ~~Start mit einem einzigen Förster~~ [VERALTET: Phase 2].
+4. **Langsamer Start, aber jede Minute etwas Neues** (DE). Die Urzeit beginnt mit drei Tätigkeiten: **Jäger, Sammler, Holzfäller** [umgesetzt: Phase 2, 0.8.0; gratis ist der Holzfäller, der Sammler kostet 10 Holz]. ~~Start mit einem einzigen Förster~~ [VERALTET: Phase 2].
 5. **Freie Entscheidungen, unterschiedliche Spiele (Kernziel).** Kein vorgegebener Weg; jede Wahl verändert sichtbar etwas (Berufswege, Werkzeugwahl, Energie-Verteilung, Turm-Spezialisierung, göttlich/satanisch/Bann, KI schnell oder sicher …). Regelbasiert in den Daten, keine KI zur Laufzeit. Man muss nicht alles erforschen, um aufzusteigen.
 6. **Factorio-Anteil deutlich stärker** (DE, PK): Rezepte mit Mengen, Stillstand ohne Inputs, Nebenprodukte, Puffer, Energie, Logistik. Alte Rohstoffe bleiben bis zum Ende wichtig (PK Anhang A). Jedes Gut hat in seiner Epoche mindestens **3 Abnehmer**.
 7. **10 Epochen als Ringe.** 10 Epochen = 10 Ringe nach außen.
@@ -200,7 +201,7 @@ Abgebaute Rohstoffe liegen im äußeren Ring (Wald, Felder, Steinbruch, Minen, W
 
 ---
 
-## 7. Nahrung (Mischform) [GEPLANT: Phase 2]
+## 7. Nahrung (Mischform) [umgesetzt: Phase 2, 0.8.0]
 
 - **Nahrungssorten sind echte Güter** mit eigener Kette und eigenem Verderb.
 - Jede essbare Sorte hat einen **Nährwert**. Bewohner, Soldaten und alle Kosten, auf denen nur „Nahrung“ steht, ziehen aus dem **Nahrungsvorrat** = Summe aller essbaren Sorten × Nährwert. Verbraucht wird zuerst, was am schnellsten verdirbt (Einstellung „was zuerst essen“ im Nahrungs-Blatt).
@@ -256,7 +257,7 @@ Alle 10 Epochen vollständig in **`docs/REZEPTE.md`** (Rezept, Beruf, Energie, V
 - **Miliz** (Bürgerwehr): Bewohner kämpfen ohne Kosten mit, lernen im Kampf, werden verwundet statt getötet.
 - ~~Fähigkeit je Beruf bis ×1,8 (`1 + 0,8 × (1 − 0,5^(min/90))`)~~ [VERALTET: Phase 3] → Level 1–5 je Tätigkeit.
 - ~~Leerer Arbeitsplatz arbeitet mit 65 %~~ [VERALTET: Phase 2] → 15 % (9.3).
-- **Wachstum deutlich langsamer** (DE: „viel zu früh viel zu viele Bewohner“) [GEPLANT: Phase 2].
+- **Wachstum deutlich langsamer** (DE: „viel zu früh viel zu viele Bewohner“) [umgesetzt: Phase 2, 0.8.0].
 
 ### 9.2 Erfahrung, Hauptberuf, Beförderung [GEPLANT: Phase 3]
 - Jeder Bewohner sammelt Erfahrung in **jeder** Tätigkeit, die er ausübt (Level 1–5).
@@ -275,7 +276,7 @@ Alle 10 Epochen vollständig in **`docs/REZEPTE.md`** (Rezept, Beruf, Energie, V
 - **Teamjobs** (ab Epoche 5, PK 0.8): Hauptkraft + Gehilfe derselben Linie mit niedrigerem Level; Tempo nach dem Durchschnitt beider Level; einer allein = Stillstand (0 %). Roboter/KI nie beide Plätze. Teamjobs: Zweimann-Säge (5), Großguss (5), Glashütte (6), Druckerpresse (6), Kanonengießerei (6), Lokomotive (7), Hochofen-Abstich (7), Raffinerie-Leitstand (8), Reinraum (9), Ritualkreis (10). [Engine: Phase 3, Inhalte: Phase 10 ff.]
 - **Ältestenrat** (Epoche 10): Bewohner mit einer Linie über **≥ 6 Epochen** können aufsteigen und erzeugen laufend Weisheit statt zu produzieren. Meister zählen automatisch dazu.
 
-### 9.3 Arbeiten ohne Bewohner [GEPLANT: Phase 2]
+### 9.3 Arbeiten ohne Bewohner [umgesetzt: Phase 2, 0.8.0]
 Gebäude ohne Bewohner laufen mit **15 %** (Spanne 10–20 %, Wert in `balance.ts`), nie ganz still, weil Bewohner bewusst schwer zu bekommen sind. **Ausnahme:** die drei Start-Tätigkeiten der Urzeit (Jäger, Sammler, Holzfäller) laufen leer mit **50 %**, damit der erste Start nicht hängt.
 
 ### 9.4 Fünf Meisterberufe (Epoche 10) [GEPLANT: Phase 13]
@@ -612,22 +613,23 @@ Magie entsteht aus **Wissen und Erfahrung**: Bücher, Daten und erfahrene Bewohn
 
 ---
 
-## 20. Der langsame Start (Drehbuch Urzeit) [GEPLANT: Phase 2]
+## 20. Der langsame Start (Drehbuch Urzeit) [umgesetzt: Phase 2, 0.8.0]
 
-Startwerte; Phase 2 belegt das Drehbuch mit der Sim („jede Minute etwas Neues“).
+Umgesetzt in 0.8.0; Zeiten aus der Sim (gieriger Standard-Bot, `npm run sim`), Einzelheiten in `PROGRESS.md` („Runde 3 – Phase 2“).
 
 | Zeit | Was erscheint |
 |---|---|
-| 0:00 | Dorf, Ast **Rohstoffe** und **Held**. In Rohstoffe: **Nahrung** mit dem **Sammler** (gratis, ein Wurzel-Bewohner arbeitet dort). Beeren, Fasern. |
-| ~0:45 | **Wald** mit dem **Holzfäller** (Holz + Rinde); der Wald zeigt seinen Bestand und schrumpft beim Fällen langsam. Ein kleinerer Wald bremst Jäger und Sammler in der Urzeit nur leicht (höchstens −25 %), ab Epoche 2 voll (Spieler, Phase 0b). |
-| ~1:30 | **Jäger** (Fleisch + Fell + Knochen). |
-| ~2:30 | Erste 3 Fasern → **Lagerfeuer** (Seil, gebratenes Fleisch). |
-| ~3:30 | Erster **Feuerstein** gefunden → **Werkplatz** (Steinaxt, Knochenspeer). |
-| ~5:00 | **Steinsammler** (Lesesteine), **Vorratsgrube** (erstes Lager voll). |
-| ~6–8 | Held: **Klassenwahl**, erster Angriffsknoten. |
-| ~8–10 | Erste Welle angekündigt → Reich **Verteidigung**, **Palisade** (Holz + Seil). Die Plünderer warten, bis der Spieler startet. |
-| ~10–15 | **Schilf** am Ufer, Gilden (zweiter Bewohner kostet Nahrung), Level 2 der Starttätigkeiten (zweite Ressource). |
-| ~15–30 | Lagerfeuer gibt **Wissen** → Urwissen (Feuer machen, Werkzeugbau, Fallen, Vorratsgruben 1), Kaserne/Schießhaus mit Keulenkriegern und Steinschleuderern, erste Bewohner nähern sich Level 4. |
+| 0:00 | Dorf, Ast **Rohstoffe** und **Held**. In Rohstoffe: **Holz** mit dem **Wald** (400 Bäume, wächst 2/min nach) und dem **Holzfäller** (gratis, ein Wurzel-Bewohner arbeitet dort): Holz + Rinde. **Nahrung** mit dem Sammler ist schon offen. |
+| ~0:40 | **Sammler** für 10 Holz (Beeren, Fasern, selten Feuerstein) – Nahrung vor Minute 1; der **Jäger** zeigt sich. |
+| ~1:15 | **Stein** mit dem **Steinsammler** (Lesesteine, selten Feuerstein). |
+| ~2:00 | **Jäger** (Fleisch + Fell + Knochen). |
+| ~2:40 | Held: erste Ausrüstung (Keule). |
+| ~3:10 | Erster **Feuerstein** → **Lagerfeuer** (Seil aus Fasern oder Schilf + Faser, gebratenes Fleisch, Wissen). |
+| ~4:15 | Lagerfeuer gebaut → Reich **Wissen** (Feuer machen, Werkzeugbau, Fallen, Vorratsgruben 1) und **Schilf**; erste Seile nach gut 4 min. |
+| ~4–8 | Verteidigung: **Palisade** (Holz + Seil), Holzturm, Fallen; erste Wellen (Welle 5 nach 7 min). |
+| ~8–15 | **Langhaus**, Lager (Schilf, Stein, Holz), Gilden, Level 2–3 der Starttätigkeiten. |
+| ~15–30 | **Werkzeugbau** → **Werkplatz** (Steinaxt, Steinhammer, Grabstock, Schaber, Knochenspeer, Pfeilspitzen, Bast); Jäger ab Level 3 mit Knochenspeer-Verschleiß; Lehrlinge. |
+| ~30–60 | **Vorratsgrube**, Palisade L2 → **Kaserne** und **Schießhaus** (Keulenkrieger, Schleuderer); Aufstieg in die Jungsteinzeit (Bot: 42–63 min). |
 
 ~~Drehbuch mit Förster → Holzfäller (20 Bäume) → Sägewerk → Plattenwerk~~ [VERALTET: Phase 2].
 
@@ -637,7 +639,7 @@ Startwerte; Phase 2 belegt das Drehbuch mit der Sim („jede Minute etwas Neues�
 
 - **Startbildschirm:** Titel, Karte „Dein Dorf“, Weiterspielen, Neues Spiel, Laden (Datei/Text), Sichern, Löschen, Version und „Was ist neu?“. Zeit steht dort still.
 - **Spielstand-Schnitt** (Plan 2.1): Mit Phase 1 startet ein neues Spiel. Der Startbildschirm erklärt den Umbau und bietet „Alten Stand sichern“ (Datei) an; der alte Stand wird nicht migriert und sauber abgelehnt. Danach wieder Version + Migration + Ladetest je Zustandsänderung.
-- **Offline-Fortschritt** mit „Willkommen zurück“. Angerechnet höchstens 8 h. **Neu** [GEPLANT: Phase 2]: Leistung Urzeit 15 %, je Epoche +5 % bis höchstens **50 %**; nach 2 h nur noch die Hälfte davon (Rückgang). ~~20 % (Steinzeit) bis 100 % (Zukunft)~~ [VERALTET: Phase 2]. Kennzahl `offline%` bleibt der Anschluss für spätere bezahlte Offline-Boni (nicht jetzt bauen).
+- **Offline-Fortschritt** mit „Willkommen zurück“. Angerechnet höchstens 8 h. **Neu** [umgesetzt: Phase 2, 0.8.0]: Leistung Urzeit 15 %, je Epoche +5 % bis höchstens **50 %**; nach 2 h nur noch die Hälfte davon (Rückgang). ~~20 % (Steinzeit) bis 100 % (Zukunft)~~ [VERALTET: Phase 2]. Kennzahl `offline%` bleibt der Anschluss für spätere bezahlte Offline-Boni (nicht jetzt bauen).
 - **Speichern** automatisch (localStorage, versioniert, Migrationen), Export/Import als Text/Datei. PWA mit Offline-Cache.
 - **Einstellungen:** Zahlenformat, Hell/Dunkel/Auto, Spieltempo nur im Entwicklermodus.
 - **Statistik** und **Chronik**.

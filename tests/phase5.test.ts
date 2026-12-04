@@ -24,8 +24,16 @@ function bronze(): Game {
   g.state.nodes.u_club = { tier: 1, level: 1 };
   g.state.nodes.granary = { tier: 3, level: 5 };
   g.state.nodes.armorystore = { tier: 3, level: 5 };
-  g.state.res.food = D(1000);
+  g.state.nodes.toolstore = { tier: 3, level: 5 };
+  g.state.nodes.reedstore = { tier: 3, level: 5 };
+  g.recompute();
+  g.setRes('food', D(1000));
   g.state.res.armor = D(10);
+  // Runde 3, Phase 2: Urzeit-Truppen kosten Fell/Fasern, ausgerüstet Knochenspeer bzw. Pfeilspitzen
+  g.state.res.fur = D(100);
+  g.state.res.fibers = D(100);
+  g.state.res.bonespear = D(10);
+  g.state.res.arrowheads = D(50);
   g.recompute();
   return g;
 }
@@ -43,11 +51,20 @@ describe('Phase 5 – Daten', () => {
     }
   });
 
-  it('Kosten: Nahrung, ab der Eisenzeit dazu Stoff; Ausrüstung aus der Waffenkammer', () => {
+  // Runde 3, Phase 2: Urzeit- und Jungsteinzeit-Truppen kosten Urzeit-Güter (Fell, Fasern, Knochenspeer) statt Leder/Stoff
+  it('Kosten: Nahrung (+ Urzeit-Güter bis Epoche 2), ab der Bronzezeit dazu Stoff; Ausrüstung aus Waffenkammer und Werkplatz', () => {
     for (const u of content.combat.units.filter((x) => x.ring <= 5)) {
       if (u.ring >= 3) expect(u.train!.cost.cloth, u.id).toBeGreaterThan(0);
-      else expect(u.train!.cost.cloth, u.id).toBeUndefined();
-      expect(Object.keys(u.train!.gear).every((r) => ['armor', 'swords', 'bows', 'arrows', 'arrowheads'].includes(r)), u.id).toBe(true);
+      else {
+        expect(u.train!.cost.cloth, u.id).toBeUndefined();
+        expect(u.train!.cost.leather, u.id).toBeUndefined();
+      }
+      expect(Object.keys(u.train!.gear).every((r) => ['armor', 'swords', 'bows', 'arrows', 'arrowheads', 'bonespear', 'fur'].includes(r)), u.id).toBe(true);
+    }
+    const urzeit = new Set(['food', 'fur', 'fibers', 'bones', 'bonespear', 'arrowheads', 'logs', 'stone', 'ropes']);
+    for (const id of ['club', 'sling', 'spear']) {
+      const t = content.combat.units.find((x) => x.id === id)!.train!;
+      expect([...Object.keys(t.cost), ...Object.keys(t.gear)].every((r) => urzeit.has(r)), id).toBe(true);
     }
   });
 
@@ -96,11 +113,11 @@ describe('Phase 5 – Ausbildung', () => {
     expect(troop(g, 'club').plain).toBe(1);
     expect(troop(g, 'sling').plain).toBe(1);
     const food = g.res('food').toNumber();
-    const armor = g.res('armor').toNumber();
+    const spear = g.res('bonespear').toNumber();
     const idx = g.state.army.queue.findIndex((o) => o.geared);
     expect(cancelOrder(g, idx)).toBe(true);
     expect(g.res('food').toNumber()).toBe(food + unit('club').train!.cost.food);
-    expect(g.res('armor').toNumber()).toBe(armor + 1);
+    expect(g.res('bonespear').toNumber()).toBe(spear + 1);
   });
 
   it('Plätze: das Gebäude begrenzt Soldaten + Bestellte, höhere Level bringen mehr Platz und Tempo', () => {
@@ -121,8 +138,8 @@ describe('Phase 5 – Ausbildung', () => {
     const g = bronze();
     const plain = soldierCost(g, unit('club'), false);
     const geared = soldierCost(g, unit('club'), true);
-    expect(geared.armor?.toNumber()).toBe(1);
-    expect(plain.armor).toBeUndefined();
+    expect(geared.bonespear?.toNumber()).toBe(1); // Runde 3, Phase 2: Keulenkrieger mit Knochenspeer
+    expect(plain.bonespear).toBeUndefined();
     expect(trainSec(g, unit('club'), true)).toBeCloseTo(trainSec(g, unit('club'), false) * b.army.gearTime);
     g.state.army.units.club = { plain: 4, geared: 0 };
     const a = unitStats(g, unit('club'));
@@ -263,7 +280,7 @@ describe('Phase 5 – Spielstand und Bots', () => {
   });
 
   it('Spielstand-Schnitt: wird abgelehnt statt migriert – vorher: v11 → v12: alte Trupps werden zu ausgebildeten, ausgerüsteten Soldaten – nichts wird schwächer', () => {
-    expect(SAVE_VERSION).toBe(13);
+    expect(SAVE_VERSION).toBeGreaterThanOrEqual(13);
     const g = new Game(content);
     g.state.age = 3;
     g.state.nodes.b_barracks = { tier: 1, level: 3 };

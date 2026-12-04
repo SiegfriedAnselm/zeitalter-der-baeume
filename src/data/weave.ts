@@ -15,6 +15,7 @@ import { balance } from './balance';
 interface Weave {
   ladder: Record<number, Id[] | Record<Id, number>>;
   l1?: Cond;
+  l2?: Cond;
   l4?: Cond;
   l5?: Cond;
   t2?: Cond;
@@ -45,9 +46,12 @@ const stone = { tier: 1, level: 4 };
 
 export const weaves: Record<Id, Weave> = {
   // ---------------------------------------------------------------- Holz
+  // Runde 3, Phase 2: Wald (Landschaft, ein Level, keine Leiter); Förster ist Jungsteinzeit
+  forest: { ladder: {} },
   forester: { ladder: { 4: ['food'], 5: ['ropes'] }, l5: R('forestcare'), t2: R('carpentry'), t3: R('forestry'), push: { hunter: 0.03 } },
   lumberjack: {
-    ladder: { 2: ['food'], 4: ['stone'], 5: ['ropes'] },
+    // Runde 3, Phase 2: Fasern (Bastschnur) und Knochen (Keile) als Abnehmer der Urzeit
+    ladder: { 2: ['stone'], 3: ['fibers'], 4: ['bones'], 5: ['ropes'] },
     l5: all(R('forestcare'), journeyman('woodcutter')),
     t2: all(R('carpentry'), N('forester', 1, 2)),
     t3: all(R('forestry'), N('b_camp', 5)),
@@ -74,7 +78,8 @@ export const weaves: Record<Id, Weave> = {
 
   // ---------------------------------------------------------------- Nahrung
   gatherer: {
-    ladder: { 2: ['reed'], 4: ['ropes'], 5: ['arrowheads'] },
+    // Runde 3, Phase 2: Rinde (Körbe), Knochen (Grabhaken), Seil
+    ladder: { 2: ['bark'], 3: ['bones'], 4: ['ropes'], 5: ['stone'] },
     l5: R('wickerwork'),
     t2: all(R('calendar'), R('pottery')),
     t3: R('ironplow'),
@@ -82,11 +87,12 @@ export const weaves: Record<Id, Weave> = {
     push: { b_hospital: 0.02 },
   },
   hunter: {
-    ladder: { 2: ['arrowheads'], 4: ['arrows'], 5: ['ropes'] },
+    // Runde 3, Phase 2: Schlingen aus Fasern, Klingen aus Feuerstein; ab L3 verschleißt der Knochenspeer (Kreislauf)
+    ladder: { 2: ['fibers'], 3: ['flint'], 4: ['ropes'], 5: ['bark'] },
     l5: R('trapping'),
     t2: all(R('calendar'), R('archery')),
     t3: all(R('ironplow'), N('bowyer', 3)),
-    wear: { res: 'arrows', per: 20 },
+    wear: tool('bonespear', 24, [], { tier: 1, level: 3 }),
     push: { sc_scout: 0.05, trap_pits: 0.03 },
   },
   fisher: {
@@ -105,11 +111,12 @@ export const weaves: Record<Id, Weave> = {
     wear: tool('diggingstick', 100, [['sickle', 300, 0.2], ['plow', 600, 0.4]], stone),
     push: { chickens: 0.05 },
   },
-  granary: { ladder: { 2: ['stone'], 4: ['reed'], 5: ['blocks'] }, l5: R('storagepits'), t2: R('pottery'), t3: N('b_warehouse', 4) },
+  granary: { ladder: { 2: ['bark'], 4: ['stone'], 5: ['blocks'] }, l5: R('storagepits'), t2: R('pottery'), t3: N('b_warehouse', 4) },
 
   // ---------------------------------------------------------------- Stein
   stonecollector: {
-    ladder: { 2: ['reed'], 4: ['ropes'], 5: ['planks'] },
+    // Runde 3, Phase 2: Tragenetz aus Fasern, Fellbeutel
+    ladder: { 2: ['fibers'], 3: ['fur'], 4: ['ropes'], 5: ['bark'] },
     l5: N('baskets', 3),
     t2: all(R('masonry'), R('wheel')),
     t3: R('engineering'),
@@ -133,7 +140,7 @@ export const weaves: Record<Id, Weave> = {
   stonestore: { ladder: { 2: ['logs'], 4: ['blocks'], 5: ['plates'] }, l5: R('storagepits'), t2: N('b_warehouse', 2), t3: N('b_warehouse', 4) },
 
   // ---------------------------------------------------------------- Schilf
-  reedcutter: { ladder: { 2: ['food'], 4: ['arrowheads'], 5: ['planks'] }, l5: N('hunter', 3) /* Runde 3: Fischer ist Jungsteinzeit */, t2: R('weaving'), t3: R('ropecraft'), push: { fisher: 0.03 } },
+  reedcutter: { ladder: { 2: ['food'], 3: ['bones'], 4: ['fibers'], 5: ['ropes'] }, l5: N('hunter', 3) /* Runde 3: Fischer ist Jungsteinzeit */, t2: R('weaving'), t3: R('ropecraft'), push: { fisher: 0.03 } },
   ropery: {
     ladder: { 2: ['planks'], 4: ['stone'], 5: ['blocks'] },
     l5: R('knots'),
@@ -145,7 +152,8 @@ export const weaves: Record<Id, Weave> = {
 
   // ---------------------------------------------------------------- Werkzeuge (Phase 4c)
   workbench: {
-    ladder: { 2: ['planks'], 4: ['blocks'], 5: ['plates'] },
+    // Runde 3, Phase 2: Werkplatz – Fell als Unterlage, Knochen als Druckstab
+    ladder: { 2: ['fur'], 3: ['bones'], 4: ['ropes'], 5: ['stoneaxe'] },
     l5: all(R('stoneshaping'), journeyman('toolmaker')),
     t2: R('bronzecasting'),
     t3: R('ironworking'),
@@ -191,7 +199,8 @@ export const weaves: Record<Id, Weave> = {
   barn: { ladder: { 2: ['planks'], 4: ['ropes'], 5: ['blocks'] }, l5: R('loom'), t2: N('b_warehouse', 3) },
 
   // ---------------------------------------------------------------- Gelehrsamkeit
-  campfire: { ladder: { 2: ['reed'], 4: ['blocks'], 5: ['ropes'] }, l5: N('b_longhouse', 2), t2: R('writing'), t3: R('philosophy') },
+  // Runde 3, Phase 2: Lagerfeuer – L2 braucht „Feuer machen“; Leiter aus Urzeit-Gütern
+  campfire: { ladder: { 2: ['bark'], 3: ['bones'], 4: ['fibers'], 5: ['ropes'] }, l2: R('firemaking'), l5: N('b_longhouse', 2), t2: R('writing'), t3: R('philosophy') },
   scribe: { ladder: { 2: ['reed'], 4: ['cloth'], 5: ['leather'] }, l5: R('writing'), t2: R('mathematics') },
   library: { ladder: { 2: ['reed'], 4: ['cloth'], 5: ['leather'] }, l5: N('scribe', 4), t2: R('mathematics'), t3: R('philosophy') },
   // Bücher (L5) gibt es erst in der Renaissance – bis dahin Platten
@@ -217,13 +226,13 @@ export const weaves: Record<Id, Weave> = {
   carts: { ladder: { 2: ['leather'], 4: ['ropes'], 5: ['chisel'] }, l5: all(R('wheel'), N('cattle', 3)), t2: R('roads') },
 
   // ---------------------------------------------------------------- Gebäude
-  b_longhouse: { ladder: { 2: ['reed'], 4: ['blocks'], 5: ['plates'] }, l5: all(R('glueboiling'), { residents: 10 }), t2: R('masonry') },
+  b_longhouse: { ladder: { 2: ['bark'], 3: ['fur'], 4: ['ropes'], 5: ['bones'] }, l5: all(R('glueboiling'), { residents: 10 }), t2: R('masonry') },
   b_camp: { ladder: { 2: ['stone'], 4: ['blocks'], 5: ['plates'] }, l5: N('lumberjack', 5), t2: R('carpentry') },
   b_warehouse: { ladder: { 2: ['ropes'], 4: ['blocks'], 5: ['plates'] }, l5: all(N('woodstore', 4), N('stonestore', 4)), t2: R('masonry') },
   b_windmill: { ladder: { 2: ['cloth'], 4: ['ropes'], 5: ['blocks'] }, l5: N('field', 5), t2: R('alloys') },
   b_hospital: { ladder: { 2: ['reed'], 4: ['cloth'], 5: ['leather'] }, l5: N('gatherer', 5), t2: R('herbalism') },
-  b_barracks: { ladder: { 2: ['leather'], 4: ['armor'], 5: ['bows'] }, l5: N('d_wall', 5), t2: R('tactics') },
-  b_range: { ladder: { 2: ['ropes'], 4: ['bows'], 5: ['feathers'] }, l5: R('archery'), t2: R('tactics') },
+  b_barracks: { ladder: { 2: ['fur'], 3: ['bonespear'], 4: ['ropes'], 5: ['bones'] }, l5: N('d_wall', 5), t2: R('tactics') },
+  b_range: { ladder: { 2: ['ropes'], 3: ['bones'], 4: ['fibers'], 5: ['arrowheads'] }, l5: R('archery'), t2: R('tactics') },
   b_stable: { ladder: { 2: ['food'], 4: ['ropes'], 5: ['plow'] }, l5: R('husbandry') },
   b_smithy: { ladder: { 2: ['leather'], 4: ['swords'], 5: ['coins'] }, l5: N('weaponsmith', 3) },
 
@@ -231,21 +240,21 @@ export const weaves: Record<Id, Weave> = {
   // Bürgerwehr: Rüstungen und Spitzen ab L4, Hürde Heilerhütte 2 (Verwundete brauchen Pflege), stärkt das Krankenhaus.
   m_militia: { ladder: { 2: ['planks'], 4: ['armor'], 5: ['arrowheads'] }, l5: N('d_wall', 3) /* Runde 3: Heilerhütte ist Jungsteinzeit */, t2: R('tactics'), push: { b_hospital: 0.02 } },
   // Drill der Einheiten: eigene Leiter aus ihrer Ausrüstung, Hürde ihr Gebäude, Stufe II über Taktik bzw. Bogenschießen
-  u_club: { ladder: { 2: ['logs'], 4: ['armor'], 5: ['leather'] }, l5: N('b_barracks', 3), t2: R('tactics'), push: { d_wall: 0.02 } },
-  u_sling: { ladder: { 2: ['ropes'], 4: ['arrowheads'], 5: ['leather'] }, l5: N('b_range', 3), t2: R('archery') },
+  u_club: { ladder: { 2: ['fur'], 4: ['bones'], 5: ['ropes'] }, l5: N('b_barracks', 3), t2: R('tactics'), push: { d_wall: 0.02 } },
+  u_sling: { ladder: { 2: ['fibers'], 4: ['arrowheads'], 5: ['fur'] }, l5: N('b_range', 3), t2: R('archery') },
   u_spear: { ladder: { 2: ['planks'], 4: ['armor'], 5: ['arrowheads'] }, l5: N('b_barracks', 4), t2: R('tactics') },
   u_archer: { ladder: { 2: ['feathers'], 4: ['bows'], 5: ['arrows'] }, l5: N('bowyer', 3), t2: R('tactics'), push: { tw_bow: 0.02 } },
   u_scout: { ladder: { 2: ['leather'], 4: ['ropes'], 5: ['swords'] }, l5: N('b_stable', 3), t2: R('husbandry') },
 
   // ---------------------------------------------------------------- Verteidigung (nur vorhandene Knoten)
-  d_wall: { ladder: { 2: ['ropes'], 4: ['stone'], 5: ['blocks'] }, l4: R('knots'), l5: R('firehardening'), t2: all(R('masonry'), N('mason', 4)) },
+  d_wall: { ladder: { 2: ['stone'], 3: ['bark'], 4: ['fur'], 5: ['blocks'] }, l4: R('knots'), l5: R('firehardening'), t2: all(R('masonry'), N('mason', 4)) },
   // Holzturm: ab L2 Munition (Pfeile), ab L4 ein Gegenstand der Steinzeit (Pfeilspitzen), L5 Platten
   tw_wood: { ladder: { 2: { arrows: 4 }, 4: ['arrowheads'], 5: ['plates'] }, l4: R('firehardening'), l5: N('tipmaker', 3) /* Runde 3: Pfeilmacher ist Bronzezeit */, t2: R('archery') },
 
   // ---------------------------------------------------------------- Held: Ausrüstung kostet ab Level 2 echte Gegenstände
-  g_weapon_m: { ladder: { 2: ['arrowheads'], 4: ['ropes'], 5: ['blocks'] } },
-  g_weapon_r: { ladder: { 2: ['arrows'], 4: ['ropes'], 5: ['planks'] } },
-  g_armor: { ladder: { 2: ['ropes'], 4: ['arrowheads'], 5: ['plates'] } },
+  g_weapon_m: { ladder: { 2: ['bonespear'], 3: ['bones'], 4: ['ropes'], 5: ['blocks'] } },
+  g_weapon_r: { ladder: { 2: ['arrowheads'], 3: ['fibers'], 4: ['ropes'], 5: ['planks'] } },
+  g_armor: { ladder: { 2: ['fur'], 3: ['bark'], 4: ['ropes'], 5: ['plates'] } },
   g_trinket: { ladder: { 2: ['ropes'], 4: ['blocks'], 5: ['plates'] } },
 };
 
@@ -292,6 +301,7 @@ function gatesOf(w: Weave): NodeDef['gates'] {
   const level: Record<number, Cond> = {};
   const tier: Record<number, Cond> = {};
   if (w.l1) level[1] = w.l1;
+  if (w.l2) level[2] = w.l2;
   if (w.l4) level[4] = w.l4;
   if (w.l5) level[5] = w.l5;
   if (w.t2) tier[2] = w.t2;

@@ -22,7 +22,7 @@ export const balance: Balance = {
   levelFill: {
     share: 0.4,
     perAge: {
-      1: ['logs', 'stone', 'food', 'reed', 'ropes', 'stonehammer', 'stoneaxe', 'arrowheads', 'knowledge'],
+      1: ['logs', 'stone', 'food', 'fibers', 'bark', 'fur', 'bones', 'ropes', 'stoneaxe', 'knowledge'],
       2: ['planks', 'blocks', 'coal', 'ropes', 'stoneaxe', 'food', 'knowledge'],
       3: ['bronze', 'cloth', 'leather', 'plates', 'chisel', 'wool', 'arrows'],
       4: ['iron', 'coins', 'marble', 'faith', 'saw', 'swords', 'culture'],
@@ -37,7 +37,23 @@ export const balance: Balance = {
    * Offline arbeitet das Dorf nur mit einem Teil der Leistung. Runde 3, Phase 1: die alte Tabelle (Steinzeit 20 % …
    * Zukunft 100 %) auf 10 Epochen gestreckt; die neuen Werte (15 % … 50 %, Rückgang nach 2 h) kommen in Phase 2.
    */
-  offlineEfficiency: [0.2, 0.25, 0.3, 0.45, 0.6, 0.7, 0.8, 0.9, 1, 1],
+  // Runde 3, Phase 2 (Plan 2.7): Urzeit 15 %, je Epoche +5 %, höchstens 50 %; nach 2 h nur noch die Hälfte (offlineDecay)
+  offlineEfficiency: [0.15, 0.2, 0.25, 0.3, 0.35, 0.4, 0.45, 0.5, 0.5, 0.5],
+  offlineDecay: { afterHours: 2, factor: 0.5 },
+  /**
+   * Lebensraum (Runde 3, Phase 2): Ein kleiner Wald bremst Jäger und Sammler um Bremse × (1 − Füllstand des Waldes),
+   * je Epoche: Urzeit höchstens 25 %, ab der Jungsteinzeit voll.
+   */
+  habitatBrake: [0.25, 1, 1, 1, 1, 1, 1, 1, 1, 1],
+  /**
+   * Wellen (Runde 3, Phase 2): getrennt Wachstum je Welle und Sprung je Epoche, flacher als die alten ×1,15 je Welle.
+   * Gegnerklassen je Welle nach AS B.7: Epoche 1–2 eine, 3–4 zwei, ab 5 drei.
+   */
+  waveGrowth: 1.1,
+  waveAgeJump: 1.5,
+  waveClasses: { 1: 1, 3: 2, 5: 3 },
+  /** Nahrung pro Haus (Runde 3, Phase 2 vorbereitet, Plan 2.2): Verbrauch je Wohnhaus und Minute – noch 0 = aus. */
+  foodPerHouse: 0,
   /** Lager wachsen je Stufe so stark wie die Kosten (×16), damit höhere Stufen bezahlbar bleiben. */
   storageTierFactor: 16,
   /** Lager wachsen je Level ×2,6 – etwas steiler als die Levelkosten (×2,2 bzw. ×2,5), damit Level 5 ins Lager passt. */
@@ -64,7 +80,7 @@ export const balance: Balance = {
    */
   costPerChainStep: 1.8,
   /** Menge der Leiter-Güter (VERFLECHTUNG.md 4): aus „+L2“ 30 %, „+L4“ 40 %, „+L5“ 50 % des Durchschnitts der Grundkosten. */
-  ladderShares: { 2: 0.3, 4: 0.4, 5: 0.5 },
+  ladderShares: { 2: 0.3, 3: 0.35, 4: 0.4, 5: 0.5 },
   /**
    * Welle, die für den Aufstieg abgewehrt sein muss (Zeitalter → Welle). VERFLECHTUNG.md 7 nennt Welle 50 für die
    * Bronzezeit; Phase 8 zurrt den Wert mit dem Wellen-Balancing fest.
@@ -102,7 +118,8 @@ export const balance: Balance = {
    */
   residents: {
     baseCap: 3,
-    cost: { food: 6 },
+    // Runde 3, Phase 2: Bewohner deutlich langsamer (6 → 10 Nahrung, ×1,5 → ×1,6)
+    cost: { food: 10 },
     // Ab dem 10. Bewohner ein Bett (Bretter), Stoff sobald es Stoff gibt (wie bisher), ab dem 30. Werkzeuge (Steinhammer).
     // Phase 4c: Stoff und Werkzeuge wachsen flacher (×1,25 ab ihrer Schwelle) – mit ×1,5 kostete Bewohner 20 fast 3 000 Stoff
     // (die ganze Bronzezeit-Weberei für über eine Stunde), Bewohner 30 über 250 000 Steinhämmer.
@@ -111,9 +128,11 @@ export const balance: Balance = {
       { from: 2, cost: { cloth: 3 }, made: true, growth: 1.25 },
       { from: 30, cost: { stonehammer: 2 }, growth: 1.25 },
     ],
-    costGrowth: 1.5,
+    costGrowth: 1.6,
     slotsPerTier: 1,
-    unstaffed: 0.65,
+    // Runde 3, Phase 2 (Plan 2.7): leere Plätze nur noch 15 % (statt 65 %), die Startberufe Jäger, Sammler und Holzfäller 50 %
+    unstaffed: 0.15,
+    unstaffedJobs: { hunter: 0.5, gatherer: 0.5, woodcutter: 0.5 },
     skillMax: 0.8,
     skillHalfMin: 90,
     learnRefreshSec: 15,

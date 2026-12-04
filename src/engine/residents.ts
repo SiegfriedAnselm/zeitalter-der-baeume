@@ -91,7 +91,7 @@ export function workInfo(g: Game, id: Id): WorkInfo {
   const working = assignedTo(g, id).filter((r) => !isWounded(g, r)).slice(0, slots);
   const jobMult = 1 + (g.stats['job%:' + def.job] ?? 0);
   const avgSkill = working.length ? working.reduce((s, r) => s + skillOf(g, r, def.job!), 0) / working.length : 1;
-  const u = g.balance.residents.unstaffed;
+  const u = g.balance.residents.unstaffedJobs?.[def.job] ?? g.balance.residents.unstaffed;
   const factor = (working.length * jobMult * avgSkill + (slots - working.length) * u) / slots;
   return { slots, working, jobMult, avgSkill, factor };
 }
@@ -130,7 +130,7 @@ export function residentBlock(g: Game): ResidentBlock {
 export function buyResident(g: Game): Resident | null {
   if (residentBlock(g)) return null;
   for (const [r, v] of Object.entries(residentCost(g))) {
-    g.state.res[r] = g.res(r).sub(v);
+    g.spend(r, v);
     g.addStat('spent:' + r, v);
   }
   const rs = g.state.residents;

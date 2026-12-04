@@ -22,9 +22,9 @@ describe('Phase 2b: Kosten nach Position in der Kette', () => {
     const g = new Game(content);
     const f = content.balance.costPerChainStep;
     expect(f).toBeGreaterThan(1);
-    // Förster bleibt kostenlos, Holzfäller unverändert
-    expect(g.buyInfo('forester').cost).toEqual({});
-    expect(g.buyInfo('lumberjack').cost.trees.toNumber()).toBe(8);
+    // Runde 3, Phase 2: Der Holzfäller ist der gratis Startberuf, der Sammler kostet 10 Holz (wie 0.7.3; Anfangsglied: ×1)
+    expect(g.buyInfo('lumberjack').cost).toEqual({});
+    expect(g.buyInfo('gatherer').cost.logs.toNumber()).toBe(10);
     g.state.nodes.forester = { tier: 1, level: 1 };
     g.state.nodes.lumberjack = { tier: 1, level: 1 };
     g.state.stats['made:logs'] = D(100);

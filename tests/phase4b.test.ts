@@ -46,14 +46,16 @@ function leaves(c: Cond | undefined): Cond[] {
 
 describe('Phase 4b – Regeln aus VERFLECHTUNG.md 9', () => {
   it('1. jeder Knoten aus Epoche 1–3 hat eine eigene Kostenleiter, kein Rückfall auf perAge, kein Zweit-Rohstoff', () => {
-    for (const n of woven) {
+    for (const n of woven.filter((x) => x.id !== 'forest')) {
       expect(n, 'fehlt').toBeDefined();
       // Runde 3: Leiter und Zweit-Rohstoff gehen in cost.levels auf (Level n = n Ressourcen)
       expect(n.cost.second, n.id).toBeUndefined();
       expect((n.cost.levels?.[0]?.length ?? 0) > 1, n.id).toBe(true);
     }
     // Jedes Kettenglied der Epochen 1–3 (außer Gilden-Knoten) ist in der Tabelle
-    const links = content.nodes.filter((n) => chainLink(n) && (n.ring ?? 1) <= 3 && !n.id.startsWith('guild_') && !n.job);
+    // Runde 3, Phase 2: Landschaft (Wald: steht von Anfang an, kostet nichts, ein Level) hat nichts zu kaufen
+    const landscape = (n: NodeDef) => n.cost.tiers.every((t) => !Object.keys(t).length);
+    const links = content.nodes.filter((n) => chainLink(n) && (n.ring ?? 1) <= 3 && !n.id.startsWith('guild_') && !n.job && !landscape(n));
     const missing = links.filter((n) => !weaves[n.id]).map((n) => n.id);
     expect(missing).toEqual([]);
   });
@@ -62,7 +64,7 @@ describe('Phase 4b – Regeln aus VERFLECHTUNG.md 9', () => {
     // Entscheidung (ENTSCHEIDUNGEN.md): gezählt wird bei Level 5 (Level 4 bringt erst den zweiten Zusatz), und eine
     // „Kette“ ist ein Erzeugnis (Stämme, Bretter, Platten …) – sonst verletzte schon die Tabelle selbst die Regel
     // (Steinlager: Steine, Bretter, Stämme, Quader, Platten = nur Holz- und Steinkategorie).
-    for (const n of woven) {
+    for (const n of woven.filter((x) => (x.maxLevel ?? 5) >= 5)) {
       const goods = new Set(Object.keys(costAt(n, 1, 5)));
       expect(goods.size, `${n.id}: ${[...goods].join(', ')}`).toBeGreaterThanOrEqual(3);
       // Und mindestens zwei Kategorien (nie nur die eigene Kette)
@@ -114,6 +116,8 @@ describe('Phase 4b – Regeln aus VERFLECHTUNG.md 9', () => {
         if ((e.type === 'produce' || e.type === 'convert') && e.wear) for (const o of wearOptions(e.wear)) use(o.res, n.id);
       }
     }
+    // Runde 3, Phase 2: Nahrungssorten werden über den Nahrungsvorrat bezahlt – seine Abnehmer zählen für jede Sorte
+    for (const r of content.resources) if (r.pool) for (const id of users[r.pool] ?? []) use(r.id, id);
     // Rohstoffe, die nur Zwischenstufe einer einzigen Kette sind (Bäume → Stämme), zählen ihren Verarbeiter
     const thin = [...goods].filter((r) => (users[r]?.size ?? 0) < 3 && r !== 'trees');
     expect(thin.map((r) => `${r}: ${[...(users[r] ?? [])].join(', ')}`)).toEqual([]);
@@ -266,11 +270,12 @@ describe('Phase 4b – Regeln aus VERFLECHTUNG.md 9', () => {
 
 describe('Phase 4b – Hürden, Querverbindungen, Aufstieg', () => {
   it('Hürde sperrt Level 5 und erscheint in der „Benötigt“-Liste', () => {
+    // Runde 3, Phase 2: Der Förster ist Jungsteinzeit – Beispiel ist jetzt der Holzfäller (Urzeit)
     const g = new Game(content);
-    g.state.nodes.forester = { tier: 1, level: 4 };
-    for (const r of Object.keys(costAt(byId.get('forester')!, 1, 5))) g.state.res[r] = D(1e9);
+    g.state.nodes.lumberjack = { tier: 1, level: 4 };
+    for (const r of Object.keys(costAt(byId.get('lumberjack')!, 1, 5))) g.setRes(r, D(1e9));
     g.recompute();
-    const info = g.buyInfo('forester');
+    const info = g.buyInfo('lumberjack');
     expect(info.block?.kind).toBe('gate');
     expect(info.gates?.length).toBeGreaterThan(0);
   });

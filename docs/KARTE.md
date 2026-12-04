@@ -184,7 +184,7 @@ Bis Phase 8 ist jeder Turmtyp ein Turm und belegt den nächsten Platz: tw_wood, 
 | s_magazine | Pulvermagazin | Stadt | 156.9° | 30.2 m | 3.2 m | 6 | magazinestore | store |
 | s_waffen_res1 | Reserve | Stadt | 169.9° | 30.2 m | 3.2 m | – | *Reserve* | Platzhalter |
 | s_workbench | Werkplatz | Stadt | 142.3° | 36.9 m | 3.2 m | 1 | workbench | workbench |
-| s_tipmaker | Spitzenmacher | Stadt | 157° | 36.9 m | 3.2 m | 1 | tipmaker | workshop |
+| s_tipmaker | Spitzenmacher | Stadt | 157° | 36.9 m | 3.2 m | 2 | tipmaker | workshop |
 | s_bowyer | Bogenbauer | Stadt | 171.8° | 36.9 m | 3.2 m | 3 | bowyer | workshop |
 | s_armorer | Rüstmacher | Stadt | 141.2° | 43.6 m | 3.2 m | 2 | armorer | armorer |
 | s_weaponsmith | Waffenschmiede | Stadt | 151.8° | 43.6 m | 3.2 m | 4 | weaponsmith | Platzhalter |
@@ -212,7 +212,7 @@ Bis Phase 8 ist jeder Turmtyp ein Turm und belegt den nächsten Platz: tw_wood, 
 ### Nahrung (180–225°)
 | ID | Gebäude | Ring | Winkel | Radius | Größe | Epoche | Knoten | Modell |
 |---|---|---|---|---|---|---|---|---|
-| s_granary | Nahrungslager | Stadt | 190.1° | 30.2 m | 3.2 m | 1 | granary | granary |
+| s_granary | Vorratsgrube (auch: Nahrungslager, Speicher) | Stadt | 190.1° | 30.2 m | 3.2 m | 1 | granary | granary |
 | s_coldstore | Kühlhaus | Stadt | 203.1° | 30.2 m | 3.2 m | 8 | *geplant:* coldstore | Platzhalter |
 | s_nahrung_res1 | Reserve | Stadt | 216.1° | 30.2 m | 3.2 m | – | *Reserve* | Platzhalter |
 | s_well | Brunnen | Stadt | 188.2° | 36.9 m | 3.2 m | 2 | *geplant:* well | well |
@@ -272,7 +272,7 @@ Bis Phase 8 ist jeder Turmtyp ein Turm und belegt den nächsten Platz: tw_wood, 
 | s_reedstore | Schilflager | Stadt | 278.9° | 30.2 m | 3.2 m | 1 | reedstore | store |
 | s_textil_res1 | Reserve | Stadt | 292.5° | 30.2 m | 3.2 m | – | *Reserve* | Platzhalter |
 | s_decay | Verfallsgrube | Stadt | 306.1° | 30.2 m | 3.2 m | 10 | *geplant:* decaypit | Platzhalter |
-| s_ropery | Seilerei | Stadt | 277.3° | 36.9 m | 3.2 m | 1 | ropery | weaver |
+| s_ropery | Seilerei | Stadt | 277.3° | 36.9 m | 3.2 m | 2 | ropery | weaver |
 | s_weaver | Weberei | Stadt | 287.4° | 36.9 m | 3.2 m | 3 | weaver | weaver |
 | s_linen | Webstube | Stadt | 297.6° | 36.9 m | 3.2 m | 3 | *geplant:* linenweaver | Platzhalter |
 | s_textil_res2 | Reserve | Stadt | 307.7° | 36.9 m | 3.2 m | – | *Reserve* | Platzhalter |
@@ -311,7 +311,7 @@ Bis Phase 8 ist jeder Turmtyp ein Turm und belegt den nächsten Platz: tw_wood, 
 | s_golem | Golemwerk | Stadt | 343.2° | 50.3 m | 3.2 m | 10 | *geplant:* golemworks | Platzhalter |
 | s_holz_res2 | Reserve | Stadt | 354.6° | 50.3 m | 3.2 m | – | *Reserve* | Platzhalter |
 | r_lumber | Holzfällerplatz | Ring | 323° | 68 m | 8 m | 1 | lumberjack | lumbercamp |
-| r_forest | Förster | Ring | 337.5° | 68 m | 8 m | 1 | forester | forester |
+| r_forest | Förster | Ring | 337.5° | 68 m | 8 m | 2 | forester | forester |
 | l_ley4 | Ley-Brunnen | Ring | 352° | 68 m | 8 m | 10 | *geplant:* leywell | Platzhalter |
 | s_windmill | Windmühle | Ring | 335° | 99 m | 4.5 m | 5 | b_windmill | windmill |
 

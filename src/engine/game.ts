@@ -136,6 +136,8 @@ export class Game {
   /** Rezepte (Runde 3, Phase 1): alle und je Knoten. */
   readonly recipes: RecipeDef[];
   readonly recipesByNode = new Map<Id, RecipeDef[]>();
+  /** Nahrung als Mischform (Runde 3, Phase 2): Sammel-Vorrat → seine Sorten (mit Nährwert). */
+  readonly poolSorts = new Map<Id, ResourceDef[]>();
 
   private dirty = true;
   private visCache = new Map<Id, boolean>();
@@ -146,7 +148,10 @@ export class Game {
 
   constructor(content: Content, state?: GameState) {
     this.content = content;
-    for (const r of content.resources) this.resById.set(r.id, r);
+    for (const r of content.resources) {
+      this.resById.set(r.id, r);
+      if (r.pool) this.poolSorts.set(r.pool, [...(this.poolSorts.get(r.pool) ?? []), r]);
+    }
     for (const r of content.realms) this.realmById.set(r.id, r);
     for (const c of content.categories) {
       this.catById.set(c.id, c);
@@ -227,7 +232,84 @@ export class Game {
   }
 
   res(id: Id): Decimal {
+    const sorts = this.poolSorts.get(id);
+    if (sorts) {
+      let sum = ZERO;
+      for (const r of sorts) sum = sum.add((this.state.res[r.id] ?? ZERO).mul(r.nutrition ?? 1));
+      return sum;
+    }
     return this.state.res[id] ?? ZERO;
+  }
+
+  /** Ist das ein Sammel-Vorrat (z. B. „Nahrung“ = Summe der Sorten × Nährwert)? */
+  isPool(id: Id): boolean {
+    return this.poolSorts.has(id);
+  }
+
+  /**
+   * Reihenfolge beim Essen eines Sammel-Vorrats: die gewählte (`state.eatOrder`), fehlende Sorten dahinter; ohne Wahl
+   * zuerst, was am schnellsten verdirbt (Verderb-Rang), bei Gleichstand die Sorte mit dem kleineren Nährwert.
+   */
+  eatOrder(pool: Id): Id[] {
+    const sorts = this.poolSorts.get(pool) ?? [];
+    const auto = [...sorts].sort((a, b) => (a.spoil ?? 9) - (b.spoil ?? 9) || (a.nutrition ?? 1) - (b.nutrition ?? 1)).map((r) => r.id);
+    const chosen = (this.state.eatOrder?.[pool] ?? []).filter((id) => auto.includes(id));
+    return [...chosen, ...auto.filter((id) => !chosen.includes(id))];
+  }
+
+  /** Reihenfolge beim Essen setzen (undefined = Voreinstellung: was am schnellsten verdirbt). */
+  setEatOrder(pool: Id, order: Id[] | undefined) {
+    const eo = (this.state.eatOrder ??= {});
+    if (order) eo[pool] = order.filter((id) => this.resById.get(id)?.pool === pool);
+    else delete eo[pool];
+  }
+
+  /**
+   * Bestand ausgeben (Kosten, Ausbildung, Aufstieg): Ein Sammel-Vorrat zieht aus seinen Sorten in der Reihenfolge
+   * beim Essen (je Sorte Menge / Nährwert). Liefert die tatsächlich abgezogene Menge.
+   */
+  spend(id: Id, v: Decimal): Decimal {
+    if (this.isPool(id)) {
+      let left = v;
+      for (const sid of this.eatOrder(id)) {
+        if (left.lte(1e-9)) break;
+        const nut = this.resById.get(sid)?.nutrition ?? 1;
+        const have = this.state.res[sid] ?? ZERO;
+        const take = dmin(have, left.div(nut));
+        if (take.lte(0)) continue;
+        this.state.res[sid] = have.sub(take);
+        this.flowOut[sid] = (this.flowOut[sid] ?? ZERO).add(take);
+        left = left.sub(take.mul(nut));
+      }
+      return v.sub(left.max(0));
+    }
+    const have = this.res(id);
+    this.state.res[id] = have.sub(v);
+    return v;
+  }
+
+  /** Bestand setzen (Tests, Startboni): Ein Sammel-Vorrat leert seine Sorten und legt alles in die Ausweich-Sorte. */
+  setRes(id: Id, v: Decimal) {
+    const sorts = this.poolSorts.get(id);
+    if (!sorts) {
+      this.state.res[id] = v;
+      return;
+    }
+    for (const r of sorts) delete this.state.res[r.id];
+    this.gain(id, v);
+  }
+
+  /** Bestand gutschreiben (Erstattung, Beute): Ein Sammel-Vorrat geht in seine Ausweich-Sorte. */
+  gain(id: Id, v: Decimal) {
+    const [rid, amount] = this.route(id, v.toNumber());
+    this.state.res[rid] = (this.state.res[rid] ?? ZERO).add(amount);
+  }
+
+  /** Ertrag auf einen Sammel-Vorrat in seine Ausweich-Sorte umleiten (Menge / Nährwert). */
+  route(id: Id, amount: number): [Id, number] {
+    const p = this.resById.get(id)?.poolOf;
+    if (!p) return [id, amount];
+    return [p.fallback, amount / (this.resById.get(p.fallback)?.nutrition ?? 1)];
   }
 
   stat(key: string): Decimal {
@@ -475,6 +557,15 @@ export class Game {
       }
       caps[r.id] = c.floor();
     }
+    // Sammel-Vorrat: Grenze = Summe der Grenzen seiner Sorten × Nährwert
+    for (const [pool, sorts] of this.poolSorts) {
+      let sum: Decimal | null = ZERO;
+      for (const r of sorts) {
+        const c = caps[r.id];
+        sum = c && sum ? sum.add(c.mul(r.nutrition ?? 1)) : null;
+      }
+      caps[pool] = sum;
+    }
     this.caps = caps;
     // Maschinenleistung
     for (const def of this.content.nodes) {
@@ -525,10 +616,12 @@ export class Game {
   /** Produktionsmultiplikator für einen Effekt aus Kennzahlen. */
   prodMult(e: Effect): number {
     const all = this.stats['prod%:*'] ?? 0;
-    if (e.type === 'produce') return (1 + all) * (1 + (this.stats['prod%:' + e.res] ?? 0)) * (this.resById.get(e.res)?.raw ? this.delivery() : 1);
+    // Nahrungssorten: auch Boni auf den Sammel-Vorrat („prod%:food“) wirken
+    const own1 = (r: Id) => (this.stats['prod%:' + r] ?? 0) + (this.resById.get(r)?.pool ? this.stats['prod%:' + this.resById.get(r)!.pool] ?? 0 : 0);
+    if (e.type === 'produce') return (1 + all) * (1 + own1(e.res)) * (this.resById.get(e.res)?.raw ? this.delivery() : 1);
     if (e.type === 'convert') {
       const outs = Object.keys(e.output);
-      const own = outs.reduce((s, r) => Math.max(s, this.stats['prod%:' + r] ?? 0), 0);
+      const own = outs.reduce((s, r) => Math.max(s, own1(r)), 0);
       const raw = outs.some((r) => this.resById.get(r)?.raw);
       return (1 + all) * (1 + own) * (raw ? this.delivery() : 1);
     }
@@ -600,6 +693,17 @@ export class Game {
       const list = this.recipesByNode.get(def.id) ?? [];
       const r = multi ? list.find((x) => x.effect === recipe) : list[0];
       if (r) this.runRecipe(def, st, r, m, dt);
+    }
+    // Sammel-Vorrat: Fluss = Summe der Sorten × Nährwert (für Raten und die Leiste)
+    for (const [pool, sorts] of this.poolSorts) {
+      let inn = ZERO;
+      let out = ZERO;
+      for (const r of sorts) {
+        inn = inn.add((this.flowIn[r.id] ?? ZERO).mul(r.nutrition ?? 1));
+        out = out.add((this.flowOut[r.id] ?? ZERO).mul(r.nutrition ?? 1));
+      }
+      if (inn.gt(0)) this.flowIn[pool] = inn;
+      if (out.gt(0)) this.flowOut[pool] = out;
     }
     // Geglättete Nettoraten
     const alpha = 1 - Math.exp(-dt / this.balance.rateSmoothingSec);
@@ -708,7 +812,8 @@ export class Game {
   predictWave(wave = this.state.waves.next): WavePrediction {
     const army = Object.values(this.state.army.units).reduce((n, t) => n + t.plain * 1 + t.geared * 1000, 0);
     const militia = this.state.residents.list.filter((r) => r.at === this.content.combat.militia?.node && !(r.woundedUntil! > this.state.time)).length;
-    const key = `${wave}|${this.totalLevels}|${this.state.age}|${Object.keys(this.state.flags).length}|${army}|${militia}`;
+    // Runde 3, Phase 2: höchstens 30 s alt – Munition, Ausrüstung und Verwundete ändern sich auch ohne neue Level
+    const key = `${wave}|${this.totalLevels}|${this.state.age}|${Object.keys(this.state.flags).length}|${army}|${militia}|${Math.floor(this.state.time / 30)}`;
     if (this.predictCache?.key === key) return this.predictCache.value;
     const copy = { ...this.state, waves: { ...this.state.waves, battle: null }, abilities: {} };
     const clone = new Game(this.content, deserialize(serialize(copy), this.content));
@@ -721,6 +826,10 @@ export class Game {
   }
 
   private subRes(id: Id, v: Decimal) {
+    if (this.isPool(id)) {
+      this.spend(id, v);
+      return;
+    }
     const next = this.res(id).sub(v);
     this.state.res[id] = next.lt(0) ? ZERO : next;
     this.flowOut[id] = (this.flowOut[id] ?? ZERO).add(v);
@@ -835,8 +944,18 @@ export class Game {
       const fill = this.res(out.res).toNumber() / Math.max(1, this.stockNeed(out.res));
       const cap = this.cap(out.res);
       if (fill >= 1 || (cap && this.res(out.res).gte(cap))) continue;
-      const ready = Object.entries(convertInput(e, st?.tier ?? 1)).every(([r, a]) => this.res(r).sub(this.resById.get(r)?.reserve ?? 0).gte(a));
-      const score = (ready ? 0 : 10) + fill;
+      const inputs = Object.entries(convertInput(e, st?.tier ?? 1));
+      const ready = inputs.every(([r, a]) => this.res(r).sub(this.resById.get(r)?.reserve ?? 0).gte(a));
+      // Runde 3, Phase 2: Gleiches Erzeugnis aus verschiedenen Zutaten (Seil aus Fasern oder aus Schilf + Faser):
+      // das Rezept, das seine Zutaten am wenigsten belastet (Menge je Gang im Verhältnis zum Vorrat) – so schont die
+      // Automatik den Engpass
+      const strain = Math.max(0, ...inputs.map(([r, a]) => a / (this.res(r).toNumber() + 1)));
+      // Läuft eine Zutat über (Lager voll), wird sie lieber verarbeitet, als dass sie verfällt
+      const spills = inputs.some(([r]) => {
+        const c = this.cap(r);
+        return !!c && c.gt(0) && this.res(r).gte(c.mul(0.95));
+      });
+      const score = (ready ? 0 : 10) + fill + Math.min(1, strain) * 0.01 - (spills ? 0.5 : 0);
       if (score < bestScore) {
         bestScore = score;
         best = i;
@@ -880,6 +999,24 @@ export class Game {
     }
   }
 
+  // ------------------------------------------------------------ Lebensraum (Runde 3, Phase 2)
+
+  /** Füllstand des Lebensraums eines Knotens (0..1), z. B. Bäume / Waldgrenze; 1 ohne Lebensraum. */
+  habitatFill(def: NodeDef): number {
+    if (!def.habitat) return 1;
+    const c = this.cap(def.habitat);
+    if (!c || c.lte(0)) return 1;
+    return Math.max(0, Math.min(1, this.res(def.habitat).div(c).toNumber()));
+  }
+
+  /** Bremse durch den Lebensraum: 1 − Bremse(Epoche) × (1 − Füllstand). In der Urzeit höchstens −25 %, ab Epoche 2 voll. */
+  habitatFactor(def: NodeDef): number {
+    if (!def.habitat) return 1;
+    const t = this.balance.habitatBrake;
+    const brake = t[Math.min(this.state.age, t.length) - 1] ?? 0;
+    return 1 - brake * (1 - this.habitatFill(def));
+  }
+
   // ------------------------------------------------------------ Rezepte und Puffer (Runde 3, Phase 1)
 
   /**
@@ -906,7 +1043,7 @@ export class Game {
     const outs = new Set<Id>();
     for (const r of shown.length ? shown : list.slice(0, 1)) {
       for (const [res, amt] of Object.entries(recipeInput(r, st.tier))) ins.set(res, Math.max(ins.get(res) ?? 0, amt));
-      for (const res of [...Object.keys(r.output), ...Object.keys(r.byproducts)]) outs.add(res);
+      for (const res of [...Object.keys(r.output), ...Object.keys(r.byproducts)]) outs.add(this.route(res, 1)[0]);
     }
     return {
       in: [...ins].map(([res, amt]) => ({ res, amount: st.buf?.in?.[res] ?? 0, cap: this.bufferCap(res, perSec * amt) })),
@@ -942,7 +1079,8 @@ export class Game {
    * Ware ablegen: zuerst ins Lager, was nicht passt in den Ausgangspuffer (bis zu seiner Größe). Ein Rest (nur bei
    * Nebenprodukten möglich) verfällt. Zählt nur, was bleibt.
    */
-  private deliver(res: Id, v: number, out: Record<Id, number>): { kept: number; buffered: number } {
+  private deliver(res0: Id, v0: number, out: Record<Id, number>): { kept: number; buffered: number } {
+    const [res, v] = this.route(res0, v0);
     if (!(v > 0)) return { kept: 0, buffered: 0 };
     const sp = this.space(res);
     const toStore = sp ? Math.min(v, sp.toNumber()) : v;
@@ -957,8 +1095,10 @@ export class Game {
       const d = D(kept);
       this.flowIn[res] = (this.flowIn[res] ?? ZERO).add(d);
       this.addStat('made:' + res, d);
-      const grp = this.resById.get(res)?.group;
-      if (grp) this.addStat('made:' + grp, d);
+      const def = this.resById.get(res);
+      if (def?.group) this.addStat('made:' + def.group, d);
+      // Nahrung als Mischform: jede Sorte zählt mit ihrem Nährwert auch zum Sammel-Vorrat („made:food“)
+      if (def?.pool) this.addStat('made:' + def.pool, d.mul(def.nutrition ?? 1));
     }
     return { kept, buffered };
   }
@@ -983,7 +1123,7 @@ export class Game {
       this.smooth(m, 0, dt);
       return;
     }
-    const perSec = m.max.toNumber() * load;
+    const perSec = m.max.toNumber() * load * this.habitatFactor(def);
     let want = perSec * dt;
     want *= this.wearFactor(def, e, st, D(want));
     let limit: Limit = 'ok';
@@ -1008,7 +1148,8 @@ export class Game {
         limitRes = res;
       }
     }
-    for (const [res, amt] of Object.entries(r.output)) {
+    for (const [res0, amt0] of Object.entries(r.output)) {
+      const [res, amt] = this.route(res0, amt0);
       const sp = this.space(res);
       if (!sp) continue;
       const possible = (sp.toNumber() + Math.max(0, this.bufferCap(res) - (out[res] ?? 0))) / amt;
@@ -1029,8 +1170,8 @@ export class Game {
       for (const [res, amt] of Object.entries(r.output)) {
         const d = this.deliver(res, want * amt, out);
         if (d.buffered > 0) {
-          m.buffering = res;
-          this.warnFull(res);
+          m.buffering = this.route(res, 1)[0];
+          this.warnFull(m.buffering);
         }
       }
       for (const [res, bp] of Object.entries(r.byproducts)) this.deliver(res, want * bp.amount, out);
@@ -1053,7 +1194,7 @@ export class Game {
   }
 
   private warnFull(res: Id) {
-    if (this.fullWarned.has(res)) return;
+    if (this.fullWarned.has(res) || this.resById.get(res)?.quietFull) return;
     this.fullWarned.add(res);
     if (!this.state.flags['full:' + res]) {
       this.state.flags['full:' + res] = '1';
@@ -1170,7 +1311,7 @@ export class Game {
     const info = this.buyInfo(id);
     if (!info.ok) return false;
     for (const [r, v] of Object.entries(info.cost)) {
-      this.state.res[r] = this.res(r).sub(v);
+      this.spend(r, v);
       this.addStat('spent:' + r, v);
     }
     const prev = this.node(id);
@@ -1396,7 +1537,7 @@ export class Game {
     if (startAge > 1) this.state.age = startAge;
     for (const [k, v] of Object.entries(this.stats)) {
       const m = /^start:(.+)$/.exec(k);
-      if (m && this.resById.has(m[1])) this.state.res[m[1]] = this.res(m[1]).add(v);
+      if (m && this.resById.has(m[1])) this.gain(m[1], D(v));
     }
     this.recompute();
     this.log(`Ein neues Zeitalter der Menschheit beginnt (Durchgang ${ns.legacy.runs + 1}). +${info.gain} Vermächtnis.`, 'age');
@@ -1516,7 +1657,7 @@ export class Game {
     const info = this.ageInfo();
     if (!info.ok || !info.def) return false;
     if (info.def.doctrines.length && !info.def.doctrines.some((d) => d.id === doctrine)) return false;
-    for (const [r, v] of Object.entries(info.cost)) this.state.res[r] = this.res(r).sub(v);
+    for (const [r, v] of Object.entries(info.cost)) this.spend(r, v);
     this.state.age = info.def.n;
     if (info.def.doctrines.length) this.state.doctrines[info.def.n] = doctrine;
     this.events.push({ type: 'age', age: info.def.n });

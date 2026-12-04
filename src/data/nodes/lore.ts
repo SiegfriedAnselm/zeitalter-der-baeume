@@ -1,12 +1,23 @@
 import type { NodeDef } from '../../engine/types';
 
-/** Wissen (Rohstoff): Lagerfeuer (Urzeit) → Schreiber → Bibliothek (Bronzezeit) → Universität (Eisenzeit/Antike). */
+/**
+ * Lagerfeuer und Wissen: Lagerfeuer (Urzeit) → Schreiber → Bibliothek (Bronzezeit) → Universität (Eisenzeit/Antike).
+ * Runde 3, Phase 2: Das Lagerfeuer ist das Herz der Urzeit – es dreht Seile (der Engpass der Urzeit), brät Fleisch und
+ * erzeugt Wissen, immer eines nach dem anderen.
+ */
 export const loreNodes: NodeDef[] = [
   {
     id: 'campfire', category: 'lore', name: 'Lagerfeuer', icon: 'campfire', hireLabel: 'Entzünden',
-    desc: 'Am Feuer werden Geschichten erzählt – und weitergegeben. Verbrennt einen Stamm für ein Wissen.',
-    effects: [{ type: 'convert', input: { logs: 1 }, output: { knowledge: 1 }, perMin: 4 }],
-    cost: { tiers: [{ stone: 30, food: 30 }, { iron: 4, cloth: 6 }, { iron: 10, coins: 5 }] },
+    desc: 'Am Feuer drehen die Leute Seile aus Fasern (oder aus Schilf und einer Faser), braten Fleisch und erzählen sich, was sie gelernt haben – eines nach dem anderen. Wähle, was am Feuer geschieht, oder lass es das Knappste machen.',
+    hint: 'Mit einem Feuerstein ließe sich Feuer schlagen.',
+    discoverText: 'Ein Funke aus dem Feuerstein: Das erste Lagerfeuer brennt!',
+    effects: [
+      { type: 'convert', input: { fibers: 3 }, output: { ropes: 1 }, perMin: 2 },
+      { type: 'convert', input: { reed: 2, fibers: 1 }, output: { ropes: 1 }, perMin: 2 },
+      { type: 'convert', input: { meat: 2, logs: 1 }, output: { roastmeat: 2 }, perMin: 2 },
+      { type: 'convert', input: { logs: 1 }, output: { knowledge: 1 }, perMin: 2 },
+    ],
+    cost: { tiers: [{ flint: 2, logs: 20, stone: 15 }, { planks: 20, blocks: 6 }, { iron: 10, coins: 5 }] },
   },
   {
     id: 'scribe', category: 'lore', name: 'Schreiber', icon: 'scroll', hireLabel: 'Einstellen',

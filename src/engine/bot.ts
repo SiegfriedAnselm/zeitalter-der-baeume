@@ -7,6 +7,8 @@ import type { Cond, Content, NodeDef } from './types';
 import type { ReqItem } from './game';
 
 export interface BotReport {
+  /** Rohstoffe, für die der Bot am Ende gespart hat (zur Fehlersuche). */
+  saving?: string[];
   milestones: Array<{ t: number; text: string }>;
   ages: Array<{ t: number; age: number; name: string }>;
   stalls: Array<{ from: number; length: number; next: string }>;
@@ -58,6 +60,10 @@ export interface BotOptions {
    * 'militia' setzt auf die Miliz aus Bewohnern und viele billige, einfache Soldaten.
    */
   army?: 'pro' | 'militia';
+  /**
+   * Runde 3, Phase 2 (echte Wahlen): Gewichtung je Knoten (kleiner = lieber kaufen, z. B. { hunter: 0.4 }).
+   */
+  prefer?: Record<string, number>;
 }
 
 /** Bewertung: wie „teuer“ ist ein Kauf gemessen am aktuellen Bestand? Kleiner = eher kaufen. */
@@ -78,6 +84,7 @@ export function runBot(content: Content, opt: BotOptions): BotReport {
   const report: BotReport = { milestones: [], ages: [], stalls: [], timeline: [], final: { age: 1, levels: 0, buys: 0, resources: [], bestWave: 0 }, firstMade: {}, buyLog: [], allStalls: [], ageRes: {}, residents: [], slotTime: { total: 0, empty: 0 }, gateBlock: {}, options: [], idle: [] };
   let lastAffordable = 0;
   let lastBuy = 0;
+  let lastSaving: string[] = [];
   let buys = 0;
   let sinceThink = think;
   let lastSample = 0;
@@ -238,7 +245,8 @@ export function runBot(content: Content, opt: BotOptions): BotReport {
           if (g.node(n.id).level <= 0) continue;
           for (const e of n.effects)
             if (e.type === 'convert' && target.info.block.missing.some((r) => e.output[r] !== undefined))
-              for (const r of Object.keys(convertInput(e, g.node(n.id).tier))) saving.add(r);
+              // Runde 3, Phase 2: nur knappe Eingänge schonen – sonst legt ein Werkplatz-Rezept (Holz, Seil …) alles still
+              for (const r of Object.keys(convertInput(e, g.node(n.id).tier))) if (lacking(g, r)) saving.add(r);
         }
       }
       // Bewohner-Hürde: den knappsten Rohstoff des nächsten Bewohners herstellen lassen (Hersteller leveln)
@@ -262,12 +270,24 @@ export function runBot(content: Content, opt: BotOptions): BotReport {
             if (maker) goals.nodes.add(maker.id);
           }
       }
+      // Runde 3, Phase 2: Hürden-Ziele des Aufstiegs (z. B. Förster L4 für die Bronzezeit) – ihr fehlender Rohstoff wird
+      // nicht für Häuser und Talente ausgegeben, sonst sammeln sich die Steinblöcke nie
+      for (const id of goals.nodes) {
+        if (bottlenecks.has(id)) continue;
+        const info = g.buyInfo(id);
+        if (info.block?.kind === 'res' && Object.entries(info.cost).every(([r, v]) => !g.cap(r) || v.lte(g.cap(r)!)))
+          // alle Kosten, nicht nur die fehlenden: sonst fehlen abwechselnd Holz und Steinblöcke
+          // (Urzeit: nur die fehlenden – dort blockiert das Sparen sonst den ganzen frühen Aufbau)
+          // und erst, wenn das Fehlende zu mindestens drei Vierteln da ist (sonst steht der Aufbau lange still)
+          for (const r of g.state.age >= 2 && info.block.missing.every((m) => g.res(m).gte(info.cost[m].mul(0.75))) ? Object.keys(info.cost) : info.block.missing) saving.add(r);
+      }
       // Engpass-Hersteller (Ziele): ihr fehlender Rohstoff wird nicht anderswo ausgegeben (z. B. Werkzeuge für die Schmelze).
       for (const id of bottlenecks) {
         const b = g.buyInfo(id).block;
         if (b?.kind === 'res') for (const r of b.missing) saving.add(r);
       }
     }
+    lastSaving = [...saving];
     // Wellen: starten, wenn die Einschätzung gut ist; Fähigkeiten im Kampf nutzen.
     playWaves(g);
     // Forschung: Zeitalter-Forschung und Hürden-Forschung (mit Voraussetzungen) zuerst, sonst die billigste.
@@ -287,7 +307,8 @@ export function runBot(content: Content, opt: BotOptions): BotReport {
       const options = content.nodes
         .filter((n) => g.isVisible(n.id) && !(opt.army !== 'militia' && n.id === content.combat.militia?.node))
         .map((n) => ({ n, info: g.buyInfo(n.id) }))
-        .filter((x) => x.info.ok && !Object.keys(x.info.cost).some((r) => saving.has(r)))
+        // Runde 3, Phase 2: Wer einen gesparten Rohstoff herstellt (Holzfäller fürs Holz), darf ihn trotzdem kosten
+        .filter((x) => x.info.ok && (!Object.keys(x.info.cost).some((r) => saving.has(r)) || makesAny(x.n, saving)))
         // Bereits Gespartes für den Aufstieg nicht wieder ausgeben
         .filter((x) => !keep || Object.entries(x.info.cost).every(([r, v]) => keep[r] === undefined || g.res(r).sub(v).gte(keep[r])))
         // Neues (Level 0) und Hürden-Ziele sind attraktiver: öffnen Inhalte
@@ -332,7 +353,7 @@ export function runBot(content: Content, opt: BotOptions): BotReport {
   function weight(x: { n: NodeDef; info: { action: string; cost: Record<string, { toNumber(): number }> } }): number {
     // Neue Kettenglieder (Herstellung) öffnen die meisten Inhalte – sie kommen noch vor anderen Neubauten
     const hire = x.info.action === 'hire' ? (isChainMachine(g, x.n) ? 0.1 : 0.3) : 1;
-    return priceScore(g, x.info.cost) * hire * (goalsNow.nodes.has(x.n.id) ? 0.3 : 1);
+    return priceScore(g, x.info.cost) * hire * (goalsNow.nodes.has(x.n.id) ? 0.3 : 1) * (opt.prefer?.[x.n.id] ?? 1);
   }
 
   function drain() {
@@ -359,7 +380,13 @@ export function runBot(content: Content, opt: BotOptions): BotReport {
   };
   report.final.bestWave = g.state.waves.best;
   report.game = g;
+  report.saving = lastSaving;
   return report;
+}
+
+/** Stellt ein Knoten (als Haupterzeugnis) einen der Rohstoffe her? */
+function makesAny(n: NodeDef, res: Set<string>): boolean {
+  return n.effects.some((e) => (e.type === 'produce' && res.has(e.res)) || (e.type === 'convert' && Object.keys(e.output).some((r) => res.has(r))));
 }
 
 /** Ist ein Rohstoff knapp (unter der Hälfte des Lagers)? */
@@ -419,7 +446,11 @@ function managePauses(g: Game, content: Content, saving: Set<string>) {
     const conv = prod;
     const eatsMissing = Object.keys(convertInput(conv, st.tier)).some((r) => missing.has(r));
     // Wer etwas herstellt, das irgendeinen Kauf blockiert, läuft weiter (sonst verklemmt sich z. B. Bronze ↔ Werkzeuge).
-    const makesMissing = outs.some((r) => missing.has(r) || (blocking[r] ?? 0) > 0);
+    // Runde 3, Phase 2: … außer sein Eingang blockiert deutlich mehr Käufe als sein Erzeugnis (Steinmetz frisst den
+    // ganzen Stein, den die halbe Jungsteinzeit braucht)
+    const eatBlock = Math.max(0, ...Object.keys(convertInput(conv, st.tier)).filter((r) => missing.has(r)).map((r) => blocking[r] ?? 0));
+    const makeBlock = Math.max(0, ...outs.map((r) => blocking[r] ?? 0));
+    const makesMissing = (outs.some((r) => missing.has(r) || (blocking[r] ?? 0) > 0) && makeBlock * 2 >= eatBlock) || outs.some((r) => ageMissing.has(r));
     // Aufstieg wartet nur noch auf Rohstoffe: Wer sie verbraucht, pausiert (z. B. Gießerei frisst die Bronze für Epoche 3).
     const eatsAge = Object.keys(convertInput(conv, st.tier)).some((r) => ageMissing.has(r)) && !outs.some((r) => ageMissing.has(r));
     // Phase 4c: Wer nur auf Vorrat herstellt (alle Erzeugnisse aller Rezepte mindestens halb voll) und dabei einen
@@ -477,12 +508,19 @@ function manageArmy(g: Game, mode: 'pro' | 'militia', saving: Set<string>) {
   }
 }
 
+/** Nach einer Niederlage: dieselbe Welle erst wieder, wenn das Dorf spürbar stärker ist (Runde 3, Phase 2). */
+const lostAt = new WeakMap<Game, { wave: number; levels: number }>();
+
 function playWaves(g: Game) {
   const w = g.state.waves;
   if (w.battle) {
     for (const n of g.content.nodes) if (n.ability && g.node(n.id).level > 0) g.activateAbility(n.id);
     return;
   }
+  const last = w.last;
+  if (last && !last.won && lostAt.get(g)?.wave !== last.wave) lostAt.set(g, { wave: last.wave, levels: g.totalLevels });
+  const lost = lostAt.get(g);
+  if (lost && lost.wave === w.next && g.totalLevels < lost.levels + 15) return;
   if (!g.state.flags.waveSeen || g.state.time < w.restUntil) return;
   const p = g.predictWave();
   if (p.won && p.wallLeft > 0.15) g.startWave();

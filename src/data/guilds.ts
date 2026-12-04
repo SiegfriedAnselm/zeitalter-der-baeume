@@ -7,13 +7,13 @@ import { tiered } from './costs';
  */
 export const professions: ProfessionDef[] = [
   // Epoche 1 (Urzeit)
-  { id: 'gatherer', name: 'Sammler', female: 'Sammlerin', icon: 'food', ring: 1, desc: 'Beeren, lose Steine, Schilf am Ufer' },
-  { id: 'woodcutter', name: 'Holzfäller', female: 'Holzfällerin', icon: 'axe', ring: 1, desc: 'Pflanzen und Fällen im Wald' },
-  { id: 'hunter', name: 'Jäger', female: 'Jägerin', icon: 'bow', ring: 1, desc: 'Wild für die Küche' },
+  { id: 'gatherer', name: 'Sammler', female: 'Sammlerin', icon: 'food', ring: 1, desc: 'Beeren und Fasern, Lesesteine, Schilf am Ufer' },
+  { id: 'woodcutter', name: 'Holzfäller', female: 'Holzfällerin', icon: 'axe', ring: 1, desc: 'Fällen im Wald, später auch Pflanzen' },
+  { id: 'hunter', name: 'Jäger', female: 'Jägerin', icon: 'bow', ring: 1, desc: 'Fleisch, Fell und Knochen' },
   { id: 'fisher', name: 'Fischer', female: 'Fischerin', icon: 'fish', ring: 2, desc: 'Netze und Reusen am Fluss' },
   { id: 'farmer', name: 'Bauer', female: 'Bäuerin', icon: 'wheat', ring: 2, desc: 'Felder bestellen, Seile drehen' },
-  // Phase 4c: Werkbank (Steinwerkzeuge)
-  { id: 'toolmaker', name: 'Werkzeugmacher', female: 'Werkzeugmacherin', icon: 'hammer', ring: 1, desc: 'Hammer, Axt, Grabstock und Schaber' },
+  // Phase 4c / Runde 3, Phase 2: Werkplatz (Steinwerkzeuge, Knochenspeer, Pfeilspitzen)
+  { id: 'toolmaker', name: 'Werkzeugmacher', female: 'Werkzeugmacherin', icon: 'hammer', ring: 1, desc: 'Axt, Hammer, Grabstock, Schaber und Speer' },
   // Epoche 2 (Jungsteinzeit); der Hirte kommt mit der Weide in der Bronzezeit
   { id: 'herder', name: 'Hirte', female: 'Hirtin', icon: 'sheep', ring: 3, desc: 'Schafe, Hühner, Wolle und Stoff' },
   { id: 'stonemason', name: 'Steinmetz', female: 'Steinmetzin', icon: 'wall', ring: 2, desc: 'Fels brechen, Quader und Spitzen schlagen' },

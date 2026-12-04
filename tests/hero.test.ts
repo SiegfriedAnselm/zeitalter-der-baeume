@@ -71,7 +71,7 @@ describe('Held', () => {
   it('Erster Angriffsknoten kostet Nahrung, nicht Ruhm (vor den Wellen kaufbar)', () => {
     const g = new Game(content);
     g.choose('heroClass', 'melee');
-    g.state.res.food = D(100);
+    g.setRes('food', D(100));
     expect(g.buyInfo('h_power').ok).toBe(true);
     expect(Object.keys(g.buyInfo('h_power').cost)).toEqual(['food']);
   });

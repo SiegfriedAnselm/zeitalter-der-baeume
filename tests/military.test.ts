@@ -67,7 +67,8 @@ describe('Gebäude und Militär', () => {
     g.recompute();
     expect(defenders(g).some((d) => d.id === 'u:club')).toBe(true);
     expect(armyTotals(g).hp).toBeGreaterThan(0);
-    const b = startBattle(g, 12);
+    // Runde 3, Phase 2: flachere Wellen (×1,08 je Welle, ×1,5 je Epoche) – Welle 17 ist etwa so stark wie früher Welle 12
+    const b = startBattle(g, 17);
     let r = null;
     while (!r) r = stepBattle(g, b, 0.1);
     expect(b.dmgBy['u:club']).toBeGreaterThan(0);

@@ -180,5 +180,44 @@ if (bronze) {
   }
 }
 
+// Runde 3, Phase 2: zwei echte Wahlen der Urzeit, je mit zwei unterschiedlich gewichteten Bots
+if (!args.includes('--one')) {
+  const a = (r: typeof report, n: number) => r.ages.find((x) => x.age === n)?.t;
+  const idle30 = (r: typeof report) => r.idle.filter((x) => x.from < 1800).reduce((m, x) => Math.max(m, x.length), 0);
+  const made = (r: typeof report, at: number, ids: string[]) => {
+    const tl = [...r.timeline].reverse().find((x) => x.t <= at);
+    const g = r.game!;
+    void tl;
+    return ids
+      .map((id) => (g.nodeById.has(id) ? `${g.nodeName(id)} L${g.totalLevelsOf(id)}` : `${content.resources.find((x) => x.id === id)?.name ?? id} ${Math.round(g.stat('made:' + id).toNumber())}`))
+      .join(', ');
+  };
+  const h = 1;
+  const pairs: Array<[string, [string, Record<string, number>], [string, Record<string, number>], string[]]> = [
+    [
+      'Nahrung: Jagd oder Sammeln',
+      ['Jäger-Dorf ', { hunter: 0.5, campfire: 0.7, b_barracks: 0.7, gatherer: 1.5, granary: 1.5 }],
+      ['Sammler-Dorf', { gatherer: 0.5, reedcutter: 0.7, granary: 0.7, hunter: 1.5, b_barracks: 1.5 }],
+      ['hunter', 'gatherer', 'meat', 'berries', 'fur', 'roastmeat'],
+    ],
+    [
+      'Feuerstein: Werkzeug oder Waffen',
+      ['Werkzeug    ', { workbench: 0.5, toolstore: 0.6, lumberjack: 0.7, d_wall: 1.5, b_range: 2, u_sling: 2, trap_pits: 1.5 }],
+      ['Waffen      ', { d_wall: 0.5, b_range: 0.4, u_sling: 0.4, trap_pits: 0.5, g_weapon_m: 0.6, toolstore: 1.5 }],
+      ['workbench', 'd_wall', 'b_range', 'stoneaxe', 'arrowheads'],
+    ],
+  ];
+  console.log(`\nRunde 3, Phase 2 – zwei echte Wahlen (je zwei Bots, ${h} h):`);
+  for (const [title, [l1, p1], [l2, p2], show] of pairs) {
+    console.log(`  ${title}`);
+    const rs = [runBot(content, { seconds: h * 3600, prefer: p1 }), runBot(content, { seconds: h * 3600, prefer: p2 })];
+    rs.forEach((r, i) =>
+      console.log(`     ${[l1, l2][i]}: Epoche 2 ${t(a(r, 2))}, Level ${r.final.levels}, beste Welle ${r.final.bestWave}, Stillstand (30 min) ${fmtTime(idle30(r))} · ${made(r, h * 3600, show)}`),
+    );
+    const ok = rs.every((r) => idle30(r) <= 180);
+    console.log(`  ${check(ok)} beide spielbar (Stillstand in den ersten 30 min höchstens 3 min)`);
+  }
+}
+
 console.log('\nBestände am Ende:');
 for (const [r, v] of report.final.resources) console.log(`  ${r.padEnd(16)} ${v}`);

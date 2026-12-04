@@ -71,30 +71,38 @@ describe('Phase 4c – Werkzeuge als Güter', () => {
     expect(g.machines.lumberjack.worn).toBeFalsy();
   });
 
-  it('Werkbank: mehrere Rezepte, Automatik macht das Knappste und wartet, wenn der Vorrat reicht', () => {
+  // Runde 3, Phase 2: Werkplatz (ersetzt die Werkbank) mit Speer, Pfeilspitzen und Bast als weitere Rezepte
+  it('Werkplatz: mehrere Rezepte, Automatik macht das Knappste und wartet, wenn der Vorrat reicht', () => {
     const g = new Game(content);
     g.state.nodes.workbench = { tier: 1, level: 3 };
-    for (const r of ['logs', 'stone', 'ropes']) g.state.res[r] = D(1e3);
     g.state.nodes.woodstore = { tier: 1, level: 5 };
     g.state.nodes.stonestore = { tier: 1, level: 5 };
     g.state.nodes.reedstore = { tier: 1, level: 5 };
+    g.state.nodes.toolstore = { tier: 1, level: 5 };
+    g.state.nodes.armory_store = { tier: 1, level: 5 };
+    g.recompute();
+    for (const r of ['logs', 'stone', 'ropes', 'flint', 'bones', 'bark']) g.state.res[r] = D(1e3);
     g.state.res.stonehammer = D(20);
     g.state.res.stoneaxe = D(20);
     g.state.res.scraper = D(20);
+    // Speer, Spitzen und Fasern reichen – nur der Grabstock fehlt
+    g.state.res.bonespear = D(20);
+    g.state.res.arrowheads = D(200);
+    g.state.res.fibers = D(200);
     fillWorkplaces(g);
     g.simulate(5);
     // Grabstock (0 Vorrat) liegt am weitesten unter dem Bedarf
     expect(content.nodes.find((n) => n.id === 'workbench')!.effects[g.machines.workbench.recipe!].type).toBe('convert');
     expect(Object.keys((byId.get('workbench')!.effects[g.machines.workbench.recipe!] as any).output)).toEqual(['diggingstick']);
     expect(g.res('diggingstick').toNumber()).toBeGreaterThan(0);
-    // Eigene Wahl bleibt
-    g.setRecipe('workbench', 0);
+    // Eigene Wahl bleibt (Rezept 1 = Steinhammer)
+    g.setRecipe('workbench', 1);
     const before = g.res('stonehammer').toNumber();
     g.simulate(60);
     expect(g.res('stonehammer').toNumber()).toBeGreaterThan(before);
     // Alles über dem Bedarf: Die Automatik wartet und verbraucht nichts
     g.setRecipe('workbench', undefined);
-    for (const t of toolsByAge[1]) g.state.res[t] = D(500);
+    for (const t of [...toolsByAge[1], 'bonespear', 'arrowheads', 'fibers']) g.state.res[t] = D(500);
     const logs = g.res('logs').toNumber();
     g.simulate(30);
     expect(g.machines.workbench.limit).toBe('stocked');

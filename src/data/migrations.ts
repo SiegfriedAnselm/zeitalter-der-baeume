@@ -176,4 +176,44 @@ function v11to12(s: any, content: Content): any {
   return { ...s, version: 12, army, log: [...(s.log ?? []), ...notes.map((text) => ({ t, text, kind: 'info' }))] };
 }
 
-export const saveMigrations: Content['saveMigrations'] = { 6: v6to7, 8: v8to9, 9: v9to10, 10: v10to11, 11: v11to12 };
+/**
+ * v13 → v14 (Runde 3, Phase 2: Urzeit neu, Nahrung als Mischform):
+ * - Der alte Rohstoff „Nahrung“ wird zur Sorte Beeren (Nährwert 1, also 1 : 1); auch in den Puffern der Gebäude.
+ * - Der Wald ist jetzt ein Knoten (wächst von selbst nach) und steht in jedem Spiel.
+ * - Gebaute Knoten bleiben (Förster, Seilerei und Spitzenmacher gehören jetzt in die Jungsteinzeit, laufen aber weiter).
+ */
+export function v13to14(s: any): any {
+  const res = { ...(s.res ?? {}) };
+  const toBerries = (v: unknown) => D(typeof v === 'object' && v ? (v as any).toString() : Number(v ?? 0));
+  let moved = D(0);
+  if (res.food !== undefined) {
+    moved = toBerries(res.food);
+    res.berries = D(res.berries ? (res.berries as any).toString() : 0).add(moved);
+    delete res.food;
+  }
+  const nodes: Record<string, any> = {};
+  for (const [id, n] of Object.entries<any>(s.nodes ?? {})) {
+    const buf = n.buf;
+    if (!buf) {
+      nodes[id] = n;
+      continue;
+    }
+    const fix = (b?: Record<string, number>) => {
+      if (!b || b.food === undefined) return b;
+      const { food, ...rest } = b;
+      return { ...rest, berries: (rest.berries ?? 0) + food };
+    };
+    nodes[id] = { ...n, buf: { in: fix(buf.in), out: fix(buf.out) } };
+  }
+  nodes.forest ??= { tier: 1, level: 1 };
+  // Der neue Wald steht voll da (400 Bäume), auch wenn der alte Förster-Wald kleiner war
+  const trees = res.trees ? D((res.trees as any).toString()) : D(0);
+  res.trees = trees.lt(400) ? D(400) : trees;
+  const t = s.time ?? 0;
+  const text = moved.gt(0)
+    ? `Neu: Nahrung gibt es jetzt in Sorten (Beeren, Fleisch, gebratenes Fleisch). Deine ${Math.floor(moved.toNumber())} Nahrung liegen jetzt als Beeren im Lager.`
+    : 'Neu: Nahrung gibt es jetzt in Sorten (Beeren, Fleisch, gebratenes Fleisch).';
+  return { ...s, version: 14, res, nodes, log: [{ t, text, kind: 'info' }, ...(s.log ?? [])] };
+}
+
+export const saveMigrations: Content['saveMigrations'] = { 6: v6to7, 8: v8to9, 9: v9to10, 10: v10to11, 11: v11to12, 13: v13to14 };

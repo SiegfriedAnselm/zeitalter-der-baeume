@@ -62,7 +62,7 @@ describe('Verteidigung und Wellen', () => {
 
   it('Welle 1 ist mit dem Helden allein zu schaffen und bringt Ruhm und Beute', () => {
     const g = ready();
-    g.state.res.food = D(10);
+    g.setRes('food', D(10));
     g.startWave();
     g.simulate(120);
     expect(g.state.waves.battle).toBeNull();
@@ -83,11 +83,18 @@ describe('Verteidigung und Wellen', () => {
     expect(g.state.waves.next).toBe(30);
   });
 
-  it('Stärke wächst um ×1,15 je Welle, Boss alle 10 Wellen', () => {
+  // Runde 3, Phase 2: Wachstum je Welle (balance.waveGrowth, flacher als ×1,15) und Sprung je Epoche getrennt
+  it('Stärke wächst um balance.waveGrowth je Welle und einmal je Epoche um waveAgeJump, Boss alle 10 Wellen', () => {
     const g = ready();
+    const b = content.balance;
+    expect(b.waveGrowth).toBeLessThan(1.15);
     const w1 = planWave(g, 1)[0];
     const w2 = planWave(g, 2)[0];
-    expect(w2.max / w1.max).toBeCloseTo(1.15);
+    expect(w2.max / w1.max).toBeCloseTo(b.waveGrowth);
+    g.state.age = 2;
+    const w1b = planWave(g, 1)[0];
+    expect(w1b.max / w1.max).toBeCloseTo(b.waveAgeJump);
+    g.state.age = 1;
     expect(planWave(g, 10).some((e) => e.boss)).toBe(true);
     expect(planWave(g, 9).some((e) => e.boss)).toBe(false);
   });

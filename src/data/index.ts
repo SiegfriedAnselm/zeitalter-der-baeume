@@ -49,6 +49,7 @@ export const content: Content = {
   choices: [...heroChoices, ...defenseChoices, ...legacyChoices],
   ages,
   combat,
-  start: {},
+  // Runde 3, Phase 2: Der Wald steht von Anfang an (voll: 40 + 360 Bäume); der Sammler ist der gratis Startberuf
+  start: { nodes: { forest: { tier: 1, level: 1 } }, resources: { trees: 400 } },
   saveMigrations,
 };

@@ -79,12 +79,13 @@ describe('Kettenregeln (alle Ketten)', () => {
 
   // Runde 3 (Level n = n Ressourcen) ersetzt „Level 1–3 nur Bäume, Level 4 + Nahrung, Level 5 + Nahrung + Seile“:
   // Die alte Leiter (Nahrung, Seile) bleibt in ihrer Reihenfolge, kommt aber früher; aufgefüllt mit Urzeit-Gütern.
-  it('Förster: Level 1 Bäume, dann Nahrung und Seile aus der alten Leiter, Level 4/5 aufgefüllt (Level n = n)', () => {
-    const forester = content.nodes.find((n) => n.id === 'forester')!;
-    expect(Object.keys(levelCost({ ...forester, firstFree: false }, 1, 1, content.balance))).toEqual(['trees']); // Level 1 ist gratis (Start)
-    expect(Object.keys(levelCost(forester, 1, 2, content.balance))).toEqual(['trees', 'food']);
-    expect(Object.keys(levelCost(forester, 1, 3, content.balance))).toEqual(['trees', 'food', 'ropes']);
-    expect(Object.keys(levelCost(forester, 1, 5, content.balance)).length).toBe(5);
+  // Runde 3, Phase 2: Der Förster ist Jungsteinzeit; Beispiel ist der Holzfäller mit seiner Urzeit-Leiter
+  it('Holzfäller: Level 1 gratis (Startberuf), dann Nahrung + Stein, Fasern, Knochen, Seil (Level n = n, Urzeit-Güter)', () => {
+    const lj = content.nodes.find((n) => n.id === 'lumberjack')!;
+    expect(Object.keys(levelCost(lj, 1, 1, content.balance))).toEqual([]);
+    expect(Object.keys(levelCost(lj, 1, 2, content.balance))).toEqual(['food', 'stone']);
+    expect(Object.keys(levelCost(lj, 1, 3, content.balance))).toEqual(['food', 'stone', 'fibers']);
+    expect(Object.keys(levelCost(lj, 1, 5, content.balance))).toEqual(['food', 'stone', 'fibers', 'bones', 'ropes']);
   });
 });
 
@@ -92,8 +93,10 @@ describe('Kettenregeln (alle Ketten)', () => {
 function meetAge2(g: Game) {
   g.state.waves.best = content.balance.ageWave[2];
   g.state.nodes.b_longhouse = { tier: 1, level: 2 };
-  g.state.nodes.ropery = { tier: 1, level: 3 };
-  while (g.state.residents.list.length < 5) g.state.residents.list.push(newResident(g.state.residents, content));
+  // Runde 3, Phase 2: Urzeit-Ketten sind Holz, Nahrung, Stein, Lagerfeuer und Werkplatz
+  g.state.nodes.campfire = { tier: 1, level: 3 };
+  g.state.nodes.workbench = { tier: 1, level: 3 };
+  while (g.state.residents.list.length < 7) g.state.residents.list.push(newResident(g.state.residents, content)); // Runde 3, Phase 2: 7 Bewohner
   g.recompute();
 }
 
@@ -113,7 +116,7 @@ describe('Rohstoff-Ketten Zeitalter 1–3', () => {
 
   it('Kategorien erscheinen erst im passenden Zeitalter-Ring', () => {
     const g = new Game(content);
-    g.state.nodes.forester = { tier: 1, level: 1 }; // 0.7.3: Nahrung erscheint mit dem Förster
+    g.state.stats['made:logs'] = D(100); // Runde 3, Phase 2: Stein kommt nach dem ersten Holz
     g.state.stats['made:planks'] = D(100);
     g.state.stats['made:food'] = D(100);
     g.checkDiscoveries(true);
@@ -125,9 +128,9 @@ describe('Rohstoff-Ketten Zeitalter 1–3', () => {
     expect(g.isTeased('iron')).toBe(false);
     // Runde 3: Bronze ist Epoche 3
     expect(g.requirements('bronze')[0]).toMatchObject({ kind: 'cond', ok: false, cond: { age: 3 } });
-    // Gelehrsamkeit (Lagerfeuer) gehört in die Urzeit – sie kommt mit der Werkbank (Runde 3; vorher Steinmetz)
+    // Lagerfeuer gehört in die Urzeit – Runde 3, Phase 2: es kommt mit dem ersten Feuerstein
     expect(g.isVisible('lore')).toBe(false);
-    g.state.nodes.workbench = { tier: 1, level: 1 };
+    g.state.stats['made:flint'] = D(1);
     g.checkDiscoveries(true);
     expect(g.isVisible('lore')).toBe(true);
     g.state.age = 2;
@@ -166,8 +169,7 @@ describe('Rohstoff-Ketten Zeitalter 1–3', () => {
   it('Zeitalter-Aufstieg mit Doktrin wirkt', () => {
     const g = new Game(content);
     const a = content.ages[1];
-    for (const [r, v] of Object.entries(a.cost)) g.state.res[r] = D(v);
-    g.state.nodes.forester = { tier: 1, level: 5 };
+    for (const [r, v] of Object.entries(a.cost)) g.setRes(r, D(v));
     g.state.nodes.lumberjack = { tier: 1, level: 5 };
     g.state.nodes.gatherer = { tier: 1, level: 3 };
     g.state.nodes.woodstore = { tier: 1, level: 5 };

@@ -3,7 +3,7 @@ import { newArmy } from './army';
 import { newResidents } from './residents';
 import type { Content, GameState } from './types';
 
-export const SAVE_VERSION = 13;
+export const SAVE_VERSION = 14;
 
 /**
  * Spielstand-Schnitt (Runde 3, Phase 1): Stände vor dieser Version (Runde 2, 9 Zeitalter) werden nicht migriert,
@@ -25,12 +25,14 @@ export class OldSaveError extends Error {
 export function newState(content: Content): GameState {
   const res: Record<string, Decimal> = {};
   for (const [k, v] of Object.entries(content.start.resources ?? {})) res[k] = D(v);
+  const nodes: GameState['nodes'] = {};
+  for (const [k, v] of Object.entries(content.start.nodes ?? {})) nodes[k] = { ...v };
   return {
     version: SAVE_VERSION,
     time: 0,
     savedAt: Date.now(),
     res,
-    nodes: {},
+    nodes,
     stats: {},
     flags: { ...(content.start.flags ?? {}) },
     age: 1,

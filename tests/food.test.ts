@@ -8,23 +8,29 @@ import { deserialize, OldSaveError, SAVE_VERSION, serialize } from '../src/engin
 
 const animalGoods = ['wool', 'cloth', 'feathers', 'leather'];
 
-describe('Nahrung (Phase 2): nur noch ein Rohstoff', () => {
-  it('Getreide, Mehl, Brot, Mühle und Bäckerei gibt es nicht mehr', () => {
+// Runde 3, Phase 2 (Plan 2.2): Nahrung ist wieder eine Mischform – Sorten mit Nährwert, „Nahrung“ ist ihr Vorrat.
+describe('Nahrung (Runde 3, Phase 2): Sorten mit Nährwert', () => {
+  it('Mehl, Brot, Mühle und Bäckerei gibt es (noch) nicht; Getreide ist eine Nahrungssorte', () => {
     const ids = content.resources.map((r) => r.id);
-    for (const r of ['grain', 'flour', 'bread']) expect(ids).not.toContain(r);
+    for (const r of ['flour', 'bread']) expect(ids).not.toContain(r);
     expect(content.nodes.find((n) => n.id === 'mill' || n.id === 'bakery')).toBeUndefined();
-    // Nirgends mehr als Kosten, Eingang, Ausgang, Zeitalter-Kosten oder Kennzahl
     const text = JSON.stringify([content.nodes, content.ages, content.research, content.categories]);
-    expect(text).not.toMatch(/"(grain|flour|bread)"|prod%:(grain|flour|bread)/);
+    expect(text).not.toMatch(/"(flour|bread)"|prod%:(flour|bread)/);
+    expect(content.resources.find((r) => r.id === 'grain')?.pool).toBe('food');
   });
 
-  it('Alle Nahrungsquellen der Steinzeit liefern nur Nahrung', () => {
-    for (const id of ['gatherer', 'hunter', 'fisher', 'field']) {
+  it('Alle Nahrungsquellen liefern eine Nahrungssorte (Sammler Beeren, Jäger Fleisch, Fischer Fisch, Feld Getreide)', () => {
+    const sortOf: Record<string, string> = { gatherer: 'berries', hunter: 'meat', fisher: 'fish', field: 'grain' };
+    for (const [id, sort] of Object.entries(sortOf)) {
       const n = content.nodes.find((x) => x.id === id)!;
       expect(n.category).toBe('food');
-      // Querverbindungen (Kennzahlen) zählen nicht – hergestellt wird nur Nahrung
-      expect(n.effects.filter((e) => e.type !== 'stat').every((e) => e.type === 'produce' && e.res === 'food')).toBe(true);
+      const main = n.effects.filter((e) => e.type !== 'stat');
+      expect(main.every((e) => e.type === 'produce' && e.res === sort), id).toBe(true);
+      expect(content.resources.find((r) => r.id === sort)?.pool, sort).toBe('food');
     }
+    // Nährwerte aus dem Plan: Fleisch 2, Beeren 1, gebratenes Fleisch 3
+    const nut = (id: string) => content.resources.find((r) => r.id === id)?.nutrition;
+    expect([nut('meat'), nut('berries'), nut('roastmeat')]).toEqual([2, 1, 3]);
   });
 
   it('Alle Kosten und Rezepte nennen nur bekannte Rohstoffe', () => {
@@ -46,7 +52,6 @@ describe('Nahrung (Phase 2): nur noch ein Rohstoff', () => {
     g.state.stats['made:food'] = D(200);
     g.state.stats['made:planks'] = D(50);
     g.state.age = 2; // Runde 3: Fischer ist Jungsteinzeit
-    g.state.nodes.forester = { tier: 1, level: 1 }; // 0.7.3: Nahrung erscheint mit dem Förster
     g.state.nodes.gatherer = { tier: 1, level: 1 };
     g.recompute();
     expect(g.isVisible('fisher')).toBe(false);

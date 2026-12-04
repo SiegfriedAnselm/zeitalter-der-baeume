@@ -150,6 +150,8 @@ export interface ResourceDef {
   reserve?: number;
   /** Abgebaut im äußeren Ring (Abbauzone) – die Lieferung (Logistik) wirkt auf seine Herstellung. */
   raw?: boolean;
+  /** Runde 3, Phase 2: Kein „Lager voll“-Hinweis (Landschaft: der Wald ist voll, wenn niemand fällt). */
+  quietFull?: boolean;
   icon?: string;
   color?: string;
   /** Gegenstand (Waffenkammer) statt Rohstoff – nur für die Anzeige. */
@@ -164,6 +166,19 @@ export interface ResourceDef {
   /** Erscheint in der Rohstoffleiste, sobald einmal > 0. */
   bar?: boolean;
   unit?: string;
+  /**
+   * Nahrung als Mischform (Runde 3, Phase 2): Diese Sorte ist essbar und zählt mit `nutrition` je Stück zum
+   * Sammel-Vorrat `pool` (z. B. Fleisch 2 → „Nahrung“). Kosten auf den Sammel-Vorrat ziehen aus den Sorten.
+   */
+  nutrition?: number;
+  pool?: Id;
+  /** Verderb-Rang (1 = schnell, 2 = mittel, 3 = langsam …): bestimmt die voreingestellte Reihenfolge beim Essen. */
+  spoil?: number;
+  /**
+   * Sammel-Vorrat (z. B. „Nahrung“): hat keinen eigenen Bestand, sondern ist die Summe seiner Sorten × Nährwert.
+   * `fallback`: Sorte, in die Erträge fließen, die nur „Nahrung“ nennen (z. B. Milch und Eier bis Phase 5).
+   */
+  poolOf?: { fallback: Id };
 }
 
 export interface StorageGroupDef {
@@ -288,6 +303,11 @@ export interface NodeDef {
    * In Ketten-Kategorien ist das automatisch das vorige Glied der Kette; `null` schaltet das ab.
    */
   after?: Id | null;
+  /**
+   * Lebensraum (Runde 3, Phase 2): Die Leistung hängt am Füllstand dieses Guts (z. B. Jäger und Sammler am Wald).
+   * Leistung = 1 − Bremse × (1 − Füllstand); die Bremse je Epoche steht in `Balance.habitatBrake`.
+   */
+  habitat?: Id;
 }
 
 /** Aktive Fähigkeit: Die Stat-Effekte des Knotens wirken nur, solange sie aktiv ist. */
@@ -379,8 +399,21 @@ export interface Balance {
    * verschiedene Güter ergeben (bevorzugt aus anderen Ästen); Menge = `share` × Durchschnitt der Grundkosten.
    */
   levelFill: { share: number; perAge: Record<number, Id[]> };
-  /** Offline-Leistung je Zeitalter (Index Zeitalter − 1), z. B. 0,2 = 20 % der normalen Produktion. */
+  /** Offline-Leistung je Zeitalter (Index Zeitalter − 1), z. B. 0,15 = 15 % der normalen Produktion. */
   offlineEfficiency: number[];
+  /** Offline-Rückgang (Runde 3, Phase 2): nach `afterHours` Stunden nur noch `factor` der Offline-Leistung. */
+  offlineDecay: { afterHours: number; factor: number };
+  /** Lebensraum-Bremse je Epoche (Index Epoche − 1; danach der letzte Wert): höchster Leistungsverlust bei leerem Lebensraum. */
+  habitatBrake: number[];
+  /**
+   * Wellen (Runde 3, Phase 2): Stärke = waveGrowth^(Welle − 1) × waveAgeJump^(Epoche − 1); Gegnerklassen je Welle nach
+   * Epoche (AS B.7: Epoche 1–2 eine Klasse, 3–4 zwei, ab 5 drei). Ersetzt `combat.waves.growth` (×1,15).
+   */
+  waveGrowth: number;
+  waveAgeJump: number;
+  waveClasses: Record<number, number>;
+  /** Nahrung pro Haus (Plan 2.2, vorbereitet): laufender Verbrauch je Wohnhaus-Level und Minute; 0 = aus. */
+  foodPerHouse: number;
   /** Prestige: ab welchem Zeitalter, Reich des Vermächtnisses, Punkte-Formel. */
   prestige: { minAge: number; realm: Id; resource: Id; ageBase: number; agePow: number; perWave: number; perLevels: number };
   /** Plätze in der Forschungs-Warteschlange. */
@@ -472,6 +505,8 @@ export interface ResidentBalance {
   slotsPerTier: number;
   /** Leistung eines Arbeitsplatzes ohne Bewohner (0..1). */
   unstaffed: number;
+  /** Abweichende Leistung ohne Bewohner je Beruf (Runde 3: die Start-Tätigkeiten der Urzeit laufen leer mit 50 %). */
+  unstaffedJobs?: Record<Id, number>;
   /** Fähigkeit = 1 + skillMax × (1 − ½^(Arbeitsminuten / skillHalfMin)) – abnehmende Lernkurve. */
   skillMax: number;
   skillHalfMin: number;
@@ -503,7 +538,7 @@ export interface Content {
   /** Kampf-Einstellungen (Grundwerte, Wellen, Gegner). */
   combat: import('./combat').CombatConfig;
   /** Startwerte für neue Spiele. */
-  start: { resources?: Record<Id, number>; flags?: Record<string, string> };
+  start: { resources?: Record<Id, number>; flags?: Record<string, string>; nodes?: Record<Id, { tier: number; level: number }> };
   /**
    * Inhaltliche Spielstand-Migrationen: saveMigrations[v] wandelt einen Stand der Version v in v + 1 um
    * (z. B. entfallene Rohstoffe umrechnen). Gilt für Versionen, für die die Engine selbst keine Migration hat.
@@ -586,6 +621,8 @@ export interface GameState {
   residents: ResidentsState;
   /** Militär: ausgebildete Soldaten, Warteschlange, Nachschub (ab Spielstand 12). */
   army: ArmyState;
+  /** Nahrung (Runde 3, Phase 2): Reihenfolge beim Essen je Sammel-Vorrat (fehlt = zuerst, was am schnellsten verdirbt). */
+  eatOrder?: Record<Id, Id[]>;
   log: LogEntry[];
 }
 

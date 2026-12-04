@@ -73,7 +73,7 @@ export function train(g: Game, unit: Id, geared: boolean, n = 1): boolean {
   const u = unitDef(g, unit)!;
   for (const [r, v] of Object.entries(soldierCost(g, u, geared))) {
     const all = v.mul(n);
-    g.state.res[r] = g.res(r).sub(all);
+    g.spend(r, all);
     g.addStat('spent:' + r, all);
   }
   const q = g.state.army.queue;
@@ -89,7 +89,7 @@ export function cancelOrder(g: Game, index: number): boolean {
   const o = g.state.army.queue[index];
   const u = o && unitDef(g, o.unit);
   if (!o || !u) return false;
-  for (const [r, v] of Object.entries(soldierCost(g, u, o.geared))) g.state.res[r] = g.res(r).add(v.mul(o.n));
+  for (const [r, v] of Object.entries(soldierCost(g, u, o.geared))) g.gain(r, v.mul(o.n));
   g.state.army.queue.splice(index, 1);
   g.markDirty();
   return true;

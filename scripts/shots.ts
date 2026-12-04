@@ -43,6 +43,15 @@ const clickText = async (text: string) => {
   }
   throw new Error('Nicht gefunden: ' + text);
 };
+/** Runde 3, Phase 2: „Rohstoffe“ steht auch im Ziel-Hinweis (springt nach Nahrung) – dann eine Ebene zurück. */
+const openResources = async () => {
+  await clickText('Rohstoffe');
+  await sleep(800);
+  if (await page.evaluate(() => document.body.textContent!.includes('Sammeln, jagen, fischen'))) {
+    await clickText('Zurück');
+    await sleep(800);
+  }
+};
 const speed = async (v: number) => {
   await page.evaluate((v) => {
     localStorage.setItem('zeitalter-der-baeume/settings', JSON.stringify({ theme: 'auto', numberFormat: 'short', dev: true, speed: v }));
@@ -110,24 +119,20 @@ await shot('dorf-start');
 
 try {
   if (scenario === 'nav' || scenario === 'wood') {
-    await clickText('Rohstoffe');
-    await sleep(800);
+    await openResources();
     await shot('reich-rohstoffe');
     await clickText('Holz');
     await sleep(800);
     await shot('kategorie-holz');
-    await clickText('Einstellen');
+    // Runde 3, Phase 2: Der Förster ist Jungsteinzeit – das Blatt des Waldes (Füllstand, Nachwuchs) statt des Försters
+    await clickText('Wald');
     await sleep(400);
-    await shot('foerster-eingestellt');
-    await clickText('Förster');
-    await sleep(400);
-    await shot('blatt-foerster');
+    await shot('blatt-wald');
     if (scenario === 'wood') {
       await speed(20);
       await page.reload();
       await sleep(500);
-      await clickText('Rohstoffe');
-      await sleep(700);
+      await openResources();
       await clickText('Holz');
       await sleep(700);
       for (const [secs, label] of [[6, 'nach-2-min'], [9, 'nach-5-min'], [15, 'nach-10-min'], [15, 'nach-15-min']] as const) {
@@ -164,7 +169,7 @@ try {
       const s = (window as any).__store;
       const g = s.game;
       const D = g.res('trees').constructor;
-      g.state.res.food = new D(500);
+      g.setRes('food', new D(500));
       g.state.res.fame = new D(500);
       g.state.flags.waveSeen = '1';
       g.state.nodes.h_power = { tier: 1, level: 3 };
@@ -195,7 +200,7 @@ try {
       const D = g.res('trees').constructor;
       for (const [k, v] of Object.entries({ forester: 2, lumberjack: 2, sawmill: 2, woodstore: 1, gatherer: 1 })) g.state.nodes[k] = { tier: 1, level: v };
       g.state.stats['made:logs'] = new D(80); // Runde 3: erste Welle nach 60 Stämmen
-      g.state.res.logs = new D(45); g.state.res.stone = new D(40); g.state.res.food = new D(60);
+      g.state.res.logs = new D(45); g.state.res.stone = new D(40); g.setRes('food', new D(60));
       g.recompute();
       g.simulate(1);
       s.emit();
@@ -229,7 +234,7 @@ try {
       g.state.age = 2;
       g.state.stats['made:planks'] = new D(60);
       g.state.stats['made:logs'] = new D(200); // Runde 3: Gebäude nach 150 Stämmen
-      for (const r of ['food', 'planks', 'bronze', 'fame', 'stone']) g.state.res[r] = new D(80);
+      for (const r of ['food', 'planks', 'bronze', 'fame', 'stone']) g.setRes(r, new D(80));
       g.state.discovered['res:bronze'] = true; g.state.discovered['res:fame'] = true;
       g.state.nodes.d_wall = { tier: 1, level: 2 }; // Runde 3: Militärgebäude nach der Palisade L2
       g.state.nodes.b_barracks = { tier: 1, level: 1 };
@@ -281,7 +286,7 @@ try {
       const g = s.game;
       const D = g.res('trees').constructor;
       g.state.age = 4;
-      for (const r of ['marble', 'coins', 'faith', 'food', 'iron']) { g.state.res[r] = new D(150); g.state.discovered['res:' + r] = true; }
+      for (const r of ['marble', 'coins', 'faith', 'food', 'iron']) { g.setRes(r, new D(150)); g.state.discovered['res:' + r] = true; }
       g.recompute();
       g.checkDiscoveries(true);
       s.go({ level: 3, realm: 'faith', cat: 'f_wonders' });
@@ -432,7 +437,7 @@ try {
       g.state.age = 2;
       for (const [k, v] of Object.entries({ forester: 3, lumberjack: 3, sawmill: 2, woodstore: 2, gatherer: 3, hunter: 2, fisher: 1, granary: 2, shepherd: 2, weaver: 1, barn: 1 })) g.state.nodes[k] = { tier: 1, level: v };
       for (const [k, v] of Object.entries({ 'made:trees': 500, 'made:logs': 800, 'made:planks': 300, 'made:food': 400, 'made:wool': 60 })) g.state.stats[k] = new D(v);
-      for (const [r, v] of Object.entries({ food: 90, wool: 40, logs: 80, planks: 40 })) g.state.res[r] = new D(v);
+      for (const [r, v] of Object.entries({ food: 90, wool: 40, logs: 80, planks: 40 })) g.setRes(r, new D(v));
       g.recompute();
       g.checkDiscoveries(true);
       g.simulate(30);
@@ -484,7 +489,7 @@ try {
       const D = g.res('trees').constructor;
       for (const [k, v] of Object.entries({ forester: 3, lumberjack: 3, sawmill: 1, woodstore: 2, gatherer: 2, hunter: 1, fisher: 1, field: 1, granary: 1, stonecollector: 1 })) g.state.nodes[k] = { tier: 1, level: v };
       for (const [k, v] of Object.entries({ 'made:trees': 300, 'made:logs': 600, 'made:planks': 150, 'made:food': 400, 'made:stone': 20 })) g.state.stats[k] = new D(v);
-      for (const [r, v] of Object.entries({ food: 60, logs: 120, planks: 30, stone: 25 })) g.state.res[r] = new D(v);
+      for (const [r, v] of Object.entries({ food: 60, logs: 120, planks: 30, stone: 25 })) g.setRes(r, new D(v));
       g.recompute();
       g.checkDiscoveries(true);
       g.simulate(20);
@@ -565,7 +570,7 @@ try {
       const D = g.res('trees').constructor;
       for (const [k, v] of Object.entries({ forester: 3, lumberjack: 3, sawmill: 1, woodstore: 2, gatherer: 2, d_wall: 1, tw_wood: 1 })) g.state.nodes[k] = { tier: 1, level: v };
       g.state.stats['made:planks'] = new D(200);
-      for (const [r, v] of Object.entries({ food: 60, logs: 120, planks: 30 })) g.state.res[r] = new D(v);
+      for (const [r, v] of Object.entries({ food: 60, logs: 120, planks: 30 })) g.setRes(r, new D(v));
       g.state.waves.next = 4;
       g.state.waves.best = 3;
       g.recompute();
@@ -611,7 +616,7 @@ try {
       g.state.nodes.bowyer = { tier: 1, level: 1 };
       g.state.nodes.armorer = { tier: 1, level: 1 };
       for (const k of ['made:planks', 'made:reed', 'made:arrowheads', 'made:arrows', 'made:leather', 'made:iron', 'made:stone']) g.state.stats[k] = new D(200);
-      for (const [r, v] of Object.entries({ food: 60, logs: 120, planks: 40, stone: 50, reed: 30, ropes: 6, arrowheads: 20, arrows: 24, bows: 3, armor: 2, swords: 1, leather: 20, iron: 10 })) g.state.res[r] = new D(v);
+      for (const [r, v] of Object.entries({ food: 60, logs: 120, planks: 40, stone: 50, reed: 30, ropes: 6, arrowheads: 20, arrows: 24, bows: 3, armor: 2, swords: 1, leather: 20, iron: 10 })) g.setRes(r, new D(v));
       g.recompute();
       g.checkDiscoveries(true);
       g.simulate(2);
@@ -665,7 +670,7 @@ try {
       rs.list = people.map(([name, female, at, xp, hurt], i) => ({ id: i + 1, name, female, at, xp, ...(hurt ? { woundedUntil: g.state.time + hurt } : {}) }));
       rs.nextId = people.length + 1;
       rs.list[0].fixed = true;
-      for (const [r, v] of Object.entries({ food: 60, logs: 80, planks: 40 })) g.state.res[r] = new D(v);
+      for (const [r, v] of Object.entries({ food: 60, logs: 80, planks: 40 })) g.setRes(r, new D(v));
       g.recompute();
       g.checkDiscoveries(true);
       g.simulate(1);
@@ -733,7 +738,7 @@ try {
       g.state.nodes.lumberjack = { tier: 2, level: 1 };
       g.state.age = 2;
       g.state.research.done = { knots: 1, stoneshaping: 1, carpentry: 1 };
-      for (const [r, v] of Object.entries({ food: 400, logs: 300, planks: 200, ropes: 60, stone: 200, knowledge: 40, trees: 300 })) g.state.res[r] = new D(v);
+      for (const [r, v] of Object.entries({ food: 400, logs: 300, planks: 200, ropes: 60, stone: 200, knowledge: 40, trees: 300 })) g.setRes(r, new D(v));
       g.state.res.stoneaxe = new D(0);
       g.state.stats['made:planks'] = new D(500);
       g.state.stats['made:tools'] = new D(1);
@@ -791,7 +796,7 @@ try {
         g.state.nodes[k] = { tier: 1, level: v };
       g.state.age = 2;
       for (const [r, v] of Object.entries({ food: 400, logs: 300, planks: 200, ropes: 60, stone: 200, knowledge: 40, trees: 300, bronze: 40, leather: 20, stoneaxe: 12, saw: 0, stonehammer: 0, diggingstick: 6, sickle: 4, scraper: 3, chisel: 2 }))
-        g.state.res[r] = new D(v);
+        g.setRes(r, new D(v));
       for (const r of ['planks', 'stoneaxe', 'stonehammer', 'diggingstick', 'scraper', 'sickle', 'chisel', 'bronze', 'copper', 'tin']) g.state.stats['made:' + r] = new D(10);
       g.state.stats['made:tools'] = new D(30);
       g.recompute();
@@ -857,7 +862,7 @@ try {
       g.state.age = 2;
       g.state.flags.waveSeen = '1';
       for (const [r, v] of Object.entries({ food: 300, logs: 200, planks: 200, stone: 100, bronze: 30, armor: 6, arrowheads: 20, arrows: 30, fame: 20 }))
-        g.state.res[r] = new D(v);
+        g.setRes(r, new D(v));
       for (const r of ['planks', 'bronze', 'armor', 'arrowheads', 'arrows']) g.state.stats['made:' + r] = new D(20);
       g.state.stats['made:planks'] = new D(200);
       g.state.army.units.club = { plain: 3, geared: 2 };
@@ -912,6 +917,53 @@ try {
     await sleep(900);
     await shot('reich-militaer');
   }
+  if (scenario === 'urzeit') {
+    // Runde 3, Phase 2: neuer Urzeit-Start – Nahrung aus Sorten, Wald bremst Jäger, Lagerfeuer und Werkplatz
+    await page.evaluate(() => {
+      const s = (window as any).__store;
+      const g = s.game;
+      const D = g.res('trees').constructor;
+      for (const [k, v] of Object.entries({ gatherer: 3, hunter: 2, lumberjack: 3, stonecollector: 2, campfire: 2, workbench: 1, reedcutter: 1, d_wall: 1 }))
+        g.state.nodes[k] = { tier: 1, level: v };
+      g.state.research.done.firemaking = 1;
+      g.state.research.done.toolmaking = 1;
+      g.state.flags['research:firemaking'] = '1';
+      g.state.flags['research:toolmaking'] = '1';
+      for (const [r, v] of Object.entries({ berries: 34, meat: 18, roastmeat: 6, logs: 90, bark: 20, fibers: 25, flint: 4, stone: 40, fur: 9, bones: 11, ropes: 5, trees: 150 }))
+        g.setRes(r, new D(v));
+      for (const r of ['berries', 'meat', 'roastmeat', 'logs', 'bark', 'fibers', 'flint', 'stone', 'fur', 'bones', 'ropes']) g.state.stats['made:' + r] = new D(30);
+      g.recompute();
+      g.checkDiscoveries(true);
+      g.simulate(2);
+      g.drainEvents();
+      s.toasts = [];
+      s.go({ level: 1 });
+    });
+    await sleep(900);
+    await shot('urzeit-dorf');
+    await page.evaluate(() => (window as any).__store.select({ kind: 'res', id: 'food' }));
+    await sleep(700);
+    await shot('blatt-nahrung-sorten');
+    await clickText('Fleisch früher essen');
+    await sleep(400);
+    await shot('blatt-nahrung-reihenfolge');
+    await page.evaluate(() => (window as any).__store.select({ kind: 'node', id: 'hunter' }));
+    await sleep(700);
+    await shot('blatt-jaeger-wald');
+    await page.evaluate(() => (window as any).__store.select({ kind: 'node', id: 'forest' }));
+    await sleep(700);
+    await shot('blatt-wald');
+    await page.evaluate(() => (window as any).__store.select({ kind: 'node', id: 'campfire' }));
+    await sleep(700);
+    await shot('blatt-lagerfeuer');
+    await page.evaluate(() => {
+      const s = (window as any).__store;
+      s.select(null);
+      s.go({ level: 3, realm: 'resources', cat: 'tools' });
+    });
+    await sleep(900);
+    await shot('kategorie-werkplatz');
+  }
   if (scenario === 'banner') {
     await page.evaluate(() => (window as any).__store.showBanner('Bronzezeit', 'Neue Ringe öffnen sich', '#b0793a'));
     await page.evaluate(() => (window as any).__store.emit());
@@ -925,7 +977,7 @@ try {
       const D = g.res('trees').constructor;
       for (const id of ['forester', 'lumberjack', 'sawmill', 'platemill', 'woodstore', 'gatherer', 'hunter', 'stonecollector'])
         g.state.nodes[id] = { tier: 1, level: 3 };
-      for (const [r, v] of Object.entries({ plates: 40, food: 140, stone: 80, logs: 30, planks: 40 })) g.state.res[r] = new D(v);
+      for (const [r, v] of Object.entries({ plates: 40, food: 140, stone: 80, logs: 30, planks: 40 })) g.setRes(r, new D(v));
       g.recompute();
       g.checkDiscoveries(true);
       s.emit();

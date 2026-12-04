@@ -503,3 +503,9 @@ main { flex: 1; position: relative; overflow: hidden; }
 .bufbar span { display: block; height: 100%; background: var(--accent, #b9772a); border-radius: 3px; transition: width 0.3s; }
 /* Rückweg zur 3D-Karte nach einem Sprung von dort (Runde 3, Phase 1.5) */
 .mapback { min-height: 44px; margin-right: 4px; background: var(--accent, #e0a640); color: #1c1b19; border: none; font-weight: 600; white-space: nowrap; }
+
+/* Runde 3, Phase 2: Sorten der Nahrung und Reihenfolge beim Essen */
+.eatorder { list-style: decimal; margin: 0; padding-left: 22px; }
+.eatorder li { display: flex; align-items: center; gap: 8px; min-height: 44px; }
+.eatorder li > .linkbtn { flex: 1; text-align: left; display: inline-flex; align-items: center; gap: 6px; min-height: 44px; }
+.eatorder .eatup { min-width: 44px; min-height: 44px; padding: 0; }

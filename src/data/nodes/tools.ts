@@ -3,7 +3,8 @@ import type { NodeDef } from '../../engine/types';
 /**
  * Werkzeuge als einzelne Güter (Umbau Phase 4c). Jedes Werkzeug hat eine eigene Herstellung und wird von passenden
  * Gliedern verschlissen (`wear` in weave.ts). Lager: Werkzeugkammer.
- *   Werkbank (Steinzeit, Werkzeugmacher)  2 Gänge/min: Steinhammer, Steinaxt, Grabstock, Schaber
+ *   Werkplatz (Urzeit, Werkzeugmacher)    2 Gänge/min: Steinaxt, Steinhammer, Grabstock, Schaber, Knochenspeer,
+ *                                         Pfeilspitzen, Bast (PK Epoche 1, docs/REZEPTE.md)
  *   Gießerei (Bronzezeit, metal.ts)       2 Gänge/min: Bronzemeißel, Sichel, Schere, Blasebalg
  *   Zeugschmiede (Eisenzeit, Schmied)     1,5 Gänge/min: Säge, Spitzhacke, Zange & Amboss, Pflug
  * Glieder mit mehreren Rezepten stellen eines nach dem anderen her: gewählt oder (Automatik) das knappste.
@@ -11,20 +12,25 @@ import type { NodeDef } from '../../engine/types';
  */
 export const toolNodes: NodeDef[] = [
   {
-    // Runde 3: heißt im Spiel „Werkplatz“ erst mit Phase 2 (dann mit Knochenspeer und Spitzen); Kennung bleibt
-    id: 'workbench', category: 'tools', name: 'Werkbank', icon: 'hammer', hireLabel: 'Aufbauen',
-    desc: 'Der Werkzeugmacher bindet Stein, Holz und Seil zu Werkzeugen – eines nach dem anderen. Wähle, was er macht, oder lass ihn das Knappste machen.',
+    // Runde 3, Phase 2: „Werkplatz“ (ersetzt die Werkbank, Kennung bleibt) mit den Rezepten aus docs/REZEPTE.md.
+    // Feuerstein ist knapp: Steinaxt, Schaber und Pfeilspitzen (für den Knochenspeer) brauchen ihn – Werkzeug oder Speer.
+    id: 'workbench', category: 'tools', name: 'Werkplatz', icon: 'hammer', hireLabel: 'Aufbauen',
+    desc: 'Der Werkzeugmacher bindet Feuerstein, Holz, Knochen und Seil zu Werkzeugen und Speeren – eines nach dem anderen. Wähle, was er macht, oder lass ihn das Knappste machen. Feuerstein reicht nicht für alles: Werkzeug oder Speer?',
     effects: [
-      { type: 'convert', input: { logs: 1, stone: 1, ropes: 2 }, output: { stonehammer: 1 }, perMin: 2 },
-      { type: 'convert', input: { logs: 1, stone: 2, ropes: 1 }, output: { stoneaxe: 1 }, perMin: 2 },
+      { type: 'convert', input: { flint: 1, logs: 1, ropes: 1 }, output: { stoneaxe: 1 }, perMin: 2 },
+      { type: 'convert', input: { logs: 1, stone: 1, ropes: 1 }, output: { stonehammer: 1 }, perMin: 2 },
       { type: 'convert', input: { logs: 2 }, output: { diggingstick: 1 }, perMin: 2 },
-      { type: 'convert', input: { stone: 2 }, output: { scraper: 1 }, perMin: 2 },
+      { type: 'convert', input: { flint: 1, stone: 1 }, output: { scraper: 1 }, perMin: 2 },
+      { type: 'convert', input: { bones: 2, logs: 1, ropes: 1, arrowheads: 1 }, output: { bonespear: 1 }, perMin: 2 },
+      { type: 'convert', input: { flint: 1 }, output: { arrowheads: 3 }, perMin: 2 },
+      // Bast: aus Rinde werden Fasern (Abnehmer für die Rinde, docs/REZEPTE.md)
+      { type: 'convert', input: { bark: 2 }, output: { fibers: 1 }, perMin: 2 },
     ],
     cost: { tiers: [{ logs: 25, stone: 15 }, { bronze: 6, planks: 30 }, { iron: 6, coins: 3 }] },
   },
   {
     id: 'toolstore', category: 'tools', name: 'Werkzeugkammer', icon: 'warehouse', hireLabel: 'Bauen',
-    desc: 'Haken und Regale: Jedes Werkzeug hat seinen Platz.',
+    desc: 'Haken und Regale: Jedes Werkzeug hat seinen Platz, dazu Felle und Knochen.',
     unlock: { stat: 'made:tools', gte: 5 },
     tease: { visible: 'workbench' },
     hint: 'Werkzeuge liegen überall herum.',

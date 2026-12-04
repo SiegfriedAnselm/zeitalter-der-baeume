@@ -227,8 +227,8 @@ export function EnemySheet() {
         <button class="x" aria-label="Schließen" onClick={() => s.select(null)}>×</button>
       </div>
       <p class="small mute">
-        Je Welle werden Leben und Schaden aller Gegner ×{cfg.growth.toLocaleString('de-DE')} stärker (+{Math.round((cfg.growth - 1) * 100)} %),
-        dazu kommt etwa jede {Math.round(1 / cfg.countPerWave)}. Welle ein Gegner mehr (höchstens {cfg.maxCount}).
+        Je Welle werden Leben und Schaden aller Gegner ×{g.balance.waveGrowth.toLocaleString('de-DE')} stärker (+{Math.round((g.balance.waveGrowth - 1) * 100)} %),
+        mit jeder neuen Epoche einmal ×{g.balance.waveAgeJump.toLocaleString('de-DE')}. Dazu kommt etwa jede {Math.round(1 / cfg.countPerWave)}. Welle ein Gegner mehr (höchstens {cfg.maxCount}).
         Alle {cfg.bossEvery} Wellen kommt ein Boss.
       </p>
       <WaveBlock title={w.battle ? 'Laufende Welle' : 'Nächste Welle'} kw={r.current} known={r.known} />

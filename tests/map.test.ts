@@ -144,7 +144,8 @@ describe('3D-Karte: Vollständigkeit', () => {
 
   it('jeder vorhandene Knoten mit Ort hat einen Platz', () => {
     const realmsWithPlace = new Set(['resources', 'buildings', 'faith']);
-    const placed = new Set<string>([...mapSlots.map((s) => s.node), ...mapWalls.map((w) => w.node), ...mapTowerNodes].filter(Boolean) as string[]);
+    // Runde 3, Phase 2: Der Wald ist Landschaft (mapLandscape.forest.node), kein Bauplatz
+    const placed = new Set<string>([...mapSlots.map((s) => s.node), ...mapWalls.map((w) => w.node), ...mapTowerNodes, mapLandscape.forest.node].filter(Boolean) as string[]);
     const cats = new Map(content.categories.map((c) => [c.id, c.realm]));
     const missing = content.nodes
       .filter((n) => realmsWithPlace.has(cats.get(n.category) ?? '') || n.id === 'house' || n.id === 'd_wall' || n.id.startsWith('tw_'))

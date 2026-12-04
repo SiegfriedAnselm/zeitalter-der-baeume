@@ -687,6 +687,111 @@ Nach dem ersten Spieltest von Phase 1 war das Spiel zu schnell.
 8. Fluss, Berge, Straßen: Passt die Landschaft? Stört etwas beim Bauen?
 9. Ohne Spielstand (z. B. im privaten Fenster): Zeigt die Karte den Hinweis und nur das Hauptgebäude?
 
+## Runde 3 – Phase 2: Urzeit neu (Epoche 1) ✅ (0.8.0)
+
+### Fertig
+- **Neuer Start:**
+  - Gratis ist der **Holzfäller** (1 Baum → 8 Holz + 1 Rinde; „Stämme“ heißen jetzt „Holz“).
+  - **Sammler** für 10 Holz: Beeren, Fasern, selten Feuerstein.
+  - **Jäger:** Fleisch, Fell, Knochen; ab Level 3 verschleißt er Knochenspeere.
+  - **Steinsammler:** Lesesteine, selten Feuerstein.
+  - **Schilf** als zweite Faserquelle.
+- **Lagerfeuer** (kommt mit dem ersten Feuerstein): Seil aus 3 Fasern oder aus 2 Schilf + 1 Faser, gebratenes Fleisch, Wissen.
+- **Werkplatz** statt Werkbank (Forschung „Werkzeugbau“), alles aus REZEPTE.md:
+  - Steinaxt, Schaber und Pfeilspitzen brauchen Feuerstein, der Knochenspeer eine Pfeilspitze → Feuerstein ist eine echte Wahl.
+  - Dazu Steinhammer, Grabstock und Bast (2 Rinde → 1 Faser).
+- **Rinde, Fell, Knochen, Fasern, Feuerstein, Seil, Knochenspeer und Pfeilspitzen** haben je mindestens 3 Abnehmer in der Urzeit; ein Test prüft das.
+- **In die Jungsteinzeit verschoben:** Förster, Seilerei, Spitzenmacher, Sägewerk, Steinmetz, Fischer und Feld, auch auf der 3D-Karte (`docs/KARTE.md` neu erzeugt).
+- **Wald-Knoten** (Landschaft, steht ab Start):
+  - 400 Bäume, wächst 2/min nach.
+  - Ein kleiner Wald bremst Jäger und Sammler: in der Urzeit höchstens 25 %, ab Epoche 2 voll.
+  - Sichtbar im Holz-Blatt, im Jäger- und Sammler-Blatt („Wald: 136 / 400 Bäume – 16 % langsamer“) und auf der Karte (dichter oder lichter Wald).
+- **Nahrung als Mischform:**
+  - Beeren (Nährwert 1), Fleisch (2), gebratenes Fleisch (3); Vorrat = Summe × Nährwert.
+  - Die Leiste zeigt nur „Nahrung“. Ein Tipp öffnet das Blatt mit den Sorten und der **Ess-Reihenfolge**: ↑ je Sorte, „Zurück zur Automatik“. Voreinstellung: was am schnellsten verdirbt, zuerst.
+  - Kein Verderb (Kennzahl `spoil` schon in den Daten); `foodPerHouse = 0` vorbereitet.
+  - Migration v13 → v14 mit Ladetest.
+- **Forschung:** Feuer machen (Lagerfeuer +25 %), Vorratsgruben 1, Werkzeugbau, Fallen (Jäger +25 %, solange 5 Beeren als Köder da sind).
+- **Verteidigung:**
+  - Palisade aus Holz + Seil.
+  - Kaserne (Holz, Nahrung, Fell) und Schießhaus (Holz, Knochen, Pfeilspitzen) nach Palisade L2.
+  - Keulenkrieger (Nahrung + Fell, ausgerüstet mit Knochenspeer) und Schleuderer (Nahrung + Fasern, ausgerüstet mit Pfeilspitzen).
+  - Wellen nach AS B.7: eine Gegnerklasse je Welle, keine Rüstung vor Epoche 3; Wachstum 1,10 je Welle und Sprung ×1,5 je Epoche getrennt in `balance.ts`.
+- **Aufstieg 1 → 2** kostet Urzeit-Güter: 200 Holz, 200 Nahrung, 80 Stein, 30 Seile, 25 Fell, 6 Knochenspeere. Dazu Welle 10, Langhaus L2, 7 Bewohner und alle Urzeit-Ketten auf L3.
+- **Tempo:**
+  - Bewohner wachsen langsamer (×1,6 je Bewohner).
+  - Leere Plätze arbeiten mit 15 %, Holzfäller, Sammler und Jäger leer mit 50 %.
+  - Offline: Urzeit 15 %, +5 % je Epoche bis 50 %, nach 2 h halbiert, höchstens 8 h; „Willkommen zurück“ zeigt beides.
+- **Sim:** zwei Wahl-Bot-Paare (`prefer`-Gewichtung); Bot-Verbesserungen (siehe ENTSCHEIDUNGEN).
+- **Tests:** 244 grün (vorher 226).
+  - Neu: `tests/urzeit.test.ts` mit 18 Tests – Rezepte mit Nebenprodukten, Lagerfeuer-Automatik, Werkplatz, Forschung, ≥ 3 Abnehmer, Aufstieg, Nahrungsvorrat und Ess-Reihenfolge, Migration und Ladetest.
+  - Dazu Wald-Tests (`wood`), Offline 15 % / Halbierung (`engine`) und leere Plätze 15 % / 50 % (`phase4`).
+  - Tests zu abgelösten Regeln wurden umgeschrieben (Start mit Förster → Holzfäller, 60 → 400 Bäume, 4 → 8 Holz, Offline-Tabelle, Werkbank → Werkplatz, Bewohnerpreis, Wellenwachstum); keiner wurde gelöscht.
+- **Bildschirmfotos** (360 px, hell und dunkel, ohne Konsolenfehler):
+  - `npx tsx scripts/shots.ts` (Start, Rohstoffe, Holz, Wald).
+  - Neues Szenario `urzeit`: Dorf, Nahrung mit Sorten und Reihenfolge, Jäger mit Waldbremse, Wald, Lagerfeuer, Werkzeuge mit Werkplatz.
+
+### Drehbuch der ersten 30 Minuten (Sim, Standard-Bot)
+| Zeit | Was passiert |
+|---|---|
+| 0:01 | Holzfäller gratis eingestellt (der erste Bewohner arbeitet dort); Wald voll, Nahrung offen |
+| 0:41 | Sammler (10 Holz) → Beeren und Fasern; der Jäger zeigt sich |
+| 1:16 | Kategorie Stein mit dem Steinsammler |
+| 1:56 | Jäger: Fleisch, Fell, Knochen |
+| 2:41 | Held: erste Waffe (Keule) |
+| 3:12 | erster Feuerstein → Lagerfeuer sichtbar; 3:44 Verteidigung, Fähigkeiten, Türme |
+| 4:11–4:16 | Steinsammler und Lagerfeuer gebaut → Wissen (4 Urzeit-Forschungen), Schilf |
+| 4:19 | erstes Seil |
+| 5:41–6:26 | Wohnhaus, Holzfäller L2, Schilfsammler, Fellumhang |
+| 7:01 | Welle 5 gewonnen; 7:51 Palisade und Fallgruben |
+| 8:56 | Langhaus |
+| 10:21–10:51 | Schilf-, Stein- und Holzlager; 10:59 Welle 10 |
+| 13:31 | vier Gilden |
+| 15–19 | Jäger L2, Holzfällerlager, Held-Talente, Spähtrupp |
+| 20:41 | Werkplatz (nach „Werkzeugbau“) und Werkzeugmacher-Gilde |
+| 22–26 | Lagerfeuer L3, Holzfäller L4, Steinsammler L4 |
+| 29:26 | Lehrlinge in drei Gilden |
+| danach | Vorratsgrube (35 min), Palisade L2 → Kaserne und Schießhaus, Aufstieg in die Jungsteinzeit (42–63 min je nach Bot) |
+
+### Sim-Zahlen (`npm run sim`, 4 h)
+- Jungsteinzeit nach 1 h 3 min, Bronzezeit nach 2 h 33 min; 538 Level, beste Welle 39.
+- ✓ Kein Stillstand ohne bezahlbaren Kauf in den ersten 30 min (0 s) und danach (0 s; Ziel 2–3 bzw. 5 min).
+- ✗ Längste Strecke ohne Kauf des gierigen Bots in den ersten 30 min: 5 min 25 s (29:31; er spart für die Vorratsgrube, obwohl anderes bezahlbar wäre).
+- ✗ Längste Strecke ohne Neuigkeit in der ersten Stunde: 5 min 10 s ab 42 min (Bot spart fürs Langhaus L2 / den Aufstieg). In den ersten 30 min liegen die Lücken bei höchstens 2–3 min (z. B. 18:16 → 20:41).
+- ✓ Seile: erstes Seil nach 4 min 19 s, nie der Engpass der Urzeit (Fasern kommen aus Sammler, Bast und Schilf; das Lagerfeuer verarbeitet bevorzugt, was überläuft).
+- ✓ Beide Militär-Bots: Berufssoldaten (Jungsteinzeit 1 h 3 min, Bronzezeit 2 h 33 min) und Miliz + billig (1 h 3 min, 2 h 56 min), Stillstand 0 s.
+- ✓ Werkzeug-Bots: Automatik und „immer billig“ spielbar.
+- ✓ **Zwei echte Wahlen**, je zwei unterschiedlich gewichtete Bots, 1 h, beide spielbar (Stillstand in 30 min 0 s):
+  - **Jagd oder Sammeln:**
+    - Jäger-Dorf: Jungsteinzeit nach 42 min, 135 Level, Jäger L4, 207 gebratenes Fleisch.
+    - Sammler-Dorf: Jungsteinzeit nach 47 min, 121 Level, Sammler L4, 127 gebratenes Fleisch.
+  - **Feuerstein: Werkzeug oder Waffen:**
+    - Werkzeug: Jungsteinzeit nach 41 min, Palisade L1, kein Schießhaus.
+    - Waffen: Jungsteinzeit nach 47 min, Palisade L2, Schießhaus, beste Welle 20 statt 18.
+  - Die Unterschiede sind sichtbar, aber mäßig: Der Aufstieg verlangt alle Urzeit-Ketten auf L3, und die Zahlen schwanken mit den Gewichten.
+
+### Offen / bekannte Probleme
+- **„Jede Minute etwas Neues“ in der ersten Stunde** misst die Sim am gierigen Bot. Er spart vor teuren Käufen und vor dem Aufstieg mehrere Minuten, obwohl Bezahlbares da ist; daher 5 min 10 s statt 1 min. Ein Spieler kauft in der Zeit Kleinigkeiten. Bot oder Messung bei Gelegenheit verbessern (z. B. Sparen nur für einen Rohstoff).
+- Die Kaserne kommt beim Bot erst in der Jungsteinzeit (1 h 28 min), weil er Palisade L2 spät kauft. Für Spieler ist sie spät in der Urzeit erreichbar.
+- Die Wahl-Bots unterscheiden sich nur mäßig; stärkere Wahlen kommen mit späteren Phasen (Verderb, Spezialisierungen).
+- Der Wald zeigt bei vollem Lager „Lager voll – Puffer füllt sich“ (Text der allgemeinen Engpass-Anzeige); in der Leiste ist das „+x/min“ bei vollem Lager jetzt ausgeblendet.
+- `package-lock.json` steht noch auf Version 0.6.0 (war schon vorher so; nicht angefasst).
+
+### Neue Entscheidungen
+Siehe `ENTSCHEIDUNGEN.md`, Abschnitt „Runde 3, Phase 2 – Urzeit neu (0.8.0)“. Die wichtigste: **Gratis ist der Holzfäller**, der Sammler kostet 10 Holz, wie in 0.7.3 gewünscht; Nahrung gibt es trotzdem nach 41 s.
+
+### Bitte auf dem Handy testen
+1. **Neues Spiel:** Ist sofort klar, dass du den Holzfäller gratis einstellst und danach den Sammler für 10 Holz? Gibt es vor Minute 1 Nahrung?
+2. **Wald:** Im Holz-Blatt und beim Tipp auf den Wald: Sinkt der Bestand, wenn du den Holzfäller levelst, und wächst er langsam nach? Zeigt der Jäger „x % langsamer“, wenn der Wald klein wird?
+3. **Nahrung:** Oben steht nur „Nahrung“. Öffnet ein Tipp die Sorten (Beeren, Fleisch, gebratenes Fleisch)? Funktionieren ↑ und „Zurück zur Automatik“? Zahlst du beim Kaufen mit der richtigen Sorte?
+4. **Lagerfeuer:** Erscheint es mit dem ersten Feuerstein? Dreht es Seile (aus Fasern oder Schilf), brät Fleisch und gibt Wissen? Ist die Rezeptwahl verständlich?
+5. **Feuerstein:** Fühlt es sich wie eine Wahl an, ob er in Steinaxt und Schaber oder in Pfeilspitzen und Knochenspeere geht?
+6. **Werkplatz:** Ist die Karte mit sieben Rezepten auf 360 px noch lesbar?
+7. **Jäger und Knochenspeer:** Merkst du ab Jäger Level 3, dass Knochenspeere verbraucht werden, und weißt du, wo neue herkommen?
+8. **Wellen:** Kommt je Welle nur eine Gegnerart? Sind die ersten Wellen mit Held, Palisade und Turm gut machbar?
+9. **Tempo:** Kommen neue Bewohner spürbar langsamer? Fühlen sich leere Arbeitsplätze (15 %) zu streng an?
+10. **Offline:** Nach einer Pause von 1 h und von über 2 h: Stimmen die Angaben in „Willkommen zurück“ (15 %, danach die Hälfte)?
+
 ## Offen / Ideen für später
 - Wellen: Der Bot hängt ohne Prestige lange um Welle 19 (2–5 h) und erreicht nach 20 h etwa Welle 59; der Gegnerschaden (×1,15/Welle) überholt die Mauer schnell. Spielbar, aber für echte Spieler beobachten.
 - Bronzezeit: Kupfer, Zinn, Federn und Wolle liegen oft (etwa 40–65 % der Zeit) am Lagerlimit.

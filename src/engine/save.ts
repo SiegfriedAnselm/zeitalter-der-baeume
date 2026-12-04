@@ -17,8 +17,11 @@ export interface OfflineSummary {
   seconds: number;
   /** Angerechnete Abwesenheit (bis zur Offline-Grenze). */
   counted: number;
-  /** Offline-Leistung (0–1). */
+  /** Offline-Leistung (0–1) in den ersten Stunden. */
   efficiency: number;
+  /** Runde 3, Phase 2: Leistung nach dem Rückgang (z. B. nach 2 h nur noch die Hälfte) und ab wann (s). */
+  efficiencyLate: number;
+  decayAfter: number;
   /** Tatsächlich simulierte Spielzeit = angerechnet × Leistung. */
   simulated: number;
   gains: Array<{ res: Id; amount: Decimal }>;
@@ -64,26 +67,38 @@ export function offlineCapSec(game: Game): number {
 }
 
 /**
- * Offline-Leistung (0–1): je Zeitalter aus den Balancing-Daten, plus Boni über die Kennzahl `offline%`
- * (z. B. spätere Knoten oder Belohnungen), höchstens 100 %.
+ * Offline-Leistung (0–1): je Epoche aus den Balancing-Daten (Runde 3: Urzeit 15 %, je Epoche +5 %, höchstens 50 %),
+ * plus Boni über die Kennzahl `offline%` (z. B. Führung des Helden), höchstens 100 %.
  */
 export function offlineEfficiency(game: Game): number {
   const t = game.balance.offlineEfficiency;
-  const base = t[Math.min(game.state.age, t.length) - 1] ?? 1;
+  const base = t[Math.min(game.state.age, t.length) - 1] ?? t[t.length - 1] ?? 1;
   return Math.min(1, base + (game.stats['offline%'] ?? 0));
 }
 
 /**
+ * Angerechnete Spielzeit für eine Abwesenheit (Runde 3, Phase 2): bis `offlineDecay.afterHours` mit der vollen
+ * Offline-Leistung, danach nur noch mit `factor` davon (Standard: nach 2 h die Hälfte).
+ */
+export function offlineSimulated(game: Game, counted: number): { simulated: number; efficiency: number; efficiencyLate: number; decayAfter: number } {
+  const efficiency = offlineEfficiency(game);
+  const d = game.balance.offlineDecay;
+  const decayAfter = d.afterHours * 3600;
+  const efficiencyLate = efficiency * d.factor;
+  const simulated = Math.min(counted, decayAfter) * efficiency + Math.max(0, counted - decayAfter) * efficiencyLate;
+  return { simulated, efficiency, efficiencyLate, decayAfter };
+}
+
+/**
  * Offline-Fortschritt anwenden; liefert Zusammenfassung oder null bei < 10 s.
- * Offline läuft das Dorf mit verminderter Leistung: Die Abwesenheit (bis zur Grenze) zählt nur zum Anteil
- * `offlineEfficiency` – Produktion, Forschung und Wellen-Uhr laufen entsprechend langsamer.
+ * Offline läuft das Dorf mit verminderter Leistung: Die Abwesenheit (bis zur Grenze, 8 h) zählt nur zum Anteil
+ * `offlineEfficiency`, nach 2 h nur noch zur Hälfte davon – Produktion, Forschung und Wellen-Uhr laufen entsprechend langsamer.
  */
 export function applyOffline(game: Game, now = Date.now()): OfflineSummary | null {
   const seconds = Math.max(0, (now - game.state.savedAt) / 1000);
   if (seconds < 10) return null;
   const counted = Math.min(seconds, offlineCapSec(game));
-  const efficiency = offlineEfficiency(game);
-  const simulated = counted * efficiency;
+  const { simulated, efficiency, efficiencyLate, decayAfter } = offlineSimulated(game, counted);
   const before: Record<Id, Decimal> = {};
   for (const r of game.content.resources) before[r.id] = game.res(r.id);
   // Grobe Schritte sind genau genug, weil die Kette in Reihenfolge abgearbeitet wird.
@@ -95,7 +110,7 @@ export function applyOffline(game: Game, now = Date.now()): OfflineSummary | nul
     if (d.gt(0.5)) gains.push({ res: r.id, amount: d });
   }
   game.state.savedAt = now;
-  return { seconds, counted, efficiency, simulated, gains };
+  return { seconds, counted, efficiency, efficiencyLate, decayAfter, simulated, gains };
 }
 
 export const EXPORT_PREFIX = 'ZDB1:';

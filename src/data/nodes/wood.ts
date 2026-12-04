@@ -1,44 +1,54 @@
 import type { NodeDef } from '../../engine/types';
 
 /**
- * Holz-Kette (Referenzkette): Förster → Holzfäller → Sägewerk → Plattenwerk, dazu das Holzlager.
- *
- * Zerlegen vervielfacht, Veredeln verdichtet: 1 Baum → 5 Stämme, 1 Stamm → 2 Bretter, 2 Bretter → 1 Platte.
- * Jedes Glied liefert bei gleichem Level mindestens 120 % dessen, was das nächste verbraucht (Test):
- *   Förster      10 Bäume/min
- *   Holzfäller    6 Bäume/min → 30 Stämme/min    (10 s je Baum)
- *   Sägewerk     12 Stämme/min → 24 Bretter/min  (5 s je Stamm)
- *   Plattenwerk   8 Bretter/min → 4 Platten/min  (15 s je Platte)
- * Der Überschuss jedes Glieds landet im Lager und bezahlt die Level.
- * Kosten nach Position in der Kette: Förster und Holzfäller wie gehabt, Sägewerk ×1,8, Plattenwerk ×3,24
- * (`balance.costPerChainStep`); Sägewerk und Plattenwerk brauchen ab Level 2 zusätzlich Steine, das Sägewerk auch Seile.
+ * Holz-Kette (Runde 3, Phase 2: Urzeit neu, PK Epoche 1):
+ *   Wald (Urzeit)     wächst von selbst nach (2 Bäume/min bis zur Waldgrenze), steht in jedem Spiel
+ *   Holzfäller        1 Baum → 8 Holz + 1 Rinde (Holzfällerplatz im Wald), 2 Gänge/min – auf Level 1 so viel, wie nachwächst
+ *   Förster (Jungsteinzeit) pflanzt nach – die Antwort auf den schrumpfenden Wald (Beförderung aus Holzfäller L4: Phase 3)
+ *   Sägewerk (Jungsteinzeit) 1 Holz → 2 Bretter, Plattenwerk (Bronzezeit) 2 Bretter → 1 Platte, Holzlager
+ * Ohne Förster schrumpft der Wald, wenn mehr gefällt wird, als nachwächst; ein kleiner Wald bremst Jäger und Sammler
+ * (Lebensraum, in der Urzeit höchstens −25 %, `balance.habitatBrake`).
  */
 export const woodNodes: NodeDef[] = [
   {
-    id: 'forester', category: 'wood', name: 'Förster', icon: 'sapling', firstFree: true, hireLabel: 'Einstellen',
-    desc: 'Pflanzt Bäume am Waldrand. Jedes Level macht den Wald größer.',
+    // Runde 3, Phase 2: Der Wald ist ein Knoten (Landschaft auf der 3D-Karte) und steht von Anfang an
+    id: 'forest', category: 'wood', name: 'Wald', icon: 'tree', maxTier: 1, maxLevel: 1, firstFree: true, hireLabel: 'Betreten',
+    desc: 'Der Urwald rund ums Dorf: 400 Bäume. Er wächst von selbst langsam nach (2 Bäume je Minute). Wird mehr gefällt, als nachwächst, schrumpft er – und ein kleiner Wald bremst Jäger und Sammler (in der Urzeit höchstens um 25 %). Erst der Förster der Jungsteinzeit pflanzt nach.',
+    // Waldgrenze 40 (Grundlager) + 360 = 400 Bäume: Er schrumpft langsam, über die ganze Urzeit (Plan 2.7)
+    effects: [
+      { type: 'produce', res: 'trees', perMin: 2 },
+      { type: 'storage', group: 'forest', amount: 360 },
+    ],
+    cost: { tiers: [{}] },
+  },
+  {
+    // Runde 3, Phase 2: gratis Startberuf (der Sammler kostet 10 Holz – Wunsch des Spielers aus 0.7.3)
+    id: 'lumberjack', category: 'wood', name: 'Holzfäller', icon: 'axe', hireLabel: 'Einstellen', firstFree: true,
+    desc: 'Fällt Bäume im Wald und zerlegt sie: Aus jedem Baum werden acht Holz, dazu ein Stück Rinde. Auf Level 1 fällt er so viel, wie nachwächst – jedes weitere Level lässt den Wald schrumpfen. Lässt immer 10 Bäume stehen.',
+    hint: 'Im Wald stehen genug Bäume – wer nimmt die Axt?',
+    discoverText: 'Ein Holzfäller kommt ins Dorf.',
+    effects: [{ type: 'convert', input: { trees: 1 }, output: { logs: 8 }, byproducts: { bark: 1 }, perMin: 2 }],
+    cost: { tiers: [{ food: 8 }, { stoneaxe: 5, planks: 10 }, { iron: 5 }] },
+  },
+  {
+    // Runde 3, Phase 2: Jungsteinzeit (Beförderung aus Holzfäller L4 kommt mit Phase 3) – Antwort auf den schrumpfenden Wald
+    id: 'forester', category: 'wood', name: 'Förster', icon: 'sapling', hireLabel: 'Einstellen', ring: 2, after: 'lumberjack',
+    desc: 'Pflanzt Bäume am Waldrand: Der Wald schrumpft nicht mehr, und jedes Level macht ihn größer.',
+    hint: 'Der Wald wird kleiner … Jemand müsste nachpflanzen. (Jungsteinzeit)',
+    discoverText: 'Ein Förster setzt die ersten Setzlinge: Der Wald wächst wieder.',
     effects: [
       { type: 'produce', res: 'trees', perMin: 10 },
       { type: 'storage', group: 'forest', amount: 20 },
     ],
-    cost: { tiers: [{ trees: 6 }, { diggingstick: 4, plates: 4 }, { iron: 4 }] },
-  },
-  {
-    id: 'lumberjack', category: 'wood', name: 'Holzfäller', icon: 'axe', hireLabel: 'Einstellen',
-    desc: 'Fällt ausgewachsene Bäume und zerlegt sie: Aus jedem Baum werden fünf Stämme. Lässt immer 10 Bäume stehen.',
-    unlock: { stat: 'made:trees', gte: 20 },
-    hint: 'Wenn genug Bäume gepflanzt sind, kommt vielleicht jemand mit einer Axt.',
-    discoverText: 'Ein Holzfäller kommt ins Dorf – die ersten Bäume sind groß genug.',
-    effects: [{ type: 'convert', input: { trees: 1 }, output: { logs: 5 }, perMin: 6 }],
-    cost: { tiers: [{ trees: 8 }, { stoneaxe: 5, plates: 5 }, { iron: 5 }] },
+    cost: { tiers: [{ logs: 40, food: 30 }, { diggingstick: 4, plates: 4 }, { iron: 4 }] },
   },
   {
     // Runde 3: Jungsteinzeit (Spaltplatz für Bohlen)
-    id: 'sawmill', category: 'wood', name: 'Sägewerk', icon: 'saw', hireLabel: 'Bauen', ring: 2,
-    desc: 'Sägt jeden Stamm in zwei Bretter.',
+    id: 'sawmill', category: 'wood', name: 'Sägewerk', icon: 'saw', hireLabel: 'Bauen', ring: 2, after: 'lumberjack',
+    desc: 'Spaltet und sägt jedes Holz in zwei Bretter.',
     unlock: { stat: 'made:logs', gte: 10 },
-    hint: 'Stämme allein bauen noch kein Haus.',
-    discoverText: 'Die ersten Stämme liegen bereit. Ein Sägewerk könnte daraus Bretter machen.',
+    hint: 'Holz allein baut noch kein Haus. (Jungsteinzeit)',
+    discoverText: 'Das Holz liegt bereit. Ein Sägewerk könnte daraus Bretter machen.',
     effects: [{ type: 'convert', input: { logs: 1 }, output: { planks: 2 }, perMin: 12 }],
     // Ab Level 2 zusätzlich Steine (Fundament, Schleifsteine) und Seile (Balken binden); ×1,8 als erstes Verarbeitungsglied
     cost: { tiers: [{ logs: 30 }, { stoneaxe: 6, blocks: 4 }, { iron: 6, coins: 3 }], second: { stone: 4, ropes: 1 } },
@@ -56,18 +66,18 @@ export const woodNodes: NodeDef[] = [
   },
   {
     id: 'woodstore', category: 'wood', name: 'Holzlager', icon: 'warehouse', hireLabel: 'Bauen',
-    desc: 'Überdachter Platz für Stämme, Bretter und Platten.',
-    unlock: { any: [{ node: 'sawmill' }, { res: 'logs', gte: 50 }] },
+    desc: 'Überdachter Platz für Holz, Rinde, Bretter und Platten.',
+    unlock: { any: [{ node: 'sawmill' }, { res: 'logs', gte: 50 }, { stat: 'made:logs', gte: 150 }] },
     tease: { visible: 'lumberjack' },
     hint: 'Irgendwann wird der Platz für all das Holz knapp.',
-    discoverText: 'Die Stämme stapeln sich. Ein Holzlager schafft Platz.',
+    discoverText: 'Das Holz stapelt sich. Ein Holzlager schafft Platz.',
     effects: [{ type: 'storage', group: 'wood', amount: 140 }],
     cost: { tiers: [{ logs: 40 }, { blocks: 5, plates: 5 }, { iron: 5, blocks: 10 }] },
   },
   {
     // Runde 3: Köhlerei in der Jungsteinzeit (PK: Holzkohle ist ab Epoche 2 der rote Faden); früher in der Eisen-Kette
     id: 'charcoal', category: 'wood', name: 'Köhlerei', icon: 'coal', hireLabel: 'Bauen', ring: 2, after: 'lumberjack',
-    desc: 'Verkohlt drei Stämme langsam zu zwei Holzkohle.',
+    desc: 'Verkohlt drei Holz langsam zu zwei Holzkohle.',
     unlock: { stat: 'made:planks', gte: 40 },
     hint: 'Holz, langsam unter Erde verbrannt … (Jungsteinzeit)',
     discoverText: 'Holz, langsam unter Erde verbrannt, wird zu Holzkohle – heiß genug für Pech und später für Metall.',

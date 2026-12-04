@@ -5,14 +5,16 @@ import { balance } from './balance';
  * Kettenglieder (Herstellung/Verarbeitung) je Kette und Epoche – für „in jeder Kette ein Glied auf …“.
  * Urzeit: nur die Glieder der Epoche 1; Jungsteinzeit: dazu die umgezogenen Glieder (Sägewerk, Fischer, Feld, Steinbruch, Steinmetz).
  */
+// Runde 3, Phase 2: die Urzeit-Ketten nach PK Epoche 1 (Förster und Seilerei gehören jetzt in die Jungsteinzeit)
 const chainsAge1: Record<string, string[]> = {
-  wood: ['forester', 'lumberjack'],
+  wood: ['lumberjack'],
   food: ['gatherer', 'hunter'],
   stone: ['stonecollector'],
-  reed: ['reedcutter', 'ropery'],
+  fire: ['campfire'],
+  tools: ['workbench'],
 };
 const chainsAge2: Record<string, string[]> = {
-  wood: ['lumberjack', 'sawmill'],
+  wood: ['forester', 'sawmill'],
   food: ['hunter', 'fisher', 'field'],
   stone: ['quarry', 'mason'],
   reed: ['reedcutter', 'ropery'],
@@ -36,10 +38,11 @@ export const ages: AgeDef[] = [
   { n: 1, name: 'Urzeit', color: '#8a7a64', cost: {}, levels: 0, doctrines: [], desc: 'Holz, Nahrung, Steine, Schilf und die ersten Werkzeuge' },
   {
     n: 2, name: 'Jungsteinzeit', color: '#6f8a4a', levels: 25,
-    cost: { logs: 80, food: 80, stone: 40 },
+    // Runde 3, Phase 2: Urzeit-Güter (Seil, Fell, Knochenspeer statt nur Holz/Nahrung/Stein)
+    cost: { logs: 200, food: 200, stone: 80, ropes: 30, fur: 25, bonespear: 6 },
     // Aus dem alten Steinzeit-Aufstieg: Welle, Langhaus, Bewohner und in jeder Urzeit-Kette ein Glied auf Level 3
-    require: [{ wave: balance.ageWave[2] }, { node: 'b_longhouse', level: 2 }, { residents: 5 }, ...eachChain(chainsAge1, (id) => ({ node: id, level: 3 }))],
-    desc: 'Sägewerk, Steinbruch und Steinmetz, Fischer und Feld, Köhlerei. Stufe II aller Urzeit-Knoten wird möglich.',
+    require: [{ wave: balance.ageWave[2] }, { node: 'b_longhouse', level: 2 }, { residents: 7 }, ...eachChain(chainsAge1, (id) => ({ node: id, level: 3 }))],
+    desc: 'Förster, Sägewerk, Seilerei, Steinbruch und Steinmetz, Fischer und Feld, Köhlerei. Stufe II aller Urzeit-Knoten wird möglich.',
     doctrines: [
       { id: 'craft', name: 'Handwerk', desc: '+15 % Produktion', effects: [{ type: 'stat', key: 'prod%:*', amount: 0.15 }] },
       { id: 'trade', name: 'Handel', desc: '−12 % Kosten', effects: [{ type: 'stat', key: 'cost%:*', amount: -0.12 }] },

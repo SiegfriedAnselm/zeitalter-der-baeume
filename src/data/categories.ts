@@ -5,23 +5,21 @@ export const categories: CategoryDef[] = [
   { id: 'wood', realm: 'resources', name: 'Holz', desc: 'Vom Setzling bis zur Platte', icon: 'tree', ring: 1, layout: 'chain' },
   {
     id: 'food', realm: 'resources', name: 'Nahrung', desc: 'Sammeln, jagen, fischen, anbauen', icon: 'food', ring: 1, layout: 'chain',
-    // 0.7.3: gleich mit dem Förster – Level 2 von Förster und Holzfäller, Held und Gilden kosten schon Nahrung
-    unlock: { node: 'forester' },
-    hint: 'Wer schwer arbeitet, bekommt Hunger.',
-    discoverText: 'Die Arbeiter murren: Wer den ganzen Tag sägt, braucht etwas zu essen. Nahrung wird wichtig.',
+    // Runde 3, Phase 2: von Anfang an offen – der Sammler ist der gratis Startberuf
+    unlock: true,
   },
   {
     id: 'stone', realm: 'resources', name: 'Stein', desc: 'Lose Steine, Fels und Quader', icon: 'stone', ring: 1, layout: 'chain',
-    unlock: { stat: 'made:food', gte: 25 },
+    unlock: { stat: 'made:logs', gte: 20 },
     hint: 'Holz brennt. Etwas Festeres wäre gut.',
-    discoverText: 'Satte Arbeiter haben Ideen: Mit Steinen ließe sich fester bauen.',
+    discoverText: 'Am Fluss liegen Lesesteine – für Feuerstellen, Hämmer und eine Palisade.',
   },
   {
-    id: 'reed', realm: 'resources', name: 'Schilf', desc: 'Schilf am Ufer, Seile aus der Seilerei', icon: 'wheat', ring: 1, layout: 'chain',
-    // Runde 3: Das Sägewerk ist in die Jungsteinzeit gezogen – Schilf kommt mit dem Steinsammler
-    unlock: { node: 'stonecollector' },
+    id: 'reed', realm: 'resources', name: 'Schilf', desc: 'Schilf am Ufer, Fasern, Seile', icon: 'wheat', ring: 1, layout: 'chain',
+    // Runde 3, Phase 2: Schilf ist die zweite Faserquelle fürs Seil – es kommt mit dem Lagerfeuer
+    unlock: { node: 'campfire' },
     hint: 'Steine und Hölzer halten besser, wenn man sie bindet.',
-    discoverText: 'Am Ufer wächst Schilf. Daraus lassen sich Seile drehen – für Werkzeuge und Palisaden.',
+    discoverText: 'Am Ufer wächst Schilf: Zwei Bündel und eine Faser ergeben am Lagerfeuer ein Seil.',
   },
   {
     id: 'armory', realm: 'resources', name: 'Waffenkammer', desc: 'Pfeile, Bögen, Rüstungen, Schwerter', icon: 'bow', ring: 1, layout: 'chain',
@@ -32,9 +30,10 @@ export const categories: CategoryDef[] = [
   {
     // Phase 4c: einzelne Werkzeuge statt des Sammel-Guts „Werkzeuge“
     id: 'tools', realm: 'resources', name: 'Werkzeuge', desc: 'Hammer, Axt, Meißel, Säge', icon: 'hammer', ring: 1, layout: 'chain',
-    unlock: { node: 'ropery' },
-    hint: 'Mit Seilen lässt sich ein Stein an einen Stiel binden.',
-    discoverText: 'Stein, Stiel und Seil: Der erste Steinhammer! An der Werkbank entstehen Werkzeuge.',
+    // Runde 3, Phase 2: mit der Forschung „Werkzeugbau“ (Werkplatz)
+    unlock: { flag: 'research:toolmaking' },
+    hint: 'Mit Seilen lässt sich ein Stein an einen Stiel binden. Erforsche „Werkzeugbau“.',
+    discoverText: 'Stein, Stiel und Seil: Der Werkplatz öffnet sich – Werkzeuge und Speer!',
   },
   { id: 'bronze', realm: 'resources', name: 'Bronze', desc: 'Kupfer und Zinn werden Bronze', icon: 'bronze', ring: 3, layout: 'chain' },
   {
@@ -42,11 +41,11 @@ export const categories: CategoryDef[] = [
     discoverText: 'Mit festen Zäunen lassen sich Tiere halten: Die Weide öffnet sich.',
   },
   {
-    // Das Lagerfeuer gehört in die Urzeit (Runde 3): es kommt mit der Werkbank – Wissen für das Urwissen
-    id: 'lore', realm: 'resources', name: 'Gelehrsamkeit', desc: 'Lagerfeuer, Schrift, Bibliotheken', icon: 'book', ring: 1, layout: 'chain',
-    unlock: { node: 'workbench' },
-    hint: 'Wer Werkzeuge bauen kann, erzählt sich abends am Feuer davon.',
-    discoverText: 'Am Feuer erzählen sich die Werkzeugmacher, was sie gelernt haben. Wissen entsteht!',
+    // Runde 3, Phase 2: Das Lagerfeuer kommt mit dem ersten Feuerstein (Seile, Braten, Wissen)
+    id: 'lore', realm: 'resources', name: 'Lagerfeuer', desc: 'Seile, Braten, Wissen – später Schrift und Bibliotheken', icon: 'campfire', ring: 1, layout: 'chain',
+    unlock: { stat: 'made:flint', gte: 1 },
+    hint: 'Mit einem Feuerstein ließe sich Feuer schlagen.',
+    discoverText: 'Ein Feuerstein! Damit lassen sich Funken schlagen – ein Lagerfeuer.',
   },
   { id: 'iron', realm: 'resources', name: 'Eisen', desc: 'Erz und heiße Öfen', icon: 'iron', ring: 4, layout: 'chain' },
   { id: 'gold', realm: 'resources', name: 'Gold', desc: 'Waschen, graben, prägen', icon: 'gold', ring: 4, layout: 'chain' },

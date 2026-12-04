@@ -13,7 +13,7 @@ export const realms: RealmDef[] = [
     id: 'buildings', name: 'Gebäude', desc: 'Häuser, Kaserne, Schmiede', color: '#8a7a64', icon: 'buildings', ring: 1,
     unlock: { stat: 'made:logs', gte: 150 },
     hint: 'Mit genug Holz ließe sich etwas bauen.',
-    discoverText: '150 Stämme! Genug, um an richtige Gebäude zu denken.',
+    discoverText: '150 Holz! Genug, um an richtige Gebäude zu denken.',
   },
   {
     id: 'defense', name: 'Verteidigung', desc: 'Mauern, Türme, Fallen', color: '#c63d36', icon: 'defense', ring: 1,

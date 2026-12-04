@@ -141,7 +141,7 @@ export const mapSlots: MapSlotDef[] = [
   { id: 's_magazine', ring: 'stadt', sector: 'waffen', angle: 156.9, radius: 30.2, size: 3.2, name: 'Pulvermagazin', node: 'magazinestore', age: 6, model: 'store' },
   { id: 's_waffen_res1', ring: 'stadt', sector: 'waffen', angle: 169.9, radius: 30.2, size: 3.2, reserve: true, name: 'Reserve', age: 0 },
   { id: 's_workbench', ring: 'stadt', sector: 'waffen', angle: 142.3, radius: 36.9, size: 3.2, name: 'Werkplatz', node: 'workbench', age: 1, model: 'workbench' },
-  { id: 's_tipmaker', ring: 'stadt', sector: 'waffen', angle: 157, radius: 36.9, size: 3.2, name: 'Spitzenmacher', node: 'tipmaker', age: 1, model: 'workshop' },
+  { id: 's_tipmaker', ring: 'stadt', sector: 'waffen', angle: 157, radius: 36.9, size: 3.2, name: 'Spitzenmacher', node: 'tipmaker', age: 2, model: 'workshop' },
   { id: 's_bowyer', ring: 'stadt', sector: 'waffen', angle: 171.8, radius: 36.9, size: 3.2, name: 'Bogenbauer', node: 'bowyer', age: 3, model: 'workshop' },
   { id: 's_armorer', ring: 'stadt', sector: 'waffen', angle: 141.2, radius: 43.6, size: 3.2, name: 'Rüstmacher', node: 'armorer', age: 2, model: 'armorer' },
   { id: 's_weaponsmith', ring: 'stadt', sector: 'waffen', angle: 151.8, radius: 43.6, size: 3.2, name: 'Waffenschmiede', node: 'weaponsmith', age: 4 },
@@ -153,7 +153,7 @@ export const mapSlots: MapSlotDef[] = [
   { id: 's_gunsmith', ring: 'stadt', sector: 'waffen', angle: 165.6, radius: 50.3, size: 3.2, name: 'Büchsenmacherei', planned: 'gunsmith', age: 6 },
   { id: 's_fletcher', ring: 'stadt', sector: 'waffen', angle: 174, radius: 50.3, size: 3.2, name: 'Pfeilmacher', node: 'fletcher', age: 3, model: 'workshop' },
   // ── Stadt · Nahrung (180–225°)
-  { id: 's_granary', ring: 'stadt', sector: 'nahrung', angle: 190.1, radius: 30.2, size: 3.2, name: 'Nahrungslager', node: 'granary', age: 1, model: 'granary' },
+  { id: 's_granary', ring: 'stadt', sector: 'nahrung', angle: 190.1, radius: 30.2, size: 3.2, name: 'Vorratsgrube', node: 'granary', age: 1, model: 'granary', aka: ['Nahrungslager', 'Speicher'] },
   { id: 's_coldstore', ring: 'stadt', sector: 'nahrung', angle: 203.1, radius: 30.2, size: 3.2, name: 'Kühlhaus', planned: 'coldstore', age: 8 },
   { id: 's_nahrung_res1', ring: 'stadt', sector: 'nahrung', angle: 216.1, radius: 30.2, size: 3.2, reserve: true, name: 'Reserve', age: 0 },
   { id: 's_well', ring: 'stadt', sector: 'nahrung', angle: 188.2, radius: 36.9, size: 3.2, name: 'Brunnen', planned: 'well', age: 2, model: 'well' },
@@ -187,7 +187,7 @@ export const mapSlots: MapSlotDef[] = [
   { id: 's_reedstore', ring: 'stadt', sector: 'textil', angle: 278.9, radius: 30.2, size: 3.2, name: 'Schilflager', node: 'reedstore', age: 1, model: 'store' },
   { id: 's_textil_res1', ring: 'stadt', sector: 'textil', angle: 292.5, radius: 30.2, size: 3.2, reserve: true, name: 'Reserve', age: 0 },
   { id: 's_decay', ring: 'stadt', sector: 'textil', angle: 306.1, radius: 30.2, size: 3.2, name: 'Verfallsgrube', planned: 'decaypit', age: 10 },
-  { id: 's_ropery', ring: 'stadt', sector: 'textil', angle: 277.3, radius: 36.9, size: 3.2, name: 'Seilerei', node: 'ropery', age: 1, model: 'weaver' },
+  { id: 's_ropery', ring: 'stadt', sector: 'textil', angle: 277.3, radius: 36.9, size: 3.2, name: 'Seilerei', node: 'ropery', age: 2, model: 'weaver' },
   { id: 's_weaver', ring: 'stadt', sector: 'textil', angle: 287.4, radius: 36.9, size: 3.2, name: 'Weberei', node: 'weaver', age: 3, model: 'weaver' },
   { id: 's_linen', ring: 'stadt', sector: 'textil', angle: 297.6, radius: 36.9, size: 3.2, name: 'Webstube', planned: 'linenweaver', age: 3 },
   { id: 's_textil_res2', ring: 'stadt', sector: 'textil', angle: 307.7, radius: 36.9, size: 3.2, reserve: true, name: 'Reserve', age: 0 },
@@ -305,7 +305,7 @@ export const mapSlots: MapSlotDef[] = [
   { id: 'f_wheel4', ring: 'ring', sector: 'textil', angle: 290, radius: 92.7, size: 3, name: 'Wasserrad', planned: 'waterwheel', age: 4, model: 'waterwheel' },
   // ── Ring · Holz & Forst (315–360°)
   { id: 'r_lumber', ring: 'ring', sector: 'holz', angle: 323, radius: 68, size: 8, name: 'Holzfällerplatz', node: 'lumberjack', age: 1, model: 'lumbercamp' },
-  { id: 'r_forest', ring: 'ring', sector: 'holz', angle: 337.5, radius: 68, size: 8, name: 'Förster', node: 'forester', age: 1, model: 'forester' },
+  { id: 'r_forest', ring: 'ring', sector: 'holz', angle: 337.5, radius: 68, size: 8, name: 'Förster', node: 'forester', age: 2, model: 'forester' },
   { id: 'l_ley4', ring: 'ring', sector: 'holz', angle: 352, radius: 68, size: 8, name: 'Ley-Brunnen', planned: 'leywell', age: 10 },
   { id: 's_windmill', ring: 'ring', sector: 'holz', angle: 335, radius: 99, size: 4.5, name: 'Windmühle', node: 'b_windmill', age: 5, model: 'windmill' },
 ];
@@ -383,8 +383,11 @@ export const TOWER_SIZE = 1.8;
 export const mapLandscape = {
   /** Fluss im Westen, als Linie aus [Winkel, Radius]; Ufer für Schilf, Fischer und Werft, Fluss-Knoten für Wasserräder. */
   river: { points: [[200, 175], [222, 122], [238, 97], [255, 91], [270, 90], [285, 91], [300, 96], [314, 116], [330, 175]] as Array<[number, number]>, halfWidth: 4 },
-  /** Wald im Sektor Holz: so dicht, wie das Lager „Bäume“ gefüllt ist (schrumpft sichtbar ohne Förster). */
-  forest: { from: 316, to: 359, inner: 58, outer: 105, resource: 'trees', maxTrees: 260, minShare: 0.08 },
+  /**
+   * Wald im Sektor Holz: so dicht, wie das Lager „Bäume“ gefüllt ist (schrumpft sichtbar ohne Förster).
+   * Runde 3, Phase 2: Er ist der Knoten „Wald“ (`node`) – Landschaft statt Bauplatz.
+   */
+  forest: { from: 316, to: 359, inner: 58, outer: 105, resource: 'trees', maxTrees: 260, minShare: 0.08, node: 'forest' },
   /** Berge und Hänge hinter den Minen im Osten. */
   mountains: { from: 40, to: 150, inner: 114, height: 26 },
   /** Straßenachsen auf den Sektorgrenzen; die Torstraße im Süden ist breiter. Ab Epoche 4 gepflastert (Logistik), ab 7 mit Bahn. */

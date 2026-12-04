@@ -1,12 +1,15 @@
 import type { NodeDef } from '../../engine/types';
 
-/** Stein: Steinsammler → Steinbruch → Steinmetz (Quader), Lager: Steinlager. */
+/**
+ * Stein: Steinsammler (Urzeit, Lesesteine, selten Feuerstein) → Steinbruch → Steinmetz (Quader, beide Jungsteinzeit),
+ * Lager: Steinlager (auch für Feuerstein).
+ */
 export const stoneNodes: NodeDef[] = [
   {
     id: 'stonecollector', category: 'stone', name: 'Steinsammler', icon: 'stone', hireLabel: 'Einstellen',
-    desc: 'Liest lose Steine am Flussufer auf.',
-    // Runde 3: einzige Stein-Quelle der Urzeit (Steinbruch erst Jungsteinzeit) – 6 → 9 je Minute
-    effects: [{ type: 'produce', res: 'stone', perMin: 9 }],
+    desc: 'Liest lose Steine am Flussufer auf – für Feuerstellen, Palisade und Steinhammer. Selten ist ein Feuerstein dabei (etwa jeder zwölfte).',
+    // Runde 3: einzige Stein-Quelle der Urzeit (Steinbruch erst Jungsteinzeit), 9 je Minute; Phase 2: dazu selten Feuerstein
+    effects: [{ type: 'produce', res: 'stone', perMin: 9, byproducts: { flint: 1 / 12 } }],
     cost: { tiers: [{ food: 15, logs: 10 }, { diggingstick: 4, food: 12 }, { iron: 4 }] },
   },
   {
@@ -27,11 +30,11 @@ export const stoneNodes: NodeDef[] = [
     hint: 'Behauene Steine halten besser als lose.',
     discoverText: 'Ein Steinmetz bietet seine Dienste an.',
     effects: [{ type: 'convert', input: { stone: 3 }, output: { blocks: 1 }, perMin: 3 }],
-    cost: { tiers: [{ stone: 30, planks: 20 }, { chisel: 6, bronze: 4 }, { iron: 6, coins: 3 }] },
+    cost: { tiers: [{ stone: 30, planks: 12 }, { chisel: 6, bronze: 4 }, { iron: 6, coins: 3 }] },
   },
   {
     id: 'stonestore', category: 'stone', name: 'Steinlager', icon: 'warehouse', hireLabel: 'Bauen',
-    desc: 'Ein umzäunter Platz für Steine und Quader.',
+    desc: 'Ein umzäunter Platz für Steine, Feuerstein und Quader.',
     unlock: { stat: 'made:stone', gte: 40 },
     tease: { visible: 'stonecollector' },
     hint: 'Steine stapeln sich schnell.',

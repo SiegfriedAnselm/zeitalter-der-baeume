@@ -80,11 +80,13 @@ describe('Phase 3: Sockel', () => {
 });
 
 describe('Phase 3: Schilf und Seile', () => {
-  // Runde 3: Das Sägewerk ist in die Jungsteinzeit gezogen – Schilf kommt jetzt mit dem Steinsammler
-  it('Schilf-Kategorie erscheint mit dem Steinsammler, Seilerei nach Schilfsammler und erstem Schilf', () => {
+  // Runde 3, Phase 2: Schilf ist die zweite Faserquelle fürs Seil am Lagerfeuer – es kommt mit dem Lagerfeuer;
+  // die Seilerei ist Jungsteinzeit
+  it('Schilf-Kategorie erscheint mit dem Lagerfeuer, Seilerei (Jungsteinzeit) nach Schilfsammler und erstem Schilf', () => {
     const g = new Game(content);
     expect(g.isVisible('reed')).toBe(false);
-    g.state.nodes.stonecollector = { tier: 1, level: 1 };
+    g.state.stats['made:flint'] = D(1);
+    g.state.nodes.campfire = { tier: 1, level: 1 };
     g.recompute();
     g.checkDiscoveries(true);
     expect(g.isVisible('reed')).toBe(true);
@@ -92,6 +94,10 @@ describe('Phase 3: Schilf und Seile', () => {
     expect(g.isVisible('ropery')).toBe(false);
     g.state.nodes.reedcutter = { tier: 1, level: 1 };
     g.state.stats['made:reed'] = D(10);
+    g.recompute();
+    g.checkDiscoveries(true);
+    expect(g.isVisible('ropery')).toBe(false); // erst in der Jungsteinzeit
+    g.state.age = 2;
     g.recompute();
     g.checkDiscoveries(true);
     expect(g.isVisible('ropery')).toBe(true);

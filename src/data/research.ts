@@ -7,6 +7,19 @@ import type { ResearchDef } from '../engine/types';
 export const research: ResearchDef[] = [
   // ---------------------------------------------------------------- Steinzeit: Urwissen (Wissen aus dem Lagerfeuer)
   // Schlüssel (VERFLECHTUNG.md 3.1): Jede Forschung gibt Level-5-Hürden frei; Heureka kommt immer aus einem anderen Baum.
+  // Runde 3, Phase 2 (PK Epoche 1): Feuer machen, Werkzeugbau, Vorratsgruben, Fallen sind die Urzeit-Forschungen.
+  {
+    id: 'firemaking', category: 'r_stone', ring: 1, name: 'Feuer machen', icon: 'fire', knowledge: 6, time: 60,
+    desc: 'Funken schlagen statt Glut hüten: +25 % Lagerfeuer. Schlüssel für Lagerfeuer L2.',
+    eureka: { cond: { stat: 'made:flint', gte: 4 }, text: '4 Feuersteine gefunden' },
+    effects: [{ type: 'stat', key: 'node%:campfire', amount: 0.25 }],
+  },
+  {
+    id: 'toolmaking', category: 'r_stone', ring: 1, name: 'Werkzeugbau', icon: 'hammer', knowledge: 10, time: 90,
+    desc: 'Stein, Stiel und Seil: Der Werkplatz öffnet sich – Steinaxt, Steinhammer, Grabstock, Schaber, Knochenspeer und Pfeilspitzen.',
+    eureka: { cond: { stat: 'made:ropes', gte: 3 }, text: '3 Seile gedreht' },
+    effects: [],
+  },
   {
     id: 'knots', category: 'r_stone', ring: 1, name: 'Knotenkunde', icon: 'resources', knowledge: 15, time: 180,
     desc: '+10 % Seile. Schlüssel für Seilerei L5, Sägewerk L5, Palisade L4, Fischer L4.',
@@ -26,9 +39,9 @@ export const research: ResearchDef[] = [
     effects: [{ type: 'stat', key: 'x:delivery', amount: 0.05 }],
   },
   {
-    id: 'storagepits', category: 'r_stone', ring: 1, name: 'Vorratsgruben', icon: 'warehouse', knowledge: 25, time: 300,
-    desc: '+10 % Platz im Nahrungslager. Schlüssel für Nahrungs-, Holz-, Stein- und Schilflager L5.',
-    eureka: { cond: { flag: 'full:food' }, text: 'Das Nahrungslager war einmal voll' },
+    id: 'storagepits', category: 'r_stone', ring: 1, name: 'Vorratsgruben 1', icon: 'warehouse', knowledge: 12, time: 120,
+    desc: 'Gruben, mit Rinde ausgelegt: Die Vorratsgrube öffnet sich (Lager für alle Nahrungssorten), +10 % Platz darin. Schlüssel für Nahrungs-, Holz-, Stein- und Schilflager L5.',
+    eureka: { cond: { stat: 'made:bark', gte: 15 }, text: '15 Rinde gesammelt' },
     effects: [{ type: 'stat', key: 'storage%:granary', amount: 0.1 }],
   },
   {
@@ -38,10 +51,13 @@ export const research: ResearchDef[] = [
     effects: [{ type: 'stat', key: 'prod%:trees', amount: 0.1 }],
   },
   {
-    id: 'trapping', category: 'r_stone', ring: 1, name: 'Fallenstellen', icon: 'trap', knowledge: 30, time: 360,
-    desc: '+10 % Fallenschaden. Schlüssel für Jäger L5, Gruben L4 und Fußangeln L4.',
-    eureka: { cond: { stat: 'kills', gte: 200 }, text: '200 Gegner besiegt' },
-    effects: [{ type: 'stat', key: 'trap%', amount: 0.1 }],
+    id: 'trapping', category: 'r_stone', ring: 1, name: 'Fallen', icon: 'trap', knowledge: 20, time: 240,
+    desc: 'Schlingen mit Beeren als Köder: Jäger +25 %, solange mindestens 5 Beeren im Vorrat liegen. Dazu +10 % Fallenschaden. Schlüssel für Jäger L5, Gruben L4 und Fußangeln L4.',
+    eureka: { cond: { stat: 'made:meat', gte: 40 }, text: '40 Fleisch erjagt' },
+    effects: [
+      { type: 'stat', key: 'node%:hunter', amount: 0.25, when: { res: 'berries', gte: 5 } },
+      { type: 'stat', key: 'trap%', amount: 0.1 },
+    ],
   },
   {
     id: 'glueboiling', category: 'r_stone', ring: 3, name: 'Leimsieden', icon: 'plate', knowledge: 50, time: 600, requires: ['trapping'],
@@ -104,7 +120,7 @@ export const research: ResearchDef[] = [
   {
     id: 'wheel', category: 'r_craft', ring: 3, name: 'Rad', icon: 'gear', knowledge: 160, time: 1800, requires: ['pottery'],
     desc: 'Karren statt Körbe: +8 % Produktion überall. Schlüssel für Logistik Stufe II, Ochsenkarren L5, Steinsammler II.',
-    eureka: { cond: { stat: 'made:logs', gte: 1000 }, text: '1000 Stämme gefällt' },
+    eureka: { cond: { stat: 'made:logs', gte: 1000 }, text: '1000 Holz geschlagen' },
     effects: [{ type: 'stat', key: 'prod%:*', amount: 0.08 }],
   },
   {
@@ -179,7 +195,7 @@ export const research: ResearchDef[] = [
   },
   {
     id: 'forestry', category: 'r_craft', ring: 4, name: 'Forstwirtschaft', icon: 'tree', knowledge: 350, time: 4200, requires: ['carpentry'],
-    desc: '+10 % Stämme. Schlüssel für Holz Stufe III.',
+    desc: '+10 % Holz. Schlüssel für Holz Stufe III.',
     eureka: { cond: { node: 'charcoal', level: 3 }, text: 'Köhlerei auf Level 3' },
     effects: [{ type: 'stat', key: 'prod%:logs', amount: 0.1 }],
   },

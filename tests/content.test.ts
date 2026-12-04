@@ -8,12 +8,21 @@ describe('Spieldaten', () => {
     expect(validateContent(content)).toEqual([]);
   });
 
-  it('Neues Spiel: nur Dorf, Rohstoffe und Held sichtbar, nur Förster', () => {
+  // Runde 3, Phase 2: Start mit Wald, Holzfäller, Sammler (gratis) und Jäger statt nur dem Förster
+  it('Neues Spiel: nur Dorf, Rohstoffe und Held sichtbar, Wald, Holzfäller, Sammler, danach Jäger', () => {
     const g = new Game(content);
     const visibleRealms = content.realms.filter((r) => g.isVisible(r.id)).map((r) => r.id);
     expect(visibleRealms.sort()).toEqual(['hero', 'resources']);
     const visibleNodes = content.nodes.filter((n) => g.isVisible(n.id)).map((n) => n.id);
-    expect(visibleNodes).toEqual(['forester']);
+    expect(visibleNodes).toEqual(['forest', 'lumberjack', 'gatherer']);
+    // Der Wald steht schon, der Holzfäller ist gratis, der Sammler kostet 10 Holz – danach zeigt sich der Jäger
+    expect(g.node('forest').level).toBe(1);
+    expect(g.buyInfo('lumberjack').ok).toBe(true);
+    expect(g.buyInfo('gatherer').ok).toBe(false);
+    g.buy('lumberjack');
+    g.simulate(60);
+    expect(g.buy('gatherer')).toBe(true);
+    expect(g.isVisible('hunter')).toBe(true);
   });
 });
 

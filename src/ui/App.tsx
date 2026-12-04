@@ -13,7 +13,7 @@ import { goals } from '../data/goals';
 function ResourceBar() {
   const s = useStore();
   const g = s.game;
-  const known = g.content.resources.filter((r) => g.isResourceKnown(r.id) && r.bar !== false);
+  const known = g.content.resources.filter((r) => g.isResourceKnown(r.id) && r.bar !== false && !r.pool); // Runde 3, Phase 2: Sorten nur im Blatt „Nahrung“
   if (!known.length) return <div class="res" aria-label="Rohstoffe"><span class="mute small" style={{ padding: '6px 4px' }}>Noch keine Rohstoffe.</span></div>;
   return (
     <div class="res" aria-label="Rohstoffe">
@@ -36,7 +36,7 @@ function ResourceBar() {
               <b>{fmtInt(v)}</b>
               {cap && <small style={{ display: 'inline' }}> /{fmtInt(cap)}</small>}
             </span>
-            {Math.abs(net) > 0.01 && <small class="num">{net > 0 ? '+' : ''}{fmt(D(net))}/min</small>}
+            {Math.abs(net) > 0.01 && !(full && net > 0) && <small class="num">{net > 0 ? '+' : ''}{fmt(D(net))}/min</small>}
           </button>
         );
       })}

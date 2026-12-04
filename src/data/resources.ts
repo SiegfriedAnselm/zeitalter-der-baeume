@@ -21,14 +21,23 @@ export const storageGroups: StorageGroupDef[] = [
 
 export const resources: ResourceDef[] = [
   // Holz
-  { id: 'trees', name: 'Bäume', icon: 'tree', color: '#4f8a3c', baseCap: 40, storage: 'forest', reserve: 10 },
-  { id: 'logs', name: 'Stämme', icon: 'log', color: '#9a6a3a', baseCap: 70, storage: 'wood', raw: true },
+  { id: 'trees', name: 'Bäume', icon: 'tree', color: '#4f8a3c', baseCap: 40, storage: 'forest', reserve: 10, quietFull: true },
+  // Runde 3, Phase 2: „Stämme“ heißen jetzt „Holz“ (PK); die Kennung `logs` bleibt, damit Spielstände nicht umziehen müssen
+  { id: 'logs', name: 'Holz', icon: 'log', color: '#9a6a3a', baseCap: 70, storage: 'wood', raw: true },
+  { id: 'bark', name: 'Rinde', icon: 'tree', color: '#7a5a3a', baseCap: 40, storage: 'wood' },
   { id: 'planks', name: 'Bretter', icon: 'plank', color: '#c08a4a', baseCap: 50, storage: 'wood' },
   { id: 'plates', name: 'Platten', icon: 'plate', color: '#d9a866', baseCap: 50, storage: 'wood' },
   // Schilf (Epoche 1)
   { id: 'reed', name: 'Schilf', icon: 'wheat', color: '#a8b45a', baseCap: 60, storage: 'reedshed', raw: true },
   { id: 'ropes', name: 'Seile', icon: 'resources', color: '#b89a64', baseCap: 40, storage: 'reedshed' },
+  // Urzeit (Runde 3, Phase 2): Fasern vom Sammelplatz, Feuerstein selten beim Sammeln
+  { id: 'fibers', name: 'Fasern', icon: 'wheat', color: '#c8b98a', baseCap: 40, storage: 'reedshed' },
+  { id: 'flint', name: 'Feuerstein', icon: 'stone', color: '#5f6670', baseCap: 20, storage: 'stone' },
+  // Vom Jäger: Fell und Knochen (Lager: Zeughaus bzw. Holzlager wäre falsch – sie liegen beim Werkplatz in der Werkzeugkammer)
+  { id: 'fur', name: 'Fell', icon: 'hide', color: '#9a7350', baseCap: 60, storage: 'toolshed' },
+  { id: 'bones', name: 'Knochen', icon: 'bone', color: '#e6dcc4', baseCap: 60, storage: 'toolshed' },
   // Gegenstände (Waffenkammer, Lager: Zeughaus). Ausrüstung hat Sockel für Edelsteine (befüllt ab Phase 6).
+  { id: 'bonespear', item: true, name: 'Knochenspeer', icon: 'sword', color: '#d8ccb0', baseCap: 20, storage: 'armory' },
   { id: 'arrowheads', item: true, name: 'Pfeilspitzen', icon: 'target', color: '#9a9a9a', baseCap: 60, storage: 'armory' },
   { id: 'arrows', item: true, name: 'Pfeile', icon: 'bow', color: '#b07a4a', baseCap: 60, storage: 'armory' },
   { id: 'bows', item: true, name: 'Bögen', icon: 'bow', color: '#8a5a2a', baseCap: 30, storage: 'armory', sockets: 1 },
@@ -47,8 +56,16 @@ export const resources: ResourceDef[] = [
   { id: 'pickaxe', group: 'tools', item: true, name: 'Spitzhacke', icon: 'ore', color: '#6f7b86', baseCap: 30, storage: 'toolshed' },
   { id: 'tongs', group: 'tools', item: true, name: 'Zange & Amboss', icon: 'anvil', color: '#5f6a74', baseCap: 30, storage: 'toolshed' },
   { id: 'plow', group: 'tools', item: true, name: 'Pflug', icon: 'wheat', color: '#8a96a0', baseCap: 30, storage: 'toolshed' },
-  // Nahrung
-  { id: 'food', name: 'Nahrung', icon: 'food', color: '#c9a227', baseCap: 80, storage: 'granary', raw: true },
+  // Nahrung als Mischform (Runde 3, Phase 2, Plan 2.2): „Nahrung“ ist der Vorrat = Summe der Sorten × Nährwert.
+  // Kosten auf „Nahrung“ ziehen aus den Sorten (zuerst, was am schnellsten verdirbt; Verderb selbst kommt mit Phase 5).
+  { id: 'food', name: 'Nahrung', icon: 'food', color: '#c9a227', poolOf: { fallback: 'berries' } },
+  { id: 'berries', name: 'Beeren', icon: 'berry', color: '#a33a5a', baseCap: 60, storage: 'granary', raw: true, pool: 'food', nutrition: 1, spoil: 1 },
+  { id: 'meat', name: 'Fleisch', icon: 'meat', color: '#b0503a', baseCap: 60, storage: 'granary', raw: true, pool: 'food', nutrition: 2, spoil: 1 },
+  { id: 'roastmeat', name: 'Gebratenes Fleisch', icon: 'fire', color: '#8a4a2a', baseCap: 30, storage: 'granary', pool: 'food', nutrition: 3, spoil: 2 },
+  // Jungsteinzeit (Fischer, Feld) und Bronzezeit (Weide): eigene Sorten; Saatgut, Wasser und Verderb kommen in Phase 4/5
+  { id: 'fish', name: 'Fisch', icon: 'fish', color: '#5a8aa8', baseCap: 40, storage: 'granary', raw: true, pool: 'food', nutrition: 2, spoil: 1 },
+  { id: 'grain', name: 'Getreide', icon: 'wheat', color: '#d8b84a', baseCap: 60, storage: 'granary', raw: true, pool: 'food', nutrition: 1, spoil: 3 },
+  { id: 'dairy', name: 'Milch und Eier', icon: 'food', color: '#efe6cf', baseCap: 40, storage: 'granary', pool: 'food', nutrition: 1, spoil: 1 },
   // Tiere (Weide, ab Bronzezeit) – Wolle, Stoff, Federn und Leder kommen nur von Tieren
   { id: 'wool', name: 'Wolle', icon: 'sheep', color: '#e8e0cf', baseCap: 60, storage: 'barn', raw: true, reserve: 10 },
   { id: 'cloth', name: 'Stoff', icon: 'cloth', color: '#7a8fb0', baseCap: 60, storage: 'barn' },

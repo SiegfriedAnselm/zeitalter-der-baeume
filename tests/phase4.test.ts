@@ -18,11 +18,13 @@ import { deserialize, OldSaveError, serialize } from '../src/engine/state';
 import { applyOffline, offlineEfficiency } from '../src/engine/save';
 
 const b = content.balance.residents;
+/** Leistung eines leeren Platzes (Runde 3, Phase 2): 15 %, die Startberufe Jäger, Sammler und Holzfäller 50 %. */
+const empty = (job: string) => b.unstaffedJobs?.[job] ?? b.unstaffed;
 
 function withFood(g: Game, food = 1e6) {
   g.state.nodes.granary = { tier: 1, level: 5 };
   g.recompute();
-  g.state.res.food = D(Math.min(food, g.cap('food')!.toNumber()));
+  g.setRes('food', D(Math.min(food, g.cap('food')!.toNumber())));
 }
 
 describe('Phase 4: Bewohner kaufen', () => {
@@ -38,7 +40,9 @@ describe('Phase 4: Bewohner kaufen', () => {
     // Phase 4c: Stoff wächst mit eigenem (flacherem) Faktor ab seiner Schwelle – Bewohner 3 = Menge × growth^(3 − from)
     const cl = b.extraCost.find((x) => x.cost.cloth)!;
     expect(residentCost(g).cloth.toNumber()).toBe(Math.ceil(cl.cost.cloth * Math.pow(cl.growth ?? b.costGrowth, 3 - cl.from)));
-    expect(b.costGrowth).toBe(1.5);
+    // Runde 3, Phase 2: Bewohnerwachstum deutlich langsamer (×1,5 → ×1,6, Grundpreis 6 → 10 Nahrung)
+    expect(b.costGrowth).toBe(1.6);
+    expect(b.cost.food).toBe(10);
   });
 
   it('Platzgrenze: Grundwert, jedes Wohnhaus-Level +5', () => {
@@ -82,8 +86,8 @@ describe('Phase 4: Arbeitsplätze und Rechnung', () => {
     g.state.nodes.forester = { tier: 1, level: 1 };
     g.recompute();
     expect(slotsOf(g, 'forester')).toBe(1);
-    expect(workInfo(g, 'forester').factor).toBeCloseTo(b.unstaffed);
-    expect(g.machines.forester.max.toNumber() * 60).toBeCloseTo(10 * b.unstaffed);
+    expect(workInfo(g, 'forester').factor).toBeCloseTo(empty('woodcutter'));
+    expect(g.machines.forester.max.toNumber() * 60).toBeCloseTo(10 * empty('woodcutter'));
     const r = g.state.residents.list[0];
     expect(assign(g, r.id, 'forester')).toBe(true);
     g.recompute();
@@ -92,7 +96,22 @@ describe('Phase 4: Arbeitsplätze und Rechnung', () => {
     g.state.nodes.forester = { tier: 2, level: 1 };
     g.recompute();
     expect(slotsOf(g, 'forester')).toBe(2);
-    expect(workInfo(g, 'forester').factor).toBeCloseTo((1 + b.unstaffed) / 2);
+    expect(workInfo(g, 'forester').factor).toBeCloseTo((1 + empty('woodcutter')) / 2);
+  });
+
+  // Runde 3, Phase 2 (Plan 2.7): leere Gebäude 15 % statt 65 %, die Startberufe Jäger, Sammler und Holzfäller 50 %
+  it('leere Plätze: 15 % (z. B. Lagerfeuer, Werkplatz), Startberufe Jäger, Sammler, Holzfäller 50 %', () => {
+    expect(b.unstaffed).toBe(0.15);
+    expect(b.unstaffedJobs).toEqual({ hunter: 0.5, gatherer: 0.5, woodcutter: 0.5 });
+    const g = new Game(content);
+    g.state.residents.auto = false;
+    for (const id of ['campfire', 'workbench', 'hunter', 'gatherer', 'lumberjack']) g.state.nodes[id] = { tier: 1, level: 1 };
+    g.recompute();
+    expect(workInfo(g, 'campfire').factor).toBeCloseTo(0.15);
+    expect(workInfo(g, 'workbench').factor).toBeCloseTo(0.15);
+    for (const id of ['hunter', 'gatherer', 'lumberjack']) expect(workInfo(g, id).factor, id).toBeCloseTo(0.5);
+    // Die Leistung folgt: Sammler leer 3 statt 6 Beeren je Minute
+    expect(g.machines.gatherer.max.toNumber() * 60).toBeCloseTo(3);
   });
 
   it('Grundrate × Beruf × Bewohner (Beispiel aus B.5: Gilde Level 3 = ×1,45)', () => {
@@ -128,15 +147,21 @@ describe('Phase 4: Arbeitsplätze und Rechnung', () => {
     expect(bb.at).toBe('lumberjack'); // der freie Bewohner kommt auf den leeren Platz
   });
 
+  // Runde 3, Phase 2: Start mit dem Holzfäller (gratis) statt dem Förster
   it('Automatik: Bewohner wandert vom Lieferanten mit Überschuss zum neuen Verarbeiter (Startverteilung)', () => {
     const g = new Game(content);
-    expect(g.buy('forester')).toBe(true);
-    expect(g.state.residents.list[0].at).toBe('forester');
-    g.simulate(130);
     expect(g.buy('lumberjack')).toBe(true);
     expect(g.state.residents.list[0].at).toBe('lumberjack');
-    // Der Förster schafft ohne Bewohner noch genug für den Holzfäller (Startbalance)
-    expect(g.machines.forester.max.toNumber()).toBeGreaterThanOrEqual(g.machines.lumberjack.max.toNumber() * (b.unstaffed > 0.6 ? 1 : 0.9));
+    g.simulate(60);
+    expect(g.buy('gatherer')).toBe(true);
+    // Der Gratis-Bewohner bleibt beim Holzfäller, der Sammler arbeitet leer mit 50 %
+    expect(g.state.residents.list[0].at).toBe('lumberjack');
+    expect(workInfo(g, 'gatherer').factor).toBeCloseTo(empty('gatherer'));
+    // Ein zweiter Bewohner geht auf den leeren Platz
+    withFood(g);
+    buyResident(g);
+    autoAssign(g);
+    expect(g.state.residents.list.some((r) => r.at === 'gatherer')).toBe(true);
   });
 });
 
@@ -197,7 +222,7 @@ describe('Phase 4: Verwundung und Krankenhaus', () => {
     g.recompute();
     woundResidents(g, 1);
     g.recompute();
-    expect(workInfo(g, 'forester').factor).toBeCloseTo(b.unstaffed);
+    expect(workInfo(g, 'forester').factor).toBeCloseTo(empty('woodcutter'));
     expect(r.woundedUntil).toBeCloseTo(g.state.time + b.woundSec);
     g.simulate(b.woundSec + 2);
     expect(r.woundedUntil).toBeUndefined();
@@ -224,7 +249,9 @@ describe('Phase 4: Verwundung und Krankenhaus', () => {
 describe('Phase 4: Berufe in den Daten', () => {
   it('jedes Kettenglied hat einen Beruf, Berufe wie in B.5 (E1–E3, Miliz ab Epoche 4)', () => {
     const ids = new Set(content.professions.map((p) => p.id));
-    const missing = content.nodes.filter((n) => n.effects.some((e) => e.type === 'produce' || e.type === 'convert') && !n.job).map((n) => n.id);
+    // Runde 3, Phase 2: Landschaft (Wald: kostet nichts, niemand arbeitet darin) braucht keinen Beruf
+    const landscape = (n: (typeof content.nodes)[number]) => n.cost.tiers.every((t) => !Object.keys(t).length);
+    const missing = content.nodes.filter((n) => n.effects.some((e) => e.type === 'produce' || e.type === 'convert') && !n.job && !landscape(n)).map((n) => n.id);
     expect(missing).toEqual([]);
     for (const n of content.nodes) if (n.job) expect(ids.has(n.job), n.id).toBe(true);
     const names = (ring: number) => content.professions.filter((p) => ['gatherer', 'woodcutter', 'hunter', 'fisher', 'farmer', 'herder', 'stonemason', 'carpenter', 'charcoaler', 'tanner', 'miner', 'smelter', 'smith', 'bowyer'].includes(p.id) && p.ring <= ring).length;
@@ -237,10 +264,10 @@ describe('Phase 4: Berufe in den Daten', () => {
 
   it('Nebel: Gilden erscheinen mit dem Holzfäller, eine Berufs-Gilde mit ihrem ersten Glied', () => {
     const g = new Game(content);
-    g.buy('forester');
+    g.buy('gatherer'); // Runde 3, Phase 2: Start mit dem Sammler
     expect(g.isVisible('guilds')).toBe(false);
     expect(g.isVisible('gj_woodcutter')).toBe(false);
-    g.simulate(130);
+    g.setRes('food', D(20));
     g.buy('lumberjack');
     expect(g.isVisible('guilds')).toBe(true);
     expect(g.isVisible('gj_woodcutter')).toBe(true);
@@ -287,6 +314,8 @@ describe('Spielstand v8 → v9 (Phase 4)', () => {
 
   it('Pause gibt Bewohner frei (außer selbst eingeteilte), Weiterlaufen holt welche zurück', () => {
     const g = new Game(content);
+    g.state.age = 2; // Runde 3, Phase 2: Der Förster ist Jungsteinzeit
+    g.state.res.trees = D(100); // der Wald (voll 400) ist gelichtet – sonst gäbe es Bäume im Überschuss
     g.state.nodes.forester = { tier: 1, level: 1 };
     g.state.nodes.lumberjack = { tier: 1, level: 1 };
     g.recompute();

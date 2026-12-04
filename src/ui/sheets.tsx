@@ -111,6 +111,22 @@ export function NodeSheet({ id }: { id: Id }) {
           return null;
         })()}
         {(() => {
+          // Runde 3, Phase 2: Lebensraum – ein kleiner Wald bremst Jäger und Sammler (Urzeit höchstens 25 %)
+          const hab = def.habitat ?? (def.effects.some((e) => e.type === 'storage' && e.group === 'forest') ? 'trees' : undefined);
+          if (!hab) return null;
+          const fill = def.habitat ? g.habitatFill(def) : Math.min(1, g.res(hab).div(g.cap(hab) ?? 1).toNumber());
+          const brake = def.habitat ? 1 - g.habitatFactor(def) : 0;
+          return (
+            <>
+              <dt>Wald</dt>
+              <dd class={brake > 0.05 ? 'warn' : ''}>
+                {fmtInt(g.res(hab))} / {fmtInt(g.cap(hab) ?? D(0))} Bäume ({Math.round(fill * 100)} %)
+                {def.habitat ? (brake > 0.005 ? ` – ${Math.round(brake * 100)} % langsamer` : ' – keine Bremse') : ' – wächst 2 Bäume/min nach'}
+              </dd>
+            </>
+          );
+        })()}
+        {(() => {
           const pushes = g.pushesOn(id).filter((p) => p.value > 0);
           if (!pushes.length) return null;
           return (
@@ -488,7 +504,11 @@ export function OfflineSheet({ summary }: { summary: import('../engine/save').Of
       <p class="mute">
         Du warst {fmtTime(summary.seconds)} weg.
         {summary.counted < summary.seconds && ` Angerechnet werden höchstens ${fmtTime(summary.counted)} (mehr Offline-Zeit lässt sich freischalten).`}
-        {` Ohne dich arbeitet das Dorf mit ${Math.round(summary.efficiency * 100)} % Leistung – das entspricht ${fmtTime(summary.simulated)} normaler Arbeit. Mit jedem Zeitalter wird es mehr.`}
+        {` Ohne dich arbeitet das Dorf mit ${Math.round(summary.efficiency * 100)} % Leistung`}
+        {summary.counted > summary.decayAfter
+          ? `, nach ${fmtTime(summary.decayAfter)} nur noch mit ${Math.round(summary.efficiencyLate * 100)} %`
+          : ''}
+        {` – das entspricht ${fmtTime(summary.simulated)} normaler Arbeit. Mit jeder Epoche wird es etwas mehr (höchstens 50 %).`}
       </p>
       <dl class="kv">
         {summary.gains.map((x) => (
@@ -667,6 +687,55 @@ function BufferBars({ id }: { id: Id }) {
 }
 
 /** Rohstoff-Blatt: Bestand, Herstellung, Verbrauch und „Wird gebraucht für“. */
+/** Runde 3, Phase 2: Sorten eines Vorrats (Nahrung) mit Nährwert und der Reihenfolge beim Essen. */
+function PoolSorts({ id }: { id: Id }) {
+  const s = useStore();
+  const g = s.game;
+  const order = g.eatOrder(id).filter((r) => g.isResourceKnown(r));
+  const chosen = !!g.state.eatOrder?.[id]?.length;
+  const move = (i: number) => {
+    const o = [...order];
+    [o[i - 1], o[i]] = [o[i], o[i - 1]];
+    g.setEatOrder(id, o);
+    s.emit();
+  };
+  return (
+    <>
+      <p style={{ margin: '10px 0 4px' }}>Sorten – gegessen wird in dieser Reihenfolge</p>
+      <ol class="eatorder">
+        {order.map((r, i) => {
+          const d = g.resById.get(r)!;
+          const cap = g.cap(r);
+          return (
+            <li>
+              <button class="linkbtn" onClick={() => s.select({ kind: 'res', id: r })}>
+                <span style={{ color: d.color }}><Icon name={d.icon} /></span> {d.name}
+              </button>
+              <span class="mute small">
+                {fmtInt(g.res(r))}{cap ? ` / ${fmtInt(cap)}` : ''} × {d.nutrition ?? 1} = {fmtInt(g.res(r).mul(d.nutrition ?? 1))}
+              </span>
+              {i > 0 ? (
+                <button class="btn ghost eatup" aria-label={`${d.name} früher essen`} onClick={() => move(i)}>↑</button>
+              ) : (
+                <span style={{ width: 44 }} />
+              )}
+            </li>
+          );
+        })}
+      </ol>
+      <p class="mute small" style={{ margin: '4px 0' }}>
+        {chosen ? 'Eigene Reihenfolge.' : 'Automatik: was am schnellsten verdirbt, zuerst (bei Gleichstand der kleinere Nährwert).'}
+        {chosen && (
+          <>
+            {' '}
+            <button class="linkbtn" onClick={() => { g.setEatOrder(id, undefined); s.emit(); }}>Zurück zur Automatik</button>
+          </>
+        )}
+      </p>
+    </>
+  );
+}
+
 export function ResourceSheet({ id }: { id: Id }) {
   const s = useStore();
   const g = s.game;
@@ -722,6 +791,7 @@ export function ResourceSheet({ id }: { id: Id }) {
           </>
         ) : null}
       </dl>
+      {g.isPool(id) && <PoolSorts id={id} />}
       {makers.length > 0 && (
         <>
           <p style={{ margin: '10px 0 4px' }}>Hergestellt von</p>
