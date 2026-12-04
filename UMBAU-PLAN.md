@@ -1,229 +1,249 @@
-# Umbau-Plan (Runde 2)
+# Umbau-Plan (Runde 3) – 10 Epochen, echte Produktionsketten, Konter-System
 
-Stand: 04.12.2026 (überarbeitet: freie Entscheidungen als Leitlinie, keine Zielzeiten mehr, Phase 4c, 9a/9b, 11–14). Dieser Plan setzt `PROJEKTWISSEN.md` in Phasen um. Er wurde mit dem Code abgeglichen (Stand Commit `541f43c`, Meilensteine 1–10 fertig).
+Stand: 04.12.2026. Dieser Plan ersetzt den Plan aus Runde 2 (archiviert in `docs/archiv/UMBAU-PLAN-Runde2.md`; dort steht, was in Phase 1–5 umgesetzt wurde). Er setzt die drei neuen Design-Dokumente um:
 
-**Rangfolge bei Widersprüchen:** dieser Plan → `PROJEKTWISSEN.md` → `SPIELDESIGN.md` → bisherige `ENTSCHEIDUNGEN.md`.
+- `docs/Designentscheidungen Zeitalter der Baeume.md` (kurz **DE**)
+- `docs/Produktionsketten Zeitalter der Baeume.md` (kurz **PK**)
+- `docs/Armee-Strategie Zeitalter der Baeume.md` (kurz **AS**)
 
-**Arbeitsweise:** Immer nur **eine Phase** pro Auftrag. Nach der Phase anhalten, damit der Spieler sie auf dem Handy testen kann. Die nächste Phase kommt mit einem neuen Auftrag.
+**Grundsatz:** Das Fundament bleibt. Alles, was heute im Spiel steckt (Skillbäume, Nebel, Level/Stufen, Ketten mit Auslastung und Reserve, Benötigt-Liste, Verflechtung, Gilden/Bewohner, Werkzeuge mit Verschleiß, Militär mit Ausbildung, Wellen, Prestige, PWA), wird **ergänzt, umgehängt oder ersetzt**, nicht weggeworfen.
+
+**Rangfolge bei Widersprüchen:** dieser Plan → DE → PK → AS → `VERFLECHTUNG.md` → `SPIELDESIGN.md` → `PROJEKTWISSEN.md` → `ENTSCHEIDUNGEN.md`. Alle Mengen und Zeiten in PK und AS sind **Startwerte zum Balancen**, keine festen Zahlen.
+
+**Arbeitsweise:** Immer nur **eine Phase** pro Auftrag. Nach der Phase anhalten, damit der Spieler auf dem Handy testen kann.
 
 ---
 
-## 1. Ergebnis des Abgleichs (was im Code steht)
+## 1. Abgleich: was es gibt, was neu ist, was sich widerspricht
 
-- Der „Kombinierte Auftrag“ (`PROJEKTWISSEN.md` C.2) wurde **nie umgesetzt**. Nach Meilenstein 10 gibt es nur Workflow-Commits.
-- **Unterhalt für Soldaten** gibt es im Code nicht. Es muss also nichts entfernt werden, und er wird auch nicht eingebaut.
-- **Ketten:** Holz ist 1 Baum → 2 Stämme, 2 Stämme → 1 Brett, 3 Bretter → 1 Platte. Die Level wirken additiv (+25 % je Level), die Stufe ×2,5 (`balance.ts`).
-- **Steuerung:** Es gibt nur einen Pause-Knopf. Auslastungsregler, Reserve, „Benötigt“-Liste und „Wird gebraucht für“ fehlen.
-- **Nahrung** hat eine eigene Kette Getreide → Mehl → Brot (Mühle, Bäckerei, Kornspeicher). Die widerspricht „ein einziger Rohstoff Nahrung“.
-- Folgende Systeme gibt es nicht: Tiere, Wolle, Stoff, Federn, Leder, Gegenstände als Güter, Gilden, Bewohner, Keystones, Edelsteine.
-- **Militär:** Die Truppgröße wird gelevelt. Es gibt keine Ausbildung mit Zeit, keinen Tod und keine Ausrüstungsgüter.
-- **Held:** Waffe, Rüstung und Schmuck sind normale Wert-Knoten, ohne Zufallsboni und ohne Ausdauer.
-- **Verteidigung:** 9 Turmtypen, je einer als einzelner Knoten. Es gibt keine Turmplätze und keine drei Ringe. Gegner kommen aus einer Richtung, und nur Mauer, Held und Armee nehmen Schaden.
-- **Forschung** gibt je +30 % (`src/data/research.ts`). Das ist zu stark.
-- **Schon vorhanden und zu behalten:** Glaube & Kultur mit Wundern (ab Antike), Vermächtnis/Prestige, Doktrinen, Heureka, späte Rohstoff-Ketten (Marmor, Stahl, Papier, Pulver, Dampf, Öl, Strom, Silizium, Fusion), PWA, Export/Import.
-- **Tempo:** Die Sim erreicht Epoche 7 nach etwa 25 h. Ziel laut Projektwissen sind etwa 150 h bis zum Ende von Epoche 9.
+| Thema | Heute im Spiel (0.6.0) | Neu laut Dokumenten | Folge |
+|---|---|---|---|
+| Epochen | 9: Steinzeit, Bronzezeit, Eisenzeit, Antike, Mittelalter, Renaissance, Industrie, Moderne, Zukunft | 10: Urzeit, Jungsteinzeit, Bronzezeit, Eisenzeit (Antike), Mittelalter, Renaissance, Industrialisierung, Moderne, Zukunft, **Magie** | Steinzeit teilen, Eisenzeit + Antike zusammenlegen, Epoche 10 neu (Phase 1) |
+| Start | Förster (gratis) → Holzfäller → Sägewerk → Plattenwerk | Urzeit nur mit **Jäger, Sammler, Holzfäller**; Förster ist Beförderung in Epoche 2 | Neuer Start (Phase 2) |
+| Güter Epoche 1 | Bäume, Stämme, Bretter, Platten, Steine, Quader, Schilf, Seile, Pfeilspitzen, Pfeile, 4 Steinwerkzeuge, Nahrung | Fleisch, Beeren, Fasern, Feuerstein, Holz, Rinde, Fell, Knochen, Seil, Steinwerkzeug, Knochenspeer, gebratenes Fleisch | Bestehendes bleibt, wird auf Urzeit/Jungsteinzeit verteilt, Neues kommt dazu (Abschnitt 2.3) |
+| Nahrung | ein Rohstoff „Nahrung“ | Sorten (Fleisch, Beeren, Getreide, Brot, Pökelfleisch …) mit Verderb | **Mischform** (Abschnitt 2.2) |
+| Produktion | Glieder mit Rate, Verbraucher-Ketten | Rezepte (Inputs → Outputs + Nebenprodukt), Stillstand ohne Inputs, Puffer | Rezept-Engine (Phase 1) |
+| Kosten je Level | Kostenleiter: Bau + L2 + L4 + L5 (≈ 4 Güter) | **Level n = n verschiedene Ressourcen**, möglichst aus anderen Ästen | Leitern auf genau n umstellen (Phase 1, Daten je Epoche) |
+| Verschleiß | ohne Werkzeug 50 % | ohne Werkzeug **25 %**; auch Waffen/Rüstungen gehen nach Wellen kaputt | Wert ändern, Militär-Verschleiß (Phase 1 / 7) |
+| Nebenprodukte | Nebenprodukte mit eigener Rate (Eier, Fleisch) | ab Epoche 1 Zusatzertrag, **ab Epoche 4 blockierend** | Phase 1 (Gerüst), Phase 6 (Blockade) |
+| Bewohner | Gilden-Level je Beruf, Fähigkeit je Beruf bis ×1,8, Wohnhaus, Lernen durch Tun | Level 1–5 je Tätigkeit, **Hauptberuf ab Level 4**, Beförderung, Berufslinien 1–10 mit Verzweigung, kein Quereinstieg, Herkunft (Wurzel/Setzling/Pfropfreis), Teamjobs, deutlich langsameres Wachstum | Bewohner-Umbau (Phase 3) |
+| Forschung | Warteschlange mit 3 Plätzen, Forschung einmalig | **1 aktiv + 1 Warteschlange**, jede Forschung levelbar; ab Epoche 6 kosten Forschungen Bücher | Phase 4 |
+| Aufstieg | Bedingungsliste (Forschung, Gebäude, Bewohner, Welle, Level) + Rohstoffe | **Wellenziel + Tribut**, nicht alles nötig, Epochen überspringbar, Nachholen ohne Abkürzung | Phase 4 |
+| Anzeige Ketten | Benötigt-Liste, „Wird gebraucht für“, Pfeile in Ketten | **Linien zwischen Knoten** über Bäume hinweg, wandernde Punkte, rote Linie bei Mangel; Zutaten-Status grün/gelb/rot mit Sprung | Phase 4 |
+| Energie | – | Muskelkraft → Zugtiere → Wasser → Wind → Dampf → Strom → Fusion/Solar → Mana | Phase 5 (Gerüst), danach je Epoche |
+| Verderb | – | ab Epoche 3, Konservierung Salz → Räuchern → Konserven → Kühlhaus → Stasis-Rune | Phase 5 |
+| Logistik | Lieferung startet bei 100 %, Knoten steigern multiplikativ | ab Epoche 4 **Träger** (Bewohner), Karren, Straßen; ohne Träger 70 % | Phase 6 (Abschnitt 2.4) |
+| Kampf | Gegnertypen normal/schnell/gepanzert/fliegend, Rüstung als Wert | **Schadensarten, Rüstungsarten (Tabelle), Klassen, Konter-Dreieck, Eigenschaften/Immunitäten** | Phase 7 |
+| Türme | 9 Turmtypen als einzelne Knoten, Spezialisierung je Typ ab L2 | Turmtypen je Epoche (AS B.4), Unterstützungstürme, **Spezialisierung je einzelnem Turm ab L3** | Phase 8 (mit Turmplätzen und Ringen aus Runde 2) |
+| Aufklärung | Spähtrupp, Kundschafter, Kriegsrat (früh genaue Werte und Prognose) | **11 Stufen**, bis Stufe 6 nur Schätzungen, genau erst mit Radar (Epoche 8); laufende Versorgung, Ausfall senkt die Stufe | Phase 9 (ersetzt das heutige System) |
+| Held | Klasse, Angriff, Verteidigung, Fähigkeiten, Führung, Ausrüstung | Rollen gegen Klassen (AS B.9), ab Epoche 9 KI-Hilfe, ab Epoche 10 magische Ausrichtung; dazu offen aus Runde 2: Ausdauer, Schmuck, Edelsteine, Ultimates | Phase 9 |
+| Späte Epochen | Marmor, Stahl, Papier/Bücher, Pulver, Dampf, Öl, Strom, Silizium, Fusion – bewusst schlicht | volle Ketten je Epoche (PK 5–9), KI, Magie | Phase 10–13 |
+| Prestige | Vermächtnis-Baum, Punkte aus Zeitalter, Welle, Leveln; alles andere zurück | bestimmte Dinge bleiben (z. B. ein Ast, Startlevel), Währung nach Gesamtfortschritt (Imperiumswert) | Phase 14 |
+| Tempo | Stillstand höchstens 2–3 / 5 min, keine Zielzeiten | zu schnell und zu einfach (Bewohner, Ressourcen, Offline); **jede Minute etwas Neues sichtbar** | In jeder Phase prüfen (Abschnitt 3) |
+| Offline | 20 % (Steinzeit) bis 100 % (Zukunft), max. 8 h | bremsen (PK: z. B. 50 % Effizienz, max. 8 h) | Phase 2 (Abschnitt 2.4) |
+| 3D-Karte | Prototyp, nur Anzeige | nur aktueller Stand, keine Vorschau, Tipp springt zum Knoten im Baum | Phase 2 (klein) |
 
-## 2. Entscheidungen aus dem Gespräch (gelten, in `ENTSCHEIDUNGEN.md` übernehmen)
+**Bleibt unverändert und wird nur mitgezogen:** Auslastungsregler, Reserve, Nebel und „???“, Benötigt-Liste, Rohstoff-Blatt, Heureka, Doktrinen, Glaube & Kultur mit Wundern, Ausbildung/Warteschlange/Gefallene/Miliz, Krankenhaus, Startbildschirm, Export/Import, PWA, Sim mit zwei Bots, Regel-Tests aus `tests/phase4b.test.ts`.
 
-- **Klassenwahl** Nahkampf/Fernkampf bleibt endgültig bis zum nächsten Prestige (wie heute).
-- **Prestige** bleibt wie heute: Vermächtnis-Baum, Vermächtnis-Punkte und Rekorde bleiben, alles andere wird zurückgesetzt. Held-Klasse, Turm-Spezialisierungen und Doktrinen sind danach neu wählbar.
-- **Wissen/Forschung:** Boni von +30 % auf **+10 %** je Forschung bzw. je Level senken. Grund: Sie werden mit Gebäude-Level, Held und Schmuck multipliziert.
-- **Ausdauer (Held):** Ein Ausdauer-Balken sinkt, während der Held kämpft. Ist er leer, zieht sich der Held **nicht** zurück, sondern kämpft mit **70 % Leistung** weiter. Ausdauer-Boni verlängern den Balken und heben diese Untergrenze (höchstens 90 %). Zwischen den Wellen füllt er sich wieder auf.
-- **Logistik:** Start bei **100 %** (kein Verlust am Anfang). Logistik-Knoten steigern die Lieferung **multiplikativ** über 100 % hinaus (z. B. 150 %, 200 %, 300 % …). Das ist ein Produktions-Multiplikator für alles, was aus den Abbauzonen in die Stadt kommt.
-- **Anzahl Rohstoffe:** Es gibt keine feste Zahl. Späte Rohstoffe bleiben und werden ergänzt.
-- **Glaube & Kultur:** bleibt und wird mit den neuen Systemen verknüpft (Priester als Beruf, Kultur-Boni für Bewohner, Wunder als Endpunkte).
-- **Edelsteine/Diamanten und Neuwürfeln** kommen jetzt mit hinein (Phase 6), nicht erst per späterem Update.
-- **Ideen aus `PROJEKTWISSEN.md` F:** Keystones mit Haken werden umgesetzt (Phase 9). Alles andere aus F nur, wenn eine Phase es ausdrücklich nennt.
-- **Kosten nach dem ersten Spieltest (Phase 1b, erledigt):** Levelkosten ×2,2 (Verarbeiter ×2,5); Level 4 braucht einen, Level 5 zwei zusätzliche Rohstoffe des Zeitalters; keine „späten veredelten Kosten“ mehr; Lager wachsen geometrisch.
-- **Keine Zielzeiten mehr (04.12.2026):** Das Spiel dauert so lange, wie es dauert – mehrere hundert Stunden sind erwünscht. Die früheren Zielzeiten (1→2 etwa 20 h … 8→9 120 h, zusammen etwa 465 h, davor 150 h) gelten nur noch als grobe Orientierung, nicht als Ziel. **Die einzige harte Zeitregel: keine langen Stillstände**, also keine langen Strecken, in denen nichts bezahlbar ist und nichts passiert (Grenzen in Abschnitt 3). Länge entsteht durch mehr Inhalt, Verflechtung und Hürden, nicht durch Warten.
-- **Offline:** Das Dorf arbeitet offline mit 20 % Leistung in der Steinzeit, +10 % je Zeitalter, 100 % in der Zukunft; angerechnet werden bis zu 8 h. Bezahlte Offline-Boni (Echtgeld, Werbung) kommen später (Mindmap), Anschluss über die Kennzahl `offline%`.
-- **3D-Karte (E):** Seit 0.4.6 gibt es einen Prototyp (`src/map3d/`, Plätze in `src/data/map.ts`), der nur anzeigt; gespielt wird weiter im Skilltree. Türme, Gebäude und Zonen bekommen feste Platz-IDs, neue Plätze werden dort eingetragen. Anmerkungen zum Prototyp stehen in der Mindmap unter „3D-Karte“.
+## 2. Entscheidungen
+
+### 2.1 Vom Spieler entschieden (04.12.2026)
+1. **10 Epochen wie in den Dokumenten.** Steinzeit → Urzeit + Jungsteinzeit, Eisenzeit und Antike werden eine Epoche „Eisenzeit (Antike)“, Magie wird Epoche 10. Die 3D-Karte und alle Ringe im Baum haben danach 10 Ringe.
+2. **Nahrung als Mischform** (Abschnitt 2.2).
+3. **Bestehendes behalten und verteilen**, Neues aus PK ergänzen, Doppeltes zusammenlegen (Abschnitt 2.3).
+4. **Ein Schnitt bei den Spielständen:** Mit Phase 1 startet ein neues Spiel (Startbildschirm erklärt es, „Erst sichern“ als Datei bleibt). Der alte Stand wird nicht migriert. Ab Phase 1 gelten wieder Migrationen wie bisher.
+
+### 2.2 Nahrung (Mischform)
+- Nahrungssorten sind **echte Güter** mit eigener Kette und eigenem Verderb: Fleisch, Beeren, gebratenes Fleisch (Epoche 1), Getreide, Fladenbrot, Fisch (2), Pökelfleisch (3), Mehl, Brot, Räucherfleisch (4), Hafer (5, Pferdefutter), Konserven (7) usw.
+- Jede essbare Sorte hat einen **Nährwert**. Bewohner, Soldaten und alle Kosten, auf denen nur „Nahrung“ steht, ziehen aus dem **Nahrungsvorrat** = Summe aller essbaren Sorten × Nährwert. Verbraucht wird zuerst, was am schnellsten verdirbt (Einstellung „was zuerst essen“ im Nahrungs-Blatt).
+- Rezepte und Einheiten dürfen bestimmte Sorten verlangen (Soldaten ab Epoche 4: Brot; Reiter: Hafer; Pökelei: Fleisch).
+- Die Leiste zeigt oben nur „Nahrung“ (Summe). Ein Tipp öffnet die Sorten.
+- **Nahrungsverbrauch** (DE: „durchrechnen lassen“): Es gibt weiterhin **keinen Unterhalt pro Bewohner**. Nahrung kosten Aufnahme, Ausbildung und Bauten. Nur **Soldaten** verbrauchen laufend Nahrung (PK Anhang B „braucht laufend“), und zwar **nur während einer Welle** (Feldküche). Begründung: Unterhalt für alle Bewohner wurde in Runde 2 verworfen; DE nennt „Verbrauch nur für Soldaten“ als Alternative. Wenn sich Nahrung im Test als zu locker zeigt, ist „pro Haus“ der nächste Hebel (Kennzahl in `balance.ts` vorbereiten).
+
+### 2.3 Wohin die bestehenden Inhalte wandern (Richtwerte, Phase 0 legt sie in `SPIELDESIGN.md` fest)
+
+| Heute | Neu |
+|---|---|
+| Holzfäller (aus Bäumen) | **Urzeit, Startberuf.** Fällt im Wald-Knoten, der ohne Förster langsam schrumpft; liefert Holz + Rinde. „Stämme“ = „Holz“ aus PK (ein Gut). |
+| Förster | **Jungsteinzeit**, Beförderung aus Holzfäller L4. Antwort auf den schrumpfenden Wald. |
+| Sammler, Jäger | **Urzeit, Startberufe**, mit Nebenprodukten nach PK (Fasern, Feuerstein; Fell, Knochen) |
+| Fischer, Feld | **Jungsteinzeit** |
+| Schilfsammler, Seilerei | Schilf bleibt als zweite Faserquelle am Ufer (Urzeit, Sammler-Tätigkeit). Seil entsteht am **Lagerfeuer** (3 Fasern) oder in der Seilerei (Jungsteinzeit, Schilf/Fasern, schneller). |
+| Lagerfeuer, Urwissen | **Urzeit** (Seil, gebratenes Fleisch, erste Forschungen wie „Feuer machen“, „Vorratsgruben 1“) |
+| Werkbank + 4 Steinwerkzeuge | **Urzeit, „Werkplatz“**. Die vier Steinwerkzeuge bleiben als konkrete „Steinwerkzeuge“ (aus Feuerstein + Holz + Seil). Knochenspeer kommt dazu. |
+| Sägewerk, Bretter | **Jungsteinzeit** (Spaltplatz für Bohlen); ab Eisenzeit mit Säge und Wasserrad schneller |
+| Plattenwerk, Platten | **Bronzezeit** (braucht Leim/Werkzeuge) |
+| Steinsammler | **Urzeit** (Lesesteine, nur für Feuerstellen und Palisade) |
+| Steinbruch, Steinmetz, Quader | **Jungsteinzeit** (Steinmetz ist Beförderung aus Holzfäller) |
+| Pfeilspitzen, Pfeile | Spitzen aus Feuerstein in der **Urzeit** (für Knochenspeer und Steinschleuderer), Pfeile erst mit dem Bogen (**Bronzezeit**, PK) |
+| Weide (Wolle, Stoff, Federn, Leder) | Leder: **Gerberei in der Jungsteinzeit** (Fell + Rinde + Wasser). Schafe/Wolle/Stoff, Hühner/Federn bleiben in der **Bronzezeit**; Flachs → Leinen kommt dort dazu. |
+| Kupfer/Zinn/Bronze, Gießerei | **Bronzezeit** (Verhältnis 3 : 1 nach PK) |
+| Köhlerei | **Jungsteinzeit** (PK: Holzkohle ist ab Epoche 2 der rote Faden) |
+| Eisen, Gold, Münzen, Marmor | **Eisenzeit (Antike)** |
+| Palisade, Holzturm | Palisade **Urzeit** (Holz + Seil), Turm-Umbau in Phase 8 |
+| Späte Ketten (Stahl, Papier, Pulver, Dampf, Öl, Strom, Silizium, Fusion) | bleiben, werden in Phase 10–12 an PK angepasst |
+
+### 2.4 Von Claude entschieden (bitte beim Lesen prüfen, jederzeit änderbar)
+- **Puffer:** PK will je Gebäude einen Ein- und Ausgangspuffer. Das Spiel hat ein gemeinsames Lager je Gut. **Das Lager zählt als Puffer**: Ist das Lager eines Outputs oder Nebenprodukts voll, stoppt das Rezept (ab Epoche 4 auch für Nebenprodukte). Kein zweites Puffersystem. Grund: gleicher Effekt, viel weniger Aufwand und Anzeige.
+- **Logistik:** Bis Epoche 3 bleibt der heutige Multiplikator (Start 100 %). **Ab Epoche 4** gibt es Träger (Bewohner, freigeschaltet per Forschung „Logistik 1“). Gebäude der Epoche 4 und später laufen **ohne Träger mit 70 %**, ältere Gebäude bleiben bei 100 %. Karren verdoppeln einen Träger, Straßen (Schlacke + Stein) machen schneller, später Bahn, LKW, Drohnen.
+- **Offline:** angerechnet höchstens 8 h. Leistung Urzeit 15 %, je Epoche +5 % bis höchstens **50 %**. Dazu ein Rückgang: nach 2 h nur noch die Hälfte davon. Grund: DE und PK sagen „zu schnell, bremsen“, PK schlägt 50 % vor.
+- **Wellenziel für den ersten Aufstieg:** PK sagt Welle 5, Runde 2 sagte Welle 50. Es gilt **PK** (Wellen 5, 10, 15 … 45), weil der Aufstieg jetzt Welle + Tribut ist und die Wellen ab Epoche 3 deutlich schwerer werden. Die Wellen-Grenzen der Held-Ultimates (Runde 2: 50/100/150) werden in Phase 9 an diese Zählung angepasst.
+- **Verschleiß:** ohne Werkzeug **25 %** (PK), nicht mehr 50 %. Das Spiel bleibt nie ganz stehen.
+- **Bewohner-Fähigkeit:** Die heutige Fähigkeit je Beruf (bis ×1,8) wird zu **Level 1–5 je Tätigkeit** (Erfahrung füllt das Level). Die heutigen Gilden-Level (für alle Bewohner eines Berufs) bleiben als Skilltree-Ebene.
+- **Arbeiten ohne Bewohner:** Heute läuft ein leeres Glied mit 65 %. Neu: **Gebäude ab Epoche 2 brauchen einen Bewohner**, sonst steht es (PK: Rezept braucht Arbeiter). Urzeit-Tätigkeiten laufen leer mit 50 %, damit der Start nicht hängt.
+- **Neue Epoche heißt nicht neues Spiel:** Die neue Epochen-Zählung ändert Ringe, Kosten-Epochen, Aufstiegs-Daten, Stufen-Sperren, Offline-Tabelle, Doktrinen, 3D-Karte und Sim. Das macht Phase 1 vollständig, auch wenn Inhalte noch fehlen. Leere Epochen sind dann spielbar mit vorhandenen Inhalten.
 
 ## 3. Regeln für jede Phase
 
 ### Leitlinien für alle Inhalte
-- **Freie Entscheidungen, unterschiedliche Spiele (wichtig):** Es gibt keinen stur vorgegebenen Weg. Jede Phase baut echte Wahlmöglichkeiten ein, die sichtbar etwas verändern und zu unterschiedlichen Spielweisen führen – zwei Durchgänge sollen sich spürbar unterscheiden. Werkzeuge dafür: Wahlen mit Gegenwirkung (Keystones mit Haken, Doktrinen, Spezialisierungen, „2 von 3 Pfaden“), mehrere Wege zum selben Ziel (z. B. Aufstiegsbedingung „n von m“), Zufall mit gespeichertem Startwert (Schmuck, Edelsteine, Bewohner), Auslastung und Einteilung frei steuerbar. Umsetzung **regelbasiert in den Daten** (Bedingungen, Effekte, Ereignisse), keine KI zur Laufzeit. Jede Phase nennt in `PROGRESS.md`, welche neuen Entscheidungen sie bringt; die Sim prüft mit zwei unterschiedlich gewichteten Bots, dass beide Wege spielbar sind und keiner sinnlos ist.
-- **Realismus und Verflechtung:** Dinge werden so hergestellt, wie man es sich vorstellt, und nutzen sich ab (z. B. Hammer aus Stamm, Stein und Seilen; Säge aus Eisen und Holz, die stumpf wird). Neue Knoten folgen den Mustern aus `VERFLECHTUNG.md` (Kostenleiter, Hürden, Verschleiß, Querverbindung).
-- **Stillstand ist der einzige Zeitfeind:** In den ersten 30 min höchstens 2–3 min ohne bezahlbaren Kauf, danach höchstens 5 min. Wartezeiten mit sinnvoller Beschäftigung (Forschung läuft, Welle vorbereiten, Bewohner umsetzen) zählen nicht als Stillstand. Die Sim meldet beides.
+- **Freie Entscheidungen, unterschiedliche Spiele:** Es gibt keinen stur vorgegebenen Weg. Jede Phase baut echte Wahlen ein, die sichtbar etwas verändern (Berufswege, Werkzeugwahl, Energie-Verteilung, Turm-Spezialisierung, Licht/Schatten, KI schnell oder sicher …). Umsetzung **regelbasiert in den Daten**, keine KI zur Laufzeit. Jede Phase nennt in `PROGRESS.md` ihre neuen Entscheidungen; die Sim prüft mit zwei unterschiedlich gewichteten Bots, dass beide Wege spielbar sind.
+- **Factorio-Anteil:** Neue Güter folgen PK: Rezepte mit Mengen, Nebenprodukte, Verknüpfungen über Bäume, alte Rohstoffe bleiben bis zum Ende wichtig (PK Anhang A). Jedes Gut hat in seiner Epoche **mindestens 3 Abnehmer**.
+- **Level n = n Ressourcen:** Level 1 kostet 1 Ressource, Level 5 kostet 5 verschiedene, die zusätzlichen möglichst aus **anderen Ästen** (PK 0.6). Level 4/5 können dadurch erst in späteren Epochen möglich sein.
+- **Systeme dort, wo sie historisch hingehören** (PK 0.0): Die erste Epoche ist die einfachste, die letzte die umfangreichste.
+- **Muster aus `VERFLECHTUNG.md`** gelten weiter (Hürden, Forschung als Schlüssel, Verschleiß, Querverbindungen, Bedarfsmatrix, kein Kreis im Hürden-Graph). Wo `VERFLECHTUNG.md` und dieser Plan sich widersprechen (z. B. Kostenleiter), gilt dieser Plan.
+- **Tempo:**
+  - Stillstand: In den ersten 30 min höchstens 2–3 min ohne bezahlbaren Kauf, danach höchstens 5 min. Wartezeit mit sinnvoller Beschäftigung zählt nicht.
+  - **Jede Minute etwas Neues** (DE): In der ersten Stunde vergeht keine Minute ohne neuen Knoten, Level-Up, neues Gut oder neue Beförderung (die Sim misst „längste Strecke ohne Neuigkeit“).
+  - Keine Zielzeiten. Das Spiel darf mehrere hundert Stunden dauern, die Länge kommt aus Verflechtung, nicht aus Warten.
 
 ### Ablauf
-
-- Vor dem Start `CLAUDE.md`, `PROJEKTWISSEN.md`, diesen Plan, `SPIELDESIGN.md`, `PROGRESS.md` und `ENTSCHEIDUNGEN.md` lesen.
+- Vor dem Start `CLAUDE.md`, diesen Plan, die drei Dokumente in `docs/`, `SPIELDESIGN.md`, `VERFLECHTUNG.md`, `PROGRESS.md` und `ENTSCHEIDUNGEN.md` lesen.
 - Keine Rückfragen. Unklares sinnvoll entscheiden und in `ENTSCHEIDUNGEN.md` notieren (eine Zeile, mit Begründung).
-- **Spielstände bleiben gültig:** Jede Zustandsänderung bekommt eine neue Spielstand-Version und eine Migration (z. B. alte Bestände umrechnen statt löschen), dazu ein Test, der einen alten Spielstand lädt.
-- Alles datengetrieben in `src/data/`, Zahlen in `balance.ts`. Die Engine kennt keine Inhalte und ist ohne Browser testbar.
-- Zufall (Bewohner-Namen, Schmuck-Boni, Edelsteine) nur über einen **gespeicherten Zufallsgenerator mit Startwert**, damit Tests, Sim und Kampf-Prognose reproduzierbar bleiben.
-- Keine Tests löschen oder abschwächen. Wenn eine gewollte Änderung eine Grenze verschiebt, die Grenze anpassen und in `ENTSCHEIDUNGEN.md` begründen.
+- **Spielstände:** Phase 1 setzt einmal neu auf (Abschnitt 2.1). Ab dann bekommt jede Zustandsänderung eine neue Spielstand-Version, eine Migration und einen Ladetest.
+- Alles datengetrieben in `src/data/` (Rezepte, Berufe, Schadensarten, Rüstungstabellen, Aufklärungsstufen), Zahlen in `balance.ts`. Die Engine kennt keine Inhalte und ist ohne Browser testbar.
+- Zufall nur über den gespeicherten Zufallsgenerator mit Startwert.
+- Keine Tests löschen oder abschwächen. Tests, die eine abgelöste Regel prüfen (z. B. 50 % Verschleiß, 3 Forschungsplätze), werden auf die neue Regel umgeschrieben, mit Zeile in `ENTSCHEIDUNGEN.md`.
 - Nach der Phase:
   - `npm test`, `npm run typecheck` und `npm run build` grün
-  - `npm run sim` mit den Zielen der Phase
-  - UI-Rauchtest (`npx tsx scripts/shots.ts`) auf 360 px Breite, hell und dunkel; Bildschirmfotos selbst ansehen, Konsolenfehler beheben
-  - `PROGRESS.md` aktualisieren, mit einem Abschnitt **„Bitte auf dem Handy testen“** (5–10 konkrete Punkte)
-  - Commit und Push
-- Nach jedem Commit automatisch nach origin/main pushen (`git push origin main`). Sonst nichts veröffentlichen, nichts außerhalb des Projektordners anfassen. Schlägt der Push fehl: Fehler in `PROGRESS.md` notieren, nicht force-pushen.
+  - `npm run sim` (Stillstand, „jede Minute etwas Neues“, zwei Bots)
+  - UI-Rauchtest (`npx tsx scripts/shots.ts`) auf 360 px, hell und dunkel; Bildschirmfotos selbst ansehen, Konsolenfehler beheben
+  - `PROGRESS.md` aktualisieren, mit **„Bitte auf dem Handy testen“** (5–10 Punkte) und den neuen Entscheidungen
+  - `SPIELDESIGN.md`: Umgesetztes von [GEPLANT] auf umgesetzt stellen
+  - Version in `package.json` und Eintrag in `src/data/changelog.ts`
+  - Commit und `git push origin main`. Schlägt der Push fehl: in `PROGRESS.md` notieren, nie force-pushen. Sonst nichts veröffentlichen, nichts außerhalb des Projektordners anfassen.
 - Steckt etwas fest: in `PROGRESS.md` beschreiben, committen und den Rest der Phase fertig machen.
 
 ## 4. Phasen
 
-### Phase 1 – Design-Grundlage und Kernsystem ✅ (umgesetzt, mit 1b)
-1. `SPIELDESIGN.md` um alle Punkte aus `PROJEKTWISSEN.md` (B, E) und Abschnitt 2 dieses Plans ergänzen. Veraltetes anpassen und kennzeichnen. Danach ist `SPIELDESIGN.md` wieder die vollständige Quelle.
-2. **Level multiplikativ:** Level 1–5 = ×1 / ×1,5 / ×2,2 / ×3,2 / ×4,6, neue Stufe = ×3 auf Level 1 (als Tabelle bzw. Faktor in `balance.ts`).
-3. **Kettenregeln für alle bestehenden Ketten:**
-   - Holz: 1 Baum → 5 Stämme, 1 Stamm → 2 Bretter, 2 Bretter → 1 Platte.
-   - Andere Ketten nach demselben Muster: Zerlegen vervielfacht, Veredeln verdichtet.
-   - Jedes Glied liefert bei gleichem Level mindestens 120 % dessen, was das nächste verbraucht (als Test für alle Ketten).
-   - Verarbeiter haben eine Bearbeitungszeit pro Stück; ihre Levelkosten steigen stärker als die der Sammler.
-   - Frühe Level kosten viele einfache Güter, späte Level wenige veredelte Güter.
-4. **Steuerung je Glied:**
-   - Auslastungsregler 0 / 25 / 50 / 75 / 100 % (ersetzt den Pause-Knopf; 0 % = Pause).
-   - Reserve: Verbraucher nehmen nur, was da ist, und lassen einen Rest übrig (Bäume nie unter 10; Reserve je Rohstoff in den Daten).
-   - Anzeige von Produktion/Min, Verbrauch/Min, Netto und Engpass-Hinweis.
-5. **„Benötigt“-Liste** bei gesperrten Knoten (Häkchen = erfüllt, rot = fehlt; jeder Eintrag antippbar, springt zum Knoten). Bei jedem Rohstoff **„Wird gebraucht für: …“**. Bedingungen dürfen aus anderen Bäumen kommen (Knoten-Level, Menge, Epoche).
-6. **Nebel:**
-   - Ein Epochen-Ring ist erst sichtbar, wenn man in dieser Epoche ist.
-   - In jedem Zweig ist nur der nächste Schritt sichtbar (z. B. Plattenwerk erst, wenn das Sägewerk gebaut ist).
-   - „???“ für den direkten Nachbarn bleibt.
-7. **Logistik:** Lieferung startet bei 100 % und lässt sich multiplikativ steigern (siehe Abschnitt 2).
-8. **Forschung:** alle +30 %-Boni auf +10 %.
-9. **Sim-Ziele:**
-   - erste Bretter nach 3–5 min
-   - Förster I auf Level 5 nach etwa 10 min
-   - erste Platten nach etwa 15 min
-   - kein Stillstand länger als 2–3 min
-   - ~~Epoche 2 weiterhin nach 20–30 min~~
-   - **Überholt seit 04.12.2026:** Alle Zeitziele dieser Liste außer dem Stillstand gelten nicht mehr (siehe Abschnitt 2). Die Sim zeigt die Zeiten nur noch zur Information.
+### Phase 0 – Design zusammenführen (nur Dokumente, kein Code)
+1. `SPIELDESIGN.md` neu schreiben als vollständige Quelle für Runde 3: 10 Epochen, alle Systeme aus DE, PK und AS, die Entscheidungen aus Abschnitt 2, die Zuordnung aus 2.3 als feste Tabelle (jeder heutige Knoten und jedes Gut mit neuer Epoche). Bisher Umgesetztes behalten, Abgelöstes als [VERALTET] markieren, Kommendes mit [GEPLANT: Phase N].
+2. `docs/REZEPTE.md` anlegen: eine Tabelle aller Güter der Epochen 1–4 mit Herkunft (Rezept oder Abbau), Inputs, Outputs, Nebenprodukt, Beruf, Epoche, Energie, Verderb und Abnehmern (mindestens 3). Lücken in PK sinnvoll füllen (z. B. Abnehmer für Rinde in Epoche 1) und markieren. Daraus wird in Phase 2–6 `src/data/` gebaut.
+3. `VERFLECHTUNG.md` anpassen: Kostenleiter auf „Level n = n Ressourcen“, Verschleiß 25 %, Epochen-Nummern auf 10, Schlüsselgüter je Epoche nach PK.
+4. `CLAUDE.md` anpassen: 10 Epochen, Verweis auf diesen Plan und die drei Dokumente, Meilenstein-Liste als „Runde 1 erledigt“ kennzeichnen.
+5. Alle Entscheidungen aus Abschnitt 2 in `ENTSCHEIDUNGEN.md`.
+6. Prüfen: `npm test` und Build laufen unverändert (kein Code geändert). Commit und Push.
 
-### Phase 2 – Nahrung und Tiere ✅ (umgesetzt, mit 2b und 2c)
-- Getreide, Mehl und Brot entfallen, und es gibt nur noch **Nahrung**. Mühle und Bäckerei fallen weg oder werden umgedeutet. Bestände per Migration in Nahrung umrechnen, alle Kosten umstellen, die Bronze/Eisen-Rezepte anpassen.
-- Nahrungsquellen: Sammler, Jäger, Fischer, Felder (Getreide, Mais, Kartoffeln liefern Nahrung), Fleisch und Milch.
-- **Hirte/Weide** (Epoche 2):
-  - Schafe → Wolle → Stoff
-  - Hühner → Federn
-  - Schweine und Kühe → Leder (dazu Fleisch als Nahrung)
-- Diese Materialien kommen nur von Tieren.
+### Phase 1 – Gerüst: 10 Epochen, Rezept-Engine, neue Grundregeln
+- **10 Epochen** in `src/data/ages.ts` (Namen, Farben, Ringe, Doktrinen je Epoche, Offline-Tabelle, Stufen-Sperren); bestehende Inhalte nach 2.3 umhängen; 3D-Karte und Baum mit 10 Ringen; Magie als leere, gesperrte Epoche.
+- **Rezept-Engine:** Rezepte als Daten (Gebäude, Inputs mit Mengen, Outputs inkl. Nebenprodukte, Zykluszeit, Epoche, Energiebedarf, Beruf), PK Anhang C. Ein Gebäude ohne vollständige Inputs steht still, voller Output-Lager stoppt (2.4). Bestehende Ketten (Holz, Stein, Schilf, Waffen, Werkzeuge, Bronze …) laufen über dieselbe Engine; Auslastung, Reserve, Engpass-Zeile, Rohstoff-Blatt funktionieren wie bisher.
+- **Nebenprodukte** mit Schalter „blockiert ab Epoche“ (Daten), vorerst nur Zusatzertrag.
+- **Level n = n Ressourcen** als Regel und Test (ersetzt die heutigen Leitern; die Zusatzgüter ab Level 2 aus anderen Ästen).
+- **Verschleiß** ohne Werkzeug 25 %.
+- **Spielstand-Schnitt** (2.1): neue Version, alter Stand wird nicht geladen; Startbildschirm erklärt den Umbau und bietet „Alten Stand sichern“ an. Ein Test prüft, dass ein alter Stand sauber abgelehnt wird und nichts abstürzt.
+- Sim und Bot auf 10 Epochen umstellen. Messgröße „längste Strecke ohne Neuigkeit“ neu.
 
-### Phase 3 – Gegenstände und Schmiede ✅ (umgesetzt, siehe `PROGRESS.md`)
-- Gegenstände sind echte Güter mit eigener Kette, zum Beispiel:
-  - Eisen + Holz → Schmiede → Schwerter
-  - Pfeilspitzen; Holz + Spitze (+ später Federn) → Pfeile
-  - Leder → Rüstung
-  - Holz + Sehne → Bögen
-- Werkzeuge bleiben. Jeder Gegenstand zeigt „Wird gebraucht für“.
-- Ausrüstungs-Gegenstände bekommen Sockel-Felder für Edelsteine (befüllt erst in Phase 6).
-- **Schilf und Seile** (eingetragen nach Phase 2b, noch nicht umgesetzt):
-  - Neuer Rohstoff **Schilf**: Schilfsammler am Ufer, Epoche 1 (Abbauzone, `raw`).
-  - Kette Schilf → **Seilerei** → **Seile** (Zerlegen/Veredeln wie alle Ketten, 120-%-Regel, Kettenschritt-Kosten).
-  - Seile werden gebraucht für Bögen und zum Binden von Balken bei Bauten: z. B. Sägewerk ab Level 2 zusätzlich Seile, Gebäude, Palisade.
-  - Schilf direkt für die Tragekörbe (Logistik).
+### Phase 2 – Urzeit neu (Epoche 1)
+- Start mit **Jäger, Sammler, Holzfäller** nach PK Epoche 1: Fleisch + Fell + Knochen, Beeren, Fasern, Feuerstein (selten), Holz + Rinde; Lagerfeuer (Seil aus 3 Fasern, gebratenes Fleisch), Werkplatz (Steinwerkzeuge, Knochenspeer), Steinsammler, Schilf. Kreislauf Jäger ↔ Knochenspeer, Feuerstein-Knappheit (Werkzeug oder Speer), Seil als Engpass.
+- **Wald-Knoten** schrumpft langsam, solange es keinen Förster gibt.
+- **Nahrung als Mischform** (2.2) mit Sorten, Nährwert, Summe in der Leiste und Reihenfolge „was zuerst essen“. Noch kein Verderb.
+- Forschungen der Urzeit (PK: Vorratsgruben 1, Feuer machen, Werkzeugbau, Fallen; dazu das heutige Urwissen, soweit es passt).
+- **Erste Verteidigung:** Held + Palisade (Holz + Seil); Wellen der Urzeit nach AS B.7 (eine Klasse pro Welle, keine Rüstung).
+- **Bewohnerwachstum deutlich langsamer** (DE), Offline-Bremse (2.4).
+- **Langsamer Start, aber jede Minute etwas Neues:** Drehbuch für die ersten 30 min (welcher Knoten wann erscheint) in `PROGRESS.md`, mit Sim-Nachweis.
+- **3D-Karte:** zeigt nur den aktuellen Stand (keine Vorschau-Modi mehr im Spiel), Tipp auf ein Feld springt zum Knoten im Baum.
 
-### Phase 4 – Gilden: Bewohner und Berufe ✅ (umgesetzt, siehe `PROGRESS.md`)
-- Neues Reich **Gilden**.
-- **Wohnhaus und Bewohner:**
-  - Ein einziges Wohnhaus, jedes Level +5 Bewohnerplätze.
-  - Der erste Bewohner ist gratis, jeder weitere ×1,5 teurer. Bezahlt wird mit Nahrung, sobald es Stoff gibt mit Nahrung + Stoff.
-  - Kein Unterhalt.
-  - Name und Geschlecht zufällig.
-- **Ebene 1 (Skilltree):** Beruf-Level und Talente gelten für alle Bewohner dieses Berufs.
-- **Ebene 2 (Bewohnerkarte):** eigene Werte je Beruf; Lernen durch Tun nur im ausgeübten Beruf.
-  - Zugang: im Gilden-Ast Beruf antippen → Bewohnerliste → Karte.
-  - Dazu ein Menü „Bewohner“ (Arbeitsplatz zuweisen, Fähigkeitsbalken).
-  - Rechnung wie im Beispiel: Grundrate × Beruf × Bewohner.
-- **Berufe je Epoche** wie in `PROJEKTWISSEN.md` B.5. Kettenglieder brauchen zugewiesene Bewohner.
-- **Verwundung und Krankenhaus:** Bewohner werden verwundet statt zu sterben. Das Krankenhaus heilt schneller.
-- **Miliz** ab Epoche 4 (der Kampf folgt in Phase 5).
+### Phase 3 – Berufe und Berufslinien
+- Bewohner sammeln Erfahrung in **jeder** Tätigkeit (Level 1–5). Wer in einer Tätigkeit **Level 4** erreicht, hat damit seinen **Hauptberuf**; alle anderen Tätigkeiten gehen danach nur bis Level 3.
+- **Beförderung:** höherer Beruf nur mit Level 4 im Vorberuf; der neue Beruf wird Hauptberuf. **Berufsbaum** nach PK („Berufslinien Epoche 1–10“) als Daten, mit Verzweigung (1–3 Nachfolger) und Zusammenführung.
+- **Freier Jobwechsel:** 3–5 Leute können auf einen Rohstoff gesetzt werden, im fremden Job arbeiten sie langsamer als im spezialisierten.
+- **Kein Quereinstieg:** neue Bewohner steigen in Epoche 1–6 immer in Jäger, Sammler oder Holzfäller ein. **Herkunft** (Wurzel; Setzling und Pfropfreis kommen in Phase 11/12) sichtbar an jedem Bewohner, Laufbahn einsehbar, Filter in der Bewohnerliste.
+- **Teamjobs** als Engine-Regel (Hauptkraft + Gehilfe, Tempo nach Durchschnitt, einer allein = Stillstand); Inhalte ab Phase 10.
+- Gilden-Reich umbauen: Gilden-Level bleibt (für alle Bewohner eines Berufs), dazu der Berufsbaum als radialer Baum.
+- Bewohnerkarte, Menü „Bewohner“ und Bot an die neuen Regeln anpassen.
 
-### Phase 4b – Verflechtung (Epoche 1–3) ✅ (umgesetzt, siehe `PROGRESS.md`)
-- Quelle der Wahrheit: **`VERFLECHTUNG.md`** (Kosten, Hürden, Forschung, Querverbindungen; Rangfolge UMBAU-PLAN → VERFLECHTUNG → PROJEKTWISSEN → SPIELDESIGN).
-- Engine: Hürden je Level/Stufe (`gates`), Bewohner-Fähigkeit als Bedingung, Verschleiß (`wear`), Querverbindungen (`node%:<id>`), Aufstiegsbedingungen je Zeitalter (`require`).
-- Daten: Lagerfeuer in Epoche 1, Kategorie „Urwissen“ mit 10 Forschungen, Forschungen 3.2/3.3 als Schlüssel, Kostenleiter für jeden Knoten aus Abschnitt 4, Aufstieg nach Abschnitt 7, Zahlen aus Abschnitt 8.
-- Tests für die acht Regeln aus Abschnitt 9, Spielstand v10, Bot und Sim erkennen Hürden.
+### Phase 4 – Jungsteinzeit (Epoche 2), Forschung und Aufstieg neu
+- Inhalte nach PK Epoche 2: Feld mit Saatgut-Rücklage, Brunnen/Wasser, Steinbruch, Lehm, Förster (Setzlinge, Wald schrumpft nicht mehr), Köhlerei (Holzkohle + Asche), Gerberei (Leder), Töpferei (Tongefäß → Lager), Brennofen (Ziegel), Steinofen (Fladenbrot); dazu die umgezogenen Knoten aus 2.3 (Sägewerk, Steinmetz, Fischer, Seilerei). Berufe der Epoche 2 aus dem Berufsbaum.
+- **Forschung neu:** 1 aktiv + 1 Warteschlange (KI gibt in Epoche 9 einen dritten Platz); **jede Forschung ist levelbar** (z. B. Vorratsgruben 1, 2, 3 …, Baumpflege 1, 2 …), Bonus je Level klein.
+- **Aufstieg = Wellenziel + Tribut** (PK-Tabelle als Startwerte), nicht alles erforschen nötig. Die heutige Bedingungsliste wird zur Tribut-/Wellen-Anzeige.
+- **Überspringen und Nachholen:** Nicht Erforschtes bleibt verfügbar; gesperrte Rezepte zeigen jede Zutat mit Status grün (vorhanden), gelb (erforscht, nicht produziert), rot (fehlt, mit Epoche), ein Tipp springt zum ersten fehlenden Knoten, auch in früheren Epochen.
+- **Produktionslinien im Baum:** Linien zwischen verknüpften Knoten auch über Bäume hinweg (z. B. Eisenmine → Schmied → Schwerter → Kaserne), wandernde Punkte, wenn die Kette läuft, rote Linie, wenn etwas fehlt. Ein- und ausblendbar, auf dem Handy flüssig (Leistung messen).
 
-### Phase 4c – Werkzeuge als einzelne Güter ✅ (umgesetzt, siehe `PROGRESS.md`)
-- Ziel: mehr Realismus und Verflechtung. Statt des einen Sammel-Guts „Werkzeuge“ gibt es einzelne Werkzeuge mit eigener Herstellung und eigenem Verschleiß.
-- **Beispiele (Richtung, Zahlen selbst festlegen):**
-  - Steinzeit: **Steinhammer** = 1 Stamm + 1 Stein + 2–4 Seile (zusammengebunden); **Steinaxt** für den Holzfäller; **Grabstock/Hacke** für Feld und Sammler; **Faustkeil/Schaber** für Gerber und Jäger.
-  - Bronzezeit: **Bronzemeißel** für Steinmetz und Steinbruch, **Sichel** fürs Feld, **Schere** für den Schafhirten, **Blasebalg** (Leder) für Schmelze und Gießerei.
-  - Eisenzeit: **Säge** = Eisen + Holz (Griff) für das Sägewerk, **Spitzhacke** für Minen, **Zange und Amboss** für den Schmied, **Pflug** fürs Feld.
-- **Verschleiß:** Jedes Glied nutzt die passenden Werkzeuge ab (`wear` je Werkzeug). Fehlt es, arbeitet das Glied stumpf mit 50 % (wie heute, nie Stillstand). Bessere Werkzeuge (Bronze statt Stein) halten länger oder geben Bonus – eine Wahl: billig und oft ersetzen oder teuer und langlebig.
-- Hersteller: Werkbank (Steinzeit, Bewohner „Werkzeugmacher“), später Gießerei und Schmiede.
-- Migration: vorhandene „Werkzeuge“ auf die neuen Werkzeuge der Epoche verteilen. Alle Kosten und `wear`-Einträge in `weave.ts` umstellen, „Wird gebraucht für“ pro Werkzeug.
-- Regel-Tests aus `tests/phase4b.test.ts` gelten auch hier; Stillstand-Grenze aus Abschnitt 3 einhalten.
+### Phase 5 – Bronzezeit (Epoche 3), Verderb und Energie
+- Inhalte nach PK Epoche 3: Kupfer- und Zinnmine, Schmelze, Gießerei mit Bronze 3 : 1, Bronzewerkzeug (doppelte Haltbarkeit), Bronzespeer, Salzsiederei, Pökelei, Weide mit Ochsen, Flachs → Leinen, Bogen und Pfeile, Plattenwerk (2.3), Schafe/Wolle/Stoff und Hühner/Federn wie heute.
+- **Verderb und Konservierung** ab Epoche 3: je Sorte eine Haltbarkeit (Fleisch schnell, Getreide langsam), Salz → Pökelfleisch als erstes Gegenmittel; Anzeige „verdirbt in …“ und Verderb-Verlust im Nahrungs-Blatt. Verdorbenes zählt als Gut (für Epoche 10 vormerken).
+- **Energie-System** (PK 0.2a) als Engine-Regel: Gebäude mit Energie-Anschluss laufen ohne Energie mit Grundtempo, mit deutlich schneller; Energiequellen versorgen eine begrenzte Zahl Gebäude; der Spieler verteilt. Erste Quelle: **Ochsen** (Pflug +50 % Ernte, Göpel), die Getreide fressen.
+- **Brennstoff als roter Faden** (PK 0.2): Holz → Holzkohle; Gebäude laufen mit dem alten Brennstoff, bis sie per Upgrade umgestellt werden.
 
-### Phase 5 – Militär-Umbau ✅ (umgesetzt, siehe `PROGRESS.md`)
-- Neue Knoten nach den Mustern aus `VERFLECHTUNG.md` Abschnitt 1 und 4 bauen (eigene Kostenleiter, Hürden für L4/L5 und Stufen, Verschleiß, Querverbindung) und in `src/data/weave.ts` eintragen; die Regel-Tests in `tests/phase4b.test.ts` gelten auch für sie.
-- Einheiten werden **ausgebildet** (mit Ausbildungszeit, Warteschlange). Level verbessern Angriff, Verteidigung, Leben und Tempo.
-- Kosten: Nahrung, später Nahrung + Stoff, plus Ausrüstung aus Phase 3.
-- Soldaten können sterben. Kein Unterhalt.
-- Gebäude: Kaserne, Schießhaus (heute „Schießstand“), Stall.
-- Die Miliz aus den Bewohnern kämpft mit und sammelt Kampferfahrung.
+### Phase 6 – Eisenzeit/Antike (Epoche 4), Nebenprodukte, Wasserkraft, Logistik
+- Inhalte nach PK Epoche 4: Eisenmine, Rennofen, Schmiede (Eisenbarren, Nägel, Eisenwerkzeug), Waffenschmiede (Schwert), Mühle (Mehl + Spreu), Bäckerei (Brot), Räucherei, Wagnerei (Karren), Siederei (Pottasche), Blei und Bleirohr; dazu Gold, Münzen und Marmor aus der heutigen Eisenzeit/Antike, Glaube & Kultur ab hier.
+- **Nebenprodukte blockieren** ab Epoche 4 (Schlacke, Asche, Spreu); Verwertung: Straßen (Schlacke + Stein), Pottasche, Viehfutter.
+- **Wasserkraft:** begrenzte **Fluss-Knoten** im Baum; jedes Wasserrad treibt 2 Gebäude (Mühle, Blasebalg, Sägewerk); der Spieler wählt.
+- **Logistik** (2.4): Träger als Bewohner-Tätigkeit, Karren, Straßen; Anzeige je Gebäude „Lieferung x %“.
+- Aufklärung erhält ihre ersten Stufen erst in Phase 9; bis dahin bleibt das heutige System.
 
-### Phase 6 – Held: Ausdauer, Schmuck, Edelsteine
-- Neue Knoten nach den Mustern aus `VERFLECHTUNG.md` Abschnitt 1 und 4 bauen (eigene Kostenleiter, Hürden für L4/L5 und Stufen, Verschleiß, Querverbindung) und in `src/data/weave.ts` eintragen; die Regel-Tests in `tests/phase4b.test.ts` gelten auch für sie.
-- Ausdauer wie in Abschnitt 2.
-- **Schmuck** als eigener Zweig unter Ausrüstung. Jedes Level würfelt einen Bonus aus dem Pool des Teils, Höhe 3–20 %:
-  - Halskette: Leben, Ausdauer, Standhaftigkeit, Resistenz
-  - Armband: Stärke, Schlaggeschwindigkeit, Schlagreichweite
-  - Ohrringe: Beweglichkeit, Ausweichen, Geschicklichkeit
-- **Neuwürfeln** eines Bonus gegen Kosten.
-- **Edelsteine:** neuer, sehr seltener Rohstoff (Quelle selbst festlegen, z. B. seltener Fund in Minen, Bosse). Verschiedene Sorten mit Zufallswerten (z. B. Stein der Hast, Stein des Widerstands), veredelbar, in die Sockel aus Phase 3 einsetzbar.
-- **Held-Ultimates, an Wellen gebunden** (eingetragen nach Phase 2c, noch nicht umgesetzt):
-  - Sehr starke aktive Fähigkeiten je Klasse (Nahkampf/Fernkampf), mit Abklingzeit wie die übrigen Fähigkeiten.
-  - Erforschbar erst nach einem Wellen-Meilenstein: die erste Ultimate nach erfolgreicher Welle 50, weitere bei höheren Wellen (z. B. 100, 150 …).
-  - Hinweis: Die Wellen-Grenzen erst nach dem Wellen-Balancing in Phase 8 festzurren.
+### Phase 7 – Kampf: Schadensarten, Rüstungen, Konter
+- **Schadensarten** (AS B.1) und **Rüstungsarten als Tabelle** (AS B.2) in `src/data/combat.ts`, Schadensformel nach AS B.6 (Mindestschaden 1, Immunität = 0).
+- **Gegner** mit Klasse (Fußvolk, Lanzenträger, Reiter, Fernkämpfer, Belagerung, Flieger), Rüstungsart und Eigenschaften (Schild, feuerfest, getarnt, Regeneration, Schwarm, Zerfall …), freigeschaltet nach Epoche. Immun-Gegner nie allein.
+- **Eigene Einheiten** nach AS B.3 (Tabelle je Epoche) mit Konter-Dreieck und Bonusschaden; Konter-Einheiten billig, aber einseitig. Die heutigen Einheiten werden darauf abgebildet.
+- **Wellen-Aufbau** nach AS B.7 je Epoche; ab Epoche 6 jede fünfte Welle eine „Prüfung“ für eine Lücke.
+- **Verschleiß im Militär** (PK 0.3): Nach jeder Welle geht ein Teil der Waffen und Rüstungen kaputt und muss ersetzt werden; laufender Bedarf nach PK Anhang B (Nahrung nur während Wellen, 2.2).
+- Konter-Hinweise sind **nicht** sichtbar (AS: der Spieler soll lernen); nur der Kampfbericht nach der Welle zeigt Schaden je Schadensart und was abgeprallt ist.
 
-### Phase 7 – Festung und Türme
-- Neue Knoten nach den Mustern aus `VERFLECHTUNG.md` Abschnitt 1 und 4 bauen (eigene Kostenleiter, Hürden für L4/L5 und Stufen, Verschleiß, Querverbindung) und in `src/data/weave.ts` eintragen; die Regel-Tests in `tests/phase4b.test.ts` gelten auch für sie.
-- **Drei Ringe:** Stadtkern, äußere Stadt, äußerer Ring mit den Abbauzonen. Im Verteidigungsbaum drei Tabs: Kern, Stadt, Ring.
-- **Turmplätze und Türme:**
-  - 8 / 12 / 16 Turmplätze mit festen Platz-IDs, in der Reihenfolge aus `PROJEKTWISSEN.md` B.8.
-  - Jeder Turm wird einzeln freigeschaltet, gelevelt und ausgerüstet.
-  - Munition sind echte Güter (Pfeile aus Phase 3).
-- Die Turmplätze und Ringe auch in der 3D-Karte (`src/data/map.ts`) eintragen.
-- **Mauern:** Die mittlere Mauer gibt es erst, wenn alle 8 inneren Türme stehen.
-- **Turmtypen nach Epochenplan B.8:** Pfeil, Speerschleuder, Feuer, Katapult, Kanone, Elektro. Spezialisierungswahl je Typ bleibt. Bestehende Turmtypen dürfen umgewidmet werden (Migration).
+### Phase 8 – Festung und Türme
+- **Drei Ringe** (Kern, Stadt, Ring) mit Tabs im Verteidigungsbaum, **Turmplätze** 8/12/16 mit festen Platz-IDs, Mauer-Reihenfolge wie in Runde 2 (archivierter Plan, Phase 7), Einträge in der 3D-Karte.
+- **Turmtypen nach AS B.4** je Epoche (Palisade mit Speerstellung, Schleuderturm, Bogenturm, Ballista, Pechnase, Torwache, Kanone, MG, Mörser, Flak, Elektro, Laser, Drohnenhangar), dazu **Unterstützungstürme** (Tarnerkennung, Rüstungsbrecher, Frost, Radar).
+- **Spezialisierung je einzelnem Turm** ab Level 3 (zwei, ab Level 5 drei Wahlen nach AS B.5), bezahlt mit Gütern aus den Ketten. Munition als echte Güter mit Verbrauch je Welle.
+- **Schaden und Reparatur** (Runde 2, Phase 8): Gegner beschädigen Mauern, Türme, Gebäude, Zonen; Reparatur ≈ 30 % der Baukosten mit Zeit. Richtung: Epoche 1–2 eine Seite, ab Epoche 3 alle Seiten.
+- Die bestehenden 9 Turmtypen und ihre Spezialisierungen werden umgewidmet (Spielstand-Migration).
 
-### Phase 8 – Wellen, Schaden, Reparatur
-- Neue Knoten nach den Mustern aus `VERFLECHTUNG.md` Abschnitt 1 und 4 bauen (eigene Kostenleiter, Hürden für L4/L5 und Stufen, Verschleiß, Querverbindung) und in `src/data/weave.ts` eintragen; die Regel-Tests in `tests/phase4b.test.ts` gelten auch für sie.
-- **Richtung:** Epoche 1–2 eine Richtung, ab Epoche 3 von allen Seiten. Gegner treffen zuerst die äußerste Mauer.
-- **Schaden:** Gegner beschädigen Gebäude, Mauern, Türme und Zonen. Beschädigtes produziert anteilig weniger, Zerstörtes gar nichts.
-- **Reparatur:** kostet etwa 30 % der Baukosten und braucht Zeit; der Baumeister ist schneller.
-- **Balancing:** Wellen werden größer. Die harte Wand um Welle 19 aus der alten Sim beseitigen; keine Phase ohne Ruhm-Einnahmen länger als etwa 45 min.
-- **Aufstieg in Epoche 2 braucht mindestens Welle 50** (eingetragen nach Phase 2b, noch nicht umgesetzt). Die Wellenstärke ohne harte Wand balancieren: Es darf dauern, aber es muss immer etwas zu verbessern geben (Stillstand-Grenze aus Abschnitt 3). Keine feste Zielzeit.
+### Phase 9 – Aufklärung in Stufen und Held
+- **Aufklärung nach DE** (Stufen 0–10, je Stufe eine levelbare Forschung mit laufender Versorgung; Ausfall senkt die Stufe). Bis Stufe 6 nur **Schätzungen** (echte Welle innerhalb der Spanne, Typ-Angaben bis 10 % daneben), höheres Level macht die Spanne enger, getarnte Gegner erst ab Stufe 7. **Ersetzt** Spähtrupp/Kundschafter/Kriegsrat (Migration: Level werden auf Stufen umgerechnet). Ohne Aufklärung bleibt es bei „Eine Welle kommt.“
+- **Held** nach AS B.9: Nahkampf blockiert wie eine Torwache und hat Bonus gegen Fernkämpfer und Belagerung; Fernkampf trifft Flieger und hat eigene kleine Tarnerkennung. Er ersetzt keine Turmklasse.
+- Offen aus Runde 2: **Ausdauer** (leer = 70 %, Boni bis 90 %), **Schmuck** mit Zufallsboni und Neuwürfeln, **Edelsteine** in die Sockel, **Ultimates** an Wellen-Meilensteine (Grenzen an die neue Wellenzählung anpassen).
+- Vorbereitung für später: Felder für KI-Hilfe (Epoche 9) und magische Ausrichtung (Epoche 10).
 
-### Phase 9a – Systeme: Glaube & Kultur, Keystones, Unteräste
-- Neue Knoten nach den Mustern aus `VERFLECHTUNG.md` Abschnitt 1 und 4 bauen (eigene Kostenleiter, Hürden für L4/L5 und Stufen, Verschleiß, Querverbindung) und in `src/data/weave.ts` eintragen; die Regel-Tests in `tests/phase4b.test.ts` gelten auch für sie.
-- Glaube & Kultur mit den neuen Systemen verknüpfen: Priester/Gelehrter als Beruf, Kultur-Boni für Bewohner, Wunder als Endpunkte der Äste.
-- **Keystones mit Haken** (`PROJEKTWISSEN.md` F) als seltene, starke Knoten – der Kern der freien Entscheidungen (Abschnitt 3).
-- Jeder Hauptast bekommt 5 Unteräste.
-- Prestige so vorbereiten, dass spätere **Herausforderungen** (Phase 11) als Durchgang mit Regel-Änderungen laufen können (z. B. `runModifiers` im Zustand, leer = normales Spiel).
+### Phase 10 – Mittelalter und Renaissance (Epoche 5–6)
+- Inhalte nach PK Epoche 5–6: Hafer, Gestüt/Pferd, Schäferei, Tuch und Färberei, Stahl, Kettenhemd, Langbogen, Leim, Balken, Quaderstein, Windmühle (schwankend), Hammerwerk; Kohle, Sand, Glas, Linse, Papier, Buch, Salpeter (aus Mist), Schwefel, Schießpulver, Hochofen/Gusseisen, Kanone, Muskete, Musketenkugeln. Die heutigen Ketten Stahl, Papier/Bücher, Pulver werden darauf abgebildet.
+- **Teamjobs** (PK 0.8) mit Inhalt: Zweimann-Säge, Großguss, Glashütte, Druckerpresse, Kanonengießerei.
+- **Bücher als Forschungs-Ressource** ab Epoche 6.
+- **Energie:** Windmühle, Hammerwerk am Wasserrad, Pumpwerke für Bergwerke.
+- Einheiten und Türme der beiden Epochen aus Phase 7/8 voll spielbar. Pferde werden zwischen Militär, Logistik und Pulver (Mist) geteilt.
 
-### Phase 9b – Epochen 4–9 an die neuen Regeln anpassen
-- `VERFLECHTUNG.md` für Epoche 4–9 fortschreiben (Kostenleiter, Hürden, Forschung als Schlüssel, Aufstiegsbedingungen).
-- Späte Rohstoffe und Ketten an die Kettenregeln anpassen und ergänzen (Gegenstände, Werkzeuge der Epoche, Berufe der Moderne bis Physiker).
-- Miliz und späte Berufe voll spielbar machen.
-- Jede Epoche bekommt eigene Entscheidungen (Doktrin plus mindestens eine weitere Wahl).
+### Phase 11 – Industrialisierung und Moderne (Epoche 7–8)
+- Inhalte nach PK Epoche 7–8: Kokerei (Koks, Teer, Gas), Bessemer-Werk, Kessel/Dampf, Zahnrad, Rohr, Dampfmaschine, Maschinenteile, Zement, Beton, Schiene, Lokomotive, Konserve (Weißblech mit Zinn), Gewehr, Patronen; Rohöl, Raffinerie mit vier Produkten, Kunststoff, Kraftwerke, Draht, Kabel, Elektromotor, Elektronik, Asphalt, Dünger, Gummi, Reifen, LKW, Lötzinn, Leiterplatte, Funkgerät, Stahlbeton, Kühlhaus.
+- **Dampf:** fehlt er, laufen alle angeschlossenen Fabriken anteilig langsamer. **Strom mit Prioritäten:** sinkt die Versorgung, fallen zuerst Gebäude mit niedriger Priorität aus (Spieler legt sie fest).
+- **Logistik:** Eisenbahn (Bahnhof ersetzt 10 Träger), später LKW-Routen.
+- **Schule** (ab Epoche 7): neue Bewohner steigen in ihrer Linie auf dem Beruf der Epoche 3 ein (Level 1), Herkunft „Setzling“, kostet Bücher.
+- Funkgeräte verbinden Türme; **Radar** liefert Aufklärung Stufe 7.
 
-### Phase 10 – Balancing auf die lange Strecke
-- Keine Zielzeit: Das Spiel dauert, so lange es dauert (Abschnitt 2). Nach Epoche 9 Endlos-Modus: nichts Neues mehr, nur noch Leveln ohne Obergrenze.
-- Ziel des Balancings: **keine langen Stillstände** über die ganze Strecke, keine dauerhaft vollen oder dauerhaft leeren Lager, jede Entscheidung bleibt sinnvoll.
-- Mit `npm run sim` messen und dokumentieren: ohne Prestige, mit Prestige, Wellen, Engpässe, Stillstand, dazu zwei unterschiedlich gewichtete Bots (Abschnitt 3).
-- Den Bot an alle neuen Systeme anpassen.
+### Phase 12 – Zukunft und KI (Epoche 9)
+- Inhalte nach PK Epoche 9: Silizium, Chip, Lithium, Akku, Solarpanel, Drohne, Roboter, Laser, bestückte Platine, Prozessor, Kühlmittel, Daten, Recycling (aus Schrott aller Epochen), Nanomaterial, Fusionsreaktor, Satellit.
+- **Drohnen** als Logistik ohne Bewohner, **Roboter** übernehmen Berufe (nie Meisterberufe, nie beide Plätze eines Teamjobs).
+- **KI** nach PK 9.1: Trainingsdaten, KI-Modell-Stufen 1–5, Ethikrat; **Fähigkeit gegen Ausrichtung** als Spielerwahl (schnell und riskant oder langsam und sicher), Wirkungen von Engpass-Anzeige bis Echtzeit-Taktik im Kampf; Grenzen aus PK.
+- **Universität** (ab Epoche 9): Geschichtsstudium für Linien-Bewohner, Herkunft „Pfropfreis“, erzeugt keine fertigen Bewohner.
+- Aufklärung Stufe 8 (Drohnen) und 9 (Satellit). Der Satellit entdeckt die Ley-Linien → schaltet Epoche 10 frei.
 
-### Phase 11 – Aufgaben und Herausforderungen
-- **Aufgaben/Missionen:** Ausbau der Ziel-Leiste (`src/data/goals.ts`) zu Nebenaufgaben je Epoche mit Belohnung (Rohstoffe, Heureka, Bewohner). Mehrere gleichzeitig, frei wählbar welche man verfolgt.
-- **Herausforderungen:** Durchgänge mit Einschränkung (z. B. „Barbarensturm: keine Mauern“) und ein Gefahren-Regler (stärkere Gegner, mehr Beute). Belohnung: dauerhafte Boni im Vermächtnis. Baut auf dem Prestige und `runModifiers` aus Phase 9a auf.
+### Phase 13 – Zeitalter der Magie (Epoche 10)
+- **Weisheit** (Bibliothek, Akademie, Ältestenrat aus Bewohnern mit ≥ 6 Epochen Laufbahn), **Ley-Brunnen** auf begrenzten Ley-Knoten, **Mana** nur in Mana-Kristallen lagerbar.
+- **Helle Magie** (hängt an Strom, Lasern, Solar), **Dunkle Magie** (aus Verfall: verdorbene Nahrung, Asche, Schlacke, Schrott) mit **Verderbnis** (senkt Zufriedenheit, stärkt dunkle Gegner, Abbau durch Licht-Essenz), **Anti-Magie** (Kaltes Eisen, Salz, Stein; blockiert auch eigene Magie im Feld). Weitere Produktion nach PK 10.5.
+- **Die 3 Meisterberufe** Erzmagier, Druide, Bestienbändiger nur für Wurzel-Bewohner der passenden Linie; Anzeige, welche Wurzel-Bewohner am nächsten dran sind.
+- **Magische Gegner** (AS B.8) und **magische Türme** (Lichtturm, Schattenobelisk, Runenturm, Bannturm) mit Spezialisierungen; magische Rüstungen; Eigenschaften Wiederbelebung, Illusion, Fluch, Beschwörung.
+- Held mit magischer Ausrichtung (Licht, Schatten, Bann). Aufklärung Stufe 10 (Seherkugel).
 
-### Phase 12 – Online-Spielstand
-- Ein Spielstand auf Handy und Rechner: Anmeldung (Google/Apple oder E-Mail-Link, kein eigenes Passwortsystem) und Speichern in der Cloud über einen fertigen Dienst (z. B. Supabase oder Firebase).
-- Nur über HTTPS; Spielstand bei Konflikten nach Zeitstempel und Spielzeit zusammenführen (Nachfrage, welcher bleibt). Sichern/Laden als Datei bleibt.
-- Spielen ohne Konto bleibt möglich.
-- Braucht Entscheidungen des Spielers (Dienst, Kosten) – vor dem Start klären.
+### Phase 14 – Prestige, Glaube und Keystones, lange Strecke
+- **Prestige neu** (DE): Prestige-Währung nach Gesamtfortschritt (Imperiumswert: Epochen, Wellen, Bewohner-Laufbahnen, Wunder, Güter-Vielfalt); nicht alles wird zurückgesetzt – im Vermächtnis-Baum wählbar, was bleibt (z. B. ein Ast, Startlevel, ein Wurzel-Bewohner). Held-Klasse, Turm-Spezialisierungen, Doktrinen danach neu wählbar.
+- **Glaube & Kultur** mit Schamanen-/Priester-Linie verknüpfen, Wunder als Endpunkte der Äste; **Keystones mit Haken** als seltene, starke Knoten; `runModifiers` für spätere Herausforderungen.
+- **Balancing über alle 10 Epochen** mit `npm run sim`: keine langen Stillstände, keine dauerhaft vollen oder leeren Lager, zwei Bots, mit und ohne Prestige. Nach Epoche 10 Endlos-Modus (Leveln ohne Obergrenze).
 
-### Phase 13 – Prolog und Tutorial
-- Kurze Geschichte zum Start und geführte erste Minuten (aufbauend auf Ziel-Leiste, Hinweisen und Entdeckungstexten). Überspringbar.
-- Erst jetzt, weil sich der Anfang vorher noch ändert.
+## 5. Danach (unverändert aus Runde 2, eigene Aufträge)
+- **Phase 15 – Aufgaben und Herausforderungen:** Nebenaufgaben je Epoche, Herausforderungen mit Einschränkung und Gefahren-Regler (baut auf `runModifiers`).
+- **Phase 16 – Online-Spielstand** (Anmeldung, Cloud-Speicher; Dienst und Kosten vorher mit dem Spieler klären).
+- **Phase 17 – Prolog und Tutorial** (erst wenn der Anfang feststeht).
+- **Phase 18 – App zum Herunterladen** (Capacitor; Entwicklerkonten vorher klären).
+- **Später:** Kampf selbst steuern auf der 3D-Karte (First/Third Person, AS B.9 erwähnt es), Küche mit Spezialmahlzeiten, bezahlte Offline-Boni.
 
-### Phase 14 – App zum Herunterladen
-- Mit Capacitor als App für iOS und Android verpacken (Speicher, Offline, Benachrichtigungen bei Wellen-Ende).
-- Braucht Entwicklerkonten des Spielers (Apple 99 $/Jahr, Google einmalig 25 $) – vor dem Start klären.
-- Bis dahin: als PWA über „Zum Home-Bildschirm“ installierbar.
+## 6. Offene Punkte (vor der jeweiligen Phase mit dem Spieler klären, sonst entscheidet die Phase)
+- Genaue Wellenziele und Tribute je Aufstieg (PK sagt „noch festzulegen“) – Startwerte aus PK, nach Phase 4 testen.
+- Was beim Prestige genau bleibt (DE: „im Spiel testen“) – Phase 14.
+- Ob Bewohner später doch Nahrung pro Haus verbrauchen (2.2) – nach dem Test von Phase 2/4.
+- Ob die Konter-Werte im Spiel irgendwo erklärt werden (z. B. Bestiarium nach der ersten Begegnung) – Phase 7.
