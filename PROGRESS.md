@@ -395,6 +395,17 @@ Nach dem ersten Spieltest von Phase 1 war das Spiel zu schnell.
 6. Fühlt sich die Bronzezeit flüssig an, oder gibt es lange Stellen, an denen nichts bezahlbar ist (Bronze und Werkzeuge)?
 7. Alter Spielstand: Bleiben alle Level erhalten, und steht in der Chronik der Hinweis auf die Hürden?
 
+## Prototyp: 3D-Karte (eigenes Modul, außerhalb der Phasen)
+- Eigene Seite `karte.html` mit Three.js (`src/map3d/`); liest den Spielstand nur, die Spiellogik bleibt unberührt.
+- Eine Karte, drei Ringe: Kern (Hauptgebäude, Held, Militär), Stadt (Verarbeitung), Ring (Rohstoffzonen). Knöpfe Kern/Stadt/Ring fliegen die Kamera auf die Zoomstufe; ein Finger verschiebt, zwei zoomen und drehen.
+- Feste Platz-IDs in `src/data/map.ts`: 44 Gebäude-/Zonenplätze, 3 Mauerringe, Turmplätze 8/12/16 (`t_kern_1` …) in der Bau-Reihenfolge aus Abschnitt 9 (Wellenseite Süd, gegenüber, Seiten, Diagonalen). Zone und Verarbeitung eines Rohstoffs liegen im selben Winkel.
+- Nebel wie im Skilltree: gebaut = Modell (größer je Stufe), sichtbar = Baustelle mit „?“, sonst nichts.
+- Modi: „Mein Spielstand“ (wenn vorhanden) und Vorschau je Zeitalter (1, 2, 3, 5, 7). Baustoffe wechseln mit dem Zeitalter (Palisade/Stroh → Stein/Ziegel).
+- Alle Modelle Low-Poly aus Grundformen im Code (`src/map3d/models.ts`), mit kleinen Animationen (Rauch, Mühle, Wasserrad, Boot, Tiere, Fahne). Austauschbar gegen glTF-Dateien.
+- „Probe-Welle“: Gegner kommen über die Südstraße, Türme schießen Pfeile (nur Optik, kein Kampf).
+- Tests: `tests/map.test.ts` (Platz-IDs eindeutig, Knoten existieren, Ringe, Turm-Reihenfolge, Belegung aus Spielstand und Vorschau).
+- Offen: Link aus dem Spiel, Wellen aus dem echten Kampf, Held auf der Karte, eigene Turmtypen-Modelle, Leistung auf schwachen Handys messen.
+
 ## Offen / Ideen für später
 - Wellen: Der Bot hängt ohne Prestige lange um Welle 19 (2–5 h) und erreicht nach 20 h etwa Welle 59; der Gegnerschaden (×1,15/Welle) überholt die Mauer schnell. Spielbar, aber für echte Spieler beobachten.
 - Bronzezeit: Kupfer, Zinn, Federn und Wolle liegen oft (etwa 40–65 % der Zeit) am Lagerlimit.

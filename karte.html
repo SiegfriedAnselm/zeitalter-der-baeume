@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#1c1b19">
+<link rel="icon" href="./icon.svg" type="image/svg+xml">
+<title>Karte (Prototyp) – Zeitalter der Bäume</title>
+</head>
+<body class="map-page">
+<canvas id="map" aria-label="3D-Karte des Dorfs"></canvas>
+<header class="map-top">
+  <a class="map-btn" href="./index.html" aria-label="Zurück zum Skilltree">←</a>
+  <div class="map-title"><b>Karte</b> <small>Prototyp</small><span id="age"></span></div>
+</header>
+<div class="map-mode"><select id="mode" aria-label="Was zeigt die Karte?"></select></div>
+<div id="info" class="map-info" hidden></div>
+<nav class="map-bottom" aria-label="Zoomstufe">
+  <button data-ring="kern" aria-pressed="true">Kern</button>
+  <button data-ring="stadt" aria-pressed="false">Stadt</button>
+  <button data-ring="ring" aria-pressed="false">Ring</button>
+  <button id="wave" class="map-wave">Probe-Welle</button>
+</nav>
+<script type="module" src="/src/map3d/main.ts"></script>
+</body>
+</html>
