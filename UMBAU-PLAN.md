@@ -126,7 +126,11 @@ Epoche 10 heißt **„Zeitalter der Magie und des Glaubens“**. Glaube und Magi
 - **Gegner** (AS B.8) bekommen die Glaubensseite: Schattenwesen/Untote werden Dämonen und Untote, gefallene Lichtpriester werden gefallene Engel; **Bosse** der Epoche 10 sind Erzdämonen bzw. ein gefallener Erzengel.
 - **Türme:** Lichtturm → **Kathedralturm** (göttlich), Schattenobelisk → **Höllenschlund** (satanisch), Bannturm bleibt.
 - **Wunder** von Glaube & Kultur bekommen in Epoche 10 ein letztes Wunder je Seite (z. B. „Himmelspforte“ / „Höllentor“).
-- **Fünf Meisterberufe (Spieler, 04.12.):** Erzmagier (Sammler-Linie), Druide (Holzfäller-Linie), Bestienbändiger (Jäger-Linie) und **zusätzlich Hohepriester** (göttlich) und **Hexenmeister** (satanisch) am Ende der Schamanen-Linie (aus dem Jäger). Alle fünf sind **Meisterberufe**: nur für **Wurzel-Bewohner** der passenden Linie (keine Setzlinge, keine Pfropfreiser), je eine Meisterstelle. Ein Jäger-Wurzelbewohner kann damit Bestienbändiger, Hohepriester oder Hexenmeister werden; über Okkultist/Spiritist wählt er in Epoche 10 seine Seite. Die Anzeige „welche Wurzel-Bewohner sind am nächsten dran“ gilt für alle fünf.
+- **Fünf Meisterberufe (Spieler, 04.12.):** Alle nur für **Wurzel-Bewohner** der passenden Linie (keine Setzlinge, keine Pfropfreiser), je eine Meisterstelle. Zwei der drei Startberufe führen zu **zwei** Meisterberufen, zwischen denen sich der Bewohner unterwegs entscheidet:
+  - **Sammler** → **Erzmagier** oder **Hohepriester** (göttlich). Der Hohepriester entsteht aus der Wissens-Linie (Erzähler → Schreiber → Lehrer → Mönch → …).
+  - **Jäger** → **Bestienbändiger** oder **Hexenmeister** (satanisch). Der Hexenmeister entsteht aus der Schamanen-Linie (Schamane → Wahrsager → … → Okkultist/Spiritist).
+  - **Holzfäller** → **Druide**.
+  Die Anzeige „welche Wurzel-Bewohner sind am nächsten dran“ gilt für alle fünf. Den Berufsbaum aus PK entsprechend ergänzen (Phase 0/3).
 
 ## 3. Regeln für jede Phase
 
