@@ -6,7 +6,7 @@ import {
   towerAngles, TOWER_SIZE, wallMaterial,
 } from '../src/data/map';
 import { layoutFromGame, placeTowers } from '../src/map3d/layout';
-import { mapLink, nodeLink, parseNodeLink } from '../src/map3d/link';
+import { backLink, cameFromMap, mapLink, nodeLink, parseNodeLink } from '../src/map3d/link';
 import { Game } from '../src/engine/game';
 import { newState } from '../src/engine/state';
 
@@ -252,6 +252,14 @@ describe('3D-Karte: Tipp → Knoten', () => {
     expect(parseNodeLink('')).toBeNull();
     expect(mapLink('s_sawmill')).toBe('./karte.html?slot=s_sawmill');
     expect(mapLink(null)).toBe('./karte.html');
+  });
+
+  it('Zurück-Pfeil der Karte führt ins laufende Spiel, nicht auf den Startbildschirm', () => {
+    expect(cameFromMap(backLink().slice(backLink().indexOf('?')))).toBe(true);
+    expect(parseNodeLink(backLink().slice(backLink().indexOf('?')))).toBeNull();
+    expect(cameFromMap('')).toBe(false);
+    const html = readFileSync(new URL('../karte.html', import.meta.url), 'utf8');
+    expect(html).toContain(`href="${backLink()}"`);
   });
 
   it('jeder Knoten eines Platzes liegt in einer Kategorie (der Sprung findet ihn)', () => {

@@ -12,6 +12,12 @@ export interface ChangelogEntry {
 
 export const changelog: ChangelogEntry[] = [
   {
+    version: '0.7.2',
+    date: '04.12.2026',
+    title: 'Zurück von der Karte',
+    points: ['Der Pfeil oben links auf der Karte führt jetzt zurück ins Dorf und nicht mehr auf den Startbildschirm.'],
+  },
+  {
     version: '0.7.1',
     date: '04.12.2026',
     title: 'Die Karte für alle 10 Epochen',

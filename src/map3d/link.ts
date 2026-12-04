@@ -17,3 +17,13 @@ export function parseNodeLink(search: string): { node: string; slot: string | nu
   if (!node) return null;
   return { node, slot: p.get('from') === 'karte' ? p.get('slot') : null };
 }
+
+/** Link von der Karte zurück ins Dorf: direkt ins laufende Spiel, nicht auf den Startbildschirm. */
+export function backLink(): string {
+  return './index.html?from=karte';
+}
+
+/** Kommt man von der Karte zurück (mit oder ohne Knoten)? */
+export function cameFromMap(search: string): boolean {
+  return new URLSearchParams(search).get('from') === 'karte';
+}
