@@ -113,6 +113,7 @@ describe('Rohstoff-Ketten Zeitalter 1–3', () => {
 
   it('Kategorien erscheinen erst im passenden Zeitalter-Ring', () => {
     const g = new Game(content);
+    g.state.nodes.forester = { tier: 1, level: 1 }; // 0.7.3: Nahrung erscheint mit dem Förster
     g.state.stats['made:planks'] = D(100);
     g.state.stats['made:food'] = D(100);
     g.checkDiscoveries(true);

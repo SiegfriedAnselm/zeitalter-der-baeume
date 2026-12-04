@@ -143,7 +143,8 @@ describe('Holz-Kette und langsamer Start', () => {
     const when = (text: string) => r.milestones.find((m) => m.text === text)?.t ?? Infinity;
     expect(when('entdeckt: Holzfäller')).toBeGreaterThan(90);
     expect(when('entdeckt: Holzfäller')).toBeLessThan(150);
-    expect(when('gekauft: Holzlager I')).toBeLessThan(10 * 60);
+    // 0.7.3: Der Sammler kommt jetzt sofort und zieht anfangs Käufe auf sich – Holzlager bis 12 min
+    expect(when('gekauft: Holzlager I')).toBeLessThan(12 * 60);
     const age2 = r.ages.find((a) => a.age === 2)?.t ?? Infinity;
     expect(when('gekauft: Sägewerk I')).toBeGreaterThanOrEqual(age2);
   }, 60000);

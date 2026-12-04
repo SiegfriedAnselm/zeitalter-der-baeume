@@ -46,6 +46,7 @@ describe('Nahrung (Phase 2): nur noch ein Rohstoff', () => {
     g.state.stats['made:food'] = D(200);
     g.state.stats['made:planks'] = D(50);
     g.state.age = 2; // Runde 3: Fischer ist Jungsteinzeit
+    g.state.nodes.forester = { tier: 1, level: 1 }; // 0.7.3: Nahrung erscheint mit dem Förster
     g.state.nodes.gatherer = { tier: 1, level: 1 };
     g.recompute();
     expect(g.isVisible('fisher')).toBe(false);

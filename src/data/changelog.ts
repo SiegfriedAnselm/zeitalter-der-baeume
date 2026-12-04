@@ -12,6 +12,15 @@ export interface ChangelogEntry {
 
 export const changelog: ChangelogEntry[] = [
   {
+    version: '0.7.3',
+    date: '04.12.2026',
+    title: 'Nahrung von Anfang an',
+    points: [
+      'Die Kategorie Nahrung mit dem Sammler erscheint jetzt gleich mit dem Förster, nicht erst mit dem Holzlager.',
+      'Der erste Sammler ist gratis. So gibt es Nahrung für Förster- und Holzfäller-Level, den Helden und die Gilden schon in den ersten Minuten.',
+    ],
+  },
+  {
     version: '0.7.2',
     date: '04.12.2026',
     title: 'Zurück von der Karte',
