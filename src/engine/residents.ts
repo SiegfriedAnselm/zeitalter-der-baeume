@@ -59,6 +59,7 @@ export function slotsOf(g: Game, id: Id): number {
   const def = g.nodeById.get(id);
   const st = g.state.nodes[id];
   if (!def?.job || !st || st.level <= 0) return 0;
+  if (def.slotsPerLevel) return def.slotsPerLevel * st.level * st.tier;
   return st.tier * g.balance.residents.slotsPerTier;
 }
 
@@ -234,17 +235,18 @@ export function tickResidents(g: Game, dt: number): boolean {
     if (!def?.job || !st || st.level <= 0) continue;
     const load = g.load(r.at);
     if (load <= 0) continue;
-    const learn = 1 + (g.stats['learn%:' + def.job] ?? 0) + (g.stats['learn%:*'] ?? 0);
+    const base = g.content.professions.find((p) => p.id === def.job)?.learn ?? 1;
+    const learn = base * (1 + (g.stats['learn%:' + def.job] ?? 0) + (g.stats['learn%:*'] ?? 0));
     r.xp[def.job] = (r.xp[def.job] ?? 0) + (dt / 60) * load * learn;
   }
   return changed;
 }
 
-/** Verwundet `n` zufällige gesunde Bewohner. Dauer: woundSec / (1 + Heilung). */
-export function woundResidents(g: Game, n: number): Resident[] {
+/** Verwundet `n` zufällige gesunde Bewohner (aus `pool`, sonst aus allen). Dauer: woundSec / (1 + Heilung). */
+export function woundResidents(g: Game, n: number, pool?: Resident[]): Resident[] {
   const b = g.balance.residents;
   const rs = g.state.residents;
-  const healthy = rs.list.filter((r) => !isWounded(g, r));
+  const healthy = (pool ?? rs.list).filter((r) => !isWounded(g, r));
   const out: Resident[] = [];
   const dur = b.woundSec / (1 + (g.stats['heal%'] ?? 0));
   for (let i = 0; i < n && healthy.length; i++) {

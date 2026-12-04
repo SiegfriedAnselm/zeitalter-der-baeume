@@ -136,5 +136,36 @@ if (bronze) {
   }
 }
 
+// Phase 5: Militär – zwei Strategien (wenige ausgerüstete Berufssoldaten gegen Miliz + viele billige Soldaten)
+{
+  const { militiaStats, troop } = await import('../src/engine/army');
+  const a = (r: typeof report, n: number) => r.ages.find((x) => x.age === n)?.t;
+  const idleOf = (r: typeof report) => r.idle.filter((x) => x.from >= 1800).reduce((m, x) => Math.max(m, x.length), 0);
+  const armyLine = (r: typeof report) => {
+    const g = r.game!;
+    const troops = content.combat.units
+      .map((u) => [u.name, troop(g, u.id)] as const)
+      .filter(([, x]) => x.plain + x.geared > 0)
+      .map(([n, x]) => `${n} ${x.plain + x.geared}${x.geared ? ` (${x.geared} ausgerüstet)` : ''}`)
+      .join(', ');
+    const m = militiaStats(g);
+    return `Truppen: ${troops || 'keine'} · Miliz ${m.count} (Erfahrung ×${m.skill.toFixed(2)}) · ausgebildet ${g.stat('trained').toNumber()}, gefallen ${g.stat('army.dead').toNumber()}`;
+  };
+  console.log('\nPhase 5 – Militär:');
+  console.log(`  Standard-Bot („Berufssoldaten“): ${armyLine(report)}, beste Welle ${report.final.bestWave}`);
+  if (!args.includes('--one')) {
+    const h = Math.min(hours, 12);
+    const pro = runBot(content, { seconds: h * 3600, army: 'pro' });
+    const mil = runBot(content, { seconds: h * 3600, army: 'militia' });
+    console.log(`  Zwei Bots (${h} h): „wenige, gut ausgerüstete Berufssoldaten“ gegen „Miliz + viele billige Soldaten“`);
+    for (const [label, r] of [['Berufssoldaten', pro], ['Miliz + billig ', mil]] as const) {
+      console.log(`     ${label}: Epoche 2 ${t(a(r, 2))}, Epoche 3 ${t(a(r, 3))}, Level ${r.final.levels}, beste Welle ${r.final.bestWave}, längster Stillstand ${fmtTime(idleOf(r))}`);
+      console.log(`        ${armyLine(r)}`);
+    }
+    const ok = (r: typeof report) => a(r, 2) !== undefined && idleOf(r) <= 300 && r.final.bestWave >= 10;
+    console.log(`  ${check(ok(pro) && ok(mil))} beide Wege spielbar (Epoche 2 erreicht, Stillstand höchstens 5 min, mindestens Welle 10)`);
+  }
+}
+
 console.log('\nBestände am Ende:');
 for (const [r, v] of report.final.resources) console.log(`  ${r.padEnd(16)} ${v}`);

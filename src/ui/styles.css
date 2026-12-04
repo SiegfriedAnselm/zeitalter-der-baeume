@@ -388,6 +388,14 @@ main { flex: 1; position: relative; overflow: hidden; }
 .pick button.on { border-color: var(--c, var(--focus)); background: color-mix(in srgb, var(--c, var(--focus)) 22%, var(--panel2)); }
 .seg { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; }
 .seg button { min-height: 44px; border-radius: 10px; border: 1px solid var(--line); background: var(--panel2); font-size: 15px; padding: 0 2px; }
+.seg.seg3 { grid-template-columns: repeat(3, 1fr); }
+.trainrow { display: flex; gap: 8px; align-items: center; justify-content: space-between; padding: 6px 0; border-top: 1px solid var(--line); }
+.trainrow .cost { margin-top: 2px; }
+.trainbtns { display: flex; gap: 4px; flex-shrink: 0; }
+.trainbtns .btn { min-width: 48px; min-height: 44px; }
+.trainorder { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 44px; }
+.qbar { flex: 1; font-size: 14px; padding: 6px 8px; border-radius: 8px; border: 1px solid var(--line);
+  background: linear-gradient(90deg, color-mix(in srgb, var(--c, var(--focus)) 35%, transparent) var(--p), transparent var(--p)); }
 .seg button.on { border-color: var(--c, var(--focus)); background: color-mix(in srgb, var(--c, var(--focus)) 22%, var(--panel2)); font-weight: 700; }
 
 /* ---------- Benötigt / Wird gebraucht für */

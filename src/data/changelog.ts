@@ -12,6 +12,18 @@ export interface ChangelogEntry {
 
 export const changelog: ChangelogEntry[] = [
   {
+    version: '0.6.0',
+    date: '04.12.2026',
+    title: 'Militär: Soldaten werden ausgebildet',
+    points: [
+      'Soldaten werden jetzt ausgebildet: Im Blatt einer Einheit bestellst du einfache oder ausgerüstete Soldaten, sie kommen einer nach dem anderen aus Kaserne, Schießhaus (früher Schießstand) und Stall. Die Gebäude haben begrenzte Plätze.',
+      'Ausgerüstete Soldaten (mit Rüstung, Schwert, Bogen …) sind stärker und fallen seltener. Kein Unterhalt – aber nach einer Welle können Soldaten fallen. „Nachschub“ bestellt sie automatisch nach.',
+      'Die Level einer Einheit heißen jetzt Drill und machen sie stärker.',
+      'Neu: die Bürgerwehr. Bewohner kämpfen ohne Kosten mit, sammeln Kampferfahrung und werden verwundet statt getötet – fehlen dafür aber bei der Arbeit.',
+      'Das Krankenhaus rettet Soldaten, die sonst fallen würden. Deine bisherigen Krieger stehen als ausgerüstete Soldaten bereit.',
+    ],
+  },
+  {
     version: '0.5.0',
     date: '04.12.2026',
     title: 'Werkzeuge als einzelne Güter',

@@ -33,20 +33,23 @@ describe('Gebäude und Militär', () => {
     expect(g.isVisible('u_spear')).toBe(false); // erst Eisenzeit
   });
 
-  it('Einheit: Truppgröße und Werte sind einzeln levelbar', () => {
+  // Phase 5: Die Truppgröße kommt aus der Ausbildung (tests/phase5.test.ts), nicht mehr aus den Leveln.
+  it('Einheit: Truppgröße aus der Ausbildung, Werte einzeln levelbar', () => {
     const g = new Game(content);
     g.state.age = 2;
     g.state.nodes.b_barracks = { tier: 1, level: 1 };
     g.state.nodes.u_club = { tier: 1, level: 2 };
+    g.state.army.units.club = { plain: 3, geared: 0 };
     g.recompute();
     const a = unitStats(g, club);
-    expect(a.size).toBe(3); // 2 × (1 + 0,5)
+    expect(a.size).toBe(3);
     expect(g.isVisible('u_club_atk')).toBe(true);
     expect(g.isVisible('u_club_def')).toBe(true);
     expect(g.isVisible('u_club_speed')).toBe(false);
     g.state.nodes.u_club_atk = { tier: 1, level: 1 };
     g.recompute();
-    expect(unitStats(g, club).atk).toBeCloseTo(a.atk * 1.2);
+    // Drill (u_club L2: +20 %) und Angriffs-Knoten (+20 %) addieren sich
+    expect(unitStats(g, club).atk).toBeCloseTo((a.atk * 1.4) / 1.2);
   });
 
   it('Truppen kämpfen mit und fangen Schaden an der Mauer ab', () => {
@@ -55,6 +58,7 @@ describe('Gebäude und Militär', () => {
     g.state.flags.waveSeen = '1';
     g.state.nodes.b_barracks = { tier: 1, level: 1 };
     g.state.nodes.u_club = { tier: 1, level: 5 };
+    g.state.army.units.club = { plain: 6, geared: 0 };
     g.recompute();
     expect(defenders(g).some((d) => d.id === 'u:club')).toBe(true);
     expect(armyTotals(g).hp).toBeGreaterThan(0);

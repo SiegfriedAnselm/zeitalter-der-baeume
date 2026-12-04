@@ -111,4 +111,20 @@ export const balance: Balance = {
     woundWallBelow: 0.5,
     seed: 20260603,
   },
+  /**
+   * Militär (Phase 5): Soldaten werden ausgebildet (Zeit, Warteschlange), kosten Nahrung (ab der Eisenzeit dazu Stoff)
+   * und auf Wunsch Ausrüstung. Ausgerüstete sind stärker, brauchen länger und sterben seltener. Kein Unterhalt.
+   * Verluste: verlorener Lebens-Anteil der Armee × deathShare; das Krankenhaus rettet einen Teil (`army.save%`).
+   */
+  army: {
+    gearAtk: 1.5,
+    gearDef: 1.6,
+    gearHp: 1.4,
+    gearTime: 1.5,
+    deathShare: 0.5,
+    gearDeath: 0.6,
+    saveCap: 0.5,
+    militiaXpPerWave: 3,
+    refillEvery: 10,
+  },
 };

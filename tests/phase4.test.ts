@@ -229,7 +229,8 @@ describe('Phase 4: Berufe in den Daten', () => {
     for (const n of content.nodes) if (n.job) expect(ids.has(n.job), n.id).toBe(true);
     const names = (ring: number) => content.professions.filter((p) => ['gatherer', 'woodcutter', 'hunter', 'fisher', 'farmer', 'herder', 'stonemason', 'carpenter', 'charcoaler', 'tanner', 'miner', 'smelter', 'smith', 'bowyer'].includes(p.id) && p.ring <= ring).length;
     expect(names(3)).toBe(14);
-    expect(content.professions.find((p) => p.id === 'militia')!.ring).toBe(4);
+    // Phase 5: Die Miliz (Bürgerwehr) kommt mit der Kaserne schon in der Bronzezeit (ENTSCHEIDUNGEN.md)
+    expect(content.professions.find((p) => p.id === 'militia')!.ring).toBe(2);
     // Jede Gilde hat einen Gilden-Knoten und zwei Talente
     for (const c of content.categories.filter((x) => x.job)) expect(content.nodes.filter((n) => n.category === c.id).length).toBe(3);
   });

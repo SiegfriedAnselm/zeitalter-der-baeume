@@ -471,6 +471,67 @@ Nach dem ersten Spieltest von Phase 1 war das Spiel zu schnell.
 7. Alter Spielstand aus der Bronzezeit: Sind die alten Werkzeuge als Meißel, Sicheln, Scheren und Blasebälge da (Chronik-Hinweis), und steht eine Werkbank?
 8. Fühlt sich die Bronzezeit flüssiger an als vorher (Bewohner kosten weniger Stoff)?
 
+## Umbau Runde 2 – Phase 5: Militär-Umbau ✅ (0.6.0)
+- **Ausbildung statt Truppgröße aus Leveln:**
+  - Soldaten werden bestellt (Kosten sofort) und je Gebäude einer nach dem anderen ausgebildet, mit sichtbarer Warteschlange; Abbrechen erstattet.
+  - Kaserne, **Schießhaus** (früher Schießstand) und Stall haben Plätze (4/4/3 je Level) und bilden mit jedem Level schneller aus.
+  - Die Einheiten-Knoten heißen jetzt „Drillen“: Level 1 erlaubt die Ausbildung, jedes Level gibt +10 % Angriff, Verteidigung und Leben; Angriff/Verteidigung/Leben/Tempo bleiben einzeln levelbar.
+- **Kosten:** Nahrung, ab der Eisenzeit Nahrung + Stoff (Bogenschützen dazu Pfeile, Späher Leder). Kein Unterhalt.
+- **Einfach oder ausgerüstet** (je Bestellung): Ausrüstung aus Phase 3 (Rüstungen, Schwerter, Bögen, Pfeile, Spitzen) macht einen Soldaten stärker (Angriff ×1,5, Verteidigung ×1,6, Leben ×1,4) und lässt ihn seltener fallen, dauert aber ×1,5.
+- **Soldaten können fallen:** Nach jeder Welle stirbt ein Teil, je nachdem, wie viel Leben die Armee verloren hat. Nachschub (Aus / Einfach / Ausgerüstet) bestellt Gefallene automatisch nach.
+- **Miliz:** neue **Bürgerwehr** (Militär › Miliz, ab der Kaserne).
+  - Bewohner werden dort eingeteilt, kämpfen ohne Kosten mit und sammeln Kampferfahrung (vor allem in Wellen).
+  - Sie werden verwundet statt getötet, fehlen dafür aber in den Ketten.
+- **Krankenhaus:** heilt verwundete Milizionäre schneller, und der Feldscher rettet +5 % je Level der Soldaten, die sonst fallen würden.
+- **Verflechtung:** Bürgerwehr und die Drill-Knoten der Epochen 2–3 stehen in `weave.ts`. Sie haben jeweils:
+  - eine eigene Leiter
+  - Hürden für Level 5 und Stufe II
+  - Querverbindungen: Mauer, Bogenturm, Krankenhaus
+
+  Die Regel-Tests aus Phase 4b laufen über sie.
+- **Spielstand v12:** Alte Trupps werden ausgebildete, ausgerüstete Soldaten, und die Level zählen als Drill – kein Stand wird schwächer (Ladetest).
+- **Neue Entscheidungen für den Spieler:**
+  1. **Viele billige oder wenige gut ausgerüstete Soldaten:** Ausrüstung kostet Rüstungen/Schwerter/Bögen und Zeit, spart aber Verluste. Die Plätze sind begrenzt, also zählt jeder Platz.
+  2. **Miliz oder Berufssoldaten:** Die Miliz kostet nichts und stirbt nicht, nimmt aber Arbeiter aus den Ketten. Berufssoldaten kosten Nahrung, Stoff und Ausrüstung und können fallen.
+  3. **Welche Einheit in welches Gebäude:** Die Plätze teilen sich alle Einheiten eines Gebäudes.
+  4. **Nachschub automatisch oder von Hand:** Automatisch hält die Truppe voll, frisst aber Nahrung, die für Level fehlt.
+  5. **Krankenhaus ausbauen** (weniger Gefallene, schnellere Miliz) oder lieber Kaserne (mehr Plätze).
+- **Prüfungen:**
+  - 193 Tests grün. Neu ist `tests/phase5.test.ts` mit 19 Tests:
+    - Daten
+    - Ausbildung: Zeit, Warteschlange, Abbrechen, Plätze, Tempo, ausgerüstet, Drill, kein Unterhalt
+    - Verluste und Krankenhaus, Nachschub
+    - Miliz: kämpft, lernt, wird verwundet und heilt
+    - Kampf mit Gefallenen, Probelauf
+    - Spielstand und v11-Ladetest
+    - beide Bot-Strategien
+  - Typprüfung und Build ok.
+  - UI-Rauchtest `npx tsx scripts/shots.ts <ordner> phase5` bei 360 px, hell und dunkel: keine Konsolenfehler. Geprüft wurden Fußtruppen, Keulenkrieger-Blatt mit Ausbildung/Warteschlange/Nachschub, Bürgerwehr mit Miliz, Schießhaus und das Militär-Reich.
+  - `phase4`, `phase4b`, `phase4c` und `military` ebenfalls fehlerfrei.
+- **Sim** (`npm run sim -- --hours 24`):
+  - Epoche 2 nach 3 h 14, Epoche 3 nach 6 h 38, 1 210 Level, beste Welle 49.
+  - ✓ längster Stillstand in den ersten 30 min: 1:50
+  - ✓ danach über 24 h: höchstens 1:20
+  - Zwei Bots (12 h):
+
+    | Bot | Epoche 3 nach | Level | beste Welle | Truppen | ausgebildet / gefallen |
+    |---|---|---|---|---|---|
+    | „Berufssoldaten“ (ausgerüstet, keine Miliz) | 6 h 38 | 1 110 | 48 | 52 Soldaten, alle ausgerüstet | 76 / 24 |
+    | „Miliz + billig“ | 6 h 17 | 1 100 | 40 | 56 einfache Soldaten + 6 Milizionäre (Erfahrung ×1,64) | 94 / 38 |
+
+  - ✓ Beide Wege sind spielbar und fühlen sich verschieden an: Berufssoldaten halten Wellen besser, Miliz und billige Truppen sparen Ausrüstung und kommen schneller in die Eisenzeit.
+
+### Bitte auf dem Handy testen
+1. Militär › Fußtruppen › Keulenkrieger: Ist „Drillen“ (Level) gegenüber „Ausbildung“ (Soldaten) verständlich?
+2. Ausbildung: „+1“ / „+5“ einfach und ausgerüstet bestellen – läuft der Balken in der Warteschlange, und kommen die Soldaten einer nach dem anderen?
+3. Kaserne voll: Erscheint „Kaserne ist voll“, und bringt ein Kasernen-Level wirklich 4 Plätze mehr?
+4. Eine Welle verlieren oder knapp gewinnen: Steht in der Chronik „Gefallen: …“, und schrumpft der Trupp? Bestellt „Nachschub“ nach?
+5. Bürgerwehr bauen und Bewohner einteilen: Kämpft die Miliz mit (Kampf-Anzeige), steigt die Erfahrung nach Wellen, und werden Verwundete rot markiert?
+6. Krankenhaus ausbauen: Rettet der Feldscher Soldaten („Das Krankenhaus rettet …“), und heilen Milizionäre schneller?
+7. Heißt der Schießstand überall „Schießhaus“?
+8. Alter Spielstand mit Truppen: Sind alle Krieger als ausgerüstete Soldaten da (Hinweis in der Chronik)?
+9. Fühlt sich die Wahl „Miliz oder Berufssoldaten“ echt an – fehlen die Milizionäre spürbar in den Ketten?
+
 ## Offen / Ideen für später
 - Wellen: Der Bot hängt ohne Prestige lange um Welle 19 (2–5 h) und erreicht nach 20 h etwa Welle 59; der Gegnerschaden (×1,15/Welle) überholt die Mauer schnell. Spielbar, aber für echte Spieler beobachten.
 - Bronzezeit: Kupfer, Zinn, Federn und Wolle liegen oft (etwa 40–65 % der Zeit) am Lagerlimit.

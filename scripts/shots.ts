@@ -770,6 +770,73 @@ try {
     await sleep(800);
     await shot('kette-holz-werkzeug');
   }
+  if (scenario === 'phase5') {
+    // Phase 5: Militär – Einheit mit Ausbildung (einfach/ausgerüstet, Warteschlange, Nachschub), Schießhaus,
+    // Bürgerwehr mit Miliz, Militär-Reich
+    await page.evaluate(() => {
+      const s = (window as any).__store;
+      const g = s.game;
+      const D = g.res('trees').constructor;
+      for (const [k, v] of Object.entries({ forester: 5, lumberjack: 5, sawmill: 4, woodstore: 5, gatherer: 4, hunter: 3, field: 4, granary: 4, house: 4, quarry: 3, b_longhouse: 2, b_barracks: 2, b_range: 1, u_club: 2, u_sling: 1, m_militia: 2, b_hospital: 2, fletcher: 2, tipmaker: 2, armorer: 1, armorystore: 2 }))
+        g.state.nodes[k] = { tier: 1, level: v };
+      g.state.age = 2;
+      g.state.flags.waveSeen = '1';
+      for (const [r, v] of Object.entries({ food: 300, logs: 200, planks: 200, stone: 100, bronze: 30, armor: 6, arrowheads: 20, arrows: 30, fame: 20 }))
+        g.state.res[r] = new D(v);
+      for (const r of ['planks', 'bronze', 'armor', 'arrowheads', 'arrows']) g.state.stats['made:' + r] = new D(20);
+      g.state.stats['made:planks'] = new D(200);
+      g.state.army.units.club = { plain: 3, geared: 2 };
+      g.state.army.units.sling = { plain: 2, geared: 0 };
+      const rs = g.state.residents;
+      while (rs.list.length < 8) rs.list.push({ id: rs.nextId++, name: ['Agnes', 'Bodo', 'Clara', 'Dietrich', 'Edda', 'Hagen', 'Ida', 'Kuno'][rs.list.length], female: rs.list.length % 2 === 0, at: null, xp: {} });
+      for (const r of rs.list.slice(4, 8)) { r.at = 'm_militia'; r.fixed = true; r.xp.militia = 40; }
+      rs.list[7].woundedUntil = g.state.time + 200;
+      g.recompute();
+      g.checkDiscoveries(true);
+      g.simulate(2);
+      g.drainEvents();
+      (window as any).__trainOrder = true;
+      s.toasts = [];
+      s.go({ level: 3, realm: 'military', cat: 'm_infantry' });
+    });
+    await sleep(900);
+    await page.evaluate(async () => {
+      const s = (window as any).__store;
+      const g = s.game;
+      // Bestellen über die Engine wie der Knopf (+2 einfach, +1 ausgerüstet)
+      const army = await import(/* @vite-ignore */ '/src/engine/army.ts' as string);
+      army.train(g, 'club', false, 2);
+      army.train(g, 'club', true, 1);
+      army.setRefill(g, 'club', 'plain');
+      g.simulate(5);
+      s.toasts = [];
+      s.emit();
+    });
+    await sleep(300);
+    await shot('fusstruppen');
+    await page.evaluate(() => (window as any).__store.select({ kind: 'node', id: 'u_club' }));
+    await sleep(700);
+    await shot('blatt-keulenkrieger');
+    await page.evaluate(() => document.querySelector('.sheet')?.scrollTo(0, 2000));
+    await sleep(300);
+    await shot('blatt-keulenkrieger-ausbildung');
+    await page.evaluate(() => (window as any).__store.select({ kind: 'node', id: 'm_militia' }));
+    await sleep(700);
+    await shot('blatt-buergerwehr');
+    await page.evaluate(() => document.querySelector('.sheet')?.scrollTo(0, 2000));
+    await sleep(300);
+    await shot('blatt-buergerwehr-unten');
+    await page.evaluate(() => (window as any).__store.select({ kind: 'node', id: 'b_range' }));
+    await sleep(700);
+    await shot('blatt-schiesshaus');
+    await page.evaluate(() => {
+      const s = (window as any).__store;
+      s.select(null);
+      s.go({ level: 2, realm: 'military' });
+    });
+    await sleep(900);
+    await shot('reich-militaer');
+  }
   if (scenario === 'banner') {
     await page.evaluate(() => (window as any).__store.showBanner('Bronzezeit', 'Neue Ringe öffnen sich', '#b0793a'));
     await page.evaluate(() => (window as any).__store.emit());

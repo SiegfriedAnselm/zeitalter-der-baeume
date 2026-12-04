@@ -4,6 +4,15 @@ import { tiered } from '../costs';
 
 // ------------------------------------------------------------ Gebäude-Reich
 
+/** Militärgebäude (Phase 5): Plätze für Soldaten, Ausbildungstempo und etwas Angriff je Level. */
+function barracksEffects(id: string, cap: number): NodeDef['effects'] {
+  return [
+    { type: 'stat', key: 'army.cap.' + id, amount: cap, growth: 1, tierFactor: 2.5 },
+    { type: 'stat', key: 'train%:' + id, amount: 0.1, growth: 1 },
+    { type: 'stat', key: `army.${id}%`, amount: 0.05, growth: 1 },
+  ];
+}
+
 export const buildingNodes: NodeDef[] = [
   // Dorfgebäude (ab 50 Brettern)
   {
@@ -46,33 +55,33 @@ export const buildingNodes: NodeDef[] = [
     desc: '−4 % Kosten aller Knoten je Level. Baut später Kriegsgerät.',
     unlock: { age: 4 },
     hint: 'Ab der Antike.',
-    effects: [{ type: 'stat', key: 'cost%:*', amount: -0.04, growth: 1, tierFactor: 1.2 }],
+    effects: [{ type: 'stat', key: 'cost%:*', amount: -0.04, growth: 1, tierFactor: 1.2 }, { type: 'stat', key: 'army.cap.b_workshop', amount: 2, growth: 1, tierFactor: 2.5 }],
     cost: tiered(4, 3),
   },
   // Militärgebäude (ab Bronzezeit)
   {
     id: 'b_barracks', category: 'b_military', name: 'Kaserne', icon: 'military', hireLabel: 'Bauen', ring: 2,
-    desc: 'Bildet Fußtruppen aus. Jedes Level: +10 % Angriff der Fußtruppen.',
+    desc: 'Bildet Fußtruppen aus. Jedes Level: Platz für 4 weitere Soldaten, schnellere Ausbildung, +5 % Angriff der Fußtruppen.',
     unlock: { age: 2 },
     hint: 'Ab der Bronzezeit lassen sich Krieger ausbilden.',
     discoverText: 'Eine Kaserne ist möglich – das Dorf bekommt eigene Krieger.',
-    effects: [{ type: 'stat', key: 'army.b_barracks%', amount: 0.1, growth: 1 }],
+    effects: barracksEffects('b_barracks', 4),
     cost: { tiers: [{ planks: 25, bronze: 10, food: 50 }, { iron: 12, leather: 15 }, { iron: 30, coins: 12 }] },
   },
   {
-    id: 'b_range', category: 'b_military', name: 'Schießstand', icon: 'bow', hireLabel: 'Bauen', ring: 2,
-    desc: 'Bildet Fernkämpfer aus. Jedes Level: +10 % Angriff der Fernkämpfer.',
+    id: 'b_range', category: 'b_military', name: 'Schießhaus', icon: 'bow', hireLabel: 'Bauen', ring: 2,
+    desc: 'Bildet Fernkämpfer aus (früher Schießstand). Jedes Level: Platz für 4 weitere Schützen, schnellere Ausbildung, +5 % Angriff der Fernkämpfer.',
     unlock: { node: 'b_barracks' },
     hint: 'Erst eine Kaserne.',
-    effects: [{ type: 'stat', key: 'army.b_range%', amount: 0.1, growth: 1 }],
+    effects: barracksEffects('b_range', 4),
     cost: { tiers: [{ planks: 35, bronze: 15, arrows: 30 }, { iron: 15, planks: 100 }, { iron: 35, coins: 15 }] },
   },
   {
     id: 'b_stable', category: 'b_military', name: 'Stall', icon: 'horse', hireLabel: 'Bauen', ring: 3,
-    desc: 'Pferde für Späher und Reiter. Jedes Level: +10 % Angriff der Reiterei.',
+    desc: 'Pferde für Späher und Reiter. Jedes Level: Platz für 3 weitere Reiter, schnellere Ausbildung, +5 % Angriff der Reiterei.',
     unlock: { all: [{ age: 3 }, { node: 'b_barracks' }] },
     hint: 'Ab der Eisenzeit, mit Kaserne.',
-    effects: [{ type: 'stat', key: 'army.b_stable%', amount: 0.1, growth: 1 }],
+    effects: barracksEffects('b_stable', 3),
     cost: { tiers: [{ planks: 80, iron: 15, leather: 20 }, { iron: 40, coins: 15 }, { iron: 100, coins: 40 }] },
   },
   {
@@ -139,13 +148,14 @@ function unitNodes(): NodeDef[] {
       ring: u.ring,
       name: u.name,
       icon: u.range ? 'bow' : u.building === 'b_stable' ? 'horse' : 'sword',
-      hireLabel: 'Ausbilden',
-      desc: `${u.desc} Jedes Level: mehr Krieger im Trupp.`,
+      hireLabel: 'Drillen',
+      desc: `${u.desc} Level 1 erlaubt die Ausbildung, jedes Level: +10 % Angriff, Verteidigung und Leben.`,
       unlock: base,
       tease: u.ring > 2 ? { node: u.building } : undefined,
       hint: `Ab Zeitalter ${u.ring}.`,
       discoverText: `Neue Einheit: ${u.name}.`,
-      effects: [{ type: 'stat', key: `unit.${u.id}.size`, amount: 2, growth: 0.5, tierFactor: 3.5 }],
+      // Phase 5: Die Truppgröße kommt aus der Ausbildung; Level verbessern die Werte (Drill)
+      effects: (['atk', 'def', 'hp'] as const).map((k) => ({ type: 'stat' as const, key: `unit.${u.id}.${k}%`, amount: 0.1, growth: 1, tierFactor: 2 })),
       cost: tiered(u.ring, 1, (r) => unitGear(u, r)),
     });
     out.push(stat('atk', 'Angriff', 'sword', 'Härter zuschlagen.', 1, 0.2, 10));
@@ -156,4 +166,19 @@ function unitNodes(): NodeDef[] {
   return out;
 }
 
-export const militaryNodes: NodeDef[] = unitNodes();
+/**
+ * Bürgerwehr (Phase 5): Bewohner als Miliz. Jedes Level 2 Plätze (× Stufe). Die Miliz kämpft ohne Kosten mit,
+ * lernt im Kampf (Kampferfahrung) und wird verwundet statt getötet – fehlt dafür aber bei der Arbeit.
+ */
+export const militiaNode: NodeDef = {
+  id: 'm_militia', category: 'm_guard', name: 'Bürgerwehr', icon: 'shield', hireLabel: 'Aufstellen', ring: 2,
+  slotsPerLevel: 2,
+  desc: 'Bewohner greifen zur Waffe: 2 Plätze je Level, +8 % Kampfkraft der Miliz je Level. Kostet keine Ausrüstung, niemand stirbt – Verwundete fehlen eine Weile bei der Arbeit und beim Kampf.',
+  unlock: { node: 'b_barracks' },
+  hint: 'Mit der Kaserne können sich Bewohner zur Bürgerwehr melden.',
+  discoverText: 'Die Bewohner wollen ihr Dorf selbst verteidigen – eine Bürgerwehr ist möglich.',
+  effects: [{ type: 'stat', key: 'militia%', amount: 0.08, growth: 1 }],
+  cost: tiered(2, 0.8),
+};
+
+export const militaryNodes: NodeDef[] = [militiaNode, ...unitNodes()];

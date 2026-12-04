@@ -1,7 +1,8 @@
+import { armyCap, armyUsed, soldierCost, train, trainBlock } from './army';
 import { Game } from './game';
 import { convertInput, wearOptions } from './formulas';
 import { fmt } from './num';
-import { assignedTo, buyResident, isWounded, openSlots, residentBlock, residentCost, skillOf, slotsOf } from './residents';
+import { assign, assignedTo, buyResident, isWounded, openSlots, residentBlock, residentCost, skillOf, slotsOf } from './residents';
 import type { Cond, Content, NodeDef } from './types';
 import type { ReqItem } from './game';
 
@@ -52,6 +53,11 @@ export interface BotOptions {
    * Grundwerkzeug (oft ersetzen statt teuer und langlebig).
    */
   tools?: 'auto' | 'cheap';
+  /**
+   * Militär (Phase 5): 'pro' (Standard) bildet wenige, gut ausgerüstete Berufssoldaten aus und lässt die Bürgerwehr leer;
+   * 'militia' setzt auf die Miliz aus Bewohnern und viele billige, einfache Soldaten.
+   */
+  army?: 'pro' | 'militia';
 }
 
 /** Bewertung: wie „teuer“ ist ein Kauf gemessen am aktuellen Bestand? Kleiner = eher kaufen. */
@@ -274,10 +280,12 @@ export function runBot(content: Content, opt: BotOptions): BotReport {
     }
     // Kluger Spieler: Verarbeiter pausieren, die Rohstoffe für das nächste Ziel auffressen
     managePauses(g, content, saving);
+    // Militär: ausbilden bis zur Platzgrenze (Strategie je Bot)
+    manageArmy(g, opt.army ?? 'pro', saving);
     // Dann gierig kaufen
     for (let guard = 0; guard < 50; guard++) {
       const options = content.nodes
-        .filter((n) => g.isVisible(n.id))
+        .filter((n) => g.isVisible(n.id) && !(opt.army !== 'militia' && n.id === content.combat.militia?.node))
         .map((n) => ({ n, info: g.buyInfo(n.id) }))
         .filter((x) => x.info.ok && !Object.keys(x.info.cost).some((r) => saving.has(r)))
         // Bereits Gespartes für den Aufstieg nicht wieder ausgeben
@@ -425,6 +433,47 @@ function managePauses(g: Game, content: Content, saving: Set<string>) {
     const shouldPause = (eatsMissing && !makesMissing) || eatsAge || (allConv.length > 1 && stocked && eatsScarce);
     const want = shouldPause || idleWear ? 0 : wearSave ? 0.25 : 1;
     if (g.load(n.id) !== want) g.setLoad(n.id, want);
+  }
+}
+
+/**
+ * Ausbildung: je Denkschritt höchstens ein Soldat je Gebäude, nur aus Überschuss (Kosten ≤ 40 % des Vorrats, nichts
+ * Gespartes). 'pro' bildet die stärkste verfügbare Einheit ausgerüstet aus, 'militia' die billigste einfach und füllt die
+ * Bürgerwehr (Pause = leer bei 'pro').
+ */
+function manageArmy(g: Game, mode: 'pro' | 'militia', saving: Set<string>) {
+  const geared = mode === 'pro';
+  const mNode = g.content.combat.militia?.node;
+  if (mNode && g.isBuilt(mNode) && mode === 'pro' && g.load(mNode) !== 0) g.setLoad(mNode, 0);
+  // Miliz-Strategie: ein Viertel der Bewohner steht in der Bürgerwehr (die jüngsten, sie fehlen dafür in den Ketten)
+  if (mNode && g.isBuilt(mNode) && mode === 'militia') {
+    const list = g.state.residents.list;
+    const target = Math.min(slotsOf(g, mNode), Math.floor(list.length * 0.25));
+    let inM = assignedTo(g, mNode).length;
+    for (let i = list.length - 1; i >= 0 && inM < target; i--) {
+      const r = list[i];
+      if (r.at === mNode || r.fixed || isWounded(g, r)) continue;
+      assign(g, r.id, mNode, true);
+      inM++;
+    }
+  }
+  const byBuilding = new Map<string, typeof g.content.combat.units>();
+  for (const u of g.content.combat.units) {
+    if (trainBlock(g, u.id, geared)?.kind === 'locked') continue;
+    byBuilding.set(u.building, [...(byBuilding.get(u.building) ?? []), u]);
+  }
+  for (const [b, list] of byBuilding) {
+    if (armyUsed(g, b) >= armyCap(g, b)) continue;
+    // pro: stärkste Einheit (höchster Ring); militia: billigste (niedrigster Ring)
+    list.sort((x, y) => (geared ? y.ring - x.ring : x.ring - y.ring));
+    for (const u of list) {
+      const cost = soldierCost(g, u, geared);
+      const spare = Object.entries(cost).every(([r, v]) => !saving.has(r) && g.res(r).mul(0.4).gte(v));
+      if (spare && !trainBlock(g, u.id, geared)) {
+        train(g, u.id, geared, 1);
+        break;
+      }
+    }
   }
 }
 

@@ -168,6 +168,8 @@ export interface ProfessionDef {
   /** Epoche, in der die Gilde erscheint (früher, wenn ein Kettenglied mit diesem Beruf früher kommt). */
   ring: number;
   desc: string;
+  /** Faktor auf das Lernen durch Tun (Standard 1). Die Miliz lernt vor allem im Kampf, kaum beim Üben. */
+  learn?: number;
 }
 
 export interface CostDef {
@@ -220,6 +222,8 @@ export interface NodeDef {
   group?: Id;
   /** Beruf der Arbeitsplätze dieses Kettenglieds (Gilden). Glieder mit Beruf brauchen zugewiesene Bewohner. */
   job?: Id;
+  /** Arbeitsplätze je Level (× Stufe) statt `slotsPerTier` je Stufe – z. B. die Miliz. */
+  slotsPerLevel?: number;
   /**
    * Hürden (keine Rohstoffe): `level[L]` muss für den Kauf von Level L (jeder Stufe) erfüllt sein, `tier[T]` für den
    * Wechsel auf Stufe T. Erscheinen in der „Benötigt“-Liste des Knotens.
@@ -360,6 +364,26 @@ export interface Balance {
   rateSmoothingSec: number;
   /** Gilden: Bewohner, Arbeitsplätze, Lernen, Verwundung. */
   residents: ResidentBalance;
+  /** Militär (Phase 5): Ausbildung, Ausrüstung, Verluste, Miliz. */
+  army: ArmyBalance;
+}
+
+export interface ArmyBalance {
+  /** Ausgerüstete Soldaten: Faktor auf Angriff, Verteidigung, Leben und Ausbildungszeit. */
+  gearAtk: number;
+  gearDef: number;
+  gearHp: number;
+  gearTime: number;
+  /** Anteil der verlorenen Lebenspunkte der Armee, der Soldaten das Leben kostet (Rest: verwundet, erholt sich). */
+  deathShare: number;
+  /** Ausgerüstete sterben seltener (Faktor auf ihre Verluste). */
+  gearDeath: number;
+  /** Höchstens dieser Anteil Verlust wird durch Rettung (Krankenhaus, `army.save%`) verhindert. */
+  saveCap: number;
+  /** Miliz: Minuten Kampferfahrung je mitgekämpfter Welle. */
+  militiaXpPerWave: number;
+  /** Nachschub: alle so viele Sekunden gefallene Soldaten nachbestellen, sobald bezahlbar. */
+  refillEvery: number;
 }
 
 export interface ResidentBalance {
@@ -486,7 +510,36 @@ export interface GameState {
   research: { done: Record<Id, number>; queue: Id[]; progress: number; eureka: Record<Id, number> };
   /** Gilden: Bewohner (ab Spielstand 9). */
   residents: ResidentsState;
+  /** Militär: ausgebildete Soldaten, Warteschlange, Nachschub (ab Spielstand 12). */
+  army: ArmyState;
   log: LogEntry[];
+}
+
+/** Ein Trupp: einfache und ausgerüstete Soldaten; `cp`/`cg` = angefangene Verluste (Bruchteile). */
+export interface Troop {
+  plain: number;
+  geared: number;
+  cp?: number;
+  cg?: number;
+}
+
+/** Ein Ausbildungsauftrag: `n` Soldaten, `left` = Restzeit des ersten in Sekunden. */
+export interface TrainOrder {
+  unit: Id;
+  geared: boolean;
+  n: number;
+  left: number;
+}
+
+export interface ArmyState {
+  units: Record<Id, Troop>;
+  queue: TrainOrder[];
+  /** Nachschub je Einheit: Gefallene werden einfach oder ausgerüstet nachbestellt. */
+  refill: Record<Id, 'plain' | 'geared'>;
+  /** Noch nachzubestellende Gefallene je Einheit. */
+  due: Record<Id, number>;
+  /** Angefangene Verwundungen der Miliz (Bruchteil). */
+  mcarry?: number;
 }
 
 export interface WavesState {

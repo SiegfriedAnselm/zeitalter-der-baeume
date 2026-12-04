@@ -18,6 +18,7 @@ import type {
   ResourceDef,
 } from './types';
 import { deserialize, newState, serialize } from './state';
+import { applyLosses, tickArmy } from './army';
 import { estimateWave, finishBattle, startBattle, stepBattle } from './combat';
 import { autoAssign, bestSkillShare, newResidents, rngSeedFrom, tickResidents, woundResidents, workInfo } from './residents';
 
@@ -603,6 +604,7 @@ export class Game {
       if (this.state.residents.auto) autoAssign(this);
       this.dirty = true;
     }
+    if (tickArmy(this, dt)) this.dirty = true;
     // Lernen durch Tun: die Produktion übernimmt die neue Fähigkeit in festen Abständen
     if (this.state.time - this.learnRefreshedAt >= this.balance.residents.learnRefreshSec) {
       this.learnRefreshedAt = this.state.time;
@@ -669,6 +671,9 @@ export class Game {
     const healthy = this.state.residents.list.filter((r) => !(r.woundedUntil! > this.state.time)).length;
     const wounded = !won ? Math.max(1, Math.round(healthy * rb.woundShareLose)) : b.wallHp / b.wallMax < rb.woundWallBelow ? 1 : 0;
     if (wounded > 0) woundResidents(this, wounded);
+    // Militär (Phase 5): Soldaten können fallen, die Miliz wird verwundet und lernt
+    const lossFrac = b.armyMax ? 1 - (b.armyHp ?? 0) / b.armyMax : 0;
+    if (b.armyMax) applyLosses(this, lossFrac, true);
     if (won) {
       w.best = Math.max(w.best, b.wave);
       w.next = b.wave + 1;
@@ -689,7 +694,9 @@ export class Game {
 
   /** Probelauf der Welle auf einer Kopie des Spiels (ohne Fähigkeiten). Wird zwischengespeichert. */
   predictWave(wave = this.state.waves.next): WavePrediction {
-    const key = `${wave}|${this.totalLevels}|${this.state.age}|${Object.keys(this.state.flags).length}`;
+    const army = Object.values(this.state.army.units).reduce((n, t) => n + t.plain * 1 + t.geared * 1000, 0);
+    const militia = this.state.residents.list.filter((r) => r.at === this.content.combat.militia?.node && !(r.woundedUntil! > this.state.time)).length;
+    const key = `${wave}|${this.totalLevels}|${this.state.age}|${Object.keys(this.state.flags).length}|${army}|${militia}`;
     if (this.predictCache?.key === key) return this.predictCache.value;
     const copy = { ...this.state, waves: { ...this.state.waves, battle: null }, abilities: {} };
     const clone = new Game(this.content, deserialize(serialize(copy), this.content));

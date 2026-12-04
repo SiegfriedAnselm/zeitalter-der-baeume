@@ -149,7 +149,7 @@ Stand: 04.12.2026 (überarbeitet: freie Entscheidungen als Leitlinie, keine Ziel
 - Migration: vorhandene „Werkzeuge“ auf die neuen Werkzeuge der Epoche verteilen. Alle Kosten und `wear`-Einträge in `weave.ts` umstellen, „Wird gebraucht für“ pro Werkzeug.
 - Regel-Tests aus `tests/phase4b.test.ts` gelten auch hier; Stillstand-Grenze aus Abschnitt 3 einhalten.
 
-### Phase 5 – Militär-Umbau
+### Phase 5 – Militär-Umbau ✅ (umgesetzt, siehe `PROGRESS.md`)
 - Neue Knoten nach den Mustern aus `VERFLECHTUNG.md` Abschnitt 1 und 4 bauen (eigene Kostenleiter, Hürden für L4/L5 und Stufen, Verschleiß, Querverbindung) und in `src/data/weave.ts` eintragen; die Regel-Tests in `tests/phase4b.test.ts` gelten auch für sie.
 - Einheiten werden **ausgebildet** (mit Ausbildungszeit, Warteschlange). Level verbessern Angriff, Verteidigung, Leben und Tempo.
 - Kosten: Nahrung, später Nahrung + Stoff, plus Ausrüstung aus Phase 3.

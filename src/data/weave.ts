@@ -227,6 +227,16 @@ export const weaves: Record<Id, Weave> = {
   b_stable: { ladder: { 2: ['food'], 4: ['ropes'], 5: ['plow'] }, l5: R('husbandry') },
   b_smithy: { ladder: { 2: ['leather'], 4: ['swords'], 5: ['coins'] }, l5: N('weaponsmith', 3) },
 
+  // ---------------------------------------------------------------- Militär (Phase 5)
+  // Bürgerwehr: Rüstungen und Spitzen ab L4, Hürde Heilerhütte 2 (Verwundete brauchen Pflege), stärkt das Krankenhaus.
+  m_militia: { ladder: { 2: ['planks'], 4: ['armor'], 5: ['arrowheads'] }, l5: N('b_hospital', 2), t2: R('tactics'), push: { b_hospital: 0.02 } },
+  // Drill der Einheiten: eigene Leiter aus ihrer Ausrüstung, Hürde ihr Gebäude, Stufe II über Taktik bzw. Bogenschießen
+  u_club: { ladder: { 2: ['logs'], 4: ['armor'], 5: ['leather'] }, l5: N('b_barracks', 3), t2: R('tactics'), push: { d_wall: 0.02 } },
+  u_sling: { ladder: { 2: ['ropes'], 4: ['arrowheads'], 5: ['leather'] }, l5: N('b_range', 3), t2: R('archery') },
+  u_spear: { ladder: { 2: ['planks'], 4: ['armor'], 5: ['arrowheads'] }, l5: N('b_barracks', 4), t2: R('tactics') },
+  u_archer: { ladder: { 2: ['feathers'], 4: ['bows'], 5: ['arrows'] }, l5: N('bowyer', 3), t2: R('tactics'), push: { tw_bow: 0.02 } },
+  u_scout: { ladder: { 2: ['leather'], 4: ['ropes'], 5: ['swords'] }, l5: N('b_stable', 3), t2: R('husbandry') },
+
   // ---------------------------------------------------------------- Verteidigung (nur vorhandene Knoten)
   d_wall: { ladder: { 2: ['ropes'], 4: ['stone'], 5: ['blocks'] }, l4: R('knots'), l5: R('firehardening'), t2: all(R('masonry'), N('mason', 4)) },
   // Holzturm: ab L2 Munition (Pfeile), ab L4 ein Gegenstand der Steinzeit (Pfeilspitzen), L5 Platten

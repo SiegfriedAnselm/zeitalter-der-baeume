@@ -77,8 +77,9 @@ export function WorkersBlock({ id }: { id: Id }) {
   const w = workInfo(g, id);
   const m = g.machines[id];
   const job = def.job;
-  const unit = def.effects.find((e) => e.type === 'produce' || e.type === 'convert')!;
-  const label = unit.type === 'produce' ? resName(g, unit.res) : 'Gänge';
+  // Glieder ohne Herstellung (z. B. Bürgerwehr): nur Plätze und Einteilen, keine Rechnung
+  const unit = def.effects.find((e) => e.type === 'produce' || e.type === 'convert');
+  const label = unit?.type === 'produce' ? resName(g, unit.res) : 'Gänge';
   const base = m ? m.max.toNumber() * 60 / w.factor : 0;
   const here = assignedTo(g, id);
   const free = w.slots - here.length;
@@ -87,7 +88,7 @@ export function WorkersBlock({ id }: { id: Id }) {
   const paused = g.load(id) <= 0;
   return (
     <div class="workers">
-      <h4>Arbeiter <span class="mute small">{here.length} / {w.slots} · Beruf {prof.name}</span></h4>
+      <h4>{unit ? 'Arbeiter' : 'Eingeteilt'} <span class="mute small">{here.length} / {w.slots} · Beruf {prof.name}</span></h4>
       {paused && (
         <p class="hint">
           {here.length
@@ -97,7 +98,7 @@ export function WorkersBlock({ id }: { id: Id }) {
               : 'Pausiert – hier arbeitet niemand.'}
         </p>
       )}
-      {!paused && <p class="calc num">
+      {!paused && unit && <p class="calc num">
         {w.working.length === w.slots ? (
           <>Grundrate {fmt(D(base))} {label}/min × Beruf {times(w.jobMult)} × Bewohner {times(w.avgSkill)} = <b>{fmt(D(base * w.factor))}</b></>
         ) : w.working.length === 0 ? (

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { HousePanel, JobResidents, WorkerBadge } from './guilds';
+import { armyCap, armyUsed } from '../engine/army';
 import { heroStats, unitStats } from '../engine/combat';
 import type { Game } from '../engine/game';
 import { convertInput, feedsInto } from '../engine/formulas';
@@ -634,10 +635,11 @@ function UnitHead({ id }: { id: Id }) {
   const u = g.content.combat.units.find((x) => x.id === id);
   if (!u) return null;
   const us = unitStats(g, u);
+  const queued = g.state.army.queue.filter((o) => o.unit === u.id).reduce((n, o) => n + o.n, 0);
   return (
     <div class="unithead">
       <span class="mute small">
-        Trupp <b>{us.size}</b> · Angriff <b>{fmt(D(us.atk))}</b> · Verteidigung <b>{fmt(D(us.def))}</b> · Leben <b>{fmt(D(us.hp))}</b> · Tempo <b>{fmt(D(us.speed))}</b>
+        Trupp <b>{us.size}</b>{queued ? ` (+${queued} in Ausbildung)` : ''} · {g.nodeById.get(u.building)?.name} {armyUsed(g, u.building)} / {armyCap(g, u.building)} Plätze · Angriff <b>{fmt(D(us.atk))}</b> · Verteidigung <b>{fmt(D(us.def))}</b> · Leben <b>{fmt(D(us.hp))}</b> · Tempo <b>{fmt(D(us.speed))}</b>
         {u.range ? ` · ${u.range} m` : ''}{u.antiAir ? ' · trifft Fliegende' : ''}
       </span>
     </div>

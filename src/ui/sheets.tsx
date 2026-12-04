@@ -1,4 +1,5 @@
 import { useState } from 'preact/hooks';
+import { MilitiaControl, TrainControl } from './army';
 import { WorkersBlock } from './guilds';
 import { convertInput, mainOutput, wearOptions } from '../engine/formulas';
 import { content } from '../data';
@@ -10,7 +11,7 @@ import { Icon } from './icons';
 import { store, useStore } from './store';
 import { Pips, ReqList, statusText, workSec } from './views';
 
-function CostChips({ cost }: { cost: Record<Id, import('../engine/num').Decimal> }) {
+export function CostChips({ cost }: { cost: Record<Id, import('../engine/num').Decimal> }) {
   const g = store.game;
   const ks = Object.keys(cost);
   if (!ks.length) return <div class="cost"><span class="free">kostenlos</span></div>;
@@ -175,6 +176,8 @@ export function NodeSheet({ id }: { id: Id }) {
         </>
       )}
       <WorkersBlock key={id} id={id} />
+      {st.level > 0 && <TrainControl id={id} />}
+      {st.level > 0 && <MilitiaControl id={id} />}
       {st.level > 0 && g.recipesOf(def).length > 1 && <RecipeControl id={id} />}
       {st.level > 0 && <ToolControl id={id} />}
       {g.machines[id] && st.level > 0 && <LoadControl id={id} />}

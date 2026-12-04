@@ -146,4 +146,34 @@ function v10to11(s: any): any {
   return { ...s, version: 11, res, nodes, log: [...(s.log ?? []), ...notes.map((text) => ({ t, text, kind: 'info' }))] };
 }
 
-export const saveMigrations: Content['saveMigrations'] = { 6: v6to7, 8: v8to9, 9: v9to10, 10: v10to11 };
+/** Alte Truppgröße (bis v11): 2 × (1 + 0,5 × (Level − 1)) × 3,5^(Stufe − 1) Krieger je Einheiten-Knoten. */
+export function oldTroopSize(tier: number, level: number): number {
+  if (level <= 0) return 0;
+  return Math.floor(2 * (1 + 0.5 * (level - 1)) * Math.pow(3.5, tier - 1));
+}
+
+/**
+ * v11 → v12 (Umbau Phase 5, Militär): Die Truppgröße kam aus den Leveln der Einheiten-Knoten, jetzt aus der Ausbildung.
+ * Alte Trupps werden als ausgebildete, ausgerüstete Soldaten übernommen (sie hatten ihre Ausrüstung mit den Leveln
+ * bezahlt); die Level bleiben und zählen jetzt als Drill (+Angriff, Verteidigung, Leben). So wird kein Stand schwächer.
+ */
+function v11to12(s: any, content: Content): any {
+  const units: Record<string, { plain: number; geared: number }> = {};
+  let total = 0;
+  for (const u of content.combat.units) {
+    const n = s.nodes?.[u.node ?? `u_${u.id}`];
+    const size = n ? oldTroopSize(n.tier ?? 1, n.level ?? 0) : 0;
+    if (size > 0) {
+      units[u.id] = { plain: 0, geared: size };
+      total += size;
+    }
+  }
+  const army = { units, queue: [], refill: {}, due: {} };
+  const t = s.time ?? 0;
+  const notes = total
+    ? [`Neu: Soldaten werden jetzt ausgebildet. Deine ${total} Krieger stehen als ausgerüstete Soldaten bereit; die Level der Einheiten zählen als Drill.`]
+    : [];
+  return { ...s, version: 12, army, log: [...(s.log ?? []), ...notes.map((text) => ({ t, text, kind: 'info' }))] };
+}
+
+export const saveMigrations: Content['saveMigrations'] = { 6: v6to7, 8: v8to9, 9: v9to10, 10: v10to11, 11: v11to12 };

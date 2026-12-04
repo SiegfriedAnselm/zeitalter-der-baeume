@@ -194,9 +194,9 @@ describe('Spielstand v10 → v11 (Phase 4c)', () => {
   };
 
   it('verteilt alte Werkzeuge auf die Werkzeuge der Epoche, nichts geht verloren', () => {
-    expect(SAVE_VERSION).toBe(11);
+    expect(SAVE_VERSION).toBeGreaterThanOrEqual(11); // Phase 5: v12 (Militär) – die Migration v10 → v11 läuft weiter mit
     const s = old(2, 41);
-    expect(s.version).toBe(11);
+    expect(s.version).toBe(SAVE_VERSION);
     expect((s.res as any).tools).toBeUndefined();
     for (const t of toolsByAge[2]) expect(s.res[t].toNumber(), t).toBe(11); // 41 / 4 aufgerundet
     for (const t of toolsByAge[1]) expect(s.res[t]?.toNumber() ?? 0, t).toBe(0);

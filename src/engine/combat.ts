@@ -1,6 +1,7 @@
 // Abstrakte Kampfsimulation: Gegner laufen eine Strecke auf die Mauer zu,
 // Verteidiger mit Reichweite (Meter vor der Mauer) machen Schaden pro Sekunde.
 // Keine Grafik – nur Zahlen, Balken und ein kurzes Protokoll.
+import { militiaStats, troop } from './army';
 import type { Game, WavePrediction } from './game';
 import { D, type Decimal } from './num';
 import type { Cond, Id } from './types';
@@ -42,6 +43,21 @@ export interface UnitDef {
   range?: number;
   antiAir?: boolean;
   desc: string;
+  /** Knoten, dessen Level 1 die Ausbildung freischaltet (Drill). */
+  node?: Id;
+  /** Ausbildung je Soldat: Zeit (s), Kosten, Ausrüstung (nur für „ausgerüstet“). */
+  train?: { sec: number; cost: Record<Id, number>; gear: Record<Id, number> };
+}
+
+/** Miliz: Bewohner mit Arbeitsplatz `node` kämpfen mit. Werte je Bewohner, × `ageGrowth` je Zeitalter ab 2. */
+export interface MilitiaDef {
+  node: Id;
+  job: Id;
+  atk: number;
+  def: number;
+  hp: number;
+  speed: number;
+  ageGrowth: number;
 }
 
 export interface EnemyTypeDef {
@@ -104,6 +120,7 @@ export interface CombatConfig {
   hero: HeroBase;
   towers: TowerDef[];
   units: UnitDef[];
+  militia?: MilitiaDef;
   enemies: EnemyTypeDef[];
   waves: WaveConfig;
 }
@@ -210,10 +227,14 @@ export interface UnitStats {
 export function unitStats(g: Game, u: UnitDef): UnitStats {
   const p = `unit.${u.id}.`;
   const power = (1 + st(g, 'power%')) * (1 + st(g, 'army%'));
-  const size = Math.floor(st(g, p + 'size'));
-  const atk = u.atk * (1 + st(g, p + 'atk%')) * (1 + st(g, 'army.atk%')) * (1 + st(g, `army.${u.building}%`)) * power;
-  const def = u.def * (1 + st(g, p + 'def%')) * (1 + st(g, 'army.def%'));
-  const hp = u.hp * (1 + st(g, p + 'hp%')) * power;
+  // Phase 5: Truppgröße = ausgebildete Soldaten; Ausgerüstete zählen stärker (Durchschnitt je Kopf)
+  const t = troop(g, u.id);
+  const size = t.plain + t.geared;
+  const ab = g.balance.army;
+  const mix = (f: number) => (size ? (t.plain + t.geared * f) / size : 1);
+  const atk = u.atk * mix(ab.gearAtk) * (1 + st(g, p + 'atk%')) * (1 + st(g, 'army.atk%')) * (1 + st(g, `army.${u.building}%`)) * power;
+  const def = u.def * mix(ab.gearDef) * (1 + st(g, p + 'def%')) * (1 + st(g, 'army.def%'));
+  const hp = u.hp * mix(ab.gearHp) * (1 + st(g, p + 'hp%')) * power;
   const speed = u.speed * (1 + st(g, p + 'speed%'));
   const range = u.range ?? 6 + speed * 2;
   return { id: u.id, name: u.name, size, atk, def, hp, speed, range, antiAir: !!u.antiAir, dps: atk * size };
@@ -231,6 +252,10 @@ export function armyTotals(g: Game): { hp: number; def: number; size: number } {
     def += s.def * s.size;
     size += s.size;
   }
+  const m = militiaStats(g);
+  hp += m.hp * m.count;
+  def += m.def * m.count;
+  size += m.count;
   return { hp, def: size ? def / size : 0, size };
 }
 
@@ -272,6 +297,12 @@ export function defenders(g: Game, heroAlive = true, armyFrac = 1): Defender[] {
         targets: Math.max(1, Math.ceil(us.size / 4)), antiAir: us.antiAir, airMult: 1, armorPen: 0, slow: 0, aura: 0,
       });
     }
+  const m = militiaStats(g);
+  if (armyFrac > 0 && m.count > 0)
+    out.push({
+      id: 'militia', name: 'Miliz', dps: m.dps * (0.3 + 0.7 * armyFrac), range: 6 + m.speed * 2,
+      targets: Math.max(1, Math.ceil(m.count / 4)), antiAir: false, airMult: 1, armorPen: 0, slow: 0, aura: 0,
+    });
   return out;
 }
 
@@ -607,7 +638,7 @@ export function ownStrength(g: Game) {
     towerCount++;
   }
   const army = armyTotals(g);
-  const armyDps = c.units.reduce((s, u) => s + unitStats(g, u).dps, 0);
+  const armyDps = c.units.reduce((s, u) => s + unitStats(g, u).dps, 0) + militiaStats(g).dps;
   return {
     heroDps: h.dps,
     heroHp: h.hp,

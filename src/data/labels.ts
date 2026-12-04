@@ -52,6 +52,16 @@ export const statLabels: Record<string, StatLabel> = {
   'learn%:*': { name: 'Lerntempo aller Bewohner', fmt: 'pct' },
   'eureka%': { name: 'Heureka-Ziele', fmt: 'pct' },
   'trap%': { name: 'Fallenschaden', fmt: 'pct' },
+  'army.cap.b_barracks': { name: 'Plätze für Fußtruppen', fmt: 'num' },
+  'army.cap.b_range': { name: 'Plätze für Fernkämpfer', fmt: 'num' },
+  'army.cap.b_stable': { name: 'Plätze für Reiter', fmt: 'num' },
+  'army.cap.b_workshop': { name: 'Plätze für Kriegsgerät', fmt: 'num' },
+  'train%:b_barracks': { name: 'Ausbildungstempo Kaserne', fmt: 'pct' },
+  'train%:b_range': { name: 'Ausbildungstempo Schießhaus', fmt: 'pct' },
+  'train%:b_stable': { name: 'Ausbildungstempo Stall', fmt: 'pct' },
+  'train%': { name: 'Ausbildungstempo', fmt: 'pct' },
+  'militia%': { name: 'Kampfkraft der Miliz', fmt: 'pct' },
+  'army.save%': { name: 'Gerettete Soldaten (Feldscher)', fmt: 'pct' },
 };
 
 /** Fallback für prod%:<res> und storage%:<gruppe>. */

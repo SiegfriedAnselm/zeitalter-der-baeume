@@ -1,4 +1,31 @@
-import type { CombatConfig } from '../engine/combat';
+import type { CombatConfig, UnitDef } from '../engine/combat';
+import { ageCost } from './costs';
+
+/**
+ * Ausbildung je Soldat (Phase 5): Zeit, Kosten (Nahrung, ab der Eisenzeit dazu Stoff) und Ausrüstung aus der
+ * Waffenkammer (nur „ausgerüstet“). Bis zum Mittelalter feste Werte, danach wachsend nach Zeitalter (grob).
+ */
+const trainTable: Record<string, NonNullable<UnitDef['train']>> = {
+  club: { sec: 20, cost: { food: 15 }, gear: { armor: 1 } },
+  sling: { sec: 20, cost: { food: 12 }, gear: { arrowheads: 4 } },
+  spear: { sec: 30, cost: { food: 25, cloth: 2 }, gear: { armor: 1, arrowheads: 3 } },
+  archer: { sec: 30, cost: { food: 20, cloth: 2, arrows: 4 }, gear: { bows: 1, armor: 1 } },
+  scout: { sec: 40, cost: { food: 40, cloth: 2, leather: 2 }, gear: { armor: 1, swords: 1 } },
+  sword: { sec: 40, cost: { food: 40, cloth: 4 }, gear: { swords: 1, armor: 2 } },
+  rider: { sec: 50, cost: { food: 60, cloth: 4, leather: 4 }, gear: { swords: 1, armor: 2 } },
+  pike: { sec: 50, cost: { food: 70, cloth: 6 }, gear: { swords: 1, armor: 3 } },
+  xbow: { sec: 50, cost: { food: 60, cloth: 6, arrows: 10 }, gear: { bows: 2, armor: 2 } },
+  knight: { sec: 70, cost: { food: 120, cloth: 8, leather: 6 }, gear: { swords: 2, armor: 4 } },
+};
+
+function training(u: UnitDef): NonNullable<UnitDef['train']> {
+  if (trainTable[u.id]) return trainTable[u.id];
+  const k = Math.pow(1.8, u.ring - 5);
+  const r = (v: number) => Math.max(1, Math.round(v * k));
+  return { sec: Math.round(50 * Math.pow(1.2, u.ring - 5)), cost: { food: r(80), cloth: r(6) }, gear: ageCost(u.ring, 0.25) };
+}
+
+const withTraining = (units: UnitDef[]): UnitDef[] => units.map((u) => ({ ...u, node: `u_${u.id}`, train: training(u) }));
 
 /** Kampf-Grundwerte, Turmtypen, Gegner und Wellen. */
 export const combat: CombatConfig = {
@@ -23,7 +50,7 @@ export const combat: CombatConfig = {
     { id: 'tesla', name: 'Elektroturm', node: 'tw_tesla', range: 45, targets: 4, antiAir: true },
     { id: 'laser', name: 'Laserturm', node: 'tw_laser', range: 100, targets: 1, antiAir: true },
   ],
-  units: [
+  units: withTraining([
     // Kaserne
     { id: 'club', name: 'Keulenkrieger', building: 'b_barracks', ring: 2, atk: 3, def: 2, hp: 30, speed: 5, desc: 'Billig und zäh – die ersten Krieger des Dorfes.' },
     { id: 'spear', name: 'Speerträger', building: 'b_barracks', ring: 3, atk: 6, def: 4, hp: 50, speed: 5, desc: 'Halten Reiter und schnelle Gegner auf Abstand.' },
@@ -33,7 +60,7 @@ export const combat: CombatConfig = {
     { id: 'infantry', name: 'Infanterie', building: 'b_barracks', ring: 7, atk: 160, def: 60, hp: 800, speed: 6, desc: 'Gedrillte Linien mit Bajonett.' },
     { id: 'soldier', name: 'Soldaten', building: 'b_barracks', ring: 8, atk: 380, def: 120, hp: 1700, speed: 7, desc: 'Moderne Ausrüstung, Funk, Helme.' },
     { id: 'exo', name: 'Exo-Soldaten', building: 'b_barracks', ring: 9, atk: 900, def: 260, hp: 3600, speed: 9, desc: 'Kraftanzüge aus der Zukunft.' },
-    // Schießstand
+    // Schießhaus
     { id: 'sling', name: 'Schleuderer', building: 'b_range', ring: 2, atk: 2.5, def: 1, hp: 18, speed: 5, range: 30, antiAir: true, desc: 'Steine treffen auch Vögel.' },
     { id: 'archer', name: 'Bogenschützen', building: 'b_range', ring: 3, atk: 5, def: 2, hp: 30, speed: 5, range: 45, antiAir: true, desc: 'Große Reichweite, trifft Fliegende.' },
     { id: 'xbow', name: 'Armbrustschützen', building: 'b_range', ring: 5, atk: 22, def: 6, hp: 80, speed: 4, range: 50, antiAir: true, desc: 'Langsam, aber durchschlagend.' },
@@ -50,7 +77,9 @@ export const combat: CombatConfig = {
     { id: 'cannon', name: 'Feldkanonen', building: 'b_workshop', ring: 6, atk: 110, def: 10, hp: 250, speed: 2, range: 80, desc: 'Schweres Feuer auf Gruppen. Trifft keine Fliegenden.' },
     { id: 'tank', name: 'Panzer', building: 'b_workshop', ring: 8, atk: 700, def: 200, hp: 3000, speed: 8, range: 60, desc: 'Stahl auf Ketten.' },
     { id: 'mech', name: 'Kampfroboter', building: 'b_workshop', ring: 9, atk: 1800, def: 400, hp: 7000, speed: 9, range: 70, antiAir: true, desc: 'Die Zukunft des Krieges.' },
-  ],
+   ]),
+  // Miliz (Phase 5): Bewohner mit Arbeitsplatz „Bürgerwehr“ – schwächer als Berufssoldaten, wachsen mit Erfahrung
+  militia: { node: 'm_militia', job: 'militia', atk: 2.5, def: 1.5, hp: 28, speed: 5, ageGrowth: 2.2 },
   enemies: [
     {
       id: 'normal', share: 3, fromAge: 1, fromWave: 1, hp: 18, speed: 6, dmg: 2.5, armor: 0,

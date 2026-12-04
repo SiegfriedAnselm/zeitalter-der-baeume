@@ -30,7 +30,7 @@ export const professions: ProfessionDef[] = [
   { id: 'trader', name: 'Händler', female: 'Händlerin', icon: 'coin', ring: 4, desc: 'Münzen und Handel' },
   { id: 'scholar', name: 'Gelehrter', female: 'Gelehrte', icon: 'book', ring: 4, desc: 'Wissen, Schrift, Bücher' },
   { id: 'priest', name: 'Priester', female: 'Priesterin', icon: 'temple', ring: 4, desc: 'Glaube und Kultur' },
-  { id: 'militia', name: 'Miliz', female: 'Miliz', icon: 'shield', ring: 4, desc: 'Bewohner kämpfen mit (Kampf ab Phase 5)' },
+  { id: 'militia', name: 'Milizionär', female: 'Milizionärin', icon: 'shield', ring: 2, desc: 'Verteidigt das Dorf, lernt im Kampf', learn: 0.2 },
   // Moderne
   { id: 'mathematician', name: 'Mathematiker', female: 'Mathematikerin', icon: 'target', ring: 7, desc: 'Rechnen für Technik und Handel' },
   { id: 'engineer', name: 'Ingenieur', female: 'Ingenieurin', icon: 'gear', ring: 7, desc: 'Dampf, Fabriken, Kraftwerke' },
@@ -56,6 +56,7 @@ export const jobOfNode: Record<string, string> = {
   steamengine: 'engineer', factory: 'engineer',
   oilrig: 'miner', refinery: 'chemist', powerplant: 'engineer',
   sandpit: 'miner', siliconworks: 'chemist', chipfab: 'physicist', fusion: 'physicist',
+  m_militia: 'militia',
   shrine: 'priest', priests: 'priest', theater: 'scholar', artists: 'stonemason',
 };
 
@@ -93,11 +94,12 @@ export const houseNode: NodeDef = {
 export const hospitalNode: NodeDef = {
   id: 'b_hospital', category: 'b_village', name: 'Krankenhaus', icon: 'heart', hireLabel: 'Bauen',
   tierNames: ['Heilerhütte', 'Krankenhaus', 'Hospital'],
-  desc: 'Verwundete Bewohner werden schneller gesund: −Heilzeit je Level.',
+  desc: 'Verwundete Bewohner (auch die Miliz) werden schneller gesund, und der Feldscher rettet Soldaten, die sonst fallen würden.',
   unlock: { all: [{ node: 'house' }, { flag: 'waveSeen' }] },
   hint: 'Erst ein Wohnhaus – und Plünderer am Waldrand.',
   discoverText: 'Wer an der Mauer verwundet wird, braucht Pflege: Eine Heilerhütte ist möglich.',
-  effects: [{ type: 'stat', key: 'heal%', amount: 0.3, growth: 1 }],
+  // Phase 5: Feldscher – rettet einen Teil der Soldaten, die sonst fallen würden (höchstens balance.army.saveCap)
+  effects: [{ type: 'stat', key: 'heal%', amount: 0.3, growth: 1 }, { type: 'stat', key: 'army.save%', amount: 0.05, growth: 1 }],
   cost: { tiers: [{ planks: 30, food: 30 }, { blocks: 15, cloth: 10 }, { iron: 10, coins: 5 }] },
 };
 
