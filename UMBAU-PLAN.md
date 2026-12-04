@@ -1,6 +1,6 @@
 # Umbau-Plan (Runde 3) – 10 Epochen, echte Produktionsketten, Konter-System
 
-Stand: 04.12.2026 (ergänzt: drei Aufstiegsbedingungen, Puffer je Gebäude, Wellenziele, 15 % ohne Bewohner, Epoche 10 Magie und Glaube). Dieser Plan ersetzt den Plan aus Runde 2 (archiviert in `docs/archiv/UMBAU-PLAN-Runde2.md`; dort steht, was in Phase 1–5 umgesetzt wurde). Er setzt die drei neuen Design-Dokumente um:
+Stand: 04.12.2026 (ergänzt: drei Aufstiegsbedingungen, Puffer je Gebäude, Wellenziele, 15 % ohne Bewohner, Epoche 10 Magie und Glaube; Antworten auf die offenen Fragen aus Phase 0 in Abschnitt 2.7, Phase 0b). Dieser Plan ersetzt den Plan aus Runde 2 (archiviert in `docs/archiv/UMBAU-PLAN-Runde2.md`; dort steht, was in Phase 1–5 umgesetzt wurde). Er setzt die drei neuen Design-Dokumente um:
 
 - `docs/Designentscheidungen Zeitalter der Baeume.md` (kurz **DE**)
 - `docs/Produktionsketten Zeitalter der Baeume.md` (kurz **PK**)
@@ -128,9 +128,18 @@ Epoche 10 heißt **„Zeitalter der Magie und des Glaubens“**. Glaube und Magi
 - **Wunder** von Glaube & Kultur bekommen in Epoche 10 ein letztes Wunder je Seite (z. B. „Himmelspforte“ / „Höllentor“).
 - **Fünf Meisterberufe (Spieler, 04.12.):** Alle nur für **Wurzel-Bewohner** der passenden Linie (keine Setzlinge, keine Pfropfreiser), je eine Meisterstelle. Zwei der drei Startberufe führen zu **zwei** Meisterberufen, zwischen denen sich der Bewohner unterwegs entscheidet:
   - **Sammler** → **Erzmagier** oder **Hohepriester** (göttlich). Der Hohepriester entsteht aus der Wissens-Linie (Erzähler → Schreiber → Lehrer → Mönch → …).
-  - **Jäger** → **Bestienbändiger** oder **Hexenmeister** (satanisch). Der Hexenmeister entsteht aus der Schamanen-Linie (Schamane → Wahrsager → … → Okkultist/Spiritist).
+  - **Jäger** → **Bestienbändiger** oder **Hexenmeister** (satanisch). Der Hexenmeister entsteht aus der Schamanen-Linie (Schamane → Wahrsager → … → Okkultist → Spiritist → Psychologe → **Parapsychologe**, siehe 2.7).
   - **Holzfäller** → **Druide**.
   Die Anzeige „welche Wurzel-Bewohner sind am nächsten dran“ gilt für alle fünf. Den Berufsbaum aus PK entsprechend ergänzen (Phase 0/3).
+
+### 2.7 Antworten auf die offenen Fragen aus Phase 0 (Spieler, 04.12.)
+1. **Kaserne in der Urzeit:** bleibt. Kaserne, Schießhaus, Keulenkrieger und Schleuderer kommen spät in Epoche 1 (nach der Palisade).
+2. **Berufswege:** Der Priesterzweig (Mönch → Prediger → Pfarrer → Seelsorger → Theologe → Hohepriester) passt. **Neu:** Der Psychologe (Epoche 8) führt nicht mehr zum Datenanalysten, sondern zum neuen Beruf **Parapsychologe** (Epoche 9), und aus ihm wird der **Hexenmeister**. Der **Datenanalyst** bleibt in Epoche 9, kommt aber aus dem **Professor**. Die KI-Berufe (KI-Forscher, KI-Aufseher) kommen nur noch aus dem Professor.
+3. **Tribut-Mengen und Gegnertypen je Epoche:** Die Vorschläge aus Phase 0 gelten (Startwerte, die Sim balanciert).
+4. **Neue Namen:** Holz statt Stämme, Holzkohle, Werkplatz, Lyzeum statt Universität, Volksbildung statt Schulen – alle bestätigt.
+5. **Wald in der Urzeit (Mischform):** Der Wald schrumpft wie geplant beim Fällen und wächst langsam nach. Ein kleinerer Wald bremst Jäger und Sammler **in der Urzeit höchstens um 25 %**, **ab Epoche 2 voll** (Wert in `balance.ts`).
+6. **Weihe** (Doktrin von Epoche 10): **fest bis zum Prestige**.
+7. **Trebuchet-Turm:** **bleibt** als Turm der Epoche 5, weil es den Bogenturm schon in Epoche 3 gibt. Die Langbögen werden ein **Upgrade des Bogenturms**. Der Tribok bleibt zusätzlich die Belagerungseinheit der Epoche 5 (AS).
 
 ## 3. Regeln für jede Phase
 
@@ -172,6 +181,12 @@ Epoche 10 heißt **„Zeitalter der Magie und des Glaubens“**. Glaube und Magi
 5. Alle Entscheidungen aus Abschnitt 2 in `ENTSCHEIDUNGEN.md`.
 6. Prüfen: `npm test` und Build laufen unverändert (kein Code geändert). Commit und Push.
 
+### Phase 0b – Antworten einarbeiten und Rezepte für Epoche 5–10 (nur Dokumente, kein Code)
+1. Die Antworten aus 2.7 in `SPIELDESIGN.md` (Berufsbaum, Meisterberufe, Türme, Wald, Weihe, Tribut), `ENTSCHEIDUNGEN.md` und `PROGRESS.md` eintragen.
+2. `docs/REZEPTE.md` um die Epochen 5–10 erweitern, im selben Format wie Epoche 1–4: alle Güter aus PK mit Herkunft, Gebäude, Beruf, Inputs, Output, Nebenprodukt, Energie, Verderb und mindestens 3 Abnehmern in der eigenen Epoche. Lücken in PK sinnvoll füllen (z. B. Kalk, Kies, Mist, Pergament, Armbrust, Pike, Panzer, Engel) und als **ergänzt** markieren. Ab Epoche 4 blockieren Nebenprodukte, deshalb brauchen auch sie dort schon Abnehmer.
+3. Die Phasen 10–13 bauen danach aus `docs/REZEPTE.md`, nicht mehr direkt aus PK.
+4. Prüfen: `npm test` und Build laufen unverändert (kein Code geändert). Commit und Push.
+
 ### Phase 1 – Gerüst: 10 Epochen, Rezept-Engine, neue Grundregeln
 - **10 Epochen** in `src/data/ages.ts` (Namen, Farben, Ringe, Doktrinen je Epoche, Offline-Tabelle, Stufen-Sperren); bestehende Inhalte nach 2.3 umhängen; 3D-Karte und Baum mit 10 Ringen; Epoche 10 (Magie und Glaube) als leere, gesperrte Epoche.
 - **Rezept-Engine mit Puffer je Gebäude** (15 % der Lagergrenze, 2.4): Rezepte als Daten (Gebäude, Inputs mit Mengen, Outputs inkl. Nebenprodukte, Zykluszeit, Epoche, Energiebedarf, Beruf), PK Anhang C. Ein Gebäude ohne vollständige Inputs steht still, voller Output-Lager stoppt (2.4). Bestehende Ketten (Holz, Stein, Schilf, Waffen, Werkzeuge, Bronze …) laufen über dieselbe Engine; Auslastung, Reserve, Engpass-Zeile, Rohstoff-Blatt funktionieren wie bisher.
@@ -183,7 +198,7 @@ Epoche 10 heißt **„Zeitalter der Magie und des Glaubens“**. Glaube und Magi
 
 ### Phase 2 – Urzeit neu (Epoche 1)
 - Start mit **Jäger, Sammler, Holzfäller** nach PK Epoche 1: Fleisch + Fell + Knochen, Beeren, Fasern, Feuerstein (selten), Holz + Rinde; Lagerfeuer (Seil aus 3 Fasern, gebratenes Fleisch), Werkplatz (Steinwerkzeuge, Knochenspeer), Steinsammler, Schilf. Kreislauf Jäger ↔ Knochenspeer, Feuerstein-Knappheit (Werkzeug oder Speer), Seil als Engpass.
-- **Wald-Knoten** schrumpft langsam, solange es keinen Förster gibt.
+- **Wald-Knoten** schrumpft langsam, solange es keinen Förster gibt. Ein kleinerer Wald bremst Jäger und Sammler in der Urzeit höchstens um 25 %, ab Epoche 2 voll (2.7).
 - **Nahrung als Mischform** (2.2) mit Sorten, Nährwert, Summe in der Leiste und Reihenfolge „was zuerst essen“. Noch kein Verderb.
 - Forschungen der Urzeit (PK: Vorratsgruben 1, Feuer machen, Werkzeugbau, Fallen; dazu das heutige Urwissen, soweit es passt).
 - **Erste Verteidigung:** Held + Palisade (Holz + Seil); Wellen der Urzeit nach AS B.7 (eine Klasse pro Welle, keine Rüstung).
@@ -193,7 +208,7 @@ Epoche 10 heißt **„Zeitalter der Magie und des Glaubens“**. Glaube und Magi
 
 ### Phase 3 – Berufe und Berufslinien
 - Bewohner sammeln Erfahrung in **jeder** Tätigkeit (Level 1–5). Wer in einer Tätigkeit **Level 4** erreicht, hat damit seinen **Hauptberuf**; alle anderen Tätigkeiten gehen danach nur bis Level 3.
-- **Beförderung:** höherer Beruf nur mit Level 4 im Vorberuf; der neue Beruf wird Hauptberuf. **Berufsbaum** nach PK („Berufslinien Epoche 1–10“) als Daten, mit Verzweigung (1–3 Nachfolger) und Zusammenführung.
+- **Beförderung:** höherer Beruf nur mit Level 4 im Vorberuf; der neue Beruf wird Hauptberuf. **Berufsbaum** nach `SPIELDESIGN.md` 9.5 (PK „Berufslinien Epoche 1–10“ mit den Änderungen aus 2.6 und 2.7: Priesterzweig, Parapsychologe, Datenanalyst aus dem Professor) als Daten, mit Verzweigung (1–3 Nachfolger) und Zusammenführung.
 - **Freier Jobwechsel:** 3–5 Leute können auf einen Rohstoff gesetzt werden, im fremden Job arbeiten sie langsamer als im spezialisierten.
 - **Kein Quereinstieg:** neue Bewohner steigen in Epoche 1–6 immer in Jäger, Sammler oder Holzfäller ein. **Herkunft** (Wurzel; Setzling und Pfropfreis kommen in Phase 11/12) sichtbar an jedem Bewohner, Laufbahn einsehbar, Filter in der Bewohnerliste.
 - **Teamjobs** als Engine-Regel (Hauptkraft + Gehilfe, Tempo nach Durchschnitt, einer allein = Stillstand); Inhalte ab Phase 10.
@@ -230,7 +245,7 @@ Epoche 10 heißt **„Zeitalter der Magie und des Glaubens“**. Glaube und Magi
 
 ### Phase 8 – Festung und Türme
 - **Drei Ringe** (Kern, Stadt, Ring) mit Tabs im Verteidigungsbaum, **Turmplätze** 8/12/16 mit festen Platz-IDs, Mauer-Reihenfolge wie in Runde 2 (archivierter Plan, Phase 7), Einträge in der 3D-Karte.
-- **Turmtypen nach AS B.4** je Epoche (Palisade mit Speerstellung, Schleuderturm, Bogenturm, Ballista, Pechnase, Torwache, Kanone, MG, Mörser, Flak, Elektro, Laser, Drohnenhangar), dazu **Unterstützungstürme** (Tarnerkennung, Rüstungsbrecher, Frost, Radar).
+- **Turmtypen nach AS B.4** je Epoche (Palisade mit Speerstellung, Schleuderturm, Bogenturm mit Upgrade „Langbögen“ ab Epoche 5, Ballista, Pechnase, **Trebuchet-Turm** (bleibt, 2.7), Torwache, Kanone, MG, Mörser, Flak, Elektro, Laser, Drohnenhangar), dazu **Unterstützungstürme** (Tarnerkennung, Rüstungsbrecher, Frost, Radar).
 - **Spezialisierung je einzelnem Turm** ab Level 3 (zwei, ab Level 5 drei Wahlen nach AS B.5), bezahlt mit Gütern aus den Ketten. Munition als echte Güter mit Verbrauch je Welle.
 - **Schaden und Reparatur** (Runde 2, Phase 8): Gegner beschädigen Mauern, Türme, Gebäude, Zonen; Reparatur ≈ 30 % der Baukosten mit Zeit. Richtung: Epoche 1–2 eine Seite, ab Epoche 3 alle Seiten.
 - Die bestehenden 9 Turmtypen und ihre Spezialisierungen werden umgewidmet (Spielstand-Migration).
@@ -242,6 +257,7 @@ Epoche 10 heißt **„Zeitalter der Magie und des Glaubens“**. Glaube und Magi
 - Vorbereitung für später: Felder für KI-Hilfe (Epoche 9) und magische Ausrichtung (Epoche 10).
 
 ### Phase 10 – Mittelalter und Renaissance (Epoche 5–6)
+- Grundlage sind die Tabellen der Epochen 5–6 in `docs/REZEPTE.md` (Phase 0b).
 - Inhalte nach PK Epoche 5–6: Hafer, Gestüt/Pferd, Schäferei, Tuch und Färberei, Stahl, Kettenhemd, Langbogen, Leim, Balken, Quaderstein, Windmühle (schwankend), Hammerwerk; Kohle, Sand, Glas, Linse, Papier, Buch, Salpeter (aus Mist), Schwefel, Schießpulver, Hochofen/Gusseisen, Kanone, Muskete, Musketenkugeln. Die heutigen Ketten Stahl, Papier/Bücher, Pulver werden darauf abgebildet.
 - **Teamjobs** (PK 0.8) mit Inhalt: Zweimann-Säge, Großguss, Glashütte, Druckerpresse, Kanonengießerei.
 - **Bücher als Forschungs-Ressource** ab Epoche 6.
@@ -249,6 +265,7 @@ Epoche 10 heißt **„Zeitalter der Magie und des Glaubens“**. Glaube und Magi
 - Einheiten und Türme der beiden Epochen aus Phase 7/8 voll spielbar. Pferde werden zwischen Militär, Logistik und Pulver (Mist) geteilt.
 
 ### Phase 11 – Industrialisierung und Moderne (Epoche 7–8)
+- Grundlage sind die Tabellen der Epochen 7–8 in `docs/REZEPTE.md` (Phase 0b).
 - Inhalte nach PK Epoche 7–8: Kokerei (Koks, Teer, Gas), Bessemer-Werk, Kessel/Dampf, Zahnrad, Rohr, Dampfmaschine, Maschinenteile, Zement, Beton, Schiene, Lokomotive, Konserve (Weißblech mit Zinn), Gewehr, Patronen; Rohöl, Raffinerie mit vier Produkten, Kunststoff, Kraftwerke, Draht, Kabel, Elektromotor, Elektronik, Asphalt, Dünger, Gummi, Reifen, LKW, Lötzinn, Leiterplatte, Funkgerät, Stahlbeton, Kühlhaus.
 - **Dampf:** fehlt er, laufen alle angeschlossenen Fabriken anteilig langsamer. **Strom mit Prioritäten:** sinkt die Versorgung, fallen zuerst Gebäude mit niedriger Priorität aus (Spieler legt sie fest).
 - **Logistik:** Eisenbahn (Bahnhof ersetzt 10 Träger), später LKW-Routen.
@@ -256,6 +273,7 @@ Epoche 10 heißt **„Zeitalter der Magie und des Glaubens“**. Glaube und Magi
 - Funkgeräte verbinden Türme; **Radar** liefert Aufklärung Stufe 7.
 
 ### Phase 12 – Zukunft und KI (Epoche 9)
+- Grundlage ist die Tabelle der Epoche 9 in `docs/REZEPTE.md` (Phase 0b); dazu die Berufe Datenanalyst (aus dem Professor) und Parapsychologe (aus dem Psychologen, 2.7).
 - Inhalte nach PK Epoche 9: Silizium, Chip, Lithium, Akku, Solarpanel, Drohne, Roboter, Laser, bestückte Platine, Prozessor, Kühlmittel, Daten, Recycling (aus Schrott aller Epochen), Nanomaterial, Fusionsreaktor, Satellit.
 - **Drohnen** als Logistik ohne Bewohner, **Roboter** übernehmen Berufe (nie Meisterberufe, nie beide Plätze eines Teamjobs).
 - **KI** nach PK 9.1: Trainingsdaten, KI-Modell-Stufen 1–5, Ethikrat; **Fähigkeit gegen Ausrichtung** als Spielerwahl (schnell und riskant oder langsam und sicher), Wirkungen von Engpass-Anzeige bis Echtzeit-Taktik im Kampf; Grenzen aus PK.
@@ -263,12 +281,13 @@ Epoche 10 heißt **„Zeitalter der Magie und des Glaubens“**. Glaube und Magi
 - Aufklärung Stufe 8 (Drohnen) und 9 (Satellit). Der Satellit entdeckt die Ley-Linien → schaltet Epoche 10 frei.
 
 ### Phase 13 – Zeitalter der Magie und des Glaubens (Epoche 10)
+- Grundlage ist die Tabelle der Epoche 10 in `docs/REZEPTE.md` (Phase 0b).
 - Grundlage ist Abschnitt 2.6: Helle Magie = göttlich (Gott), Dunkle Magie = satanisch (Satan) mit Pakten, Anti-Magie = Bann; Glaubenspunkte aus Glaube & Kultur speisen die göttliche Seite.
 - **Weisheit** (Bibliothek, Akademie, Ältestenrat aus Bewohnern mit ≥ 6 Epochen Laufbahn), **Ley-Brunnen** auf begrenzten Ley-Knoten, **Mana** nur in Mana-Kristallen lagerbar.
 - **Helle Magie** (hängt an Strom, Lasern, Solar), **Dunkle Magie** (aus Verfall: verdorbene Nahrung, Asche, Schlacke, Schrott) mit **Verderbnis** (senkt Zufriedenheit, stärkt dunkle Gegner, Abbau durch Licht-Essenz), **Anti-Magie** (Kaltes Eisen, Salz, Stein; blockiert auch eigene Magie im Feld). Weitere Produktion nach PK 10.5.
 - **Die 5 Meisterberufe** Erzmagier, Druide, Bestienbändiger, Hohepriester, Hexenmeister nur für Wurzel-Bewohner der passenden Linie (2.6); Anzeige, welche Wurzel-Bewohner am nächsten dran sind.
 - **Magische Gegner** (AS B.8) und **magische Türme** (Lichtturm, Schattenobelisk, Runenturm, Bannturm) mit Spezialisierungen; magische Rüstungen; Eigenschaften Wiederbelebung, Illusion, Fluch, Beschwörung.
-- Held mit Ausrichtung (göttlich, satanisch, Bann). Meisterberufe Hohepriester und Hexenmeister, Engel und Dämonen als Einheiten, letzte Wunder „Himmelspforte“ / „Höllentor“, Weihe oder Pakt als Keystone-artige Wahl.
+- Held mit Ausrichtung (göttlich, satanisch, Bann). Meisterberufe Hohepriester und Hexenmeister, Engel und Dämonen als Einheiten, letzte Wunder „Himmelspforte“ / „Höllentor“, Weihe oder Pakt als Keystone-artige Wahl, **fest bis zum Prestige** (2.7).
 - Aufklärung Stufe 10 (Seherkugel).
 
 ### Phase 14 – Prestige, Keystones, lange Strecke

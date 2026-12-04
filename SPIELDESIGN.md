@@ -107,7 +107,7 @@ Jeder Aufstieg braucht **alle drei** (Plan 2.5):
 2. **Tribut** – typische Güter der Epoche opfern (sie sind danach weg).
 3. **Epochen-Meilenstein** – eine Mindestzahl in dem System, das diese Epoche neu einführt.
 
-| Aufstieg | Wellenziel | Tribut (Startwerte) | Epochen-Meilenstein |
+| Aufstieg | Wellenziel | Tribut (Startwerte, vom Spieler bestätigt, Phase 0b) | Epochen-Meilenstein |
 |---|---|---|---|
 | 1 → 2 | Welle **20** | 150 Fleisch, 300 Holz, 20 Steinwerkzeuge | **4 Bewohner mit Hauptberuf** (Level 4 in einer Tätigkeit) |
 | 2 → 3 | Welle **60** | 400 Getreide, 200 Ziegel, 60 Leder | **8 Forschungs-Level** und **3 Beförderungen** |
@@ -228,7 +228,7 @@ Abgebaute Rohstoffe liegen im äußeren Ring (Wald, Felder, Steinbruch, Minen, W
 
 ## 8. Güter und Ketten je Epoche
 
-Epoche 1–4 vollständig in **`docs/REZEPTE.md`** (Rezept, Beruf, Energie, Verderb, mindestens 3 Abnehmer je Gut). Epoche 5–10 nach PK (dort die Tabellen), Anpassung in Phase 10–13.
+Alle 10 Epochen vollständig in **`docs/REZEPTE.md`** (Rezept, Beruf, Energie, Verderb, mindestens 3 Abnehmer je Gut): Epoche 1–4 aus Phase 0, Epoche 5–10 aus Phase 0b. Die Phasen 10–13 bauen daraus.
 
 | Epoche | Gebäude und Güter (Kurzfassung) | Engpass | Phase |
 |---|---|---|---|
@@ -236,8 +236,8 @@ Epoche 1–4 vollständig in **`docs/REZEPTE.md`** (Rezept, Beruf, Energie, Verd
 | 2 Jungsteinzeit | Feld mit Saatgut-Rücklage, Brunnen (Wasser), Steinbruch, Steinmetz (Quader), Lehmgrube, Förster (Setzlinge), Köhlerei (Holzkohle + Asche, ab L3 Teer), Gerberei (Leder), Rüstmacher (Lederrüstung), Töpferei (Tongefäß), Brennofen (Ziegel), Steinofen (Fladenbrot), Fischer, Spaltplatz/Sägewerk (Bretter), Seilerei, Pferch (ergänzt), Ahnenfeuer (ergänzt), Heilerhütte | Holzkohle; Holz dreifach gebraucht | 4 |
 | 3 Bronzezeit | Kupfer- und Zinnmine, Schmelze (Barren + Schlacke), Gießerei (Bronze 3 : 1, Bronzewerkzeuge, Bronzespeer), Salzsiederei, Pökelei, Weide (Ochsen), Flachsfeld, Webstube (Leinen), Schafe/Wolle/Weberei (Stoff), Hühnerhof (Federn, Eier), Viehweide, Leimsiederei (ergänzt aus E5), Plattenwerk, Pfeilmacher, Bogenbauer, Schreiber | Zinn (3 : 1), Salz ↔ Schmelze um Holzkohle | 5 |
 | 4 Eisenzeit (Antike) | Eisenmine, Rennofen (Roheisen + Schlacke), Schmiede (Eisenbarren, Nägel, Eisenwerkzeuge), Waffenschmiede (Schwert), Wasserrad, Mühle (Mehl + Spreu), Bäckerei (Brot), Räucherei, Wagnerei (Karren), Siederei (Pottasche), Bleimine, Blei, Bleirohr, Goldwäsche, Goldmine, Münzprägung, Marmor, Glaube & Kultur, Straßen | Holzkohle (Rennofen), Schlacke | 6 |
-| 5 Mittelalter | Hafer, Gestüt (Pferd), Schäferei, Tuch, Färberei, Stahl, Stahlwerkzeug, Kettenhemd, Langbogen, Balken, Quaderstein, Windmühle, Hammerwerk, Mörtel | Pferde (Militär ↔ Logistik) | 10 |
-| 6 Renaissance | Steinkohle, Sand, Glas, Linse, Papier, Buch, Tinte, Salpeter (aus Mist), Schwefel, Schießpulver, Hochofen (Gusseisen), Kanone, Muskete, Musketenkugeln | Bücher (Forschung), Salpeter | 10 |
+| 5 Mittelalter | Hafer, Gestüt (Pferd, Mist), Schäferei, Walkmühle (Tuch), Färberei, Stahl, Stahlwerkzeug, Kettenhemd, Langbogen, Armbrust, Pike, Balken (Teamjob), Quader mit Stahlwerkzeug, Kalk, Sand, Mörtel, Glocke (Teamjob), Pergament, Skriptorium, Apotheke, Böttcherei, Pech, Windmühle, Hammerwerk, Trebuchet-Turm | Pferde (Militär ↔ Logistik) | 10 |
+| 6 Renaissance | Steinkohle, Glas, Linse, Papier, Buch, Tinte, Salpeter (aus Mist), Schwefel, Schießpulver, Hochofen (Gusseisen), Kanone, Muskete, Musketenkugeln | Bücher (Forschung), Salpeter | 10 |
 | 7 Industrialisierung | Koks (+ Teer, Gas), Bessemer-Stahl, Dampf, Zahnrad, Rohr, Dampfmaschine, Maschinenteile, Kalk, Zement, Beton, Schiene, Lokomotive, Weißblech, Konserve, Gewehr, Patronen | Dampf | 11 |
 | 8 Moderne | Rohöl, Raffinerie (Benzin, Diesel, Bitumen, Gas), Kunststoff, Kraftwerke, Kupferdraht, Kabel, Elektromotor, Elektronik, Radar, Asphalt, Dünger, Gummi, Reifen, LKW, Lötzinn, Leiterplatte, Funkgerät, Stahlbeton, Kühlhaus | Strom, Raffinerie-Gleichgewicht | 11 |
 | 9 Zukunft | Silizium, Chip, Lithium, Akku, Solarpanel, Drohne, Roboter, Laser, Platine, Prozessor, Kühlmittel, Daten, Recycling, Nanomaterial, Fusionsreaktor, Satellit; KI (Abschnitt 17) | Daten (KI ↔ später Magie) | 12 |
@@ -287,13 +287,13 @@ Gebäude ohne Bewohner laufen mit **15 %** (Spanne 10–20 %, Wert in `balance.t
 | **Erzmagier** | Sammler | Wissen (Erzähler → Schreiber → Lehrer → Mönch → Drucker → Wissenschaftler → Professor → KI-Forscher/Programmierer) oder Heilkunde (Heiler → … → Mediziner) | stärkster Zauberwirker, schaltet Großzauber frei |
 | **Hohepriester** (göttlich) | Sammler | Wissens-Linie über den Priesterzweig: Erzähler → Schreiber → Lehrer → Mönch → **Prediger → Pfarrer → Seelsorger → Theologe** (ergänzt) | führt die göttliche Magie, wandelt Glaubenspunkte effizient in Segen, Engel |
 | **Bestienbändiger** | Jäger | Viehhalter → … → Tierarzt → Genetiker oder Gerber → … → Drohnenpilot | zähmt magische Kreaturen (Greifen) für Armee und Logistik |
-| **Hexenmeister** (satanisch) | Jäger | Schamanen-Linie: Schamane → Wahrsager → Orakelpriester → Astrologe → Okkultist → Spiritist → Psychologe → Datenanalyst | führt die satanische Magie, schließt Pakte zu besseren Bedingungen |
+| **Hexenmeister** (satanisch) | Jäger | Schamanen-Linie: Schamane → Wahrsager → Orakelpriester → Astrologe → Okkultist → Spiritist → Psychologe → **Parapsychologe** (Spieler, Phase 0b) | führt die satanische Magie, schließt Pakte zu besseren Bedingungen |
 | **Druide** | Holzfäller | Förster → … → Holzchemiker → Bio-Ingenieur | kontrolliert Ley-Knoten und Natur, verdoppelt Ley-Energie |
 
 Wird eine Meisterstelle frei, zeigt das Spiel, welche Wurzel-Bewohner am nächsten dran sind (für alle fünf). Andere Bewohner auf demselben Weg werden stattdessen Alchemist, Lichtmagier, Schattenhexer usw.
 
 ### 9.5 Berufsbaum Epoche 1–10 [GEPLANT: Phase 3 (Daten), Inhalte je Epoche]
-Nach PK „Berufslinien“, ergänzt um den Priesterzweig der Wissens-Linie (Hohepriester) und den Hexenmeister. Beförderung immer ab Level 4. Ein Beruf kann aus mehreren Vorberufen entstehen (Wege treffen sich). Meisterberufe fett.
+Nach PK „Berufslinien“, ergänzt um den Priesterzweig der Wissens-Linie (Hohepriester) und den Hexenmeister. **Phase 0b (Spieler):** Der Psychologe führt nicht mehr zum Datenanalysten, sondern zum neuen **Parapsychologen** (Epoche 9) und von dort zum Hexenmeister. Der Datenanalyst bleibt in Epoche 9 und kommt aus dem **Professor**; die KI-Berufe (KI-Forscher, KI-Aufseher) kommen nur noch aus dem Professor. Beförderung immer ab Level 4. Ein Beruf kann aus mehreren Vorberufen entstehen (Wege treffen sich). Meisterberufe fett.
 
 | Ep. | Beruf | entsteht aus | wird befördert zu (nächste Epoche) |
 |---|---|---|---|
@@ -389,10 +389,10 @@ Nach PK „Berufslinien“, ergänzt um den Priesterzweig der Wissens-Linie (Hoh
 | 8 | Mechaniker | Lokführer | Drohnenpilot |
 | 8 | Tierarzt | Viehwirt | Genetiker |
 | 8 | Chemiker | Chemiearbeiter, Wissenschaftler | Bio-Ingenieur, Reinraumtechniker |
-| 8 | Psychologe | Spiritist | KI-Aufseher, Datenanalyst |
+| 8 | Psychologe | Spiritist | Parapsychologe (Phase 0b) |
 | 8 | Agrartechniker | Konservenmeister | Bio-Ingenieur |
 | 8 | Pharmazeut | Chirurg | Mediziner |
-| 8 | Professor | Wissenschaftler | KI-Forscher, Programmierer, KI-Aufseher, Theologe (ergänzt) |
+| 8 | Professor | Wissenschaftler | KI-Forscher, Programmierer, KI-Aufseher, Datenanalyst (Phase 0b), Theologe (ergänzt) |
 | 8 | Seelsorger (ergänzt) | Pfarrer | Theologe |
 | 9 | Bio-Ingenieur | Holzchemiker, Chemiker, Agrartechniker | **Druide**, Alchemist |
 | 9 | Fusionstechniker | Kraftwerker, Techniker | Runenmeister |
@@ -402,11 +402,12 @@ Nach PK „Berufslinien“, ergänzt um den Priesterzweig der Wissens-Linie (Hoh
 | 9 | Rohstofftechniker | Ölarbeiter | Runenmeister |
 | 9 | Drohnenpilot | Mechaniker | **Bestienbändiger** |
 | 9 | Genetiker | Tierarzt | **Bestienbändiger**, Alchemist |
-| 9 | Datenanalyst | Psychologe | Schattenhexer, Hellseher, **Hexenmeister** (ergänzt) |
+| 9 | Datenanalyst | Professor (Phase 0b) | Weiser, Runenmeister (Phase 0b) |
+| 9 | Parapsychologe (Phase 0b) | Psychologe | **Hexenmeister**, Schattenhexer, Hellseher |
 | 9 | Mediziner | Pharmazeut | Lichtmagier, **Erzmagier** |
 | 9 | Programmierer | Professor | Runenmeister, **Erzmagier** |
 | 9 | KI-Forscher | Professor | **Erzmagier**, Weiser |
-| 9 | KI-Aufseher | Psychologe, Professor | Weiser |
+| 9 | KI-Aufseher | Professor (Phase 0b) | Weiser |
 | 9 | Theologe (ergänzt) | Seelsorger, Professor | **Hohepriester**, Lichtmagier, Weiser |
 | 10 | Endberufe | siehe oben | **Erzmagier, Hohepriester, Bestienbändiger, Hexenmeister, Druide** (Meister); Weiser, Hellseher, Runenmeister, Alchemist, Artefaktschmied, Golemmeister, Lichtmagier, Schattenhexer, Bannschmied, Bannritter |
 
@@ -494,6 +495,7 @@ Meister nur mit passender Wurzel: Erzmagier und Hohepriester nur Sammler-Wurzeln
   | Ballistenturm | 4 | Stich, durchschlagend | einzelne schwere Ziele, Belagerung | Schwärme | ja |
   | Kaserne/Torwache | 4 | Hieb | hält Gegner auf | Reiter-Überrennen, Explosion | nein |
   | Pechnase/Brandturm | 5 | Feuer | Schwärme, Holz-Belagerung | feuerfeste Gegner | nein |
+  | Trebuchet-Turm (Spieler, Phase 0b) | 5 | Wucht (Fläche, große Reichweite) | Belagerung, dichte Gruppen, gepanzertes Fußvolk | schnelle Gegner, nah am Turm | nein |
   | Kanonenturm | 6 | Explosion | Gruppen, Panzerung | schnelle Reiter, Flieger | nein |
   | Maschinengewehrturm | 7 | Stich (Dauerfeuer) | Infanterie, Schwärme | Stahl-Fahrzeuge | eingeschränkt |
   | Mörserturm | 7 | Explosion (Fläche) | dichte Gruppen, Belagerung | einzelne schnelle Ziele | nein |
@@ -507,7 +509,7 @@ Meister nur mit passender Wurzel: Erzmagier und Hohepriester nur Sammler-Wurzeln
   | Bannturm | 10 | Anti-Magie (Feld) | Golems, Elementare, Schutzzauber, Illusionen, Flüche | normale Einheiten; schwächt eigene Magietürme | ja |
 
   **Unterstützungstürme:** Wachturm mit Fernrohr (6, Tarnerkennung), Rüstungsbrecher (7, −25/−50 % Rüstung), Frostturm (8, verlangsamt), Radarturm (8, große Tarnerkennung + Aufklärung).
-- **Spezialisierung je einzelnem Turm ab Level 3** [GEPLANT: Phase 8] (AS B.5): zwei Wahlen, ab Level 5 eine dritte (z. B. Bogenturm: Brandpfeile / Panzerbrechende Spitzen / Schnellfeuer; Kanonenturm: Kartätsche / Vollkugel / Brandgeschosse). Bezahlt mit Gütern aus den Ketten. Munition als echte Güter mit Verbrauch je Welle. ~~Spezialisierung je Turmtyp ab Level 2~~ [VERALTET: Phase 8].
+- **Spezialisierung je einzelnem Turm ab Level 3** [GEPLANT: Phase 8] (AS B.5): zwei Wahlen, ab Level 5 eine dritte (z. B. Bogenturm: Brandpfeile / Panzerbrechende Spitzen / Schnellfeuer, dazu ab Epoche 5 das Upgrade **„Langbögen“** (Spieler, Phase 0b); Kanonenturm: Kartätsche / Vollkugel / Brandgeschosse). Bezahlt mit Gütern aus den Ketten. Munition als echte Güter mit Verbrauch je Welle. ~~Spezialisierung je Turmtyp ab Level 2~~ [VERALTET: Phase 8].
 - ~~9 Turmtypen als einzelne Knoten (Holzturm, Bogenturm, Feuerturm, Ballista, Trebuchet, Kanonenturm, Mörser, Elektroturm, Laserturm)~~ [VERALTET: Phase 8] – werden umgewidmet (Abschnitt 23.2, Spielstand-Migration).
 
 ---
@@ -592,7 +594,7 @@ Magie entsteht aus **Wissen und Erfahrung**: Bücher, Daten und erfahrene Bewohn
 - **Satanische Magie (Satan)** = Dunkle Magie aus PK: Flüche, **Pakte**, **Dämonen**; gespeist aus Mana und **Verfall** (verdorbene Nahrung, Asche, Schlacke, Schrott), erzeugt **Verderbnis**. Produkte: Verfall, Schatten-Essenz, Fluchrune, Schattenstab, Grimoire. Ein **Pakt** gibt starke, sofortige Boni gegen einen Preis (Verderbnis, Bewohner fallen vom Glauben ab, mehr dämonische Gegner).
 - **Anti-Magie (Bann)** bleibt die neutrale, weltliche Seite: Kaltes Eisen (Eisen ohne Mana + Salz + Wasser), Bannstein, Bannklinge, Bannamulett. Schützt vor beiden Seiten, **blockiert aber auch eigene Magie** im selben Feld.
 - **Gleichgewicht:** Verderbnis senkt die Zufriedenheit und stärkt Dämonen in den Wellen; göttliche Magie baut sie ab (**Reinigungsschrein** mit Licht-Essenz).
-- **Weihe** als Keystone-artige Wahl und zugleich Doktrin dieses Aufstiegs (Abschnitt 4.1): „Der Kirche geweiht“ (göttlich stark, satanisch gesperrt) / „Pakt mit der Unterwelt“ (satanisch stark, göttlich gesperrt) / „Gleichgewicht des Banns“ (beide schwächer, Bann stärker).
+- **Weihe** als Keystone-artige Wahl und zugleich Doktrin dieses Aufstiegs (Abschnitt 4.1): „Der Kirche geweiht“ (göttlich stark, satanisch gesperrt) / „Pakt mit der Unterwelt“ (satanisch stark, göttlich gesperrt) / „Gleichgewicht des Banns“ (beide schwächer, Bann stärker). Die Weihe ist **fest bis zum Prestige** (Spieler, Phase 0b).
 - **Weitere Produktion:** Kräuter (Druide), Manatrank, Stasis-Rune (Lager verdirbt nicht), Golem-Kern, Golem (braucht laufend Mana), Seherkugel.
 - **Gegner:** Schattenwesen/Untote werden Dämonen und Untote, gefallene Lichtpriester werden gefallene Engel; Bosse sind Erzdämonen bzw. ein gefallener Erzengel; magische Rüstungen (göttlich/satanisch/Bann-Faktor) nach AS B.2.
 - **Türme:** Kathedralturm (göttlich), Höllenschlund (satanisch), Runenturm, Bannturm (Abschnitt 13).
@@ -617,7 +619,7 @@ Startwerte; Phase 2 belegt das Drehbuch mit der Sim („jede Minute etwas Neues�
 | Zeit | Was erscheint |
 |---|---|
 | 0:00 | Dorf, Ast **Rohstoffe** und **Held**. In Rohstoffe: **Nahrung** mit dem **Sammler** (gratis, ein Wurzel-Bewohner arbeitet dort). Beeren, Fasern. |
-| ~0:45 | **Wald** mit dem **Holzfäller** (Holz + Rinde); der Wald zeigt seinen Bestand und schrumpft beim Fällen langsam. |
+| ~0:45 | **Wald** mit dem **Holzfäller** (Holz + Rinde); der Wald zeigt seinen Bestand und schrumpft beim Fällen langsam. Ein kleinerer Wald bremst Jäger und Sammler in der Urzeit nur leicht (höchstens −25 %), ab Epoche 2 voll (Spieler, Phase 0b). |
 | ~1:30 | **Jäger** (Fleisch + Fell + Knochen). |
 | ~2:30 | Erste 3 Fasern → **Lagerfeuer** (Seil, gebratenes Fleisch). |
 | ~3:30 | Erster **Feuerstein** gefunden → **Werkplatz** (Steinaxt, Knochenspeer). |
@@ -659,7 +661,7 @@ Grundregel: heute Ring 1 (Steinzeit) → Urzeit **oder** Jungsteinzeit nach Plan
 
 | ID | heute | Ring heute | neue Epoche | Runde 3 |
 |---|---|---|---|---|
-| trees | Bäume | 1 | 1 | Waldbestand des **Wald-Knotens**; wächst langsam von selbst, schrumpft durch Fällen; ab Epoche 2 Förster (Setzlinge) [Phase 2] |
+| trees | Bäume | 1 | 1 | Waldbestand des **Wald-Knotens**; wächst langsam von selbst, schrumpft durch Fällen; bremst Jäger und Sammler in der Urzeit höchstens um 25 %, ab Epoche 2 voll (Spieler, Phase 0b); ab Epoche 2 Förster (Setzlinge) [Phase 2] |
 | logs | Stämme | 1 | 1 | heißt **„Holz“** (ein Gut mit PK-Holz) [Phase 2] |
 | planks | Bretter | 1 | **2** | Spaltplatz/Sägewerk |
 | plates | Platten | 1 | **3** | Plattenwerk braucht Leim |
@@ -693,7 +695,7 @@ Grundregel: heute Ring 1 (Steinzeit) → Urzeit **oder** Jungsteinzeit nach Plan
 | oil | Öl | 8 | 8 | heißt „Rohöl“ |
 | fuel | Treibstoff | 8 | 8 | [VERALTET: Phase 11] → Benzin + Diesel |
 | power | Strom | 8 | 8 | Energie mit Prioritäten [Phase 11] |
-| sand | Sand | 9 | **6** | PK: Sand für Glas ab Renaissance [Phase 10] |
+| sand | Sand | 9 | **5** | Sand für Mörtel ab Mittelalter, Glas ab Renaissance (Phase 0b: auf E5 vorgezogen) [Phase 10] |
 | silicon, chips | Silizium, Chips | 9 | 9 | – |
 | faith | Glaube | 4 | 4 | = **Glaubenspunkte** |
 | culture | Kultur | 4 | 4 | – |
@@ -758,7 +760,7 @@ Grundregel: heute Ring 1 (Steinzeit) → Urzeit **oder** Jungsteinzeit nach Plan
 | papermill, printer, saltpeterworks, powdermill, magazinestore | Bücher & Pulver | 6 | 6 | Salpeter aus Mist [Phase 10] |
 | steamengine, factory, conveyor, depotstore | Industrie | 7 | 7 | Fabrik [VERALTET: Phase 11] → Maschinenbau |
 | oilrig, refinery, powerplant, tankstore | Öl & Strom | 8 | 8 | Raffinerie mit 4 Produkten [Phase 11] |
-| sandpit | Sandgrube | 9 | **6** | [Phase 10] |
+| sandpit | Sandgrube | 9 | **5** | Phase 0b: auf E5 vorgezogen (Mörtel für die Burg) [Phase 10] |
 | siliconworks, chipfab, fusion, cleanstore | Zukunft | 9 | 9 | [Phase 12] |
 
 **Wirtschaft, Gebäude, Gilden**
@@ -791,7 +793,7 @@ Grundregel: heute Ring 1 (Steinzeit) → Urzeit **oder** Jungsteinzeit nach Plan
 | tw_bow | Bogenturm | 2 | 3 | – |
 | tw_fire | Feuerturm | 3 | **5** | wird **Pechnase/Brandturm** [Phase 8] |
 | tw_ballista | Ballista | 4 | 4 | Ballistenturm |
-| tw_trebuchet | Trebuchet | 5 | 5 | [VERALTET: Phase 8] → Tribok ist Belagerungs**einheit**; der Turmplatz wird Bogenschützenturm mit Langbögen |
+| tw_trebuchet | Trebuchet | 5 | 5 | **bleibt** als Trebuchet-Turm (Spieler, Phase 0b); der Tribok ist zusätzlich eine Belagerungs**einheit**; Langbögen werden ein Upgrade des Bogenturms |
 | tw_cannon | Kanonenturm | 6 | 6 | – |
 | tw_mortar | Mörser | 7 | 7 | Mörserturm |
 | tw_tesla | Elektroturm | 8 | 8 | – |

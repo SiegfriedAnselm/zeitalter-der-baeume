@@ -333,7 +333,7 @@ Eigene Entscheidungen bei der Umsetzung:
 ### Eigene Entscheidungen dieser Phase
 - „Stämme“ heißt künftig „Holz“ (ein Gut), „Kohle“ heißt „Holzkohle“, „Kupfer/Zinn“ werden „Kupfererz/Zinnerz“, „Eisen“ wird „Eisenbarren“ – die IDs bleiben, damit nur Namen und Rezepte wechseln. Steinkohle wird in Epoche 6 ein eigenes Gut.
 - Hohepriester-Weg: neuer Priesterzweig der Wissens-Linie Mönch → Prediger (6) → Pfarrer (7) → Seelsorger (8) → Theologe (9) → Hohepriester – PK hatte keinen passenden Endberuf; Theologe auch aus Professor erreichbar, damit Wege sich treffen.
-- Hexenmeister als zusätzlicher Nachfolger des Datenanalysten (Schamanen-Linie: … Spiritist → Psychologe → Datenanalyst) – das ist der einzige Epoche-9-Beruf, der nur aus der Schamanen-Linie kommt.
+- [Abgelöst in Phase 0b: Hexenmeister kommt aus dem Parapsychologen, Datenanalyst aus dem Professor] Hexenmeister als zusätzlicher Nachfolger des Datenanalysten (Schamanen-Linie: … Spiritist → Psychologe → Datenanalyst) – das ist der einzige Epoche-9-Beruf, der nur aus der Schamanen-Linie kommt.
 - Doktrin beim Aufstieg in Epoche 10 ist die Weihe (Kirche / Unterwelt / Gleichgewicht des Banns) – verbindet die Keystone-artige Wahl aus 2.6 mit dem bestehenden Doktrin-System, statt ein drittes System zu bauen.
 - Doktrin-Sätze: Aufstieg in 2 = heutiger Bronzezeit-Satz, in 3 = heutiger Eisenzeit-Satz, 4–9 = heutige Antike … Zukunft – kein Satz geht verloren.
 - Wellen-Wachstum als Startwert g ≈ 1,03 je Welle seit Epochenbeginn plus eigener Sprung je Epoche – mit ×1,15 wären 900 Wellen unspielbar.
@@ -343,7 +343,7 @@ Eigene Entscheidungen bei der Umsetzung:
 - Held-Ultimates nach neuer Zählung an Welle 60, 200, 420 statt 50/100/150 – fallen auf Wellenziele.
 - Kaserne, Schießhaus, Bürgerwehr, Keulenkrieger und Schleuderer in die Urzeit (spät, nach der Palisade) – AS B.3 und PK Anhang B sehen Urzeit-Einheiten vor; Speerträger in die Jungsteinzeit.
 - Stall in Epoche 3 (Streitwagen, AS), Späher-Einheit wird Streitwagen; Führung des Helden in Epoche 2 statt 3, damit der Held früh wächst.
-- Hochofen und Hochofenbau nach Epoche 6, Kohlenzeche nach 6, Sandgrube nach 6 – folgt PK (Gusseisen, Steinkohle und Sand erst in der Renaissance), Abweichung von der Grundregel „Ring 3/4 → 4“.
+- Hochofen und Hochofenbau nach Epoche 6, Kohlenzeche nach 6, Sandgrube nach 6 [Sandgrube in Phase 0b auf 5 vorgezogen] – folgt PK (Gusseisen, Steinkohle und Sand erst in der Renaissance), Abweichung von der Grundregel „Ring 3/4 → 4“.
 - Windmühle nach Epoche 5 (Windkraft laut PK), Lagerhaus nach 2, Heilerhütte/Krankenhaus nach 2 (Beruf Heiler), Pech-Falle nach 2 (Teer aus der Köhlerei).
 - Legierungen und Viehzucht in Epoche 3 statt 4 – PK führt Legierung 3 : 1 und Ochsen in der Bronzezeit ein.
 - Rüstmacher/Lederrüstung in Epoche 2 – Leder kommt dort aus der Gerberei, AS hat „Krieger mit Lederschild“ in Epoche 2.
@@ -356,7 +356,35 @@ Eigene Entscheidungen bei der Umsetzung:
 - Ergänzte Jungsteinzeit-Inhalte: Pferch (Ziegen, Viehhalter) und Ahnenfeuer (Wissen, Schamane), damit beide Epoche-2-Berufe aus PK eine Tätigkeit haben; Asche düngt das Feld; Teer für Palisade und Boot.
 - Fischer ist kein eigener Beruf mehr (Tätigkeit der Jäger-Linie), Werkzeugmacher und Händler entfallen (Werkplatz-Tätigkeit bzw. Schmied) – der PK-Berufsbaum kennt sie nicht.
 - „Universität“ (heutiger Wissens-Knoten, Epoche 4) heißt „Lyzeum“, „Schulen“ (Kultur) heißt „Volksbildung“ – die Namen Universität (Epoche 9) und Schule (Epoche 7) sind in PK belegt.
-- Trebuchet-Turm wird abgelöst (Tribok ist laut AS eine Belagerungseinheit); sein Platz wird Bogenschützenturm mit Langbögen (PK Epoche 5).
+- [Abgelöst in Phase 0b: Trebuchet-Turm bleibt, Langbögen werden Upgrade des Bogenturms] Trebuchet-Turm wird abgelöst (Tribok ist laut AS eine Belagerungseinheit); sein Platz wird Bogenschützenturm mit Langbögen (PK Epoche 5).
 - Erzkunde und Metallurgie bleiben Schlüssel für Kupfer- bzw. Eisenmine statt Aufstiegsbedingung – der Aufstieg prüft nur noch die drei Bedingungen.
 - Umrechnung der Kostenleitern auf „Level n = n Ressourcen“: Bau → L1 (nur eine Ressource), +L2 → L2, neue dritte Ressource für L3, +L4 → L4, +L5 → L5; Zusatzmengen 30/35/40/50 % – so bleibt die thematische Arbeit aus Runde 2 erhalten.
 - „Jede Minute etwas Neues“ wird ab Phase 1 als Sim-Messgröße geführt; das Drehbuch der Urzeit in `SPIELDESIGN.md` 20 ist ein Startvorschlag.
+
+## Runde 3 – Phase 0b (Antworten und Rezepte Epoche 5–10, 04.12.2026)
+
+### Vom Spieler entschieden (Antworten auf die offenen Fragen aus Phase 0, UMBAU-PLAN 2.7)
+- Kaserne, Schießhaus, Keulenkrieger und Schleuderer bleiben spät in der Urzeit.
+- Priesterzweig Mönch → Prediger → Pfarrer → Seelsorger → Theologe → Hohepriester bleibt.
+- Psychologe (8) → **Parapsychologe** (9, neu) → Hexenmeister; der Psychologe führt nicht mehr zum Datenanalysten („passt mal gar nicht“).
+- Datenanalyst bleibt in Epoche 9 und kommt aus dem Professor; KI-Forscher und KI-Aufseher kommen nur noch aus dem Professor.
+- Tribut-Mengen und Gegnertypen je Epoche aus Phase 0 gelten als Startwerte.
+- Neue Namen (Holz, Holzkohle, Werkplatz, Lyzeum, Volksbildung) bestätigt.
+- Wald in der Urzeit: schrumpft wie geplant, bremst Jäger und Sammler aber höchstens um 25 %; ab Epoche 2 volle Wirkung.
+- Weihe (Doktrin von Epoche 10) ist fest bis zum Prestige.
+- Trebuchet-Turm bleibt (Epoche 5), weil es den Bogenturm schon gibt; Langbögen werden ein Upgrade des Bogenturms.
+
+### Eigene Entscheidungen dieser Phase
+- Parapsychologe wird auch Vorberuf von Schattenhexer und Hellseher (vorher Datenanalyst) – beide gehören zur spirituellen Linie und hätten sonst keinen Vorberuf mehr.
+- Datenanalyst führt in Epoche 10 zu Weiser und Runenmeister – Daten werden in der Akademie zu Weisheit, Runen sind „Code der Magie“; so hat der Beruf zwei Nachfolger.
+- Trebuchet-Turm: Wucht, Fläche, große Reichweite, stark gegen Belagerung und dichte Gruppen, schwach gegen schnelle Gegner; Munition laufend Quader – passt zwischen Pechnase (Feuer) und Kanonenturm (Explosion).
+- Sandgrube auf Epoche 5 vorgezogen – der Mörtel für die Burg (PK Epoche 5) braucht Sand; Glas bleibt in Epoche 6.
+- „Quaderstein“ (PK) ist das bestehende Gut Quader, ab Epoche 5 aus 2 statt 3 Steinen mit Stahlwerkzeug – vermeidet zwei fast gleiche Güter.
+- „Tuch“ ist gewalkter Stoff (Walkmühle: 2 Stoff + 1 Wasser) – Stoff aus Epoche 3 bleibt Vorstufe, PK nennt die Walkmühle in 0.2a.
+- Mist ist Nebenprodukt von Gestüt und Stall schon ab Epoche 5 (Düngung, Gerberei-Beize, Lehmputz) – ab Epoche 4 blockieren Nebenprodukte, PK braucht Mist ab Epoche 6 für Salpeter.
+- PK-Begriffe ohne Rezept ergänzt: Kalk (Kalkofen), Kies (Steinbrecher), Farbpflanzen (Färbergarten), Eisenbeschläge = Eisenbarren, Kohlenstoff = Koks, Treibstoff = Raketentreibstoff, Motor = Verbrennungsmotor.
+- Neue Güter für Berufe ohne Tätigkeit in PK: Pergament und Skriptorium (Mönch), Arznei (Apotheker), Fass (Vorratsmeister), Glocke (Großguss-Teamjob), Pech (Pechnase), Bier (Brauer), Kutsche (Kutscher), Medikamente (Pharmazeut), Sternwarte (Okkultist) – PK nennt die Berufe, aber keine Produkte.
+- Waffen und Rüstungen für AS-Einheiten ergänzt: Armbrust, Pike (5), Hellebarde, Kürass, Kanonenkugeln (6), Granaten, Schwefelsäure für den Rüstungsbrecher (7), Panzer (8), Exo-Anzug (9).
+- Gas, Teer, Diesel und Bitumen haben schon in ihrer Epoche drei Abnehmer (z. B. Gas: Laternen, Kessel, Beobachtungsballon) – sonst blockieren Kokerei und Raffinerie.
+- Schrott und verdorbene Nahrung blockieren nichts (sie entstehen nicht an einem Gebäude-Ausgang) und dürfen bis zu ihrer Verwertung verfallen.
+- Epoche 10: Segen (Glaubenspunkte + Mana) als Gut der göttlichen Seite, Engel und Dämonen als Rezept-Einheiten; Magie-Forschungen kosten Weisheit statt Bücher – setzt Plan 2.6 in Güter um.

@@ -5,7 +5,7 @@ Handy-Incremental-Spiel, das nur aus radialen Skillbäumen besteht, mit **10 Epo
 ## Aktuelle Runde (Runde 3)
 
 - **`UMBAU-PLAN.md`** ist der Arbeitsplan: Entscheidungen (Abschnitt 2), Regeln für jede Phase (Abschnitt 3) und die Phasen 0–14 (Abschnitt 4). **Immer nur eine Phase pro Auftrag**, danach anhalten, damit der Spieler auf dem Handy testen kann.
-- Die drei Design-Dokumente in `docs/`: `Designentscheidungen Zeitalter der Baeume.md`, `Produktionsketten Zeitalter der Baeume.md`, `Armee-Strategie Zeitalter der Baeume.md`. Dazu `docs/REZEPTE.md` (alle Güter der Epochen 1–4 mit Rezepten und Abnehmern).
+- Die drei Design-Dokumente in `docs/`: `Designentscheidungen Zeitalter der Baeume.md`, `Produktionsketten Zeitalter der Baeume.md`, `Armee-Strategie Zeitalter der Baeume.md`. Dazu `docs/REZEPTE.md` (alle Güter der Epochen 1–10 mit Rezepten und Abnehmern).
 - Rangfolge bei Widersprüchen: `UMBAU-PLAN.md` → Designentscheidungen → Produktionsketten → Armee-Strategie → `VERFLECHTUNG.md` → `SPIELDESIGN.md` → `PROJEKTWISSEN.md` → `ENTSCHEIDUNGEN.md`.
 - Vor jeder Phase lesen: diese Datei, `UMBAU-PLAN.md`, die Dokumente in `docs/`, `SPIELDESIGN.md`, `VERFLECHTUNG.md`, `PROGRESS.md`, `ENTSCHEIDUNGEN.md`. Der Plan aus Runde 2 liegt in `docs/archiv/`.
 

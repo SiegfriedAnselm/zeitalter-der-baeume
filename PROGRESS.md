@@ -554,7 +554,7 @@ Nach dem ersten Spieltest von Phase 1 war das Spiel zu schnell.
 - **`ENTSCHEIDUNGEN.md`:** alle Entscheidungen aus Plan 2.1–2.6 und 29 eigene Entscheidungen dieser Phase.
 - **Prüfungen:** Es wurde kein Code geändert. `npm test`: 193 Tests grün (18 Dateien). `npm run build` ok.
 
-### Offene Fragen an den Spieler
+### Offene Fragen an den Spieler (beantwortet, siehe Phase 0b und UMBAU-PLAN 2.7)
 1. **Kaserne schon in der Urzeit?** Ich habe Kaserne, Schießhaus, Keulenkrieger und Schleuderer in die Urzeit gelegt (spät, nach der Palisade), weil die Armee-Strategie Urzeit-Einheiten vorsieht. Oder soll die Urzeit nur Held + Palisade haben?
 2. **Hohepriester-Weg:** Passt der neue Priesterzweig Mönch → Prediger → Pfarrer → Seelsorger → Theologe → Hohepriester? Und passt der Hexenmeister über den Datenanalysten?
 3. **Tribut-Mengen** (z. B. 1 → 2: 150 Fleisch, 300 Holz, 20 Steinwerkzeuge) und die **Gegnertypen je Epoche** sind Vorschläge. Gibt es Wünsche?
@@ -562,6 +562,31 @@ Nach dem ersten Spieltest von Phase 1 war das Spiel zu schnell.
 5. **Wald in der Urzeit:** Bäume wachsen langsam nach, der Wald schrumpft beim Fällen, und Jäger und Sammler werden langsamer, wenn der Wald kleiner wird. Ist das zu hart für den Start?
 6. **Weihe als Doktrin von Epoche 10** (Kirche / Unterwelt / Gleichgewicht): Soll man sie später ändern dürfen, oder bleibt sie fest bis zum Prestige?
 7. **Trebuchet-Turm:** Er fällt weg und wird zum Bogenschützenturm mit Langbögen. In Ordnung?
+
+## Runde 3 – Phase 0b: Antworten eingearbeitet, Rezepte für Epoche 5–10 ✅ (nur Dokumente)
+- **Antworten des Spielers** auf die 7 offenen Fragen aus Phase 0 als neuer Abschnitt 2.7 in `UMBAU-PLAN.md` und in `ENTSCHEIDUNGEN.md`:
+  1. Kaserne bleibt spät in der Urzeit.
+  2. Priesterzweig passt. Neu: Psychologe → **Parapsychologe** (Epoche 9) → Hexenmeister. Der Datenanalyst kommt aus dem Professor, die KI-Berufe nur noch aus dem Professor.
+  3. Tribut und Gegnertypen bleiben als Startwerte.
+  4. Neue Namen bestätigt.
+  5. Wald: schrumpft wie geplant, bremst Jäger und Sammler in der Urzeit höchstens um 25 %, ab Epoche 2 voll.
+  6. Weihe fest bis zum Prestige.
+  7. Trebuchet-Turm bleibt (Epoche 5); Langbögen werden ein Upgrade des Bogenturms.
+- **`SPIELDESIGN.md`:** Berufsbaum 9.5 und Meisterberufe 9.4 (Parapsychologe, Datenanalyst aus Professor), Turmtabelle mit Trebuchet-Turm, Bogenturm-Upgrade „Langbögen“, Wald-Regel im Drehbuch und in der Zuordnung, Weihe fest, Tribut bestätigt, Sandgrube auf Epoche 5, Abschnitt 8 verweist für alle 10 Epochen auf `docs/REZEPTE.md`.
+- **`docs/REZEPTE.md` erweitert auf Epoche 1–10:** rund 140 neue Zeilen für Epoche 5–10 im selben Format (Herkunft, Gebäude, Beruf, Inputs, Output, Nebenprodukt, Energie, Verderb, mindestens 3 Abnehmer in der eigenen Epoche, Quelle). Lücken aus den Produktionsketten sind als **ergänzt** markiert, z. B.:
+  - Kalk, Kies, Mist, Pergament, Fass, Glocke, Pech, Bier
+  - Armbrust, Pike, Hellebarde, Kürass, Kanonenkugeln, Granaten, Panzer, Exo-Anzug
+  - Segen, Engel, Dämon
+  - Bei jeder Epoche stehen Bauwerke, Türme und Einheiten dabei. Die Prüfliste ist für Phase 10–13 ergänzt.
+- **`UMBAU-PLAN.md`:** Phase 0b eingetragen. Die Phasen 10–13 bauen jetzt aus `docs/REZEPTE.md`. Phase 2 (Wald), 3 (Berufsbaum), 8 (Trebuchet, Langbögen) und 13 (Weihe fest) verweisen auf 2.7.
+- **`CLAUDE.md`:** Verweis auf `docs/REZEPTE.md` für die Epochen 1–10.
+- **Prüfungen:** Es wurde kein Code geändert. `npm test`: 193 Tests grün (18 Dateien). `npm run build` ok.
+
+### Bitte prüfen (am Handy oder am Rechner lesen)
+1. `docs/REZEPTE.md`, Epoche 5–10: Passen die ergänzten Güter (z. B. Pergament für den Mönch, Bier für den Brauer, Segen/Engel/Dämon)?
+2. Berufsbaum (`SPIELDESIGN.md` 9.5): Datenanalyst führt jetzt zu Weiser und Runenmeister, der Parapsychologe zu Hexenmeister, Schattenhexer und Hellseher. Einverstanden?
+3. Trebuchet-Turm: Wucht mit Fläche und großer Reichweite, Munition Quader. Passt das?
+4. Sand schon im Mittelalter (für Mörtel). In Ordnung?
 
 ## Offen / Ideen für später
 - Wellen: Der Bot hängt ohne Prestige lange um Welle 19 (2–5 h) und erreicht nach 20 h etwa Welle 59; der Gegnerschaden (×1,15/Welle) überholt die Mauer schnell. Spielbar, aber für echte Spieler beobachten.
