@@ -501,3 +501,5 @@ main { flex: 1; position: relative; overflow: hidden; }
 /* Puffer je Gebäude (Runde 3, Phase 1): zwei kleine Balken im Knoten-Blatt */
 .bufbar { height: 6px; border-radius: 3px; background: var(--line); overflow: hidden; margin: 3px 0 2px; max-width: 220px; }
 .bufbar span { display: block; height: 100%; background: var(--accent, #b9772a); border-radius: 3px; transition: width 0.3s; }
+/* Rückweg zur 3D-Karte nach einem Sprung von dort (Runde 3, Phase 1.5) */
+.mapback { min-height: 44px; margin-right: 4px; background: var(--accent, #e0a640); color: #1c1b19; border: none; font-weight: 600; white-space: nowrap; }

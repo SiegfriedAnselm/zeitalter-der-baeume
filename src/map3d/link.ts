@@ -1,0 +1,19 @@
+// Sprung zwischen Karte und Skillbaum (Runde 3, Phase 1.5). Ohne Browser testbar.
+
+/** Link von der Karte zum Knoten im Skillbaum; `slot` merkt sich den Platz für den Rückweg. */
+export function nodeLink(node: string, slot: string): string {
+  return `./index.html?node=${encodeURIComponent(node)}&from=karte&slot=${encodeURIComponent(slot)}`;
+}
+
+/** Link zurück zur Karte, auf den Platz gerichtet, von dem man kam. */
+export function mapLink(slot?: string | null): string {
+  return slot ? `./karte.html?slot=${encodeURIComponent(slot)}` : './karte.html';
+}
+
+/** Liest aus der Adresse des Skillbaums, ob man von der Karte kommt. */
+export function parseNodeLink(search: string): { node: string; slot: string | null } | null {
+  const p = new URLSearchParams(search);
+  const node = p.get('node');
+  if (!node) return null;
+  return { node, slot: p.get('from') === 'karte' ? p.get('slot') : null };
+}

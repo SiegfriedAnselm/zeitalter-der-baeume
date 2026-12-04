@@ -368,10 +368,11 @@ try {
     await sleep(500);
     await shot('dorf-epoche-10-gesperrt');
     await page.evaluate(() => (window as any).__store.select(null));
-    // 3D-Karte (drei räumliche Ringe, Vorschau Eisenzeit)
-    await page.goto('http://localhost:5199/karte.html?age=4');
+    // 3D-Karte (drei räumliche Ringe, eigener Spielstand – Runde 3, Phase 1.5: keine Vorschau mehr)
+    await page.evaluate(() => (window as any).__store.save());
+    await page.goto('http://localhost:5199/karte.html');
     await sleep(2500);
-    await shot('karte-3d-eisenzeit');
+    await shot('karte-3d');
   }
   if (scenario === 'chain') {
     // Phase 1: Auslastungsregler, Benötigt-Liste, Wird gebraucht für, Engpass, Nebel
@@ -945,6 +946,97 @@ try {
     await clickText('Bronze');
     await sleep(800);
     await shot('bronze-kette');
+  }
+  if (scenario === 'karte') {
+    // Runde 3, Phase 1.5: Bebauungsplan, Versteck, einzelne Türme, Mauer je Stufe, Tipp → Knoten und zurück
+    const views = async (name: string) => {
+      for (const ring of ['kern', 'stadt', 'ring']) {
+        await page.evaluate((r) => (window as any).__map.goTo(r, true), ring);
+        await sleep(700);
+        await shot(`${name}-${ring}`);
+      }
+      const info = await page.evaluate(() => {
+        const r = (window as any).__map.renderer.info.render;
+        return { calls: r.calls, triangles: r.triangles };
+      });
+      console.log(`${name}: ${info.calls} Zeichenaufrufe, ${info.triangles} Dreiecke`);
+    };
+    /** Spielstand setzen: Knoten mit [Stufe, Level], Epoche, Bäume-Anteil. */
+    const setState = async (nodes: Record<string, [number, number]>, age: number, forest = 1) => {
+      await page.goto('http://localhost:5199/');
+      await sleep(600);
+      await page.evaluate((nodes, age, forest) => {
+        const s = (window as any).__store;
+        if (s.screen !== 'game') s.continueGame();
+        const g = s.game;
+        g.state.age = age;
+        for (const [id, [tier, level]] of Object.entries(nodes)) g.state.nodes[id] = { tier, level };
+        g.recompute();
+        const D = g.res('trees').constructor;
+        g.state.res.trees = new D((g.cap('trees')?.toNumber() ?? 40) * forest);
+        s.save();
+      }, nodes, age, forest);
+    };
+    // Früher Stand: Urzeit, einige Gebäude, Palisade L2 mit Holzturm, Wald halb gefällt
+    await setState({
+      campfire: [1, 2], house: [1, 1], lumberjack: [1, 3], forester: [1, 1], gatherer: [1, 2], hunter: [1, 1],
+      stonecollector: [1, 1], reedcutter: [1, 1], woodstore: [1, 1], d_wall: [1, 2], tw_wood: [1, 1], b_longhouse: [1, 1],
+    }, 1, 0.45);
+    await page.goto('http://localhost:5199/karte.html');
+    await sleep(2500);
+    await views('karte-frueh');
+    // Echtes Antippen: Lagerfeuer im Kern
+    await page.evaluate(() => (window as any).__map.goTo('kern', true));
+    await sleep(600);
+    const pos = await page.evaluate(() => (window as any).__map.screenOf('k_fire'));
+    if (!pos) throw new Error('Lagerfeuer nicht auf der Karte');
+    await page.mouse.click(pos.x, pos.y);
+    await sleep(500);
+    if (!(await page.$('.map-info:not([hidden])'))) throw new Error('Antippen zeigt keine Infos');
+    await shot('karte-frueh-tipp-lagerfeuer');
+    // Tipp auf den Holzfällerplatz → Info → Sprung in den Skillbaum → zurück zur Karte
+    await page.evaluate(() => (window as any).__map.focusSlot('r_lumber'));
+    await sleep(1200);
+    await shot('karte-frueh-tipp-holzfaeller');
+    await page.click('.map-go');
+    await sleep(1500);
+    await shot('karte-sprung-knoten');
+    await clickText('← Karte');
+    await sleep(2500);
+    await shot('karte-zurueck');
+    // Später Stand: Mittelalter, alle vorhandenen Knoten bis Epoche 5 gebaut, Steinmauer IV mit Zinnen und Glocke
+    const late = await page.evaluate(() => {
+      const { content } = (window as any).__map;
+      const cats = new Map(content.categories.map((c: any) => [c.id, c]));
+      const out: Record<string, [number, number]> = {};
+      for (const n of content.nodes) {
+        const c: any = cats.get(n.category);
+        const ep = Math.max(n.ring ?? 0, c.ring);
+        if (!['resources', 'buildings', 'faith', 'guilds', 'defense'].includes(c.realm) || ep > 5) continue;
+        out[n.id] = [Math.max(1, 5 - ep), 3 + ((n.id.length * 7) % 5)];
+      }
+      out.d_wall = [4, 6];
+      return out;
+    });
+    await setState(late, 5, 0.85);
+    await page.goto('http://localhost:5199/karte.html');
+    await sleep(3000);
+    await views('karte-spaet');
+    await page.evaluate(() => (window as any).__map.focusSlot('t_kern_1'));
+    await sleep(1200);
+    await shot('karte-spaet-turm');
+    // Schwerster Fall: Epoche 10, alles gebaut (Leistung)
+    const all = await page.evaluate(() => {
+      const { content } = (window as any).__map;
+      const out: Record<string, [number, number]> = {};
+      for (const n of content.nodes) out[n.id] = [3, 5];
+      out.d_wall = [9, 8];
+      return out;
+    });
+    await setState(all, 10, 1);
+    await page.goto('http://localhost:5199/karte.html');
+    await sleep(3000);
+    await views('karte-alles');
   }
 } catch (e) {
   errors.push(String(e));

@@ -1,18 +1,25 @@
-// 3D-Karte (Prototyp): eigenes Modul, liest den Spielstand nur – an der Spiellogik ändert sich nichts.
+// 3D-Karte: eigenes Modul, liest den Spielstand nur – an der Spiellogik ändert sich nichts.
+// Runde 3, Phase 1.5: fester Bebauungsplan, nur der echte Spielstand (keine Vorschau), Versteck, Tipp springt zum Knoten.
 import * as THREE from 'three';
 import { MapControls } from 'three/examples/jsm/controls/MapControls.js';
 import { content } from '../data';
-import { mapRings, type MapRingId } from '../data/map';
+import { mapLandscape, mapRings, mapSectors, mapSlots, riverDistance, roadDistance, type MapRingId } from '../data/map';
 import { ages } from '../data/ages';
+import { Game } from '../engine/game';
 import { loadGame } from '../engine/save';
-import { buildModel, buildPlot, buildTower, buildWall, buildWilds, C, mat, type Anim } from './models';
-import { layoutFromGame, layoutPreview, polar, type MapLayout } from './layout';
+import {
+  buildBridge, buildForest, buildLeyStone, buildRiver, buildSite, buildSlotModel, buildTower, buildWall, buildWallSite, buildWilds,
+  C, mat, type Anim,
+} from './models';
+import { layoutFromGame, polar, type MapLayout } from './layout';
+import { nodeLink } from './link';
+import { mergeStatic } from './merge';
 import './map.css';
 
 // ── Grundgerüst ─────────────────────────────────────
 const canvas = document.getElementById('map') as HTMLCanvasElement;
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
-renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, (navigator.hardwareConcurrency ?? 8) <= 4 ? 1.5 : 2));
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -39,12 +46,28 @@ scene.add(new THREE.HemisphereLight(0xfff4e0, 0x5a6b4a, 1.6));
 const sun = new THREE.DirectionalLight(0xfff1d6, 2.4);
 sun.position.set(-60, 110, 70);
 sun.castShadow = true;
-sun.shadow.mapSize.set(2048, 2048);
+// Schwache Handys (wenige Kerne oder wenig Speicher): kleinere Schattenkarte
+const weak = (navigator.hardwareConcurrency ?? 8) <= 4 || ((navigator as any).deviceMemory ?? 8) <= 3;
+sun.shadow.mapSize.set(weak ? 1024 : 2048, weak ? 1024 : 2048);
 Object.assign(sun.shadow.camera, { left: -120, right: 120, top: 120, bottom: -120, near: 10, far: 320 });
 sun.shadow.bias = -0.0005;
 scene.add(sun);
 
-// ── Boden: drei Ringe, Wege, Umland ─────────────────
+// ── Boden: drei Ringe, Berge im Osten, Umland ──────
+const M = mapLandscape.mountains;
+const angleOf = (x: number, z: number) => ((Math.atan2(x, -z) * 180) / Math.PI + 360) % 360;
+/** Höhe des Bodens: flach auf der Karte, Hügel ringsum, Berge im Osten hinter den Minen. */
+function heightAt(x: number, z: number): number {
+  const d = Math.hypot(x, z);
+  let h = d > 118 ? (Math.sin(x * 0.05) * Math.cos(z * 0.04) + 1) * Math.min(1, (d - 118) / 60) * 9 : 0;
+  const a = angleOf(x, z);
+  if (d > M.inner && a > M.from - 15 && a < M.to + 15) {
+    const edge = Math.min(1, Math.min(a - (M.from - 15), M.to + 15 - a) / 15);
+    const rise = Math.min(1, (d - M.inner) / 50);
+    h += rise * edge * M.height * (0.65 + 0.35 * Math.abs(Math.sin(x * 0.09 + z * 0.05)));
+  }
+  return h;
+}
 function buildGround() {
   const g = new THREE.Group();
   // Gitter statt Kreis: ein Kreis hat Fächer-Dreiecke, die als Strahlen sichtbar würden
@@ -56,10 +79,9 @@ function buildGround() {
   for (let i = 0; i < pos.count; i++) {
     const x = pos.getX(i), z = pos.getZ(i);
     const d = Math.hypot(x, z);
-    // Hügel erst außerhalb der Karte, damit die Plätze flach bleiben
-    const hill = d > 118 ? (Math.sin(x * 0.05) * Math.cos(z * 0.04) + 1) * Math.min(1, (d - 118) / 60) * 9 : 0;
-    pos.setY(i, hill);
-    const base = d < 26 ? 0x8aa65a : d < 58 ? 0x7c9d4e : d < 112 ? 0x6f9a48 : 0x5f8a42;
+    const h = heightAt(x, z);
+    pos.setY(i, h);
+    const base = h > 12 ? 0x8a8478 : h > 6 ? 0x6f7a5a : d < 26 ? 0x8aa65a : d < 58 ? 0x7c9d4e : d < 112 ? 0x6f9a48 : 0x5f8a42;
     col.setHex(base).offsetHSL(0, 0, (Math.sin(x * 0.3) * Math.cos(z * 0.27)) * 0.025);
     colors.push(col.r, col.g, col.b);
   }
@@ -68,45 +90,92 @@ function buildGround() {
   const ground = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true }));
   ground.receiveShadow = true;
   g.add(ground);
-
-  const dirt = mat(0xa58a5c);
-  // Ringwege
-  for (const r of [23, 54]) {
-    const ring = new THREE.Mesh(new THREE.RingGeometry(r - 1.1, r + 1.1, 96), dirt);
-    ring.rotation.x = -Math.PI / 2;
-    ring.position.y = 0.04;
-    ring.receiveShadow = true;
-    g.add(ring);
-  }
-  // Platz um das Hauptgebäude
+  // Platz um das Hauptgebäude und Ringweg im Kern
   const plaza = new THREE.Mesh(new THREE.CircleGeometry(8, 24), mat(0xb5a07a));
   plaza.rotation.x = -Math.PI / 2;
   plaza.position.y = 0.03;
   plaza.receiveShadow = true;
   g.add(plaza);
-  // Strahlenwege zu den Zonen und die Straße nach Süden (dort kommen die Wellen her)
-  for (const a of [180, 330, 35, 95, 230, 270]) {
-    const len = a === 180 ? 130 : 95;
-    const road = new THREE.Mesh(new THREE.PlaneGeometry(a === 180 ? 3.4 : 2.2, len), dirt);
+  const ring = new THREE.Mesh(new THREE.RingGeometry(22.2, 23.8, 96), mat(0xa58a5c));
+  ring.rotation.x = -Math.PI / 2;
+  ring.position.y = 0.04;
+  ring.receiveShadow = true;
+  g.add(ring);
+  // Fluss im Westen
+  g.add(buildRiver(mapLandscape.river.points.map(([a, r]) => polar(a, r)), mapLandscape.river.halfWidth, staticAnims));
+  return g;
+}
+const staticAnims: Anim[] = [];
+scene.add(buildGround());
+
+/** Straßenachsen: Erdwege, ab Epoche 4 gepflastert, ab Epoche 7 mit Bahn; Brücken, wo sie den Fluss kreuzen. */
+function buildRoads(paved: boolean, rail: boolean): THREE.Group {
+  const g = new THREE.Group();
+  const R = mapLandscape.roads;
+  const surface = mat(paved ? 0x9c968a : 0xa58a5c);
+  for (const a of R.axes) {
+    const gate = a === R.gate;
+    const from = gate ? 8 : 26, to = gate ? 136 : 112;
+    const len = to - from;
+    const road = new THREE.Mesh(new THREE.PlaneGeometry((gate ? R.gateHalfWidth : R.halfWidth) * 2, len), surface);
     road.rotation.x = -Math.PI / 2;
     road.rotation.z = -(a * Math.PI) / 180;
-    const p = polar(a, len / 2 + 6);
+    const p = polar(a, from + len / 2);
     road.position.set(p.x, 0.035, p.z);
     road.receiveShadow = true;
     g.add(road);
+    if (rail && R.railAxes.includes(a)) {
+      for (const off of [-0.45, 0.45]) {
+        const t = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.12, len), mat(0x5a5650));
+        const q = polar(a, from + len / 2);
+        const n = polar(a + 90, off);
+        t.position.set(q.x + n.x, 0.1, q.z + n.z);
+        t.rotation.y = -(a * Math.PI) / 180;
+        g.add(t);
+      }
+    }
+    // Brücke über den Fluss
+    let best = { r: 0, d: Infinity };
+    for (let r = from; r < to; r += 0.5) { const p2 = polar(a, r); const d = riverDistance(p2.x, p2.z); if (d < best.d) best = { r, d }; }
+    if (best.d < mapLandscape.river.halfWidth) {
+      const b = polar(a, best.r);
+      g.add(buildBridge(b.x, b.z, a, mapLandscape.river.halfWidth * 2 + 4));
+    }
   }
   return g;
 }
-scene.add(buildGround());
 
-/** Freie Flächen, auf denen kein wilder Baum stehen darf (Plätze, Wege). */
+/** Freie Flächen, auf denen kein wilder Baum stehen darf (Karte, Torstraße, Fluss). */
 const avoid = (x: number, z: number) => {
   const d = Math.hypot(x, z);
   if (d < 112) return true;
-  const a = ((Math.atan2(x, -z) * 180) / Math.PI + 360) % 360;
-  return Math.abs(a - 180) < 4;
+  if (riverDistance(x, z) < mapLandscape.river.halfWidth + 3) return true;
+  if (heightAt(x, z) > 14) return true;
+  return Math.abs(angleOf(x, z) - 180) < 4;
 };
 scene.add(buildWilds(7, 114, 260, 900, avoid));
+
+/** Mögliche Baumstandorte im Wald (fest, aus einem Startwert); Plätze, Straßen und Fluss bleiben frei. */
+const F = mapLandscape.forest;
+const forestSpots: Array<{ x: number; z: number; s: number }> = (() => {
+  let seed = 11;
+  const rand = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+  const out: Array<{ x: number; z: number; s: number }> = [];
+  const holz = mapSlots.filter((s) => s.sector === 'holz' && s.ring === 'ring');
+  for (let i = 0; out.length < F.maxTrees && i < F.maxTrees * 6; i++) {
+    const a = F.from + rand() * (F.to - F.from), r = F.inner + 2 + Math.sqrt(rand()) * (F.outer - F.inner - 4);
+    const p = polar(a, r);
+    const road = roadDistance(p.x, p.z);
+    if (road.dist < road.half + 1.5) continue;
+    if (riverDistance(p.x, p.z) < mapLandscape.river.halfWidth + 2) continue;
+    if (holz.some((s) => { const q = polar(s.angle, s.radius); return Math.hypot(q.x - p.x, q.z - p.z) < s.size + 1.2; })) continue;
+    out.push({ x: p.x, z: p.z, s: 0.8 + rand() * 0.7 });
+  }
+  // Gefällt wird zuerst nahe am Holzfällerplatz: diese Bäume stehen am Ende der Liste
+  const lumber = mapSlots.find((s) => s.node === 'lumberjack');
+  const lp = lumber ? polar(lumber.angle, lumber.radius) : { x: 0, z: 0 };
+  return out.sort((p, q) => Math.hypot(q.x - lp.x, q.z - lp.z) - Math.hypot(p.x - lp.x, p.z - lp.z));
+})();
 
 // ── Ebene für alles, was vom Spielstand abhängt ─────
 let world = new THREE.Group();
@@ -116,38 +185,72 @@ const pickables: THREE.Object3D[] = [];
 let towerTops: Array<{ pos: THREE.Vector3; ring: MapRingId }> = [];
 
 let current: MapLayout | null = null;
+const sectorColor = new Map(mapSectors.map((x) => [x.id, x.color] as const));
+/** Unsichtbarer Zylinder zum Antippen (die sichtbaren Teile werden zusammengefasst und tragen keine Platz-Daten mehr). */
+const pickMat = new THREE.MeshBasicMaterial();
+function pick(x: number, z: number, radius: number, height: number, data: Record<string, unknown>) {
+  const m = new THREE.Mesh(new THREE.CylinderGeometry(radius, radius, height, 8), pickMat);
+  m.position.set(x, height / 2, z);
+  m.visible = false;
+  m.userData = { ...data, pick: true };
+  world.add(m);
+  pickables.push(m);
+  return m;
+}
+function face(obj: THREE.Object3D, angle: number, radius: number) {
+  // Eingang zur Mitte (Zonen: Hütte zur Stadt hin)
+  if (radius > 0) obj.rotation.y = Math.PI - (angle * Math.PI) / 180;
+}
 function render(layout: MapLayout) {
   current = layout;
   scene.remove(world);
   world.traverse((o) => { if ((o as THREE.Mesh).geometry) (o as THREE.Mesh).geometry.dispose(); });
   world = new THREE.Group();
-  anims = [];
+  anims = [...staticAnims];
   pickables.length = 0;
   towerTops = [];
+  world.add(buildRoads(layout.land.paved, layout.land.rail));
+  world.add(buildForest(forestSpots, Math.max(F.minShare, layout.land.forest)));
   for (const s of layout.slots) {
     if (s.status === 'hidden') continue;
     const p = polar(s.def.angle, s.def.radius);
-    const obj = s.status === 'built' ? buildModel(s.def.model, s.tier, layout.age, anims) : buildPlot(s.def.ring === 'ring' ? 9 : 5, anims);
+    const obj = s.status === 'built'
+      ? buildSlotModel(s.def.model, s.def.size, s.tier, s.level, anims, sectorColor.get(s.def.sector), s.def.age)
+      : buildSite(s.def.size, anims);
     obj.position.set(p.x, 0, p.z);
-    // Eingang zur Mitte (Zonen: Hütte zur Stadt hin)
-    if (s.def.radius > 0) obj.rotation.y = Math.PI - (s.def.angle * Math.PI) / 180 + ((s.def.turn ?? 0) * Math.PI) / 180;
-    obj.userData = { slot: s };
+    face(obj, s.def.angle, s.def.radius);
     world.add(obj);
-    pickables.push(obj);
+    pick(p.x, p.z, s.def.size, 6, { slot: s });
   }
-  for (const w of layout.walls) world.add(buildWall(w.radius, w.stone));
+  if (layout.land.ley) {
+    for (const id of mapLandscape.ley.slots) {
+      const def = mapSlots.find((x) => x.id === id);
+      if (!def || layout.slots.find((x) => x.def.id === id)?.status !== 'hidden') continue;
+      const stone = buildLeyStone(anims);
+      const p = polar(def.angle, def.radius);
+      stone.position.set(p.x, 0, p.z);
+      world.add(stone);
+    }
+  }
+  for (const w of layout.walls) {
+    if (w.status === 'hidden') continue;
+    const obj = w.status === 'built' ? buildWall(w.radius, w.material, w.level, w.details, anims) : buildWallSite(w.radius);
+    world.add(obj);
+    const gate = polar(180, w.radius); // das Tor ist antippbar
+    pick(gate.x, gate.z, 3.4, 6, { wall: w });
+  }
   for (const t of layout.towers) {
-    if (!t.built) continue;
+    if (t.status === 'hidden') continue;
     const p = polar(t.angle, t.radius);
-    const tower = buildTower(t.ring === 'kern' ? layout.age : Math.max(3, layout.age));
+    const tower = t.status === 'built' ? buildTower(t.node, t.tier, t.level, anims) : buildSite(1.8, anims);
     tower.position.set(p.x, 0, p.z);
-    tower.userData = { tower: t };
     world.add(tower);
-    pickables.push(tower);
-    towerTops.push({ pos: new THREE.Vector3(p.x, 6, p.z), ring: t.ring });
+    pick(p.x, p.z, 1.9, 9, { tower: t });
+    if (t.status === 'built') towerTops.push({ pos: new THREE.Vector3(p.x, 6, p.z), ring: t.ring });
   }
   scene.add(world);
   world.traverse((o) => { const m = o as THREE.Mesh; if (m.isMesh) { m.castShadow = m.castShadow !== false; m.receiveShadow = true; } });
+  mergeStatic(world);
   updateHud(layout);
 }
 
@@ -166,7 +269,7 @@ function goTo(ring: MapRingId, instant = false) {
   const to = new THREE.Vector3(Math.sin(phi) * Math.sin(az) * v.dist, Math.cos(phi) * v.dist, Math.sin(phi) * Math.cos(az) * v.dist);
   const tTo = new THREE.Vector3(0, 0, ring === 'kern' ? 2 : 0).add(focus);
   focus.set(0, 0, 0);
-  if (instant) { camera.position.copy(to); controls.target.copy(tTo); controls.update(); return; }
+  if (instant) { camera.position.copy(to); controls.target.copy(tTo); controls.update(); setActiveChip(ring); return; }
   tween = { from: camera.position.clone(), to, tFrom: controls.target.clone(), tTo, t: 0 };
   setActiveChip(ring);
 }
@@ -174,7 +277,6 @@ function goTo(ring: MapRingId, instant = false) {
 // ── Oberfläche ──────────────────────────────────────
 const $ = <T extends HTMLElement>(sel: string) => document.querySelector(sel) as T;
 const info = $('#info');
-const modeSel = $<HTMLSelectElement>('#mode');
 
 function setActiveChip(ring: MapRingId) {
   document.querySelectorAll<HTMLButtonElement>('[data-ring]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.ring === ring)));
@@ -183,27 +285,42 @@ document.querySelectorAll<HTMLButtonElement>('[data-ring]').forEach((b) => b.add
 
 function updateHud(layout: MapLayout) {
   const built = layout.slots.filter((s) => s.status === 'built').length;
-  const towers = layout.towers.filter((t) => t.built).length;
-  $('#age').textContent = `${ages[layout.age - 1]?.name ?? 'Zeitalter ' + layout.age} · ${built} Gebäude · ${towers} Türme`;
+  const towers = layout.towers.filter((t) => t.status === 'built').length;
+  $('#age').textContent = `${ages[layout.age - 1]?.name ?? 'Epoche ' + layout.age} · ${built} Gebäude · ${towers} Türme`;
 }
 
-const nodeName = (id?: string) => (id ? content.nodes.find((n) => n.id === id)?.name : undefined);
-const ROMAN = ['', 'I', 'II', 'III', 'IV', 'V', 'VI'];
+const nodeDef = (id?: string) => (id ? content.nodes.find((n) => n.id === id) : undefined);
+const ROMAN = ['', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X'];
+const ringName = (id: MapRingId) => mapRings.find((r) => r.id === id)!.name;
 function showInfo(obj: THREE.Object3D | null) {
   if (!obj) { info.hidden = true; return; }
-  const { slot, tower } = obj.userData;
-  let title = '', body = '';
+  const { slot, tower, wall } = obj.userData;
+  let title = '', body = '', node: string | undefined, place = '';
+  const stage = (n: ReturnType<typeof nodeDef>, tier: number, level: number) =>
+    `Stufe ${ROMAN[tier] ?? tier}${n?.tierNames?.[tier - 1] ? ` (${n.tierNames[tier - 1]})` : ''} · Level ${level}`;
   if (slot) {
-    const name = nodeName(slot.def.node) ?? 'Hauptgebäude';
-    const ring = mapRings.find((r) => r.id === slot.def.ring)!.name;
-    if (slot.status === 'plot') { title = '???'; body = `Ein freier Platz im ${ring}. Was hier entsteht, zeigt der Skilltree.`; }
-    else { title = name; body = `${ring} · Stufe ${ROMAN[slot.tier] ?? slot.tier}`; }
-    body += `<br><small>Platz-ID ${slot.def.id}</small>`;
+    const n = nodeDef(slot.def.node);
+    node = slot.def.node;
+    place = slot.def.id;
+    title = n?.name ?? slot.def.name;
+    const where = `${ringName(slot.def.ring)}${slot.def.sector !== 'kern' ? ' · ' + (mapSectors.find((x) => x.id === slot.def.sector)?.name ?? '') : ''}`;
+    if (slot.status === 'site') body = `Baustelle im ${where}. Freigeschaltet, aber noch nicht gebaut.`;
+    else body = node ? `${where} · ${stage(n, slot.tier, slot.level)}` : `${where} · ${ages[slot.tier - 1]?.name ?? ''}`;
   } else if (tower) {
-    title = 'Turm';
-    body = `${mapRings.find((r) => r.id === tower.ring)!.name} · Turmplatz ${tower.id.split('_').pop()}<br><small>Platz-ID ${tower.id}</small>`;
+    const n = nodeDef(tower.node);
+    node = tower.node;
+    place = tower.id;
+    title = n?.name ?? 'Turm';
+    body = `${ringName(tower.ring)} · Turmplatz ${tower.index}` + (tower.status === 'site' ? ' · Baustelle' : ` · ${stage(n, tower.tier, tower.level)}`);
+  } else if (wall) {
+    const n = nodeDef(wall.node);
+    node = wall.node;
+    place = wall.id;
+    title = n?.name ?? 'Mauer';
+    body = `${ringName(wall.ring)} · ` + (wall.status === 'site' ? 'Baustelle' : stage(n, wall.tier, wall.level));
   }
-  info.innerHTML = `<b>${title}</b><span>${body}</span>`;
+  const go = node && nodeDef(node) ? `<a class="map-go" href="${nodeLink(node, place)}">Im Skillbaum zeigen</a>` : '';
+  info.innerHTML = `<b>${title}</b><span>${body}</span>${go}`;
   info.hidden = false;
 }
 
@@ -217,21 +334,25 @@ canvas.addEventListener('pointerup', (e) => {
   ray.setFromCamera(new THREE.Vector2(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1), camera);
   const hit = ray.intersectObjects(pickables, true)[0];
   let o: THREE.Object3D | null = hit?.object ?? null;
-  while (o && !o.userData.slot && !o.userData.tower) o = o.parent;
+  while (o && !o.userData.slot && !o.userData.tower && !o.userData.wall) o = o.parent;
   showInfo(o);
 });
 
-// Modus: eigener Spielstand oder Vorschau je Zeitalter
-let game: ReturnType<typeof loadGame> = null;
-try { game = loadGame(content, localStorage); } catch { /* ohne Speicher (z. B. eingebettet) nur Vorschau */ }
-const opts: string[] = [];
-if (game) opts.push(`<option value="save">Mein Spielstand</option>`);
-for (const n of [1, 2, 3, 4, 5, 7, 9]) opts.push(`<option value="${n}">Vorschau: ${ages[n - 1]?.name ?? 'Zeitalter ' + n}</option>`);
-modeSel.innerHTML = opts.join('');
-modeSel.value = game ? 'save' : (new URLSearchParams(location.search).get('age') ?? '3');
-const apply = () => render(modeSel.value === 'save' && game ? layoutFromGame(game) : layoutPreview(Number(modeSel.value)));
-modeSel.addEventListener('change', () => { apply(); showInfo(null); });
-apply();
+// Nur der eigene Spielstand (Runde 3, Phase 1.5: keine Vorschau-Modi mehr). Ohne Spielstand: Hauptgebäude und Landschaft.
+let game: Game | null = null;
+try { game = loadGame(content, localStorage); } catch { /* alter oder fehlender Stand: leere Karte */ }
+$('#empty').hidden = !!game;
+render(layoutFromGame(game ?? new Game(content)));
+
+/** Von außen (Rückweg aus dem Skillbaum): Platz in den Blick nehmen und seine Infos zeigen. */
+function focusSlot(id: string) {
+  const obj = pickables.find((o) => (o.userData.slot?.def.id ?? o.userData.tower?.id ?? o.userData.wall?.id) === id) ?? null;
+  const def = mapSlots.find((x) => x.id === id);
+  const ring: MapRingId = def?.ring ?? (id.startsWith('t_') ? (id.split('_')[1] as MapRingId) : 'kern');
+  if (obj) focus.copy(obj.position).setY(0);
+  goTo(ring);
+  if (obj) showInfo(obj);
+}
 
 // ── Probe-Welle: Gegner kommen über die Südstraße, Türme schießen ──
 interface Foe { mesh: THREE.Group; hp: number; angle: number; r: number; speed: number }
@@ -260,7 +381,7 @@ $('#wave').addEventListener('click', spawnWave);
 let fireCd = 0;
 function stepWave(dt: number) {
   // Mit Mauer bleiben die Gegner davor stehen, ohne laufen sie bis an den Platz.
-  const stop = (current?.walls.find((w) => w.ring === 'kern') ? 25 : 8) + 2;
+  const stop = (current?.walls.find((w) => w.ring === 'kern' && w.status === 'built') ? 25 : 8) + 2;
   for (const f of foes) {
     if (f.r > stop) f.r = Math.max(stop, f.r - f.speed * dt);
     // Auf der Straße zusammenlaufen, nahe der Mauer auffächern
@@ -314,6 +435,8 @@ window.addEventListener('resize', resize);
 resize();
 goTo('kern', true);
 setActiveChip('kern');
+const wanted = new URLSearchParams(location.search).get('slot');
+if (wanted) focusSlot(wanted);
 
 const clock = new THREE.Clock();
 renderer.setAnimationLoop(() => {
@@ -334,4 +457,12 @@ renderer.setAnimationLoop(() => {
   renderer.render(scene, camera);
 });
 
-if (import.meta.env?.DEV) (window as any).__map = { goTo, layoutPreview, render };
+/** Bildschirmposition eines Platzes (für den Rauchtest: echtes Antippen). */
+function screenOf(id: string) {
+  const o = pickables.find((x) => (x.userData.slot?.def.id ?? x.userData.tower?.id) === id);
+  if (!o) return null;
+  const v = o.position.clone().setY(1).project(camera);
+  const r = canvas.getBoundingClientRect();
+  return { x: r.left + ((v.x + 1) / 2) * r.width, y: r.top + ((1 - v.y) / 2) * r.height };
+}
+if (import.meta.env?.DEV) (window as any).__map = { goTo, render, renderer, layoutFromGame, focusSlot, screenOf, Game, content };

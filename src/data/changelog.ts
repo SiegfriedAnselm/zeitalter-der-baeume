@@ -12,6 +12,19 @@ export interface ChangelogEntry {
 
 export const changelog: ChangelogEntry[] = [
   {
+    version: '0.7.1',
+    date: '04.12.2026',
+    title: 'Die Karte für alle 10 Epochen',
+    points: [
+      'Die 3D-Karte hat jetzt einen festen Plan für das ganze Spiel: Jede Kette hat ihren Sektor, mit dem Abbau außen und der Verarbeitung in der Stadt. Dazu kommen ein Fluss im Westen, Wald im Nordwesten, Berge im Osten und Straßen.',
+      'Auf der Karte erscheint nur, was du freigeschaltet hast: zuerst als Baustelle, gebaut dann als Gebäude. Größe und Details wachsen mit dem Level, Baustoff und Form mit der Stufe.',
+      'Türme stehen einzeln auf ihren Plätzen, der erste auf der Wellenseite im Süden. Die Mauer zeigt ihren Baustoff (Palisade, Erdwall, Stein …), dazu Zinnen und Wachglocke.',
+      'Der Wald wird lichter, wenn mehr gefällt als nachgepflanzt wird.',
+      'Tippe auf ein Gebäude und dann auf „Im Skillbaum zeigen“: Du landest direkt beim Knoten. Mit „← Karte“ geht es zurück zum selben Platz.',
+      'Die Vorschau je Epoche gibt es nicht mehr, die Karte zeigt immer deinen Spielstand.',
+    ],
+  },
+  {
     version: '0.7.0',
     date: '04.12.2026',
     title: 'Neues Spiel mit 10 Epochen',

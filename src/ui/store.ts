@@ -72,6 +72,8 @@ class Store {
   fresh = new Map<Id, number>();
   /** Zuletzt gelevelte Knoten (für Aufblitzen). */
   pulse = new Map<Id, number>();
+  /** Platz auf der 3D-Karte, von dem man zum Knoten gesprungen ist (für den Rückweg). */
+  mapSlot: string | null = null;
   private listeners = new Set<() => void>();
   private last = 0;
   private sinceSave = 0;

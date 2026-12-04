@@ -628,6 +628,65 @@ Nach dem ersten Spieltest von Phase 1 war das Spiel zu schnell.
 9. 3D-Karte: drei Ringe wie bisher, Gebäude passend zur Epoche.
 10. Ohne Werkzeug arbeitet ein Glied nur noch mit 25 % – merkt man das, ist es zu hart?
 
+## Runde 3 – Phase 1.5: 3D-Karte – Bebauungsplan für alle 10 Epochen und Versteck ✅ (0.7.1)
+
+### Fertig
+- **Bebauungsplan** (`src/data/map.ts`, Tabelle in `docs/KARTE.md`, neu erzeugbar mit `npm run karte:doc`):
+  - 230 feste Plätze mit ID, Ring, Sektor, Winkel, Radius, Fußabdruck, Epoche und Knoten bzw. geplanter Knoten-ID.
+  - Jedes Gebäude aus `docs/REZEPTE.md` (Epoche 1–10) und jeder vorhandene Knoten mit Ort hat einen Platz.
+  - 8 Sektoren je Kette, 19 Reserveplätze (mindestens einer je Sektor und im Kern).
+  - Alle 44 alten Platz-IDs bleiben.
+- **Feste Landschaft:**
+  - Fluss im Westen mit Ufer, Brücken und 4 Fluss-Knoten für Wasserräder.
+  - Wald im Nordwesten, so dicht wie das Lager „Bäume“.
+  - Berge im Osten.
+  - Straßenachsen: ab Epoche 4 gepflastert, ab 7 mit Bahn.
+  - Ley-Knoten ab Epoche 10.
+- **Versteck:**
+  - Ein Platz ist unsichtbar, bis sein Knoten freigeschaltet ist; „???“ reicht nicht.
+  - Freigeschaltet = Baustelle (Pflöcke, Schnur, Gerüst, Wimpel), gebaut = Modell.
+  - Die Stufe bestimmt Baustoff und Form, das Level Größe und Details.
+- **Türme einzeln** in fester Reihenfolge (Wellenseite, gegenüber, Seiten, Diagonalen); bis Phase 8 ist jeder Turmtyp ein Turm, mit Kopfteil je Typ, Baustoff je Stufe und Höhe je Level.
+- **Mauern 1–3:** Mauer 1 = `d_wall` mit dem Baustoff ihrer Stufe (Palisade → Erdwall → Stein → … → Kraftfeld → Bannkreis), dazu Zinnen, Wachglocke und Ausbesserung. Mauer 2 und 3 sind geplant.
+- **Bedienung:** nur der eigene Spielstand (keine Vorschau). Ein Tipp zeigt Name, Stufe und Level; „Im Skillbaum zeigen“ springt zum Knoten, „← Karte“ zurück auf denselben Platz.
+- **Modelle:**
+  - Neu für die Urzeit und Jungsteinzeit: Holzfällerplatz, Förster, Werkplatz, Steinsammler, Rüstmacher, Fischersteg, Brunnen, Lehmgrube, Köhlerei, Gerberei, Töpferei, Brennofen, Steinofen, Pferch, Ahnenfeuer und das Wasserrad.
+  - Spätere Plätze zeigen einen schlichten Platzhalter in der Farbe ihres Sektors.
+- **Tests** (`tests/map.test.ts`, 21):
+  - IDs eindeutig und stabil (`tests/map-ids.json`).
+  - REZEPTE- und Knoten-Abdeckung.
+  - Keine Überlappung von Plätzen, Türmen, Mauern, Straßen und Fluss.
+  - Jedes Modell passt auf seinen Platz.
+  - Versteck-Regeln, Turm n nur mit Freischaltung, Mauer-Baustoff je Stufe, Wald, Ley.
+  - Tipp → Knoten.
+- **Leistung:**
+  - Unbewegte Teile werden je Material zusammengefasst.
+  - Zeichenaufrufe: früher Stand 42, Mittelalter 121, alles gebaut (Epoche 10) 168 statt 989; jeweils rund 86 000–102 000 Dreiecke.
+  - Schwache Geräte bekommen eine kleinere Schattenkarte und eine niedrigere Pixeldichte.
+  - Einschätzung: Auf einem schwachen Handy (4 Kerne, Mali/Adreno der unteren Klasse) sollten 30 fps erreichbar sein. Der größte Kostenpunkt sind die Schatten; falls es ruckelt, wäre der nächste Schritt, sie auf schwachen Geräten ganz abzuschalten.
+- **Bildschirmfotos** (360 px, hell und dunkel, `npx tsx scripts/shots.ts <ordner> karte`): früher Stand (Urzeit) und später Stand (Mittelalter) je Kern, Stadt und Ring, dazu alles gebaut (Epoche 10), echtes Antippen, Sprung zum Knoten und zurück. Keine Konsolenfehler.
+
+### Offen / bekannte Probleme
+- Turm 1 steht im Tor (Wellenseite); das Torhaus umrahmt ihn. Ab Phase 8 eventuell ein eigener Torturm.
+- Die Karte hat kein Hell/Dunkel-Thema (eigene Szene mit Himmel); beide Modi sehen gleich aus.
+- Die Ansicht „Ring“ zeigt im Hochformat nicht den ganzen Ring; Verschieben ist nötig, um den Fluss im Westen zu sehen.
+- `docs/KARTE.md` wird nicht automatisch geprüft; nach Änderungen an `src/data/map.ts` `npm run karte:doc` ausführen.
+- Der Build warnt wie bisher vor der Größe des three.js-Pakets der Karte.
+
+### Neue Entscheidungen
+- Die Karte zeigt sichtbar, welche Ketten gewählt wurden: Jeder Sektor füllt sich nur, wenn die Kette ausgebaut wird; der Wald zeigt, ob Förster und Holzfäller im Gleichgewicht sind. Details in `ENTSCHEIDUNGEN.md` („Runde 3, Phase 1.5“).
+
+### Bitte auf dem Handy testen
+1. Karte öffnen (Kartensymbol oben): Siehst du nur, was du freigeschaltet hast? Erscheint ein neu freigeschalteter Knoten als Baustelle?
+2. Ein Gebäude antippen: Stimmen Name, Stufe und Level? Führt „Im Skillbaum zeigen“ zum richtigen Knoten?
+3. Im Skillbaum: Bringt dich „← Karte“ zurück auf denselben Platz?
+4. Wächst ein Gebäude sichtbar, wenn du ein Level kaufst (bis Level 5 größer, dann Kisten und Wimpel)?
+5. Wald im Nordwesten: Wird er lichter, wenn der Holzfäller mehr fällt, als der Förster pflanzt?
+6. Mauer und Holzturm: Steht der erste Turm im Süden am Tor? Sieht man Zinnen und Wachglocke, wenn du sie kaufst?
+7. Läuft die Karte flüssig (Verschieben mit einem Finger, Zoomen mit zwei)? Wird das Handy warm?
+8. Fluss, Berge, Straßen: Passt die Landschaft? Stört etwas beim Bauen?
+9. Ohne Spielstand (z. B. im privaten Fenster): Zeigt die Karte den Hinweis und nur das Hauptgebäude?
+
 ## Offen / Ideen für später
 - Wellen: Der Bot hängt ohne Prestige lange um Welle 19 (2–5 h) und erreicht nach 20 h etwa Welle 59; der Gegnerschaden (×1,15/Welle) überholt die Mauer schnell. Spielbar, aber für echte Spieler beobachten.
 - Bronzezeit: Kupfer, Zinn, Federn und Wolle liegen oft (etwa 40–65 % der Zeit) am Lagerlimit.

@@ -3,6 +3,7 @@ import { fmt, fmtInt, D } from '../engine/num';
 import { Icon } from './icons';
 import { ResidentSheet, ResidentsSheet } from './guilds';
 import { NodeSheet, OfflineSheet, ResourceSheet, SettingsSheet, VillageSheet } from './sheets';
+import { mapLink } from '../map3d/link';
 import { store, useStore, type Route } from './store';
 import { CategoryView, RealmView, VillageView } from './views';
 import { EnemySheet, WaveBar } from './waves';
@@ -71,13 +72,24 @@ function Crumbs() {
         </>
       ))}
       <span class="spacer" />
+      {s.mapSlot && (
+        <button
+          class="chip mapback"
+          onClick={() => {
+            s.save();
+            location.href = mapLink(s.mapSlot);
+          }}
+        >
+          ← Karte
+        </button>
+      )}
       <button
         class="iconbtn"
-        aria-label="Karte (Prototyp)"
+        aria-label="Karte"
         onClick={() => {
           // Erst speichern: Die Karte liest den Spielstand aus dem Speicher.
           s.save();
-          location.href = './karte.html';
+          location.href = mapLink(s.mapSlot);
         }}
       >
         <Icon name="map" />

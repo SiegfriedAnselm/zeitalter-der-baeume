@@ -5,15 +5,15 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <meta name="theme-color" content="#1c1b19">
 <link rel="icon" href="./icon.svg" type="image/svg+xml">
-<title>Karte (Prototyp) – Zeitalter der Bäume</title>
+<title>Karte – Zeitalter der Bäume</title>
 </head>
 <body class="map-page">
 <canvas id="map" aria-label="3D-Karte des Dorfs"></canvas>
 <header class="map-top">
   <a class="map-btn" href="./index.html" aria-label="Zurück zum Skilltree">←</a>
-  <div class="map-title"><b>Karte</b> <small>Prototyp</small><span id="age"></span></div>
+  <div class="map-title"><b>Karte</b><span id="age"></span></div>
 </header>
-<div class="map-mode"><select id="mode" aria-label="Was zeigt die Karte?"></select></div>
+<div id="empty" class="map-empty" hidden>Noch kein Spielstand – starte das Spiel im Skillbaum, dann wächst hier dein Dorf.</div>
 <div id="info" class="map-info" hidden></div>
 <nav class="map-bottom" aria-label="Zoomstufe">
   <button data-ring="kern" aria-pressed="true">Kern</button>

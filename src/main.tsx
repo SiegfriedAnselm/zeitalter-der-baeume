@@ -2,8 +2,19 @@ import { render } from 'preact';
 import './ui/styles.css';
 import { App } from './ui/App';
 import { store } from './ui/store';
+import { parseNodeLink } from './map3d/link';
 
 store.start();
+// Von der 3D-Karte: direkt ins Spiel und zum angetippten Knoten springen (Runde 3, Phase 1.5)
+const fromMap = parseNodeLink(location.search);
+if (fromMap) {
+  history.replaceState(null, '', location.pathname);
+  if (store.hasSave) {
+    store.continueGame();
+    store.mapSlot = fromMap.slot;
+    store.jump({ kind: 'node', id: fromMap.node });
+  }
+}
 if (import.meta.env.DEV) (window as any).__store = store;
 render(<App />, document.getElementById('app')!);
 
