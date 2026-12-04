@@ -610,11 +610,11 @@ Nach dem ersten Spieltest von Phase 1 war das Spiel zu schnell.
 - Bronzezeit: Nahrung 88 % und Schilf 79 % der Zeit am Lagerlimit, Quader 63 % knapp.
 
 ### Offen / bekannte Probleme
-- Miliz-Bot: Stillstände von 6–12 min ab etwa 6 h (Bronzezeit), weil die Seile ständig leer sind – Bewohner der Miliz fehlen in der Seilerei, und Seile stehen in vielen Kosten-Reihen. Seile ohne Füll-Güter auszuprobieren hat es verschlimmert (zurückgenommen). Seile werden in Phase 2/3 neu aufgebaut.
+- Miliz-Bot: Stillstände von 6–12 min ab etwa 6 h (Bronzezeit), weil die Seile ständig leer sind – Bewohner der Miliz fehlen in der Seilerei, und Seile stehen in vielen Kosten-Reihen. Seile ohne Füll-Güter auszuprobieren hat es verschlimmert (zurückgenommen). Seile werden in Phase 2/3 neu aufgebaut. → **Wird im Balancing (Phase 14) geklärt, nicht vorher** (Spieler, 04.12.).
 - Erste zwei Minuten ohne Neuigkeit (Förster wartet auf 20 Bäume) – Phase 2 (Start mit Jäger, Sammler, Holzfäller).
 - Rüstmacher (Jungsteinzeit) braucht Leder, das es erst mit der Weide (Bronzezeit) gibt – Häute kommen in Phase 2/3.
 - Speerträger kosten vorerst Holz statt Stoff und tragen Spitzen statt Rüstung, bis Leder und Stoff früher kommen.
-- Viele Bezeichner und Texte sprechen noch von „Zeitalter“ (z. B. Sim-Abschnitte älterer Phasen, Prestige-Text); die Namen (Holz statt Stämme, Werkplatz, Lyzeum …) kommen mit ihren Phasen.
+- ~~Viele Bezeichner und Texte sprechen noch von „Zeitalter“~~ – in Ordnung so (Spieler, 04.12.); die neuen Namen (Holz statt Stämme, Werkplatz, Lyzeum …) kommen mit ihren Phasen.
 
 ### Bitte auf dem Handy testen
 1. Startbildschirm mit deinem alten Spielstand: Erscheint der Hinweis „Neues Spiel mit 10 Epochen“? Lädt „Alten Stand sichern“ eine Datei herunter? Startet „Neu beginnen“ ein frisches Spiel?
