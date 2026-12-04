@@ -254,6 +254,7 @@ Eigene Entscheidungen bei der Umsetzung:
 - Bot: erkennt Hürden (startet die Forschung, levelt den Hürden-Knoten, kauft fehlende Bewohner, baut das Lager, wenn ein Bewohner mehr kostet als hineinpasst), levelt den Hersteller des Rohstoffs, der die meisten Käufe blockiert, drosselt Verschleiß-Glieder bei knappen Werkzeugen und pausiert Verbraucher, wenn nur noch Rohstoffe für den Aufstieg fehlen. In der Steinzeit kauft er neue Kettenglieder vor allem anderen (erste Platten 26 statt 58 min).
 - Spielstand v10: Die Migration ändert nichts an den Knoten (gekaufte Level bleiben, auch wenn ihre Hürde fehlt), sie schreibt nur einen Hinweis in die Chronik.
 - Tests angepasst: Bot-Zeitalter-Test läuft 17 h (Z2 nach mehr als 2 h, Z3 mehr als dreimal so spät); Bronze-Test rechnet den Brennholz-Verschleiß aus `wearPerMult`; Phase-4-Test erwartet SAVE_VERSION ≥ 9.
+- Pause und Bewohner: Die Automatik gibt Bewohner auf pausierten Gliedern frei (auf pausierten Gliedern arbeiten und lernen sie nicht), selbst eingeteilte bleiben, weil der Spieler das so gewollt hat. Beim Weiterlaufen werden die Plätze wie alle leeren Plätze besetzt (freie Bewohner oder Überschuss vom Lieferanten); es gibt kein Gedächtnis, wer vorher dort war. So braucht es kein neues Feld im Spielstand.
 
 ## Prototyp 3D-Karte
 - Three.js statt einer Spiel-Engine: kostenlos (MIT), läuft im Browser, passt zu Vite/TypeScript; nur die Seite `karte.html` lädt es, das Spiel bleibt so klein wie bisher.
@@ -262,4 +263,3 @@ Eigene Entscheidungen bei der Umsetzung:
 - Mittlere Mauer und äußere Mauer haben noch keinen Knoten; sie erscheinen nur in der Vorschau (Zeitalter 3 bzw. 6).
 - Wellen kommen auf der Karte immer von Süden; dort liegen Tor und Turm 1.
 - Modelle aus Grundformen statt gekaufter Dateien, damit der Prototyp nichts kostet; `buildModel` ist die eine Stelle, an der später glTF-Modelle eingehängt werden.
-

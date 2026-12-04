@@ -630,6 +630,16 @@ try {
     await page.evaluate(() => document.querySelector('.sheet')?.scrollTo(0, 2000));
     await sleep(300);
     await shot('blatt-steinsammler-einteilen');
+    // Pause: Hinweis im Abschnitt Arbeiter (selbst Eingeteilte bleiben, die Automatik gibt die übrigen frei)
+    await page.evaluate(() => (window as any).__store.select({ kind: 'node', id: 'forester' }));
+    await sleep(700);
+    await clickText('Pause');
+    await sleep(400);
+    await page.evaluate(() => document.querySelector('.sheet')?.scrollTo(0, 2000));
+    await sleep(300);
+    await shot('blatt-foerster-pausiert');
+    await clickText('100 %');
+    await sleep(300);
     await page.evaluate(() => (window as any).__store.select(null));
     await sleep(500);
     await shot('kette-holz-badges');

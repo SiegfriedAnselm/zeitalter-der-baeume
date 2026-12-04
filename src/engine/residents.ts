@@ -172,6 +172,8 @@ export function openSlots(g: Game): Id[] {
 
 /**
  * Automatik (Komfort, abschaltbar):
+ * 0. Bewohner auf pausierten Gliedern (Auslastung 0 %) werden frei – dort lernen und leisten sie nichts.
+ *    Vom Spieler eingeteilte (`fixed`) bleiben.
  * 1. Freie, gesunde Bewohner auf leere Plätze setzen – wer im Beruf am meisten kann, zuerst.
  * 2. Bleibt ein Platz leer, wandert ein Bewohner vom Lieferanten zu dem Glied, das dessen Produkt verarbeitet,
  *    solange der Lieferant Überschuss hat (z. B. Förster → Holzfäller: der Wald wächst auch ohne ihn halb so schnell).
@@ -179,6 +181,11 @@ export function openSlots(g: Game): Id[] {
  */
 export function autoAssign(g: Game): number {
   let moved = 0;
+  for (const r of g.state.residents.list) {
+    if (r.at === null || r.fixed || g.load(r.at) > 0) continue;
+    r.at = null;
+    moved++;
+  }
   for (const id of openSlots(g)) {
     const def = g.nodeById.get(id)!;
     const job = def.job!;

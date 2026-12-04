@@ -395,6 +395,22 @@ Nach dem ersten Spieltest von Phase 1 war das Spiel zu schnell.
 6. Fühlt sich die Bronzezeit flüssig an, oder gibt es lange Stellen, an denen nichts bezahlbar ist (Bronze und Werkzeuge)?
 7. Alter Spielstand: Bleiben alle Level erhalten, und steht in der Chronik der Hinweis auf die Hürden?
 
+## Nachbesserung Phase 4: Pause gibt Bewohner frei ✅
+- **Fehler:** Bewohner blieben auf pausierten Gliedern (0 %) sitzen, ohne zu arbeiten oder zu lernen, während anderswo Plätze leer waren. In der Sim betraf das nach 7 h 3 von 16 Bewohnern bei 14 freien Plätzen.
+- **Lösung:**
+  - Die Automatik gibt Bewohner auf pausierten Gliedern frei, selbst eingeteilte bleiben.
+  - `setLoad` stößt die Automatik sofort an.
+  - Das Knotenblatt zeigt bei Pause einen Hinweis statt der Rechnung.
+  - Die Auswahl „Wen einteilen?“ schließt beim Wechsel zu einem anderen Knoten.
+- **Prüfungen:**
+  - 156 Tests grün (neuer Test in `tests/phase4.test.ts`), Typprüfung und Build ok.
+  - Rauchtest `phase4` mit neuem Bild „blatt-foerster-pausiert“, dazu `phase4b` und `phase3`, keine Konsolenfehler.
+- **Sim** (24 h):
+  - Alle Bewohner arbeiten.
+  - Leerlauf 51 % → 46 %. Der Rest kommt daher, dass der Bot zu wenige Bewohner kauft.
+  - Epoche 2 nach 3 h 09, Epoche 3 nach 16 h 36.
+  - Längster Stillstand bis Epoche 3: 3:20 (vorher 32:45).
+
 ## Prototyp: 3D-Karte (eigenes Modul, außerhalb der Phasen)
 - Eigene Seite `karte.html` mit Three.js (`src/map3d/`); liest den Spielstand nur, die Spiellogik bleibt unberührt.
 - Eine Karte, drei Ringe: Kern (Hauptgebäude, Held, Militär), Stadt (Verarbeitung), Ring (Rohstoffzonen). Knöpfe Kern/Stadt/Ring fliegen die Kamera auf die Zoomstufe; ein Finger verschiebt, zwei zoomen und drehen.
@@ -404,7 +420,7 @@ Nach dem ersten Spieltest von Phase 1 war das Spiel zu schnell.
 - Alle Modelle Low-Poly aus Grundformen im Code (`src/map3d/models.ts`), mit kleinen Animationen (Rauch, Mühle, Wasserrad, Boot, Tiere, Fahne). Austauschbar gegen glTF-Dateien.
 - „Probe-Welle“: Gegner kommen über die Südstraße, Türme schießen Pfeile (nur Optik, kein Kampf).
 - Tests: `tests/map.test.ts` (Platz-IDs eindeutig, Knoten existieren, Ringe, Turm-Reihenfolge, Belegung aus Spielstand und Vorschau).
-- Aus dem Spiel erreichbar: Knopf „Karte“ oben rechts neben dem Dorf (speichert vorher). Version 0.4.5.
+- Aus dem Spiel erreichbar: Knopf „Karte“ oben rechts neben dem Dorf (speichert vorher). Version 0.4.6.
 - Offen (Mindmap „Karte“): Bewohner bei der Arbeit zeigen; Baustellen erst nach Erforschung statt bei Sichtbarkeit; Lücke zwischen Turm und Mauer im Südwesten prüfen. Außerdem: Wellen aus dem echten Kampf, Held auf der Karte, eigene Turmtypen-Modelle, Leistung auf schwachen Handys messen.
 
 ## Offen / Ideen für später

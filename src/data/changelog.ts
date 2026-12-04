@@ -12,13 +12,21 @@ export interface ChangelogEntry {
 
 export const changelog: ChangelogEntry[] = [
   {
-    version: '0.4.5',
+    version: '0.4.6',
     date: '04.12.2026',
     title: 'Prototyp: 3D-Karte',
     points: [
       'Neuer Knopf oben rechts (Karte): Dein Dorf als 3D-Karte mit drei Ringen – Kern, Stadt und Ring. Ein Finger verschiebt, zwei zoomen und drehen.',
       'Gebautes steht auf festen Plätzen, Gebäude antippen zeigt Name und Stufe. Oben links gibt es eine Vorschau je Zeitalter und unten eine Probe-Welle.',
       'Noch ein Prototyp: Die Karte zeigt nur, gespielt wird weiter im Skilltree.',
+    ],
+  },
+  {
+    version: '0.4.5',
+    date: '04.12.2026',
+    title: 'Pause gibt Bewohner frei',
+    points: [
+      'Stellst du ein Glied auf Pause, wechseln seine Bewohner automatisch auf freie Plätze anderswo. Selbst eingeteilte bleiben, wo sie sind; das Blatt sagt dann, dass sie gerade nichts tun.',
     ],
   },
   {
