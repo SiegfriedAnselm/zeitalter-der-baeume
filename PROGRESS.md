@@ -404,7 +404,8 @@ Nach dem ersten Spieltest von Phase 1 war das Spiel zu schnell.
 - Alle Modelle Low-Poly aus Grundformen im Code (`src/map3d/models.ts`), mit kleinen Animationen (Rauch, Mühle, Wasserrad, Boot, Tiere, Fahne). Austauschbar gegen glTF-Dateien.
 - „Probe-Welle“: Gegner kommen über die Südstraße, Türme schießen Pfeile (nur Optik, kein Kampf).
 - Tests: `tests/map.test.ts` (Platz-IDs eindeutig, Knoten existieren, Ringe, Turm-Reihenfolge, Belegung aus Spielstand und Vorschau).
-- Offen: Link aus dem Spiel, Wellen aus dem echten Kampf, Held auf der Karte, eigene Turmtypen-Modelle, Leistung auf schwachen Handys messen.
+- Aus dem Spiel erreichbar: Knopf „Karte“ oben rechts neben dem Dorf (speichert vorher). Version 0.4.5.
+- Offen (Mindmap „Karte“): Bewohner bei der Arbeit zeigen; Baustellen erst nach Erforschung statt bei Sichtbarkeit; Lücke zwischen Turm und Mauer im Südwesten prüfen. Außerdem: Wellen aus dem echten Kampf, Held auf der Karte, eigene Turmtypen-Modelle, Leistung auf schwachen Handys messen.
 
 ## Offen / Ideen für später
 - Wellen: Der Bot hängt ohne Prestige lange um Welle 19 (2–5 h) und erreicht nach 20 h etwa Welle 59; der Gegnerschaden (×1,15/Welle) überholt die Mauer schnell. Spielbar, aber für echte Spieler beobachten.

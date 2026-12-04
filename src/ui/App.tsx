@@ -71,6 +71,17 @@ function Crumbs() {
         </>
       ))}
       <span class="spacer" />
+      <button
+        class="iconbtn"
+        aria-label="Karte (Prototyp)"
+        onClick={() => {
+          // Erst speichern: Die Karte liest den Spielstand aus dem Speicher.
+          s.save();
+          location.href = './karte.html';
+        }}
+      >
+        <Icon name="map" />
+      </button>
       <button class="iconbtn" aria-label="Dorf und Chronik" onClick={() => s.select({ kind: 'village' })}>
         <Icon name="village" />
       </button>

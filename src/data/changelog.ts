@@ -12,6 +12,16 @@ export interface ChangelogEntry {
 
 export const changelog: ChangelogEntry[] = [
   {
+    version: '0.4.5',
+    date: '04.12.2026',
+    title: 'Prototyp: 3D-Karte',
+    points: [
+      'Neuer Knopf oben rechts (Karte): Dein Dorf als 3D-Karte mit drei Ringen – Kern, Stadt und Ring. Ein Finger verschiebt, zwei zoomen und drehen.',
+      'Gebautes steht auf festen Plätzen, Gebäude antippen zeigt Name und Stufe. Oben links gibt es eine Vorschau je Zeitalter und unten eine Probe-Welle.',
+      'Noch ein Prototyp: Die Karte zeigt nur, gespielt wird weiter im Skilltree.',
+    ],
+  },
+  {
     version: '0.4.4',
     date: '03.12.2026',
     title: 'Gilden: Bewohner und Berufe',
