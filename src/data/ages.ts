@@ -36,7 +36,7 @@ export const ages: AgeDef[] = [
   },
   {
     n: 3, name: 'Eisenzeit', color: '#5b6470', levels: 300, research: ['metallurgy'],
-    cost: { bronze: 120, tools: 40, knowledge: 200, blocks: 60, cloth: 40, leather: 25 },
+    cost: { bronze: 120, chisel: 20, sickle: 20, knowledge: 200, blocks: 60, cloth: 40, leather: 25 },
     require: [{ node: 'b_barracks', level: 3 }, { residents: 20 }, guildsAtL3, ...eachChain((id) => ({ node: id, level: 1, tier: 2 }))],
     desc: 'Eisenerz, Kohle, Eisen, Gold. Stufe III wird möglich.',
     doctrines: [

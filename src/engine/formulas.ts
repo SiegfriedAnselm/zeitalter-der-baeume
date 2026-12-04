@@ -1,5 +1,5 @@
 import { D, Decimal } from './num';
-import type { Balance, CostDef, Effect, Id, NodeDef, Scaling } from './types';
+import type { Balance, CostDef, Effect, Id, NodeDef, Scaling, Wear, WearOption } from './types';
 
 /**
  * Multiplikator für Level L nach der Level-Tabelle (×1 / ×1,5 / ×2,2 / ×3,2 / ×4,6).
@@ -253,7 +253,14 @@ export function mainOutput(e: Effect): { res: Id; amount: number } | null {
   return null;
 }
 
-/** Ist der Verschleiß eines Effekts auf dieser Stufe aktiv? */
-export function wearActive(e: Effect, tier: number): boolean {
-  return (e.type === 'produce' || e.type === 'convert') && !!e.wear && tier >= (e.wear.fromTier ?? 2);
+/** Ist der Verschleiß eines Effekts auf dieser Stufe (und diesem Level) aktiv? */
+export function wearActive(e: Effect, tier: number, level = Infinity): boolean {
+  if ((e.type !== 'produce' && e.type !== 'convert') || !e.wear) return false;
+  const from = e.wear.fromTier ?? 2;
+  return tier > from || (tier === from && level >= (e.wear.fromLevel ?? 1));
+}
+
+/** Alle Werkzeuge, die ein Verschleiß annimmt: zuerst das Grundwerkzeug, dann die besseren. */
+export function wearOptions(w: Wear): WearOption[] {
+  return [{ res: w.res, per: w.per }, ...(w.alts ?? [])];
 }

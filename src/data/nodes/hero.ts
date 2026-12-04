@@ -237,14 +237,14 @@ export const heroNodes: NodeDef[] = [
     desc: 'Jede Stufe ist eine neue Waffe ihres Zeitalters.',
     tierNames: ['Keule', 'Bronzeschwert', 'Eisenklinge', 'Stahlschwert', 'Damaszener', 'Rapier', 'Säbel', 'Kampfmesser', 'Plasmaklinge'],
     effects: [{ type: 'stat', key: 'hero.atk', amount: 8 }],
-    cost: { tiers: [{ logs: 15, stone: 10 }, { bronze: 6, tools: 3 }, { iron: 6, coins: 2, swords: 3 }] },
+    cost: { tiers: [{ logs: 15, stone: 10 }, { bronze: 6, chisel: 3 }, { iron: 6, coins: 2, swords: 3 }] },
   },
   {
     id: 'g_weapon_r', category: 'hero_gear', name: 'Waffe', icon: 'bow', unlock: ranged, tease: ranged,
     desc: 'Jede Stufe ist eine neue Fernwaffe ihres Zeitalters.',
     tierNames: ['Schleuder', 'Kurzbogen', 'Langbogen', 'Armbrust', 'Kompositbogen', 'Muskete', 'Büchse', 'Gewehr', 'Lasergewehr'],
     effects: [{ type: 'stat', key: 'hero.atk', amount: 7 }],
-    cost: { tiers: [{ logs: 15, stone: 10 }, { bronze: 6, tools: 3, bows: 2, arrows: 10 }, { iron: 6, coins: 2, bows: 3, arrows: 15 }] },
+    cost: { tiers: [{ logs: 15, stone: 10 }, { bronze: 6, scraper: 3, bows: 2, arrows: 10 }, { iron: 6, coins: 2, bows: 3, arrows: 15 }] },
   },
   {
     id: 'g_armor', category: 'hero_gear', name: 'Rüstung', icon: 'shield', unlock: hasClass,

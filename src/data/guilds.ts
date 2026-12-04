@@ -12,6 +12,8 @@ export const professions: ProfessionDef[] = [
   { id: 'hunter', name: 'Jäger', female: 'Jägerin', icon: 'bow', ring: 1, desc: 'Wild für die Küche' },
   { id: 'fisher', name: 'Fischer', female: 'Fischerin', icon: 'fish', ring: 1, desc: 'Netze und Reusen am Fluss' },
   { id: 'farmer', name: 'Bauer', female: 'Bäuerin', icon: 'wheat', ring: 1, desc: 'Felder bestellen, Seile drehen' },
+  // Phase 4c: Werkbank (Steinwerkzeuge)
+  { id: 'toolmaker', name: 'Werkzeugmacher', female: 'Werkzeugmacherin', icon: 'hammer', ring: 1, desc: 'Hammer, Axt, Grabstock und Schaber' },
   // Epoche 2
   { id: 'herder', name: 'Hirte', female: 'Hirtin', icon: 'sheep', ring: 2, desc: 'Schafe, Hühner, Wolle und Stoff' },
   { id: 'stonemason', name: 'Steinmetz', female: 'Steinmetzin', icon: 'wall', ring: 2, desc: 'Fels brechen, Quader und Spitzen schlagen' },
@@ -41,7 +43,7 @@ export const jobOfNode: Record<string, string> = {
   forester: 'woodcutter', lumberjack: 'woodcutter', sawmill: 'carpenter', platemill: 'carpenter',
   gatherer: 'gatherer', hunter: 'hunter', fisher: 'fisher', field: 'farmer',
   stonecollector: 'gatherer', quarry: 'stonemason', mason: 'stonemason',
-  reedcutter: 'gatherer', ropery: 'farmer',
+  reedcutter: 'gatherer', ropery: 'farmer', workbench: 'toolmaker', toolsmith: 'smith',
   tipmaker: 'stonemason', fletcher: 'carpenter', bowyer: 'bowyer', armorer: 'tanner', weaponsmith: 'smith',
   coppermine: 'miner', tinmine: 'miner', smelter: 'smelter', foundry: 'smith',
   shepherd: 'herder', weaver: 'herder', chickens: 'herder', cattle: 'tanner',

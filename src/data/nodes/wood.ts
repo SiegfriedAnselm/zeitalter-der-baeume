@@ -21,7 +21,7 @@ export const woodNodes: NodeDef[] = [
       { type: 'produce', res: 'trees', perMin: 10 },
       { type: 'storage', group: 'forest', amount: 20 },
     ],
-    cost: { tiers: [{ trees: 6 }, { tools: 4, plates: 4 }, { iron: 4 }] },
+    cost: { tiers: [{ trees: 6 }, { diggingstick: 4, plates: 4 }, { iron: 4 }] },
   },
   {
     id: 'lumberjack', category: 'wood', name: 'Holzfäller', icon: 'axe', hireLabel: 'Einstellen',
@@ -30,7 +30,7 @@ export const woodNodes: NodeDef[] = [
     hint: 'Wenn genug Bäume gepflanzt sind, kommt vielleicht jemand mit einer Axt.',
     discoverText: 'Ein Holzfäller kommt ins Dorf – die ersten Bäume sind groß genug.',
     effects: [{ type: 'convert', input: { trees: 1 }, output: { logs: 5 }, perMin: 6 }],
-    cost: { tiers: [{ trees: 8 }, { tools: 5, plates: 5 }, { iron: 5 }] },
+    cost: { tiers: [{ trees: 8 }, { stoneaxe: 5, plates: 5 }, { iron: 5 }] },
   },
   {
     id: 'sawmill', category: 'wood', name: 'Sägewerk', icon: 'saw', hireLabel: 'Bauen',
@@ -40,7 +40,7 @@ export const woodNodes: NodeDef[] = [
     discoverText: 'Die ersten Stämme liegen bereit. Ein Sägewerk könnte daraus Bretter machen.',
     effects: [{ type: 'convert', input: { logs: 1 }, output: { planks: 2 }, perMin: 12 }],
     // Ab Level 2 zusätzlich Steine (Fundament, Schleifsteine) und Seile (Balken binden); ×1,8 als erstes Verarbeitungsglied
-    cost: { tiers: [{ logs: 30 }, { tools: 6, blocks: 4 }, { iron: 6, coins: 3 }], second: { stone: 4, ropes: 1 } },
+    cost: { tiers: [{ logs: 30 }, { stoneaxe: 6, blocks: 4 }, { iron: 6, coins: 3 }], second: { stone: 4, ropes: 1 } },
   },
   {
     id: 'platemill', category: 'wood', name: 'Plattenwerk', icon: 'plate', hireLabel: 'Bauen',
@@ -50,7 +50,7 @@ export const woodNodes: NodeDef[] = [
     discoverText: 'Bretter stapeln sich. Im Plattenwerk werden sie zu festen Platten verleimt.',
     effects: [{ type: 'convert', input: { planks: 2 }, output: { plates: 1 }, perMin: 4 }],
     // Ab Level 2 zusätzlich Steine (Pressgewichte); ×1,8² als zweites Verarbeitungsglied
-    cost: { tiers: [{ planks: 40, logs: 40 }, { tools: 8, bronze: 6 }, { iron: 8, coins: 4 }], second: { stone: 4 } },
+    cost: { tiers: [{ planks: 40, logs: 40 }, { scraper: 8, bronze: 6 }, { iron: 8, coins: 4 }], second: { stone: 4 } },
   },
   {
     id: 'woodstore', category: 'wood', name: 'Holzlager', icon: 'warehouse', hireLabel: 'Bauen',

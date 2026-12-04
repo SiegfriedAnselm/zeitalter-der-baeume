@@ -11,7 +11,7 @@ export const economyNodes: NodeDef[] = [
     id: 'baskets', category: 'logistics', name: 'Tragekörbe', icon: 'resources',
     desc: 'Aus Schilf geflochten: Wer mehr tragen kann, bringt mehr aus den Abbauzonen in die Stadt. Steigert die Lieferung.',
     effects: [{ type: 'stat', key: 'x:delivery', amount: 0.1 }],
-    cost: { tiers: [{ reed: 20, logs: 30 }, { tools: 5, plates: 5 }, { iron: 5, coins: 5 }] },
+    cost: { tiers: [{ reed: 20, logs: 30 }, { scraper: 5, plates: 5 }, { iron: 5, coins: 5 }] },
   },
   {
     id: 'stacking', category: 'logistics', name: 'Ordentliches Stapeln', icon: 'warehouse',
@@ -27,7 +27,7 @@ export const economyNodes: NodeDef[] = [
     hint: 'Immer derselbe Weg durchs Gestrüpp … (Tragekörbe Level 3)',
     discoverText: 'Die Träger laufen immer dieselben Wege – daraus werden feste Pfade.',
     effects: [{ type: 'stat', key: 'x:delivery', amount: 0.1 }],
-    cost: { tiers: [{ planks: 40, stone: 30 }, { tools: 6, blocks: 6 }, { iron: 6, coins: 4 }] },
+    cost: { tiers: [{ planks: 40, stone: 30 }, { diggingstick: 6, blocks: 6 }, { iron: 6, coins: 4 }] },
   },
   {
     id: 'carts', category: 'logistics', name: 'Ochsenkarren', icon: 'gear', hireLabel: 'Bauen', ring: 2,

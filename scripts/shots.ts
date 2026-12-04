@@ -659,9 +659,10 @@ try {
       g.state.age = 2;
       g.state.research.done = { knots: 1, stoneshaping: 1, carpentry: 1 };
       for (const [r, v] of Object.entries({ food: 400, logs: 300, planks: 200, ropes: 60, stone: 200, knowledge: 40, trees: 300 })) g.state.res[r] = new D(v);
-      g.state.res.tools = new D(0);
+      g.state.res.stoneaxe = new D(0);
       g.state.stats['made:planks'] = new D(500);
       g.state.stats['made:tools'] = new D(1);
+      g.state.stats['made:stoneaxe'] = new D(1);
       g.recompute();
       g.checkDiscoveries(true);
       g.simulate(5);
@@ -683,7 +684,7 @@ try {
     await page.evaluate(() => (window as any).__store.select({ kind: 'node', id: 'hunter' }));
     await sleep(700);
     await shot('blatt-jaeger-querverbindung');
-    await page.evaluate(() => (window as any).__store.select({ kind: 'res', id: 'tools' }));
+    await page.evaluate(() => (window as any).__store.select({ kind: 'res', id: 'stoneaxe' }));
     await sleep(700);
     await page.evaluate(() => document.querySelector('.sheet')?.scrollTo(0, 2000));
     await sleep(300);
@@ -703,6 +704,71 @@ try {
     });
     await sleep(700);
     await shot('dorf-aufstieg-bedingungen');
+  }
+  if (scenario === 'phase4c') {
+    // Phase 4c: Werkzeuge als einzelne Güter – Kategorie, Werkbank mit Rezeptwahl, Holzfäller/Feld mit Werkzeugwahl,
+    // Rohstoff-Blatt „Wird gebraucht für“, ein stumpfes Glied
+    await page.evaluate(() => {
+      const s = (window as any).__store;
+      const g = s.game;
+      const D = g.res('trees').constructor;
+      for (const [k, v] of Object.entries({ forester: 5, lumberjack: 5, sawmill: 4, platemill: 2, woodstore: 5, gatherer: 3, hunter: 2, field: 4, granary: 3, stonecollector: 3, quarry: 4, mason: 4, reedcutter: 3, ropery: 3, campfire: 2, house: 3, workbench: 3, toolstore: 1, coppermine: 2, tinmine: 2, smelter: 2, foundry: 2 }))
+        g.state.nodes[k] = { tier: 1, level: v };
+      g.state.age = 2;
+      for (const [r, v] of Object.entries({ food: 400, logs: 300, planks: 200, ropes: 60, stone: 200, knowledge: 40, trees: 300, bronze: 40, leather: 20, stoneaxe: 12, saw: 0, stonehammer: 0, diggingstick: 6, sickle: 4, scraper: 3, chisel: 2 }))
+        g.state.res[r] = new D(v);
+      for (const r of ['planks', 'stoneaxe', 'stonehammer', 'diggingstick', 'scraper', 'sickle', 'chisel', 'bronze', 'copper', 'tin']) g.state.stats['made:' + r] = new D(10);
+      g.state.stats['made:tools'] = new D(30);
+      g.recompute();
+      g.checkDiscoveries(true);
+      g.simulate(5);
+      g.drainEvents();
+      s.toasts = [];
+      s.go({ level: 3, realm: 'resources', cat: 'tools' });
+    });
+    await sleep(900);
+    await page.evaluate(() => {
+      const s = (window as any).__store;
+      s.toasts = [];
+      s.emit();
+    });
+    await sleep(200);
+    await shot('kette-werkzeuge');
+    await page.evaluate(() => (window as any).__store.select({ kind: 'node', id: 'workbench' }));
+    await sleep(700);
+    await shot('blatt-werkbank');
+    await page.evaluate(() => document.querySelector('.sheet')?.scrollTo(0, 2000));
+    await sleep(300);
+    await shot('blatt-werkbank-rezepte');
+    await page.evaluate(() => (window as any).__store.select({ kind: 'node', id: 'field' }));
+    await sleep(700);
+    await page.evaluate(() => document.querySelector('.sheet')?.scrollTo(0, 2000));
+    await sleep(300);
+    await shot('blatt-feld-werkzeugwahl');
+    await page.evaluate(() => {
+      const s = (window as any).__store;
+      s.game.setTool('field', 'diggingstick');
+      s.toasts = [];
+      s.emit();
+    });
+    await sleep(300);
+    await shot('blatt-feld-grabstock-gewaehlt');
+    await page.evaluate(() => (window as any).__store.select({ kind: 'node', id: 'quarry' }));
+    await sleep(700);
+    await shot('blatt-steinbruch-stumpf');
+    await page.evaluate(() => (window as any).__store.select({ kind: 'res', id: 'stoneaxe' }));
+    await sleep(700);
+    await shot('rohstoff-steinaxt');
+    await page.evaluate(() => document.querySelector('.sheet')?.scrollTo(0, 2000));
+    await sleep(300);
+    await shot('rohstoff-steinaxt-unten');
+    await page.evaluate(() => {
+      const s = (window as any).__store;
+      s.select(null);
+      s.go({ level: 3, realm: 'resources', cat: 'wood' });
+    });
+    await sleep(800);
+    await shot('kette-holz-werkzeug');
   }
   if (scenario === 'banner') {
     await page.evaluate(() => (window as any).__store.showBanner('Bronzezeit', 'Neue Ringe öffnen sich', '#b0793a'));

@@ -12,6 +12,17 @@ export interface ChangelogEntry {
 
 export const changelog: ChangelogEntry[] = [
   {
+    version: '0.5.0',
+    date: '04.12.2026',
+    title: 'Werkzeuge als einzelne Güter',
+    points: [
+      'Statt „Werkzeuge“ gibt es jetzt zwölf einzelne: Steinhammer, Steinaxt, Grabstock und Schaber von der neuen Werkbank (Steinzeit), Bronzemeißel, Sichel, Schere und Blasebalg aus der Gießerei, Säge, Spitzhacke, Zange & Amboss und Pflug aus der Zeugschmiede (Eisenzeit).',
+      'Werkbank & Co. stellen eines nach dem anderen her. Wähle, was – oder lass die Automatik das Knappste machen; reicht der Vorrat, wartet sie.',
+      'Glieder nutzen ihr Werkzeug ab (Steinwerkzeuge schon ab Level 4). Im Blatt wählst du: billig und oft ersetzen oder ein besseres, das länger hält und mehr leistet (z. B. Feld: Grabstock, Sichel +20 %, Pflug +40 %). Fehlt es, arbeitet das Glied stumpf mit 50 %.',
+      'Dein alter Vorrat an Werkzeugen wurde auf die Werkzeuge deiner Epoche verteilt.',
+    ],
+  },
+  {
     version: '0.4.7',
     date: '04.12.2026',
     title: 'Updates kommen schneller an',

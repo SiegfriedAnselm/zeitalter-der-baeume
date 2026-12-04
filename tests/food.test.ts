@@ -112,9 +112,9 @@ describe('Weide (Phase 2): Tiere', () => {
     g.state.res.wool = D(30);
     fillWorkplaces(g);
     g.simulate(60);
-    // 4 Stoff/min aus 8 Wolle; die letzten 10 Wolle bleiben als Reserve liegen
-    expect(g.res('cloth').toNumber()).toBeCloseTo(4, 0);
-    expect(g.res('wool').toNumber()).toBeCloseTo(22, 0);
+    // 5,5 Stoff/min aus 11 Wolle (Phase 4c: Weberei 4 → 5,5 Gänge/min); die letzten 10 Wolle bleiben als Reserve liegen
+    expect(g.res('cloth').toNumber()).toBeCloseTo(5.5, 0);
+    expect(g.res('wool').toNumber()).toBeCloseTo(19, 0);
     g.state.res.wool = D(14);
     g.simulate(120);
     expect(g.res('wool').toNumber()).toBeGreaterThanOrEqual(10 - 1e-6);

@@ -26,7 +26,7 @@ export const balance: Balance = {
     perAge: {
       1: ['food', 'stone', 'planks'],
       2: ['cloth', 'leather', 'bronze'],
-      3: ['iron', 'coins', 'tools'],
+      3: ['iron', 'coins', 'saw'],
       4: ['marble', 'faith', 'coins'],
       5: ['steel', 'culture', 'marble'],
       6: ['books', 'gunpowder', 'steel'],
@@ -75,6 +75,9 @@ export const balance: Balance = {
   wearMissing: 0.5,
   /** Verschleiß-Abstand ×2 gegenüber VERFLECHTUNG.md 4: sonst fraßen die Glieder alle Werkzeuge der Bronzezeit (Sim). */
   wearPerMult: 2,
+  // Werkbank & Co. in der Automatik: Vorrat je Werkzeug mindestens 30, sonst nächste Kosten + 5 min Verschleiß (Phase 4c)
+  recipeStock: 30,
+  recipeWearMin: 5,
   maxLevel: 5,
   /** Grenze für Offline-Zeit (über Knoten erweiterbar). */
   offlineHours: 8,
@@ -89,11 +92,13 @@ export const balance: Balance = {
   residents: {
     baseCap: 3,
     cost: { food: 6 },
-    // Ab dem 10. Bewohner ein Bett (Bretter), Stoff sobald es Stoff gibt (wie bisher), ab dem 30. Werkzeuge
+    // Ab dem 10. Bewohner ein Bett (Bretter), Stoff sobald es Stoff gibt (wie bisher), ab dem 30. Werkzeuge (Steinhammer).
+    // Phase 4c: Stoff und Werkzeuge wachsen flacher (×1,25 ab ihrer Schwelle) – mit ×1,5 kostete Bewohner 20 fast 3 000 Stoff
+    // (die ganze Bronzezeit-Weberei für über eine Stunde), Bewohner 30 über 250 000 Steinhämmer.
     extraCost: [
       { from: 10, cost: { planks: 3 } },
-      { from: 2, cost: { cloth: 2 }, made: true },
-      { from: 30, cost: { tools: 2 } },
+      { from: 2, cost: { cloth: 3 }, made: true, growth: 1.25 },
+      { from: 30, cost: { stonehammer: 2 }, growth: 1.25 },
     ],
     costGrowth: 1.5,
     slotsPerTier: 1,

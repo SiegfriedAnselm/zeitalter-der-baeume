@@ -1,5 +1,5 @@
 import { D, Decimal, ZERO, dmin, roman } from './num';
-import { allInputs, chainSteps, convertInput, costResources, effectValue, intelActive, levelCost, mainOutput, tierAgeRequirement, totalLevelsOf, wearActive } from './formulas';
+import { allInputs, chainSteps, convertInput, costResources, effectValue, intelActive, levelCost, mainOutput, tierAgeRequirement, totalLevelsOf, wearActive, wearOptions } from './formulas';
 import type {
   ResearchDef,
   AgeDef,
@@ -13,6 +13,7 @@ import type {
   Id,
   NodeDef,
   NodeState,
+  WearOption,
   RealmDef,
   ResourceDef,
 } from './types';
@@ -20,7 +21,8 @@ import { deserialize, newState, serialize } from './state';
 import { estimateWave, finishBattle, startBattle, stepBattle } from './combat';
 import { autoAssign, bestSkillShare, newResidents, rngSeedFrom, tickResidents, woundResidents, workInfo } from './residents';
 
-export type Limit = 'ok' | 'idle' | 'input' | 'output' | 'paused';
+/** `stocked`: Rezeptwahl-Automatik – alle Erzeugnisse liegen über dem Bedarf, das Glied wartet. */
+export type Limit = 'ok' | 'idle' | 'input' | 'output' | 'paused' | 'stocked';
 
 /** Ein Eintrag der „Benötigt“-Liste: eine einfache Bedingung oder eine Auswahl („eins davon“). */
 export type ReqItem =
@@ -51,6 +53,10 @@ export interface MachineInfo {
   progress: number;
   /** Verschleiß: Betriebsstoff fehlt, das Glied arbeitet nur mit halber Leistung. */
   worn?: boolean;
+  /** Werkzeug, das gerade verschlissen wird (Phase 4c). */
+  tool?: Id;
+  /** Rezept (Index in `effects`), das gerade läuft – bei Gliedern mit mehreren Umwandlungen. */
+  recipe?: number;
 }
 
 export type BuyBlock =
@@ -565,11 +571,21 @@ export class Game {
         m.limit = 'idle';
         continue;
       }
+      const recipe = this.activeRecipe(def);
+      const multi = this.recipesOf(def).length > 1;
+      m.recipe = multi ? recipe : undefined;
+      if (multi && recipe < 0) {
+        m.limit = this.load(def.id) <= 0 ? 'paused' : 'stocked';
+        m.limitRes = undefined;
+        m.worn = undefined;
+        this.smooth(m, 0, dt);
+        continue;
+      }
       def.effects.forEach((e, i) => {
         const side = this.sideRates[def.id + '#' + i];
         if (e.type === 'produce' && side) this.runSideProduce(def, e, side, dt);
         else if (e.type === 'produce') this.runProduce(def, e, m, dt);
-        else if (e.type === 'convert') this.runConvert(def, st, e, m, dt);
+        else if (e.type === 'convert' && i === recipe) this.runConvert(def, st, e, m, dt);
       });
     }
     // Geglättete Nettoraten
@@ -689,6 +705,8 @@ export class Game {
     this.state.res[id] = this.res(id).add(v);
     this.flowIn[id] = (this.flowIn[id] ?? ZERO).add(v);
     this.addStat('made:' + id, v);
+    const grp = this.resById.get(id)?.group;
+    if (grp) this.addStat('made:' + grp, v);
   }
 
   private subRes(id: Id, v: Decimal) {
@@ -719,7 +737,7 @@ export class Game {
     }
     const st = this.node(def.id);
     let want = m.max.mul(dt).mul(load);
-    want = want.mul(this.wearFactor(def, e, st.tier, want));
+    want = want.mul(this.wearFactor(def, e, st, want));
     const sp = this.space(e.res);
     let got = want;
     m.limit = 'ok';
@@ -731,37 +749,150 @@ export class Game {
       this.warnFull(e.res);
     }
     if (got.gt(0)) this.addRes(e.res, got);
-    this.consumeWear(def, e, st.tier, got, m);
+    this.consumeWear(def, e, st, got, m);
     this.smooth(m, got.toNumber() / dt, dt);
     this.advanceProgress(m, got, def);
   }
 
   /**
-   * Verschleiß: 1 (bzw. halb so viel Leistung, wenn der Betriebsstoff fehlt). `amount` = geplanter Hauptertrag
-   * (produce: Stück, convert: Arbeitsgänge). Reicht der Vorrat nicht für die volle Menge, läuft das Glied mit 50 %.
+   * Welches Werkzeug ein Glied gerade nutzt (Phase 4c): das gewählte (`NodeState.tool`), sonst das beste vorhandene
+   * (Liste von hinten), sonst das Grundwerkzeug. Undefined, wenn kein Verschleiß aktiv ist.
    */
-  private wearFactor(_def: NodeDef, e: Effect, tier: number, amount: Decimal): number {
-    if (!wearActive(e, tier) || (e.type !== 'produce' && e.type !== 'convert') || !e.wear) return 1;
+  activeTool(id: Id): WearOption | undefined {
+    const def = this.nodeById.get(id);
+    const st = this.state.nodes[id];
+    if (!def || !st) return undefined;
+    const e = this.mainEffect(def);
+    if (!e || !wearActive(e, st.tier, st.level) || (e.type !== 'produce' && e.type !== 'convert') || !e.wear) return undefined;
+    const opts = wearOptions(e.wear);
+    const chosen = st.tool ? opts.find((o) => o.res === st.tool) : undefined;
+    if (chosen) return chosen;
+    // Automatik: erst ab einem ganzen Stück – ein Rest (0,3 Sägen) reicht nicht und machte das Glied stumpf
+    for (let i = opts.length - 1; i >= 0; i--) if (this.res(opts[i].res).gte(1)) return opts[i];
+    for (let i = opts.length - 1; i >= 0; i--) if (this.res(opts[i].res).gt(0)) return opts[i];
+    return opts[0];
+  }
+
+  /** Werkzeug für ein Glied wählen (undefined = Automatik). */
+  setTool(id: Id, tool: Id | undefined) {
+    const st = this.state.nodes[id];
+    if (!st) return;
+    if (tool) st.tool = tool;
+    else delete st.tool;
+  }
+
+  /** Rezept für ein Glied mit mehreren Umwandlungen wählen (Index in `effects`, undefined = Automatik). */
+  setRecipe(id: Id, recipe: number | undefined) {
+    const st = this.state.nodes[id];
+    if (!st) return;
+    if (recipe === undefined) delete st.recipe;
+    else st.recipe = recipe;
+  }
+
+  /** Haupt-Effekt eines Knotens: erste Herstellung bzw. Umwandlung (bei mehreren Rezepten das erste). */
+  mainEffect(def: NodeDef): Effect | undefined {
+    return def.effects.find((e) => e.type === 'produce' || e.type === 'convert');
+  }
+
+  /** Indizes der Umwandlungen eines Knotens (mehr als eine = Rezeptwahl). */
+  recipesOf(def: NodeDef): number[] {
+    const out: number[] = [];
+    def.effects.forEach((e, i) => e.type === 'convert' && out.push(i));
+    return out;
+  }
+
+  private stockNeedAt = -Infinity;
+  private stockNeedCache: Record<Id, number> = {};
+
+  /**
+   * Bedarf eines Erzeugnisses der Rezeptwahl-Automatik: max(recipeStock, größte nächste Kosten sichtbarer Knoten) +
+   * Verschleiß aller Glieder, die es gerade nutzen, für `recipeWearMin` Minuten. Alle 10 s neu berechnet.
+   */
+  stockNeed(res: Id): number {
+    if (this.state.time - this.stockNeedAt >= 10 || this.state.time < this.stockNeedAt) {
+      this.stockNeedAt = this.state.time;
+      const outs = new Set<Id>();
+      for (const def of this.content.nodes)
+        if (this.recipesOf(def).length > 1) for (const e of def.effects) if (e.type === 'convert') Object.keys(e.output).forEach((r) => outs.add(r));
+      const need: Record<Id, number> = {};
+      for (const r of outs) need[r] = this.balance.recipeStock;
+      for (const def of this.content.nodes) {
+        if (!this.isVisible(def.id) || this.isLegacy(def.id)) continue;
+        const info = this.buyInfo(def.id);
+        if (info.block?.kind === 'max' || info.block?.kind === 'age') continue;
+        for (const [r, v] of Object.entries(info.cost)) if (outs.has(r)) need[r] = Math.max(need[r], v.toNumber());
+        const tool = this.activeTool(def.id);
+        const m = this.machines[def.id];
+        const e = this.mainEffect(def);
+        if (tool && m && e && outs.has(tool.res)) {
+          const perMin = m.max.toNumber() * 60 * (mainOutput(e)?.amount ?? 1) / (tool.per * this.balance.wearPerMult);
+          need[tool.res] += perMin * this.balance.recipeWearMin;
+        }
+      }
+      this.stockNeedCache = need;
+    }
+    return this.stockNeedCache[res] ?? this.balance.recipeStock;
+  }
+
+  /**
+   * Laufendes Rezept: das gewählte, sonst (Automatik) das Erzeugnis, das am weitesten unter seinem Bedarf liegt und dessen
+   * Zutaten da sind. Liegt alles über dem Bedarf, -1 (das Glied wartet: „Vorrat reicht“).
+   */
+  activeRecipe(def: NodeDef): number {
+    const list = this.recipesOf(def);
+    if (list.length <= 1) return list[0] ?? -1;
+    const st = this.state.nodes[def.id];
+    if (st?.recipe !== undefined && list.includes(st.recipe)) return st.recipe;
+    let best = -1;
+    let bestScore = Infinity;
+    for (const i of list) {
+      const e = def.effects[i] as Extract<Effect, { type: 'convert' }>;
+      const out = mainOutput(e)!;
+      const fill = this.res(out.res).toNumber() / Math.max(1, this.stockNeed(out.res));
+      const cap = this.cap(out.res);
+      if (fill >= 1 || (cap && this.res(out.res).gte(cap))) continue;
+      const ready = Object.entries(convertInput(e, st?.tier ?? 1)).every(([r, a]) => this.res(r).sub(this.resById.get(r)?.reserve ?? 0).gte(a));
+      const score = (ready ? 0 : 10) + fill;
+      if (score < bestScore) {
+        bestScore = score;
+        best = i;
+      }
+    }
+    return best;
+  }
+
+  /**
+   * Verschleiß: Faktor auf die Leistung – mit Werkzeug 1 + Bonus, ohne `wearMissing` (50 %). `amount` = geplanter
+   * Hauptertrag (produce: Stück, convert: Arbeitsgänge). Reicht der Vorrat nicht für die volle Menge, läuft das Glied mit 50 %.
+   */
+  private wearFactor(def: NodeDef, e: Effect, st: NodeState, amount: Decimal): number {
+    if (!wearActive(e, st.tier, st.level) || (e.type !== 'produce' && e.type !== 'convert') || !e.wear) return 1;
+    const tool = this.activeTool(def.id)!;
     const out = mainOutput(e)!;
-    const need = amount.mul(out.amount).div(e.wear.per * this.balance.wearPerMult);
-    const have = this.res(e.wear.res);
-    return have.gte(need) && have.gt(0) ? 1 : this.balance.wearMissing;
+    const need = amount.mul(out.amount).div(tool.per * this.balance.wearPerMult);
+    const have = this.res(tool.res);
+    return have.gte(need) && have.gt(0) ? 1 + (tool.bonus ?? 0) : this.balance.wearMissing;
   }
 
   /** Betriebsstoff für den tatsächlichen Ertrag abziehen (so viel da ist) und den Zustand merken. */
-  private consumeWear(_def: NodeDef, e: Effect, tier: number, amount: Decimal, m: MachineInfo) {
-    if (!wearActive(e, tier) || (e.type !== 'produce' && e.type !== 'convert') || !e.wear) {
+  private consumeWear(def: NodeDef, e: Effect, st: NodeState, amount: Decimal, m: MachineInfo) {
+    if (!wearActive(e, st.tier, st.level) || (e.type !== 'produce' && e.type !== 'convert') || !e.wear) {
       m.worn = undefined;
+      m.tool = undefined;
       return;
     }
+    const tool = this.activeTool(def.id)!;
     const out = mainOutput(e)!;
-    const need = amount.mul(out.amount).div(e.wear.per * this.balance.wearPerMult);
-    const have = this.res(e.wear.res);
+    const need = amount.mul(out.amount).div(tool.per * this.balance.wearPerMult);
+    const have = this.res(tool.res);
     m.worn = have.lt(need) || have.lte(0);
+    m.tool = tool.res;
     const take = dmin(need, have);
     if (take.gt(0)) {
-      this.subRes(e.wear.res, take);
-      this.addStat('worn:' + e.wear.res, take);
+      this.subRes(tool.res, take);
+      this.addStat('worn:' + tool.res, take);
+      const grp = this.resById.get(tool.res)?.group;
+      if (grp) this.addStat('worn:' + grp, take);
     }
   }
 
@@ -796,7 +927,7 @@ export class Game {
       return;
     }
     let cycles = m.max.mul(dt).mul(load);
-    cycles = cycles.mul(this.wearFactor(def, e, st.tier, cycles));
+    cycles = cycles.mul(this.wearFactor(def, e, st, cycles));
     let limit: Limit = 'ok';
     let limitRes: Id | undefined;
     const input = convertInput(e, st.tier);
@@ -827,7 +958,7 @@ export class Game {
       for (const [r, amt] of Object.entries(input)) this.subRes(r, dmin(cycles.mul(amt), this.res(r)));
       for (const [r, amt] of Object.entries(e.output)) this.addRes(r, cycles.mul(amt));
     }
-    this.consumeWear(def, e, st.tier, cycles, m);
+    this.consumeWear(def, e, st, cycles, m);
     m.limit = limit;
     m.limitRes = limitRes;
     this.smooth(m, cycles.toNumber() / dt, dt);
@@ -1068,7 +1199,7 @@ export class Game {
       if (n.effects.some((e) => e.type === 'convert' && allInputs(e)[res] !== undefined)) inputs.push(n.id);
       // Kosten aller Stufen, Zweit-Rohstoff ab Level 2 (`cost.second`) und eigene Zusätze
       if (costResources(n.cost).has(res)) costs.push(n.id);
-      if (n.effects.some((e) => (e.type === 'produce' || e.type === 'convert') && e.wear?.res === res)) wear.push(n.id);
+      if (n.effects.some((e) => (e.type === 'produce' || e.type === 'convert') && e.wear && wearOptions(e.wear).some((o) => o.res === res))) wear.push(n.id);
     }
     const ages = this.content.ages.filter((a) => a.cost[res] !== undefined).map((a) => a.n);
     const v = { inputs, costs, ages, wear };

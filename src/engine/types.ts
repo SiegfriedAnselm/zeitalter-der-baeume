@@ -48,6 +48,21 @@ export interface Wear {
   res: Id;
   per: number;
   fromTier?: number;
+  /** Erst ab diesem Level der Stufe `fromTier` (höhere Stufen immer), z. B. Steinwerkzeuge ab Stufe I Level 4. */
+  fromLevel?: number;
+  /**
+   * Bessere Werkzeuge (Phase 4c): statt `res` auch diese, mit eigenem Abstand und Leistungsbonus (+Anteil, solange
+   * vorhanden). Der Spieler wählt je Glied (`NodeState.tool`); ohne Wahl nimmt die Automatik das beste vorhandene.
+   */
+  alts?: WearOption[];
+}
+
+/** Ein Werkzeug, das ein Glied verschleißen kann. */
+export interface WearOption {
+  res: Id;
+  per: number;
+  /** Leistungsbonus, solange dieses Werkzeug vorhanden ist (0,2 = +20 %). */
+  bonus?: number;
 }
 
 export type Effect =
@@ -89,6 +104,11 @@ export interface ResourceDef {
   color?: string;
   /** Gegenstand (Waffenkammer) statt Rohstoff – nur für die Anzeige. */
   item?: boolean;
+  /**
+   * Sammelgruppe (z. B. 'tools'): Hergestelltes und Verschlissenes zählt zusätzlich unter `made:<gruppe>` und
+   * `worn:<gruppe>` (Heureka, Ziele „100 Werkzeuge gegossen“).
+   */
+  group?: Id;
   /** Sockel für Edelsteine (Ausrüstungs-Gegenstände). Werden in Phase 6 befüllt; bis dahin leer. */
   sockets?: number;
   /** Erscheint in der Rohstoffleiste, sobald einmal > 0. */
@@ -323,6 +343,12 @@ export interface Balance {
   wearMissing: number;
   /** Faktor auf `Wear.per` (größer = weniger Verschleiß). */
   wearPerMult: number;
+  /**
+   * Rezeptwahl-Automatik (Phase 4c): Ein Glied mit mehreren Rezepten stellt nur her, solange ein Erzeugnis unter seinem
+   * Bedarf liegt: max(recipeStock, größte nächste Kosten sichtbarer Knoten) + Verschleiß für `recipeWearMin` Minuten.
+   */
+  recipeStock: number;
+  recipeWearMin: number;
   /** Abgewehrte Welle als Aufstiegs-Bedingung je Zeitalter (wird in den Zeitalter-Daten benutzt). */
   ageWave: Record<number, number>;
   maxLevel: number;
@@ -345,7 +371,8 @@ export interface ResidentBalance {
    * Zusatzkosten ab dem n-ten Bewohner (z. B. ab dem 10. Bretter für ein Bett), gleiches Wachstum. Mit `made` erst,
    * sobald der Rohstoff einmal hergestellt wurde (Stoff).
    */
-  extraCost: Array<{ from: number; cost: Record<Id, number>; made?: boolean }>;
+  /** `growth`: eigenes Wachstum ab `from` (Menge × growth^(Bewohner − from)); fehlt es, wächst er wie `cost` (×costGrowth). */
+  extraCost: Array<{ from: number; cost: Record<Id, number>; made?: boolean; growth?: number }>;
   costGrowth: number;
   /** Arbeitsplätze eines Kettenglieds je Stufe. */
   slotsPerTier: number;
@@ -395,6 +422,10 @@ export interface NodeState {
   level: number;
   /** Auslastung 0..1 (fehlt = 100 %). 0 = pausiert. */
   load?: number;
+  /** Gewähltes Werkzeug (Verschleiß, Phase 4c); fehlt = Automatik (bestes vorhandenes). */
+  tool?: Id;
+  /** Gewähltes Rezept (Index in `effects`) bei Gliedern mit mehreren Umwandlungen; fehlt = Automatik (knappstes Erzeugnis). */
+  recipe?: number;
 }
 
 /** Ein Bewohner: eigene Erfahrung je Beruf (Arbeitsminuten), Arbeitsplatz (Kettenglied), Verwundung. */

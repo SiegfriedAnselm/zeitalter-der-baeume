@@ -86,7 +86,7 @@ export const research: ResearchDef[] = [
     eureka: { cond: { stat: 'made:bronze', gte: 50 }, text: '50 Bronze gegossen' },
     effects: [
       { type: 'stat', key: 'prod%:bronze', amount: 0.1 },
-      { type: 'stat', key: 'prod%:tools', amount: 0.1 },
+      { type: 'stat', key: 'node%:foundry', amount: 0.1 },
     ],
   },
   {

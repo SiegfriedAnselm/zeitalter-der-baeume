@@ -1,5 +1,5 @@
 import { Game } from './game';
-import { convertInput, wearActive } from './formulas';
+import { convertInput, wearOptions } from './formulas';
 import { fmt } from './num';
 import { assignedTo, buyResident, isWounded, openSlots, residentBlock, residentCost, skillOf, slotsOf } from './residents';
 import type { Cond, Content, NodeDef } from './types';
@@ -47,6 +47,11 @@ export interface BotOptions {
   prestigeAtAge?: number;
   /** Optional eigener Zug pro Denkschritt (z. B. Entscheidungen treffen, Wellen starten). */
   extra?: (g: Game) => void;
+  /**
+   * Werkzeugwahl (Phase 4c): 'auto' (Standard) nutzt das beste vorhandene Werkzeug, 'cheap' bleibt immer beim billigen
+   * Grundwerkzeug (oft ersetzen statt teuer und langlebig).
+   */
+  tools?: 'auto' | 'cheap';
 }
 
 /** Bewertung: wie „teuer“ ist ein Kauf gemessen am aktuellen Bestand? Kleiner = eher kaufen. */
@@ -93,6 +98,11 @@ export function runBot(content: Content, opt: BotOptions): BotReport {
       });
     }
     opt.extra?.(g);
+    if (opt.tools === 'cheap')
+      for (const n of content.nodes) {
+        const e = g.state.nodes[n.id] && g.mainEffect(n);
+        if (e && (e.type === 'produce' || e.type === 'convert') && e.wear?.alts?.length && g.node(n.id).tool !== e.wear.res) g.setTool(n.id, e.wear.res);
+      }
     // Gilden: Arbeitsplätze und Fähigkeit mitschreiben
     {
       let total = 0;
@@ -238,8 +248,10 @@ export function runBot(content: Content, opt: BotOptions): BotReport {
               if (store) goals.nodes.add(store.id);
             }
             // Fehlen für den Aufstieg nur noch Bewohner: gezielt für sie sparen
-            const onlyResidents = ai.levelsOk && ai.missingResearch.length === 0 && ai.reqs.every((x) => x.ok || (x.kind === 'cond' && 'residents' in (x.cond as object)));
-            if (onlyResidents) saving.add(r);
+            // Phase 4c: Die Bewohner-Hürde ist ein Ziel – ihr knapper Rohstoff wird nicht mehr anderswo ausgegeben
+            // (sonst fraßen Gilden-Level den Stoff für Bewohner 20 auf, und der Aufstieg in Epoche 3 kam nie).
+            const fits = !cap || cap.gte(residentCost(g)[r] ?? 0);
+            if (fits) saving.add(r);
             const maker = g.makersOf(r).filter((n) => g.isBuilt(n.id) && g.buyInfo(n.id).block?.kind !== 'max')[0];
             if (maker) goals.nodes.add(maker.id);
           }
@@ -378,13 +390,19 @@ function managePauses(g: Game, content: Content, saving: Set<string>) {
     if (!prod) continue;
     // Verschleiß: Wird für den Betriebsstoff gespart, laufen die Glieder, die ihn verschleißen, nur mit 25 %.
     // Wer einen Engpass-Rohstoff herstellt, wird nie gedrosselt (z. B. die Schmelze, die Brennholz verschleißt).
-    const outs = prod.type === 'produce' ? [prod.res] : Object.keys(prod.output);
+    // Alle Erzeugnisse, bei Rezeptwahl aller Rezepte (Phase 4c: die Zeugschmiede macht auch die fehlende Spitzhacke)
+    const outs = n.effects.flatMap((e) => (e.type === 'produce' ? [e.res] : e.type === 'convert' ? Object.keys(e.output) : []));
     const makesBlocking = outs.some((r) => (blocking[r] ?? 0) > 0 || missing.has(r));
-    const wearSave = wearActive(prod, st.tier) && (prod.type === 'convert' || prod.type === 'produce') && !!prod.wear && (saving.has(prod.wear.res) || (blocking[prod.wear.res] ?? 0) >= 3) && lacking(g, prod.wear.res) && !makesBlocking;
+    // Phase 4c: Verschleiß zählt das Werkzeug, das das Glied gerade nutzt (gewählt oder bestes vorhandenes)
+    const tool = g.activeTool(n.id)?.res;
+    // Gibt es ein anderes Werkzeug im Lager, wird nicht gedrosselt (die Automatik weicht darauf aus).
+    const pe = g.mainEffect(n);
+    const alt = !!pe && (pe.type === 'produce' || pe.type === 'convert') && !!pe.wear && wearOptions(pe.wear).some((o) => o.res !== tool && g.res(o.res).gte(1));
+    const wearSave = !!tool && !alt && (saving.has(tool) || (blocking[tool] ?? 0) >= 3) && lacking(g, tool) && !makesBlocking;
     // Volles Lager und knapper Betriebsstoff: Das Glied ruht ganz (es würde nur Werkzeuge verschleißen).
     const outRes = prod.type === 'produce' ? prod.res : Object.keys(prod.output)[0];
     const outCap = g.cap(outRes);
-    const idleWear = wearActive(prod, st.tier) && !!prod.wear && lacking(g, prod.wear.res) && !!outCap && g.res(outRes).gte(outCap.mul(0.9));
+    const idleWear = !!tool && !alt && lacking(g, tool) && !!outCap && g.res(outRes).gte(outCap.mul(0.9));
     if (prod.type !== 'convert') {
       const want = idleWear ? 0 : wearSave ? 0.25 : 1;
       if (g.load(n.id) !== want) g.setLoad(n.id, want);
@@ -393,10 +411,18 @@ function managePauses(g: Game, content: Content, saving: Set<string>) {
     const conv = prod;
     const eatsMissing = Object.keys(convertInput(conv, st.tier)).some((r) => missing.has(r));
     // Wer etwas herstellt, das irgendeinen Kauf blockiert, läuft weiter (sonst verklemmt sich z. B. Bronze ↔ Werkzeuge).
-    const makesMissing = Object.keys(conv.output).some((r) => missing.has(r) || (blocking[r] ?? 0) > 0);
+    const makesMissing = outs.some((r) => missing.has(r) || (blocking[r] ?? 0) > 0);
     // Aufstieg wartet nur noch auf Rohstoffe: Wer sie verbraucht, pausiert (z. B. Gießerei frisst die Bronze für Epoche 3).
-    const eatsAge = Object.keys(convertInput(conv, st.tier)).some((r) => ageMissing.has(r)) && !Object.keys(conv.output).some((r) => ageMissing.has(r));
-    const shouldPause = (eatsMissing && !makesMissing) || eatsAge;
+    const eatsAge = Object.keys(convertInput(conv, st.tier)).some((r) => ageMissing.has(r)) && !outs.some((r) => ageMissing.has(r));
+    // Phase 4c: Wer nur auf Vorrat herstellt (alle Erzeugnisse aller Rezepte mindestens halb voll) und dabei einen
+    // knappen Rohstoff verbraucht, ruht (z. B. die Werkbank, die sonst die Seile in volle Werkzeug-Lager dreht).
+    const allConv = n.effects.filter((e): e is typeof conv => e.type === 'convert');
+    const stocked = allConv.every((e) => Object.keys(e.output).every((r) => {
+      const c = g.cap(r);
+      return !!c && g.res(r).gte(c.mul(0.5)) && !(blocking[r] ?? 0);
+    }));
+    const eatsScarce = allConv.some((e) => Object.keys(convertInput(e, st.tier)).some((r) => (blocking[r] ?? 0) > 0 || lacking(g, r)));
+    const shouldPause = (eatsMissing && !makesMissing) || eatsAge || (allConv.length > 1 && stocked && eatsScarce);
     const want = shouldPause || idleWear ? 0 : wearSave ? 0.25 : 1;
     if (g.load(n.id) !== want) g.setLoad(n.id, want);
   }

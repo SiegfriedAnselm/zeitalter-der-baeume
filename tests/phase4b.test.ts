@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { content } from '../src/data';
 import { weaves } from '../src/data/weave';
-import { convertInput, levelCost, mainOutput } from '../src/engine/formulas';
+import { convertInput, levelCost, mainOutput, wearOptions } from '../src/engine/formulas';
 import { Game } from '../src/engine/game';
 import { D } from '../src/engine/num';
 import { fillWorkplaces } from '../src/engine/residents';
@@ -109,7 +109,8 @@ describe('Phase 4b – Regeln aus VERFLECHTUNG.md 9', () => {
         for (const r of Object.keys(costAt(n, t, Math.min(5, n.maxLevel ?? 5)))) use(r, n.id);
       for (const e of n.effects) {
         if (e.type === 'convert') for (const r of Object.keys(convertInput(e, 1))) use(r, n.id);
-        if ((e.type === 'produce' || e.type === 'convert') && e.wear) use(e.wear.res, n.id);
+        // Verschleiß: jedes Werkzeug, das das Glied annimmt (Phase 4c: Grundwerkzeug und bessere als Wahl)
+        if ((e.type === 'produce' || e.type === 'convert') && e.wear) for (const o of wearOptions(e.wear)) use(o.res, n.id);
       }
     }
     // Rohstoffe, die nur Zwischenstufe einer einzigen Kette sind (Bäume → Stämme), zählen ihren Verarbeiter
@@ -230,7 +231,7 @@ describe('Phase 4b – Regeln aus VERFLECHTUNG.md 9', () => {
     g.state.nodes.forester = { tier: 2, level: 5 };
     g.state.res.trees = D(1e4);
     g.state.nodes.woodstore = { tier: 2, level: 5 };
-    g.state.res.tools = D(0);
+    g.state.res.stoneaxe = D(0); // Phase 4c: der Holzfäller verschleißt Steinäxte (Säge als Wahl)
     fillWorkplaces(g);
     g.simulate(30);
     expect(g.machines.lumberjack.worn).toBe(true);
@@ -241,12 +242,12 @@ describe('Phase 4b – Regeln aus VERFLECHTUNG.md 9', () => {
     g2.state.nodes.forester = { tier: 2, level: 5 };
     g2.state.res.trees = D(1e4);
     g2.state.nodes.woodstore = { tier: 2, level: 5 };
-    g2.state.res.tools = D(1e3);
+    g2.state.res.stoneaxe = D(1e3);
     fillWorkplaces(g2);
     g2.simulate(30);
     expect(g2.machines.lumberjack.worn).toBeFalsy();
     expect(half / g2.stat('made:logs').toNumber()).toBeCloseTo(b.wearMissing, 1);
-    expect(g2.res('tools').toNumber()).toBeLessThan(1e3);
+    expect(g2.res('stoneaxe').toNumber()).toBeLessThan(1e3);
   });
 
   it('8. kein Level ist billiger als das vorige', () => {
@@ -301,8 +302,8 @@ describe('Spielstand v9 → v10 (Phase 4b)', () => {
     const raw = JSON.parse(serialize(g.state));
     raw.version = 9;
     const s = deserialize(JSON.stringify(raw), content);
-    expect(SAVE_VERSION).toBe(10);
-    expect(s.version).toBe(10);
+    expect(SAVE_VERSION).toBeGreaterThanOrEqual(10); // Phase 4c: v11
+    expect(s.version).toBe(SAVE_VERSION);
     const g2 = new Game(content, s);
     expect(g2.node('forester')).toMatchObject({ tier: 1, level: 5 });
     expect(g2.node('lumberjack')).toMatchObject({ tier: 2, level: 3 });

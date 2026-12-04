@@ -75,7 +75,7 @@ describe('Phase 3: Sockel', () => {
   it('Schwerter, Bögen und Rüstungen haben leere Sockel, andere Güter keine', () => {
     const s = (id: string) => content.resources.find((r) => r.id === id)!.sockets;
     for (const id of ['swords', 'bows', 'armor']) expect(s(id), id).toBeGreaterThan(0);
-    for (const id of ['arrows', 'arrowheads', 'ropes', 'planks', 'tools']) expect(s(id), id).toBeUndefined();
+    for (const id of ['arrows', 'arrowheads', 'ropes', 'planks', 'stonehammer']) expect(s(id), id).toBeUndefined();
   });
 });
 

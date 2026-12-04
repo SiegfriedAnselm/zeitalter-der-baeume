@@ -1,11 +1,11 @@
 import { useState } from 'preact/hooks';
 import { WorkersBlock } from './guilds';
-import { convertInput } from '../engine/formulas';
+import { convertInput, mainOutput, wearOptions } from '../engine/formulas';
 import { content } from '../data';
 import { D, fmt, fmtInt, fmtTime } from '../engine/num';
 import { exportText, importText } from '../engine/save';
 import type { Id } from '../engine/types';
-import { describeEffect, resName, wearText } from './describe';
+import { describeEffect, resName, wearFromText, wearText } from './describe';
 import { Icon } from './icons';
 import { store, useStore } from './store';
 import { Pips, ReqList, statusText, workSec } from './views';
@@ -96,10 +96,16 @@ export function NodeSheet({ id }: { id: Id }) {
         )}
         {(() => {
           const e = def.effects.find((x) => x.type === 'produce' || x.type === 'convert');
-          const t = e && wearText(g, e, st.level > 0 ? st.tier : info.nextTier);
+          const t = e && (st.level > 0 ? wearText(g, e, st.tier, st.level, g.activeTool(id)) : wearText(g, e, info.nextTier, info.nextLevel));
           const later = e && !t && (e.type === 'produce' || e.type === 'convert') && e.wear ? e.wear : null;
           if (t) return (<><dt>Verschleiß</dt><dd class={g.machines[id]?.worn ? 'warn' : ''}>{t}</dd></>);
-          if (later) return (<><dt>Verschleiß</dt><dd class="mute">ab Stufe {['I', 'II', 'III'][(later.fromTier ?? 2) - 1]}: {resName(g, later.res)}</dd></>);
+          if (later)
+            return (
+              <>
+                <dt>Verschleiß</dt>
+                <dd class="mute">{wearFromText(later)}: {wearOptions(later).map((o) => resName(g, o.res)).join(' oder ')}</dd>
+              </>
+            );
           return null;
         })()}
         {(() => {
@@ -169,6 +175,8 @@ export function NodeSheet({ id }: { id: Id }) {
         </>
       )}
       <WorkersBlock key={id} id={id} />
+      {st.level > 0 && g.recipesOf(def).length > 1 && <RecipeControl id={id} />}
+      {st.level > 0 && <ToolControl id={id} />}
       {g.machines[id] && st.level > 0 && <LoadControl id={id} />}
     </>
   );
@@ -482,6 +490,84 @@ export function OfflineSheet({ summary }: { summary: import('../engine/save').Of
       </dl>
       <button class="btn wide" onClick={() => s.select(null)}>Weiter</button>
     </>
+  );
+}
+
+/**
+ * Rezeptwahl (Phase 4c): Werkbank, Gießerei und Zeugschmiede stellen eines nach dem anderen her. Automatik = das
+ * Werkzeug, das am weitesten unter seinem Bedarf liegt; liegt alles darüber, wartet das Glied.
+ */
+function RecipeControl({ id }: { id: Id }) {
+  const s = useStore();
+  const g = s.game;
+  const def = g.nodeById.get(id)!;
+  const st = g.node(id);
+  const running = g.machines[id]?.recipe;
+  const pick = (r: number | undefined) => (g.setRecipe(id, r), s.emit());
+  return (
+    <div style={{ margin: '10px 0' }}>
+      <p style={{ margin: '0 0 4px' }}>
+        Herstellen <span class="mute small">– Automatik macht, was am knappsten ist, und wartet, wenn der Vorrat reicht.</span>
+      </p>
+      <div class="pick" role="radiogroup" aria-label="Rezept">
+        <button role="radio" aria-checked={st.recipe === undefined} class={st.recipe === undefined ? 'on' : ''} onClick={() => pick(undefined)}>
+          <b>Automatik</b>
+          <span class="mute small">{running !== undefined && running >= 0 ? `macht gerade: ${resName(g, Object.keys((def.effects[running] as any).output)[0])}` : 'Vorrat reicht – wartet'}</span>
+        </button>
+        {g.recipesOf(def).map((i) => {
+          const e = def.effects[i];
+          if (e.type !== 'convert') return null;
+          const out = Object.keys(e.output)[0];
+          const on = st.recipe === i;
+          return (
+            <button role="radio" aria-checked={on} class={on ? 'on' : ''} onClick={() => pick(i)}>
+              <b>{resName(g, out)}</b>
+              <span class="mute small">
+                {Object.entries(convertInput(e, st.tier)).map(([r, a]) => `${a} ${resName(g, r)}`).join(' + ')} · Vorrat {fmtInt(g.res(out))} / Bedarf {fmtInt(D(g.stockNeed(out)))}
+              </span>
+            </button>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
+/**
+ * Werkzeugwahl (Phase 4c): billiges Grundwerkzeug, das oft ersetzt wird, oder ein besseres, das länger hält und einen
+ * Bonus gibt. Automatik = das beste vorhandene.
+ */
+function ToolControl({ id }: { id: Id }) {
+  const s = useStore();
+  const g = s.game;
+  const def = g.nodeById.get(id)!;
+  const st = g.node(id);
+  const e = g.mainEffect(def);
+  if (!e || (e.type !== 'produce' && e.type !== 'convert') || !e.wear || !e.wear.alts?.length) return null;
+  const opts = wearOptions(e.wear);
+  const active = g.activeTool(id);
+  const pick = (r: Id | undefined) => (g.setTool(id, r), s.emit());
+  return (
+    <div style={{ margin: '10px 0' }}>
+      <p style={{ margin: '0 0 4px' }}>
+        Werkzeug <span class="mute small">– billig und oft ersetzen oder teuer, langlebig und schneller.</span>
+      </p>
+      <div class="pick" role="radiogroup" aria-label="Werkzeug">
+        <button role="radio" aria-checked={!st.tool} class={!st.tool ? 'on' : ''} onClick={() => pick(undefined)}>
+          <b>Automatik</b>
+          <span class="mute small">{active ? `nutzt gerade: ${resName(g, active.res)}` : `das beste vorhandene (${wearFromText(e.wear)})`}</span>
+        </button>
+        {opts.map((o) => {
+          const on = st.tool === o.res;
+          return (
+            <button role="radio" aria-checked={on} class={on ? 'on' : ''} onClick={() => pick(o.res)}>
+              <b>{resName(g, o.res)}{o.bonus ? ` +${Math.round(o.bonus * 100)} %` : ''}</b>
+              <span class="mute small">hält {fmt(D(o.per * g.balance.wearPerMult))} {resName(g, mainOutput(e)?.res ?? '')} · Vorrat {fmtInt(g.res(o.res))}</span>
+            </button>
+          );
+        })}
+      </div>
+    </div>
   );
 }
 

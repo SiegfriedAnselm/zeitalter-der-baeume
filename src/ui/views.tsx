@@ -238,6 +238,8 @@ export function statusText(g: Game, id: Id): { cls: string; text: string } {
     }
     case 'idle':
       return { cls: 'idle', text: 'bereit' };
+    case 'stocked':
+      return { cls: 'output', text: 'Vorrat reicht – wartet' };
     default:
       return m.worn ? { cls: 'input', text: `arbeitet stumpf (${Math.round(g.balance.wearMissing * 100)} %)` } : { cls: 'ok', text: 'arbeitet' };
   }

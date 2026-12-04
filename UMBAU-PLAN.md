@@ -138,7 +138,7 @@ Stand: 04.12.2026 (überarbeitet: freie Entscheidungen als Leitlinie, keine Ziel
 - Daten: Lagerfeuer in Epoche 1, Kategorie „Urwissen“ mit 10 Forschungen, Forschungen 3.2/3.3 als Schlüssel, Kostenleiter für jeden Knoten aus Abschnitt 4, Aufstieg nach Abschnitt 7, Zahlen aus Abschnitt 8.
 - Tests für die acht Regeln aus Abschnitt 9, Spielstand v10, Bot und Sim erkennen Hürden.
 
-### Phase 4c – Werkzeuge als einzelne Güter
+### Phase 4c – Werkzeuge als einzelne Güter ✅ (umgesetzt, siehe `PROGRESS.md`)
 - Ziel: mehr Realismus und Verflechtung. Statt des einen Sammel-Guts „Werkzeuge“ gibt es einzelne Werkzeuge mit eigener Herstellung und eigenem Verschleiß.
 - **Beispiele (Richtung, Zahlen selbst festlegen):**
   - Steinzeit: **Steinhammer** = 1 Stamm + 1 Stein + 2–4 Seile (zusammengebunden); **Steinaxt** für den Holzfäller; **Grabstock/Hacke** für Feld und Sammler; **Faustkeil/Schaber** für Gerber und Jäger.

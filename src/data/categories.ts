@@ -28,6 +28,13 @@ export const categories: CategoryDef[] = [
     hint: 'Die Schützen auf dem Turm brauchen Pfeile.',
     discoverText: 'Der Holzturm steht – seine Schützen brauchen Pfeile. Die Waffenkammer öffnet sich.',
   },
+  {
+    // Phase 4c: einzelne Werkzeuge statt des Sammel-Guts „Werkzeuge“
+    id: 'tools', realm: 'resources', name: 'Werkzeuge', desc: 'Hammer, Axt, Meißel, Säge', icon: 'hammer', ring: 1, layout: 'chain',
+    unlock: { node: 'ropery' },
+    hint: 'Mit Seilen lässt sich ein Stein an einen Stiel binden.',
+    discoverText: 'Stein, Stiel und Seil: Der erste Steinhammer! An der Werkbank entstehen Werkzeuge.',
+  },
   { id: 'bronze', realm: 'resources', name: 'Bronze', desc: 'Kupfer und Zinn werden Bronze', icon: 'bronze', ring: 2, layout: 'chain' },
   {
     id: 'herding', realm: 'resources', name: 'Weide', desc: 'Schafe, Hühner, Schweine und Kühe', icon: 'sheep', ring: 2, layout: 'chain',

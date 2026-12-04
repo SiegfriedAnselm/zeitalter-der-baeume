@@ -4,7 +4,7 @@ import { tiered } from '../costs';
 
 /** Turm-Knoten: Grundschaden je Zeitalter, Kosten aus den Rohstoffen ihres Zeitalters. */
 const towerData: Array<{ id: string; ring: number; dps: number; icon: string; desc: string; cost: CostDef }> = [
-  { id: 'wood', ring: 1, dps: 4, icon: 'tower', desc: 'Ein Bogenschütze auf einem Holzgerüst. Trifft auch Vögel.', cost: { tiers: [{ logs: 20, stone: 10 }, { tools: 6, blocks: 6, arrows: 12 }, { iron: 6, coins: 3 }], second: { arrows: 4 } } },
+  { id: 'wood', ring: 1, dps: 4, icon: 'tower', desc: 'Ein Bogenschütze auf einem Holzgerüst. Trifft auch Vögel.', cost: { tiers: [{ logs: 20, stone: 10 }, { stonehammer: 6, blocks: 6, arrows: 12 }, { iron: 6, coins: 3 }], second: { arrows: 4 } } },
   { id: 'bow', ring: 2, dps: 10, icon: 'bow', desc: 'Mehrere Schützen, große Reichweite.', cost: { tiers: [{ bronze: 20, planks: 30, arrows: 20 }, { iron: 8, coins: 4 }, { iron: 20, coins: 10 }] } },
   { id: 'fire', ring: 3, dps: 16, icon: 'fire', desc: 'Schleudert brennendes Pech auf zwei Gegner zugleich.', cost: { tiers: [{ iron: 30, coal: 30 }, { iron: 30, coins: 15 }] } },
   { id: 'ballista', ring: 4, dps: 45, icon: 'bow', desc: 'Riesige Armbrust, durchschlägt Rüstung.', cost: tiered(4, 3) },
@@ -77,7 +77,7 @@ export const defenseNodes: NodeDef[] = [
     desc: 'Flickt die Mauer während des Kampfes.',
     unlock: { node: 'd_wall' },
     effects: [{ type: 'stat', key: 'wall.repair', amount: 3 }],
-    cost: { tiers: [{ logs: 20, food: 20 }, { tools: 5, food: 40 }, { iron: 8, food: 90 }] },
+    cost: { tiers: [{ logs: 20, food: 20 }, { stonehammer: 5, food: 40 }, { iron: 8, food: 90 }] },
   },
   {
     id: 'd_crenel', category: 'def_walls', name: 'Zinnen', icon: 'tower',
@@ -85,7 +85,7 @@ export const defenseNodes: NodeDef[] = [
     unlock: { node: 'tw_wood', level: 2 },
     hint: 'Erst den Holzturm auf Level 2 bringen.',
     effects: [{ type: 'stat', key: 'tower%', amount: 0.1, growth: 1 }],
-    cost: { tiers: [{ stone: 40, planks: 20 }, { blocks: 15, tools: 5 }, { iron: 12, blocks: 20 }] },
+    cost: { tiers: [{ stone: 40, planks: 20 }, { blocks: 15, chisel: 5 }, { iron: 12, blocks: 20 }] },
   },
   {
     id: 'd_bell', category: 'def_walls', name: 'Wachglocke', icon: 'wave', hireLabel: 'Aufhängen', maxLevel: 1, maxTier: 1,
@@ -102,7 +102,7 @@ export const defenseNodes: NodeDef[] = [
     unlock: { stat: 'waves.won', gte: 10 },
     hint: 'Wer oft siegt, sollte feiern.',
     effects: [{ type: 'stat', key: 'fame%', amount: 0.1, growth: 1 }],
-    cost: { tiers: [{ food: 80, planks: 40 }, { food: 120, tools: 8, cloth: 6 }, { food: 240, coins: 10 }] },
+    cost: { tiers: [{ food: 80, planks: 40 }, { food: 120, sickle: 8, cloth: 6 }, { food: 240, coins: 10 }] },
   },
   // ---------------------------------------------------------------- Türme
   ...towerNodes,
@@ -149,7 +149,7 @@ export const defenseNodes: NodeDef[] = [
     id: 'trap_pits', category: 'def_traps', name: 'Gruben', icon: 'trap',
     desc: 'Verdeckte Gruben vor der Mauer: Gegner am Boden werden langsamer.',
     effects: [{ type: 'stat', key: 'trap.slow%', amount: 0.1, growth: 0.5, tierFactor: 1.25 }],
-    cost: { tiers: [{ logs: 15, food: 10 }, { tools: 5, logs: 40 }, { iron: 6 }] },
+    cost: { tiers: [{ logs: 15, food: 10 }, { diggingstick: 5, logs: 40 }, { iron: 6 }] },
   },
   {
     id: 'trap_spikes', category: 'def_traps', name: 'Fußangeln', icon: 'trap',

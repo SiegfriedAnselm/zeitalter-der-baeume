@@ -75,6 +75,7 @@ describe('Holz-Kette und langsamer Start', () => {
     g.state.nodes.lumberjack = { tier: 1, level: 1 };
     g.state.nodes.sawmill = { tier: 1, level: 5 }; // braucht 55 Stämme/min, bekommt 30
     g.state.nodes.woodstore = { tier: 1, level: 5 }; // Bretter stauen sich nicht
+    g.state.res.stoneaxe = D(100); // Phase 4c: ab Level 4 verschleißt das Sägewerk Steinäxte – sonst 50 % und kein Engpass
     fillWorkplaces(g);
     g.simulate(120);
     expect(g.machines.sawmill.limit).toBe('input');

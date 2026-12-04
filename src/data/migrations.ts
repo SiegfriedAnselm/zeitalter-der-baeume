@@ -116,4 +116,34 @@ function v9to10(s: any): any {
   return { ...s, version: 10, log };
 }
 
-export const saveMigrations: Content['saveMigrations'] = { 6: v6to7, 8: v8to9, 9: v9to10 };
+/** Werkzeuge je Epoche (Phase 4c): auf diese wird das alte Sammel-Gut „Werkzeuge“ verteilt. */
+export const toolsByAge: Record<number, string[]> = {
+  1: ['stonehammer', 'stoneaxe', 'diggingstick', 'scraper'],
+  2: ['chisel', 'sickle', 'shears', 'bellows'],
+  3: ['saw', 'pickaxe', 'tongs', 'plow'],
+};
+
+/**
+ * v10 → v11 (Umbau Phase 4c, Werkzeuge als einzelne Güter): Der alte Vorrat „Werkzeuge“ wird gleichmäßig auf die
+ * Werkzeuge der aktuellen Epoche verteilt (ab Epoche 4 auf die der Eisenzeit), aufgerundet – nichts geht verloren.
+ * Die Zähler `made:tools` und `worn:tools` bleiben (sie zählen jetzt alle Werkzeuge zusammen).
+ */
+function v10to11(s: any): any {
+  const res: Record<string, any> = { ...(s.res ?? {}) };
+  const old = Number(res.tools ?? 0);
+  delete res.tools;
+  const nodes: Record<string, any> = { ...(s.nodes ?? {}) };
+  const notes: string[] = [];
+  if (old > 0) {
+    const list = toolsByAge[Math.min(3, Math.max(1, s.age ?? 1))];
+    const each = Math.ceil(old / list.length);
+    for (const r of list) res[r] = D(res[r] ?? 0).add(each);
+    notes.push(`Neu: einzelne Werkzeuge. Deine ${Math.floor(old)} Werkzeuge wurden auf ${list.length} Sorten verteilt (je ${each}).`);
+  }
+  // Wer die Gießerei schon hatte, bekommt die Werkbank als Grundstock dazu (die Steinwerkzeuge werden weiter gebraucht)
+  if (nodes.foundry && !nodes.workbench) nodes.workbench = { tier: 1, level: 1 };
+  const t = s.time ?? 0;
+  return { ...s, version: 11, res, nodes, log: [...(s.log ?? []), ...notes.map((text) => ({ t, text, kind: 'info' }))] };
+}
+
+export const saveMigrations: Content['saveMigrations'] = { 6: v6to7, 8: v8to9, 9: v9to10, 10: v10to11 };

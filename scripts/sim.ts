@@ -111,5 +111,30 @@ if (bronze) {
   console.log(`    zur Info – Zeit fast leer: ${top(bronze.empty)}`);
 }
 
+// Stillstand über die ganze Simulation (UMBAU-PLAN 3: nach den ersten 30 min höchstens 5 min)
+{
+  const all = report.idle.filter((x) => x.from >= 1800);
+  const worstAll = all.reduce((m, x) => (x.length > m.length ? x : m), { from: 0, length: 0 });
+  console.log(`\n${check(worstAll.length <= 300)} längster Stillstand nach 30 min (ganze Simulation): ${fmtTime(worstAll.length)} ab ${fmtTime(worstAll.from)} (Ziel höchstens 5 min), über 5 min: ${all.filter((x) => x.length > 300).length}`);
+}
+
+// Phase 4c: Werkzeuge als einzelne Güter
+{
+  const { toolPhaseReport } = await import('./simlabels');
+  console.log('\nPhase 4c – Werkzeuge:');
+  for (const line of toolPhaseReport(report)) console.log('  ' + line);
+  if (!args.includes('--one')) {
+    const cheapHours = Math.min(hours, 12);
+    const cheap = runBot(content, { seconds: cheapHours * 3600, tools: 'cheap' });
+    const a = (r: typeof report, n: number) => r.ages.find((x) => x.age === n)?.t;
+    const idleOf = (r: typeof report) => r.idle.filter((x) => x.from >= 1800).reduce((m, x) => Math.max(m, x.length), 0);
+    console.log(`  Zwei Bots (${cheapHours} h): „bestes Werkzeug“ (Automatik) gegen „immer das billige Werkzeug“`);
+    console.log(`     Automatik: Epoche 2 ${t(a(report, 2))}, Epoche 3 ${t(a(report, 3))}, Level nach ${cheapHours} h: ${[...report.timeline].reverse().find((x) => x.t <= cheapHours * 3600)?.levels ?? '–'}`);
+    console.log(`     billig:    Epoche 2 ${t(a(cheap, 2))}, Epoche 3 ${t(a(cheap, 3))}, Level nach ${cheapHours} h: ${cheap.final.levels}`);
+    console.log(`  ${check(a(cheap, 2) !== undefined && idleOf(cheap) <= 300)} beide Wege spielbar (billig: längster Stillstand ${fmtTime(idleOf(cheap))})`);
+    for (const line of toolPhaseReport(cheap)) console.log('     billig – ' + line);
+  }
+}
+
 console.log('\nBestände am Ende:');
 for (const [r, v] of report.final.resources) console.log(`  ${r.padEnd(16)} ${v}`);

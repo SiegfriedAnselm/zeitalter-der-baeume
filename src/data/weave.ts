@@ -30,7 +30,18 @@ const all = (...c: Cond[]): Cond => ({ all: c });
 /** Bewohner-Fähigkeit: Geselle ≥ 40 %, Meister ≥ 60 % (VERFLECHTUNG.md 1). */
 const journeyman = (job: Id): Cond => ({ skill: job, gte: 0.4 });
 const master = (job: Id): Cond => ({ skill: job, gte: 0.6 });
-const tools = (per: number, fromTier = 2): Wear => ({ res: 'tools', per, fromTier });
+/**
+ * Werkzeug-Verschleiß (Phase 4c): Grundwerkzeug `res` (1 je `per` Stück Ertrag) und bessere Werkzeuge als Wahl, die
+ * länger halten und einen Bonus geben. Steinwerkzeuge greifen schon auf Stufe I ab Level 4 (`stone`), sonst ab Stufe II.
+ */
+const tool = (res: Id, per: number, alts: Array<[Id, number, number]> = [], from: { tier?: number; level?: number } = {}): Wear => ({
+  res,
+  per,
+  fromTier: from.tier ?? 2,
+  ...(from.level ? { fromLevel: from.level } : {}),
+  ...(alts.length ? { alts: alts.map(([r, p, bonus]) => ({ res: r, per: p, bonus })) } : {}),
+});
+const stone = { tier: 1, level: 4 };
 
 export const weaves: Record<Id, Weave> = {
   // ---------------------------------------------------------------- Holz
@@ -40,15 +51,15 @@ export const weaves: Record<Id, Weave> = {
     l5: all(R('forestcare'), journeyman('woodcutter')),
     t2: all(R('carpentry'), N('forester', 1, 2)),
     t3: all(R('forestry'), N('b_camp', 5)),
-    wear: tools(200),
+    wear: tool('stoneaxe', 200, [['saw', 600, 0.25]], stone),
     push: { charcoal: 0.03 },
   },
   sawmill: {
     ladder: { 2: ['stone', 'ropes'], 4: ['blocks'], 5: ['food'] },
     l5: R('knots'),
     t2: all(R('carpentry'), N('mason', 3)),
-    t3: all(R('forestry'), { res: 'tools', gte: 50 }),
-    wear: tools(150),
+    t3: all(R('forestry'), { res: 'saw', gte: 10 }),
+    wear: tool('stoneaxe', 150, [['saw', 450, 0.3]], stone),
     push: { fletcher: 0.05 },
   },
   platemill: {
@@ -56,7 +67,7 @@ export const weaves: Record<Id, Weave> = {
     l5: R('glueboiling'),
     t2: all(R('carpentry'), N('sawmill', 1, 2)),
     t3: R('forestry'),
-    wear: tools(60),
+    wear: tool('scraper', 60, [['saw', 180, 0.2]], stone),
     push: { b_longhouse: 0.02 },
   },
   woodstore: { ladder: { 2: ['planks'], 4: ['ropes'], 5: ['blocks'] }, l5: R('storagepits'), t2: N('b_warehouse', 2), t3: N('b_warehouse', 4) },
@@ -67,6 +78,7 @@ export const weaves: Record<Id, Weave> = {
     l5: R('wickerwork'),
     t2: all(R('calendar'), R('pottery')),
     t3: R('ironplow'),
+    wear: tool('diggingstick', 150, [['sickle', 450, 0.2]]),
     push: { b_hospital: 0.02 },
   },
   hunter: {
@@ -90,7 +102,7 @@ export const weaves: Record<Id, Weave> = {
     l5: all(R('mooncalendar'), journeyman('farmer')),
     t2: all(R('calendar'), N('b_windmill')),
     t3: all(R('ironplow'), N('cattle', 3)),
-    wear: tools(100),
+    wear: tool('diggingstick', 100, [['sickle', 300, 0.2], ['plow', 600, 0.4]], stone),
     push: { chickens: 0.05 },
   },
   granary: { ladder: { 2: ['stone'], 4: ['reed'], 5: ['blocks'] }, l5: R('storagepits'), t2: R('pottery'), t3: N('b_warehouse', 4) },
@@ -106,16 +118,16 @@ export const weaves: Record<Id, Weave> = {
   quarry: {
     ladder: { 2: ['ropes'], 4: ['plates'], 5: ['arrowheads'] },
     l5: all(R('stoneshaping'), N('d_wall', 3)),
-    t2: all(R('masonry'), { res: 'tools', gte: 20 }),
+    t2: all(R('masonry'), { res: 'chisel', gte: 10 }),
     t3: all(R('engineering'), N('d_wall', 3, 2)),
-    wear: tools(80),
+    wear: tool('stonehammer', 80, [['chisel', 240, 0.2], ['pickaxe', 480, 0.3]], stone),
   },
   mason: {
     ladder: { 2: ['logs'], 4: ['ropes'], 5: ['plates'] },
     l5: R('stoneshaping'),
     t2: all(R('masonry'), N('quarry', 1, 2)),
     t3: all(R('engineering'), master('stonemason')),
-    wear: tools(40),
+    wear: tool('stonehammer', 40, [['chisel', 150, 0.25]], stone),
     push: { d_wall: 0.03 },
   },
   stonestore: { ladder: { 2: ['logs'], 4: ['blocks'], 5: ['plates'] }, l5: R('storagepits'), t2: N('b_warehouse', 2), t3: N('b_warehouse', 4) },
@@ -131,6 +143,17 @@ export const weaves: Record<Id, Weave> = {
   },
   reedstore: { ladder: { 2: ['planks'], 4: ['ropes'], 5: ['stone'] }, l5: R('wickerwork'), t2: N('b_warehouse', 2), t3: N('b_warehouse', 4) },
 
+  // ---------------------------------------------------------------- Werkzeuge (Phase 4c)
+  workbench: {
+    ladder: { 2: ['planks'], 4: ['blocks'], 5: ['plates'] },
+    l5: all(R('stoneshaping'), journeyman('toolmaker')),
+    t2: R('bronzecasting'),
+    t3: R('ironworking'),
+    push: { quarry: 0.03 },
+  },
+  toolstore: { ladder: { 2: ['ropes'], 4: ['blocks'], 5: ['plates'] }, l5: R('storagepits'), t2: N('b_warehouse', 2), t3: N('b_warehouse', 4) },
+  toolsmith: { ladder: { 2: ['leather'], 4: ['blocks'], 5: ['coins'] }, l5: all(R('ironworking'), journeyman('smith')), t2: R('blastfurnacebuild'), push: { sawmill: 0.03 } },
+
   // ---------------------------------------------------------------- Waffenkammer
   tipmaker: { ladder: { 2: ['planks'], 4: ['ropes'], 5: ['blocks'] }, l5: all(R('stoneshaping'), N('mason', 3)), t2: R('archery'), t3: R('bladehardening') },
   fletcher: {
@@ -141,30 +164,30 @@ export const weaves: Record<Id, Weave> = {
     push: { tw_wood: 0.03 },
   },
   bowyer: {
-    ladder: { 2: ['leather'], 4: ['tools'], 5: ['feathers'] },
+    ladder: { 2: ['leather'], 4: ['scraper'], 5: ['feathers'] },
     l5: all(R('archery'), journeyman('bowyer')),
     t2: R('husbandry'),
-    wear: tools(20),
+    wear: tool('scraper', 20, [['saw', 75, 0.2]]),
     push: { b_range: 0.03 },
   },
-  armorer: { ladder: { 2: ['cloth'], 4: ['tools'], 5: ['ropes'] }, l5: R('tanning'), t2: R('bladehardening'), wear: tools(15), push: { g_armor: 0.02 } },
+  armorer: { ladder: { 2: ['cloth'], 4: ['shears'], 5: ['ropes'] }, l5: R('tanning'), t2: R('bladehardening'), wear: tool('shears', 15, [['tongs', 60, 0.2]]), push: { g_armor: 0.02 } },
   // Abweichung: Kohle 1 je 4 Schwerter statt 1 je 2 – sonst fräße der Waffenschmied 25 % der Köhlerei (Grenze 15 %).
-  weaponsmith: { ladder: { 2: ['leather'], 4: ['tools'], 5: ['coins'] }, l5: R('bladehardening'), t2: R('damascus'), wear: { res: 'coal', per: 4 }, push: { b_smithy: 0.03 } },
+  weaponsmith: { ladder: { 2: ['leather'], 4: ['tongs'], 5: ['coins'] }, l5: R('bladehardening'), t2: R('damascus'), wear: { res: 'coal', per: 4 }, push: { b_smithy: 0.03 } },
   armory_store: { ladder: { 2: ['ropes'], 4: ['blocks'], 5: ['bronze'] }, l5: R('archery'), t2: N('b_warehouse', 3) },
 
   // ---------------------------------------------------------------- Bronze
-  coppermine: { ladder: { 2: ['ropes'], 4: ['plates'], 5: ['food'] }, l1: R('orelore'), l5: all(R('mining'), N('tw_wood', 3)), t2: R('alloys'), wear: tools(60) },
-  tinmine: { ladder: { 2: ['ropes'], 4: ['leather'], 5: ['tools'] }, l5: all(R('mining'), N('coppermine', 4)), t2: R('alloys'), wear: tools(30) },
+  coppermine: { ladder: { 2: ['ropes'], 4: ['plates'], 5: ['food'] }, l1: R('orelore'), l5: all(R('mining'), N('tw_wood', 3)), t2: R('alloys'), wear: tool('stonehammer', 60, [['chisel', 180, 0.2], ['pickaxe', 360, 0.3]]) },
+  tinmine: { ladder: { 2: ['ropes'], 4: ['leather'], 5: ['chisel'] }, l5: all(R('mining'), N('coppermine', 4)), t2: R('alloys'), wear: tool('stonehammer', 30, [['chisel', 90, 0.2], ['pickaxe', 180, 0.3]]) },
   // Brennholz: 1 Stamm je Guss (2 Bronze)
-  smelter: { ladder: { 2: ['leather'], 4: ['tools'], 5: ['cloth'] }, l5: R('bronzecasting'), t2: all(R('alloys'), N('charcoal')), wear: { res: 'logs', per: 2, fromTier: 1 } },
-  foundry: { ladder: { 2: ['logs'], 4: ['leather'], 5: ['cloth'] }, l5: all(R('bronzecasting'), journeyman('smith')), t2: R('alloys'), push: {} },
+  smelter: { ladder: { 2: ['leather'], 4: ['bellows'], 5: ['cloth'] }, l5: R('bronzecasting'), t2: all(R('alloys'), N('charcoal')), wear: { res: 'logs', per: 2, fromTier: 1 } },
+  foundry: { ladder: { 2: ['logs'], 4: ['leather'], 5: ['cloth'] }, l5: all(R('bronzecasting'), journeyman('smith')), t2: R('alloys'), wear: tool('bellows', 30, [], stone), push: {} },
   metalstore: { ladder: { 2: ['ropes'], 4: ['plates'], 5: ['bronze'] }, l5: R('mining'), t2: N('b_warehouse', 3) },
 
   // ---------------------------------------------------------------- Weide
-  shepherd: { ladder: { 2: ['ropes'], 4: ['tools'], 5: ['planks'] }, l5: all(N('field', 4), R('mooncalendar')), t2: R('husbandry'), push: { ropery: 0.05 } },
-  weaver: { ladder: { 2: ['planks'], 4: ['ropes'], 5: ['tools'] }, l5: R('loom'), t2: R('husbandry'), push: { b_windmill: 0.03 } },
+  shepherd: { ladder: { 2: ['ropes'], 4: ['shears'], 5: ['planks'] }, l5: all(N('field', 4), R('mooncalendar')), t2: R('husbandry'), wear: tool('shears', 50), push: { ropery: 0.05 } },
+  weaver: { ladder: { 2: ['planks'], 4: ['ropes'], 5: ['shears'] }, l5: R('loom'), t2: R('husbandry'), push: { b_windmill: 0.03 } },
   chickens: { ladder: { 2: ['reed'], 4: ['planks'], 5: ['blocks'] }, l5: N('field', 3), t2: R('husbandry'), push: { fletcher: 0.03 } },
-  cattle: { ladder: { 2: ['ropes'], 4: ['blocks'], 5: ['tools'] }, l5: all(R('tanning'), N('field', 5)), t2: R('husbandry'), push: { field: 0.05, carts: 0.03 } },
+  cattle: { ladder: { 2: ['ropes'], 4: ['blocks'], 5: ['scraper'] }, l5: all(R('tanning'), N('field', 5)), t2: R('husbandry'), push: { field: 0.05, carts: 0.03 } },
   barn: { ladder: { 2: ['planks'], 4: ['ropes'], 5: ['blocks'] }, l5: R('loom'), t2: N('b_warehouse', 3) },
 
   // ---------------------------------------------------------------- Gelehrsamkeit
@@ -175,15 +198,15 @@ export const weaves: Record<Id, Weave> = {
   university: { ladder: { 2: ['blocks'], 4: ['cloth', 'leather'], 5: ['plates'] }, l5: R('philosophy'), t2: R('education') },
 
   // ---------------------------------------------------------------- Eisen
-  ironmine: { ladder: { 2: ['ropes'], 4: ['plates'], 5: ['food'] }, l5: all(R('ironworking'), N('d_wall', 3, 2)), t2: R('blastfurnacebuild'), wear: tools(40, 1) },
+  ironmine: { ladder: { 2: ['ropes'], 4: ['plates'], 5: ['food'] }, l5: all(R('ironworking'), N('d_wall', 3, 2)), t2: R('blastfurnacebuild'), wear: tool('chisel', 40, [['pickaxe', 150, 0.3]], { tier: 1 }) },
   charcoal: { ladder: { 2: ['stone'], 4: ['ropes'], 5: ['blocks'] }, l5: all(N('forester', 5), N('lumberjack', 1, 2)), t2: R('blastfurnacebuild'), push: { bloomery: 0.03 } },
-  bloomery: { ladder: { 2: ['leather'], 4: ['coal'], 5: ['coins'] }, l5: R('ironworking'), t2: R('blastfurnacebuild') },
-  blastfurnace: { ladder: { 2: ['leather'], 4: ['coins'], 5: ['tools'] }, l5: all(R('engineering'), master('smelter')), t2: R('blastfurnacebuild'), push: { b_smithy: 0.03 } },
+  bloomery: { ladder: { 2: ['leather'], 4: ['coal'], 5: ['coins'] }, l5: R('ironworking'), t2: R('blastfurnacebuild'), wear: tool('bellows', 20, [], { tier: 1, level: 3 }) },
+  blastfurnace: { ladder: { 2: ['leather'], 4: ['coins'], 5: ['tongs'] }, l5: all(R('engineering'), master('smelter')), t2: R('blastfurnacebuild'), push: { b_smithy: 0.03 } },
 
   // ---------------------------------------------------------------- Gold
   goldpan: { ladder: { 2: ['reed'], 4: ['cloth'], 5: ['planks'] }, l5: N('fisher', 5), t2: R('banking') },
-  goldmine: { ladder: { 2: ['ropes'], 4: ['plates'], 5: ['food'] }, l5: all(N('ironmine', 4), N('d_wall', 3, 2)), t2: R('banking'), wear: tools(30) },
-  mint: { ladder: { 2: ['coal'], 4: ['tools'], 5: ['blocks'] }, l5: all(R('currency'), journeyman('trader')), t2: R('banking') },
+  goldmine: { ladder: { 2: ['ropes'], 4: ['plates'], 5: ['food'] }, l5: all(N('ironmine', 4), N('d_wall', 3, 2)), t2: R('banking'), wear: tool('chisel', 30, [['pickaxe', 120, 0.3]]) },
+  mint: { ladder: { 2: ['coal'], 4: ['tongs'], 5: ['blocks'] }, l5: all(R('currency'), journeyman('trader')), t2: R('banking') },
   treasury: { ladder: { 2: ['ropes'], 4: ['plates'], 5: ['coins'] }, l5: R('currency'), t2: N('b_warehouse', 5) },
 
   // ---------------------------------------------------------------- Logistik
@@ -191,7 +214,7 @@ export const weaves: Record<Id, Weave> = {
   baskets: { ladder: { 2: ['ropes'], 4: ['planks'], 5: ['stone'] }, l5: R('wickerwork'), t2: R('wheel') },
   stacking: { ladder: { 2: ['ropes'], 4: ['blocks'], 5: ['plates'] }, l5: R('storagepits'), t2: R('wheel') },
   paths: { ladder: { 2: ['logs'], 4: ['blocks'], 5: ['ropes'] }, l5: N('stonecollector', 5), t2: R('wheel') },
-  carts: { ladder: { 2: ['leather'], 4: ['ropes'], 5: ['tools'] }, l5: all(R('wheel'), N('cattle', 3)), t2: R('roads') },
+  carts: { ladder: { 2: ['leather'], 4: ['ropes'], 5: ['chisel'] }, l5: all(R('wheel'), N('cattle', 3)), t2: R('roads') },
 
   // ---------------------------------------------------------------- Gebäude
   b_longhouse: { ladder: { 2: ['reed'], 4: ['blocks'], 5: ['plates'] }, l5: all(R('glueboiling'), { residents: 10 }), t2: R('masonry') },
@@ -201,7 +224,7 @@ export const weaves: Record<Id, Weave> = {
   b_hospital: { ladder: { 2: ['reed'], 4: ['cloth'], 5: ['leather'] }, l5: N('gatherer', 5), t2: R('herbalism') },
   b_barracks: { ladder: { 2: ['leather'], 4: ['armor'], 5: ['bows'] }, l5: N('d_wall', 5), t2: R('tactics') },
   b_range: { ladder: { 2: ['ropes'], 4: ['bows'], 5: ['feathers'] }, l5: R('archery'), t2: R('tactics') },
-  b_stable: { ladder: { 2: ['food'], 4: ['ropes'], 5: ['tools'] }, l5: R('husbandry') },
+  b_stable: { ladder: { 2: ['food'], 4: ['ropes'], 5: ['plow'] }, l5: R('husbandry') },
   b_smithy: { ladder: { 2: ['leather'], 4: ['swords'], 5: ['coins'] }, l5: N('weaponsmith', 3) },
 
   // ---------------------------------------------------------------- Verteidigung (nur vorhandene Knoten)

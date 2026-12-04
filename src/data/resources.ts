@@ -7,6 +7,7 @@ export const storageGroups: StorageGroupDef[] = [
   { id: 'barn', name: 'Scheune' },
   { id: 'reedshed', name: 'Schilfschuppen' },
   { id: 'armory', name: 'Zeughaus' },
+  { id: 'toolshed', name: 'Werkzeugkammer' },
   { id: 'stone', name: 'Steinlager' },
   { id: 'metal', name: 'Metalllager' },
   { id: 'treasury', name: 'Schatzkammer' },
@@ -33,6 +34,19 @@ export const resources: ResourceDef[] = [
   { id: 'bows', item: true, name: 'Bögen', icon: 'bow', color: '#8a5a2a', baseCap: 30, storage: 'armory', sockets: 1 },
   { id: 'armor', item: true, name: 'Rüstungen', icon: 'shield', color: '#7a6a5a', baseCap: 30, storage: 'armory', sockets: 2 },
   { id: 'swords', item: true, name: 'Schwerter', icon: 'sword', color: '#a0aab4', baseCap: 30, storage: 'armory', sockets: 2 },
+  // Werkzeuge (Phase 4c): einzelne Güter je Epoche, Lager Werkzeugkammer; zählen zusammen als „Werkzeuge“ (made:tools)
+  { id: 'stonehammer', group: 'tools', item: true, name: 'Steinhammer', icon: 'hammer', color: '#8f8f8f', baseCap: 30, storage: 'toolshed' },
+  { id: 'stoneaxe', group: 'tools', item: true, name: 'Steinaxt', icon: 'axe', color: '#9a8a72', baseCap: 30, storage: 'toolshed' },
+  { id: 'diggingstick', group: 'tools', item: true, name: 'Grabstock', icon: 'sapling', color: '#9a6a3a', baseCap: 30, storage: 'toolshed' },
+  { id: 'scraper', group: 'tools', item: true, name: 'Schaber', icon: 'stone', color: '#a39e93', baseCap: 30, storage: 'toolshed' },
+  { id: 'chisel', group: 'tools', item: true, name: 'Bronzemeißel', icon: 'hammer', color: '#b08d3c', baseCap: 30, storage: 'toolshed' },
+  { id: 'sickle', group: 'tools', item: true, name: 'Sichel', icon: 'wheat', color: '#c09a48', baseCap: 30, storage: 'toolshed' },
+  { id: 'shears', group: 'tools', item: true, name: 'Schere', icon: 'sheep', color: '#b8964a', baseCap: 30, storage: 'toolshed' },
+  { id: 'bellows', group: 'tools', item: true, name: 'Blasebalg', icon: 'fire', color: '#8a5a32', baseCap: 30, storage: 'toolshed' },
+  { id: 'saw', group: 'tools', item: true, name: 'Säge', icon: 'saw', color: '#7d8a96', baseCap: 30, storage: 'toolshed' },
+  { id: 'pickaxe', group: 'tools', item: true, name: 'Spitzhacke', icon: 'ore', color: '#6f7b86', baseCap: 30, storage: 'toolshed' },
+  { id: 'tongs', group: 'tools', item: true, name: 'Zange & Amboss', icon: 'anvil', color: '#5f6a74', baseCap: 30, storage: 'toolshed' },
+  { id: 'plow', group: 'tools', item: true, name: 'Pflug', icon: 'wheat', color: '#8a96a0', baseCap: 30, storage: 'toolshed' },
   // Nahrung
   { id: 'food', name: 'Nahrung', icon: 'food', color: '#c9a227', baseCap: 80, storage: 'granary', raw: true },
   // Tiere (Weide, ab Bronzezeit) – Wolle, Stoff, Federn und Leder kommen nur von Tieren
@@ -47,7 +61,6 @@ export const resources: ResourceDef[] = [
   { id: 'copper', name: 'Kupfer', icon: 'copper', color: '#c46a3a', baseCap: 100, storage: 'metal', raw: true },
   { id: 'tin', name: 'Zinn', icon: 'tin', color: '#a7b0b5', baseCap: 100, storage: 'metal', raw: true },
   { id: 'bronze', name: 'Bronze', icon: 'bronze', color: '#b08d3c', baseCap: 100, storage: 'metal' },
-  { id: 'tools', name: 'Werkzeuge', icon: 'hammer', color: '#9c8a6a', baseCap: 100, storage: 'metal' },
   // Eisen
   { id: 'ironOre', name: 'Eisenerz', icon: 'ore', color: '#8a5a4a', baseCap: 100, storage: 'metal', raw: true },
   { id: 'coal', name: 'Kohle', icon: 'coal', color: '#555555', baseCap: 100, storage: 'metal' },

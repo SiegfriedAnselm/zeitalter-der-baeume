@@ -35,7 +35,9 @@ describe('Phase 4: Bewohner kaufen', () => {
     expect(residentCost(g).food.toNumber()).toBe(Math.ceil(b.cost.food * b.costGrowth));
     expect(residentCost(g).cloth).toBeUndefined();
     g.state.stats['made:cloth'] = D(1);
-    expect(residentCost(g).cloth.toNumber()).toBe(Math.ceil(b.extraCost.find((x) => x.cost.cloth)!.cost.cloth * b.costGrowth));
+    // Phase 4c: Stoff wächst mit eigenem (flacherem) Faktor ab seiner Schwelle – Bewohner 3 = Menge × growth^(3 − from)
+    const cl = b.extraCost.find((x) => x.cost.cloth)!;
+    expect(residentCost(g).cloth.toNumber()).toBe(Math.ceil(cl.cost.cloth * Math.pow(cl.growth ?? b.costGrowth, 3 - cl.from)));
     expect(b.costGrowth).toBe(1.5);
   });
 

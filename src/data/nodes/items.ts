@@ -12,7 +12,7 @@ export const reedNodes: NodeDef[] = [
     id: 'reedcutter', category: 'reed', name: 'Schilfsammler', icon: 'wheat', hireLabel: 'Einstellen',
     desc: 'Schneidet Schilf am Ufer. Leicht, biegsam und schnell nachgewachsen.',
     effects: [{ type: 'produce', res: 'reed', perMin: 8 }],
-    cost: { tiers: [{ logs: 15 }, { tools: 4, food: 15 }, { iron: 4 }] },
+    cost: { tiers: [{ logs: 15 }, { sickle: 4, food: 15 }, { iron: 4 }] },
   },
   {
     id: 'ropery', category: 'reed', name: 'Seilerei', icon: 'resources', hireLabel: 'Bauen',
@@ -22,7 +22,7 @@ export const reedNodes: NodeDef[] = [
     discoverText: 'Schilf liegt bereit. In der Seilerei wird daraus Seil.',
     effects: [{ type: 'convert', input: { reed: 2 }, output: { ropes: 1 }, perMin: 3 }],
     // Bewusst günstig: Seile brauchen schon das Sägewerk Level 2 (Zeitalter 2 soll nicht später kommen).
-    cost: { tiers: [{ reed: 12, logs: 10 }, { tools: 5, cloth: 6 }, { iron: 6, coins: 3 }] },
+    cost: { tiers: [{ reed: 12, logs: 10 }, { scraper: 5, cloth: 6 }, { iron: 6, coins: 3 }] },
   },
   {
     id: 'reedstore', category: 'reed', name: 'Schilfschuppen', icon: 'warehouse', hireLabel: 'Bauen',
@@ -49,7 +49,7 @@ export const armoryNodes: NodeDef[] = [
     id: 'tipmaker', category: 'armory', name: 'Spitzenmacher', icon: 'target', hireLabel: 'Einstellen',
     desc: 'Schlägt aus jedem Stein drei scharfe Pfeilspitzen.',
     effects: [{ type: 'convert', input: { stone: 1 }, output: { arrowheads: 3 }, perMin: 4 }],
-    cost: { tiers: [{ stone: 20, logs: 15 }, { tools: 5, blocks: 5 }, { iron: 5, coins: 3 }] },
+    cost: { tiers: [{ stone: 20, logs: 15 }, { chisel: 5, blocks: 5 }, { iron: 5, coins: 3 }] },
   },
   {
     id: 'fletcher', category: 'armory', name: 'Pfeilmacher', icon: 'bow', hireLabel: 'Einstellen',

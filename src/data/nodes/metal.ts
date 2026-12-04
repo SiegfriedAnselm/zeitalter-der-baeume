@@ -1,6 +1,6 @@
 import type { NodeDef } from '../../engine/types';
 
-/** Bronzezeit: Kupfermine, Zinnmine → Schmelze (Bronze) → Gießerei (Werkzeuge), Metalllager. */
+/** Bronzezeit: Kupfermine, Zinnmine → Schmelze (Bronze) → Gießerei (Bronzewerkzeuge), Metalllager. */
 export const bronzeNodes: NodeDef[] = [
   {
     id: 'coppermine', category: 'bronze', name: 'Kupfermine', icon: 'copper', hireLabel: 'Graben',
@@ -28,11 +28,16 @@ export const bronzeNodes: NodeDef[] = [
   },
   {
     id: 'foundry', category: 'bronze', name: 'Gießerei', icon: 'anvil', hireLabel: 'Bauen',
-    desc: 'Gießt zwei Bronze und einen Holzstiel zu einem Werkzeug.',
+    desc: 'Gießt Bronzewerkzeuge, eines nach dem anderen: Meißel und Sichel (Bronze + Stiel), Schere (zwei Bronze), Blasebalg (Leder mit Bronzedüse).',
     unlock: { stat: 'made:bronze', gte: 20 },
     hint: 'Aus Bronze lassen sich Formen gießen.',
     discoverText: 'Die ersten Bronzewerkzeuge! Damit wird alles leichter.',
-    effects: [{ type: 'convert', input: { bronze: 2, logs: 1 }, output: { tools: 1 }, perMin: 2 }],
+    effects: [
+      { type: 'convert', input: { bronze: 1, logs: 1 }, output: { chisel: 1 }, perMin: 2 },
+      { type: 'convert', input: { bronze: 1, logs: 1 }, output: { sickle: 1 }, perMin: 2 },
+      { type: 'convert', input: { bronze: 2 }, output: { shears: 1 }, perMin: 2 },
+      { type: 'convert', input: { leather: 2, bronze: 1 }, output: { bellows: 1 }, perMin: 2 },
+    ],
     cost: { tiers: [{ bronze: 25, blocks: 20 }, { iron: 8, coins: 4 }, { iron: 20, coins: 10 }] },
   },
   {
@@ -52,7 +57,7 @@ export const ironNodes: NodeDef[] = [
     id: 'ironmine', category: 'iron', name: 'Eisenmine', icon: 'ore', hireLabel: 'Graben',
     desc: 'Fördert rostrotes Eisenerz.',
     effects: [{ type: 'produce', res: 'ironOre', perMin: 8 }],
-    cost: { tiers: [{ tools: 30, blocks: 30 }, { iron: 20, coins: 10 }] },
+    cost: { tiers: [{ chisel: 30, blocks: 30 }, { iron: 20, coins: 10 }] },
   },
   {
     id: 'charcoal', category: 'iron', name: 'Köhlerei', icon: 'coal', hireLabel: 'Bauen',
@@ -61,7 +66,7 @@ export const ironNodes: NodeDef[] = [
     hint: 'Für Eisen braucht es heißeres Feuer als für Bronze.',
     discoverText: 'Holz, langsam unter Erde verbrannt, wird zu Kohle – heiß genug für Eisen.',
     effects: [{ type: 'convert', input: { logs: 3 }, output: { coal: 2 }, perMin: 3 }],
-    cost: { tiers: [{ tools: 20, logs: 60 }, { iron: 15, coins: 8 }] },
+    cost: { tiers: [{ stoneaxe: 20, logs: 60 }, { iron: 15, coins: 8 }] },
   },
   {
     id: 'bloomery', category: 'iron', name: 'Rennofen', icon: 'fire', hireLabel: 'Bauen',
@@ -70,7 +75,7 @@ export const ironNodes: NodeDef[] = [
     hint: 'Erz und Kohle – fehlt nur der Ofen.',
     discoverText: 'Der erste Rennofen glüht. Eisen!',
     effects: [{ type: 'convert', input: { ironOre: 2, coal: 1 }, output: { iron: 1 }, perMin: 3 }],
-    cost: { tiers: [{ blocks: 40, tools: 20 }, { iron: 20, coins: 10 }] },
+    cost: { tiers: [{ blocks: 40, bellows: 10 }, { iron: 20, coins: 10 }] },
   },
   {
     id: 'blastfurnace', category: 'iron', name: 'Hochofen', icon: 'tower', hireLabel: 'Bauen',
@@ -89,7 +94,7 @@ export const goldNodes: NodeDef[] = [
     id: 'goldpan', category: 'gold', name: 'Goldwäsche', icon: 'gold', hireLabel: 'Einrichten',
     desc: 'Wäscht Goldkörnchen aus dem Flusssand.',
     effects: [{ type: 'produce', res: 'gold', perMin: 2 }],
-    cost: { tiers: [{ tools: 25, food: 80 }, { iron: 15, coins: 10 }] },
+    cost: { tiers: [{ diggingstick: 25, food: 80 }, { iron: 15, coins: 10 }] },
   },
   {
     id: 'goldmine', category: 'gold', name: 'Goldmine', icon: 'ore', hireLabel: 'Graben',
@@ -98,7 +103,7 @@ export const goldNodes: NodeDef[] = [
     hint: 'Das Gold im Fluss kommt irgendwoher …',
     discoverText: 'Die Goldkörner führen zu einer Ader im Berg.',
     effects: [{ type: 'produce', res: 'gold', perMin: 5 }],
-    cost: { tiers: [{ iron: 40, tools: 30 }, { iron: 30, coins: 20 }] },
+    cost: { tiers: [{ iron: 40, pickaxe: 10 }, { iron: 30, coins: 20 }] },
   },
   {
     id: 'mint', category: 'gold', name: 'Münzprägung', icon: 'coin', hireLabel: 'Bauen',

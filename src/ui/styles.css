@@ -383,6 +383,9 @@ main { flex: 1; position: relative; overflow: hidden; }
 .loadbtn .lb-bar { position: absolute; left: 0; bottom: 0; height: 4px; width: var(--p); background: var(--c, var(--ok)); transition: width .2s; }
 .loadbtn.part { border-color: var(--warn); }
 .loadbtn.off { border-color: var(--warn); color: var(--warn); }
+.pick { display: grid; gap: 4px; }
+.pick button { min-height: 44px; border-radius: 10px; border: 1px solid var(--line); background: var(--panel2); font-size: 15px; padding: 6px 10px; text-align: left; display: flex; flex-direction: column; gap: 2px; color: inherit; }
+.pick button.on { border-color: var(--c, var(--focus)); background: color-mix(in srgb, var(--c, var(--focus)) 22%, var(--panel2)); }
 .seg { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; }
 .seg button { min-height: 44px; border-radius: 10px; border: 1px solid var(--line); background: var(--panel2); font-size: 15px; padding: 0 2px; }
 .seg button.on { border-color: var(--c, var(--focus)); background: color-mix(in srgb, var(--c, var(--focus)) 22%, var(--panel2)); font-weight: 700; }

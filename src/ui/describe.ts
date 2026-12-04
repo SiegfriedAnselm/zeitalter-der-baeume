@@ -2,7 +2,7 @@ import { statLabel } from '../data/labels';
 import { convertInput, effectValue, mainOutput, wearActive } from '../engine/formulas';
 import type { Game } from '../engine/game';
 import { D, fmt, type Decimal } from '../engine/num';
-import type { Cond, Effect, Id } from '../engine/types';
+import type { Cond, Effect, Id, WearOption } from '../engine/types';
 
 export function resName(g: Game, id: Id): string {
   return g.resById.get(id)?.name ?? id;
@@ -45,12 +45,23 @@ export function describeEffect(g: Game, e: Effect, tier: number, level: number):
   }
 }
 
-/** Verschleiß-Text („1 Werkzeuge je 400 Stämme“) oder null, wenn auf dieser Stufe kein Verschleiß wirkt. */
-export function wearText(g: Game, e: Effect, tier: number): string | null {
-  if (!wearActive(e, tier) || (e.type !== 'produce' && e.type !== 'convert') || !e.wear) return null;
+/**
+ * Verschleiß-Text („1 Steinaxt je 400 Stämme“) oder null, wenn auf dieser Stufe/diesem Level kein Verschleiß wirkt.
+ * `tool`: das Werkzeug, das gerade genutzt wird (sonst das Grundwerkzeug).
+ */
+export function wearText(g: Game, e: Effect, tier: number, level = Infinity, tool?: WearOption): string | null {
+  if (!wearActive(e, tier, level) || (e.type !== 'produce' && e.type !== 'convert') || !e.wear) return null;
   const out = mainOutput(e);
   if (!out) return null;
-  return `1 ${resName(g, e.wear.res)} je ${fmt(D(e.wear.per * g.balance.wearPerMult))} ${resName(g, out.res)} – fehlt er, nur ${Math.round(g.balance.wearMissing * 100)} % Leistung`;
+  const t = tool ?? { res: e.wear.res, per: e.wear.per };
+  const bonus = t.bonus ? ` (+${Math.round(t.bonus * 100)} % Leistung)` : '';
+  return `1 ${resName(g, t.res)} je ${fmt(D(t.per * g.balance.wearPerMult))} ${resName(g, out.res)}${bonus} – fehlt es, nur ${Math.round(g.balance.wearMissing * 100)} % Leistung`;
+}
+
+/** Ab wann ein Verschleiß greift („ab Stufe I Level 4“, „ab Stufe II“). */
+export function wearFromText(w: { fromTier?: number; fromLevel?: number }): string {
+  const t = ['I', 'II', 'III', 'IV'][(w.fromTier ?? 2) - 1];
+  return w.fromLevel && w.fromLevel > 1 ? `ab Stufe ${t} Level ${w.fromLevel}` : `ab Stufe ${t}`;
 }
 
 export function fmtStat(v: number, f: 'pct' | 'num' | 'sec' | 'h'): string {

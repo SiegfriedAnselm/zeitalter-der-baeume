@@ -110,7 +110,8 @@ export function residentCost(g: Game): Record<Id, Decimal> {
   for (const [r, v] of Object.entries(b.cost)) out[r] = D(v * f).ceil();
   for (const x of b.extraCost) {
     if (n + 1 < x.from) continue;
-    for (const [r, v] of Object.entries(x.cost)) if (!x.made || g.stat('made:' + r).gt(0)) out[r] = D(v * f).ceil();
+    const fx = x.growth !== undefined ? Math.pow(x.growth, n + 1 - x.from) * g.costFactor() : f;
+    for (const [r, v] of Object.entries(x.cost)) if (!x.made || g.stat('made:' + r).gt(0)) out[r] = D(v * fx).ceil();
   }
   return out;
 }

@@ -437,6 +437,40 @@ Nach dem ersten Spieltest von Phase 1 war das Spiel zu schnell.
 2. Ohne Netz öffnen (Flugmodus): Startet die App trotzdem?
 3. Gibt es den Knopf „Karte“ oben rechts (0.4.6)?
 
+## Umbau Runde 2 – Phase 4c: Werkzeuge als einzelne Güter ✅ (0.5.0)
+- **Zwölf Werkzeuge statt „Werkzeuge“** (je vier pro Epoche, Lager „Werkzeugkammer“, Kategorie „Werkzeuge“ im Reich Rohstoffe):
+  - Steinzeit, **Werkbank** (neuer Beruf Werkzeugmacher): Steinhammer (Stamm + Stein + 2 Seile), Steinaxt, Grabstock, Schaber.
+  - Bronzezeit, **Gießerei**: Bronzemeißel, Sichel, Schere, Blasebalg (Leder mit Bronzedüse).
+  - Eisenzeit, **Zeugschmiede** (neu, Schmied): Säge, Spitzhacke, Zange & Amboss, Pflug.
+- **Rezeptwahl:** Werkbank, Gießerei und Zeugschmiede stellen eines nach dem anderen her – gewählt im Blatt oder Automatik („macht, was am knappsten ist“, wartet bei vollem Bedarf: „Vorrat reicht“).
+- **Verschleiß je Werkzeug:** Holzfäller und Sägewerk Steinaxt, Plattenwerk und Bogenbauer Schaber, Feld und Sammler Grabstock, Steinbruch, Steinmetz und Minen Steinhammer, Schafhirte und Rüstmacher Schere, Gießerei und Rennofen Blasebalg, Eisen- und Goldmine Bronzemeißel. Steinwerkzeuge greifen schon ab Stufe I Level 4. Fehlt das Werkzeug: 50 %, nie Stillstand.
+- **Echte Wahl je Glied (Blatt „Werkzeug“):** billiges Grundwerkzeug oder ein besseres, das dreimal so lange hält und +20–40 % Leistung gibt (z. B. Feld: Grabstock / Sichel +20 % / Pflug +40 %; Steinbruch: Steinhammer / Meißel +20 % / Spitzhacke +30 %). Automatik = das beste vorhandene.
+- Alle Kosten, Hürden („10 Sägen im Lager“) und Zeitalter-Kosten auf einzelne Werkzeuge umgestellt; jedes Werkzeug zeigt „Hergestellt von“, „Wird gebraucht für“ und „Verschleiß – wird abgenutzt von“. „Werkzeuge“ zählt weiter als Summe (Heureka, Ziele).
+- **Spielstand v11:** alter Werkzeug-Vorrat wird auf die Werkzeuge der Epoche verteilt; wer eine Gießerei hat, bekommt die Werkbank dazu.
+- **Balancing:** Bewohner-Stoff wächst flacher (×1,25 statt ×1,5, Bewohner 20: 167 statt 2 800 Stoff), Wolle 14/min, Weberei 5,5 Gänge/min – damit verschwinden die Stillstände der Bronzezeit aus Phase 4b.
+- **Neue Entscheidungen für den Spieler:**
+  1. Je Glied: billiges Werkzeug oft ersetzen oder teures, langlebiges mit Bonus (kostet Bronze/Eisen, die anderswo fehlen).
+  2. Je Werkstatt: was wird hergestellt (Automatik oder gezielt, z. B. nur Sicheln für den Aufstieg).
+  3. Wofür die Seile reichen: Werkbank (Hämmer, Äxte) gegen Sägewerk, Palisade und Fischer.
+- **Prüfungen:**
+  - 174 Tests grün (neu `tests/phase4c.test.ts`: 12 Werkzeuge, Hersteller und drei Abnehmer je Werkzeug, Regeln für die neuen Knoten, Verschleiß ab Level 4, Rezeptwahl und Automatik, Werkzeugwahl mit Bonus und Haltbarkeit, 50 % ohne Werkzeug, Sammelzähler, Spielstand, v10-Ladetest, Bot „billig“), Typprüfung und Build ok. Die Regel-Tests aus `tests/phase4b.test.ts` laufen über die neuen Knoten (Regel 5 zählt jetzt alle Werkzeuge eines Verschleißes).
+  - UI-Rauchtest `npx tsx scripts/shots.ts <ordner> phase4c` bei 360 px, hell und dunkel, keine Konsolenfehler (Kategorie Werkzeuge, Werkbank mit Rezeptwahl, Feld mit Werkzeugwahl, Steinbruch, Steinaxt-Blatt); `phase4` und `phase4b` ebenfalls fehlerfrei.
+- **Sim** (`npm run sim -- --hours 24`):
+  - erste Bretter 4:42, erste Werkzeuge 13:52, Epoche 2 nach 3 h 14, Epoche 3 nach 7 h 12 (Zeiten nur zur Info)
+  - ✓ längster Stillstand in den ersten 30 min 1:50; ✓ danach über die ganzen 24 h höchstens 2:30 (Phase 4b: bis 33 min)
+  - zwei Bots (12 h): Automatik (bestes Werkzeug) Epoche 3 nach 7 h 12, 1 073 Level; „immer billig“ Epoche 3 nach 7 h 0, 1 141 Level, Stillstand höchstens 2:05 – beide Wege spielbar. Die Automatik verschleißt vor allem Sägen, Scheren und Sicheln, der billige Bot Steinäxte und Steinhämmer.
+  - Bronzezeit: Bronze ist 60 % der Zeit fast leer (Werkzeuge der Gießerei konkurrieren mit Leveln) – gewollter Engpass, kein Stillstand.
+
+### Bitte auf dem Handy testen
+1. Mit der Seilerei erscheint die Kategorie „Werkzeuge“: Ist die Werkbank verständlich, und kommen die ersten Steinwerkzeuge?
+2. Werkbank-Blatt: Lässt sich „Herstellen“ (Automatik / Steinhammer / …) mit dem Daumen gut wählen? Steht bei Automatik, was gerade gemacht wird, und „Vorrat reicht – wartet“, wenn genug da ist?
+3. Holzfäller auf Level 4 bringen: Steht im Blatt „Verschleiß: 1 Steinaxt je 400 Stämme“, und zeigt die Karte „arbeitet stumpf“, wenn keine Steinäxte da sind?
+4. Feld-Blatt in der Bronzezeit: Werkzeug wählen (Grabstock / Sichel +20 % / Pflug +40 %) – merkst du den Unterschied in Nahrung/min?
+5. Steinaxt antippen (Rohstoffleiste): Sind „Hergestellt von“, „Wird gebraucht für“ und „wird abgenutzt von“ richtig?
+6. Gießerei in der Bronzezeit: Macht sie Meißel, Sicheln, Scheren und Blasebälge, ohne die ganze Bronze aufzufressen?
+7. Alter Spielstand aus der Bronzezeit: Sind die alten Werkzeuge als Meißel, Sicheln, Scheren und Blasebälge da (Chronik-Hinweis), und steht eine Werkbank?
+8. Fühlt sich die Bronzezeit flüssiger an als vorher (Bewohner kosten weniger Stoff)?
+
 ## Offen / Ideen für später
 - Wellen: Der Bot hängt ohne Prestige lange um Welle 19 (2–5 h) und erreicht nach 20 h etwa Welle 59; der Gegnerschaden (×1,15/Welle) überholt die Mauer schnell. Spielbar, aber für echte Spieler beobachten.
 - Bronzezeit: Kupfer, Zinn, Federn und Wolle liegen oft (etwa 40–65 % der Zeit) am Lagerlimit.
@@ -444,7 +478,7 @@ Nach dem ersten Spieltest von Phase 1 war das Spiel zu schnell.
 - Bot ist gierig und kauft Militär erst spät; echte Spieler können das anders gewichten.
 
 ## Bekannte Probleme
-- Phase 4b: Epoche 2 kommt in der Sim nach etwa 3 h (keine Zielzeit mehr; Welle 50 als Bedingung kommt in Phase 8). In der Bronzezeit fehlen Bronze (98 % der Zeit fast leer) und Werkzeuge (53 %); es gibt 9 Stellen von 5–33 min, an denen nichts bezahlbar ist. Die Zinnmine (L5 braucht Werkzeuge) ist der Engpass. Kupfer, Zinn, Pfeile, Nahrung liegen dagegen am Limit.
+- ~~Phase 4b: Stillstände von 5–33 min in der Bronzezeit~~ – erledigt mit Phase 4c (Bewohner-Stoff flacher, Weberei schneller): über 24 h höchstens 2:30. Bronze bleibt der Engpass der Bronzezeit (60 % der Zeit fast leer).
 - ~~Phase 4b: Ziel „erste Platten nach etwa 15 min“ und „Förster L5 nach 25–60 min“ verfehlt~~ – erledigt: Seit 04.12.2026 gibt es keine Zielzeiten mehr (UMBAU-PLAN Abschnitt 2).
 - Langes Balancing nach Phase 1: Die Abstände zwischen den späten Zeitaltern wachsen nicht gleichmäßig. Z5 → Z6 dauert nur etwa 40 min, Z6 → Z7 fast 20 h mit Plateau, weil Eisen, Münzen, Nahrung (früher Brot) und Stahl knapp sind. Das gehört zu Phase 10 (keine Zielzeit mehr, nur Stillstand zählt).
 - Bronzezeit: Bronze und Bretter sind beim gierigen Bot mehr als die Hälfte der Zeit fast leer und blockieren Käufe (Bronze 60 %, Bretter 54 %). Vor Phase 2: Bronze 52 %, Quader 50 %. Ein Versuch (Schmelze mit Steinen statt Quadern) machte es schlechter und wurde zurückgenommen. Gehört zum Balancing in Phase 10.

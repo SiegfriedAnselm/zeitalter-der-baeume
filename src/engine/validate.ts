@@ -1,4 +1,4 @@
-import { allInputs } from './formulas';
+import { allInputs, wearOptions } from './formulas';
 import type { Cond, Content, Effect } from './types';
 
 /** Prüft Inhalte auf doppelte IDs und kaputte Verweise. Liefert Fehlermeldungen. */
@@ -10,6 +10,7 @@ export function validateContent(c: Content): string[] {
     ids.add(id);
   };
   const res = new Set(c.resources.map((r) => r.id));
+  const resGroups = new Set(c.resources.map((r) => r.group).filter((x): x is string => !!x));
   const groups = new Set(c.storageGroups.map((g) => g.id));
   const realms = new Set(c.realms.map((r) => r.id));
   const cats = new Set(c.categories.map((x) => x.id));
@@ -38,7 +39,7 @@ export function validateContent(c: Content): string[] {
     if ('visible' in k && !all.has(k.visible)) errors.push(`${where}: Element ${k.visible} fehlt`);
     if ('stat' in k) {
       const m = /^(made|spent|worn):(.+)$/.exec(k.stat);
-      if (m && !res.has(m[2])) errors.push(`${where}: Rohstoff ${m[2]} in ${k.stat} fehlt`);
+      if (m && !res.has(m[2]) && !resGroups.has(m[2])) errors.push(`${where}: Rohstoff ${m[2]} in ${k.stat} fehlt`);
     }
   };
   const eff = (where: string, e: Effect) => {
@@ -48,7 +49,8 @@ export function validateContent(c: Content): string[] {
         if (!res.has(r)) errors.push(`${where}: Rohstoff ${r} fehlt`);
     if (e.type === 'storage' && !groups.has(e.group)) errors.push(`${where}: Lagergruppe ${e.group} fehlt`);
     if (e.type === 'stat') cond(where, e.when);
-    if ((e.type === 'produce' || e.type === 'convert') && e.wear && !res.has(e.wear.res)) errors.push(`${where}: Betriebsstoff ${e.wear.res} fehlt`);
+    if ((e.type === 'produce' || e.type === 'convert') && e.wear)
+      for (const o of wearOptions(e.wear)) if (!res.has(o.res)) errors.push(`${where}: Betriebsstoff ${o.res} fehlt`);
     if (e.type === 'stat' && e.key.startsWith('node%:') && !nodes.has(e.key.slice(6))) errors.push(`${where}: Querverbindung auf fehlenden Knoten ${e.key.slice(6)}`);
   };
   for (const r of c.realms) { cond(r.id, r.unlock); cond(r.id, r.tease); }
@@ -63,6 +65,10 @@ export function validateContent(c: Content): string[] {
     if (n.cost.extras)
       for (const step of Object.values(n.cost.extras)) for (const r of Object.keys(step)) if (!res.has(r)) errors.push(`${n.id}: Zusatzrohstoff ${r} fehlt`);
     for (const g of [...Object.values(n.gates?.level ?? {}), ...Object.values(n.gates?.tier ?? {})]) cond(n.id + ' (Hürde)', g);
+    // Rezeptwahl (Phase 4c): alle Umwandlungen eines Glieds laufen mit derselben Rate, sonst stimmt die Anzeige nicht
+    const convs = n.effects.filter((e) => e.type === 'convert');
+    if (convs.length > 1 && convs.some((e) => e.type === 'convert' && convs[0].type === 'convert' && e.perMin !== convs[0].perMin))
+      errors.push(`${n.id}: Rezepte mit unterschiedlicher Rate`);
   }
   for (const ch of c.choices) {
     dup(ch.id);

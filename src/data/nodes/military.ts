@@ -21,7 +21,7 @@ export const buildingNodes: NodeDef[] = [
       { type: 'stat', key: 'prod%:logs', amount: 0.15, growth: 1 },
       { type: 'stat', key: 'prod%:trees', amount: 0.15, growth: 1 },
     ],
-    cost: { tiers: [{ planks: 30, logs: 40, ropes: 6 }, { tools: 8, planks: 60 }, { iron: 10, plates: 20 }] },
+    cost: { tiers: [{ planks: 30, logs: 40, ropes: 6 }, { stoneaxe: 8, planks: 60 }, { iron: 10, plates: 20 }] },
   },
   {
     id: 'b_warehouse', category: 'b_village', name: 'Lagerhaus', icon: 'warehouse', hireLabel: 'Bauen',
@@ -84,7 +84,7 @@ export const buildingNodes: NodeDef[] = [
       { type: 'stat', key: 'army.atk%', amount: 0.08, growth: 1 },
       { type: 'stat', key: 'army.def%', amount: 0.08, growth: 1 },
     ],
-    cost: { tiers: [{ iron: 25, coal: 25, tools: 15 }, { iron: 60, coins: 20 }, { iron: 150, coins: 50 }] },
+    cost: { tiers: [{ iron: 25, coal: 25, tongs: 5 }, { iron: 60, coins: 20 }, { iron: 150, coins: 50 }] },
   },
 ];
 

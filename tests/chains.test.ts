@@ -185,13 +185,15 @@ describe('Rohstoff-Ketten Zeitalter 1–3', () => {
   });
 
   it('Bot erreicht Zeitalter 2 nicht vor 20 min und Zeitalter 3 deutlich später', () => {
-    // Phase 4b (Verflechtung): Hürden, Bewohner und Querschnitts-Bedingungen ziehen beide Epochen in die Länge –
-    // Zeitalter 2 kommt in der Sim nach knapp 4 h, Zeitalter 3 nach gut 16 h. Darum läuft der Test 17 h (dauert ~40 s).
-    const r = runBot(content, { seconds: 17 * 3600 });
+    // Phase 4b (Verflechtung): Hürden, Bewohner und Querschnitts-Bedingungen ziehen beide Epochen in die Länge.
+    // Phase 4c: Die Bronzezeit dauerte vorher vor allem wegen Stillständen (Stoff für Bewohner 18–20) über 12 h; ohne sie
+    // gut 3 h. Zielzeiten gibt es nicht mehr (UMBAU-PLAN 2) – der Test bleibt Untergrenze gegen Abkürzungen:
+    // Steinzeit mehr als 2 h, Bronzezeit mehr als 2 h (vorher: Eisenzeit erst nach dem Dreifachen der Steinzeit).
+    const r = runBot(content, { seconds: 10 * 3600 });
     const a2 = r.ages.find((a) => a.age === 2)!;
     const a3 = r.ages.find((a) => a.age === 3)!;
     expect(a2.t).toBeGreaterThan(2 * 3600);
     expect(a3).toBeDefined();
-    expect(a3.t).toBeGreaterThan(a2.t * 3);
+    expect(a3.t - a2.t).toBeGreaterThan(2 * 3600);
   }, 120000);
 });

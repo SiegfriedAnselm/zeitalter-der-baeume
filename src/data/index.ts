@@ -10,6 +10,7 @@ import { stoneNodes } from './nodes/stone';
 import { armoryNodes, reedNodes } from './nodes/items';
 import { bronzeNodes, goldNodes, ironNodes } from './nodes/metal';
 import { loreNodes } from './nodes/lore';
+import { toolNodes } from './nodes/tools';
 import { economyNodes } from './nodes/economy';
 import { heroChoices, heroNodes } from './nodes/hero';
 import { defenseChoices, defenseNodes } from './nodes/defense';
@@ -23,7 +24,7 @@ import { combat } from './combat';
 import { hospitalNode, names, withJobs } from './guilds';
 import { weave } from './weave';
 
-const baseNodes = [...woodNodes, ...foodNodes, ...stoneNodes, ...reedNodes, ...armoryNodes, ...bronzeNodes, ...herdingNodes, ...loreNodes, ...ironNodes, ...goldNodes, ...economyNodes, ...heroNodes, ...defenseNodes, ...buildingNodes, hospitalNode, ...militaryNodes, ...laterNodes, ...faithNodes, ...legacyNodes];
+const baseNodes = [...woodNodes, ...foodNodes, ...stoneNodes, ...reedNodes, ...toolNodes, ...armoryNodes, ...bronzeNodes, ...herdingNodes, ...loreNodes, ...ironNodes, ...goldNodes, ...economyNodes, ...heroNodes, ...defenseNodes, ...buildingNodes, hospitalNode, ...militaryNodes, ...laterNodes, ...faithNodes, ...legacyNodes];
 // Verflechtung (Kostenleitern, Hürden, Verschleiß, Querverbindungen) vor den Gilden, damit deren Stufen-Hürde dazukommt
 const guilds = withJobs(weave(baseNodes), categories);
 
