@@ -41,7 +41,7 @@ Stand: 04.12.2026 (ergänzt: drei Aufstiegsbedingungen, Puffer je Gebäude, Well
 | Prestige | Vermächtnis-Baum, Punkte aus Zeitalter, Welle, Leveln; alles andere zurück | bestimmte Dinge bleiben (z. B. ein Ast, Startlevel), Währung nach Gesamtfortschritt (Imperiumswert) | Phase 14 |
 | Tempo | Stillstand höchstens 2–3 / 5 min, keine Zielzeiten | zu schnell und zu einfach (Bewohner, Ressourcen, Offline); **jede Minute etwas Neues sichtbar** | In jeder Phase prüfen (Abschnitt 3) |
 | Offline | 20 % (Steinzeit) bis 100 % (Zukunft), max. 8 h | bremsen (PK: z. B. 50 % Effizienz, max. 8 h) | Phase 2 (Abschnitt 2.4) |
-| 3D-Karte | Prototyp, nur Anzeige | nur aktueller Stand, keine Vorschau, Tipp springt zum Knoten im Baum | Phase 2 (klein) |
+| 3D-Karte | Prototyp, nur Anzeige | nur aktueller Stand, keine Vorschau, Tipp springt zum Knoten im Baum; fester Bebauungsplan für alle 10 Epochen, alles versteckt bis freigeschaltet | Phase 1.5 |
 
 **Bleibt unverändert und wird nur mitgezogen:** Auslastungsregler, Reserve, Nebel und „???“, Benötigt-Liste, Rohstoff-Blatt, Heureka, Doktrinen, Glaube & Kultur mit Wundern, Ausbildung/Warteschlange/Gefallene/Miliz, Krankenhaus, Startbildschirm, Export/Import, PWA, Sim mit zwei Bots, Regel-Tests aus `tests/phase4b.test.ts`.
 
@@ -196,6 +196,19 @@ Epoche 10 heißt **„Zeitalter der Magie und des Glaubens“**. Glaube und Magi
 - **Spielstand-Schnitt** (2.1): neue Version, alter Stand wird nicht geladen; Startbildschirm erklärt den Umbau und bietet „Alten Stand sichern“ an. Ein Test prüft, dass ein alter Stand sauber abgelehnt wird und nichts abstürzt.
 - Sim und Bot auf 10 Epochen umstellen. Messgröße „längste Strecke ohne Neuigkeit“ neu.
 
+### Phase 1.5 – 3D-Karte: Bebauungsplan für alle 10 Epochen und Versteck (Spieler, 04.12.)
+Ziel: Die Karte wird **einmal** für das ganze Spiel geplant, damit spätere Phasen nur noch Modelle auf schon reservierte Plätze setzen und die Aufteilung nie wieder umgebaut werden muss.
+1. **Bebauungsplan** aus `docs/REZEPTE.md` (Epoche 1–10): jedes Gebäude, jede Abbauzone, jedes Lager, jedes Militär-, Glaubens- und Magiegebäude bekommt einen **festen Platz mit fester ID** (Ring Kern/Stadt/Ring, Winkel, Radius, Epoche, Knoten). **Sektoren je Kette** (Zone im äußeren Ring, Verarbeitung im selben Winkel in der Stadt), **Reserveplätze** in jedem Sektor. Festgehalten als Tabelle in `docs/KARTE.md` und als Daten in `src/data/map.ts`. Gebäude, deren Knoten es noch nicht gibt, tragen eine geplante Knoten-ID.
+2. **Feste Landschaft:** Fluss mit begrenzten **Fluss-Knoten** (Wasserräder, Epoche 4), Wald (schrumpft sichtbar ohne Förster), Berge/Hänge für Minen, **Ley-Knoten** (Epoche 10), Ufer für Schilf und Fischer, Straßenachsen (Logistik ab Epoche 4, Bahn ab 7).
+3. **Versteck:** Nichts ist zu sehen, bis der Knoten **freigeschaltet** ist (nicht schon bei „sichtbar/???“). Freigeschaltet, aber nicht gebaut = Baustelle; gebaut = Modell; Upgrades sieht man am Modell (Größe/Details je Level, Material/Form je Stufe).
+4. **Türme einzeln:** Jeder Turmplatz ist unsichtbar, bis genau dieser Turm freigeschaltet ist; Turm 1, dann 1 + 2 usw. in der festen Reihenfolge (Wellenseite, gegenüber, Seiten, Diagonalen). Level, Stufe und später die Spezialisierung sieht man am Modell.
+5. **Mauern 1–3** (1 = innen): jede unsichtbar, bis sie freigeschaltet ist; dann mit dem Material ihrer Stufe (Palisade → Stein → … → Stahl/Kraftfeld), Upgrades sichtbar.
+6. **Bedienung:** nur der aktuelle Spielstand, die Vorschau-Modi je Epoche entfallen. Ein Tipp auf einen Platz springt zum Knoten im Skillbaum (und zurück zur Karte).
+7. **Modelle:** fertig für alles, was es bis Epoche 2 gibt (Urzeit: Lagerfeuer, Jagdgrund, Sammelplatz, Holzfällerplatz, Werkplatz, Steinsammler, Schilf, Palisade …). Spätere Plätze sind reserviert und bekommen ihr Modell in der Phase, die das Gebäude einführt; bis dahin ein schlichter Platzhalter, der aber erst nach Freischaltung erscheint.
+8. **Tests:** IDs eindeutig und stabil; jedes Gebäude aus `docs/REZEPTE.md` und jeder vorhandene Knoten mit Ort hat einen Platz; keine Überlappung; Versteck-Regeln (nicht freigeschaltet = unsichtbar, Turm n nur mit Freischaltung, Mauer-Material je Stufe); Tipp → Knoten. Bildschirmfotos (Kern, Stadt, Ring; früher und später Spielstand), Leistung auf schwachem Handy.
+
+**Regel für alle späteren Phasen:** Neue Gebäude kommen nur auf die in Phase 1.5 reservierten Plätze, mit eigenem Modell. Die Aufteilung der Karte wird nicht umgebaut; fehlt ein Platz, wird ein Reserveplatz des Sektors genutzt und in `docs/KARTE.md` eingetragen.
+
 ### Phase 2 – Urzeit neu (Epoche 1)
 - Start mit **Jäger, Sammler, Holzfäller** nach PK Epoche 1: Fleisch + Fell + Knochen, Beeren, Fasern, Feuerstein (selten), Holz + Rinde; Lagerfeuer (Seil aus 3 Fasern, gebratenes Fleisch), Werkplatz (Steinwerkzeuge, Knochenspeer), Steinsammler, Schilf. Kreislauf Jäger ↔ Knochenspeer, Feuerstein-Knappheit (Werkzeug oder Speer), Seil als Engpass.
 - **Wald-Knoten** schrumpft langsam, solange es keinen Förster gibt. Ein kleinerer Wald bremst Jäger und Sammler in der Urzeit höchstens um 25 %, ab Epoche 2 voll (2.7).
@@ -204,7 +217,7 @@ Epoche 10 heißt **„Zeitalter der Magie und des Glaubens“**. Glaube und Magi
 - **Erste Verteidigung:** Held + Palisade (Holz + Seil); Wellen der Urzeit nach AS B.7 (eine Klasse pro Welle, keine Rüstung).
 - **Bewohnerwachstum deutlich langsamer** (DE), Offline-Bremse (2.4).
 - **Langsamer Start, aber jede Minute etwas Neues:** Drehbuch für die ersten 30 min (welcher Knoten wann erscheint) in `PROGRESS.md`, mit Sim-Nachweis.
-- **3D-Karte:** zeigt nur den aktuellen Stand (keine Vorschau-Modi mehr im Spiel), Tipp auf ein Feld springt zum Knoten im Baum.
+- **3D-Karte:** Urzeit-Gebäude auf ihre in Phase 1.5 reservierten Plätze setzen (Regel aus Phase 1.5).
 
 ### Phase 3 – Berufe und Berufslinien
 - Bewohner sammeln Erfahrung in **jeder** Tätigkeit (Level 1–5). Wer in einer Tätigkeit **Level 4** erreicht, hat damit seinen **Hauptberuf**; alle anderen Tätigkeiten gehen danach nur bis Level 3.
