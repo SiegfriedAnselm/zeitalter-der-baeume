@@ -126,7 +126,7 @@ Epoche 10 heißt **„Zeitalter der Magie und des Glaubens“**. Glaube und Magi
 - **Gegner** (AS B.8) bekommen die Glaubensseite: Schattenwesen/Untote werden Dämonen und Untote, gefallene Lichtpriester werden gefallene Engel; **Bosse** der Epoche 10 sind Erzdämonen bzw. ein gefallener Erzengel.
 - **Türme:** Lichtturm → **Kathedralturm** (göttlich), Schattenobelisk → **Höllenschlund** (satanisch), Bannturm bleibt.
 - **Wunder** von Glaube & Kultur bekommen in Epoche 10 ein letztes Wunder je Seite (z. B. „Himmelspforte“ / „Höllentor“).
-- Meisterberufe bleiben Erzmagier, Druide, Bestienbändiger (an die drei Startberufe gebunden). **Zusätzlich** gibt es zwei neue Endberufe am Ende der Schamanen-Linie (aus dem Jäger): **Hohepriester** (göttlich) und **Hexenmeister** (satanisch). Ein Okkultist/Spiritist wählt in Epoche 10 seine Seite – die Glaubenswahl ist damit auch eine Wahl je Bewohner. Sie sind keine Meisterberufe (auch Setzlinge und Pfropfreiser können sie erreichen). (Spieler, 04.12.)
+- **Fünf Meisterberufe (Spieler, 04.12.):** Erzmagier (Sammler-Linie), Druide (Holzfäller-Linie), Bestienbändiger (Jäger-Linie) und **zusätzlich Hohepriester** (göttlich) und **Hexenmeister** (satanisch) am Ende der Schamanen-Linie (aus dem Jäger). Alle fünf sind **Meisterberufe**: nur für **Wurzel-Bewohner** der passenden Linie (keine Setzlinge, keine Pfropfreiser), je eine Meisterstelle. Ein Jäger-Wurzelbewohner kann damit Bestienbändiger, Hohepriester oder Hexenmeister werden; über Okkultist/Spiritist wählt er in Epoche 10 seine Seite. Die Anzeige „welche Wurzel-Bewohner sind am nächsten dran“ gilt für alle fünf.
 
 ## 3. Regeln für jede Phase
 
@@ -262,9 +262,9 @@ Epoche 10 heißt **„Zeitalter der Magie und des Glaubens“**. Glaube und Magi
 - Grundlage ist Abschnitt 2.6: Helle Magie = göttlich (Gott), Dunkle Magie = satanisch (Satan) mit Pakten, Anti-Magie = Bann; Glaubenspunkte aus Glaube & Kultur speisen die göttliche Seite.
 - **Weisheit** (Bibliothek, Akademie, Ältestenrat aus Bewohnern mit ≥ 6 Epochen Laufbahn), **Ley-Brunnen** auf begrenzten Ley-Knoten, **Mana** nur in Mana-Kristallen lagerbar.
 - **Helle Magie** (hängt an Strom, Lasern, Solar), **Dunkle Magie** (aus Verfall: verdorbene Nahrung, Asche, Schlacke, Schrott) mit **Verderbnis** (senkt Zufriedenheit, stärkt dunkle Gegner, Abbau durch Licht-Essenz), **Anti-Magie** (Kaltes Eisen, Salz, Stein; blockiert auch eigene Magie im Feld). Weitere Produktion nach PK 10.5.
-- **Die 3 Meisterberufe** Erzmagier, Druide, Bestienbändiger nur für Wurzel-Bewohner der passenden Linie; Anzeige, welche Wurzel-Bewohner am nächsten dran sind.
+- **Die 5 Meisterberufe** Erzmagier, Druide, Bestienbändiger, Hohepriester, Hexenmeister nur für Wurzel-Bewohner der passenden Linie (2.6); Anzeige, welche Wurzel-Bewohner am nächsten dran sind.
 - **Magische Gegner** (AS B.8) und **magische Türme** (Lichtturm, Schattenobelisk, Runenturm, Bannturm) mit Spezialisierungen; magische Rüstungen; Eigenschaften Wiederbelebung, Illusion, Fluch, Beschwörung.
-- Held mit Ausrichtung (göttlich, satanisch, Bann). Endberufe Hohepriester und Hexenmeister, Engel und Dämonen als Einheiten, letzte Wunder „Himmelspforte“ / „Höllentor“, Weihe oder Pakt als Keystone-artige Wahl.
+- Held mit Ausrichtung (göttlich, satanisch, Bann). Meisterberufe Hohepriester und Hexenmeister, Engel und Dämonen als Einheiten, letzte Wunder „Himmelspforte“ / „Höllentor“, Weihe oder Pakt als Keystone-artige Wahl.
 - Aufklärung Stufe 10 (Seherkugel).
 
 ### Phase 14 – Prestige, Keystones, lange Strecke
