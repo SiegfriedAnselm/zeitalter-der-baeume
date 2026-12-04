@@ -33,7 +33,8 @@ export const woodNodes: NodeDef[] = [
     cost: { tiers: [{ trees: 8 }, { stoneaxe: 5, plates: 5 }, { iron: 5 }] },
   },
   {
-    id: 'sawmill', category: 'wood', name: 'Sägewerk', icon: 'saw', hireLabel: 'Bauen',
+    // Runde 3: Jungsteinzeit (Spaltplatz für Bohlen)
+    id: 'sawmill', category: 'wood', name: 'Sägewerk', icon: 'saw', hireLabel: 'Bauen', ring: 2,
     desc: 'Sägt jeden Stamm in zwei Bretter.',
     unlock: { stat: 'made:logs', gte: 10 },
     hint: 'Stämme allein bauen noch kein Haus.',
@@ -43,7 +44,8 @@ export const woodNodes: NodeDef[] = [
     cost: { tiers: [{ logs: 30 }, { stoneaxe: 6, blocks: 4 }, { iron: 6, coins: 3 }], second: { stone: 4, ropes: 1 } },
   },
   {
-    id: 'platemill', category: 'wood', name: 'Plattenwerk', icon: 'plate', hireLabel: 'Bauen',
+    // Runde 3: Bronzezeit (braucht später Leim)
+    id: 'platemill', category: 'wood', name: 'Plattenwerk', icon: 'plate', hireLabel: 'Bauen', ring: 3, after: 'sawmill',
     desc: 'Leimt zwei Bretter zu einer festen Platte. Platten braucht man für Größeres.',
     unlock: { stat: 'made:planks', gte: 150 },
     hint: 'Aus vielen Brettern ließe sich etwas Festeres machen.',
@@ -55,11 +57,21 @@ export const woodNodes: NodeDef[] = [
   {
     id: 'woodstore', category: 'wood', name: 'Holzlager', icon: 'warehouse', hireLabel: 'Bauen',
     desc: 'Überdachter Platz für Stämme, Bretter und Platten.',
-    unlock: { any: [{ node: 'sawmill' }, { res: 'logs', gte: 65 }] },
+    unlock: { any: [{ node: 'sawmill' }, { res: 'logs', gte: 50 }] },
     tease: { visible: 'lumberjack' },
     hint: 'Irgendwann wird der Platz für all das Holz knapp.',
     discoverText: 'Die Stämme stapeln sich. Ein Holzlager schafft Platz.',
     effects: [{ type: 'storage', group: 'wood', amount: 140 }],
     cost: { tiers: [{ logs: 40 }, { blocks: 5, plates: 5 }, { iron: 5, blocks: 10 }] },
+  },
+  {
+    // Runde 3: Köhlerei in der Jungsteinzeit (PK: Holzkohle ist ab Epoche 2 der rote Faden); früher in der Eisen-Kette
+    id: 'charcoal', category: 'wood', name: 'Köhlerei', icon: 'coal', hireLabel: 'Bauen', ring: 2, after: 'lumberjack',
+    desc: 'Verkohlt drei Stämme langsam zu zwei Holzkohle.',
+    unlock: { stat: 'made:planks', gte: 40 },
+    hint: 'Holz, langsam unter Erde verbrannt … (Jungsteinzeit)',
+    discoverText: 'Holz, langsam unter Erde verbrannt, wird zu Holzkohle – heiß genug für Pech und später für Metall.',
+    effects: [{ type: 'convert', input: { logs: 3 }, output: { coal: 2 }, perMin: 3 }],
+    cost: { tiers: [{ logs: 60, stoneaxe: 10 }, { iron: 15, coins: 8 }] },
   },
 ];

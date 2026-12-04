@@ -179,7 +179,7 @@ export function militiaStats(g: Game): MilitiaStats {
   const m = militiaDef(g);
   const members = militiaMembers(g);
   if (!m || !members.length) return { count: 0, atk: 0, def: 0, hp: 0, speed: 0, dps: 0, skill: 1 };
-  const age = Math.pow(m.ageGrowth, Math.max(0, g.state.age - 2));
+  const age = Math.pow(m.ageGrowth, Math.max(0, g.state.age - (m.ageFrom ?? 2)));
   const skill = members.reduce((s, r) => s + skillOf(g, r, m.job), 0) / members.length;
   const power = (1 + st(g, 'power%')) * (1 + st(g, 'army%'));
   const own = 1 + st(g, 'militia%');

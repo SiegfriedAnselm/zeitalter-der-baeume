@@ -14,7 +14,7 @@ import {
   woundResidents,
   workInfo,
 } from '../src/engine/residents';
-import { deserialize, SAVE_VERSION, serialize } from '../src/engine/state';
+import { deserialize, OldSaveError, serialize } from '../src/engine/state';
 import { applyOffline, offlineEfficiency } from '../src/engine/save';
 
 const b = content.balance.residents;
@@ -229,8 +229,8 @@ describe('Phase 4: Berufe in den Daten', () => {
     for (const n of content.nodes) if (n.job) expect(ids.has(n.job), n.id).toBe(true);
     const names = (ring: number) => content.professions.filter((p) => ['gatherer', 'woodcutter', 'hunter', 'fisher', 'farmer', 'herder', 'stonemason', 'carpenter', 'charcoaler', 'tanner', 'miner', 'smelter', 'smith', 'bowyer'].includes(p.id) && p.ring <= ring).length;
     expect(names(3)).toBe(14);
-    // Phase 5: Die Miliz (Bürgerwehr) kommt mit der Kaserne schon in der Bronzezeit (ENTSCHEIDUNGEN.md)
-    expect(content.professions.find((p) => p.id === 'militia')!.ring).toBe(2);
+    // Phase 5: Die Miliz (Bürgerwehr) kommt mit der Kaserne; Runde 3: die Kaserne steht schon spät in der Urzeit (AS B.3)
+    expect(content.professions.find((p) => p.id === 'militia')!.ring).toBe(1);
     // Jede Gilde hat einen Gilden-Knoten und zwei Talente
     for (const c of content.categories.filter((x) => x.job)) expect(content.nodes.filter((n) => n.category === c.id).length).toBe(3);
   });
@@ -254,33 +254,35 @@ describe('Phase 4: Berufe in den Daten', () => {
 });
 
 describe('Spielstand v8 → v9 (Phase 4)', () => {
-  it('alte Stände bekommen Bewohner auf ihren laufenden Gliedern – die Produktion bricht nicht ein', () => {
+  it('Spielstand-Schnitt: wird abgelehnt statt migriert – vorher: alte Stände bekommen Bewohner auf ihren laufenden Gliedern – die Produktion bricht nicht ein', () => {
     const g = new Game(content);
     for (const [id, tier, level] of [['forester', 2, 3], ['lumberjack', 1, 4], ['sawmill', 1, 2], ['gatherer', 1, 1], ['woodstore', 1, 3]] as const)
       g.state.nodes[id] = { tier, level };
     const raw = JSON.parse(serialize(g.state));
     raw.version = 8;
     delete raw.residents;
-    const s = deserialize(JSON.stringify(raw), content);
-    expect(s.version).toBe(SAVE_VERSION);
-    expect(SAVE_VERSION).toBeGreaterThanOrEqual(9);
-    const g2 = new Game(content, s);
-    // Förster Stufe II = 2 Plätze, Holzfäller, Sägewerk, Sammler je 1; Holzlager hat keine
-    expect(g2.state.residents.list.length).toBe(5);
-    expect(g2.state.residents.list.filter((r) => r.at === 'forester').length).toBe(2);
-    for (const id of ['forester', 'lumberjack', 'sawmill', 'gatherer']) expect(workInfo(g2, id).factor, id).toBeCloseTo(1);
-    // Platz für alle: das Wohnhaus ist mitgewachsen
-    expect(residentCap(g2)).toBeGreaterThanOrEqual(5);
-    g2.simulate(60);
-    expect(g2.res('logs').toNumber()).toBeGreaterThan(0);
+    // Runde 3: Spielstand-Schnitt (SAVE_CUT_VERSION 13) – Stände vor v13 werden nicht mehr migriert, sondern abgelehnt;
+    // der Rohtext bleibt zum Sichern erhalten (ENTSCHEIDUNGEN.md). Ersetzt die alte Migrations-Prüfung dieses Tests.
+    expect(() => deserialize(JSON.stringify(raw), content)).toThrow(OldSaveError);
+    try {
+      deserialize(JSON.stringify(raw), content);
+    } catch (e) {
+      expect((e as OldSaveError).raw).toBe(JSON.stringify(raw));
+    }
   });
 
-  it('ein leerer v8-Stand bekommt den Gratis-Bewohner', () => {
+  it('Spielstand-Schnitt: wird abgelehnt statt migriert – vorher: ein leerer v8-Stand bekommt den Gratis-Bewohner', () => {
     const raw = JSON.parse(serialize(new Game(content).state));
     raw.version = 8;
     delete raw.residents;
-    const g = new Game(content, deserialize(JSON.stringify(raw), content));
-    expect(g.state.residents.list.length).toBe(1);
+    // Runde 3: Spielstand-Schnitt (SAVE_CUT_VERSION 13) – Stände vor v13 werden nicht mehr migriert, sondern abgelehnt;
+    // der Rohtext bleibt zum Sichern erhalten (ENTSCHEIDUNGEN.md). Ersetzt die alte Migrations-Prüfung dieses Tests.
+    expect(() => deserialize(JSON.stringify(raw), content)).toThrow(OldSaveError);
+    try {
+      deserialize(JSON.stringify(raw), content);
+    } catch (e) {
+      expect((e as OldSaveError).raw).toBe(JSON.stringify(raw));
+    }
   });
 
   it('Pause gibt Bewohner frei (außer selbst eingeteilte), Weiterlaufen holt welche zurück', () => {

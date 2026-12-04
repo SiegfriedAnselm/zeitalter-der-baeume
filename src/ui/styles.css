@@ -497,3 +497,7 @@ main { flex: 1; position: relative; overflow: hidden; }
 .workbadge { margin-left: 6px; display: inline-flex; align-items: center; gap: 2px; font-size: 13px; color: var(--mute); font-variant-numeric: tabular-nums; }
 .workbadge svg { width: 14px; height: 14px; }
 .workbadge.lack { color: var(--warn); font-weight: 700; }
+
+/* Puffer je Gebäude (Runde 3, Phase 1): zwei kleine Balken im Knoten-Blatt */
+.bufbar { height: 6px; border-radius: 3px; background: var(--line); overflow: hidden; margin: 3px 0 2px; max-width: 220px; }
+.bufbar span { display: block; height: 100%; background: var(--accent, #b9772a); border-radius: 3px; transition: width 0.3s; }

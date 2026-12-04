@@ -14,7 +14,8 @@ describe('Holz-Kette und langsamer Start', () => {
     expect(g.res('trees').toNumber()).toBeCloseTo(10, 1);
   });
 
-  it('Holzfäller erscheint nach 20 gepflanzten Bäumen, Sägewerk nach den ersten Stämmen', () => {
+  // Runde 3: Das Sägewerk ist Jungsteinzeit – nach den ersten Stämmen nur als „???“ mit Epochen-Hinweis
+  it('Holzfäller erscheint nach 20 gepflanzten Bäumen, Sägewerk danach angedeutet (Jungsteinzeit)', () => {
     const g = new Game(content);
     g.buy('forester');
     g.simulate(115);
@@ -26,6 +27,11 @@ describe('Holz-Kette und langsamer Start', () => {
     fillWorkplaces(g); // Bewohner für den Holzfäller (hier geht es nur um die Freischaltung)
     g.simulate(30);
     expect(g.res('logs').toNumber()).toBeGreaterThan(5);
+    expect(g.isVisible('sawmill')).toBe(false);
+    expect(g.isTeased('sawmill')).toBe(true);
+    expect(g.requirements('sawmill')[0]).toMatchObject({ kind: 'cond', ok: false, cond: { age: 2 } });
+    g.state.age = 2;
+    g.recompute();
     expect(g.isVisible('sawmill')).toBe(true);
     expect(g.isVisible('woodstore')).toBe(false);
     expect(g.isTeased('woodstore')).toBe(true);
@@ -38,7 +44,8 @@ describe('Holz-Kette und langsamer Start', () => {
     g.state.res.trees = D(30);
     fillWorkplaces(g);
     g.simulate(60);
-    expect(g.res('trees').toNumber()).toBeCloseTo(24, 1);
+    // Runde 3: Ein Teil der Bäume liegt im Eingangspuffer des Holzfällers – Lager + Puffer ergeben die alte Rechnung
+    expect(g.res('trees').toNumber() + g.buffered('trees')).toBeCloseTo(24, 1);
     expect(g.res('logs').toNumber()).toBeCloseTo(30, 0); // Lernen durch Tun hebt die Rate in der Minute minimal (Phase 4)
     g.simulate(600);
     expect(g.res('trees').toNumber()).toBeCloseTo(10, 5); // Reserve
@@ -59,11 +66,12 @@ describe('Holz-Kette und langsamer Start', () => {
     g.state.stats['made:planks'] = D(1000);
     g.state.nodes.forester = { tier: 1, level: 1 };
     g.state.nodes.lumberjack = { tier: 1, level: 1 };
+    g.state.age = 3; // Runde 3: Sägewerk Jungsteinzeit, Plattenwerk Bronzezeit
     g.recompute();
     expect(g.isVisible('sawmill')).toBe(true);
     expect(g.isVisible('platemill')).toBe(false);
     expect(g.isTeased('platemill')).toBe(true); // „???“ für den direkten Nachbarn
-    expect(g.requirements('platemill')[0]).toMatchObject({ kind: 'cond', ok: false, cond: { node: 'sawmill' } });
+    expect(g.requirements('platemill')).toContainEqual(expect.objectContaining({ kind: 'cond', ok: false, cond: { node: 'sawmill' } }));
     g.state.nodes.sawmill = { tier: 1, level: 1 };
     g.recompute();
     expect(g.isVisible('platemill')).toBe(true);
@@ -75,7 +83,7 @@ describe('Holz-Kette und langsamer Start', () => {
     g.state.nodes.lumberjack = { tier: 1, level: 1 };
     g.state.nodes.sawmill = { tier: 1, level: 5 }; // braucht 55 Stämme/min, bekommt 30
     g.state.nodes.woodstore = { tier: 1, level: 5 }; // Bretter stauen sich nicht
-    g.state.res.stoneaxe = D(100); // Phase 4c: ab Level 4 verschleißt das Sägewerk Steinäxte – sonst 50 % und kein Engpass
+    g.state.res.stoneaxe = D(100); // Phase 4c: ab Level 4 verschleißt das Sägewerk Steinäxte – sonst 25 % (Runde 3) und kein Engpass
     fillWorkplaces(g);
     g.simulate(120);
     expect(g.machines.sawmill.limit).toBe('input');
@@ -128,12 +136,15 @@ describe('Holz-Kette und langsamer Start', () => {
     }
   });
 
-  it('Bot: Holzfäller nach ~2 min, Sägewerk < 5 min, Plattenwerk vor Zeitalter 2', () => {
-    const r = runBot(content, { seconds: 30 * 60 });
+  // Runde 3: Sägewerk (Jungsteinzeit) und Plattenwerk (Bronzezeit) sind umgezogen. Der langsame Start bleibt:
+  // Holzfäller nach ~2 min, das Holzlager als nächster Holz-Schritt in den ersten 10 min, das Sägewerk erst nach dem Aufstieg.
+  it('Bot: Holzfäller nach ~2 min, Holzlager < 10 min, Sägewerk erst in der Jungsteinzeit', () => {
+    const r = runBot(content, { seconds: 90 * 60 });
     const when = (text: string) => r.milestones.find((m) => m.text === text)?.t ?? Infinity;
     expect(when('entdeckt: Holzfäller')).toBeGreaterThan(90);
     expect(when('entdeckt: Holzfäller')).toBeLessThan(150);
-    expect(when('gekauft: Sägewerk I')).toBeLessThan(5 * 60);
-    expect(when('gekauft: Plattenwerk I')).toBeLessThan(r.ages[0]?.t ?? Infinity);
-  });
+    expect(when('gekauft: Holzlager I')).toBeLessThan(10 * 60);
+    const age2 = r.ages.find((a) => a.age === 2)?.t ?? Infinity;
+    expect(when('gekauft: Sägewerk I')).toBeGreaterThanOrEqual(age2);
+  }, 60000);
 });

@@ -15,28 +15,29 @@ export const balance: Balance = {
   /** Jedes Glied liefert bei gleichem Level mindestens 120 % dessen, was das nächste verbraucht. */
   chainSurplus: 1.2,
   /**
-   * Hohe Level brauchen zusätzliche Rohstoffe: Level 4 einen, Level 5 zwei aus der Liste des Zeitalters, in dem die
-   * Stufe frei wird (übersprungen wird, was schon in den Grundkosten steht). Beispiel Förster I:
-   * Level 1–3 nur Bäume, Level 4 Bäume + Nahrung, Level 5 Bäume + Nahrung + Steine.
-   * Menge je Zusatz-Rohstoff: `share` × Durchschnitt der Grundkosten, skaliert wie die Grundkosten.
+   * Level n = n Ressourcen (Runde 3, PK 0.6): Level 1 kostet ein Gut, Level 5 fünf verschiedene. Ergeben Grundkosten
+   * und Leiter eines Knotens weniger als 5 Güter, wird mit Gütern seiner Epoche aufgefüllt – bevorzugt aus anderen
+   * Ästen (Menge = share × Durchschnitt der Grundkosten). Ersetzt die alten Zusätze `levelExtras.perAge` und `cost.second`.
    */
-  levelExtras: {
-    fromLevel: 4,
-    share: 0.5,
+  levelFill: {
+    share: 0.4,
     perAge: {
-      1: ['food', 'stone', 'planks'],
-      2: ['cloth', 'leather', 'bronze'],
-      3: ['iron', 'coins', 'saw'],
-      4: ['marble', 'faith', 'coins'],
-      5: ['steel', 'culture', 'marble'],
-      6: ['books', 'gunpowder', 'steel'],
-      7: ['goods', 'steam', 'books'],
-      8: ['fuel', 'power', 'goods'],
-      9: ['chips', 'silicon', 'fuel'],
+      1: ['logs', 'stone', 'food', 'reed', 'ropes', 'stonehammer', 'stoneaxe', 'arrowheads', 'knowledge'],
+      2: ['planks', 'blocks', 'coal', 'ropes', 'stoneaxe', 'food', 'knowledge'],
+      3: ['bronze', 'cloth', 'leather', 'plates', 'chisel', 'wool', 'arrows'],
+      4: ['iron', 'coins', 'marble', 'faith', 'saw', 'swords', 'culture'],
+      5: ['steel', 'marble', 'culture', 'coins', 'faith'],
+      6: ['books', 'gunpowder', 'paper', 'steel', 'culture'],
+      7: ['goods', 'steam', 'books', 'steel', 'gunpowder'],
+      8: ['fuel', 'power', 'goods', 'oil', 'books'],
+      9: ['chips', 'silicon', 'fuel', 'power', 'goods'],
     },
   },
-  /** Offline arbeitet das Dorf nur mit einem Teil der Leistung: Steinzeit 20 %, jedes Zeitalter +10 %, Zukunft 100 %. */
-  offlineEfficiency: [0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1],
+  /**
+   * Offline arbeitet das Dorf nur mit einem Teil der Leistung. Runde 3, Phase 1: die alte Tabelle (Steinzeit 20 % …
+   * Zukunft 100 %) auf 10 Epochen gestreckt; die neuen Werte (15 % … 50 %, Rückgang nach 2 h) kommen in Phase 2.
+   */
+  offlineEfficiency: [0.2, 0.25, 0.3, 0.45, 0.6, 0.7, 0.8, 0.9, 1, 1],
   /** Lager wachsen je Stufe so stark wie die Kosten (×16), damit höhere Stufen bezahlbar bleiben. */
   storageTierFactor: 16,
   /** Lager wachsen je Level ×2,6 – etwas steiler als die Levelkosten (×2,2 bzw. ×2,5), damit Level 5 ins Lager passt. */
@@ -62,17 +63,27 @@ export const balance: Balance = {
    * Plattenwerk ×3,24. Gewünscht war etwa ×2; 1,8 hält Zeitalter 2 in der Sim unter 30 min (ENTSCHEIDUNGEN.md).
    */
   costPerChainStep: 1.8,
-  /** Ab diesem Level kosten Verarbeitungsglieder ihren Zweit-Rohstoff (`CostDef.second`). */
-  secondCostFromLevel: 2,
-  /** Kostenleiter (VERFLECHTUNG.md 8): Zusatz ab Level 2 = 30 %, ab Level 4 = 40 %, ab Level 5 = 50 % des Durchschnitts. */
+  /** Menge der Leiter-Güter (VERFLECHTUNG.md 4): aus „+L2“ 30 %, „+L4“ 40 %, „+L5“ 50 % des Durchschnitts der Grundkosten. */
   ladderShares: { 2: 0.3, 4: 0.4, 5: 0.5 },
   /**
    * Welle, die für den Aufstieg abgewehrt sein muss (Zeitalter → Welle). VERFLECHTUNG.md 7 nennt Welle 50 für die
    * Bronzezeit; Phase 8 zurrt den Wert mit dem Wellen-Balancing fest.
    */
-  ageWave: { 2: 25 },
-  /** Verschleiß: Fehlt der Betriebsstoff, arbeitet das Glied mit halber Leistung (stumpfe Werkzeuge). */
-  wearMissing: 0.5,
+  ageWave: { 2: 10, 3: 25 },
+  /** Verschleiß: Fehlt der Betriebsstoff, arbeitet das Glied mit 25 % Leistung (Runde 3, PK 0.3; vorher 50 %). */
+  wearMissing: 0.25,
+  /**
+   * Puffer je Gebäude (Runde 3, Plan 2.4): Eingangs- und Ausgangspuffer je Gut = 15 % der Lagergrenze. Güter ohne
+   * Grenze (Wissen, Glaube …) puffern den Bedarf für 10 s. Über den laufenden Bedarf hinaus füllt sich der Eingang mit
+   * einer Zeitkonstante von 20 s auf, damit ein neues Gebäude das Lager nicht auf einen Schlag leert.
+   */
+  bufferShare: 0.15,
+  bufferUncappedSec: 10,
+  bufferFillSec: 20,
+  /** Nebenprodukte blockieren ab Epoche 4 (PK 0.4) – Datenfeld, die Blockade kommt in Phase 6. */
+  byproductBlockAge: 4,
+  /** Wellenziele je Aufstieg in Epoche n (Plan 2.4) – ab Phase 4 Aufstiegs-Bedingung. */
+  ageWaveTargets: { 2: 20, 3: 60, 4: 120, 5: 200, 6: 300, 7: 420, 8: 560, 9: 720, 10: 900 },
   /** Verschleiß-Abstand ×2 gegenüber VERFLECHTUNG.md 4: sonst fraßen die Glieder alle Werkzeuge der Bronzezeit (Sim). */
   wearPerMult: 2,
   // Werkbank & Co. in der Automatik: Vorrat je Werkzeug mindestens 30, sonst nächste Kosten + 5 min Verschleiß (Phase 4c)

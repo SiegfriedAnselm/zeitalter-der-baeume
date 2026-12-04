@@ -65,8 +65,24 @@ export interface WearOption {
   bonus?: number;
 }
 
+/**
+ * Rezept-Felder der Herstellung (Runde 3, Phase 1): Nebenprodukte und Energiebedarf. Wird mit dem Effekt zu einem
+ * `RecipeDef` zusammengebaut (src/data/recipes.ts) und von der Rezept-Engine ausgeführt.
+ */
+export interface RecipeFields {
+  /**
+   * Nebenprodukte: Menge je Arbeitsgang (bei `produce` je Stück Hauptertrag), z. B. Rinde beim Holz, Fleisch an der
+   * Weide. Bis zur Blockade nur Zusatzertrag: was nicht ins Lager passt, verfällt.
+   */
+  byproducts?: Record<Id, number>;
+  /** Ab dieser Epoche blockiert ein nicht abgenommenes Nebenprodukt das Gebäude (Datenfeld; die Blockade kommt in Phase 6). */
+  byproductsBlockFrom?: number;
+  /** Energiebedarf (vorerst nur als Feld, Energie-System ab Phase 5). */
+  energy?: number;
+}
+
 export type Effect =
-  | ({ type: 'produce'; res: Id; perMin: number; wear?: Wear } & Scaling)
+  | ({ type: 'produce'; res: Id; perMin: number; wear?: Wear } & Scaling & RecipeFields)
   | ({
       type: 'convert';
       input: Record<Id, number>;
@@ -79,7 +95,8 @@ export type Effect =
        */
       tierInputs?: Record<number, Record<Id, number>>;
       wear?: Wear;
-    } & Scaling)
+    } & Scaling &
+      RecipeFields)
   | ({ type: 'storage'; group: Id; amount: number } & Scaling)
   /**
    * Aufklärung: schaltet ein Stück Gegner-Wissen frei (Kennung aus `combat.intel`), sobald der Knoten Level `level`
@@ -88,6 +105,39 @@ export type Effect =
   | { type: 'intel'; info: Id; level?: number }
   /** Allgemeiner Wert, der in die Kennzahlen (stats) einfließt, z. B. "prod%:trees". */
   | ({ type: 'stat'; key: string; amount: number; when?: Cond } & Scaling);
+
+/** Ein Nebenprodukt eines Rezepts. */
+export interface Byproduct {
+  /** Menge je Arbeitsgang. */
+  amount: number;
+  /** Ab dieser Epoche blockiert es das Gebäude, wenn es nicht abgenommen wird (Phase 6); fehlt = nie. */
+  blockedFromAge?: number;
+}
+
+/**
+ * Rezept (Runde 3, Phase 1; SPIELDESIGN 6.1, PK Anhang C): Ein Gebäude (Knoten) verarbeitet Inputs zu Outputs.
+ * Ohne vollständige Inputs steht es still, kein Teil-Output. Abbau-Gebäude haben keine Inputs.
+ */
+export interface RecipeDef {
+  /** `<Knoten>#<Effektindex>`. */
+  id: Id;
+  node: Id;
+  /** Index des Herstellungs-Effekts im Knoten (liefert Skalierung, Verschleiß und Rezeptwahl). */
+  effect: number;
+  input: Record<Id, number>;
+  /** Zusätzliche Inputs ab Stufe T (kumulativ). */
+  tierInputs?: Record<number, Record<Id, number>>;
+  output: Record<Id, number>;
+  byproducts: Record<Id, Byproduct>;
+  /** Sekunden je Arbeitsgang auf Stufe I, Level 1 (ohne Bewohner- und Kennzahl-Faktoren). */
+  cycleSec: number;
+  /** Epoche, in der das Rezept eingeführt wird. */
+  age: number;
+  /** Energiebedarf (Feld; Energie-System ab Phase 5). */
+  energy: number;
+  /** Beruf des Gebäudes. */
+  job?: Id;
+}
 
 export interface ResourceDef {
   id: Id;
@@ -176,14 +226,18 @@ export interface CostDef {
   /** Grundkosten je Stufe (Index T-1, bei höheren Stufen gilt der letzte Eintrag). */
   tiers: Array<Record<Id, number>>;
   /**
-   * Eigene Zusatz-Rohstoffe der hohen Level (Schlüssel = Level, Mengen auf Grundkosten-Niveau; gelten ab diesem Level
-   * kumulativ) oder `false` = keine Zusätze. Fehlt das Feld, gilt die Regel aus `Balance.levelExtras`.
+   * Level n = n Ressourcen (Runde 3, Phase 1): je Stufe die Güter in fester Reihenfolge mit ihrer Menge auf
+   * Grundkosten-Niveau. Level L kostet die ersten L davon (höchstens alle), skaliert mit Level- und Stufenfaktor.
+   * Wird beim Zusammenbau der Inhalte aus Grundkosten und Leiter gebaut (src/data/weave.ts) und ersetzt dann `tiers`,
+   * `extras` und `second`.
+   */
+  levels?: Array<Array<[Id, number]>>;
+  /**
+   * Nur ohne `levels` (z. B. Test-Inhalte): eigene Zusatz-Rohstoffe der hohen Level (Schlüssel = Level, Mengen auf
+   * Grundkosten-Niveau, kumulativ) oder `false` = keine Zusätze.
    */
   extras?: Record<number, Record<Id, number>> | false;
-  /**
-   * Zweit-Rohstoff der Verarbeitungsglieder: gilt auf Stufe I ab Level `Balance.secondCostFromLevel` zusätzlich zu den
-   * Grundkosten (Mengen auf Grundkosten-Niveau, skaliert wie die Grundkosten). Höhere Stufen kosten ohnehin mehrere Rohstoffe.
-   */
+  /** Nur Autorenformat vor dem Zusammenbau: Zweit-Rohstoff ab Level 2 (geht in `levels` auf). */
   second?: Record<Id, number>;
   /** Abweichende Faktoren. */
   levelMult?: number;
@@ -287,6 +341,8 @@ export interface AgeDef {
   research?: Id[];
   /** Weitere Bedingungen (Querschnitt: Gebäude, Bewohner, Wellen, Stufen …). */
   require?: Cond[];
+  /** Noch gesperrt (Inhalte kommen in einer späteren Phase): Ring sichtbar, Aufstieg nicht möglich. */
+  locked?: boolean;
 }
 
 /** Forschung: kostet Wissen und Zeit, wirkt dauerhaft. Setzt nach Abschluss das Flag `research:<id>`. */
@@ -319,10 +375,10 @@ export interface Balance {
   /** Mindest-Überschuss eines Kettenglieds gegenüber dem nächsten (1,2 = 120 %). */
   chainSurplus: number;
   /**
-   * Hohe Level kosten zusätzliche Rohstoffe: ab `fromLevel` je Level einer mehr aus der Liste des Zeitalters,
-   * in dem die Stufe frei wird; Menge je Zusatz = `share` × Durchschnitt der Grundkosten.
+   * Level n = n Ressourcen (Runde 3): Füll-Güter je Epoche, wenn Grundkosten und Leiter eines Knotens weniger als 5
+   * verschiedene Güter ergeben (bevorzugt aus anderen Ästen); Menge = `share` × Durchschnitt der Grundkosten.
    */
-  levelExtras: { fromLevel: number; share: number; perAge: Record<number, Id[]> };
+  levelFill: { share: number; perAge: Record<number, Id[]> };
   /** Offline-Leistung je Zeitalter (Index Zeitalter − 1), z. B. 0,2 = 20 % der normalen Produktion. */
   offlineEfficiency: number[];
   /** Prestige: ab welchem Zeitalter, Reich des Vermächtnisses, Punkte-Formel. */
@@ -339,12 +395,26 @@ export interface Balance {
   costTierMult: number;
   /** Kostenfaktor je Kettenschritt (Verarbeitungsglied, das das Produkt eines anderen Glieds verbraucht). */
   costPerChainStep: number;
-  /** Ab diesem Level gilt der Zweit-Rohstoff (`CostDef.second`). */
-  secondCostFromLevel: number;
-  /** Kostenleiter: Anteil am Durchschnitt der Grundkosten je Zusatz-Level (z. B. 2: 0,3 / 4: 0,4 / 5: 0,5). */
+  /**
+   * Menge der Leiter-Güter (Verflechtung) je Level, an dem sie in der alten Leiter standen: Anteil am Durchschnitt der
+   * Grundkosten (2: 0,3 / 4: 0,4 / 5: 0,5). Die Güter selbst stehen in `CostDef.levels`.
+   */
   ladderShares: Record<number, number>;
   /** Leistung eines Glieds, dem der Betriebsstoff (Verschleiß) fehlt. */
   wearMissing: number;
+  /** Puffer je Gebäude (Runde 3): Eingangs- und Ausgangspuffer je Gut = Anteil der Lagergrenze dieses Guts. */
+  bufferShare: number;
+  /** Güter ohne Lagergrenze: Eingangspuffer = Bedarf für so viele Sekunden. */
+  bufferUncappedSec: number;
+  /** Zeitkonstante (s), mit der ein Eingangspuffer über den laufenden Bedarf hinaus aufgefüllt wird. */
+  bufferFillSec: number;
+  /** Standard „Nebenprodukt blockiert ab Epoche“ (PK 0.4: ab Epoche 4); die Blockade selbst kommt in Phase 6. */
+  byproductBlockAge: number;
+  /**
+   * Wellenziele je Aufstieg (Plan 2.4): Zielepoche → Welle (2: 20, 3: 60 … 10: 900). Werden ab Phase 4 Aufstiegs-
+   * Bedingung (Welle + Tribut + Meilenstein); bis dahin nur hinterlegt.
+   */
+  ageWaveTargets: Record<number, number>;
   /** Faktor auf `Wear.per` (größer = weniger Verschleiß). */
   wearPerMult: number;
   /**
@@ -427,6 +497,8 @@ export interface Content {
   choices: ChoiceDef[];
   research: ResearchDef[];
   ages: AgeDef[];
+  /** Rezepte aller Gebäude (fehlt = aus den Effekten der Knoten abgeleitet). */
+  recipes?: RecipeDef[];
   balance: Balance;
   /** Kampf-Einstellungen (Grundwerte, Wellen, Gegner). */
   combat: import('./combat').CombatConfig;
@@ -450,6 +522,8 @@ export interface NodeState {
   tool?: Id;
   /** Gewähltes Rezept (Index in `effects`) bei Gliedern mit mehreren Umwandlungen; fehlt = Automatik (knappstes Erzeugnis). */
   recipe?: number;
+  /** Puffer je Gebäude (Runde 3, Phase 1): Eingang und Ausgang je Gut. Zählt nicht zum Lagerbestand. */
+  buf?: { in?: Record<Id, number>; out?: Record<Id, number> };
 }
 
 /** Ein Bewohner: eigene Erfahrung je Beruf (Arbeitsminuten), Arbeitsplatz (Kettenglied), Verwundung. */

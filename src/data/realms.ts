@@ -5,15 +5,15 @@ export const realms: RealmDef[] = [
   { id: 'resources', name: 'Rohstoffe', desc: 'Sammeln, Fällen, Abbauen', color: '#b9772a', icon: 'resources', ring: 1 },
   {
     id: 'economy', name: 'Wirtschaft', desc: 'Logistik, Lager, Handel', color: '#c99a12', icon: 'economy', ring: 1,
-    unlock: { stat: 'made:planks', gte: 1 },
-    hint: 'Wer verarbeitet, statt nur zu sammeln, braucht bald Ordnung.',
-    discoverText: 'Die ersten Bretter sind gesägt. Jemand muss das alles ordnen – die Wirtschaft beginnt.',
+    unlock: { node: 'woodstore' },
+    hint: 'Wer lagert, statt nur zu sammeln, braucht bald Ordnung.',
+    discoverText: 'Das erste Holzlager steht. Jemand muss das alles ordnen – die Wirtschaft beginnt.',
   },
   {
     id: 'buildings', name: 'Gebäude', desc: 'Häuser, Kaserne, Schmiede', color: '#8a7a64', icon: 'buildings', ring: 1,
-    unlock: { stat: 'made:planks', gte: 50 },
-    hint: 'Mit genug Brettern ließe sich etwas bauen.',
-    discoverText: '50 Bretter! Genug, um an richtige Gebäude zu denken.',
+    unlock: { stat: 'made:logs', gte: 150 },
+    hint: 'Mit genug Holz ließe sich etwas bauen.',
+    discoverText: '150 Stämme! Genug, um an richtige Gebäude zu denken.',
   },
   {
     id: 'defense', name: 'Verteidigung', desc: 'Mauern, Türme, Fallen', color: '#c63d36', icon: 'defense', ring: 1,
@@ -43,14 +43,14 @@ export const realms: RealmDef[] = [
   {
     id: 'faith', name: 'Glaube & Kultur', desc: 'Tempel, Wunder, Kultur', color: '#c0569a', icon: 'faith', ring: 4,
     unlock: { age: 4 },
-    hint: 'In der Antike suchen die Menschen nach Sinn.',
-    discoverText: 'Die Antike bricht an: Tempel und Wunder werden möglich.',
+    hint: 'In der Eisenzeit (Antike) suchen die Menschen nach Sinn.',
+    discoverText: 'Die Eisenzeit (Antike) bricht an: Tempel und Wunder werden möglich.',
   },
   {
     id: 'legacy', name: 'Vermächtnis', desc: 'Bleibt für immer', color: '#e0a640', icon: 'legacy', ring: 1,
     unlock: { any: [{ age: 4 }, { flag: 'prestiged' }] },
     tease: { age: 3 },
     hint: 'Was bleibt, wenn eine Epoche endet?',
-    discoverText: 'Die Antike ist erreicht. Weise Alte sprechen von einem neuen Zeitalter der Menschheit – und davon, was bleibt.',
+    discoverText: 'Die Eisenzeit (Antike) ist erreicht. Weise Alte sprechen von einem neuen Zeitalter der Menschheit – und davon, was bleibt.',
   },
 ];

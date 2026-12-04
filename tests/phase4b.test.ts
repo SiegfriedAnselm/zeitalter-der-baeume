@@ -5,7 +5,7 @@ import { convertInput, levelCost, mainOutput, wearOptions } from '../src/engine/
 import { Game } from '../src/engine/game';
 import { D } from '../src/engine/num';
 import { fillWorkplaces } from '../src/engine/residents';
-import { deserialize, SAVE_VERSION, serialize } from '../src/engine/state';
+import { deserialize, OldSaveError, serialize } from '../src/engine/state';
 import type { Cond, NodeDef } from '../src/engine/types';
 
 /**
@@ -48,8 +48,9 @@ describe('Phase 4b – Regeln aus VERFLECHTUNG.md 9', () => {
   it('1. jeder Knoten aus Epoche 1–3 hat eine eigene Kostenleiter, kein Rückfall auf perAge, kein Zweit-Rohstoff', () => {
     for (const n of woven) {
       expect(n, 'fehlt').toBeDefined();
+      // Runde 3: Leiter und Zweit-Rohstoff gehen in cost.levels auf (Level n = n Ressourcen)
       expect(n.cost.second, n.id).toBeUndefined();
-      expect(typeof n.cost.extras === 'object' && Object.keys(n.cost.extras).length > 0, n.id).toBe(true);
+      expect((n.cost.levels?.[0]?.length ?? 0) > 1, n.id).toBe(true);
     }
     // Jedes Kettenglied der Epochen 1–3 (außer Gilden-Knoten) ist in der Tabelle
     const links = content.nodes.filter((n) => chainLink(n) && (n.ring ?? 1) <= 3 && !n.id.startsWith('guild_') && !n.job);
@@ -295,21 +296,19 @@ describe('Phase 4b – Hürden, Querverbindungen, Aufstieg', () => {
 });
 
 describe('Spielstand v9 → v10 (Phase 4b)', () => {
-  it('gekaufte Level bleiben, auch wenn ihre Hürde nicht erfüllt ist', () => {
+  it('Spielstand-Schnitt: wird abgelehnt statt migriert – vorher: gekaufte Level bleiben, auch wenn ihre Hürde nicht erfüllt ist', () => {
     const g = new Game(content);
     g.state.nodes.forester = { tier: 1, level: 5 };
     g.state.nodes.lumberjack = { tier: 2, level: 3 };
     const raw = JSON.parse(serialize(g.state));
     raw.version = 9;
-    const s = deserialize(JSON.stringify(raw), content);
-    expect(SAVE_VERSION).toBeGreaterThanOrEqual(10); // Phase 4c: v11
-    expect(s.version).toBe(SAVE_VERSION);
-    const g2 = new Game(content, s);
-    expect(g2.node('forester')).toMatchObject({ tier: 1, level: 5 });
-    expect(g2.node('lumberjack')).toMatchObject({ tier: 2, level: 3 });
-    expect(g2.state.log.some((x) => x.text.includes('Hürden'))).toBe(true);
-    // Weiterkaufen ist gesperrt, solange die Hürde fehlt – das Gebaute läuft weiter
-    expect(g2.buyInfo('lumberjack').block?.kind).not.toBe('max');
-    g2.simulate(10);
+    // Runde 3: Spielstand-Schnitt (SAVE_CUT_VERSION 13) – Stände vor v13 werden nicht mehr migriert, sondern abgelehnt;
+    // der Rohtext bleibt zum Sichern erhalten (ENTSCHEIDUNGEN.md). Ersetzt die alte Migrations-Prüfung dieses Tests.
+    expect(() => deserialize(JSON.stringify(raw), content)).toThrow(OldSaveError);
+    try {
+      deserialize(JSON.stringify(raw), content);
+    } catch (e) {
+      expect((e as OldSaveError).raw).toBe(JSON.stringify(raw));
+    }
   });
 });

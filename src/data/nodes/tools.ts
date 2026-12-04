@@ -11,6 +11,7 @@ import type { NodeDef } from '../../engine/types';
  */
 export const toolNodes: NodeDef[] = [
   {
+    // Runde 3: heißt im Spiel „Werkplatz“ erst mit Phase 2 (dann mit Knochenspeer und Spitzen); Kennung bleibt
     id: 'workbench', category: 'tools', name: 'Werkbank', icon: 'hammer', hireLabel: 'Aufbauen',
     desc: 'Der Werkzeugmacher bindet Stein, Holz und Seil zu Werkzeugen – eines nach dem anderen. Wähle, was er macht, oder lass ihn das Knappste machen.',
     effects: [
@@ -28,12 +29,12 @@ export const toolNodes: NodeDef[] = [
     tease: { visible: 'workbench' },
     hint: 'Werkzeuge liegen überall herum.',
     effects: [{ type: 'storage', group: 'toolshed', amount: 20 }],
-    cost: { tiers: [{ planks: 20, stone: 15 }, { blocks: 10, bronze: 4 }, { iron: 8, blocks: 12 }] },
+    cost: { tiers: [{ logs: 20, stone: 15 }, { blocks: 10, bronze: 4 }, { iron: 8, blocks: 12 }] },
   },
   {
-    id: 'toolsmith', category: 'tools', name: 'Zeugschmiede', icon: 'anvil', hireLabel: 'Bauen', ring: 3,
+    id: 'toolsmith', category: 'tools', name: 'Zeugschmiede', icon: 'anvil', hireLabel: 'Bauen', ring: 4,
     desc: 'Eisen hält länger als Bronze: Sägen, Spitzhacken, Zangen und Pflüge – eines nach dem anderen.',
-    unlock: { all: [{ age: 3 }, { stat: 'made:iron', gte: 10 }] },
+    unlock: { all: [{ age: 4 }, { stat: 'made:iron', gte: 10 }] },
     hint: 'Ab der Eisenzeit, wenn das erste Eisen geschmolzen ist.',
     discoverText: 'Die erste eiserne Säge! Eine Zeugschmiede baut ihre Esse auf.',
     effects: [

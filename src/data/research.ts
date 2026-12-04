@@ -14,7 +14,7 @@ export const research: ResearchDef[] = [
     effects: [{ type: 'stat', key: 'prod%:ropes', amount: 0.1 }],
   },
   {
-    id: 'stoneshaping', category: 'r_stone', ring: 1, name: 'Steinschliff', icon: 'wall', knowledge: 15, time: 180,
+    id: 'stoneshaping', category: 'r_stone', ring: 2, name: 'Steinschliff', icon: 'wall', knowledge: 15, time: 180,
     desc: '+10 % Quader. Schlüssel für Steinmetz L5, Spitzenmacher L5, Steinbruch L5.',
     eureka: { cond: { node: 'mason', level: 3 }, text: 'Steinmetz auf Level 3' },
     effects: [{ type: 'stat', key: 'prod%:blocks', amount: 0.1 }],
@@ -32,7 +32,7 @@ export const research: ResearchDef[] = [
     effects: [{ type: 'stat', key: 'storage%:granary', amount: 0.1 }],
   },
   {
-    id: 'forestcare', category: 'r_stone', ring: 1, name: 'Waldpflege', icon: 'sapling', knowledge: 35, time: 420, requires: ['knots'],
+    id: 'forestcare', category: 'r_stone', ring: 2, name: 'Waldpflege', icon: 'sapling', knowledge: 35, time: 420, requires: ['knots'],
     desc: '+10 % Bäume. Schlüssel für Förster L5 und Holzfäller L5.',
     eureka: { cond: { stat: 'made:trees', gte: 1000 }, text: '1000 Bäume gepflanzt' },
     effects: [{ type: 'stat', key: 'prod%:trees', amount: 0.1 }],
@@ -44,7 +44,7 @@ export const research: ResearchDef[] = [
     effects: [{ type: 'stat', key: 'trap%', amount: 0.1 }],
   },
   {
-    id: 'glueboiling', category: 'r_stone', ring: 1, name: 'Leimsieden', icon: 'plate', knowledge: 50, time: 600, requires: ['trapping'],
+    id: 'glueboiling', category: 'r_stone', ring: 3, name: 'Leimsieden', icon: 'plate', knowledge: 50, time: 600, requires: ['trapping'],
     desc: '+10 % Platten. Schlüssel für Plattenwerk L5 und Langhaus L5.',
     eureka: { cond: { node: 'hunter', level: 4 }, text: 'Jäger auf Level 4' },
     effects: [{ type: 'stat', key: 'prod%:plates', amount: 0.1 }],
@@ -56,20 +56,20 @@ export const research: ResearchDef[] = [
     effects: [{ type: 'stat', key: 'wall.hp%', amount: 0.1 }],
   },
   {
-    id: 'mooncalendar', category: 'r_stone', ring: 1, name: 'Mondkalender', icon: 'moon', knowledge: 40, time: 480,
+    id: 'mooncalendar', category: 'r_stone', ring: 2, name: 'Mondkalender', icon: 'moon', knowledge: 40, time: 480,
     desc: '+10 % Nahrung aus Feldern. Schlüssel für Feld L5 und Schafhirte L5.',
     eureka: { cond: { node: 'field', level: 3 }, text: 'Feld auf Level 3' },
     effects: [{ type: 'stat', key: 'node%:field', amount: 0.1 }],
   },
   {
-    id: 'orelore', category: 'r_stone', ring: 1, name: 'Erzkunde', icon: 'ore', knowledge: 80, time: 900, requires: ['stoneshaping', 'firehardening'],
+    id: 'orelore', category: 'r_stone', ring: 2, name: 'Erzkunde', icon: 'ore', knowledge: 80, time: 900, requires: ['stoneshaping', 'firehardening'],
     desc: 'Grünliche Adern im Fels: Nötig für den Aufstieg in die Bronzezeit und für die Kupfermine.',
     eureka: { cond: { stat: 'made:stone', gte: 2000 }, text: '2000 Steine gesammelt' },
     effects: [],
   },
   // ---------------------------------------------------------------- Bronzezeit
   {
-    id: 'writing', category: 'r_society', ring: 2, name: 'Schrift', icon: 'scroll', knowledge: 60, time: 900,
+    id: 'writing', category: 'r_society', ring: 3, name: 'Schrift', icon: 'scroll', knowledge: 60, time: 900,
     desc: 'Wissen bleibt erhalten: +10 % Wissen. Schlüssel für Schreiber L5 und Gelehrsamkeit Stufe II.',
     eureka: { cond: { node: 'scribe' }, text: 'Der erste Schreiber ist eingestellt' },
     effects: [{ type: 'stat', key: 'prod%:knowledge', amount: 0.1 }],
@@ -81,7 +81,7 @@ export const research: ResearchDef[] = [
     effects: [{ type: 'stat', key: 'storage%:granary', amount: 0.1 }],
   },
   {
-    id: 'bronzecasting', category: 'r_craft', ring: 2, name: 'Bronzeguss', icon: 'bronze', knowledge: 120, time: 1500, requires: ['orelore'],
+    id: 'bronzecasting', category: 'r_craft', ring: 3, name: 'Bronzeguss', icon: 'bronze', knowledge: 120, time: 1500, requires: ['orelore'],
     desc: '+10 % Bronze und Werkzeuge. Schlüssel für Schmelze L5 und Gießerei L5.',
     eureka: { cond: { stat: 'made:bronze', gte: 50 }, text: '50 Bronze gegossen' },
     effects: [
@@ -90,31 +90,31 @@ export const research: ResearchDef[] = [
     ],
   },
   {
-    id: 'archery', category: 'r_war', ring: 2, name: 'Bogenschießen', icon: 'bow', knowledge: 100, time: 1200, requires: ['trapping'],
+    id: 'archery', category: 'r_war', ring: 3, name: 'Bogenschießen', icon: 'bow', knowledge: 100, time: 1200, requires: ['trapping'],
     desc: '+10 % Schaden aller Türme. Schlüssel für Waffenkammer Stufe II, Bogenbauer L5 und Holzturm II.',
     eureka: { cond: { stat: 'kills', gte: 100 }, text: '100 Gegner besiegt' },
     effects: [{ type: 'stat', key: 'tower%', amount: 0.1 }],
   },
   {
-    id: 'masonry', category: 'r_war', ring: 2, name: 'Mauerbau', icon: 'wall', knowledge: 120, time: 1500, requires: ['stoneshaping'],
+    id: 'masonry', category: 'r_war', ring: 3, name: 'Mauerbau', icon: 'wall', knowledge: 120, time: 1500, requires: ['stoneshaping'],
     desc: '+10 % Mauer-Leben. Schlüssel für Stein Stufe II und die Steinmauer.',
     eureka: { cond: { node: 'd_wall', level: 5 }, text: 'Palisade auf Level 5' },
     effects: [{ type: 'stat', key: 'wall.hp%', amount: 0.1 }],
   },
   {
-    id: 'wheel', category: 'r_craft', ring: 2, name: 'Rad', icon: 'gear', knowledge: 160, time: 1800, requires: ['pottery'],
+    id: 'wheel', category: 'r_craft', ring: 3, name: 'Rad', icon: 'gear', knowledge: 160, time: 1800, requires: ['pottery'],
     desc: 'Karren statt Körbe: +8 % Produktion überall. Schlüssel für Logistik Stufe II, Ochsenkarren L5, Steinsammler II.',
     eureka: { cond: { stat: 'made:logs', gte: 1000 }, text: '1000 Stämme gefällt' },
     effects: [{ type: 'stat', key: 'prod%:*', amount: 0.08 }],
   },
   {
-    id: 'calendar', category: 'r_society', ring: 2, name: 'Kalender', icon: 'sun', knowledge: 180, time: 1800, requires: ['writing'],
+    id: 'calendar', category: 'r_society', ring: 3, name: 'Kalender', icon: 'sun', knowledge: 180, time: 1800, requires: ['writing'],
     desc: 'Säen zur rechten Zeit: +10 % Nahrung. Schlüssel für Nahrung Stufe II.',
     eureka: { cond: { node: 'field', level: 5 }, text: 'Feld auf Level 5' },
     effects: [{ type: 'stat', key: 'prod%:food', amount: 0.1 }],
   },
   {
-    id: 'carpentry', category: 'r_craft', ring: 2, name: 'Zimmerei', icon: 'saw', knowledge: 150, time: 1800, requires: ['forestcare'],
+    id: 'carpentry', category: 'r_craft', ring: 3, name: 'Zimmerei', icon: 'saw', knowledge: 150, time: 1800, requires: ['forestcare'],
     desc: '+10 % Bretter. Schlüssel für Holz Stufe II.',
     eureka: { cond: { node: 'b_longhouse', level: 4 }, text: 'Langhaus auf Level 4' },
     effects: [{ type: 'stat', key: 'prod%:planks', amount: 0.1 }],
@@ -126,7 +126,7 @@ export const research: ResearchDef[] = [
     effects: [{ type: 'stat', key: 'prod%:reed', amount: 0.1 }],
   },
   {
-    id: 'mining', category: 'r_craft', ring: 2, name: 'Grubenbau', icon: 'ore', knowledge: 160, time: 2100, requires: ['orelore'],
+    id: 'mining', category: 'r_craft', ring: 3, name: 'Grubenbau', icon: 'ore', knowledge: 160, time: 2100, requires: ['orelore'],
     desc: '+10 % Kupfer und Zinn. Schlüssel für Kupfer- und Zinnmine L5.',
     eureka: { cond: { node: 'coppermine', level: 3 }, text: 'Kupfermine auf Level 3' },
     effects: [
@@ -141,7 +141,7 @@ export const research: ResearchDef[] = [
     effects: [{ type: 'stat', key: 'prod%:leather', amount: 0.1 }],
   },
   {
-    id: 'loom', category: 'r_craft', ring: 2, name: 'Webstuhl', icon: 'cloth', knowledge: 120, time: 1500,
+    id: 'loom', category: 'r_craft', ring: 3, name: 'Webstuhl', icon: 'cloth', knowledge: 120, time: 1500,
     desc: '+10 % Stoff. Schlüssel für Weberei L5.',
     eureka: { cond: { stat: 'made:cloth', gte: 50 }, text: '50 Stoff gewebt' },
     effects: [{ type: 'stat', key: 'prod%:cloth', amount: 0.1 }],
@@ -153,14 +153,14 @@ export const research: ResearchDef[] = [
     effects: [{ type: 'stat', key: 'heal%', amount: 0.1 }],
   },
   {
-    id: 'metallurgy', category: 'r_craft', ring: 2, name: 'Metallurgie', icon: 'anvil', knowledge: 300, time: 2700, requires: ['bronzecasting', 'mining'],
+    id: 'metallurgy', category: 'r_craft', ring: 3, name: 'Metallurgie', icon: 'anvil', knowledge: 300, time: 2700, requires: ['bronzecasting', 'mining'],
     desc: 'Erz verstehen: Nötig für den Aufstieg in die Eisenzeit.',
     eureka: { cond: { stat: 'made:tools', gte: 100 }, text: '100 Werkzeuge gegossen' },
     effects: [],
   },
   // ---------------------------------------------------------------- Eisenzeit
   {
-    id: 'ironworking', category: 'r_craft', ring: 3, name: 'Eisenverhüttung', icon: 'iron', knowledge: 250, time: 2700, requires: ['metallurgy'],
+    id: 'ironworking', category: 'r_craft', ring: 4, name: 'Eisenverhüttung', icon: 'iron', knowledge: 250, time: 2700, requires: ['metallurgy'],
     desc: '+10 % Eisen. Schlüssel für Rennofen L5 und Eisenmine L5.',
     eureka: { cond: { stat: 'made:iron', gte: 100 }, text: '100 Eisen geschmolzen' },
     effects: [{ type: 'stat', key: 'prod%:iron', amount: 0.1 }],
@@ -178,62 +178,62 @@ export const research: ResearchDef[] = [
     effects: [{ type: 'stat', key: 'prod%:wool', amount: 0.1 }],
   },
   {
-    id: 'forestry', category: 'r_craft', ring: 3, name: 'Forstwirtschaft', icon: 'tree', knowledge: 350, time: 4200, requires: ['carpentry'],
+    id: 'forestry', category: 'r_craft', ring: 4, name: 'Forstwirtschaft', icon: 'tree', knowledge: 350, time: 4200, requires: ['carpentry'],
     desc: '+10 % Stämme. Schlüssel für Holz Stufe III.',
     eureka: { cond: { node: 'charcoal', level: 3 }, text: 'Köhlerei auf Level 3' },
     effects: [{ type: 'stat', key: 'prod%:logs', amount: 0.1 }],
   },
   {
-    id: 'ironplow', category: 'r_society', ring: 3, name: 'Eisenpflug', icon: 'wheat', knowledge: 400, time: 4800, requires: ['calendar', 'ironworking'],
+    id: 'ironplow', category: 'r_society', ring: 4, name: 'Eisenpflug', icon: 'wheat', knowledge: 400, time: 4800, requires: ['calendar', 'ironworking'],
     desc: '+10 % Nahrung. Schlüssel für Nahrung Stufe III.',
     eureka: { cond: { stat: 'worn:tools', gte: 30 }, text: '30 Werkzeuge verschlissen' },
     effects: [{ type: 'stat', key: 'prod%:food', amount: 0.1 }],
   },
   {
-    id: 'ropecraft', category: 'r_craft', ring: 3, name: 'Seilerkunst', icon: 'resources', knowledge: 300, time: 3600, requires: ['weaving'],
+    id: 'ropecraft', category: 'r_craft', ring: 4, name: 'Seilerkunst', icon: 'resources', knowledge: 300, time: 3600, requires: ['weaving'],
     desc: '+10 % Seile. Schlüssel für Schilf Stufe III.',
     eureka: { cond: { stat: 'made:ropes', gte: 500 }, text: '500 Seile gedreht' },
     effects: [{ type: 'stat', key: 'prod%:ropes', amount: 0.1 }],
   },
   {
-    id: 'bladehardening', category: 'r_war', ring: 3, name: 'Klingenhärtung', icon: 'sword', knowledge: 400, time: 4800, requires: ['ironworking'],
+    id: 'bladehardening', category: 'r_war', ring: 4, name: 'Klingenhärtung', icon: 'sword', knowledge: 400, time: 4800, requires: ['ironworking'],
     desc: '+10 % Schwerter. Schlüssel für Waffenschmied L5 und Waffenkammer Stufe III.',
     eureka: { cond: { stat: 'made:swords', gte: 20 }, text: '20 Schwerter geschmiedet' },
     effects: [{ type: 'stat', key: 'prod%:swords', amount: 0.1 }],
   },
   {
-    id: 'roads', category: 'r_craft', ring: 3, name: 'Straßenbau', icon: 'gear', knowledge: 450, time: 5400, requires: ['wheel', 'mathematics'],
+    id: 'roads', category: 'r_craft', ring: 4, name: 'Straßenbau', icon: 'gear', knowledge: 450, time: 5400, requires: ['wheel', 'mathematics'],
     desc: '+5 % Lieferung. Schlüssel für Logistik Stufe III.',
     eureka: { cond: { node: 'carts', level: 3 }, text: 'Ochsenkarren auf Level 3' },
     effects: [{ type: 'stat', key: 'x:delivery', amount: 0.05 }],
   },
   {
-    id: 'mathematics', category: 'r_science', ring: 3, name: 'Mathematik', icon: 'target', knowledge: 300, time: 480, requires: ['writing'],
+    id: 'mathematics', category: 'r_science', ring: 4, name: 'Mathematik', icon: 'target', knowledge: 300, time: 480, requires: ['writing'],
     desc: 'Genauer planen: −6 % Kosten aller Knoten.',
     eureka: { cond: { node: 'library', level: 3 }, text: 'Bibliothek auf Level 3' },
     effects: [{ type: 'stat', key: 'cost%:*', amount: -0.06 }],
   },
   {
-    id: 'currency', category: 'r_society', ring: 3, name: 'Währung', icon: 'coin', knowledge: 300, time: 480,
+    id: 'currency', category: 'r_society', ring: 4, name: 'Währung', icon: 'coin', knowledge: 300, time: 480,
     desc: '+10 % Münzen. Schlüssel für Münzprägung L5 und Schatzkammer L5.',
     requires: ['mathematics'],
     eureka: { cond: { stat: 'made:coins', gte: 100 }, text: '100 Münzen geprägt' },
     effects: [{ type: 'stat', key: 'prod%:coins', amount: 0.1 }],
   },
   {
-    id: 'tactics', category: 'r_war', ring: 3, name: 'Taktik', icon: 'military', knowledge: 400, time: 600, requires: ['archery'],
+    id: 'tactics', category: 'r_war', ring: 4, name: 'Taktik', icon: 'military', knowledge: 400, time: 600, requires: ['archery'],
     desc: '+10 % Kampfkraft der Einheiten.',
     eureka: { cond: { stat: 'kills:armored', gte: 30 }, text: '30 gepanzerte Gegner besiegt' },
     effects: [{ type: 'stat', key: 'army%', amount: 0.1 }],
   },
   {
-    id: 'philosophy', category: 'r_science', ring: 3, name: 'Philosophie', icon: 'book', knowledge: 800, time: 900, requires: ['mathematics'],
+    id: 'philosophy', category: 'r_science', ring: 4, name: 'Philosophie', icon: 'book', knowledge: 800, time: 900, requires: ['mathematics'],
     desc: 'Denken über das Denken: +10 % Forschungstempo. Nötig für die Antike.',
     eureka: { cond: { node: 'university' }, text: 'Universität gegründet' },
     effects: [{ type: 'stat', key: 'research%', amount: 0.1 }],
   },
   {
-    id: 'engineering', category: 'r_science', ring: 3, name: 'Ingenieurwesen', icon: 'hammer', knowledge: 1000, time: 1200, requires: ['mathematics'],
+    id: 'engineering', category: 'r_science', ring: 4, name: 'Ingenieurwesen', icon: 'hammer', knowledge: 1000, time: 1200, requires: ['mathematics'],
     desc: '+10 % Turmschaden, +10 % Mauer-Leben.',
     eureka: { cond: { stat: 'waves.won', gte: 25 }, text: '25 Wellen abgewehrt' },
     effects: [
@@ -244,7 +244,7 @@ export const research: ResearchDef[] = [
   // ---------------------------------------------------------------- Antike
   // Kettenforschungen für Stufe II der Eisenzeit-Ketten (VERFLECHTUNG.md 3.4)
   {
-    id: 'blastfurnacebuild', category: 'r_craft', ring: 4, name: 'Hochofenbau', icon: 'tower', knowledge: 3000, time: 1800, requires: ['ironworking'],
+    id: 'blastfurnacebuild', category: 'r_craft', ring: 6, name: 'Hochofenbau', icon: 'tower', knowledge: 3000, time: 1800, requires: ['ironworking'],
     desc: '+10 % Eisen. Schlüssel für Eisen Stufe II.',
     eureka: { cond: { node: 'blastfurnace', level: 5 }, text: 'Hochofen auf Level 5' },
     effects: [{ type: 'stat', key: 'prod%:iron', amount: 0.1 }],

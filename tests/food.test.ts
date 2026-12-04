@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { content } from '../src/data';
-import { foodConversion, paidCost } from '../src/data/migrations';
+import { paidCost } from '../src/data/migrations';
 import { Game } from '../src/engine/game';
 import { fillWorkplaces } from '../src/engine/residents';
 import { D } from '../src/engine/num';
-import { deserialize, SAVE_VERSION, serialize } from '../src/engine/state';
+import { deserialize, OldSaveError, SAVE_VERSION, serialize } from '../src/engine/state';
 
 const animalGoods = ['wool', 'cloth', 'feathers', 'leather'];
 
@@ -45,6 +45,7 @@ describe('Nahrung (Phase 2): nur noch ein Rohstoff', () => {
     const g = new Game(content);
     g.state.stats['made:food'] = D(200);
     g.state.stats['made:planks'] = D(50);
+    g.state.age = 2; // Runde 3: Fischer ist Jungsteinzeit
     g.state.nodes.gatherer = { tier: 1, level: 1 };
     g.recompute();
     expect(g.isVisible('fisher')).toBe(false);
@@ -71,9 +72,9 @@ describe('Weide (Phase 2): Tiere', () => {
       const u = g.usedFor(r);
       expect(u.inputs.length + u.costs.length + u.ages.length, r).toBeGreaterThan(0);
     }
-    // Stoff und Leder braucht der Aufstieg in die Eisenzeit
-    expect(g.usedFor('cloth').ages).toContain(3);
-    expect(g.usedFor('leather').ages).toContain(3);
+    // Stoff und Leder braucht der Aufstieg in die Eisenzeit (Runde 3: Epoche 4)
+    expect(g.usedFor('cloth').ages).toContain(4);
+    expect(g.usedFor('leather').ages).toContain(4);
     // Federn für Pfeile (Phase 3: über den Pfeilmacher ab Stufe II); die Pfeile brauchen Bogenturm und Fernkämpfer
     expect(g.usedFor('feathers').inputs).toContain('fletcher');
     expect(g.usedFor('arrows').costs).toEqual(expect.arrayContaining(['tw_bow', 'b_range', 'u_archer']));
@@ -84,6 +85,10 @@ describe('Weide (Phase 2): Tiere', () => {
     expect(g.isVisible('herding')).toBe(false);
     expect(g.isTeased('herding')).toBe(false);
     g.state.age = 2;
+    g.recompute();
+    g.checkDiscoveries(true);
+    expect(g.isVisible('herding')).toBe(false); // Runde 3: Weide ist Bronzezeit = Epoche 3
+    g.state.age = 3;
     g.recompute();
     g.checkDiscoveries(true);
     expect(g.isVisible('herding')).toBe(true);
@@ -114,7 +119,8 @@ describe('Weide (Phase 2): Tiere', () => {
     g.simulate(60);
     // 5,5 Stoff/min aus 11 Wolle (Phase 4c: Weberei 4 → 5,5 Gänge/min); die letzten 10 Wolle bleiben als Reserve liegen
     expect(g.res('cloth').toNumber()).toBeCloseTo(5.5, 0);
-    expect(g.res('wool').toNumber()).toBeCloseTo(19, 0);
+    // Runde 3: Lager + Eingangspuffer der Weberei (der Puffer zählt nicht zum Lager)
+    expect(g.res('wool').toNumber() + g.buffered('wool')).toBeCloseTo(19, 0);
     g.state.res.wool = D(14);
     g.simulate(120);
     expect(g.res('wool').toNumber()).toBeGreaterThanOrEqual(10 - 1e-6);
@@ -157,27 +163,11 @@ describe('Spielstand v6 → v7 (Phase 2)', () => {
     return JSON.stringify(raw);
   }
 
-  it('rechnet Getreide, Mehl und Brot in Nahrung um und erstattet Mühle und Bäckerei', () => {
-    const s = deserialize(oldSave(), content);
-    expect(s.version).toBe(SAVE_VERSION);
-    expect(SAVE_VERSION).toBeGreaterThanOrEqual(7); // Phase 2b: v8 (Wellen-Countdown entfällt)
-    const gained = 40 * foodConversion.grain + 10 * foodConversion.flour + 25 * foodConversion.bread;
-    expect(s.res.food.toNumber()).toBe(100 + gained);
-    expect(s.res.grain).toBeUndefined();
-    expect(s.res.flour).toBeUndefined();
-    expect(s.res.bread).toBeUndefined();
-    expect(s.stats['made:food'].toNumber()).toBe(500 + 200 + 30 * 3 + 60 * 2);
-    expect(s.stats['made:grain']).toBeUndefined();
-    // entfallene Knoten weg, Kosten zurück (Mühle Level 1–3: Quader und Bretter, Bäckerei Level 1: Quader und Bronze)
-    expect(s.nodes.mill).toBeUndefined();
-    expect(s.nodes.bakery).toBeUndefined();
-    expect(s.discovered['res:grain']).toBeUndefined();
-    expect(s.res.blocks.toNumber()).toBeGreaterThan(5 + 20 + 25);
-    expect(s.res.bronze.toNumber()).toBeGreaterThanOrEqual(10);
-    // bestehende Knoten behalten Stufe, Level und Auslastung
-    expect(s.nodes.field).toEqual({ tier: 1, level: 2, load: 0.5 });
-    expect(s.nodes.forester).toEqual({ tier: 1, level: 3 });
-    expect(s.log.some((l) => l.text.includes('Nahrung'))).toBe(true);
+  it('Spielstand-Schnitt: wird abgelehnt statt migriert – vorher: rechnet Getreide, Mehl und Brot in Nahrung um', () => {
+    // Runde 3: Spielstand-Schnitt (SAVE_CUT_VERSION 13) – Stände vor v13 werden nicht mehr migriert, sondern abgelehnt;
+    // der Rohtext bleibt zum Sichern erhalten (ENTSCHEIDUNGEN.md). Ersetzt die alte Migrations-Prüfung dieses Tests.
+    expect(SAVE_VERSION).toBeGreaterThanOrEqual(13);
+    expect(() => deserialize(oldSave(), content)).toThrow(OldSaveError);
   });
 
   it('Erstattung = Summe aller bezahlten Level', () => {
@@ -186,10 +176,15 @@ describe('Spielstand v6 → v7 (Phase 2)', () => {
     expect(paid.planks.toNumber()).toBe(10 + Math.ceil(10 * content.balance.costLevelMult));
   });
 
-  it('der umgewandelte Stand läuft ohne Fehler weiter', () => {
-    const g = new Game(content, deserialize(oldSave(), content));
-    g.simulate(120);
-    expect(g.res('food').toNumber()).toBeGreaterThan(0);
-    expect(Number.isFinite(g.totalLevels)).toBe(true);
+  it('Spielstand-Schnitt: der alte Stand bleibt als Rohtext erhalten – vorher: der umgewandelte Stand läuft weiter', () => {
+    // Runde 3: Spielstand-Schnitt (SAVE_CUT_VERSION 13) – Stände vor v13 werden nicht mehr migriert, sondern abgelehnt;
+    // der Rohtext bleibt zum Sichern erhalten (ENTSCHEIDUNGEN.md). Ersetzt die alte Migrations-Prüfung dieses Tests.
+    try {
+      deserialize(oldSave(), content);
+      expect.unreachable();
+    } catch (e) {
+      expect(JSON.parse((e as OldSaveError).raw).version).toBe(6);
+      expect((e as OldSaveError).version).toBe(6);
+    }
   });
 });

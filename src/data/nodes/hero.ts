@@ -4,12 +4,12 @@ const melee: Cond = { flag: 'choice:heroClass', eq: 'melee' };
 const ranged: Cond = { flag: 'choice:heroClass', eq: 'ranged' };
 const hasClass: Cond = { flag: 'choice:heroClass' };
 
-/** Kosten-Schablonen: Stufe I mit Rohstoffen der Steinzeit, danach Ruhm + Zeitalter-Rohstoff. */
+/** Kosten-Schablonen: Stufe I mit Rohstoffen der Urzeit, danach Ruhm + Epochen-Rohstoff (Stufe II Jungsteinzeit, III Bronzezeit). */
 const atkCost = (base: number): CostDef => ({
-  tiers: [{ food: base }, { fame: base * 1.5, food: base * 2, leather: Math.ceil(base / 6) }, { fame: base * 4, iron: base }],
+  tiers: [{ food: base }, { fame: base * 1.5, food: base * 2, planks: Math.ceil(base / 4) }, { fame: base * 4, bronze: Math.ceil(base / 2), leather: Math.ceil(base / 6) }],
 });
 const fameCost = (base: number, extra: Record<string, number> = {}): CostDef => ({
-  tiers: [{ fame: base, ...extra }, { fame: base * 2, bronze: base / 2 }, { fame: base * 4, iron: base / 2 }],
+  tiers: [{ fame: base, ...extra }, { fame: base * 2, planks: base / 2 }, { fame: base * 4, bronze: base / 2 }],
 });
 
 export const heroChoices: ChoiceDef[] = [
@@ -231,40 +231,40 @@ export const heroNodes: NodeDef[] = [
     effects: [{ type: 'stat', key: 'offlineHours', amount: 0.5, growth: 1, tierFactor: 1.5 }],
     cost: fameCost(50, { knowledge: 40 }),
   },
-  // ---------------------------------------------------------------- Ausrüstung (Stufen folgen den Zeitaltern)
+  // ---------------------------------------------------------------- Ausrüstung (Stufen folgen den Epochen: Stufe T = Epoche T)
   {
     id: 'g_weapon_m', category: 'hero_gear', name: 'Waffe', icon: 'sword', unlock: melee, tease: melee,
     desc: 'Jede Stufe ist eine neue Waffe ihres Zeitalters.',
-    tierNames: ['Keule', 'Bronzeschwert', 'Eisenklinge', 'Stahlschwert', 'Damaszener', 'Rapier', 'Säbel', 'Kampfmesser', 'Plasmaklinge'],
+    tierNames: ['Keule', 'Steinbeil', 'Bronzeschwert', 'Eisenklinge', 'Stahlschwert', 'Rapier', 'Säbel', 'Kampfmesser', 'Plasmaklinge', 'Runenklinge'],
     effects: [{ type: 'stat', key: 'hero.atk', amount: 8 }],
-    cost: { tiers: [{ logs: 15, stone: 10 }, { bronze: 6, chisel: 3 }, { iron: 6, coins: 2, swords: 3 }] },
+    cost: { tiers: [{ logs: 15, stone: 10 }, { blocks: 6, stoneaxe: 3 }, { bronze: 6, chisel: 3 }, { iron: 6, coins: 2, swords: 3 }] },
   },
   {
     id: 'g_weapon_r', category: 'hero_gear', name: 'Waffe', icon: 'bow', unlock: ranged, tease: ranged,
     desc: 'Jede Stufe ist eine neue Fernwaffe ihres Zeitalters.',
-    tierNames: ['Schleuder', 'Kurzbogen', 'Langbogen', 'Armbrust', 'Kompositbogen', 'Muskete', 'Büchse', 'Gewehr', 'Lasergewehr'],
+    tierNames: ['Schleuder', 'Speerschleuder', 'Kurzbogen', 'Kompositbogen', 'Langbogen', 'Muskete', 'Büchse', 'Gewehr', 'Lasergewehr', 'Sternenbogen'],
     effects: [{ type: 'stat', key: 'hero.atk', amount: 7 }],
-    cost: { tiers: [{ logs: 15, stone: 10 }, { bronze: 6, scraper: 3, bows: 2, arrows: 10 }, { iron: 6, coins: 2, bows: 3, arrows: 15 }] },
+    cost: { tiers: [{ logs: 15, stone: 10 }, { planks: 8, scraper: 3, arrowheads: 10 }, { bronze: 6, bows: 2, arrows: 10 }, { iron: 6, coins: 2, bows: 3, arrows: 15 }] },
   },
   {
     id: 'g_armor', category: 'hero_gear', name: 'Rüstung', icon: 'shield', unlock: hasClass,
     desc: 'Schützt den Helden. Jede Stufe eine neue Rüstung.',
-    tierNames: ['Fellumhang', 'Bronzepanzer', 'Kettenhemd', 'Schuppenpanzer', 'Plattenrüstung', 'Kürass', 'Uniform', 'Schutzweste', 'Energieschild'],
+    tierNames: ['Fellumhang', 'Lederwams', 'Bronzepanzer', 'Schuppenpanzer', 'Kettenhemd', 'Kürass', 'Uniform', 'Schutzweste', 'Energieschild', 'Segensrüstung'],
     effects: [
       { type: 'stat', key: 'hero.hp', amount: 30 },
       { type: 'stat', key: 'hero.armor', amount: 1 },
     ],
-    cost: { tiers: [{ logs: 20, food: 20 }, { bronze: 8, armor: 2 }, { iron: 8, coins: 3, armor: 3 }] },
+    cost: { tiers: [{ logs: 20, food: 20 }, { planks: 8, armor: 2 }, { bronze: 8, armor: 3 }, { iron: 8, coins: 3, armor: 3 }] },
   },
   {
     id: 'g_trinket', category: 'hero_gear', name: 'Schmuck', icon: 'gold', unlock: { all: [hasClass, { node: 'g_armor' }] },
     desc: 'Glücksbringer: etwas mehr Produktion und Kampfkraft.',
-    tierNames: ['Knochenkette', 'Bronzereif', 'Eisenring', 'Goldamulett', 'Siegelring', 'Taschenuhr', 'Orden', 'Funkgerät', 'Neuralchip'],
+    tierNames: ['Knochenkette', 'Muschelkette', 'Bronzereif', 'Goldamulett', 'Siegelring', 'Taschenuhr', 'Orden', 'Funkgerät', 'Neuralchip', 'Heiliges Amulett'],
     effects: [
       { type: 'stat', key: 'prod%:*', amount: 0.02, growth: 1, tierFactor: 1.5 },
       { type: 'stat', key: 'power%', amount: 0.03, growth: 1, tierFactor: 1.5 },
     ],
-    cost: { tiers: [{ stone: 30, food: 30 }, { bronze: 10, knowledge: 30 }, { gold: 10, iron: 6 }] },
+    cost: { tiers: [{ stone: 30, food: 30 }, { blocks: 8, knowledge: 30 }, { bronze: 10, knowledge: 60 }, { gold: 10, iron: 6 }] },
   },
 ];
 

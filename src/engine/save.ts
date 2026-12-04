@@ -1,9 +1,11 @@
 import { Game } from './game';
 import { Decimal } from './num';
-import { deserialize, serialize } from './state';
+import { deserialize, OldSaveError, serialize } from './state';
 import type { Content, Id } from './types';
 
 export const SAVE_KEY = 'zeitalter-der-baeume/save';
+/** Hier liegt ein alter Stand (vor dem Spielstand-Schnitt) roh als Text, bis der Spieler „Neu beginnen“ wählt. */
+export const OLD_SAVE_KEY = 'zeitalter-der-baeume/save-alt';
 
 export interface StorageLike {
   getItem(k: string): string | null;
@@ -28,14 +30,32 @@ export function saveGame(game: Game, store: StorageLike, now = Date.now()) {
 }
 
 export function loadGame(content: Content, store: StorageLike): Game | null {
+  return loadSave(content, store).game;
+}
+
+/**
+ * Spielstand laden. Ein alter Stand (vor dem Schnitt) wird nicht geladen: Sein Rohtext wandert unter `OLD_SAVE_KEY`
+ * (damit ihn das neue Spiel nicht überschreibt) und kommt als `old` zurück – zum Sichern als Datei.
+ */
+export function loadSave(content: Content, store: StorageLike): { game: Game | null; old: string | null } {
   const text = store.getItem(SAVE_KEY);
-  if (!text) return null;
+  let old = store.getItem(OLD_SAVE_KEY);
+  if (!text) return { game: null, old };
   try {
-    return new Game(content, deserialize(text, content));
+    return { game: new Game(content, deserialize(text, content)), old };
   } catch (e) {
-    console.warn('Spielstand konnte nicht geladen werden', e);
-    return null;
+    if (e instanceof OldSaveError) {
+      store.setItem(OLD_SAVE_KEY, text);
+      store.removeItem(SAVE_KEY);
+      old = text;
+    } else console.warn('Spielstand konnte nicht geladen werden', e);
+    return { game: null, old };
   }
+}
+
+/** Alten Stand roh als Datei-Inhalt (unverändert, wie er im Speicher lag). */
+export function oldSaveText(raw: string): string {
+  return EXPORT_PREFIX + toBase64(raw);
 }
 
 /** Maximale Offline-Zeit in Sekunden. */
@@ -78,7 +98,7 @@ export function applyOffline(game: Game, now = Date.now()): OfflineSummary | nul
   return { seconds, counted, efficiency, simulated, gains };
 }
 
-const EXPORT_PREFIX = 'ZDB1:';
+export const EXPORT_PREFIX = 'ZDB1:';
 
 function toBase64(text: string): string {
   const bytes = new TextEncoder().encode(text);

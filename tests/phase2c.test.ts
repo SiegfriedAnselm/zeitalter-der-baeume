@@ -2,12 +2,12 @@ import { describe, expect, it } from 'vitest';
 import { content } from '../src/data';
 import { Game } from '../src/engine/game';
 import { scoutReport, type KnownEnemy } from '../src/engine/combat';
-import { deserialize, SAVE_VERSION, serialize } from '../src/engine/state';
+import { deserialize, OldSaveError, serialize } from '../src/engine/state';
 import { D } from '../src/engine/num';
 
 function announced(): Game {
   const g = new Game(content);
-  g.state.stats['made:planks'] = D(20);
+  g.state.stats['made:logs'] = D(60); // Runde 3: erste Welle nach 60 Stämmen (vorher 15 Bretter)
   g.simulate(1);
   return g;
 }
@@ -96,18 +96,19 @@ describe('Phase 2c: Gegner-Wissen nur durch Aufklärung', () => {
     expect(a.isVisible('sc_council')).toBe(false);
   });
 
-  it('ein v8-Stand lädt ohne geschenkte Aufklärung', () => {
+  it('Spielstand-Schnitt: wird abgelehnt statt migriert – vorher: ein v8-Stand lädt ohne geschenkte Aufklärung', () => {
     const g = announced();
     g.state.waves.next = 7;
     g.state.waves.best = 6;
     const raw = JSON.parse(serialize(g.state));
     raw.version = 8;
-    const s = deserialize(JSON.stringify(raw), content);
-    expect(s.version).toBe(SAVE_VERSION);
-    const g2 = new Game(content, s);
-    expect(g2.state.waves.next).toBe(7);
-    expect(Object.keys(g2.state.nodes).filter((id) => id.startsWith('sc_'))).toEqual([]);
-    expect(scoutReport(g2).current.groups).toBeNull();
-    expect(scoutReport(g2).forecast).toBeNull();
+    // Runde 3: Spielstand-Schnitt (SAVE_CUT_VERSION 13) – Stände vor v13 werden nicht mehr migriert, sondern abgelehnt;
+    // der Rohtext bleibt zum Sichern erhalten (ENTSCHEIDUNGEN.md). Ersetzt die alte Migrations-Prüfung dieses Tests.
+    expect(() => deserialize(JSON.stringify(raw), content)).toThrow(OldSaveError);
+    try {
+      deserialize(JSON.stringify(raw), content);
+    } catch (e) {
+      expect((e as OldSaveError).raw).toBe(JSON.stringify(raw));
+    }
   });
 });

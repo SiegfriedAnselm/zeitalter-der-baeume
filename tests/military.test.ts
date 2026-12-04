@@ -7,20 +7,25 @@ import { D } from '../src/engine/num';
 const club = content.combat.units.find((u) => u.id === 'club')!;
 
 describe('Gebäude und Militär', () => {
-  it('Gebäude-Reich erscheint nach 50 Brettern', () => {
+  // Runde 3: Bretter gibt es erst in der Jungsteinzeit – das Gebäude-Reich kommt nach 150 Stämmen
+  it('Gebäude-Reich erscheint nach 150 Stämmen', () => {
     const g = new Game(content);
     expect(g.isVisible('buildings')).toBe(false);
-    g.state.stats['made:planks'] = D(50);
+    g.state.stats['made:logs'] = D(150);
     g.simulate(1);
     expect(g.isVisible('buildings')).toBe(true);
     expect(g.isVisible('b_longhouse')).toBe(true);
     expect(g.isVisible('b_barracks')).toBe(false);
   });
 
-  it('Kaserne ab Bronzezeit, Militär-Reich mit der Kaserne', () => {
+  // Runde 3: Kaserne spät in der Urzeit, nach der Palisade auf Level 2 (AS B.3: Krieger und Steinschleuderer)
+  it('Kaserne nach der Palisade (Urzeit), Militär-Reich mit der Kaserne', () => {
     const g = new Game(content);
-    g.state.stats['made:planks'] = D(50);
-    g.state.age = 2;
+    g.state.stats['made:logs'] = D(150);
+    g.recompute();
+    g.simulate(1);
+    expect(g.isVisible('b_barracks')).toBe(false);
+    g.state.nodes.d_wall = { tier: 1, level: 2 };
     g.recompute();
     g.simulate(1);
     expect(g.isVisible('b_barracks')).toBe(true);
@@ -30,7 +35,7 @@ describe('Gebäude und Militär', () => {
     g.simulate(1);
     expect(g.isVisible('military')).toBe(true);
     expect(g.isVisible('u_club')).toBe(true);
-    expect(g.isVisible('u_spear')).toBe(false); // erst Eisenzeit
+    expect(g.isVisible('u_spear')).toBe(false); // erst Jungsteinzeit
   });
 
   // Phase 5: Die Truppgröße kommt aus der Ausbildung (tests/phase5.test.ts), nicht mehr aus den Leveln.

@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
 import { content } from '../src/data';
-import { oldTroopSize } from '../src/data/migrations';
 import { weaves } from '../src/data/weave';
 import { applyLosses, armyCap, armyUsed, cancelOrder, militiaStats, setRefill, soldierCost, tickArmy, train, trainBlock, trainSec, troop } from '../src/engine/army';
 import { armyTotals, defenders, startBattle, unitStats } from '../src/engine/combat';
@@ -8,7 +7,7 @@ import { Game } from '../src/engine/game';
 import { D } from '../src/engine/num';
 import { assign, isWounded, newResident, skillOf } from '../src/engine/residents';
 import { runBot } from '../src/engine/bot';
-import { deserialize, SAVE_VERSION, serialize } from '../src/engine/state';
+import { deserialize, OldSaveError, SAVE_VERSION, serialize } from '../src/engine/state';
 
 /**
  * Umbau Phase 5 – Militär: Ausbildung mit Zeit und Warteschlange, Kosten (Nahrung, später Stoff, Ausrüstung),
@@ -56,7 +55,7 @@ describe('Phase 5 – Daten', () => {
     for (const id of ['m_militia', 'u_club', 'u_sling', 'u_spear', 'u_archer', 'u_scout']) {
       const n = content.nodes.find((x) => x.id === id)!;
       expect(weaves[id], id).toBeDefined();
-      expect(Object.keys(n.cost.extras as object).length, id).toBeGreaterThan(0);
+      expect(n.cost.levels?.[0]?.length ?? 0, id).toBeGreaterThan(1); // Runde 3: Leiter steckt in cost.levels
       expect(n.gates?.level?.[5], id).toBeDefined();
       expect(n.gates?.tier?.[2], id).toBeDefined();
     }
@@ -263,8 +262,8 @@ describe('Phase 5 – Spielstand und Bots', () => {
     tickArmy(new Game(content, s), 1);
   });
 
-  it('v11 → v12: alte Trupps werden zu ausgebildeten, ausgerüsteten Soldaten – nichts wird schwächer', () => {
-    expect(SAVE_VERSION).toBe(12);
+  it('Spielstand-Schnitt: wird abgelehnt statt migriert – vorher: v11 → v12: alte Trupps werden zu ausgebildeten, ausgerüsteten Soldaten – nichts wird schwächer', () => {
+    expect(SAVE_VERSION).toBe(13);
     const g = new Game(content);
     g.state.age = 3;
     g.state.nodes.b_barracks = { tier: 1, level: 3 };
@@ -274,18 +273,14 @@ describe('Phase 5 – Spielstand und Bots', () => {
     const raw = JSON.parse(serialize(g.state));
     raw.version = 11;
     delete raw.army;
-    const s = deserialize(JSON.stringify(raw), content);
-    expect(s.version).toBe(12);
-    expect(s.army.units.club).toEqual({ plain: 0, geared: oldTroopSize(2, 3) });
-    expect(s.army.units.archer).toEqual({ plain: 0, geared: 6 });
-    expect(s.nodes.u_club).toEqual({ tier: 2, level: 3 });
-    // Stärke: alte Truppgröße × alte Werte ≤ neue (ausgerüstet + Drill)
-    const ng = new Game(content, s);
-    const club = unitStats(ng, unit('club'));
-    expect(club.size).toBe(14);
-    const oldAtk = unit('club').atk * (1 + (ng.stats['army.b_barracks%'] ?? 0) * 2); // früher +10 % je Kasernen-Level
-    expect(club.atk).toBeGreaterThan(oldAtk);
-    expect(s.log.some((l) => l.text.includes('ausgebildet'))).toBe(true);
+    // Runde 3: Spielstand-Schnitt (SAVE_CUT_VERSION 13) – Stände vor v13 werden nicht mehr migriert, sondern abgelehnt;
+    // der Rohtext bleibt zum Sichern erhalten (ENTSCHEIDUNGEN.md). Ersetzt die alte Migrations-Prüfung dieses Tests.
+    expect(() => deserialize(JSON.stringify(raw), content)).toThrow(OldSaveError);
+    try {
+      deserialize(JSON.stringify(raw), content);
+    } catch (e) {
+      expect((e as OldSaveError).raw).toBe(JSON.stringify(raw));
+    }
   });
 
   it('beide Militär-Wege sind spielbar (Bots, 4 h): Berufssoldaten und Miliz', () => {

@@ -64,6 +64,7 @@ export function validateContent(c: Content): string[] {
     for (const t of n.cost.tiers) for (const r of Object.keys(t)) if (!res.has(r)) errors.push(`${n.id}: Kostenrohstoff ${r} fehlt`);
     if (n.cost.extras)
       for (const step of Object.values(n.cost.extras)) for (const r of Object.keys(step)) if (!res.has(r)) errors.push(`${n.id}: Zusatzrohstoff ${r} fehlt`);
+    for (const l of n.cost.levels ?? []) for (const [r] of l) if (!res.has(r)) errors.push(`${n.id}: Level-Rohstoff ${r} fehlt`);
     for (const g of [...Object.values(n.gates?.level ?? {}), ...Object.values(n.gates?.tier ?? {})]) cond(n.id + ' (Hürde)', g);
     // Rezeptwahl (Phase 4c): alle Umwandlungen eines Glieds laufen mit derselben Rate, sonst stimmt die Anzeige nicht
     const convs = n.effects.filter((e) => e.type === 'convert');

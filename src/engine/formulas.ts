@@ -76,35 +76,20 @@ export function tierCostBase(cost: CostDef, tier: number): Record<string, number
   return t[Math.min(tier, t.length) - 1] ?? {};
 }
 
-/** Grundkosten für Stufe/Level inklusive Zweit-Rohstoff (Stufe I ab `secondCostFromLevel`). */
-export function baseCostFor(cost: CostDef, tier: number, level: number, b: Balance): Record<string, number> {
-  const base = tierCostBase(cost, tier);
-  if (!cost.second || tier !== 1 || level < b.secondCostFromLevel) return base;
-  return { ...base, ...cost.second };
-}
-
 /**
- * Zusatz-Rohstoffe der hohen Level: Ab Level `levelExtras.fromLevel` kommt je Level ein weiterer Rohstoff
- * des Zeitalters dazu, in dem die Stufe frei wird (Level 4: einer, Level 5: zwei …). Rohstoffe, die schon in
- * den Grundkosten stehen, werden übersprungen. Menge je Zusatz-Rohstoff: `share` × Durchschnitt der Grundkosten.
- * Knoten können eigene Zusätze angeben (`CostDef.extras`) oder sie abschalten (`extras: false`).
+ * Grundkosten für Stufe/Level (Mengen auf Grundkosten-Niveau, noch ohne Level- und Stufenfaktor).
+ * Mit `levels` (Level n = n Ressourcen, Runde 3): die ersten `level` Güter der Stufe. Sonst (Test-Inhalte):
+ * Grundkosten der Stufe plus eigene Zusätze (`extras`, kumulativ).
  */
-export function levelExtras(def: NodeDef, tier: number, level: number, b: Balance, ring = 1): Record<string, number> {
-  const x = b.levelExtras;
-  const extras = def.cost.extras;
-  if (extras === false) return {};
-  if (extras) return ownExtras(extras, level);
-  if (level < x.fromLevel) return {};
-  const base = baseCostFor(def.cost, tier, level, b);
-  if (b.prestige.resource in base) return {};
-  const age = Math.min(tierAgeRequirement(tier, b, ring), b.tierAgeCap);
-  const pool = (x.perAge[age] ?? []).filter((r) => !(r in base));
-  const count = Math.min(level - x.fromLevel + 1, pool.length);
-  const vals = Object.values(base);
-  const avg = vals.length ? vals.reduce((a, v) => a + v, 0) / vals.length : 0;
-  const amount = Math.max(1, Math.round(avg * x.share));
-  const out: Record<string, number> = {};
-  for (const r of pool.slice(0, count)) out[r] = amount;
+export function baseCostFor(cost: CostDef, tier: number, level: number): Record<string, number> {
+  if (cost.levels?.length) {
+    const list = cost.levels[Math.min(tier, cost.levels.length) - 1] ?? [];
+    const out: Record<string, number> = {};
+    for (const [r, v] of list.slice(0, Math.max(1, level))) out[r] = (out[r] ?? 0) + v;
+    return out;
+  }
+  const out: Record<string, number> = { ...tierCostBase(cost, tier) };
+  if (cost.extras) for (const [r, v] of Object.entries(ownExtras(cost.extras, level))) out[r] = (out[r] ?? 0) + v;
   return out;
 }
 
@@ -172,8 +157,8 @@ export function levelCost(
   ring = 1,
 ): Record<string, Decimal> {
   if (def.firstFree && tier === 1 && level === 1) return {};
-  const base: Record<string, number> = { ...baseCostFor(def.cost, tier, level, b) };
-  for (const [r, v] of Object.entries(levelExtras(def, tier, level, b, ring))) base[r] = (base[r] ?? 0) + v;
+  void ring;
+  const base = baseCostFor(def.cost, tier, level);
   const processor = def.effects.some((e) => e.type === 'convert');
   const lm = def.cost.levelMult ?? (processor ? b.costLevelMultProcessor : b.costLevelMult);
   const tm = def.cost.tierMult ?? b.costTierMult;
@@ -234,9 +219,10 @@ export function allInputs(e: ConvertEffect): Record<Id, number> {
   return convertInput(e, Infinity);
 }
 
-/** Alle Rohstoffe, die in den Kosten eines Knotens vorkommen können (Stufen, Zweit-Rohstoff, eigene Zusätze). */
+/** Alle Rohstoffe, die in den Kosten eines Knotens vorkommen können (Level-Reihen, Stufen, Zweit-Rohstoff, eigene Zusätze). */
 export function costResources(cost: CostDef): Set<Id> {
   const out = new Set<Id>();
+  for (const l of cost.levels ?? []) for (const [r] of l) out.add(r);
   for (const t of cost.tiers) Object.keys(t).forEach((r) => out.add(r));
   if (cost.second) Object.keys(cost.second).forEach((r) => out.add(r));
   if (cost.extras) for (const x of Object.values(cost.extras)) Object.keys(x).forEach((r) => out.add(r));

@@ -1,15 +1,24 @@
 import type { AgeDef, Cond } from '../engine/types';
 import { balance } from './balance';
 
-/** Kettenglieder (Herstellung/Verarbeitung) der Steinzeit-Ketten – für „in jeder Kette ein Glied auf …“. */
-const stoneAgeChains: Record<string, string[]> = {
-  wood: ['forester', 'lumberjack', 'sawmill', 'platemill'],
-  food: ['gatherer', 'hunter', 'fisher', 'field'],
-  stone: ['stonecollector', 'quarry', 'mason'],
+/**
+ * Kettenglieder (Herstellung/Verarbeitung) je Kette und Epoche – für „in jeder Kette ein Glied auf …“.
+ * Urzeit: nur die Glieder der Epoche 1; Jungsteinzeit: dazu die umgezogenen Glieder (Sägewerk, Fischer, Feld, Steinbruch, Steinmetz).
+ */
+const chainsAge1: Record<string, string[]> = {
+  wood: ['forester', 'lumberjack'],
+  food: ['gatherer', 'hunter'],
+  stone: ['stonecollector'],
   reed: ['reedcutter', 'ropery'],
-  armory: ['tipmaker', 'fletcher'],
 };
-const eachChain = (c: (id: string) => Cond): Cond[] => Object.values(stoneAgeChains).map((ids) => ({ any: ids.map(c) }));
+const chainsAge2: Record<string, string[]> = {
+  wood: ['lumberjack', 'sawmill'],
+  food: ['hunter', 'fisher', 'field'],
+  stone: ['quarry', 'mason'],
+  reed: ['reedcutter', 'ropery'],
+  armory: ['tipmaker'],
+};
+const eachChain = (chains: Record<string, string[]>, c: (id: string) => Cond): Cond[] => Object.values(chains).map((ids) => ({ any: ids.map(c) }));
 const guildsAtL3: Cond = {
   atLeast: 3,
   of: ['woodcutter', 'gatherer', 'hunter', 'fisher', 'farmer', 'stonemason', 'carpenter', 'herder', 'tanner', 'scholar', 'miner', 'smelter', 'smith', 'bowyer'].map(
@@ -18,16 +27,19 @@ const guildsAtL3: Cond = {
 };
 
 /**
- * Die 9 Zeitalter. `cost` und `levels` gelten für den Aufstieg IN dieses Zeitalter.
+ * Die 10 Epochen (Runde 3, Phase 1). `cost` und `levels` gelten für den Aufstieg IN diese Epoche.
+ * Umgeformt aus den 9 Zeitaltern von Runde 2: Steinzeit → Urzeit + Jungsteinzeit, Eisenzeit + Antike → Eisenzeit (Antike),
+ * neu Epoche 10 (gesperrt bis Phase 13). Die Bedingungen sind die alten, auf die neuen Epochen verteilt; Wellenziel +
+ * Tribut + Epochen-Meilenstein ersetzen sie in Phase 4 (Wellenziele schon in `balance.ageWaveTargets`).
  */
 export const ages: AgeDef[] = [
-  { n: 1, name: 'Steinzeit', color: '#8a7a64', cost: {}, levels: 0, doctrines: [], desc: 'Holz, Stein, Nahrung' },
+  { n: 1, name: 'Urzeit', color: '#8a7a64', cost: {}, levels: 0, doctrines: [], desc: 'Holz, Nahrung, Steine, Schilf und die ersten Werkzeuge' },
   {
-    n: 2, name: 'Bronzezeit', color: '#b0793a', levels: 50, research: ['orelore'],
-    cost: { plates: 20, food: 120, stone: 70 },
-    // Querschnitt (VERFLECHTUNG.md 7): Welle, Langhaus, Bewohner und in jeder Steinzeit-Kette ein Glied auf Level 5
-    require: [{ wave: balance.ageWave[2] }, { node: 'b_longhouse', level: 3 }, { residents: 8 }, ...eachChain((id) => ({ node: id, level: 5 }))],
-    desc: 'Kupfer, Zinn und Bronze, Wissen. Stufe II aller Knoten wird möglich.',
+    n: 2, name: 'Jungsteinzeit', color: '#6f8a4a', levels: 25,
+    cost: { logs: 80, food: 80, stone: 40 },
+    // Aus dem alten Steinzeit-Aufstieg: Welle, Langhaus, Bewohner und in jeder Urzeit-Kette ein Glied auf Level 3
+    require: [{ wave: balance.ageWave[2] }, { node: 'b_longhouse', level: 2 }, { residents: 5 }, ...eachChain(chainsAge1, (id) => ({ node: id, level: 3 }))],
+    desc: 'Sägewerk, Steinbruch und Steinmetz, Fischer und Feld, Köhlerei. Stufe II aller Urzeit-Knoten wird möglich.',
     doctrines: [
       { id: 'craft', name: 'Handwerk', desc: '+15 % Produktion', effects: [{ type: 'stat', key: 'prod%:*', amount: 0.15 }] },
       { id: 'trade', name: 'Handel', desc: '−12 % Kosten', effects: [{ type: 'stat', key: 'cost%:*', amount: -0.12 }] },
@@ -35,10 +47,10 @@ export const ages: AgeDef[] = [
     ],
   },
   {
-    n: 3, name: 'Eisenzeit', color: '#5b6470', levels: 300, research: ['metallurgy'],
-    cost: { bronze: 120, chisel: 20, sickle: 20, knowledge: 200, blocks: 60, cloth: 40, leather: 25 },
-    require: [{ node: 'b_barracks', level: 3 }, { residents: 20 }, guildsAtL3, ...eachChain((id) => ({ node: id, level: 1, tier: 2 }))],
-    desc: 'Eisenerz, Kohle, Eisen, Gold. Stufe III wird möglich.',
+    n: 3, name: 'Bronzezeit', color: '#b0793a', levels: 60, research: ['orelore'],
+    cost: { planks: 40, food: 120, blocks: 30 },
+    require: [{ wave: balance.ageWave[3] }, { node: 'b_longhouse', level: 3 }, { residents: 8 }, ...eachChain(chainsAge2, (id) => ({ node: id, level: 4 }))],
+    desc: 'Kupfer, Zinn und Bronze, Weide, Schrift. Plattenwerk und Pfeile.',
     doctrines: [
       { id: 'craft3', name: 'Zünfte', desc: '+20 % Produktion', effects: [{ type: 'stat', key: 'prod%:*', amount: 0.2 }] },
       { id: 'storage3', name: 'Vorratshaltung', desc: '+50 % Lagerplatz überall', effects: [{ type: 'stat', key: 'storage%:*', amount: 0.5 }] },
@@ -46,26 +58,29 @@ export const ages: AgeDef[] = [
     ],
   },
   {
-    n: 4, name: 'Antike', color: '#a88a3c', levels: 570, research: ['philosophy'],
-    cost: { iron: 400, coins: 250, knowledge: 1500, food: 600, leather: 80 },
-    require: [{ node: 'university' }, { node: 'b_smithy', level: 3 }, { residents: 35 }, { skill: '*', gte: 0.6 }],
-    desc: 'Marmor, Glaube & Kultur, erstes Wunder, Ballista.',
+    // Eisenzeit und Antike sind eine Epoche: Bedingungen des alten Eisenzeit-Aufstiegs
+    n: 4, name: 'Eisenzeit (Antike)', color: '#5b6470', levels: 300, research: ['metallurgy'],
+    cost: { bronze: 120, chisel: 20, sickle: 20, knowledge: 200, blocks: 60, cloth: 40, leather: 25 },
+    require: [{ node: 'b_barracks', level: 3 }, { residents: 20 }, guildsAtL3, ...eachChain(chainsAge2, (id) => ({ node: id, level: 1, tier: 2 }))],
+    desc: 'Eisenerz, Eisen, Gold und Münzen, Marmor, Glaube & Kultur, erstes Wunder, Ballista.',
     doctrines: doctrines(4, 'Republik', 'Kult', 'Legion'),
   },
   {
-    n: 5, name: 'Mittelalter', color: '#6b4f8a', levels: 1050, research: ['mechanics'],
+    // Bedingungen des alten Antike-Aufstiegs (die Antike ist jetzt Teil der Eisenzeit) und Kosten des Mittelalters
+    n: 5, name: 'Mittelalter', color: '#6b4f8a', levels: 800, research: ['philosophy', 'mechanics'],
     cost: { marble: 400, coins: 500, faith: 300, knowledge: 6000 },
-    desc: 'Stahl, Burgen, Ritter, Trebuchet.',
+    require: [{ node: 'university' }, { node: 'b_smithy', level: 3 }, { residents: 35 }, { skill: '*', gte: 0.6 }],
+    desc: 'Stahl, Burgen, Ritter, Feuerturm, Windmühle.',
     doctrines: doctrines(5, 'Gilden', 'Kirche', 'Lehnswesen'),
   },
   {
     n: 6, name: 'Renaissance', color: '#2f7a7a', levels: 1250, research: ['education'],
     cost: { steel: 400, marble: 800, culture: 400, knowledge: 2.5e4 },
-    desc: 'Papier, Bücher, Schießpulver, Kanonenturm, Musketiere.',
+    desc: 'Papier, Bücher, Schießpulver, Kohle, Hochofen, Kanonenturm, Musketiere.',
     doctrines: doctrines(6, 'Kaufleute', 'Humanismus', 'Söldner'),
   },
   {
-    n: 7, name: 'Industrie', color: '#7a4a32', levels: 1750, research: ['gunpowder'],
+    n: 7, name: 'Industrialisierung', color: '#7a4a32', levels: 1750, research: ['gunpowder'],
     cost: { books: 400, gunpowder: 300, steel: 1000, knowledge: 1e5 },
     desc: 'Dampf, Fabriken, Förderbänder, Mörser.',
     doctrines: doctrines(7, 'Kapital', 'Aufklärung', 'Wehrpflicht'),
@@ -79,12 +94,20 @@ export const ages: AgeDef[] = [
   {
     n: 9, name: 'Zukunft', color: '#2a8aa8', levels: 2200, research: ['combustion'],
     cost: { fuel: 800, power: 2000, goods: 1500, knowledge: 1.5e6 },
-    desc: 'Silizium, Chips, Fusion, Laserturm, Drohnen. Danach wächst alles unendlich weiter.',
+    desc: 'Silizium, Chips, Fusion, Laserturm, Drohnen.',
     doctrines: doctrines(9, 'Automation', 'Singularität', 'Roboterarmee'),
+  },
+  {
+    // Epoche 10 kommt mit Phase 13 (Magie, Glaube, Verderbnis, Meisterberufe). Bis dahin: Ring sichtbar, Aufstieg gesperrt.
+    // Die Doktrin dieser Epoche ist die Weihe (Kirche / Unterwelt / Bann) – ebenfalls Phase 13.
+    n: 10, name: 'Zeitalter der Magie und des Glaubens', color: '#8a4ac8', levels: 3000, locked: true,
+    cost: { chips: 1000, power: 5000, faith: 1e4 },
+    desc: 'Magie und Glaube, Verderbnis, Meisterberufe. Kommt später – danach wächst alles unendlich weiter.',
+    doctrines: [],
   },
 ];
 
-/** Drei Doktrinen je spätem Zeitalter: Wirtschaft, Geist, Krieg (je Zeitalter etwas stärker). */
+/** Drei Doktrinen je späterer Epoche: Wirtschaft, Geist, Krieg (je Epoche etwas stärker). */
 function doctrines(n: number, eco: string, mind: string, war: string): AgeDef['doctrines'] {
   const k = 1 + (n - 4) * 0.25;
   return [

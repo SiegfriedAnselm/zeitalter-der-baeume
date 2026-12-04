@@ -2,7 +2,7 @@ import { useEffect, useReducer } from 'preact/hooks';
 import { content } from '../data';
 import { Game } from '../engine/game';
 import { D, fmt, setNumberFormat, type NumberFormat } from '../engine/num';
-import { applyOffline, exportText, loadGame, saveGame, SAVE_KEY, type OfflineSummary } from '../engine/save';
+import { applyOffline, exportText, loadSave, oldSaveText, OLD_SAVE_KEY, saveGame, SAVE_KEY, type OfflineSummary } from '../engine/save';
 import { appVersion } from '../data/changelog';
 import type { GameEvent, Id } from '../engine/types';
 
@@ -53,6 +53,8 @@ function loadSettings(): Settings {
 class Store {
   game: Game;
   /** Startbildschirm oder Spiel. Auf dem Startbildschirm steht die Zeit still. */
+  /** Rohtext eines alten Spielstands (vor 0.7.0), der nicht mehr geladen werden kann – bis „Neu beginnen“. */
+  oldSave: string | null = null;
   screen: 'title' | 'game' = 'title';
   /** Gibt es einen gespeicherten Spielstand? */
   hasSave = false;
@@ -76,9 +78,10 @@ class Store {
   private toastId = 0;
 
   constructor() {
-    const loaded = ls ? loadGame(content, ls) : null;
+    const { game: loaded, old } = ls ? loadSave(content, ls) : { game: null, old: null };
     this.game = loaded ?? new Game(content);
     this.hasSave = !!loaded;
+    this.oldSave = old;
     this.lastSeenVersion = this.settings.seenVersion;
     this.applySettings();
   }
@@ -259,9 +262,11 @@ class Store {
     this.emit();
   }
 
-  /** Neues Spiel (überschreibt den gespeicherten Stand). */
+  /** Neues Spiel (überschreibt den gespeicherten Stand; ein alter Stand vor dem Schnitt wird erst jetzt verworfen). */
   reset() {
     ls?.removeItem(SAVE_KEY);
+    ls?.removeItem(OLD_SAVE_KEY);
+    this.oldSave = null;
     this.game = new Game(content);
     this.sel = null;
     this.enterGame();
@@ -298,14 +303,25 @@ class Store {
     this.emit();
   }
 
+  /** Alten Stand (vor dem Spielstand-Schnitt) unverändert als Datei herunterladen. */
+  downloadOldSave(): boolean {
+    if (!this.oldSave) return false;
+    return this.download(oldSaveText(this.oldSave), 'zeitalter-der-baeume-alter-stand');
+  }
+
   /** Spielstand als Datei herunterladen. */
   downloadSave(): boolean {
     if (typeof document === 'undefined') return false;
     if (this.screen === 'game') this.save();
-    const blob = new Blob([exportText(this.game)], { type: 'text/plain' });
+    return this.download(exportText(this.game), 'zeitalter-der-baeume');
+  }
+
+  private download(text: string, name: string): boolean {
+    if (typeof document === 'undefined') return false;
+    const blob = new Blob([text], { type: 'text/plain' });
     const a = document.createElement('a');
     a.href = URL.createObjectURL(blob);
-    a.download = `zeitalter-der-baeume-${new Date().toISOString().slice(0, 10)}.txt`;
+    a.download = `${name}-${new Date().toISOString().slice(0, 10)}.txt`;
     a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 1000);
     return true;

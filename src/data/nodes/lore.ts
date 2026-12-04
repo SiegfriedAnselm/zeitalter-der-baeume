@@ -1,6 +1,6 @@
 import type { NodeDef } from '../../engine/types';
 
-/** Wissen (Rohstoff): Lagerfeuer (Steinzeit) → Schreiber → Bibliothek (Bronzezeit) → Universität (Eisenzeit). */
+/** Wissen (Rohstoff): Lagerfeuer (Urzeit) → Schreiber → Bibliothek (Bronzezeit) → Universität (Eisenzeit/Antike). */
 export const loreNodes: NodeDef[] = [
   {
     id: 'campfire', category: 'lore', name: 'Lagerfeuer', icon: 'campfire', hireLabel: 'Entzünden',
@@ -11,8 +11,8 @@ export const loreNodes: NodeDef[] = [
   {
     id: 'scribe', category: 'lore', name: 'Schreiber', icon: 'scroll', hireLabel: 'Einstellen',
     desc: 'Ritzt Wissen in Tontafeln. Verbraucht Nahrung, um bei Kräften zu bleiben.',
-    ring: 2,
-    unlock: { all: [{ age: 2 }, { stat: 'made:knowledge', gte: 20 }] },
+    ring: 3,
+    unlock: { all: [{ age: 3 }, { stat: 'made:knowledge', gte: 20 }] },
     hint: 'Geschichten gehen verloren, wenn niemand sie festhält. (Bronzezeit)',
     discoverText: 'Jemand beginnt, Zeichen in Ton zu ritzen. Die Schrift ist erfunden!',
     effects: [{ type: 'convert', input: { food: 2 }, output: { knowledge: 3 }, perMin: 3 }],
@@ -21,17 +21,17 @@ export const loreNodes: NodeDef[] = [
   {
     id: 'library', category: 'lore', name: 'Bibliothek', icon: 'book', hireLabel: 'Bauen',
     desc: 'Gesammeltes Wissen vermehrt sich: +15 % Wissen je Level.',
-    ring: 2,
-    unlock: { all: [{ age: 2 }, { stat: 'made:knowledge', gte: 100 }] },
+    ring: 3,
+    unlock: { all: [{ age: 3 }, { stat: 'made:knowledge', gte: 100 }] },
     hint: 'So viele Tafeln – sie bräuchten einen eigenen Raum. (Bronzezeit)',
     discoverText: 'Die Tafeln brauchen einen eigenen Raum: die erste Bibliothek.',
     effects: [{ type: 'stat', key: 'prod%:knowledge', amount: 0.15, growth: 1 }],
     cost: { tiers: [{ blocks: 40, plates: 20 }, { iron: 8, coins: 5 }, { iron: 20, coins: 12 }] },
   },
   {
-    id: 'university', category: 'lore', ring: 3, name: 'Universität', icon: 'crown', hireLabel: 'Gründen',
+    id: 'university', category: 'lore', ring: 4, name: 'Universität', icon: 'crown', hireLabel: 'Gründen',
     desc: 'Gelehrte forschen gemeinsam. Wandelt Münzen und Nahrung in viel Wissen.',
-    unlock: { all: [{ age: 3 }, { node: 'library', level: 3 }] },
+    unlock: { all: [{ age: 4 }, { node: 'library', level: 3 }] },
     hint: 'Wenn Gelehrte zusammenkämen … (Eisenzeit, Bibliothek Level 3)',
     discoverText: 'Gelehrte schließen sich zusammen: die Universität.',
     effects: [{ type: 'convert', input: { coins: 1, food: 3 }, output: { knowledge: 8 }, perMin: 3 }],

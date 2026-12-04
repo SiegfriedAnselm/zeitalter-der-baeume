@@ -3,7 +3,7 @@ import { Game } from '../src/engine/game';
 import { levelCost, scale } from '../src/engine/formulas';
 import { D, fmt, fmtTime, roman } from '../src/engine/num';
 import { applyOffline, loadGame, offlineEfficiency, saveGame, SAVE_KEY } from '../src/engine/save';
-import { deserialize, SAVE_VERSION, serialize } from '../src/engine/state';
+import { deserialize, OldSaveError, serialize } from '../src/engine/state';
 import { balance } from '../src/data/balance';
 import { fixture } from './fixture';
 
@@ -49,28 +49,28 @@ describe('Formeln', () => {
     expect(levelCost(def, 2, 1, balance).b.toNumber()).toBe(160);
   });
 
-  it('Level 4 und 5 brauchen zusätzliche Rohstoffe des Zeitalters', () => {
+  // Runde 3 (Level n = n Ressourcen): ersetzt „Level 4 und 5 brauchen zusätzliche Rohstoffe des Zeitalters“ (balance.levelExtras.perAge
+  // gibt es nicht mehr). Die Güter je Level stehen fest in cost.levels; eigene Zusätze ohne levels (Test-Inhalte) gelten weiter.
+  it('Level n kostet die ersten n Güter der Stufe (cost.levels)', () => {
     const def = { ...fixture().nodes[0], firstFree: false };
-    expect(Object.keys(levelCost(def, 1, 3, balance))).toEqual(['a']);
-    // Steinzeit: Level 4 + Nahrung, Level 5 + Nahrung + Steine; Menge = 50 % der Grundkosten, gleich skaliert
-    expect(Object.keys(levelCost(def, 1, 4, balance))).toEqual(['a', 'food']);
-    expect(Object.keys(levelCost(def, 1, 5, balance))).toEqual(['a', 'food', 'stone']);
-    expect(levelCost(def, 1, 4, balance).food.toNumber()).toBe(40); // 5 × 2,0³ = 40
-    // Was schon in den Grundkosten steht, wird übersprungen
-    const withFood = { ...def, cost: { tiers: [{ food: 10 }] } };
-    expect(Object.keys(levelCost(withFood, 1, 5, balance))).toEqual(['food', 'stone', 'planks']);
-    // Eigene Zusätze und Abschalten
+    const lv = { ...def, cost: { tiers: [{ a: 10 }], levels: [[['a', 10], ['food', 5], ['stone', 4], ['b', 3], ['c', 2]], [['b', 10], ['cloth', 5]]] as Array<Array<[string, number]>> } };
+    for (let L = 1; L <= 5; L++) expect(Object.keys(levelCost(lv, 1, L, balance)).length).toBe(L);
+    expect(Object.keys(levelCost(lv, 1, 3, balance))).toEqual(['a', 'food', 'stone']);
+    // Mengen skalieren wie die Grundkosten: 5 × 2,0³ = 40
+    expect(levelCost(lv, 1, 4, balance).food.toNumber()).toBe(40);
+    // Stufe II hat ihre eigene Reihe; ist sie kürzer, bleibt es bei allen Gütern der Reihe
+    expect(Object.keys(levelCost(lv, 2, 1, balance))).toEqual(['b']);
+    expect(Object.keys(levelCost(lv, 2, 5, balance))).toEqual(['b', 'cloth']);
+    // Ohne levels: nur Grundkosten (keine Epochen-Zusätze mehr)
+    expect(Object.keys(levelCost(def, 1, 5, balance))).toEqual(['a']);
+    // Eigene Zusätze ohne levels (Test-Inhalte) und Abschalten
     const own = { ...def, cost: { tiers: [{ a: 10 }], extras: { 4: { b: 3 }, 5: { c: 2 } } } };
     expect(Object.keys(levelCost(own, 1, 5, balance))).toEqual(['a', 'b', 'c']);
-    // Eigene Leiter ab Level 2 (Verflechtung): gleiche Rohstoffe addieren sich zu den Grundkosten
     const ladder = { ...def, cost: { tiers: [{ a: 10 }], extras: { 2: { b: 3 }, 4: { a: 2 } } } };
     expect(Object.keys(levelCost(ladder, 1, 2, balance))).toEqual(['a', 'b']);
     expect(levelCost(ladder, 1, 4, balance).a.toNumber()).toBe(12 * 8);
     const none = { ...def, cost: { tiers: [{ a: 10 }], extras: false as const } };
     expect(Object.keys(levelCost(none, 1, 5, balance))).toEqual(['a']);
-    // Höhere Stufe: Zusätze aus dem Zeitalter, in dem die Stufe frei wird (Stufe II → Bronzezeit: Stoff, Leder, Bronze)
-    expect(Object.keys(levelCost(def, 2, 4, balance))).toEqual(['b', 'cloth']);
-    expect(Object.keys(levelCost(def, 2, 5, balance))).toEqual(['b', 'cloth', 'leather']);
   });
 
   it('Zahlenformat', () => {
@@ -293,7 +293,7 @@ describe('Speichern und Offline', () => {
     expect(s.nodes.prod.level).toBe(1);
   });
 
-  it('Migration von Version 0', () => {
+  it('Spielstand-Schnitt: wird abgelehnt statt migriert – vorher: Migration von Version 0', () => {
     const g = new Game(fixture());
     const old = JSON.parse(serialize(g.state));
     old.version = 0;
@@ -302,29 +302,31 @@ describe('Speichern und Offline', () => {
     delete old.waves;
     delete old.research;
     delete old.legacy;
-    const s = deserialize(JSON.stringify(old), fixture());
-    expect(s.version).toBe(SAVE_VERSION);
-    expect(s.viewed).toEqual({});
-    expect(s.abilities).toEqual({});
-    expect(s.waves.next).toBe(1);
-    expect(s.research.queue).toEqual([]);
-    expect(s.legacy.runs).toBe(0);
+    // Runde 3: Spielstand-Schnitt (SAVE_CUT_VERSION 13) – Stände vor v13 werden nicht mehr migriert, sondern abgelehnt;
+    // der Rohtext bleibt zum Sichern erhalten (ENTSCHEIDUNGEN.md). Ersetzt die alte Migrations-Prüfung dieses Tests.
+    expect(() => deserialize(JSON.stringify(old), fixture())).toThrow(OldSaveError);
+    try {
+      deserialize(JSON.stringify(old), fixture());
+    } catch (e) {
+      expect((e as OldSaveError).raw).toBe(JSON.stringify(old));
+    }
   });
 
-  it('Migration von Version 5: Pause wird zur Auslastung 0 %', () => {
+  it('Spielstand-Schnitt: wird abgelehnt statt migriert – vorher: Migration von Version 5: Pause wird zur Auslastung 0 %', () => {
     const g = new Game(fixture());
     g.buy('prod');
     const old = JSON.parse(serialize(g.state));
     old.version = 5;
     old.nodes.prod = { tier: 1, level: 1, paused: true };
     old.nodes.boost = { tier: 1, level: 2, paused: false };
-    const s = deserialize(JSON.stringify(old), fixture());
-    expect(s.version).toBe(SAVE_VERSION);
-    expect(s.nodes.prod).toEqual({ tier: 1, level: 1, load: 0 });
-    expect(s.nodes.boost).toEqual({ tier: 1, level: 2 });
-    const g2 = new Game(fixture(), s);
-    g2.simulate(60);
-    expect(g2.machines.prod.limit).toBe('paused');
+    // Runde 3: Spielstand-Schnitt (SAVE_CUT_VERSION 13) – Stände vor v13 werden nicht mehr migriert, sondern abgelehnt;
+    // der Rohtext bleibt zum Sichern erhalten (ENTSCHEIDUNGEN.md). Ersetzt die alte Migrations-Prüfung dieses Tests.
+    expect(() => deserialize(JSON.stringify(old), fixture())).toThrow(OldSaveError);
+    try {
+      deserialize(JSON.stringify(old), fixture());
+    } catch (e) {
+      expect((e as OldSaveError).raw).toBe(JSON.stringify(old));
+    }
   });
 
   it('Neuere Version wird abgelehnt', () => {
@@ -354,7 +356,8 @@ describe('Speichern und Offline', () => {
       g.state.age = age;
       return offlineEfficiency(g);
     });
-    expect(eff.map((e) => Math.round(e * 100))).toEqual([20, 30, 60, 100, 100]);
+    // Runde 3: Tabelle auf 10 Epochen gestreckt (Jungsteinzeit 25 %, Mittelalter 60 %, Zukunft/Epoche 10 100 %)
+    expect(eff.map((e) => Math.round(e * 100))).toEqual([20, 25, 60, 100, 100]);
   });
 
   it('Kaputter Spielstand liefert null statt Absturz', () => {

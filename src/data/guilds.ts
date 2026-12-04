@@ -6,31 +6,31 @@ import { tiered } from './costs';
  * wenn ein Kettenglied mit diesem Beruf schon früher kommt (siehe `withJobs`).
  */
 export const professions: ProfessionDef[] = [
-  // Epoche 1
+  // Epoche 1 (Urzeit)
   { id: 'gatherer', name: 'Sammler', female: 'Sammlerin', icon: 'food', ring: 1, desc: 'Beeren, lose Steine, Schilf am Ufer' },
   { id: 'woodcutter', name: 'Holzfäller', female: 'Holzfällerin', icon: 'axe', ring: 1, desc: 'Pflanzen und Fällen im Wald' },
   { id: 'hunter', name: 'Jäger', female: 'Jägerin', icon: 'bow', ring: 1, desc: 'Wild für die Küche' },
-  { id: 'fisher', name: 'Fischer', female: 'Fischerin', icon: 'fish', ring: 1, desc: 'Netze und Reusen am Fluss' },
-  { id: 'farmer', name: 'Bauer', female: 'Bäuerin', icon: 'wheat', ring: 1, desc: 'Felder bestellen, Seile drehen' },
+  { id: 'fisher', name: 'Fischer', female: 'Fischerin', icon: 'fish', ring: 2, desc: 'Netze und Reusen am Fluss' },
+  { id: 'farmer', name: 'Bauer', female: 'Bäuerin', icon: 'wheat', ring: 2, desc: 'Felder bestellen, Seile drehen' },
   // Phase 4c: Werkbank (Steinwerkzeuge)
   { id: 'toolmaker', name: 'Werkzeugmacher', female: 'Werkzeugmacherin', icon: 'hammer', ring: 1, desc: 'Hammer, Axt, Grabstock und Schaber' },
-  // Epoche 2
-  { id: 'herder', name: 'Hirte', female: 'Hirtin', icon: 'sheep', ring: 2, desc: 'Schafe, Hühner, Wolle und Stoff' },
+  // Epoche 2 (Jungsteinzeit); der Hirte kommt mit der Weide in der Bronzezeit
+  { id: 'herder', name: 'Hirte', female: 'Hirtin', icon: 'sheep', ring: 3, desc: 'Schafe, Hühner, Wolle und Stoff' },
   { id: 'stonemason', name: 'Steinmetz', female: 'Steinmetzin', icon: 'wall', ring: 2, desc: 'Fels brechen, Quader und Spitzen schlagen' },
   { id: 'carpenter', name: 'Zimmermann', female: 'Zimmerin', icon: 'saw', ring: 2, desc: 'Sägen, Leimen, Schäfte schnitzen' },
   { id: 'charcoaler', name: 'Köhler', female: 'Köhlerin', icon: 'coal', ring: 2, desc: 'Meiler für Holzkohle' },
   { id: 'tanner', name: 'Gerber', female: 'Gerberin', icon: 'hide', ring: 2, desc: 'Häute zu Leder, Leder zu Rüstung' },
-  // Epoche 3
+  // Epoche 3 (Bronzezeit)
   { id: 'miner', name: 'Bergmann', female: 'Bergfrau', icon: 'ore', ring: 3, desc: 'Erz, Gold und Kohle aus dem Berg' },
   { id: 'smelter', name: 'Schmelzer', female: 'Schmelzerin', icon: 'fire', ring: 3, desc: 'Öfen für Bronze, Eisen und Stahl' },
   { id: 'smith', name: 'Schmied', female: 'Schmiedin', icon: 'anvil', ring: 3, desc: 'Werkzeuge und Klingen' },
   { id: 'bowyer', name: 'Bogenbauer', female: 'Bogenbauerin', icon: 'bow', ring: 3, desc: 'Bögen mit Sehne' },
-  // Später
+  // Epoche 4 (Eisenzeit/Antike)
   { id: 'builder', name: 'Baumeister', female: 'Baumeisterin', icon: 'hammer', ring: 4, desc: 'Repariert schneller (ab Phase 8)' },
   { id: 'trader', name: 'Händler', female: 'Händlerin', icon: 'coin', ring: 4, desc: 'Münzen und Handel' },
   { id: 'scholar', name: 'Gelehrter', female: 'Gelehrte', icon: 'book', ring: 4, desc: 'Wissen, Schrift, Bücher' },
   { id: 'priest', name: 'Priester', female: 'Priesterin', icon: 'temple', ring: 4, desc: 'Glaube und Kultur' },
-  { id: 'militia', name: 'Milizionär', female: 'Milizionärin', icon: 'shield', ring: 2, desc: 'Verteidigt das Dorf, lernt im Kampf', learn: 0.2 },
+  { id: 'militia', name: 'Milizionär', female: 'Milizionärin', icon: 'shield', ring: 1, desc: 'Verteidigt das Dorf, lernt im Kampf', learn: 0.2 },
   // Moderne
   { id: 'mathematician', name: 'Mathematiker', female: 'Mathematikerin', icon: 'target', ring: 7, desc: 'Rechnen für Technik und Handel' },
   { id: 'engineer', name: 'Ingenieur', female: 'Ingenieurin', icon: 'gear', ring: 7, desc: 'Dampf, Fabriken, Kraftwerke' },
@@ -92,7 +92,8 @@ export const houseNode: NodeDef = {
 
 /** Krankenhaus (Gebäude-Reich): heilt verwundete Bewohner schneller. */
 export const hospitalNode: NodeDef = {
-  id: 'b_hospital', category: 'b_village', name: 'Krankenhaus', icon: 'heart', hireLabel: 'Bauen',
+  // Runde 3: Jungsteinzeit (Heilerhütte)
+  id: 'b_hospital', category: 'b_village', name: 'Krankenhaus', icon: 'heart', hireLabel: 'Bauen', ring: 2,
   tierNames: ['Heilerhütte', 'Krankenhaus', 'Hospital'],
   desc: 'Verwundete Bewohner (auch die Miliz) werden schneller gesund, und der Feldscher rettet Soldaten, die sonst fallen würden.',
   unlock: { all: [{ node: 'house' }, { flag: 'waveSeen' }] },

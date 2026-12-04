@@ -8,7 +8,8 @@ import { ageCost } from './costs';
 const trainTable: Record<string, NonNullable<UnitDef['train']>> = {
   club: { sec: 20, cost: { food: 15 }, gear: { armor: 1 } },
   sling: { sec: 20, cost: { food: 12 }, gear: { arrowheads: 4 } },
-  spear: { sec: 30, cost: { food: 25, cloth: 2 }, gear: { armor: 1, arrowheads: 3 } },
+  // Runde 3: Speerträger in der Jungsteinzeit – Stoff und Rüstung gibt es erst in der Bronzezeit, dafür Seile und mehr Spitzen
+  spear: { sec: 30, cost: { food: 25, ropes: 2 }, gear: { arrowheads: 5 } },
   archer: { sec: 30, cost: { food: 20, cloth: 2, arrows: 4 }, gear: { bows: 1, armor: 1 } },
   scout: { sec: 40, cost: { food: 40, cloth: 2, leather: 2 }, gear: { armor: 1, swords: 1 } },
   sword: { sec: 40, cost: { food: 40, cloth: 4 }, gear: { swords: 1, armor: 2 } },
@@ -52,8 +53,8 @@ export const combat: CombatConfig = {
   ],
   units: withTraining([
     // Kaserne
-    { id: 'club', name: 'Keulenkrieger', building: 'b_barracks', ring: 2, atk: 3, def: 2, hp: 30, speed: 5, desc: 'Billig und zäh – die ersten Krieger des Dorfes.' },
-    { id: 'spear', name: 'Speerträger', building: 'b_barracks', ring: 3, atk: 6, def: 4, hp: 50, speed: 5, desc: 'Halten Reiter und schnelle Gegner auf Abstand.' },
+    { id: 'club', name: 'Keulenkrieger', building: 'b_barracks', ring: 1, atk: 3, def: 2, hp: 30, speed: 5, desc: 'Billig und zäh – die ersten Krieger des Dorfes.' },
+    { id: 'spear', name: 'Speerträger', building: 'b_barracks', ring: 2, atk: 6, def: 4, hp: 50, speed: 5, desc: 'Halten Reiter und schnelle Gegner auf Abstand.' },
     { id: 'sword', name: 'Schwertkämpfer', building: 'b_barracks', ring: 4, atk: 14, def: 8, hp: 90, speed: 5, desc: 'Gut gerüstet, stark im Handgemenge.' },
     { id: 'pike', name: 'Pikenier', building: 'b_barracks', ring: 5, atk: 30, def: 16, hp: 180, speed: 4, desc: 'Lange Spieße gegen schwere Gegner.' },
     { id: 'halberd', name: 'Hellebardier', building: 'b_barracks', ring: 6, atk: 70, def: 30, hp: 380, speed: 4, desc: 'Schlägt und sticht zugleich.' },
@@ -61,7 +62,7 @@ export const combat: CombatConfig = {
     { id: 'soldier', name: 'Soldaten', building: 'b_barracks', ring: 8, atk: 380, def: 120, hp: 1700, speed: 7, desc: 'Moderne Ausrüstung, Funk, Helme.' },
     { id: 'exo', name: 'Exo-Soldaten', building: 'b_barracks', ring: 9, atk: 900, def: 260, hp: 3600, speed: 9, desc: 'Kraftanzüge aus der Zukunft.' },
     // Schießhaus
-    { id: 'sling', name: 'Schleuderer', building: 'b_range', ring: 2, atk: 2.5, def: 1, hp: 18, speed: 5, range: 30, antiAir: true, desc: 'Steine treffen auch Vögel.' },
+    { id: 'sling', name: 'Schleuderer', building: 'b_range', ring: 1, atk: 2.5, def: 1, hp: 18, speed: 5, range: 30, antiAir: true, desc: 'Steine treffen auch Vögel.' },
     { id: 'archer', name: 'Bogenschützen', building: 'b_range', ring: 3, atk: 5, def: 2, hp: 30, speed: 5, range: 45, antiAir: true, desc: 'Große Reichweite, trifft Fliegende.' },
     { id: 'xbow', name: 'Armbrustschützen', building: 'b_range', ring: 5, atk: 22, def: 6, hp: 80, speed: 4, range: 50, antiAir: true, desc: 'Langsam, aber durchschlagend.' },
     { id: 'musket', name: 'Musketiere', building: 'b_range', ring: 6, atk: 55, def: 12, hp: 160, speed: 4, range: 55, antiAir: true, desc: 'Pulverdampf und laute Salven.' },
@@ -79,23 +80,24 @@ export const combat: CombatConfig = {
     { id: 'mech', name: 'Kampfroboter', building: 'b_workshop', ring: 9, atk: 1800, def: 400, hp: 7000, speed: 9, range: 70, antiAir: true, desc: 'Die Zukunft des Krieges.' },
    ]),
   // Miliz (Phase 5): Bewohner mit Arbeitsplatz „Bürgerwehr“ – schwächer als Berufssoldaten, wachsen mit Erfahrung
-  militia: { node: 'm_militia', job: 'militia', atk: 2.5, def: 1.5, hp: 28, speed: 5, ageGrowth: 2.2 },
+  // ageFrom 3: Die Miliz wächst ab der Bronzezeit (früher Zeitalter 2) je Epoche ×ageGrowth
+  militia: { node: 'm_militia', job: 'militia', atk: 2.5, def: 1.5, hp: 28, speed: 5, ageGrowth: 2.2, ageFrom: 3 },
   enemies: [
     {
       id: 'normal', share: 3, fromAge: 1, fromWave: 1, hp: 18, speed: 6, dmg: 2.5, armor: 0,
-      names: ['Plünderer', 'Krieger', 'Söldner', 'Legionär', 'Fußknecht', 'Landsknecht', 'Infanterist', 'Soldat', 'Kampfdroide'],
+      names: ['Plünderer', 'Räuber', 'Krieger', 'Legionär', 'Fußknecht', 'Landsknecht', 'Infanterist', 'Soldat', 'Kampfdroide', 'Untoter'],
     },
     {
       id: 'fast', share: 1.5, fromAge: 1, fromWave: 3, hp: 10, speed: 12, dmg: 1.5, armor: 0,
-      names: ['Wolf', 'Streitwagen', 'Reiter', 'Kavallerist', 'Husar', 'Dragoner', 'Kradmelder', 'Jeep', 'Schwebegleiter'],
+      names: ['Wolf', 'Wolfsrudel', 'Streitwagen', 'Reiter', 'Husar', 'Dragoner', 'Kradmelder', 'Jeep', 'Schwebegleiter', 'Schattenreiter'],
     },
     {
       id: 'armored', share: 1, fromAge: 1, fromWave: 6, hp: 40, speed: 4, dmg: 4, armor: 0.45,
-      names: ['Bär', 'Schildträger', 'Panzerreiter', 'Kriegselefant', 'Panzerritter', 'Kürassier', 'Panzerzug', 'Panzer', 'Mech'],
+      names: ['Bär', 'Höhlenbär', 'Schildträger', 'Kriegselefant', 'Panzerritter', 'Kürassier', 'Panzerzug', 'Panzer', 'Mech', 'Dämon'],
     },
     {
-      id: 'flying', share: 1, fromAge: 2, fromWave: 4, hp: 12, speed: 9, dmg: 2, armor: 0, flying: true,
-      names: ['Krähenschwarm', 'Raubvögel', 'Brandvögel', 'Kriegsadler', 'Falkner', 'Ballon', 'Doppeldecker', 'Kampfjet', 'Drohne'],
+      id: 'flying', share: 1, fromAge: 3, fromWave: 4, hp: 12, speed: 9, dmg: 2, armor: 0, flying: true,
+      names: ['Krähenschwarm', 'Krähenschwarm', 'Raubvögel', 'Kriegsadler', 'Falkner', 'Ballon', 'Doppeldecker', 'Kampfjet', 'Drohne', 'Gefallener Engel'],
     },
   ],
   waves: {
@@ -107,7 +109,7 @@ export const combat: CombatConfig = {
     bossEvery: 10,
     bossHp: 12,
     bossDmg: 5,
-    bossNames: ['Höhlenbär', 'Kriegsherr', 'Eisenkönig', 'Feldherr', 'Schwarzer Ritter', 'Kanonenmeister', 'Panzerzug', 'Kampfpanzer', 'Titan'],
+    bossNames: ['Höhlenbär', 'Häuptling', 'Kriegsherr', 'Eisenkönig', 'Schwarzer Ritter', 'Kanonenmeister', 'Panzerzug', 'Kampfpanzer', 'Titan', 'Erzdämon'],
     distance: 100,
     metersPerRange: 5,
     armyShare: 0.35,
@@ -118,7 +120,8 @@ export const combat: CombatConfig = {
     restSec: 20,
     maxSec: 300,
     firstWave: {
-      cond: { stat: 'made:planks', gte: 15 },
+      // Runde 3: Bretter gibt es erst in der Jungsteinzeit – die erste Welle kündigt sich nach den ersten Stämmen an
+      cond: { stat: 'made:logs', gte: 60 },
       text: 'Späher melden Plünderer am Waldrand. Sie greifen an, sobald du die Welle startest – bereite dich vor.',
     },
     reward: { fame: 4, fameGrowth: 1.13, bossFameMult: 5, loot: { food: 8, logs: 8 }, lootGrowth: 1.12 },

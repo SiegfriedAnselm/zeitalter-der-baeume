@@ -6,7 +6,7 @@ import { D } from '../src/engine/num';
 
 function bronze(): Game {
   const g = new Game(content);
-  g.state.age = 2;
+  g.state.age = 3; // Runde 3: Bronzezeit = Epoche 3
   g.recompute();
   g.checkDiscoveries(true);
   return g;
@@ -76,11 +76,15 @@ describe('Forschung', () => {
 
   it('Zeitalter-Aufstieg braucht Forschung', () => {
     const g = new Game(content);
+    // Runde 3: Bronzezeit (3) → Eisenzeit/Antike (4) braucht Metallurgie; Querschnitt: Kaserne L3, 20 Bewohner, Gilden
     g.state.age = 3;
     g.recompute();
     const ai = g.ageInfo();
-    expect(ai.missingResearch).toEqual(['philosophy']);
-    expect(ai.reqsOk).toBe(false); // Querschnitt: Universität, Schmiede L3, 35 Bewohner, ein Meister
+    expect(ai.missingResearch).toEqual(['metallurgy']);
+    expect(ai.reqsOk).toBe(false);
+    g.state.age = 4;
+    g.recompute();
+    expect(g.ageInfo().missingResearch).toEqual(['philosophy', 'mechanics']);
   });
 
   it('Forschungsstand übersteht Speichern', () => {

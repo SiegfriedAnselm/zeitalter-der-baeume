@@ -1,6 +1,6 @@
 import type { NodeDef } from '../../engine/types';
 
-/** Bronzezeit: Kupfermine, Zinnmine → Schmelze (Bronze) → Gießerei (Bronzewerkzeuge), Metalllager. */
+/** Bronzezeit (Epoche 3): Kupfermine, Zinnmine → Schmelze (Bronze) → Gießerei (Bronzewerkzeuge), Metalllager. */
 export const bronzeNodes: NodeDef[] = [
   {
     id: 'coppermine', category: 'bronze', name: 'Kupfermine', icon: 'copper', hireLabel: 'Graben',
@@ -51,7 +51,7 @@ export const bronzeNodes: NodeDef[] = [
   },
 ];
 
-/** Eisenzeit: Eisenmine + Köhlerei (Kohle) → Rennofen → Hochofen. */
+/** Eisenzeit (Antike): Eisenmine + Holzkohle (Köhlerei, Jungsteinzeit) → Rennofen; Hochofen erst in der Renaissance (Runde 3). */
 export const ironNodes: NodeDef[] = [
   {
     id: 'ironmine', category: 'iron', name: 'Eisenmine', icon: 'ore', hireLabel: 'Graben',
@@ -60,25 +60,17 @@ export const ironNodes: NodeDef[] = [
     cost: { tiers: [{ chisel: 30, blocks: 30 }, { iron: 20, coins: 10 }] },
   },
   {
-    id: 'charcoal', category: 'iron', name: 'Köhlerei', icon: 'coal', hireLabel: 'Bauen',
-    desc: 'Verkohlt drei Stämme langsam zu zwei Kohle.',
-    unlock: { node: 'ironmine' },
-    hint: 'Für Eisen braucht es heißeres Feuer als für Bronze.',
-    discoverText: 'Holz, langsam unter Erde verbrannt, wird zu Kohle – heiß genug für Eisen.',
-    effects: [{ type: 'convert', input: { logs: 3 }, output: { coal: 2 }, perMin: 3 }],
-    cost: { tiers: [{ stoneaxe: 20, logs: 60 }, { iron: 15, coins: 8 }] },
-  },
-  {
     id: 'bloomery', category: 'iron', name: 'Rennofen', icon: 'fire', hireLabel: 'Bauen',
     desc: 'Schmilzt zwei Eisenerz mit einer Kohle zu einem Eisen.',
-    unlock: { stat: 'made:coal', gte: 5 },
-    hint: 'Erz und Kohle – fehlt nur der Ofen.',
+    unlock: { stat: 'made:ironOre', gte: 10 },
+    hint: 'Erz und Holzkohle – fehlt nur der Ofen.',
     discoverText: 'Der erste Rennofen glüht. Eisen!',
     effects: [{ type: 'convert', input: { ironOre: 2, coal: 1 }, output: { iron: 1 }, perMin: 3 }],
     cost: { tiers: [{ blocks: 40, bellows: 10 }, { iron: 20, coins: 10 }] },
   },
   {
-    id: 'blastfurnace', category: 'iron', name: 'Hochofen', icon: 'tower', hireLabel: 'Bauen',
+    // Runde 3: Renaissance (PK: Gusseisen), Umbau in Phase 10
+    id: 'blastfurnace', category: 'iron', name: 'Hochofen', icon: 'tower', hireLabel: 'Bauen', ring: 6,
     desc: 'Größer und heißer: drei Eisenerz und eine Kohle werden zu zwei Eisen.',
     unlock: { stat: 'made:iron', gte: 60 },
     hint: 'Ein höherer Ofen wäre heißer …',

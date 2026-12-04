@@ -14,7 +14,7 @@ const store = (id: string, category: string, name: string, group: string, ring: 
 });
 
 export const laterNodes: NodeDef[] = [
-  // ---------------------------------------------------------------- Antike: Marmor
+  // ---------------------------------------------------------------- Eisenzeit (Antike): Marmor
   {
     id: 'marblequarry', category: 'marble', name: 'Marmorbruch', icon: 'stone', hireLabel: 'Aufschlagen', ring: 4,
     desc: 'Weißer Stein für Tempel und Säulen.',
@@ -38,11 +38,12 @@ export const laterNodes: NodeDef[] = [
     cost: bootstrap(5, 2),
   },
   {
-    id: 'coalpit', category: 'steel', name: 'Kohlenzeche', icon: 'coal', hireLabel: 'Abteufen', ring: 5,
+    // Runde 3: Renaissance (PK: Steinkohle ab Epoche 6), Umbau in Phase 10
+    id: 'coalpit', category: 'steel', name: 'Kohlenzeche', icon: 'coal', hireLabel: 'Abteufen', ring: 6,
     desc: 'Tiefe Schächte liefern viel Kohle.',
     unlock: { node: 'steelworks' },
     effects: [{ type: 'produce', res: 'coal', perMin: 20 }],
-    cost: tiered(5, 1.5),
+    cost: tiered(6, 1.5),
   },
   store('steelstore', 'steel', 'Stahllager', 'steelyard', 5, 200, 'steelworks'),
   // ---------------------------------------------------------------- Renaissance: Bücher und Pulver

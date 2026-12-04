@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { content } from '../src/data';
 import { Game } from '../src/engine/game';
 import { convertInput, levelCost } from '../src/engine/formulas';
-import { deserialize, SAVE_VERSION, serialize } from '../src/engine/state';
+import { deserialize, OldSaveError, serialize } from '../src/engine/state';
 import { D } from '../src/engine/num';
 
 const node = (id: string) => content.nodes.find((n) => n.id === id)!;
@@ -45,7 +45,7 @@ describe('Phase 3: Rezept je Stufe', () => {
 });
 
 describe('Phase 3: Wird gebraucht für', () => {
-  it('liest auch den Zweit-Rohstoff ab Level 2 (cost.second) – Steine und Seile des Sägewerks', () => {
+  it('liest auch die Güter der höheren Level (Runde 3: cost.levels statt cost.second) – Steine und Seile des Sägewerks', () => {
     const g = new Game(content);
     expect(g.usedFor('stone').costs).toContain('sawmill');
     expect(g.usedFor('ropes').costs).toEqual(expect.arrayContaining(['sawmill', 'd_wall', 'b_longhouse']));
@@ -80,10 +80,11 @@ describe('Phase 3: Sockel', () => {
 });
 
 describe('Phase 3: Schilf und Seile', () => {
-  it('Schilf-Kategorie erscheint mit dem Sägewerk, Seilerei nach Schilfsammler und erstem Schilf', () => {
+  // Runde 3: Das Sägewerk ist in die Jungsteinzeit gezogen – Schilf kommt jetzt mit dem Steinsammler
+  it('Schilf-Kategorie erscheint mit dem Steinsammler, Seilerei nach Schilfsammler und erstem Schilf', () => {
     const g = new Game(content);
     expect(g.isVisible('reed')).toBe(false);
-    g.state.nodes.sawmill = { tier: 1, level: 1 };
+    g.state.nodes.stonecollector = { tier: 1, level: 1 };
     g.recompute();
     g.checkDiscoveries(true);
     expect(g.isVisible('reed')).toBe(true);
@@ -106,7 +107,7 @@ describe('Phase 3: Schilf und Seile', () => {
 });
 
 describe('Spielstand v8 → Phase 3', () => {
-  it('ein v8-Stand lädt, die neuen Güter stehen auf 0 und alles läuft', () => {
+  it('Spielstand-Schnitt: wird abgelehnt statt migriert – vorher: ein v8-Stand lädt, die neuen Güter stehen auf 0 und alles läuft', () => {
     const g = new Game(content);
     g.state.nodes.forester = { tier: 1, level: 2 };
     g.state.nodes.lumberjack = { tier: 1, level: 1 };
@@ -115,15 +116,13 @@ describe('Spielstand v8 → Phase 3', () => {
     const raw = JSON.parse(serialize(g.state));
     raw.version = 8;
     for (const r of newGoods) delete raw.res[r];
-    const s = deserialize(JSON.stringify(raw), content);
-    expect(s.version).toBe(SAVE_VERSION);
-    const g2 = new Game(content, s);
-    for (const r of newGoods) expect(g2.res(r).toNumber(), r).toBe(0);
-    g2.simulate(120);
-    g2.checkDiscoveries(true);
-    expect(g2.isVisible('reed')).toBe(true);
-    expect(g2.buy('reedcutter')).toBe(true);
-    g2.simulate(60);
-    expect(g2.res('reed').toNumber()).toBeGreaterThan(0);
+    // Runde 3: Spielstand-Schnitt (SAVE_CUT_VERSION 13) – Stände vor v13 werden nicht mehr migriert, sondern abgelehnt;
+    // der Rohtext bleibt zum Sichern erhalten (ENTSCHEIDUNGEN.md). Ersetzt die alte Migrations-Prüfung dieses Tests.
+    expect(() => deserialize(JSON.stringify(raw), content)).toThrow(OldSaveError);
+    try {
+      deserialize(JSON.stringify(raw), content);
+    } catch (e) {
+      expect((e as OldSaveError).raw).toBe(JSON.stringify(raw));
+    }
   });
 });

@@ -77,22 +77,23 @@ describe('Kettenregeln (alle Ketten)', () => {
     }
   });
 
-  it('Förster: Level 1–3 nur Bäume, Level 4 + Nahrung, Level 5 + Nahrung + Seile (eigene Leiter, VERFLECHTUNG.md 4)', () => {
+  // Runde 3 (Level n = n Ressourcen) ersetzt „Level 1–3 nur Bäume, Level 4 + Nahrung, Level 5 + Nahrung + Seile“:
+  // Die alte Leiter (Nahrung, Seile) bleibt in ihrer Reihenfolge, kommt aber früher; aufgefüllt mit Urzeit-Gütern.
+  it('Förster: Level 1 Bäume, dann Nahrung und Seile aus der alten Leiter, Level 4/5 aufgefüllt (Level n = n)', () => {
     const forester = content.nodes.find((n) => n.id === 'forester')!;
-    expect(Object.keys(levelCost(forester, 1, 3, content.balance))).toEqual(['trees']);
-    expect(Object.keys(levelCost(forester, 1, 4, content.balance))).toEqual(['trees', 'food']);
-    expect(Object.keys(levelCost(forester, 1, 5, content.balance))).toEqual(['trees', 'food', 'ropes']);
+    expect(Object.keys(levelCost({ ...forester, firstFree: false }, 1, 1, content.balance))).toEqual(['trees']); // Level 1 ist gratis (Start)
+    expect(Object.keys(levelCost(forester, 1, 2, content.balance))).toEqual(['trees', 'food']);
+    expect(Object.keys(levelCost(forester, 1, 3, content.balance))).toEqual(['trees', 'food', 'ropes']);
+    expect(Object.keys(levelCost(forester, 1, 5, content.balance)).length).toBe(5);
   });
 });
 
-/** Querschnitt für den Aufstieg in die Bronzezeit erfüllen (Forschung, Welle, Langhaus, Bewohner, je Kette ein Glied L5). */
+/** Querschnitt für den Aufstieg in die Jungsteinzeit erfüllen (Runde 3: Welle, Langhaus L2, 5 Bewohner, je Urzeit-Kette ein Glied L3). */
 function meetAge2(g: Game) {
-  g.state.research.done.orelore = 0;
-  g.state.flags['research:orelore'] = '1';
   g.state.waves.best = content.balance.ageWave[2];
-  g.state.nodes.b_longhouse = { tier: 1, level: 3 };
-  for (const id of ['mason', 'reedcutter', 'tipmaker']) g.state.nodes[id] = { tier: 1, level: 5 };
-  while (g.state.residents.list.length < 8) g.state.residents.list.push(newResident(g.state.residents, content));
+  g.state.nodes.b_longhouse = { tier: 1, level: 2 };
+  g.state.nodes.ropery = { tier: 1, level: 3 };
+  while (g.state.residents.list.length < 5) g.state.residents.list.push(newResident(g.state.residents, content));
   g.recompute();
 }
 
@@ -102,11 +103,12 @@ describe('Rohstoff-Ketten Zeitalter 1–3', () => {
     expect(tierAgeRequirement(2, b, 1)).toBe(2);
     expect(tierAgeRequirement(2, b, 3)).toBe(4);
     expect(tierAgeRequirement(20, b, 1)).toBe(9);
+    // Runde 3: Eisen gehört zur Epoche 4 – Stufe II erst in Epoche 5
     const g = new Game(content);
-    g.state.age = 3;
+    g.state.age = 4;
     g.state.nodes.ironmine = { tier: 1, level: 5 };
     g.recompute();
-    expect(g.buyInfo('ironmine').block).toEqual({ kind: 'age', age: 4 });
+    expect(g.buyInfo('ironmine').block).toEqual({ kind: 'age', age: 5 });
   });
 
   it('Kategorien erscheinen erst im passenden Zeitalter-Ring', () => {
@@ -120,13 +122,17 @@ describe('Rohstoff-Ketten Zeitalter 1–3', () => {
     // Nebel: Ein Zeitalter-Ring ist erst sichtbar, wenn man in diesem Zeitalter ist – auch nicht als „???“
     expect(g.isTeased('bronze')).toBe(false);
     expect(g.isTeased('iron')).toBe(false);
-    expect(g.requirements('bronze')[0]).toMatchObject({ kind: 'cond', ok: false, cond: { age: 2 } });
-    // Gelehrsamkeit kommt seit der Verflechtung schon in der Steinzeit – mit dem Steinmetz (Lagerfeuer)
+    // Runde 3: Bronze ist Epoche 3
+    expect(g.requirements('bronze')[0]).toMatchObject({ kind: 'cond', ok: false, cond: { age: 3 } });
+    // Gelehrsamkeit (Lagerfeuer) gehört in die Urzeit – sie kommt mit der Werkbank (Runde 3; vorher Steinmetz)
     expect(g.isVisible('lore')).toBe(false);
-    g.state.nodes.mason = { tier: 1, level: 1 };
+    g.state.nodes.workbench = { tier: 1, level: 1 };
     g.checkDiscoveries(true);
     expect(g.isVisible('lore')).toBe(true);
     g.state.age = 2;
+    g.checkDiscoveries(true);
+    expect(g.isVisible('bronze')).toBe(false);
+    g.state.age = 3;
     g.checkDiscoveries(true);
     expect(g.isVisible('bronze')).toBe(true);
   });
@@ -141,7 +147,8 @@ describe('Rohstoff-Ketten Zeitalter 1–3', () => {
     g.simulate(60);
     expect(g.res('bronze').toNumber()).toBeCloseTo(5, 1); // 2,5 Güsse/min
     expect(g.res('logs').toNumber()).toBeCloseTo(30 - 5 / (2 * content.balance.wearPerMult), 1);
-    expect(g.res('copper').toNumber()).toBeCloseTo(22.5, 1);
+    // Runde 3: Lager + Eingangspuffer der Schmelze
+    expect(g.res('copper').toNumber() + g.buffered('copper')).toBeCloseTo(22.5, 1);
   });
 
   it('Rennofen wartet auf Kohle, wenn keine Köhlerei läuft', () => {
@@ -161,19 +168,16 @@ describe('Rohstoff-Ketten Zeitalter 1–3', () => {
     for (const [r, v] of Object.entries(a.cost)) g.state.res[r] = D(v);
     g.state.nodes.forester = { tier: 1, level: 5 };
     g.state.nodes.lumberjack = { tier: 1, level: 5 };
-    g.state.nodes.sawmill = { tier: 1, level: 5 };
     g.state.nodes.gatherer = { tier: 1, level: 3 };
-    g.state.nodes.platemill = { tier: 1, level: 5 };
     g.state.nodes.woodstore = { tier: 1, level: 5 };
     g.state.nodes.stonecollector = { tier: 1, level: 5 };
     g.state.nodes.hunter = { tier: 1, level: 5 };
-    g.state.nodes.field = { tier: 1, level: 5 };
     g.state.nodes.granary = { tier: 1, level: 4 };
-    g.state.nodes.quarry = { tier: 1, level: 3 };
     g.recompute();
-    // Verflechtung: Der Aufstieg braucht zusätzlich Erzkunde und einen Querschnitt (VERFLECHTUNG.md 7)
+    // Verflechtung: Der Aufstieg braucht einen Querschnitt (VERFLECHTUNG.md 7); Runde 3: in die Jungsteinzeit ohne Forschung
     expect(g.ageInfo().ok).toBe(false);
-    expect(g.ageInfo().missingResearch).toEqual(['orelore']);
+    expect(g.ageInfo().reqsOk).toBe(false);
+    expect(g.ageInfo().missingResearch).toEqual([]);
     meetAge2(g);
     expect(g.ageInfo().reqsOk).toBe(true);
     expect(g.ageInfo().ok).toBe(true);
@@ -189,11 +193,14 @@ describe('Rohstoff-Ketten Zeitalter 1–3', () => {
     // Phase 4c: Die Bronzezeit dauerte vorher vor allem wegen Stillständen (Stoff für Bewohner 18–20) über 12 h; ohne sie
     // gut 3 h. Zielzeiten gibt es nicht mehr (UMBAU-PLAN 2) – der Test bleibt Untergrenze gegen Abkürzungen:
     // Steinzeit mehr als 2 h, Bronzezeit mehr als 2 h (vorher: Eisenzeit erst nach dem Dreifachen der Steinzeit).
-    const r = runBot(content, { seconds: 10 * 3600 });
+    // Runde 3: Die alte Steinzeit ist jetzt Urzeit + Jungsteinzeit. Die Untergrenze gilt für beide zusammen (Bronzezeit
+    // nicht vor 2 h), jede der beiden Epochen dauert für sich mindestens 40 min.
+    const r = runBot(content, { seconds: 4 * 3600 });
     const a2 = r.ages.find((a) => a.age === 2)!;
     const a3 = r.ages.find((a) => a.age === 3)!;
-    expect(a2.t).toBeGreaterThan(2 * 3600);
+    expect(a2.t).toBeGreaterThan(40 * 60);
     expect(a3).toBeDefined();
-    expect(a3.t - a2.t).toBeGreaterThan(2 * 3600);
+    expect(a3.t - a2.t).toBeGreaterThan(40 * 60);
+    expect(a3.t).toBeGreaterThan(2 * 3600);
   }, 120000);
 });

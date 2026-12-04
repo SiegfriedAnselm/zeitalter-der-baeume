@@ -14,12 +14,12 @@ function barracksEffects(id: string, cap: number): NodeDef['effects'] {
 }
 
 export const buildingNodes: NodeDef[] = [
-  // Dorfgebäude (ab 50 Brettern)
+  // Dorfgebäude (ab 150 Stämmen)
   {
     id: 'b_longhouse', category: 'b_village', name: 'Langhaus', icon: 'village', hireLabel: 'Bauen',
     desc: 'Mehr Leute unter einem Dach: +8 % Produktion je Level.',
     effects: [{ type: 'stat', key: 'prod%:*', amount: 0.08, growth: 1 }],
-    cost: { tiers: [{ planks: 40, stone: 30, ropes: 8 }, { blocks: 20, bronze: 6 }, { iron: 15, blocks: 30 }] },
+    cost: { tiers: [{ logs: 50, stone: 30, ropes: 8 }, { blocks: 20, bronze: 6 }, { iron: 15, blocks: 30 }] },
   },
   {
     id: 'b_camp', category: 'b_village', name: 'Holzfällerlager', icon: 'axe', hireLabel: 'Bauen',
@@ -30,10 +30,11 @@ export const buildingNodes: NodeDef[] = [
       { type: 'stat', key: 'prod%:logs', amount: 0.15, growth: 1 },
       { type: 'stat', key: 'prod%:trees', amount: 0.15, growth: 1 },
     ],
-    cost: { tiers: [{ planks: 30, logs: 40, ropes: 6 }, { stoneaxe: 8, planks: 60 }, { iron: 10, plates: 20 }] },
+    cost: { tiers: [{ logs: 60, ropes: 6 }, { stoneaxe: 8, planks: 60 }, { iron: 10, plates: 20 }] },
   },
   {
-    id: 'b_warehouse', category: 'b_village', name: 'Lagerhaus', icon: 'warehouse', hireLabel: 'Bauen',
+    // Runde 3: Jungsteinzeit (Sesshaftigkeit)
+    id: 'b_warehouse', category: 'b_village', name: 'Lagerhaus', icon: 'warehouse', hireLabel: 'Bauen', ring: 2,
     desc: '+10 % Platz in allen Lagern je Level.',
     unlock: { node: 'b_longhouse' },
     hint: 'Erst ein Langhaus.',
@@ -41,53 +42,53 @@ export const buildingNodes: NodeDef[] = [
     cost: { tiers: [{ planks: 50, stone: 50 }, { blocks: 30, bronze: 10 }, { iron: 20, blocks: 40 }] },
   },
   {
-    id: 'b_windmill', category: 'b_village', name: 'Windmühle', icon: 'wheat', hireLabel: 'Bauen', ring: 2,
+    // Runde 3: Windkraft gehört ins Mittelalter (PK); die Mühle der Eisenzeit kommt in Phase 6
+    id: 'b_windmill', category: 'b_village', name: 'Windmühle', icon: 'wheat', hireLabel: 'Bauen', ring: 5,
     desc: 'Mahlt das Korn der Felder: +10 % Nahrung je Level.',
-    unlock: { age: 2 },
-    hint: 'Ab der Bronzezeit.',
+    unlock: { age: 5 },
+    hint: 'Ab dem Mittelalter.',
     effects: [
       { type: 'stat', key: 'prod%:food', amount: 0.1, growth: 1 },
     ],
-    cost: { tiers: [{ planks: 80, bronze: 10 }, { iron: 10, blocks: 30 }, { iron: 30, coins: 10 }] },
+    cost: { tiers: [{ planks: 80, steel: 10 }, { iron: 10, books: 6 }, { iron: 30, coins: 10 }] },
   },
   {
     id: 'b_workshop', category: 'b_village', name: 'Werkstatt', icon: 'hammer', hireLabel: 'Bauen', ring: 4,
     desc: '−4 % Kosten aller Knoten je Level. Baut später Kriegsgerät.',
     unlock: { age: 4 },
-    hint: 'Ab der Antike.',
+    hint: 'Ab der Eisenzeit (Antike).',
     effects: [{ type: 'stat', key: 'cost%:*', amount: -0.04, growth: 1, tierFactor: 1.2 }, { type: 'stat', key: 'army.cap.b_workshop', amount: 2, growth: 1, tierFactor: 2.5 }],
     cost: tiered(4, 3),
   },
-  // Militärgebäude (ab Bronzezeit)
+  // Militärgebäude (Runde 3: Kaserne und Schießhaus spät in der Urzeit, nach der Palisade)
   {
-    id: 'b_barracks', category: 'b_military', name: 'Kaserne', icon: 'military', hireLabel: 'Bauen', ring: 2,
+    id: 'b_barracks', category: 'b_military', name: 'Kaserne', icon: 'military', hireLabel: 'Bauen',
     desc: 'Bildet Fußtruppen aus. Jedes Level: Platz für 4 weitere Soldaten, schnellere Ausbildung, +5 % Angriff der Fußtruppen.',
-    unlock: { age: 2 },
-    hint: 'Ab der Bronzezeit lassen sich Krieger ausbilden.',
+    hint: 'Nach der Palisade lassen sich Krieger ausbilden.',
     discoverText: 'Eine Kaserne ist möglich – das Dorf bekommt eigene Krieger.',
     effects: barracksEffects('b_barracks', 4),
-    cost: { tiers: [{ planks: 25, bronze: 10, food: 50 }, { iron: 12, leather: 15 }, { iron: 30, coins: 12 }] },
+    cost: { tiers: [{ logs: 50, food: 50, stone: 20 }, { planks: 30, blocks: 10 }, { bronze: 12, leather: 15 }] },
   },
   {
-    id: 'b_range', category: 'b_military', name: 'Schießhaus', icon: 'bow', hireLabel: 'Bauen', ring: 2,
+    id: 'b_range', category: 'b_military', name: 'Schießhaus', icon: 'bow', hireLabel: 'Bauen',
     desc: 'Bildet Fernkämpfer aus (früher Schießstand). Jedes Level: Platz für 4 weitere Schützen, schnellere Ausbildung, +5 % Angriff der Fernkämpfer.',
     unlock: { node: 'b_barracks' },
     hint: 'Erst eine Kaserne.',
     effects: barracksEffects('b_range', 4),
-    cost: { tiers: [{ planks: 35, bronze: 15, arrows: 30 }, { iron: 15, planks: 100 }, { iron: 35, coins: 15 }] },
+    cost: { tiers: [{ logs: 60, arrowheads: 20 }, { planks: 40, blocks: 15 }, { bronze: 15, arrows: 30 }] },
   },
   {
     id: 'b_stable', category: 'b_military', name: 'Stall', icon: 'horse', hireLabel: 'Bauen', ring: 3,
     desc: 'Pferde für Späher und Reiter. Jedes Level: Platz für 3 weitere Reiter, schnellere Ausbildung, +5 % Angriff der Reiterei.',
     unlock: { all: [{ age: 3 }, { node: 'b_barracks' }] },
-    hint: 'Ab der Eisenzeit, mit Kaserne.',
+    hint: 'Ab der Bronzezeit (Streitwagen), mit Kaserne.',
     effects: barracksEffects('b_stable', 3),
-    cost: { tiers: [{ planks: 80, iron: 15, leather: 20 }, { iron: 40, coins: 15 }, { iron: 100, coins: 40 }] },
+    cost: { tiers: [{ planks: 80, bronze: 15, leather: 20 }, { iron: 40, coins: 15 }, { iron: 100, coins: 40 }] },
   },
   {
-    id: 'b_smithy', category: 'b_military', name: 'Schmiede', icon: 'anvil', hireLabel: 'Bauen', ring: 3,
+    id: 'b_smithy', category: 'b_military', name: 'Schmiede', icon: 'anvil', hireLabel: 'Bauen', ring: 4,
     desc: 'Bessere Waffen und Rüstungen: +8 % Angriff und Verteidigung aller Einheiten je Level.',
-    unlock: { all: [{ age: 3 }, { node: 'b_barracks' }] },
+    unlock: { all: [{ age: 4 }, { node: 'b_barracks' }] },
     hint: 'Ab der Eisenzeit, mit Kaserne.',
     effects: [
       { type: 'stat', key: 'army.atk%', amount: 0.08, growth: 1 },
@@ -117,7 +118,7 @@ function unitGear(u: { id: string; building: string; ring: number }, r: number):
   if (u.building === 'b_range') return u.id === 'sling' ? { arrowheads: 6 * k } : { arrows: 8 * k, bows: 2 * k };
   const out: Record<string, number> = {};
   if (r > u.ring) out.armor = 3 * (r - u.ring);
-  if (r >= 3) out.swords = 2 * (r - 2);
+  if (r >= 4) out.swords = 2 * (r - 3); // Schwerter ab der Eisenzeit (Epoche 4)
   return out;
 }
 
@@ -139,7 +140,7 @@ function unitNodes(): NodeDef[] {
       tease: trained(Math.max(1, lv - 1)),
       hint: `Trupp ${u.name} auf Level ${lv}.`,
       effects: [{ type: 'stat', key: `unit.${u.id}.${key}%`, amount }],
-      cost: tiered(u.ring, 0.6, (r) => ({ fame: Math.round(fame * Math.pow(3, r - u.ring) * Math.pow(2.5, u.ring - 2)) })),
+      cost: tiered(u.ring, 0.6, (r) => ({ fame: Math.max(1, Math.round(fame * Math.pow(3, r - u.ring) * Math.pow(2.5, u.ring - 2))) })),
     });
     out.push({
       id: `u_${u.id}`,
@@ -151,8 +152,8 @@ function unitNodes(): NodeDef[] {
       hireLabel: 'Drillen',
       desc: `${u.desc} Level 1 erlaubt die Ausbildung, jedes Level: +10 % Angriff, Verteidigung und Leben.`,
       unlock: base,
-      tease: u.ring > 2 ? { node: u.building } : undefined,
-      hint: `Ab Zeitalter ${u.ring}.`,
+      tease: u.ring > 1 ? { node: u.building } : undefined,
+      hint: `Ab Epoche ${u.ring}.`,
       discoverText: `Neue Einheit: ${u.name}.`,
       // Phase 5: Die Truppgröße kommt aus der Ausbildung; Level verbessern die Werte (Drill)
       effects: (['atk', 'def', 'hp'] as const).map((k) => ({ type: 'stat' as const, key: `unit.${u.id}.${k}%`, amount: 0.1, growth: 1, tierFactor: 2 })),
@@ -171,14 +172,14 @@ function unitNodes(): NodeDef[] {
  * lernt im Kampf (Kampferfahrung) und wird verwundet statt getötet – fehlt dafür aber bei der Arbeit.
  */
 export const militiaNode: NodeDef = {
-  id: 'm_militia', category: 'm_guard', name: 'Bürgerwehr', icon: 'shield', hireLabel: 'Aufstellen', ring: 2,
+  id: 'm_militia', category: 'm_guard', name: 'Bürgerwehr', icon: 'shield', hireLabel: 'Aufstellen', ring: 1,
   slotsPerLevel: 2,
   desc: 'Bewohner greifen zur Waffe: 2 Plätze je Level, +8 % Kampfkraft der Miliz je Level. Kostet keine Ausrüstung, niemand stirbt – Verwundete fehlen eine Weile bei der Arbeit und beim Kampf.',
   unlock: { node: 'b_barracks' },
   hint: 'Mit der Kaserne können sich Bewohner zur Bürgerwehr melden.',
   discoverText: 'Die Bewohner wollen ihr Dorf selbst verteidigen – eine Bürgerwehr ist möglich.',
   effects: [{ type: 'stat', key: 'militia%', amount: 0.08, growth: 1 }],
-  cost: tiered(2, 0.8),
+  cost: tiered(1, 0.8),
 };
 
 export const militaryNodes: NodeDef[] = [militiaNode, ...unitNodes()];

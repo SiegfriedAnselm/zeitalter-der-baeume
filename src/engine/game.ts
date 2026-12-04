@@ -15,8 +15,10 @@ import type {
   NodeState,
   WearOption,
   RealmDef,
+  RecipeDef,
   ResourceDef,
 } from './types';
+import { contentRecipes, recipeInput } from './recipes';
 import { deserialize, newState, serialize } from './state';
 import { applyLosses, tickArmy } from './army';
 import { estimateWave, finishBattle, startBattle, stepBattle } from './combat';
@@ -58,6 +60,15 @@ export interface MachineInfo {
   tool?: Id;
   /** Rezept (Index in `effects`), das gerade läuft – bei Gliedern mit mehreren Umwandlungen. */
   recipe?: number;
+  /** Lager voll: Die Ware geht gerade in den Ausgangspuffer dieses Guts (Gebäude läuft noch). */
+  buffering?: Id;
+}
+
+/** Füllstand eines Puffers (Runde 3): Gut, Inhalt, Größe. */
+export interface BufferSlot {
+  res: Id;
+  amount: number;
+  cap: number;
 }
 
 export type BuyBlock =
@@ -122,8 +133,9 @@ export class Game {
   readonly prevStep = new Map<Id, Id>();
   /** Position in der Kette (Verarbeitungsschritte) je Knoten – bestimmt den Kostenfaktor. */
   readonly chainStep: Map<Id, number>;
-  /** Raten der Nebenprodukte je „Knoten#Effektindex“ (pro Sekunde). */
-  private sideRates: Record<string, Decimal> = {};
+  /** Rezepte (Runde 3, Phase 1): alle und je Knoten. */
+  readonly recipes: RecipeDef[];
+  readonly recipesByNode = new Map<Id, RecipeDef[]>();
 
   private dirty = true;
   private visCache = new Map<Id, boolean>();
@@ -161,6 +173,12 @@ export class Game {
       if (i > 0) this.prevStep.set(n.id, list[i - 1].id);
     }
     this.chainStep = chainSteps(content.nodes, (r) => !!this.resById.get(r)?.raw);
+    this.recipes = contentRecipes(content);
+    for (const r of this.recipes) {
+      const list = this.recipesByNode.get(r.node) ?? [];
+      list.push(r);
+      this.recipesByNode.set(r.node, list);
+    }
     for (const c of content.choices) {
       this.choiceById.set(c.id, c);
       const list = this.choicesOfCat.get(c.category) ?? [];
@@ -326,7 +344,9 @@ export class Game {
     else if (node) {
       const prev = this.prevStep.get(node.id);
       // Gebautes bleibt sichtbar (z. B. wenn sich Freischaltbedingungen durch ein Update ändern).
-      v = (this.isBuilt(node.id) && this.isVisible(node.category)) || (this.isVisible(node.category) && (!prev || this.isBuilt(prev)) && this.check(node.unlock));
+      // Runde 3: Ein Knoten mit eigener Epoche (`ring`) erscheint erst in dieser Epoche – auch in einer früheren Kategorie
+      const ageOk = this.state.age >= (node.ring ?? 0);
+      v = (this.isBuilt(node.id) && this.isVisible(node.category)) || (this.isVisible(node.category) && ageOk && (!prev || this.isBuilt(prev)) && this.check(node.unlock));
     }
     this.visCache.set(id, v);
     return v;
@@ -466,11 +486,6 @@ export class Game {
       const pm = this.pushMult(def.id);
       let max = st ? effectValue(prod, st.tier, st.level, b).div(60) : ZERO;
       max = max.mul(this.prodMult(prod)).mul(work).mul(pm);
-      // Nebenprodukte (weitere produce-Effekte, z. B. Fleisch neben Leder) laufen mit eigener Rate.
-      def.effects.forEach((e, i) => {
-        if (e === prod || e.type !== 'produce') return;
-        this.sideRates[def.id + '#' + i] = st ? effectValue(e, st.tier, st.level, b).div(60).mul(this.prodMult(e)).mul(work).mul(pm) : ZERO;
-      });
       const prev = this.machines[def.id];
       this.machines[def.id] = {
         max,
@@ -582,12 +597,9 @@ export class Game {
         this.smooth(m, 0, dt);
         continue;
       }
-      def.effects.forEach((e, i) => {
-        const side = this.sideRates[def.id + '#' + i];
-        if (e.type === 'produce' && side) this.runSideProduce(def, e, side, dt);
-        else if (e.type === 'produce') this.runProduce(def, e, m, dt);
-        else if (e.type === 'convert' && i === recipe) this.runConvert(def, st, e, m, dt);
-      });
+      const list = this.recipesByNode.get(def.id) ?? [];
+      const r = multi ? list.find((x) => x.effect === recipe) : list[0];
+      if (r) this.runRecipe(def, st, r, m, dt);
     }
     // Geglättete Nettoraten
     const alpha = 1 - Math.exp(-dt / this.balance.rateSmoothingSec);
@@ -708,14 +720,6 @@ export class Game {
     return value;
   }
 
-  private addRes(id: Id, v: Decimal) {
-    this.state.res[id] = this.res(id).add(v);
-    this.flowIn[id] = (this.flowIn[id] ?? ZERO).add(v);
-    this.addStat('made:' + id, v);
-    const grp = this.resById.get(id)?.group;
-    if (grp) this.addStat('made:' + grp, v);
-  }
-
   private subRes(id: Id, v: Decimal) {
     const next = this.res(id).sub(v);
     this.state.res[id] = next.lt(0) ? ZERO : next;
@@ -732,33 +736,6 @@ export class Game {
   private smooth(m: MachineInfo, perSec: number, dt: number) {
     const alpha = 1 - Math.exp(-dt / this.balance.rateSmoothingSec);
     m.actual += (perSec - m.actual) * alpha;
-  }
-
-  private runProduce(def: NodeDef, e: Extract<Effect, { type: 'produce' }>, m: MachineInfo, dt: number) {
-    const load = this.load(def.id);
-    if (load <= 0) {
-      m.limit = 'paused';
-      m.limitRes = undefined;
-      this.smooth(m, 0, dt);
-      return;
-    }
-    const st = this.node(def.id);
-    let want = m.max.mul(dt).mul(load);
-    want = want.mul(this.wearFactor(def, e, st, want));
-    const sp = this.space(e.res);
-    let got = want;
-    m.limit = 'ok';
-    m.limitRes = undefined;
-    if (sp && sp.lt(want)) {
-      got = sp;
-      m.limit = 'output';
-      m.limitRes = e.res;
-      this.warnFull(e.res);
-    }
-    if (got.gt(0)) this.addRes(e.res, got);
-    this.consumeWear(def, e, st, got, m);
-    this.smooth(m, got.toNumber() / dt, dt);
-    this.advanceProgress(m, got, def);
   }
 
   /**
@@ -903,29 +880,102 @@ export class Game {
     }
   }
 
-  /** Höchstrate (pro Sekunde) eines Nebenprodukts, also eines weiteren produce-Effekts eines Knotens; sonst undefined. */
-  sideRate(id: Id, effectIndex: number): Decimal | undefined {
-    if (this.dirty) this.recompute();
-    return this.sideRates[id + '#' + effectIndex];
+  // ------------------------------------------------------------ Rezepte und Puffer (Runde 3, Phase 1)
+
+  /**
+   * Puffergröße eines Guts je Gebäude: `bufferShare` (15 %) der Lagergrenze; Güter ohne Grenze den Bedarf für
+   * `bufferUncappedSec` Sekunden (`perSec` = Bedarf pro Sekunde).
+   */
+  bufferCap(res: Id, perSec = 0): number {
+    const c = this.cap(res);
+    if (c) return c.toNumber() * this.balance.bufferShare;
+    return perSec * this.balance.bufferUncappedSec;
   }
 
-  /** Nebenprodukt: eigene Rate, gleiche Auslastung; beeinflusst den Zustand der Maschine nicht. */
-  private runSideProduce(def: NodeDef, e: Extract<Effect, { type: 'produce' }>, rate: Decimal, dt: number) {
-    const load = this.load(def.id);
-    if (load <= 0) return;
-    let got = rate.mul(dt).mul(load);
-    const sp = this.space(e.res);
-    if (sp && sp.lt(got)) got = sp;
-    if (got.gt(0)) this.addRes(e.res, got);
+  /** Füllstand der Puffer eines Gebäudes (Eingang je Input, Ausgang je Output und Nebenprodukt) – für die Anzeige. */
+  buffers(id: Id): { in: BufferSlot[]; out: BufferSlot[] } {
+    const st = this.state.nodes[id];
+    const list = this.recipesByNode.get(id);
+    if (!st || !list?.length) return { in: [], out: [] };
+    const def = this.nodeById.get(id)!;
+    const multi = this.recipesOf(def).length > 1;
+    const active = multi ? this.activeRecipe(def) : -1;
+    const shown = multi ? list.filter((r) => r.effect === active || Object.keys(recipeInput(r, st.tier)).some((x) => (st.buf?.in?.[x] ?? 0) > 0)) : list;
+    const perSec = this.machines[id]?.max.toNumber() ?? 0;
+    const ins = new Map<Id, number>();
+    const outs = new Set<Id>();
+    for (const r of shown.length ? shown : list.slice(0, 1)) {
+      for (const [res, amt] of Object.entries(recipeInput(r, st.tier))) ins.set(res, Math.max(ins.get(res) ?? 0, amt));
+      for (const res of [...Object.keys(r.output), ...Object.keys(r.byproducts)]) outs.add(res);
+    }
+    return {
+      in: [...ins].map(([res, amt]) => ({ res, amount: st.buf?.in?.[res] ?? 0, cap: this.bufferCap(res, perSec * amt) })),
+      out: [...outs].filter((res) => this.cap(res)).map((res) => ({ res, amount: st.buf?.out?.[res] ?? 0, cap: this.bufferCap(res) })),
+    };
   }
 
-  private runConvert(
-    def: NodeDef,
-    st: NodeState,
-    e: Extract<Effect, { type: 'convert' }>,
-    m: MachineInfo,
-    dt: number,
-  ) {
+  /** Menge eines Guts, die gerade in Puffern aller Gebäude liegt (Eingang und Ausgang); zählt nicht zum Lager. */
+  buffered(res: Id): number {
+    let sum = 0;
+    for (const st of Object.values(this.state.nodes)) sum += (st.buf?.in?.[res] ?? 0) + (st.buf?.out?.[res] ?? 0);
+    return sum;
+  }
+
+  private bufOf(st: NodeState): { inn: Record<Id, number>; out: Record<Id, number> } {
+    st.buf ??= {};
+    return { inn: (st.buf.in ??= {}), out: (st.buf.out ??= {}) };
+  }
+
+  /** Ausgangspuffer ins Lager leeren, so weit Platz ist. */
+  private flushOut(out: Record<Id, number>) {
+    for (const [r, v] of Object.entries(out)) {
+      const sp = this.space(r);
+      const move = sp ? Math.min(v, sp.toNumber()) : v;
+      if (move > 0) this.state.res[r] = this.res(r).add(move);
+      const left = v - Math.max(0, move);
+      if (left > 1e-9) out[r] = left;
+      else delete out[r];
+    }
+  }
+
+  /**
+   * Ware ablegen: zuerst ins Lager, was nicht passt in den Ausgangspuffer (bis zu seiner Größe). Ein Rest (nur bei
+   * Nebenprodukten möglich) verfällt. Zählt nur, was bleibt.
+   */
+  private deliver(res: Id, v: number, out: Record<Id, number>): { kept: number; buffered: number } {
+    if (!(v > 0)) return { kept: 0, buffered: 0 };
+    const sp = this.space(res);
+    const toStore = sp ? Math.min(v, sp.toNumber()) : v;
+    if (toStore > 0) this.state.res[res] = this.res(res).add(toStore);
+    let buffered = 0;
+    if (v - toStore > 1e-12) {
+      buffered = Math.min(v - toStore, Math.max(0, this.bufferCap(res) - (out[res] ?? 0)));
+      if (buffered > 0) out[res] = (out[res] ?? 0) + buffered;
+    }
+    const kept = toStore + buffered;
+    if (kept > 0) {
+      const d = D(kept);
+      this.flowIn[res] = (this.flowIn[res] ?? ZERO).add(d);
+      this.addStat('made:' + res, d);
+      const grp = this.resById.get(res)?.group;
+      if (grp) this.addStat('made:' + grp, d);
+    }
+    return { kept, buffered };
+  }
+
+  /**
+   * Ein Rezept einen Schritt laufen lassen (Runde 3, Phase 1):
+   * 1. Ausgangspuffer ins Lager leeren.
+   * 2. Eingangspuffer aus dem Lager füllen (laufender Bedarf + langsames Auffüllen bis zur Puffergröße, nur über der Reserve).
+   * 3. Arbeitsgänge = Leistung × Zeit × Auslastung × Verschleiß, begrenzt durch den knappsten Input im Puffer (ohne
+   *    vollständige Inputs steht das Gebäude) und durch Platz in Lager + Ausgangspuffer des Hauptertrags.
+   * 4. Inputs aus dem Puffer nehmen, Hauptertrag und Nebenprodukte abliefern (Nebenprodukte bis Phase 6 nur Zusatz).
+   */
+  private runRecipe(def: NodeDef, st: NodeState, r: RecipeDef, m: MachineInfo, dt: number) {
+    const e = def.effects[r.effect];
+    const { inn, out } = this.bufOf(st);
+    this.flushOut(out);
+    m.buffering = undefined;
     const load = st.load ?? 1;
     if (load <= 0) {
       m.limit = 'paused';
@@ -933,43 +983,64 @@ export class Game {
       this.smooth(m, 0, dt);
       return;
     }
-    let cycles = m.max.mul(dt).mul(load);
-    cycles = cycles.mul(this.wearFactor(def, e, st, cycles));
+    const perSec = m.max.toNumber() * load;
+    let want = perSec * dt;
+    want *= this.wearFactor(def, e, st, D(want));
     let limit: Limit = 'ok';
     let limitRes: Id | undefined;
-    const input = convertInput(e, st.tier);
-    for (const [r, amt] of Object.entries(input)) {
-      // Reserve: Verbraucher nehmen nur, was über der Reserve liegt.
-      const avail = this.res(r).sub(this.resById.get(r)?.reserve ?? 0);
-      const possible = avail.lt(0) ? ZERO : avail.div(amt);
-      if (possible.lt(cycles.mul(0.999))) {
-        cycles = possible;
-        limit = 'input';
-        limitRes = r;
+    const input = recipeInput(r, st.tier);
+    const fill = 1 - Math.exp(-dt / this.balance.bufferFillSec);
+    for (const [res, amt] of Object.entries(input)) {
+      const have = inn[res] ?? 0;
+      const cap = this.bufferCap(res, perSec * amt);
+      const avail = this.res(res).sub(this.resById.get(res)?.reserve ?? 0).toNumber();
+      const pull = Math.min(Math.max(0, avail), Math.max(0, want * amt - have) + Math.max(0, cap - have) * fill);
+      if (pull > 0) {
+        this.subRes(res, D(pull));
+        inn[res] = have + pull;
       }
     }
-    for (const [r, amt] of Object.entries(e.output)) {
-      const sp = this.space(r);
-      if (sp) {
-        const possible = sp.div(amt);
-        if (possible.lt(cycles.mul(0.999))) {
-          cycles = possible;
-          limit = 'output';
-          limitRes = r;
-          this.warnFull(r);
+    for (const [res, amt] of Object.entries(input)) {
+      const possible = (inn[res] ?? 0) / amt;
+      if (possible < want * 0.999) {
+        want = possible;
+        limit = 'input';
+        limitRes = res;
+      }
+    }
+    for (const [res, amt] of Object.entries(r.output)) {
+      const sp = this.space(res);
+      if (!sp) continue;
+      const possible = (sp.toNumber() + Math.max(0, this.bufferCap(res) - (out[res] ?? 0))) / amt;
+      if (possible < want * 0.999) {
+        want = possible;
+        limit = 'output';
+        limitRes = res;
+        this.warnFull(res);
+      }
+    }
+    if (!(want > 0)) want = 0;
+    if (want > 0) {
+      for (const [res, amt] of Object.entries(input)) {
+        const left = (inn[res] ?? 0) - want * amt;
+        if (left > 1e-12) inn[res] = left;
+        else delete inn[res];
+      }
+      for (const [res, amt] of Object.entries(r.output)) {
+        const d = this.deliver(res, want * amt, out);
+        if (d.buffered > 0) {
+          m.buffering = res;
+          this.warnFull(res);
         }
       }
+      for (const [res, bp] of Object.entries(r.byproducts)) this.deliver(res, want * bp.amount, out);
     }
-    if (cycles.lt(0)) cycles = ZERO;
-    if (cycles.gt(0)) {
-      for (const [r, amt] of Object.entries(input)) this.subRes(r, dmin(cycles.mul(amt), this.res(r)));
-      for (const [r, amt] of Object.entries(e.output)) this.addRes(r, cycles.mul(amt));
-    }
-    this.consumeWear(def, e, st, cycles, m);
+    const done = D(want);
+    this.consumeWear(def, e, st, done, m);
     m.limit = limit;
     m.limitRes = limitRes;
-    this.smooth(m, cycles.toNumber() / dt, dt);
-    this.advanceProgress(m, cycles, def);
+    this.smooth(m, want / dt, dt);
+    this.advanceProgress(m, done, def);
   }
 
   private advanceProgress(m: MachineInfo, amount: Decimal, _def: NodeDef) {
@@ -1179,6 +1250,8 @@ export class Game {
     const research = this.researchById.get(id);
     if (node) {
       const prev = this.prevStep.get(id);
+      const catRing = this.catById.get(node.category)?.ring ?? 1;
+      if ((node.ring ?? 0) > Math.max(1, catRing)) out.push(...this.reqItems({ age: node.ring! }));
       if (prev) out.push(...this.reqItems({ node: prev }));
       out.push(...this.reqItems(node.unlock));
     } else if (cat) {
@@ -1204,7 +1277,7 @@ export class Game {
     const wear: Id[] = [];
     for (const n of this.content.nodes) {
       if (n.effects.some((e) => e.type === 'convert' && allInputs(e)[res] !== undefined)) inputs.push(n.id);
-      // Kosten aller Stufen, Zweit-Rohstoff ab Level 2 (`cost.second`) und eigene Zusätze
+      // Kosten aller Stufen und Level (`cost.levels`, Runde 3)
       if (costResources(n.cost).has(res)) costs.push(n.id);
       if (n.effects.some((e) => (e.type === 'produce' || e.type === 'convert') && e.wear && wearOptions(e.wear).some((o) => o.res === res))) wear.push(n.id);
     }
@@ -1214,11 +1287,10 @@ export class Game {
     return v;
   }
 
-  /** Knoten, die einen Rohstoff herstellen. */
+  /** Knoten, die einen Rohstoff herstellen (als Ertrag oder Nebenprodukt). */
   makersOf(res: Id): NodeDef[] {
-    return this.content.nodes.filter((n) =>
-      n.effects.some((e) => (e.type === 'produce' && e.res === res) || (e.type === 'convert' && e.output[res] !== undefined)),
-    );
+    const ids = new Set(this.recipes.filter((r) => r.output[res] !== undefined || r.byproducts[res] !== undefined).map((r) => r.node));
+    return this.content.nodes.filter((n) => ids.has(n.id));
   }
 
   // ------------------------------------------------------------ Wahlen
@@ -1423,9 +1495,12 @@ export class Game {
     /** Weitere Bedingungen des Aufstiegs (Querschnitt). */
     reqs: ReqItem[];
     reqsOk: boolean;
+    /** Die nächste Epoche ist noch gesperrt („kommt später“). */
+    locked?: boolean;
   } {
     const def = this.nextAge();
     if (!def) return { ok: false, levelsOk: false, missing: [], missingResearch: [], cost: {}, reqs: [], reqsOk: false };
+    if (def.locked) return { def, ok: false, locked: true, levelsOk: false, missing: [], missingResearch: [], cost: {}, reqs: [], reqsOk: false };
     const missingResearch = (def.research ?? []).filter((r) => !this.isResearched(r));
     const cost: Record<Id, Decimal> = {};
     for (const [r, v] of Object.entries(def.cost)) cost[r] = D(v);

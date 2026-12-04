@@ -1,7 +1,7 @@
 import type { NodeDef } from '../../engine/types';
 
 /**
- * Schilf (Epoche 1): Schilfsammler am Ufer → Seilerei → Seile, Lager: Schilfschuppen.
+ * Schilf (Urzeit). Die Seilerei bleibt bis Phase 2 in der Urzeit (einzige Seil-Quelle, bis das Lagerfeuer Seile dreht): Schilfsammler am Ufer → Seilerei → Seile, Lager: Schilfschuppen.
  *   Schilfsammler  8 Schilf/min
  *   Seilerei       6 Schilf/min → 3 Seile/min   (20 s je Seil)
  * Seile binden Balken (Sägewerk ab Level 2, Palisade ab Level 2, Langhaus, Holzfällerlager) und sind die Sehne der Bögen.
@@ -52,7 +52,8 @@ export const armoryNodes: NodeDef[] = [
     cost: { tiers: [{ stone: 20, logs: 15 }, { chisel: 5, blocks: 5 }, { iron: 5, coins: 3 }] },
   },
   {
-    id: 'fletcher', category: 'armory', name: 'Pfeilmacher', icon: 'bow', hireLabel: 'Einstellen',
+    // Runde 3: Pfeile erst mit dem Bogen (Bronzezeit)
+    id: 'fletcher', category: 'armory', name: 'Pfeilmacher', icon: 'bow', hireLabel: 'Einstellen', ring: 3,
     desc: 'Schnitzt aus einem Brett vier Schäfte und setzt zwei Spitzen darauf: vier Pfeile je Gang. Ab Stufe II mit Federn – die fliegen gerader.',
     unlock: { stat: 'made:arrowheads', gte: 10 },
     hint: 'Spitzen allein fliegen nicht.',
@@ -61,9 +62,9 @@ export const armoryNodes: NodeDef[] = [
     cost: { tiers: [{ planks: 15, stone: 10 }, { bronze: 5, feathers: 6 }, { iron: 6, coins: 3 }] },
   },
   {
-    id: 'bowyer', category: 'armory', name: 'Bogenbauer', icon: 'bow', hireLabel: 'Einstellen', ring: 2,
+    id: 'bowyer', category: 'armory', name: 'Bogenbauer', icon: 'bow', hireLabel: 'Einstellen', ring: 3,
     desc: 'Biegt zwei Bretter zu einem Bogen und spannt ein Seil als Sehne.',
-    unlock: { age: 2 },
+    unlock: { age: 3 },
     hint: 'Ab der Bronzezeit.',
     discoverText: 'Ein Bogenbauer zieht ins Dorf – Bretter und Seile werden zu Bögen.',
     effects: [{ type: 'convert', input: { planks: 2, ropes: 1 }, output: { bows: 1 }, perMin: 2 }],
@@ -73,15 +74,15 @@ export const armoryNodes: NodeDef[] = [
     id: 'armorer', category: 'armory', name: 'Rüstmacher', icon: 'shield', hireLabel: 'Einstellen', ring: 2,
     desc: 'Näht und härtet zwei Leder zu einer Rüstung.',
     unlock: { all: [{ age: 2 }, { stat: 'made:leather', gte: 10 }] },
-    hint: 'Ab der Bronzezeit, wenn es Leder gibt.',
+    hint: 'Ab der Jungsteinzeit, wenn es Leder gibt.',
     discoverText: 'Leder ist da – ein Rüstmacher fertigt Schutz für Held und Truppen.',
     effects: [{ type: 'convert', input: { leather: 2 }, output: { armor: 1 }, perMin: 1.5 }],
     cost: { tiers: [{ bronze: 8, leather: 10 }, { iron: 8, blocks: 8 }, { iron: 15, coins: 6 }] },
   },
   {
-    id: 'weaponsmith', category: 'armory', name: 'Waffenschmied', icon: 'sword', hireLabel: 'Einstellen', ring: 3,
+    id: 'weaponsmith', category: 'armory', name: 'Waffenschmied', icon: 'sword', hireLabel: 'Einstellen', ring: 4,
     desc: 'Schmiedet aus zwei Eisen eine Klinge und setzt einen Holzgriff an.',
-    unlock: { all: [{ age: 3 }, { stat: 'made:iron', gte: 10 }] },
+    unlock: { all: [{ age: 4 }, { stat: 'made:iron', gte: 10 }] },
     hint: 'Ab der Eisenzeit, wenn das erste Eisen geschmolzen ist.',
     discoverText: 'Ein Waffenschmied baut seine Esse auf – die ersten Schwerter!',
     effects: [{ type: 'convert', input: { iron: 2, planks: 1 }, output: { swords: 1 }, perMin: 1 }],
@@ -90,10 +91,10 @@ export const armoryNodes: NodeDef[] = [
   {
     id: 'armory_store', category: 'armory', name: 'Zeughaus', icon: 'warehouse', hireLabel: 'Bauen',
     desc: 'Gestelle und Truhen für Spitzen, Pfeile, Bögen, Rüstungen und Schwerter.',
-    unlock: { stat: 'made:arrows', gte: 20 },
-    tease: { visible: 'fletcher' },
-    hint: 'Pfeile liegen überall herum.',
+    unlock: { stat: 'made:arrowheads', gte: 30 },
+    tease: { visible: 'tipmaker' },
+    hint: 'Spitzen liegen überall herum.',
     effects: [{ type: 'storage', group: 'armory', amount: 40 }],
-    cost: { tiers: [{ planks: 30, stone: 20 }, { blocks: 8, bronze: 4 }, { iron: 8, blocks: 12 }] },
+    cost: { tiers: [{ logs: 30, stone: 20 }, { blocks: 8, bronze: 4 }, { iron: 8, blocks: 12 }] },
   },
 ];

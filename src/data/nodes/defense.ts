@@ -4,9 +4,9 @@ import { tiered } from '../costs';
 
 /** Turm-Knoten: Grundschaden je Zeitalter, Kosten aus den Rohstoffen ihres Zeitalters. */
 const towerData: Array<{ id: string; ring: number; dps: number; icon: string; desc: string; cost: CostDef }> = [
-  { id: 'wood', ring: 1, dps: 4, icon: 'tower', desc: 'Ein Bogenschütze auf einem Holzgerüst. Trifft auch Vögel.', cost: { tiers: [{ logs: 20, stone: 10 }, { stonehammer: 6, blocks: 6, arrows: 12 }, { iron: 6, coins: 3 }], second: { arrows: 4 } } },
-  { id: 'bow', ring: 2, dps: 10, icon: 'bow', desc: 'Mehrere Schützen, große Reichweite.', cost: { tiers: [{ bronze: 20, planks: 30, arrows: 20 }, { iron: 8, coins: 4 }, { iron: 20, coins: 10 }] } },
-  { id: 'fire', ring: 3, dps: 16, icon: 'fire', desc: 'Schleudert brennendes Pech auf zwei Gegner zugleich.', cost: { tiers: [{ iron: 30, coal: 30 }, { iron: 30, coins: 15 }] } },
+  { id: 'wood', ring: 1, dps: 4, icon: 'tower', desc: 'Ein Bogenschütze auf einem Holzgerüst. Trifft auch Vögel.', cost: { tiers: [{ logs: 20, stone: 10 }, { stonehammer: 6, blocks: 6 }, { bronze: 6, arrows: 12 }] } },
+  { id: 'bow', ring: 3, dps: 10, icon: 'bow', desc: 'Mehrere Schützen, große Reichweite.', cost: { tiers: [{ bronze: 20, planks: 30, arrows: 20 }, { iron: 8, coins: 4 }, { steel: 10, coins: 10 }] } },
+  { id: 'fire', ring: 5, dps: 16, icon: 'fire', desc: 'Schleudert brennendes Pech auf zwei Gegner zugleich.', cost: { tiers: [{ iron: 30, coal: 30 }, { steel: 10, coins: 15 }] } },
   { id: 'ballista', ring: 4, dps: 45, icon: 'bow', desc: 'Riesige Armbrust, durchschlägt Rüstung.', cost: tiered(4, 3) },
   { id: 'trebuchet', ring: 5, dps: 70, icon: 'stone', desc: 'Wirft Felsbrocken weit über das Feld. Trifft keine Fliegenden.', cost: tiered(5, 3) },
   { id: 'cannon', ring: 6, dps: 180, icon: 'bolt', desc: 'Donnernde Kanonen gegen Gruppen.', cost: tiered(6, 3) },
@@ -26,7 +26,7 @@ const towerNodes: NodeDef[] = towerData.map((t, i) => {
     hireLabel: 'Bauen',
     desc: `${t.desc} Reichweite ${def.range} m.`,
     unlock: i === 0 ? undefined : { age: t.ring },
-    hint: `Neuer Turmtyp im Zeitalter ${t.ring}.`,
+    hint: `Neuer Turmtyp in Epoche ${t.ring}.`,
     discoverText: i === 0 ? undefined : `Ein neuer Turmtyp ist möglich: ${def.name}.`,
     effects: [
       { type: 'stat', key: `tw.${t.id}.dps`, amount: t.dps },
@@ -67,10 +67,10 @@ export const defenseNodes: NodeDef[] = [
   {
     id: 'd_wall', category: 'def_walls', name: 'Mauer', icon: 'wall', hireLabel: 'Errichten',
     desc: 'Hält die Gegner auf. Fällt die Mauer, wird geplündert.',
-    tierNames: ['Palisade', 'Steinmauer', 'Burgmauer', 'Festungsmauer', 'Bastion', 'Sternschanze', 'Stahlbeton', 'Bunker', 'Kraftfeld'],
+    tierNames: ['Palisade', 'Erdwall', 'Steinmauer', 'Burgmauer', 'Festungsmauer', 'Bastion', 'Sternschanze', 'Bunker', 'Kraftfeld', 'Bannkreis'],
     effects: [{ type: 'stat', key: 'wall.hp', amount: 150 }],
     // Ab Level 2 Seile zum Binden der Pfähle – Level 1 geht vor der ersten Welle ohne Seile.
-    cost: { tiers: [{ logs: 25 }, { blocks: 10, bronze: 4 }, { iron: 10, blocks: 15 }], second: { ropes: 2 } },
+    cost: { tiers: [{ logs: 25, ropes: 2 }, { blocks: 10, planks: 10 }, { bronze: 10, blocks: 15 }] },
   },
   {
     id: 'd_repair', category: 'def_walls', name: 'Ausbesserung', icon: 'hammer',
@@ -85,7 +85,7 @@ export const defenseNodes: NodeDef[] = [
     unlock: { node: 'tw_wood', level: 2 },
     hint: 'Erst den Holzturm auf Level 2 bringen.',
     effects: [{ type: 'stat', key: 'tower%', amount: 0.1, growth: 1 }],
-    cost: { tiers: [{ stone: 40, planks: 20 }, { blocks: 15, chisel: 5 }, { iron: 12, blocks: 20 }] },
+    cost: { tiers: [{ stone: 40, logs: 20 }, { blocks: 15, planks: 10 }, { bronze: 12, chisel: 5 }] },
   },
   {
     id: 'd_bell', category: 'def_walls', name: 'Wachglocke', icon: 'wave', hireLabel: 'Aufhängen', maxLevel: 1, maxTier: 1,
@@ -94,7 +94,7 @@ export const defenseNodes: NodeDef[] = [
     hint: 'Nach fünf gewonnenen Wellen weiß das Dorf, wann der Feind kommt.',
     discoverText: 'Ein Wächter schlägt eine Glocke vor: Dann muss niemand mehr Wellen ausrufen.',
     effects: [{ type: 'stat', key: 'waves.auto', amount: 1, growth: 0, tierFactor: 1 }],
-    cost: { tiers: [{ planks: 60, stone: 40 }] },
+    cost: { tiers: [{ logs: 60, stone: 40 }] },
   },
   {
     id: 'd_feast', category: 'def_walls', name: 'Siegesfeier', icon: 'star',
@@ -102,7 +102,7 @@ export const defenseNodes: NodeDef[] = [
     unlock: { stat: 'waves.won', gte: 10 },
     hint: 'Wer oft siegt, sollte feiern.',
     effects: [{ type: 'stat', key: 'fame%', amount: 0.1, growth: 1 }],
-    cost: { tiers: [{ food: 80, planks: 40 }, { food: 120, sickle: 8, cloth: 6 }, { food: 240, coins: 10 }] },
+    cost: { tiers: [{ food: 80, logs: 40 }, { food: 120, planks: 30 }, { food: 240, sickle: 8, cloth: 6 }] },
   },
   // ---------------------------------------------------------------- Türme
   ...towerNodes,
@@ -142,7 +142,7 @@ export const defenseNodes: NodeDef[] = [
       { type: 'intel', info: 'forecast', level: 3 },
       { type: 'stat', key: 'tower%', amount: 0.03, growth: 1 },
     ],
-    cost: tiered(1, 3, (r): Record<string, number> => (r === 1 ? { plates: 8 } : {})),
+    cost: tiered(1, 3, (r): Record<string, number> => (r === 1 ? { ropes: 8 } : {})),
   },
   // ---------------------------------------------------------------- Fallen
   {
@@ -156,21 +156,21 @@ export const defenseNodes: NodeDef[] = [
     desc: 'Spitze Hölzer verletzen alle Gegner am Boden, die näher als 25 m kommen.',
     unlock: { node: 'trap_pits' },
     effects: [{ type: 'stat', key: 'trap.dps', amount: 1.5 }],
-    cost: { tiers: [{ planks: 20, stone: 20 }, { bronze: 6, blocks: 6 }, { iron: 8, coal: 8 }] },
+    cost: { tiers: [{ logs: 20, stone: 20 }, { planks: 15, blocks: 6 }, { bronze: 8, coal: 8 }] },
   },
   {
     id: 'trap_pitch', category: 'def_traps', name: 'Pech', icon: 'fire', ring: 2,
     desc: 'Brennendes Pech auf dem Boden – viel Schaden auf nahe Gegner.',
     unlock: { age: 2 },
-    hint: 'Mit Bronzezeit-Handwerk lässt sich Pech kochen.',
+    hint: 'Aus Holzkohle lässt sich Pech kochen (Jungsteinzeit).',
     effects: [{ type: 'stat', key: 'trap.dps', amount: 6 }],
-    cost: { tiers: [{ logs: 40, bronze: 10 }, { iron: 10, coal: 10 }, { iron: 25, coins: 10 }] },
+    cost: { tiers: [{ coal: 15, logs: 40 }, { bronze: 10, coal: 20 }, { iron: 25, coins: 10 }] },
   },
   {
     id: 'trap_mines', category: 'def_traps', name: 'Minen', icon: 'bolt', ring: 7,
     desc: 'Sprengsätze im Boden.',
     unlock: { age: 7 },
-    hint: 'Erst im Industriezeitalter.',
+    hint: 'Erst in der Industrialisierung.',
     effects: [{ type: 'stat', key: 'trap.dps', amount: 400 }],
     cost: tiered(7, 2),
   },

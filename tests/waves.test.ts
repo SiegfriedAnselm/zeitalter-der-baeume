@@ -7,7 +7,7 @@ import { D } from '../src/engine/num';
 
 function ready(): Game {
   const g = new Game(content);
-  g.state.stats['made:planks'] = D(20);
+  g.state.stats['made:logs'] = D(60); // Runde 3: erste Welle nach 60 Stämmen (vorher 15 Bretter)
   g.simulate(1);
   return g;
 }
@@ -96,6 +96,8 @@ describe('Verteidigung und Wellen', () => {
     const g = ready();
     expect(planWave(g, 8).some((e) => e.flying)).toBe(false);
     g.state.age = 2;
+    expect(planWave(g, 8).some((e) => e.flying)).toBe(false); // Runde 3: Flieger erst ab der Bronzezeit = Epoche 3
+    g.state.age = 3;
     expect(planWave(g, 8).some((e) => e.flying)).toBe(true);
     g.choose('heroClass', 'melee');
     g.state.nodes.tw_wood = { tier: 1, level: 1 };

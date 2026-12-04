@@ -7,7 +7,7 @@ import { wearActive, wearOptions } from '../src/engine/formulas';
 import { Game } from '../src/engine/game';
 import { D } from '../src/engine/num';
 import { fillWorkplaces } from '../src/engine/residents';
-import { deserialize, SAVE_VERSION, serialize } from '../src/engine/state';
+import { deserialize, OldSaveError, SAVE_VERSION, serialize } from '../src/engine/state';
 
 /** Umbau Phase 4c – Werkzeuge als einzelne Güter: Herstellung, Verschleiß je Werkzeug, Wahl, Migration v10 → v11. */
 const tools = content.resources.filter((r) => r.group === 'tools');
@@ -53,7 +53,7 @@ describe('Phase 4c – Werkzeuge als Güter', () => {
     for (const id of ['workbench', 'toolstore', 'toolsmith']) {
       expect(weaves[id], id).toBeDefined();
       const n = byId.get(id)!;
-      expect(Object.keys(n.cost.extras ?? {}).length, id).toBeGreaterThan(0);
+      expect(n.cost.levels?.[0]?.length ?? 0, id).toBeGreaterThan(1); // Runde 3: Leiter steckt in cost.levels
       expect(n.gates?.level?.[5], id).toBeDefined();
       expect(n.gates?.tier?.[2], id).toBeDefined();
     }
@@ -134,7 +134,8 @@ describe('Phase 4c – Werkzeuge als Güter', () => {
     expect(sawPer).toBeGreaterThan(axePer * 1.5);
   });
 
-  it('fehlt das Werkzeug, arbeitet das Glied mit 50 % – nie Stillstand', () => {
+  // Runde 3: ohne Werkzeug 25 % statt 50 % (PK 0.3, ENTSCHEIDUNGEN.md) – nie Stillstand bleibt
+  it('fehlt das Werkzeug, arbeitet das Glied mit 25 % – nie Stillstand', () => {
     const none = lumberGame();
     none.simulate(60);
     expect(none.machines.lumberjack.worn).toBe(true);
@@ -143,8 +144,9 @@ describe('Phase 4c – Werkzeuge als Güter', () => {
     const full = lumberGame();
     full.state.res.stoneaxe = D(100);
     full.simulate(60);
+    expect(content.balance.wearMissing).toBe(0.25);
     expect(half / full.stat('made:logs').toNumber()).toBeCloseTo(content.balance.wearMissing, 1);
-    // Gewähltes Werkzeug fehlt: auch dann nur 50 %, keine Säge als stiller Ersatz
+    // Gewähltes Werkzeug fehlt: auch dann nur 25 %, keine Säge als stiller Ersatz
     const chosen = lumberGame();
     chosen.state.res.stoneaxe = D(100);
     chosen.setTool('lumberjack', 'saw');
@@ -180,7 +182,7 @@ describe('Phase 4c – Werkzeuge als Güter', () => {
 });
 
 describe('Spielstand v10 → v11 (Phase 4c)', () => {
-  const old = (age: number, tools: number) => {
+  const oldRaw = (age: number, tools: number) => {
     const g = new Game(content);
     g.state.age = age;
     g.state.nodes.foundry = { tier: 1, level: 3 };
@@ -190,32 +192,27 @@ describe('Spielstand v10 → v11 (Phase 4c)', () => {
     raw.version = 10;
     raw.res.tools = '§' + tools;
     for (const t of tools ? Object.values(toolsByAge).flat() : []) delete raw.res[t];
-    return deserialize(JSON.stringify(raw), content);
+    return JSON.stringify(raw);
   };
 
-  it('verteilt alte Werkzeuge auf die Werkzeuge der Epoche, nichts geht verloren', () => {
-    expect(SAVE_VERSION).toBeGreaterThanOrEqual(11); // Phase 5: v12 (Militär) – die Migration v10 → v11 läuft weiter mit
-    const s = old(2, 41);
-    expect(s.version).toBe(SAVE_VERSION);
-    expect((s.res as any).tools).toBeUndefined();
-    for (const t of toolsByAge[2]) expect(s.res[t].toNumber(), t).toBe(11); // 41 / 4 aufgerundet
-    for (const t of toolsByAge[1]) expect(s.res[t]?.toNumber() ?? 0, t).toBe(0);
-    const s1 = old(1, 8);
-    for (const t of toolsByAge[1]) expect(s1.res[t].toNumber(), t).toBe(2);
-    const s5 = old(5, 4);
-    for (const t of toolsByAge[3]) expect(s5.res[t].toNumber(), t).toBe(1);
+  it('Spielstand-Schnitt: wird abgelehnt statt migriert – vorher: verteilt alte Werkzeuge auf die Werkzeuge der Epoche', () => {
+    // Runde 3: Spielstand-Schnitt (SAVE_CUT_VERSION 13) – Stände vor v13 werden nicht mehr migriert, sondern abgelehnt;
+    // der Rohtext bleibt zum Sichern erhalten (ENTSCHEIDUNGEN.md). Ersetzt die alte Migrations-Prüfung dieses Tests.
+    expect(SAVE_VERSION).toBeGreaterThanOrEqual(13);
+    for (const [age, tools] of [[2, 41], [1, 8], [5, 4]]) expect(() => deserialize(oldRaw(age, tools), content)).toThrow(OldSaveError);
   });
 
-  it('der alte Stand lädt und läuft weiter: Level bleiben, Werkbank kommt dazu, Zähler bleiben', () => {
-    const s = old(2, 40);
-    const g = new Game(content, s);
-    expect(g.node('foundry')).toMatchObject({ tier: 1, level: 3 });
-    expect(g.node('lumberjack')).toMatchObject({ tier: 2, level: 2 });
-    expect(g.node('workbench').level).toBe(1);
-    expect(g.stat('made:tools').toNumber()).toBe(77);
-    expect(g.state.log.some((x) => x.text.includes('Werkzeuge'))).toBe(true);
-    g.simulate(60);
-    expect(g.state.time).toBeGreaterThan(0);
+  it('Spielstand-Schnitt: der alte Stand bleibt als Rohtext erhalten – vorher: der alte Stand lädt und läuft weiter', () => {
+    // Runde 3: Spielstand-Schnitt (SAVE_CUT_VERSION 13) – Stände vor v13 werden nicht mehr migriert, sondern abgelehnt;
+    // der Rohtext bleibt zum Sichern erhalten (ENTSCHEIDUNGEN.md). Ersetzt die alte Migrations-Prüfung dieses Tests.
+    const raw = oldRaw(2, 40);
+    try {
+      deserialize(raw, content);
+      expect.unreachable();
+    } catch (e) {
+      expect((e as OldSaveError).raw).toBe(raw);
+      expect((e as OldSaveError).version).toBe(10);
+    }
   });
 });
 

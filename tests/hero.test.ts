@@ -61,7 +61,10 @@ describe('Held', () => {
   it('Ausrüstung trägt Stufennamen der Zeitalter', () => {
     const g = new Game(content);
     g.choose('heroClass', 'melee');
+    // Runde 3: Stufe T = Epoche T – Stufe II ist die Jungsteinzeit (Steinbeil), Stufe III die Bronzezeit
     g.state.nodes.g_weapon_m = { tier: 2, level: 1 };
+    expect(g.nodeName('g_weapon_m')).toBe('Steinbeil');
+    g.state.nodes.g_weapon_m = { tier: 3, level: 1 };
     expect(g.nodeName('g_weapon_m')).toBe('Bronzeschwert');
   });
 

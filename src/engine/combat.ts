@@ -49,7 +49,7 @@ export interface UnitDef {
   train?: { sec: number; cost: Record<Id, number>; gear: Record<Id, number> };
 }
 
-/** Miliz: Bewohner mit Arbeitsplatz `node` kämpfen mit. Werte je Bewohner, × `ageGrowth` je Zeitalter ab 2. */
+/** Miliz: Bewohner mit Arbeitsplatz `node` kämpfen mit. Werte je Bewohner, × `ageGrowth` je Epoche ab `ageFrom` (Standard 2). */
 export interface MilitiaDef {
   node: Id;
   job: Id;
@@ -58,6 +58,8 @@ export interface MilitiaDef {
   hp: number;
   speed: number;
   ageGrowth: number;
+  /** Ab dieser Epoche wächst die Miliz (Standard 2). */
+  ageFrom?: number;
 }
 
 export interface EnemyTypeDef {

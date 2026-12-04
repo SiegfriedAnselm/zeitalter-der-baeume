@@ -242,7 +242,10 @@ export function statusText(g: Game, id: Id): { cls: string; text: string } {
     case 'stocked':
       return { cls: 'output', text: 'Vorrat reicht – wartet' };
     default:
-      return m.worn ? { cls: 'input', text: `arbeitet stumpf (${Math.round(g.balance.wearMissing * 100)} %)` } : { cls: 'ok', text: 'arbeitet' };
+      if (m.worn) return { cls: 'input', text: `arbeitet stumpf (${Math.round(g.balance.wearMissing * 100)} %)` };
+      // Runde 3: Lager voll, die Ware geht in den Ausgangspuffer – das Gebäude läuft noch, bis der Puffer voll ist
+      if (m.buffering) return { cls: 'output', text: `Lager voll – Puffer füllt sich (${resName(g, m.buffering)})` };
+      return { cls: 'ok', text: 'arbeitet' };
   }
 }
 

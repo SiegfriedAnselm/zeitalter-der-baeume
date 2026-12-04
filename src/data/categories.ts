@@ -18,9 +18,10 @@ export const categories: CategoryDef[] = [
   },
   {
     id: 'reed', realm: 'resources', name: 'Schilf', desc: 'Schilf am Ufer, Seile aus der Seilerei', icon: 'wheat', ring: 1, layout: 'chain',
-    unlock: { node: 'sawmill' },
-    hint: 'Balken halten besser, wenn man sie bindet.',
-    discoverText: 'Am Ufer wächst Schilf. Daraus lassen sich Seile drehen – das Sägewerk wird sie brauchen.',
+    // Runde 3: Das Sägewerk ist in die Jungsteinzeit gezogen – Schilf kommt mit dem Steinsammler
+    unlock: { node: 'stonecollector' },
+    hint: 'Steine und Hölzer halten besser, wenn man sie bindet.',
+    discoverText: 'Am Ufer wächst Schilf. Daraus lassen sich Seile drehen – für Werkzeuge und Palisaden.',
   },
   {
     id: 'armory', realm: 'resources', name: 'Waffenkammer', desc: 'Pfeile, Bögen, Rüstungen, Schwerter', icon: 'bow', ring: 1, layout: 'chain',
@@ -35,20 +36,20 @@ export const categories: CategoryDef[] = [
     hint: 'Mit Seilen lässt sich ein Stein an einen Stiel binden.',
     discoverText: 'Stein, Stiel und Seil: Der erste Steinhammer! An der Werkbank entstehen Werkzeuge.',
   },
-  { id: 'bronze', realm: 'resources', name: 'Bronze', desc: 'Kupfer und Zinn werden Bronze', icon: 'bronze', ring: 2, layout: 'chain' },
+  { id: 'bronze', realm: 'resources', name: 'Bronze', desc: 'Kupfer und Zinn werden Bronze', icon: 'bronze', ring: 3, layout: 'chain' },
   {
-    id: 'herding', realm: 'resources', name: 'Weide', desc: 'Schafe, Hühner, Schweine und Kühe', icon: 'sheep', ring: 2, layout: 'chain',
+    id: 'herding', realm: 'resources', name: 'Weide', desc: 'Schafe, Hühner, Schweine und Kühe', icon: 'sheep', ring: 3, layout: 'chain',
     discoverText: 'Mit festen Zäunen lassen sich Tiere halten: Die Weide öffnet sich.',
   },
   {
-    // Verflechtung: Das Lagerfeuer kommt schon in der Steinzeit (spät, mit dem Steinmetz) – Wissen für das Urwissen
+    // Das Lagerfeuer gehört in die Urzeit (Runde 3): es kommt mit der Werkbank – Wissen für das Urwissen
     id: 'lore', realm: 'resources', name: 'Gelehrsamkeit', desc: 'Lagerfeuer, Schrift, Bibliotheken', icon: 'book', ring: 1, layout: 'chain',
-    unlock: { node: 'mason' },
-    hint: 'Wer Steine behauen kann, erzählt sich abends am Feuer davon.',
-    discoverText: 'Am Feuer erzählen sich die Steinmetze, was sie gelernt haben. Wissen entsteht!',
+    unlock: { node: 'workbench' },
+    hint: 'Wer Werkzeuge bauen kann, erzählt sich abends am Feuer davon.',
+    discoverText: 'Am Feuer erzählen sich die Werkzeugmacher, was sie gelernt haben. Wissen entsteht!',
   },
-  { id: 'iron', realm: 'resources', name: 'Eisen', desc: 'Erz, Kohle und heiße Öfen', icon: 'iron', ring: 3, layout: 'chain' },
-  { id: 'gold', realm: 'resources', name: 'Gold', desc: 'Waschen, graben, prägen', icon: 'gold', ring: 3, layout: 'chain' },
+  { id: 'iron', realm: 'resources', name: 'Eisen', desc: 'Erz und heiße Öfen', icon: 'iron', ring: 4, layout: 'chain' },
+  { id: 'gold', realm: 'resources', name: 'Gold', desc: 'Waschen, graben, prägen', icon: 'gold', ring: 4, layout: 'chain' },
   // Held
   { id: 'hero_class', realm: 'hero', name: 'Klasse', desc: 'Nahkampf oder Fernkampf', icon: 'hero', ring: 1, layout: 'list' },
   {
@@ -69,9 +70,9 @@ export const categories: CategoryDef[] = [
   },
   {
     id: 'hero_lead', realm: 'hero', name: 'Führung', desc: 'Boni für das ganze Dorf', icon: 'crown', ring: 2, layout: 'list',
-    unlock: { flag: 'choice:heroClass' }, hint: 'Ein Held führt das Dorf. (Bronzezeit)',
+    unlock: { flag: 'choice:heroClass' }, hint: 'Ein Held führt das Dorf. (Jungsteinzeit)',
   },
-  // Zeitalter 4–9
+  // Epoche 4–9
   { id: 'marble', realm: 'resources', name: 'Marmor', desc: 'Bruch, Schleiferei', icon: 'stone', ring: 4, layout: 'chain' },
   { id: 'steel', realm: 'resources', name: 'Stahl', desc: 'Hütte, Zeche', icon: 'iron', ring: 5, layout: 'chain' },
   { id: 'printing', realm: 'resources', name: 'Bücher & Pulver', desc: 'Papier, Druck, Salpeter', icon: 'book', ring: 6, layout: 'chain' },
@@ -85,8 +86,8 @@ export const categories: CategoryDef[] = [
   },
   { id: 'r_craft', realm: 'knowledge', name: 'Handwerk', desc: 'Werkzeuge und Verfahren', icon: 'hammer', ring: 2, layout: 'list' },
   { id: 'r_society', realm: 'knowledge', name: 'Gesellschaft', desc: 'Schrift, Kalender, Glaube', icon: 'scroll', ring: 2, layout: 'list' },
-  { id: 'r_war', realm: 'knowledge', name: 'Kriegskunst', desc: 'Türme, Mauern, Taktik', icon: 'sword', ring: 2, layout: 'list' },
-  { id: 'r_science', realm: 'knowledge', name: 'Wissenschaft', desc: 'Mathematik bis Computer', icon: 'target', ring: 3, layout: 'list' },
+  { id: 'r_war', realm: 'knowledge', name: 'Kriegskunst', desc: 'Türme, Mauern, Taktik', icon: 'sword', ring: 3, layout: 'list' },
+  { id: 'r_science', realm: 'knowledge', name: 'Wissenschaft', desc: 'Mathematik bis Computer', icon: 'target', ring: 4, layout: 'list' },
   // Glaube & Kultur
   { id: 'f_faith', realm: 'faith', name: 'Glaube', desc: 'Schrein, Tempel, Priester', icon: 'temple', ring: 4, layout: 'list' },
   { id: 'f_culture', realm: 'faith', name: 'Kultur', desc: 'Theater, Kunst, Feste', icon: 'star', ring: 4, layout: 'list' },
@@ -106,11 +107,12 @@ export const categories: CategoryDef[] = [
   { id: 'def_traps', realm: 'defense', name: 'Fallen', desc: 'Verlangsamen und verletzen', icon: 'trap', ring: 1, layout: 'list', unlock: { node: 'd_wall' }, hint: 'Erst eine Mauer, dann Fallen davor.' },
   // Gebäude
   { id: 'b_village', realm: 'buildings', name: 'Dorfgebäude', desc: 'Langhaus, Lager, Windmühle', icon: 'village', ring: 1, layout: 'list' },
-  { id: 'b_military', realm: 'buildings', name: 'Militärgebäude', desc: 'Kaserne, Schießhaus, Stall, Schmiede', icon: 'military', ring: 2, layout: 'list', hint: 'Ab der Bronzezeit.' },
+  // Runde 3: Kaserne und Schießhaus schon spät in der Urzeit (AS B.3: Krieger, Steinschleuderer)
+  { id: 'b_military', realm: 'buildings', name: 'Militärgebäude', desc: 'Kaserne, Schießhaus, Stall, Schmiede', icon: 'military', ring: 1, layout: 'list', unlock: { node: 'd_wall', level: 2 }, hint: 'Erst die Palisade auf Level 2.' },
   // Militär
-  { id: 'm_guard', realm: 'military', name: 'Miliz', desc: 'Bewohner verteidigen ihr Dorf', icon: 'shield', ring: 2, layout: 'list', unlock: { node: 'b_barracks' } },
-  { id: 'm_infantry', realm: 'military', name: 'Fußtruppen', desc: 'Aus der Kaserne', icon: 'sword', ring: 2, layout: 'list', unlock: { node: 'b_barracks' } },
-  { id: 'm_ranged', realm: 'military', name: 'Fernkämpfer', desc: 'Aus dem Schießhaus', icon: 'bow', ring: 2, layout: 'list', unlock: { node: 'b_range' }, hint: 'Braucht ein Schießhaus.' },
+  { id: 'm_guard', realm: 'military', name: 'Miliz', desc: 'Bewohner verteidigen ihr Dorf', icon: 'shield', ring: 1, layout: 'list', unlock: { node: 'b_barracks' } },
+  { id: 'm_infantry', realm: 'military', name: 'Fußtruppen', desc: 'Aus der Kaserne', icon: 'sword', ring: 1, layout: 'list', unlock: { node: 'b_barracks' } },
+  { id: 'm_ranged', realm: 'military', name: 'Fernkämpfer', desc: 'Aus dem Schießhaus', icon: 'bow', ring: 1, layout: 'list', unlock: { node: 'b_range' }, hint: 'Braucht ein Schießhaus.' },
   { id: 'm_cavalry', realm: 'military', name: 'Reiterei', desc: 'Aus dem Stall', icon: 'horse', ring: 3, layout: 'list', unlock: { node: 'b_stable' }, hint: 'Braucht einen Stall.' },
   { id: 'm_siege', realm: 'military', name: 'Kriegsgerät', desc: 'Aus der Werkstatt', icon: 'gear', ring: 6, layout: 'list', unlock: { all: [{ node: 'b_workshop' }, { age: 6 }] }, hint: 'Werkstatt und Renaissance.' },
   // Wirtschaft

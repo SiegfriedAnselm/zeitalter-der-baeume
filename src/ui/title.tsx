@@ -3,17 +3,18 @@ import { content } from '../data';
 import { appVersion, changelog } from '../data/changelog';
 import { fmtTime } from '../engine/num';
 import { importText } from '../engine/save';
+import { OldSaveError } from '../engine/state';
 import { useStore } from './store';
 
 /** Zierbild: Dorf in der Mitte, Zeitalter-Ringe, sechs Äste – wie die Dorf-Übersicht im Spiel. */
 function TitleArt({ age }: { age: number }) {
-  const rings = [1, 2, 3, 4, 5, 6, 7, 8, 9];
+  const rings = content.ages.map((a) => a.n);
   const colors = ['#b9772a', '#c99a12', '#c63d36', '#2c977a', '#3a78c6', '#8b5bcb'];
   return (
     <svg class="title-art" viewBox="-110 -110 220 220" aria-hidden="true">
       {rings.map((r) => (
         <circle
-          r={12 + r * 10.5}
+          r={12 + r * 9.4}
           fill="none"
           stroke="var(--line)"
           stroke-width={r <= age ? 1.4 : 1}
@@ -68,8 +69,12 @@ export function TitleScreen() {
   const load = (raw: string) => {
     try {
       s.replaceGame(importText(content, raw));
-    } catch {
-      setMsg('Das ist kein gültiger Spielstand.');
+    } catch (e) {
+      setMsg(
+        e instanceof OldSaveError
+          ? 'Dieser Spielstand stammt aus einer älteren Version (9 Zeitalter) und passt nicht mehr zum neuen Spiel mit 10 Epochen.'
+          : 'Das ist kein gültiger Spielstand.',
+      );
     }
   };
 
@@ -91,6 +96,25 @@ export function TitleScreen() {
           </div>
         )}
 
+        {s.oldSave && !s.hasSave && (
+          <div class="title-panel title-old" role="note">
+            <p>
+              <b>Neues Spiel mit 10 Epochen.</b> Das Spiel wurde von Grund auf umgebaut: Urzeit und Jungsteinzeit statt Steinzeit,
+              Rezepte mit Puffern, neue Kosten. Dein alter Spielstand passt nicht mehr dazu und kann nicht weitergespielt werden.
+            </p>
+            <p class="small mute">Du kannst ihn vorher als Datei sichern – er geht nicht verloren, bis du neu beginnst.</p>
+            <div class="row">
+              <button class="btn ghost" onClick={() => setMsg(s.downloadOldSave() ? 'Alter Stand als Datei gespeichert.' : '')}>
+                Alten Stand sichern
+              </button>
+              <button class="btn" onClick={() => s.reset()}>
+                Neu beginnen
+              </button>
+            </div>
+            {msg && <p class="small">{msg}</p>}
+          </div>
+        )}
+
         {recommendNew && (
           <p class="title-note">Seit deinem letzten Besuch hat sich viel geändert. Für das beste Spielgefühl lohnt sich ein neues Spiel.</p>
         )}
@@ -101,7 +125,11 @@ export function TitleScreen() {
               Weiterspielen
             </button>
           )}
-          <button class={'btn wide' + (s.hasSave ? ' ghost' : '')} aria-expanded={panel === 'new'} onClick={() => (s.hasSave ? toggle('new') : s.reset())}>
+          <button
+            class={'btn wide' + (s.hasSave || s.oldSave ? ' ghost' : '')}
+            aria-expanded={panel === 'new'}
+            onClick={() => (s.hasSave ? toggle('new') : s.reset())}
+          >
             Neues Spiel
           </button>
           {panel === 'new' && (

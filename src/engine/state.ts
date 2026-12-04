@@ -3,7 +3,24 @@ import { newArmy } from './army';
 import { newResidents } from './residents';
 import type { Content, GameState } from './types';
 
-export const SAVE_VERSION = 12;
+export const SAVE_VERSION = 13;
+
+/**
+ * Spielstand-Schnitt (Runde 3, Phase 1): Stände vor dieser Version (Runde 2, 9 Zeitalter) werden nicht migriert,
+ * sondern abgelehnt (`OldSaveError`). Ab hier gilt wieder: jede Zustandsänderung = neue Version + Migration + Ladetest.
+ */
+export const SAVE_CUT_VERSION = 13;
+
+/** Alter Spielstand (vor dem Schnitt): lässt sich nicht laden, der Rohtext bleibt zum Sichern erhalten. */
+export class OldSaveError extends Error {
+  constructor(
+    readonly version: number,
+    readonly raw: string,
+  ) {
+    super(`Spielstand v${version} stammt aus einer älteren Spielversion (vor 0.7.0) und kann nicht geladen werden`);
+    this.name = 'OldSaveError';
+  }
+}
 
 export function newState(content: Content): GameState {
   const res: Record<string, Decimal> = {};
@@ -52,6 +69,7 @@ export function deserialize(text: string, content: Content): GameState {
   if (!raw || typeof raw !== 'object' || typeof raw.version !== 'number') throw new Error('Kein gültiger Spielstand');
   let s = raw as GameState;
   if (s.version > SAVE_VERSION) throw new Error('Spielstand stammt aus einer neueren Version');
+  if (s.version < SAVE_CUT_VERSION) throw new OldSaveError(s.version, text);
   while (s.version < SAVE_VERSION) {
     const m = migrations[s.version];
     const c = content.saveMigrations?.[s.version];
@@ -66,7 +84,7 @@ export function deserialize(text: string, content: Content): GameState {
 }
 
 /**
- * Engine-Migrationen (inhaltliche liegen in `content.saveMigrations`, ab v6 → v7): migrations[v] wandelt einen Stand der Version v in v+1 um.
+ * Engine-Migrationen (bis v12 nur noch Geschichte: vor dem Schnitt `SAVE_CUT_VERSION` wird nichts mehr migriert) (inhaltliche liegen in `content.saveMigrations`, ab v6 → v7): migrations[v] wandelt einen Stand der Version v in v+1 um.
  * Beispiel für spätere Versionen: 1: (s) => ({ ...s, version: 2, neuesFeld: 0 })
  */
 export const migrations: Record<number, (s: any) => any> = {

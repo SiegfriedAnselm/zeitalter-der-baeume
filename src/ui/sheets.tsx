@@ -91,6 +91,7 @@ export function NodeSheet({ id }: { id: Id }) {
                 <dt>Zustand</dt>
                 <dd>{status.text}{g.machines[id].worn ? ' – stumpf: Betriebsstoff fehlt' : ''}</dd>
                 <NodeFlows id={id} />
+                <BufferBars id={id} />
               </>
             )}
           </>
@@ -602,16 +603,15 @@ function NodeFlows({ id }: { id: Id }) {
   const m = g.machines[id];
   if (!m) return null;
   const rows: Array<[string, string]> = [];
-  def.effects.forEach((e, i) => {
-    const side = g.sideRate(id, i);
-    if (e.type === 'produce' && side) {
-      const now = side.mul(60).mul(m.limit === 'paused' ? 0 : g.load(id));
-      rows.push(['Dazu', `${fmt(now)} ${resName(g, e.res)}/min`]);
-    } else if (e.type === 'produce') rows.push(['Liefert', `${fmt(D(m.actual * 60))} ${resName(g, e.res)}/min (max. ${fmt(m.max.mul(60))})`]);
+  def.effects.forEach((e) => {
+    if (e.type === 'produce') rows.push(['Liefert', `${fmt(D(m.actual * 60))} ${resName(g, e.res)}/min (max. ${fmt(m.max.mul(60))})`]);
     if (e.type === 'convert') {
       rows.push(['Verbraucht', Object.entries(convertInput(e, g.node(id).tier)).map(([r, a]) => `${fmt(D(m.actual * 60 * a))} ${resName(g, r)}`).join(' + ') + '/min']);
       rows.push(['Liefert', Object.entries(e.output).map(([r, a]) => `${fmt(D(m.actual * 60 * a))} ${resName(g, r)}`).join(' + ') + '/min']);
     }
+    // Nebenprodukte (Runde 3): fester Anteil je Arbeitsgang, bis Phase 6 nur Zusatzertrag
+    if ((e.type === 'produce' || e.type === 'convert') && e.byproducts)
+      rows.push(['Nebenprodukt', Object.entries(e.byproducts).map(([r, a]) => `${fmt(D(m.actual * 60 * a))} ${resName(g, r)}`).join(' + ') + '/min']);
   });
   const ws = workSec(g, def);
   if (ws !== null) rows.push(['Bearbeitung', `${fmt(D(ws))} s je Stück (Auslastung 100 %)`]);
@@ -623,6 +623,39 @@ function NodeFlows({ id }: { id: Id }) {
           <dd>{v}</dd>
         </>
       ))}
+    </>
+  );
+}
+
+/**
+ * Puffer je Gebäude (Runde 3): zwei kleine Balken – Eingang (Inputs, die das Gebäude schon geholt hat) und Ausgang
+ * (fertige Ware, die nicht mehr ins Lager passt). Der Inhalt zählt nicht zum Lagerbestand.
+ */
+function BufferBars({ id }: { id: Id }) {
+  const g = store.game;
+  const b = g.buffers(id);
+  const bar = (label: string, slots: typeof b.in) => {
+    if (!slots.length) return null;
+    const amount = slots.reduce((x, y) => x + y.amount, 0);
+    const cap = slots.reduce((x, y) => x + y.cap, 0);
+    const pct = cap > 0 ? Math.min(100, (amount / cap) * 100) : 0;
+    const text = slots.map((x) => `${fmt(D(x.amount))}/${fmt(D(x.cap))} ${resName(g, x.res)}`).join(', ');
+    return (
+      <>
+        <dt>{label}</dt>
+        <dd>
+          <div class="bufbar" role="meter" aria-label={`${label}: ${text}`} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(pct)}>
+            <span style={{ width: `${pct}%` }} />
+          </div>
+          <span class="mute small">{text}</span>
+        </dd>
+      </>
+    );
+  };
+  return (
+    <>
+      {bar('Eingangspuffer', b.in)}
+      {bar('Ausgangspuffer', b.out)}
     </>
   );
 }
