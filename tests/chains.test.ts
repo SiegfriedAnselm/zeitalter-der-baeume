@@ -202,6 +202,8 @@ describe('Rohstoff-Ketten Zeitalter 1–3', () => {
     expect(a2.t).toBeGreaterThan(40 * 60);
     expect(a3).toBeDefined();
     expect(a3.t - a2.t).toBeGreaterThan(40 * 60);
-    expect(a3.t).toBeGreaterThan(2 * 3600);
+    // 0.7.3: Mit Nahrung ab Minute 2 (Sammler für 10 Holz) kommt der gierige Bot nach etwa 1 h 40 in die Bronzezeit
+    // statt nach 2 h 14. Die Untergrenze sinkt deshalb auf 90 min; der Urzeit-Start wird in Phase 2 neu gebaut.
+    expect(a3.t).toBeGreaterThan(90 * 60);
   }, 120000);
 });

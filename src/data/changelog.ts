@@ -17,7 +17,7 @@ export const changelog: ChangelogEntry[] = [
     title: 'Nahrung von Anfang an',
     points: [
       'Die Kategorie Nahrung mit dem Sammler erscheint jetzt gleich mit dem Förster, nicht erst mit dem Holzlager.',
-      'Der erste Sammler ist gratis. So gibt es Nahrung für Förster- und Holzfäller-Level, den Helden und die Gilden schon in den ersten Minuten.',
+      'Der Sammler kostet 10 Holz und ist damit schon kurz nach dem Holzfäller bezahlbar. So gibt es Nahrung für Förster- und Holzfäller-Level, den Helden und die Gilden schon in den ersten Minuten.',
     ],
   },
   {

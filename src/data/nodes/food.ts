@@ -7,7 +7,7 @@ import type { NodeDef } from '../../engine/types';
  */
 export const foodNodes: NodeDef[] = [
   {
-    id: 'gatherer', category: 'food', name: 'Sammler', icon: 'food', hireLabel: 'Einstellen', firstFree: true,
+    id: 'gatherer', category: 'food', name: 'Sammler', icon: 'food', hireLabel: 'Einstellen',
     desc: 'Sammelt Beeren, Pilze und Wurzeln.',
     effects: [{ type: 'produce', res: 'food', perMin: 8 }],
     cost: { tiers: [{ logs: 10 }, { sickle: 4, cloth: 4 }, { iron: 4, cloth: 8 }] },
