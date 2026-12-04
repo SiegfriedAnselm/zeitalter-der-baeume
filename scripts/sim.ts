@@ -26,7 +26,7 @@ if (args.includes('--timeline')) {
   console.log('\nZeitleiste:');
   for (const e of report.timeline) console.log(`  ${fmtTime(e.t).padStart(10)}  Z${e.age} L${String(e.levels).padStart(3)}  ${e.res}`);
 }
-// Ziele Phase 1 (UMBAU-PLAN.md): Start der Holz-Kette und Zeitalter 2
+// Start der Holz-Kette. Keine Zielzeiten mehr (UMBAU-PLAN.md Abschnitt 2): Zeiten nur zur Info, geprüft wird der Stillstand.
 const t = (v: number | undefined) => (v === undefined ? 'nie' : fmtTime(v));
 const firstBuy = (id: string, tier: number, level: number) => report.buyLog.find((b) => b.id === id && b.tier === tier && b.level >= level)?.t;
 const age2 = report.ages.find((a) => a.age === 2)?.t;
@@ -36,12 +36,12 @@ const check = (ok: boolean) => (ok ? '✓' : '✗');
 const planks = report.firstMade.planks;
 const forester5 = firstBuy('forester', 1, 5);
 const plates = report.firstMade.plates;
-console.log('\nZiele Phase 1:');
-console.log(`  ${check(planks !== undefined && planks >= 180 && planks <= 300)} erste Bretter nach ${t(planks)} (Ziel 3–5 min)`);
-console.log(`  ${check(forester5 !== undefined && forester5 >= 25 * 60 && forester5 <= 60 * 60)} Förster I auf Level 5 nach ${t(forester5)} (Ziel 25–60 min, Level 4–5 brauchen Nahrung und Steine)`);
-console.log(`  ${check(plates !== undefined && plates >= 660 && plates <= 1200)} erste Platten nach ${t(plates)} (Ziel etwa 15 min)`);
+console.log('\nStart (Zeiten nur zur Info):');
+console.log(`     erste Bretter nach ${t(planks)}`);
+console.log(`     Förster I auf Level 5 nach ${t(forester5)}`);
+console.log(`     erste Platten nach ${t(plates)}`);
 console.log(`  ${check(longest <= 180)} längster Stillstand in den ersten 30 min: ${fmtTime(longest)} (Ziel höchstens 2–3 min)`);
-console.log(`  ${check(age2 === undefined || age2 >= 1200)} Zeitalter 2 nach ${t(age2)} (nicht vor 20 min; Zielzeit etwa 20 h ab Phase 8)`);
+console.log(`     Zeitalter 2 nach ${t(age2)}`);
 
 // Ziele Phase 2: Tiere und Bronzezeit
 console.log('\nPhase 2 – Weide:');
@@ -72,8 +72,8 @@ for (const r of report.residents.filter((_, i, a) => i % 3 === 0 || i === a.leng
 // Phase 4b: Verflechtung (VERFLECHTUNG.md 8)
 console.log('\nPhase 4b – Verflechtung:');
 const age3 = report.ages.find((a) => a.age === 3)?.t;
-console.log(`  ${check(age2 !== undefined && age2 >= 15 * 3600 && age2 <= 26 * 3600)} Epoche 2 nach ${t(age2)} (Ziel etwa 20 h)`);
-console.log(`     Epoche 3 nach ${t(age3)}${age2 !== undefined && age3 !== undefined ? ` (${fmtTime(age3 - age2)} nach Epoche 2, Ziel etwa 30 h)` : ''}`);
+console.log(`     Epoche 2 nach ${t(age2)}`);
+console.log(`     Epoche 3 nach ${t(age3)}${age2 !== undefined && age3 !== undefined ? ` (${fmtTime(age3 - age2)} nach Epoche 2)` : ''}`);
 const until = age3 ?? hours * 3600;
 const idle = report.idle.filter((s) => s.from < until);
 const worstIdle = idle.reduce((m, s) => (s.length > m.length ? s : m), { from: 0, length: 0 });

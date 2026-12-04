@@ -18,10 +18,10 @@ Optische Referenz: `prototyp-v2.html` (zweiter Prototyp). Die Dorf-Übersicht do
    - Bei jedem Rohstoff/Gegenstand steht **„Wird gebraucht für: …“** (Verbraucher, Kosten, Zeitalter-Aufstieg; noch Unbekanntes nur als Anzahl).
 3. **Leveln statt nur Freischalten.** Jeder Knoten hat **Level 1 bis 5**, jedes Level wird teurer und stärker. Nach Level 5 öffnet sich die **nächste Stufe** desselben Knotens (Förster I → Förster II → Förster III …). Das skaliert **unendlich**.
 4. **Sehr langsamer Start.** Die ersten Minuten sind bewusst karg: ein einziger Förster, der Bäume pflanzt. Alles andere ergibt sich daraus.
-5. **Entscheidungen mit Gewicht.** Held: Nahkampf **oder** Fernkampf. Türme: Reichweite **oder** Mehrfachschuss **oder** … Diese Wahl gilt bis zum nächsten Prestige.
+5. **Freie Entscheidungen, unterschiedliche Spiele (Kernziel).** Kein stur vorgegebener Weg: Jede Wahl verändert sichtbar etwas, zwei Durchgänge sollen sich spürbar unterscheiden. Held: Nahkampf **oder** Fernkampf. Türme: Reichweite **oder** Mehrfachschuss **oder** … Diese Wahl gilt bis zum nächsten Prestige. Dazu Doktrinen, Völker, Keystones mit Haken, „2 von 3 Pfaden“, mehrere Wege zum selben Ziel, Zufall mit gespeichertem Startwert. Alles regelbasiert in den Daten, ohne KI zur Laufzeit.
 6. **Zeitalter als Ringe.** 9 Zeitalter (Epochen) = 9 Ringe nach außen. Jeder Ring öffnet neue Knoten, Stufen, Turmtypen, Einheiten und Rohstoffe.
 7. **Prestige.** Neustart gegen dauerhafte Boni (Vermächtnis-Baum).
-8. **Endlos-Modus.** Ab dem Ende von Zeitalter 9 (Zielkurve siehe „Zielzeiten“ in Abschnitt 3: mehrere hundert Stunden aktive Spielzeit, mit gedrosseltem Offline-Fortschritt real noch deutlich länger), wird nichts Neues mehr freigeschaltet, nur noch geskillt und gelevelt, ohne Obergrenze. Neue Inhalte kommen eventuell per Update. Wellen werden immer schwerer und größer.
+8. **Endlos-Modus.** Ab dem Ende von Zeitalter 9 (keine feste Zielzeit: mehrere hundert Stunden aktive Spielzeit sind erwünscht, mit gedrosseltem Offline-Fortschritt real noch deutlich länger), wird nichts Neues mehr freigeschaltet, nur noch geskillt und gelevelt, ohne Obergrenze. Neue Inhalte kommen eventuell per Update. Wellen werden immer schwerer und größer.
 
 ---
 
@@ -60,7 +60,9 @@ Jeder levelbare Knoten hat **Stufe T** (1, 2, 3 …, römisch angezeigt) und **L
 - ~~Frühe Level kosten viele einfache Güter, späte Level wenige veredelte~~ **[VERALTET]**: Das machte Level 4 billiger als Level 3, weil veredelte Güter durch die neuen Kettenverhältnisse viel weniger wert sind (1 Brett = 0,1 Baum). Veredelte Güter kommen jetzt über die Zusatz-Rohstoffe und die Kosten höherer Stufen ins Spiel.
 - **Lager wachsen geometrisch** (×2,6 je Level, ×16 je Stufe), damit Level 5 ins Lager passt. Teure Level machen so den Lagerausbau wichtig.
 
-### Zielzeiten (aktive Spielzeit, Stand 03.12.2026)
+### ~~Zielzeiten~~ [VERALTET seit 04.12.2026]
+**Es gibt keine Zielzeiten mehr.** Das Spiel dauert, so lange es dauert. Einzige Zeitregel: **keine langen Stillstände** (erste 30 min höchstens 2–3 min ohne bezahlbaren Kauf, danach höchstens 5 min; siehe `UMBAU-PLAN.md` Abschnitt 3). Die alte Tabelle bleibt nur als grobe Orientierung:
+
 Gemessen in aktiver Spielzeit (`npm run sim`). Offline läuft das Dorf gedrosselt (siehe Abschnitt 14), real dauert es also deutlich länger.
 
 | Aufstieg | Ziel (aktiv) |
@@ -74,7 +76,7 @@ Gemessen in aktiver Spielzeit (`npm run sim`). Offline läuft das Dorf gedrossel
 | 7 → 8 | etwa 90 h |
 | 8 → 9 | etwa 120 h und mehr |
 
-Jede Epoche muss dafür genug zu tun bieten (Ketten, Gilden, Tiere, Gegenstände, Militär, Festung, Wellen), sonst ist es nur Warten. Die Zeiten werden deshalb Phase für Phase mit den Inhalten hochgezogen und in Phase 10 festgezurrt. **[GEPLANT: Phase 5–10]**
+Jede Epoche muss dafür genug zu tun bieten (Ketten, Gilden, Tiere, Gegenstände, Militär, Festung, Wellen), sonst ist es nur Warten. Länge entsteht durch Inhalt, Verflechtung und Hürden, nicht durch Warten.
 - Alle Werte zentral in `src/data/balance.ts`, nicht im Code verstreut.
 - **Nächste Stufe** braucht: Level 5 der aktuellen Stufe **und** das passende Zeitalter (Stufe II ab Zeitalter 2, Stufe III ab Zeitalter 3 …). Ab Zeitalter 9 geht es ohne weitere Zeitalter-Sperre unendlich weiter (Stufe X, XI …).
 - Große Zahlen: Bibliothek für große Zahlen verwenden (z. B. `break_infinity.js`), Anzeige mit Kürzeln (k, Mio, Mrd, dann wissenschaftlich oder aa/ab …).
@@ -157,7 +159,7 @@ Prinzip wie Factorio: Rohstoff → Verarbeitung → besseres Produkt. Jede Stufe
 
 Förster I liefert 10 Bäume/min. Also: **1 Baum → 5 Stämme → 10 Bretter → 5 Platten.** Ein Glied kann nur so viel verarbeiten, wie das vorherige liefert (Engpässe sichtbar machen: „Sägewerk wartet auf Stämme“).
 
-Ziele für den Anfang (per `npm run sim` geprüft): erste Bretter nach 3–5 min, Förster I auf Level 5 nach 25–60 min (Level 4–5 brauchen Nahrung und Steine), erste Platten nach etwa 15 min, kein Stillstand länger als 2–3 min in den ersten 30 min. Zeitalter 2 nicht vor 20 min; Zielzeit 1→2 etwa 20 h (siehe `UMBAU-PLAN.md` Abschnitt 2, Sperre mit Welle 50 in Phase 8).
+Für den Anfang gilt (per `npm run sim` geprüft): kein Stillstand länger als 2–3 min in den ersten 30 min. Die ersten Bretter sollen nach wenigen Minuten kommen, damit sich der Start lebendig anfühlt. ~~Feste Zeiten für Platten, Förster L5 und Zeitalter 2~~ [VERALTET seit 04.12.2026]; der Aufstieg in Epoche 2 braucht ab Phase 8 Welle 50.
 
 ### Weitere Ketten (gleiches Muster)
 - **Nahrung:** ein einziger Rohstoff „Nahrung“, keine Sorten. Steinzeit: Sammler → Jäger → Fischer → Feld (Getreide, Mais, Kartoffeln), Lager: **Nahrungslager**. Fleisch und Milch (Weide) zählen als Nahrung. ~~Feld → Mühle (Mehl) → Bäckerei (Brot); Kornspeicher~~ **[VERALTET]** – Getreide, Mehl und Brot sind entfallen, alte Spielstände werden umgerechnet (1 Getreide = 1, 1 Mehl = 3, 1 Brot = 2 Nahrung), Mühle und Bäckerei erstattet. Die **Windmühle** (Gebäude) gibt jetzt +10 % Nahrung je Level.
@@ -250,7 +252,7 @@ Der Held kämpft in jeder Welle mit. Erfahrung/Ruhm aus Wellen bezahlt seine Kno
   - Welcher Knoten was freischaltet, steht in den Daten (Effekt `intel`); die Knoten geben dazu kleine Boni (Ruhm, Verlangsamung, Türme).
 - **Gegner-Übersicht** (Knopf „Gegner“ in der Wellen-Tafel): je Gegnertyp der aktuellen und nächsten Welle Name im Zeitalter, Anzahl, Leben, Schaden, Tempo, Rüstung, fliegend; der nächste Boss mit seiner Welle; Wachstum je Welle; eigene Stärke (Held, Türme, Mauer) zum Vergleich. Es zeigt nur, was die Aufklärung freigeschaltet hat; der Rest steht als „???“ mit Hinweis auf den Knoten (antippbar). Die eigene Stärke ist immer sichtbar.
 - [GEPLANT: Phase 6] **Held-Ultimates**: sehr starke aktive Fähigkeiten je Klasse, erforschbar erst nach Welle 50 (weitere bei 100, 150 …; Grenzen nach Phase 8 festlegen).
-- [GEPLANT: Phase 8] Der Aufstieg in Epoche 2 braucht mindestens **Welle 50**; die Wellenstärke wird auf etwa 20 h für Epoche 1 → 2 abgestimmt, ohne harte Wand. Stärke wächst exponentiell (z. B. ×1,15 pro Welle), alle 10 Wellen ein **Boss**.
+- [GEPLANT: Phase 8] Der Aufstieg in Epoche 2 braucht mindestens **Welle 50**; die Wellenstärke wird ohne harte Wand abgestimmt (keine feste Zielzeit, aber kein Stillstand). Stärke wächst exponentiell (z. B. ×1,15 pro Welle), alle 10 Wellen ein **Boss**.
 - Gegnertypen je Zeitalter: normal, schnell, gepanzert, **fliegend** (nur Fernkampf/Türme treffen), Bosse.
 - Kampf wird **abstrakt simuliert** (keine Grafik): Schaden pro Sekunde von Türmen + Einheiten + Held gegen Leben/Rüstung der Gegner über die Zeit, bis die Gegner die Mauer erreichen. Ergebnis als kurzes Kampfprotokoll und Fortschrittsbalken.
 - Sieg: Ruhm, Beute, Heureka-Fortschritt. Niederlage: Verlust eines Teils der Rohstoffe, etwas Ruhm.

@@ -14,7 +14,8 @@ Handy-Incremental-Spiel, das nur aus radialen Skillbäumen besteht. Das vollstä
 - **Datengetrieben:** Alle Inhalte (Reiche, Kategorien, Knoten, Ketten, Kosten, Effekte, Zeitalter, Turmtypen, Einheiten) liegen in `src/data/` als typisierte Objekte. Die Engine (`src/engine/`) kennt keine konkreten Inhalte. Balancing-Konstanten zentral in `src/data/balance.ts`.
 - Spiellogik getrennt von der Oberfläche (Engine ist ohne Browser testbar).
 - Speichern in localStorage mit Versionsnummer und Migrationen. Offline-Fortschritt beim Laden.
-- `npm run sim`: Bot-Spieler, der gierig kauft, simuliert z. B. 12 Spielstunden und gibt aus, wann welches Zeitalter erreicht wird, wie viele Level es gibt und wo es hängt. Nach jedem Inhalts-Meilenstein laufen lassen und grob balancieren: Start sehr langsam (erste Bretter nach 3–5 min, erste Platten nach etwa 15 min). Die Zielzeiten der Zeitalter stehen in `UMBAU-PLAN.md` Abschnitt 2 (1→2 etwa 20 h, danach jedes Zeitalter länger). Das alte Ziel „Zeitalter 2 nach 20–30 min“ gilt nicht mehr: Zeitalter 2 darf nie vor 20 min kommen, später ist erwünscht.
+- `npm run sim`: Bot-Spieler, der gierig kauft, simuliert z. B. 12 Spielstunden und gibt aus, wann welches Zeitalter erreicht wird, wie viele Level es gibt und wo es hängt. Nach jedem Inhalts-Meilenstein laufen lassen und grob balancieren. Es gibt **keine Zielzeiten** mehr: Das Spiel dauert, so lange es dauert (mehrere hundert Stunden sind erwünscht). Die einzige Zeitregel: **keine langen Stillstände** (erste 30 min höchstens 2–3 min ohne bezahlbaren Kauf, danach höchstens 5 min), siehe `UMBAU-PLAN.md` Abschnitt 3.
+- **Freie Entscheidungen und unterschiedliche Spiele** sind ein Kernziel: kein stur vorgegebener Weg, jede Wahl verändert sichtbar etwas. Umgesetzt regelbasiert in den Daten, ohne KI zur Laufzeit (Details `UMBAU-PLAN.md` Abschnitt 3).
 
 ## Sprache und Stil
 

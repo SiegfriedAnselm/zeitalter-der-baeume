@@ -263,3 +263,12 @@ Eigene Entscheidungen bei der Umsetzung:
 - Mittlere Mauer und äußere Mauer haben noch keinen Knoten; sie erscheinen nur in der Vorschau (Zeitalter 3 bzw. 6).
 - Wellen kommen auf der Karte immer von Süden; dort liegen Tor und Turm 1.
 - Modelle aus Grundformen statt gekaufter Dateien, damit der Prototyp nichts kostet; `buildModel` ist die eine Stelle, an der später glTF-Modelle eingehängt werden.
+
+
+## Überarbeitung des Umbau-Plans (04.12.2026, Wunsch des Spielers)
+- Keine Zielzeiten mehr: Das Spiel dauert, so lange es dauert. Einzige Zeitregel: keine langen Stillstände (erste 30 min höchstens 2–3 min, danach höchstens 5 min). Die Sim zeigt Zeiten nur noch zur Information; geprüft (✓/✗) wird nur der Stillstand. Der Bot-Test in `tests/chains.test.ts` bleibt als Untergrenze (Zeitalter 2 nicht zu schnell), weil er unbeabsichtigte Abkürzungen findet.
+- Freie Entscheidungen und unterschiedliche Spiele als Leitlinie für jede Phase. Umsetzung regelbasiert in den Daten (Bedingungen, Effekte, gespeicherter Zufall), keine KI zur Laufzeit: Das Spiel rechnet nur die aktuelle Lage aus, nicht alle Szenarien vorab. Die Sim prüft mit zwei unterschiedlich gewichteten Bots, dass mehrere Wege spielbar sind.
+- Neue Phase 4c „Werkzeuge als einzelne Güter“ (Hammer aus Stamm, Stein und Seilen; Säge aus Eisen und Holz; Verschleiß je Werkzeug) vor Phase 5, weil Verschleiß aus 4b schon auf „Werkzeuge“ läuft und Militär/Held darauf aufbauen.
+- Phase 9 geteilt in 9a (Systeme, Keystones, Vorbereitung Herausforderungen) und 9b (Epochen 4–9), weil sie allein zu groß war.
+- Neue Phasen 11–14: Aufgaben und Herausforderungen, Online-Spielstand, Prolog/Tutorial, App. Online und App brauchen vorher Entscheidungen des Spielers (Dienst, Kosten, Entwicklerkonten).
+- Service Worker: Die Startseite kommt jetzt zuerst aus dem Netz (mit 3 s Frist, sonst aus dem Cache). Vorher kam sie immer aus dem Cache, darum blieb die installierte App auf dem Handy auf einer alten Version hängen.

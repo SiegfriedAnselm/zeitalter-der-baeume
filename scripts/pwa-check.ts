@@ -25,7 +25,8 @@ await new Promise((r) => setTimeout(r, 1000));
 const controlled = await page.evaluate(() => !!navigator.serviceWorker.controller);
 console.log('Service Worker aktiv:', controlled);
 const text = await page.evaluate(() => document.body.innerText);
-const ok = text.includes('Dorf') || text.includes('Förster');
+const ok = text.includes('Dorf') || text.includes('Förster') || text.includes('Neues Spiel'); // seit dem Startbildschirm
+if (!ok) console.log('Seitentext:', text.slice(0, 200));
 console.log('Offline geladen:', ok);
 console.log(errors.length ? 'Fehler: ' + errors.join('\n') : 'Keine Fehler.');
 await browser.close();

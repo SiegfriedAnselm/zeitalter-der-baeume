@@ -1,5 +1,6 @@
-// Offline-Cache: App-Hülle beim Installieren, danach „erst Cache, im Hintergrund aktualisieren“.
-const CACHE = 'zeitalter-v2';
+// Offline-Cache: App-Hülle beim Installieren. Startseite zuerst aus dem Netz, alles andere „erst Cache, im Hintergrund aktualisieren“
+// (gebaute Dateien haben Hash-Namen, ändern sich also nie unter demselben Namen).
+const CACHE = 'zeitalter-v3';
 const SHELL = ['./', './index.html', './manifest.webmanifest', './icon.svg', './icon-192.png', './icon-512.png'];
 
 self.addEventListener('install', (e) => {
@@ -31,6 +32,23 @@ self.addEventListener('fetch', (e) => {
   const sameOrigin = url.origin === self.location.origin;
   const font = /fonts\.(googleapis|gstatic)\.com$/.test(url.hostname);
   if (!sameOrigin && !font) return;
+  // Startseite: zuerst aus dem Netz (höchstens 3 s), damit Updates sofort ankommen; offline aus dem Cache.
+  if (req.mode === 'navigate') {
+    e.respondWith(
+      caches.open(CACHE).then(async (cache) => {
+        const net = fetch(req, { cache: 'no-store' }).then((res) => {
+          if (res.ok) cache.put(req, res.clone());
+          return res;
+        });
+        const timeout = new Promise((r) => setTimeout(r, 3000));
+        const res = await Promise.race([net.catch(() => undefined), timeout]);
+        if (res) return res;
+        const hit = (await cache.match(req, { ignoreSearch: true })) ?? (await cache.match('./index.html'));
+        return hit ?? net;
+      }),
+    );
+    return;
+  }
   e.respondWith(
     caches.open(CACHE).then(async (cache) => {
       const hit = await cache.match(req, { ignoreSearch: req.mode === 'navigate' });

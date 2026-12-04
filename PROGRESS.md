@@ -423,6 +423,20 @@ Nach dem ersten Spieltest von Phase 1 war das Spiel zu schnell.
 - Aus dem Spiel erreichbar: Knopf „Karte“ oben rechts neben dem Dorf (speichert vorher). Version 0.4.6.
 - Offen (Mindmap „Karte“): Bewohner bei der Arbeit zeigen; Baustellen erst nach Erforschung statt bei Sichtbarkeit; Lücke zwischen Turm und Mauer im Südwesten prüfen. Außerdem: Wellen aus dem echten Kampf, Held auf der Karte, eigene Turmtypen-Modelle, Leistung auf schwachen Handys messen.
 
+## Plan überarbeitet, Updates auf dem Handy (0.4.7) ✅
+- **Umbau-Plan:** freie Entscheidungen und unterschiedliche Spiele als Leitlinie (Abschnitt 3), keine Zielzeiten mehr – nur noch Stillstand-Grenzen (2–3 min in den ersten 30 min, danach 5 min), neue Phase 4c (Werkzeuge als einzelne Güter), Phase 9 geteilt in 9a/9b, neue Phasen 11–14 (Aufgaben und Herausforderungen, Online-Spielstand, Prolog/Tutorial, App). Phase 1 und 2 als erledigt markiert, 3D-Karten-Prototyp eingetragen.
+- `CLAUDE.md` und `SPIELDESIGN.md` angepasst (Kernprinzip 5, Zielzeiten als veraltet).
+- **Sim:** Zeiten nur noch zur Info, ✓/✗ nur für Stillstand.
+- **Handy blieb auf alter Version:** Der Service Worker gab die Startseite immer aus dem Cache. Jetzt kommt sie zuerst aus dem Netz (3 s Frist, offline aus dem Cache). Kehrt man zur App zurück, sucht sie nach Updates und lädt eine neue Version, sobald man die App wieder verlässt (Spielstand ist dann gespeichert).
+- `scripts/pwa-check.ts` erkennt jetzt den Startbildschirm (suchte noch nach „Dorf“/„Förster“).
+- **Mindmap:** auf den Stand des Codes gebracht, neue Ideen eingetragen, „Karte“ und „3D-Karte“ zusammengelegt.
+- **Prüfungen:** 162 Tests grün, Typprüfung und Build ok, PWA-Prüfung (Worker aktiv, offline geladen) ok, Sim läuft.
+
+### Bitte auf dem Handy testen
+1. App einmal öffnen, schließen und wieder öffnen: Steht auf dem Startbildschirm Version 0.4.7? (Wenn nicht: App ganz beenden und neu starten – einmal kann das bei der alten Version noch nötig sein.)
+2. Ohne Netz öffnen (Flugmodus): Startet die App trotzdem?
+3. Gibt es den Knopf „Karte“ oben rechts (0.4.6)?
+
 ## Offen / Ideen für später
 - Wellen: Der Bot hängt ohne Prestige lange um Welle 19 (2–5 h) und erreicht nach 20 h etwa Welle 59; der Gegnerschaden (×1,15/Welle) überholt die Mauer schnell. Spielbar, aber für echte Spieler beobachten.
 - Bronzezeit: Kupfer, Zinn, Federn und Wolle liegen oft (etwa 40–65 % der Zeit) am Lagerlimit.
@@ -430,8 +444,8 @@ Nach dem ersten Spieltest von Phase 1 war das Spiel zu schnell.
 - Bot ist gierig und kauft Militär erst spät; echte Spieler können das anders gewichten.
 
 ## Bekannte Probleme
-- Phase 4b: Epoche 2 kommt in der Sim nach 3 h 44 statt etwa 20 h; Epoche 1 hat dafür noch zu wenig Inhalt (siehe ENTSCHEIDUNGEN). In der Bronzezeit fehlen Bronze (98 % der Zeit fast leer) und Werkzeuge (53 %); es gibt 9 Stellen von 5–33 min, an denen nichts bezahlbar ist. Die Zinnmine (L5 braucht Werkzeuge) ist der Engpass. Kupfer, Zinn, Pfeile, Nahrung liegen dagegen am Limit.
-- Phase 4b: Ziel „erste Platten nach etwa 15 min“ und „Förster L5 nach 25–60 min“ verfehlt (26 min bzw. 1 h 28 – Förster L5 braucht jetzt die Forschung Waldpflege).
-- Langes Balancing nach Phase 1: Die Abstände zwischen den späten Zeitaltern wachsen nicht gleichmäßig. Z5 → Z6 dauert nur etwa 40 min, Z6 → Z7 fast 20 h mit Plateau, weil Eisen, Münzen, Nahrung (früher Brot) und Stahl knapp sind. Das gehört zu Phase 10 (Ziel 150 h).
+- Phase 4b: Epoche 2 kommt in der Sim nach etwa 3 h (keine Zielzeit mehr; Welle 50 als Bedingung kommt in Phase 8). In der Bronzezeit fehlen Bronze (98 % der Zeit fast leer) und Werkzeuge (53 %); es gibt 9 Stellen von 5–33 min, an denen nichts bezahlbar ist. Die Zinnmine (L5 braucht Werkzeuge) ist der Engpass. Kupfer, Zinn, Pfeile, Nahrung liegen dagegen am Limit.
+- ~~Phase 4b: Ziel „erste Platten nach etwa 15 min“ und „Förster L5 nach 25–60 min“ verfehlt~~ – erledigt: Seit 04.12.2026 gibt es keine Zielzeiten mehr (UMBAU-PLAN Abschnitt 2).
+- Langes Balancing nach Phase 1: Die Abstände zwischen den späten Zeitaltern wachsen nicht gleichmäßig. Z5 → Z6 dauert nur etwa 40 min, Z6 → Z7 fast 20 h mit Plateau, weil Eisen, Münzen, Nahrung (früher Brot) und Stahl knapp sind. Das gehört zu Phase 10 (keine Zielzeit mehr, nur Stillstand zählt).
 - Bronzezeit: Bronze und Bretter sind beim gierigen Bot mehr als die Hälfte der Zeit fast leer und blockieren Käufe (Bronze 60 %, Bretter 54 %). Vor Phase 2: Bronze 52 %, Quader 50 %. Ein Versuch (Schmelze mit Steinen statt Quadern) machte es schlechter und wurde zurückgenommen. Gehört zum Balancing in Phase 10.
 - Bronzezeit nach Phase 2b: Stämme und Nahrung lagen beim gierigen Bot 75 % der Zeit am Lagerlimit (nach Phase 2c: 62 % bzw. 67 %), Bretter fehlen 70 % der Zeit. Das teurere Sägewerk (Level 2 braucht Stämme + Steine) wird später gelevelt, deshalb stauen sich die Stämme. Gehört zum Balancing in Phase 10, eventuell auch zu den Seilen in Phase 3.

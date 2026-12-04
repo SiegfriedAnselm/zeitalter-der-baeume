@@ -12,6 +12,14 @@ export interface ChangelogEntry {
 
 export const changelog: ChangelogEntry[] = [
   {
+    version: '0.4.7',
+    date: '04.12.2026',
+    title: 'Updates kommen schneller an',
+    points: [
+      'Die installierte App lädt neue Versionen jetzt selbst: Beim Öffnen kommt die Startseite zuerst aus dem Netz, und wenn du zur App zurückkehrst, sucht sie nach einem Update. Ist eines da, wird es geladen, sobald du die App das nächste Mal verlässt. Offline startet sie wie bisher.',
+    ],
+  },
+  {
     version: '0.4.6',
     date: '04.12.2026',
     title: 'Prototyp: 3D-Karte',

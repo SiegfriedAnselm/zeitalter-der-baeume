@@ -1,6 +1,6 @@
 # Umbau-Plan (Runde 2)
 
-Stand: 03.12.2026. Dieser Plan setzt `PROJEKTWISSEN.md` in Phasen um. Er wurde mit dem Code abgeglichen (Stand Commit `541f43c`, Meilensteine 1–10 fertig).
+Stand: 04.12.2026 (überarbeitet: freie Entscheidungen als Leitlinie, keine Zielzeiten mehr, Phase 4c, 9a/9b, 11–14). Dieser Plan setzt `PROJEKTWISSEN.md` in Phasen um. Er wurde mit dem Code abgeglichen (Stand Commit `541f43c`, Meilensteine 1–10 fertig).
 
 **Rangfolge bei Widersprüchen:** dieser Plan → `PROJEKTWISSEN.md` → `SPIELDESIGN.md` → bisherige `ENTSCHEIDUNGEN.md`.
 
@@ -35,11 +35,18 @@ Stand: 03.12.2026. Dieser Plan setzt `PROJEKTWISSEN.md` in Phasen um. Er wurde m
 - **Edelsteine/Diamanten und Neuwürfeln** kommen jetzt mit hinein (Phase 6), nicht erst per späterem Update.
 - **Ideen aus `PROJEKTWISSEN.md` F:** Keystones mit Haken werden umgesetzt (Phase 9). Alles andere aus F nur, wenn eine Phase es ausdrücklich nennt.
 - **Kosten nach dem ersten Spieltest (Phase 1b, erledigt):** Levelkosten ×2,2 (Verarbeiter ×2,5); Level 4 braucht einen, Level 5 zwei zusätzliche Rohstoffe des Zeitalters; keine „späten veredelten Kosten“ mehr; Lager wachsen geometrisch.
-- **Zielzeiten (aktive Spielzeit):** 1→2 etwa 20 h, 2→3 30 h, 3→4 35 h, 4→5 45 h, 5→6 55 h, 6→7 70 h, 7→8 90 h, 8→9 120 h und mehr. Ersetzt die 150 h. Jede Phase zieht die Zeiten mit ihren Inhalten hoch; Phase 10 zurrt sie fest. Jede Epoche braucht genug zu tun, damit es nicht nur Warten ist.
+- **Keine Zielzeiten mehr (04.12.2026):** Das Spiel dauert so lange, wie es dauert – mehrere hundert Stunden sind erwünscht. Die früheren Zielzeiten (1→2 etwa 20 h … 8→9 120 h, zusammen etwa 465 h, davor 150 h) gelten nur noch als grobe Orientierung, nicht als Ziel. **Die einzige harte Zeitregel: keine langen Stillstände**, also keine langen Strecken, in denen nichts bezahlbar ist und nichts passiert (Grenzen in Abschnitt 3). Länge entsteht durch mehr Inhalt, Verflechtung und Hürden, nicht durch Warten.
 - **Offline:** Das Dorf arbeitet offline mit 20 % Leistung in der Steinzeit, +10 % je Zeitalter, 100 % in der Zukunft; angerechnet werden bis zu 8 h. Bezahlte Offline-Boni (Echtgeld, Werbung) kommen später (Mindmap), Anschluss über die Kennzahl `offline%`.
-- **3D-Karte (E):** nicht bauen, aber die Architektur offen halten. Türme, Gebäude und Zonen bekommen feste Platz-IDs.
+- **3D-Karte (E):** Seit 0.4.6 gibt es einen Prototyp (`src/map3d/`, Plätze in `src/data/map.ts`), der nur anzeigt; gespielt wird weiter im Skilltree. Türme, Gebäude und Zonen bekommen feste Platz-IDs, neue Plätze werden dort eingetragen. Anmerkungen zum Prototyp stehen in der Mindmap unter „3D-Karte“.
 
 ## 3. Regeln für jede Phase
+
+### Leitlinien für alle Inhalte
+- **Freie Entscheidungen, unterschiedliche Spiele (wichtig):** Es gibt keinen stur vorgegebenen Weg. Jede Phase baut echte Wahlmöglichkeiten ein, die sichtbar etwas verändern und zu unterschiedlichen Spielweisen führen – zwei Durchgänge sollen sich spürbar unterscheiden. Werkzeuge dafür: Wahlen mit Gegenwirkung (Keystones mit Haken, Doktrinen, Spezialisierungen, „2 von 3 Pfaden“), mehrere Wege zum selben Ziel (z. B. Aufstiegsbedingung „n von m“), Zufall mit gespeichertem Startwert (Schmuck, Edelsteine, Bewohner), Auslastung und Einteilung frei steuerbar. Umsetzung **regelbasiert in den Daten** (Bedingungen, Effekte, Ereignisse), keine KI zur Laufzeit. Jede Phase nennt in `PROGRESS.md`, welche neuen Entscheidungen sie bringt; die Sim prüft mit zwei unterschiedlich gewichteten Bots, dass beide Wege spielbar sind und keiner sinnlos ist.
+- **Realismus und Verflechtung:** Dinge werden so hergestellt, wie man es sich vorstellt, und nutzen sich ab (z. B. Hammer aus Stamm, Stein und Seilen; Säge aus Eisen und Holz, die stumpf wird). Neue Knoten folgen den Mustern aus `VERFLECHTUNG.md` (Kostenleiter, Hürden, Verschleiß, Querverbindung).
+- **Stillstand ist der einzige Zeitfeind:** In den ersten 30 min höchstens 2–3 min ohne bezahlbaren Kauf, danach höchstens 5 min. Wartezeiten mit sinnvoller Beschäftigung (Forschung läuft, Welle vorbereiten, Bewohner umsetzen) zählen nicht als Stillstand. Die Sim meldet beides.
+
+### Ablauf
 
 - Vor dem Start `CLAUDE.md`, `PROJEKTWISSEN.md`, diesen Plan, `SPIELDESIGN.md`, `PROGRESS.md` und `ENTSCHEIDUNGEN.md` lesen.
 - Keine Rückfragen. Unklares sinnvoll entscheiden und in `ENTSCHEIDUNGEN.md` notieren (eine Zeile, mit Begründung).
@@ -58,7 +65,7 @@ Stand: 03.12.2026. Dieser Plan setzt `PROJEKTWISSEN.md` in Phasen um. Er wurde m
 
 ## 4. Phasen
 
-### Phase 1 – Design-Grundlage und Kernsystem
+### Phase 1 – Design-Grundlage und Kernsystem ✅ (umgesetzt, mit 1b)
 1. `SPIELDESIGN.md` um alle Punkte aus `PROJEKTWISSEN.md` (B, E) und Abschnitt 2 dieses Plans ergänzen. Veraltetes anpassen und kennzeichnen. Danach ist `SPIELDESIGN.md` wieder die vollständige Quelle.
 2. **Level multiplikativ:** Level 1–5 = ×1 / ×1,5 / ×2,2 / ×3,2 / ×4,6, neue Stufe = ×3 auf Level 1 (als Tabelle bzw. Faktor in `balance.ts`).
 3. **Kettenregeln für alle bestehenden Ketten:**
@@ -83,9 +90,10 @@ Stand: 03.12.2026. Dieser Plan setzt `PROJEKTWISSEN.md` in Phasen um. Er wurde m
    - Förster I auf Level 5 nach etwa 10 min
    - erste Platten nach etwa 15 min
    - kein Stillstand länger als 2–3 min
-   - ~~Epoche 2 weiterhin nach 20–30 min~~ (überholt seit Phase 4: Zielzeit 1→2 etwa 20 h laut Abschnitt 2; bis Phase 8 gilt nur „nicht vor 20 min“)
+   - ~~Epoche 2 weiterhin nach 20–30 min~~
+   - **Überholt seit 04.12.2026:** Alle Zeitziele dieser Liste außer dem Stillstand gelten nicht mehr (siehe Abschnitt 2). Die Sim zeigt die Zeiten nur noch zur Information.
 
-### Phase 2 – Nahrung und Tiere
+### Phase 2 – Nahrung und Tiere ✅ (umgesetzt, mit 2b und 2c)
 - Getreide, Mehl und Brot entfallen, und es gibt nur noch **Nahrung**. Mühle und Bäckerei fallen weg oder werden umgedeutet. Bestände per Migration in Nahrung umrechnen, alle Kosten umstellen, die Bronze/Eisen-Rezepte anpassen.
 - Nahrungsquellen: Sammler, Jäger, Fischer, Felder (Getreide, Mais, Kartoffeln liefern Nahrung), Fleisch und Milch.
 - **Hirte/Weide** (Epoche 2):
@@ -130,6 +138,17 @@ Stand: 03.12.2026. Dieser Plan setzt `PROJEKTWISSEN.md` in Phasen um. Er wurde m
 - Daten: Lagerfeuer in Epoche 1, Kategorie „Urwissen“ mit 10 Forschungen, Forschungen 3.2/3.3 als Schlüssel, Kostenleiter für jeden Knoten aus Abschnitt 4, Aufstieg nach Abschnitt 7, Zahlen aus Abschnitt 8.
 - Tests für die acht Regeln aus Abschnitt 9, Spielstand v10, Bot und Sim erkennen Hürden.
 
+### Phase 4c – Werkzeuge als einzelne Güter
+- Ziel: mehr Realismus und Verflechtung. Statt des einen Sammel-Guts „Werkzeuge“ gibt es einzelne Werkzeuge mit eigener Herstellung und eigenem Verschleiß.
+- **Beispiele (Richtung, Zahlen selbst festlegen):**
+  - Steinzeit: **Steinhammer** = 1 Stamm + 1 Stein + 2–4 Seile (zusammengebunden); **Steinaxt** für den Holzfäller; **Grabstock/Hacke** für Feld und Sammler; **Faustkeil/Schaber** für Gerber und Jäger.
+  - Bronzezeit: **Bronzemeißel** für Steinmetz und Steinbruch, **Sichel** fürs Feld, **Schere** für den Schafhirten, **Blasebalg** (Leder) für Schmelze und Gießerei.
+  - Eisenzeit: **Säge** = Eisen + Holz (Griff) für das Sägewerk, **Spitzhacke** für Minen, **Zange und Amboss** für den Schmied, **Pflug** fürs Feld.
+- **Verschleiß:** Jedes Glied nutzt die passenden Werkzeuge ab (`wear` je Werkzeug). Fehlt es, arbeitet das Glied stumpf mit 50 % (wie heute, nie Stillstand). Bessere Werkzeuge (Bronze statt Stein) halten länger oder geben Bonus – eine Wahl: billig und oft ersetzen oder teuer und langlebig.
+- Hersteller: Werkbank (Steinzeit, Bewohner „Werkzeugmacher“), später Gießerei und Schmiede.
+- Migration: vorhandene „Werkzeuge“ auf die neuen Werkzeuge der Epoche verteilen. Alle Kosten und `wear`-Einträge in `weave.ts` umstellen, „Wird gebraucht für“ pro Werkzeug.
+- Regel-Tests aus `tests/phase4b.test.ts` gelten auch hier; Stillstand-Grenze aus Abschnitt 3 einhalten.
+
 ### Phase 5 – Militär-Umbau
 - Neue Knoten nach den Mustern aus `VERFLECHTUNG.md` Abschnitt 1 und 4 bauen (eigene Kostenleiter, Hürden für L4/L5 und Stufen, Verschleiß, Querverbindung) und in `src/data/weave.ts` eintragen; die Regel-Tests in `tests/phase4b.test.ts` gelten auch für sie.
 - Einheiten werden **ausgebildet** (mit Ausbildungszeit, Warteschlange). Level verbessern Angriff, Verteidigung, Leben und Tempo.
@@ -159,6 +178,7 @@ Stand: 03.12.2026. Dieser Plan setzt `PROJEKTWISSEN.md` in Phasen um. Er wurde m
   - 8 / 12 / 16 Turmplätze mit festen Platz-IDs, in der Reihenfolge aus `PROJEKTWISSEN.md` B.8.
   - Jeder Turm wird einzeln freigeschaltet, gelevelt und ausgerüstet.
   - Munition sind echte Güter (Pfeile aus Phase 3).
+- Die Turmplätze und Ringe auch in der 3D-Karte (`src/data/map.ts`) eintragen.
 - **Mauern:** Die mittlere Mauer gibt es erst, wenn alle 8 inneren Türme stehen.
 - **Turmtypen nach Epochenplan B.8:** Pfeil, Speerschleuder, Feuer, Katapult, Kanone, Elektro. Spezialisierungswahl je Typ bleibt. Bestehende Turmtypen dürfen umgewidmet werden (Migration).
 
@@ -168,16 +188,42 @@ Stand: 03.12.2026. Dieser Plan setzt `PROJEKTWISSEN.md` in Phasen um. Er wurde m
 - **Schaden:** Gegner beschädigen Gebäude, Mauern, Türme und Zonen. Beschädigtes produziert anteilig weniger, Zerstörtes gar nichts.
 - **Reparatur:** kostet etwa 30 % der Baukosten und braucht Zeit; der Baumeister ist schneller.
 - **Balancing:** Wellen werden größer. Die harte Wand um Welle 19 aus der alten Sim beseitigen; keine Phase ohne Ruhm-Einnahmen länger als etwa 45 min.
-- **Aufstieg in Epoche 2 braucht mindestens Welle 50** (eingetragen nach Phase 2b, noch nicht umgesetzt). Die Wellenstärke so balancieren, dass das zum Ziel von etwa 20 h für Epoche 1 → 2 passt, ohne harte Wand. Dabei den Bot-Test in `tests/chains.test.ts` und das Ziel in `scripts/sim.ts` auf etwa 20 h umstellen.
+- **Aufstieg in Epoche 2 braucht mindestens Welle 50** (eingetragen nach Phase 2b, noch nicht umgesetzt). Die Wellenstärke ohne harte Wand balancieren: Es darf dauern, aber es muss immer etwas zu verbessern geben (Stillstand-Grenze aus Abschnitt 3). Keine feste Zielzeit.
 
-### Phase 9 – Wissen, Glaube & Kultur, Keystones, späte Inhalte
+### Phase 9a – Systeme: Glaube & Kultur, Keystones, Unteräste
 - Neue Knoten nach den Mustern aus `VERFLECHTUNG.md` Abschnitt 1 und 4 bauen (eigene Kostenleiter, Hürden für L4/L5 und Stufen, Verschleiß, Querverbindung) und in `src/data/weave.ts` eintragen; die Regel-Tests in `tests/phase4b.test.ts` gelten auch für sie.
 - Glaube & Kultur mit den neuen Systemen verknüpfen: Priester/Gelehrter als Beruf, Kultur-Boni für Bewohner, Wunder als Endpunkte der Äste.
-- Keystones mit Haken (`PROJEKTWISSEN.md` F) als seltene, starke Knoten.
+- **Keystones mit Haken** (`PROJEKTWISSEN.md` F) als seltene, starke Knoten – der Kern der freien Entscheidungen (Abschnitt 3).
 - Jeder Hauptast bekommt 5 Unteräste.
-- Späte Rohstoffe und Epochen 5–9 an die neuen Regeln anpassen und ergänzen (Ketten, Gegenstände, Berufe der Moderne).
+- Prestige so vorbereiten, dass spätere **Herausforderungen** (Phase 11) als Durchgang mit Regel-Änderungen laufen können (z. B. `runModifiers` im Zustand, leer = normales Spiel).
+
+### Phase 9b – Epochen 4–9 an die neuen Regeln anpassen
+- `VERFLECHTUNG.md` für Epoche 4–9 fortschreiben (Kostenleiter, Hürden, Forschung als Schlüssel, Aufstiegsbedingungen).
+- Späte Rohstoffe und Ketten an die Kettenregeln anpassen und ergänzen (Gegenstände, Werkzeuge der Epoche, Berufe der Moderne bis Physiker).
+- Miliz und späte Berufe voll spielbar machen.
+- Jede Epoche bekommt eigene Entscheidungen (Doktrin plus mindestens eine weitere Wahl).
 
 ### Phase 10 – Balancing auf die lange Strecke
-- Etwa **150 h** bis zum Ende von Epoche 9. Danach Endlos-Modus: nichts Neues mehr, nur noch Leveln ohne Obergrenze.
-- Mit `npm run sim` messen und dokumentieren: ohne Prestige, mit Prestige, Wellen, Engpässe, Stillstand.
+- Keine Zielzeit: Das Spiel dauert, so lange es dauert (Abschnitt 2). Nach Epoche 9 Endlos-Modus: nichts Neues mehr, nur noch Leveln ohne Obergrenze.
+- Ziel des Balancings: **keine langen Stillstände** über die ganze Strecke, keine dauerhaft vollen oder dauerhaft leeren Lager, jede Entscheidung bleibt sinnvoll.
+- Mit `npm run sim` messen und dokumentieren: ohne Prestige, mit Prestige, Wellen, Engpässe, Stillstand, dazu zwei unterschiedlich gewichtete Bots (Abschnitt 3).
 - Den Bot an alle neuen Systeme anpassen.
+
+### Phase 11 – Aufgaben und Herausforderungen
+- **Aufgaben/Missionen:** Ausbau der Ziel-Leiste (`src/data/goals.ts`) zu Nebenaufgaben je Epoche mit Belohnung (Rohstoffe, Heureka, Bewohner). Mehrere gleichzeitig, frei wählbar welche man verfolgt.
+- **Herausforderungen:** Durchgänge mit Einschränkung (z. B. „Barbarensturm: keine Mauern“) und ein Gefahren-Regler (stärkere Gegner, mehr Beute). Belohnung: dauerhafte Boni im Vermächtnis. Baut auf dem Prestige und `runModifiers` aus Phase 9a auf.
+
+### Phase 12 – Online-Spielstand
+- Ein Spielstand auf Handy und Rechner: Anmeldung (Google/Apple oder E-Mail-Link, kein eigenes Passwortsystem) und Speichern in der Cloud über einen fertigen Dienst (z. B. Supabase oder Firebase).
+- Nur über HTTPS; Spielstand bei Konflikten nach Zeitstempel und Spielzeit zusammenführen (Nachfrage, welcher bleibt). Sichern/Laden als Datei bleibt.
+- Spielen ohne Konto bleibt möglich.
+- Braucht Entscheidungen des Spielers (Dienst, Kosten) – vor dem Start klären.
+
+### Phase 13 – Prolog und Tutorial
+- Kurze Geschichte zum Start und geführte erste Minuten (aufbauend auf Ziel-Leiste, Hinweisen und Entdeckungstexten). Überspringbar.
+- Erst jetzt, weil sich der Anfang vorher noch ändert.
+
+### Phase 14 – App zum Herunterladen
+- Mit Capacitor als App für iOS und Android verpacken (Speicher, Offline, Benachrichtigungen bei Wellen-Ende).
+- Braucht Entwicklerkonten des Spielers (Apple 99 $/Jahr, Google einmalig 25 $) – vor dem Start klären.
+- Bis dahin: als PWA über „Zum Home-Bildschirm“ installierbar.
