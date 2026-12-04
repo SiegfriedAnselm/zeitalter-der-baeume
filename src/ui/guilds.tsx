@@ -84,10 +84,20 @@ export function WorkersBlock({ id }: { id: Id }) {
   const free = w.slots - here.length;
   const u = g.balance.residents.unstaffed;
   const prof = g.content.professions.find((p) => p.id === job)!;
+  const paused = g.load(id) <= 0;
   return (
     <div class="workers">
       <h4>Arbeiter <span class="mute small">{here.length} / {w.slots} · Beruf {prof.name}</span></h4>
-      <p class="calc num">
+      {paused && (
+        <p class="hint">
+          {here.length
+            ? 'Pausiert – die hier Eingeteilten arbeiten und lernen nicht. Abziehen, um sie woanders einzusetzen.'
+            : g.state.residents.auto
+              ? 'Pausiert – die Bewohner sind frei und arbeiten woanders. Läuft das Glied wieder, setzt die Automatik freie Bewohner ein.'
+              : 'Pausiert – hier arbeitet niemand.'}
+        </p>
+      )}
+      {!paused && <p class="calc num">
         {w.working.length === w.slots ? (
           <>Grundrate {fmt(D(base))} {label}/min × Beruf {times(w.jobMult)} × Bewohner {times(w.avgSkill)} = <b>{fmt(D(base * w.factor))}</b></>
         ) : w.working.length === 0 ? (
@@ -95,7 +105,7 @@ export function WorkersBlock({ id }: { id: Id }) {
         ) : (
           <>Grundrate {fmt(D(base))} {label}/min × ({w.working.length} besetzt: Beruf {times(w.jobMult)} × Bewohner {times(w.avgSkill)}, {w.slots - w.working.length} leer: {pct(u)}) = <b>{fmt(D(base * w.factor))}</b></>
         )}
-      </p>
+      </p>}
       <div class="stack tight">
         {here.map((r) => (
           <div class="slotrow">
@@ -105,7 +115,7 @@ export function WorkersBlock({ id }: { id: Id }) {
         ))}
         {Array.from({ length: Math.max(0, free) }, () => (
           <div class="slotrow empty">
-            <span class="mute">Leerer Platz – arbeitet mit {pct(u)}</span>
+            <span class="mute">{paused ? 'Leerer Platz' : <>Leerer Platz – arbeitet mit {pct(u)}</>}</span>
             <button class="btn small color" style={{ '--c': '#5f8a3a' } as any} onClick={() => setChoose(!choose)}>Einteilen</button>
           </div>
         ))}

@@ -395,6 +395,22 @@ Nach dem ersten Spieltest von Phase 1 war das Spiel zu schnell.
 6. Fühlt sich die Bronzezeit flüssig an, oder gibt es lange Stellen, an denen nichts bezahlbar ist (Bronze und Werkzeuge)?
 7. Alter Spielstand: Bleiben alle Level erhalten, und steht in der Chronik der Hinweis auf die Hürden?
 
+## Nachbesserung Phase 4: Pause gibt Bewohner frei ✅
+- **Fehler:** Bewohner blieben auf pausierten Gliedern (0 %) sitzen, ohne zu arbeiten oder zu lernen, während anderswo Plätze leer waren. In der Sim betraf das nach 7 h 3 von 16 Bewohnern bei 14 freien Plätzen.
+- **Lösung:**
+  - Die Automatik gibt Bewohner auf pausierten Gliedern frei, selbst eingeteilte bleiben.
+  - `setLoad` stößt die Automatik sofort an.
+  - Das Knotenblatt zeigt bei Pause einen Hinweis statt der Rechnung.
+  - Die Auswahl „Wen einteilen?“ schließt beim Wechsel zu einem anderen Knoten.
+- **Prüfungen:**
+  - 156 Tests grün (neuer Test in `tests/phase4.test.ts`), Typprüfung und Build ok.
+  - Rauchtest `phase4` mit neuem Bild „blatt-foerster-pausiert“, dazu `phase4b` und `phase3`, keine Konsolenfehler.
+- **Sim** (24 h):
+  - Alle Bewohner arbeiten.
+  - Leerlauf 51 % → 46 %. Der Rest kommt daher, dass der Bot zu wenige Bewohner kauft.
+  - Epoche 2 nach 3 h 09, Epoche 3 nach 16 h 36.
+  - Längster Stillstand bis Epoche 3: 3:20 (vorher 32:45).
+
 ## Offen / Ideen für später
 - Wellen: Der Bot hängt ohne Prestige lange um Welle 19 (2–5 h) und erreicht nach 20 h etwa Welle 59; der Gegnerschaden (×1,15/Welle) überholt die Mauer schnell. Spielbar, aber für echte Spieler beobachten.
 - Bronzezeit: Kupfer, Zinn, Federn und Wolle liegen oft (etwa 40–65 % der Zeit) am Lagerlimit.

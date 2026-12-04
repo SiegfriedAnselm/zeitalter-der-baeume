@@ -279,4 +279,35 @@ describe('Spielstand v8 → v9 (Phase 4)', () => {
     const g = new Game(content, deserialize(JSON.stringify(raw), content));
     expect(g.state.residents.list.length).toBe(1);
   });
+
+  it('Pause gibt Bewohner frei (außer selbst eingeteilte), Weiterlaufen holt welche zurück', () => {
+    const g = new Game(content);
+    g.state.nodes.forester = { tier: 1, level: 1 };
+    g.state.nodes.lumberjack = { tier: 1, level: 1 };
+    g.recompute();
+    const [a] = g.state.residents.list;
+    a.at = 'forester';
+    autoAssign(g);
+    expect(a.at).toBe('forester');
+    // Pause: der Bewohner zieht auf den freien Platz beim Holzfäller
+    g.setLoad('forester', 0);
+    expect(a.at).toBe('lumberjack');
+    expect(workInfo(g, 'lumberjack').working).toContain(a);
+    // Weiterlaufen: der Platz im Förster wird wieder besetzt (vom Lieferanten-Überschuss oder frei)
+    g.setLoad('lumberjack', 0);
+    g.setLoad('forester', 1);
+    expect(a.at).toBe('forester');
+    // Selbst eingeteilt: bleibt auch bei Pause
+    expect(assign(g, a.id, null)).toBe(true);
+    expect(assign(g, a.id, 'forester')).toBe(true);
+    expect(a.fixed).toBe(true);
+    g.setLoad('forester', 0);
+    expect(a.at).toBe('forester');
+    // Ohne Automatik bewegt Pause niemanden
+    g.setLoad('forester', 1);
+    a.fixed = false;
+    g.state.residents.auto = false;
+    g.setLoad('forester', 0);
+    expect(a.at).toBe('forester');
+  });
 });

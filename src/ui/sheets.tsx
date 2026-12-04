@@ -168,7 +168,7 @@ export function NodeSheet({ id }: { id: Id }) {
           </button>
         </>
       )}
-      <WorkersBlock id={id} />
+      <WorkersBlock key={id} id={id} />
       {g.machines[id] && st.level > 0 && <LoadControl id={id} />}
     </>
   );

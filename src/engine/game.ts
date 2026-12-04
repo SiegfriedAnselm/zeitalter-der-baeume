@@ -1004,6 +1004,8 @@ export class Game {
     const v = steps.reduce((best, x) => (Math.abs(x - load) < Math.abs(best - load) ? x : best), steps[steps.length - 1]);
     if (v >= 1) delete st.load;
     else st.load = v;
+    // Pause gibt Bewohner frei, Weiterlaufen holt welche zurück (Automatik)
+    if (this.state.residents.auto && autoAssign(this)) this.recompute();
   }
 
   /** Pause an/aus (0 % ↔ 100 %). */

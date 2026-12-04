@@ -12,6 +12,14 @@ export interface ChangelogEntry {
 
 export const changelog: ChangelogEntry[] = [
   {
+    version: '0.4.5',
+    date: '04.12.2026',
+    title: 'Pause gibt Bewohner frei',
+    points: [
+      'Stellst du ein Glied auf Pause, wechseln seine Bewohner automatisch auf freie Plätze anderswo. Selbst eingeteilte bleiben, wo sie sind; das Blatt sagt dann, dass sie gerade nichts tun.',
+    ],
+  },
+  {
     version: '0.4.4',
     date: '03.12.2026',
     title: 'Gilden: Bewohner und Berufe',
