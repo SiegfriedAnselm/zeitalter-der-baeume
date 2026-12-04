@@ -222,7 +222,8 @@ canvas.addEventListener('pointerup', (e) => {
 });
 
 // Modus: eigener Spielstand oder Vorschau je Zeitalter
-const game = loadGame(content, localStorage);
+let game: ReturnType<typeof loadGame> = null;
+try { game = loadGame(content, localStorage); } catch { /* ohne Speicher (z. B. eingebettet) nur Vorschau */ }
 const opts: string[] = [];
 if (game) opts.push(`<option value="save">Mein Spielstand</option>`);
 for (const n of [1, 2, 3, 5, 7]) opts.push(`<option value="${n}">Vorschau: ${ages[n - 1]?.name ?? 'Zeitalter ' + n}</option>`);
