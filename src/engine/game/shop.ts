@@ -1,0 +1,97 @@
+// Kosten und Kaufen: Kaufinfo, Kauf, Knotennamen, Wahlen.
+// Teil der Klasse Game (../game.ts): Game reicht die Methoden hierher weiter (Runde 3, Phase 2.4).
+import { D, roman } from '../num';
+import { levelCost, tierAgeRequirement } from '../formulas';
+import type { Id } from '../types';
+import { autoAssign } from '../residents';
+
+import type { Game, BuyInfo } from '../game';
+
+export function buyInfo(game: Game, id: Id): BuyInfo {
+  const def = game.nodeById.get(id)!;
+  const b = game.balance;
+  const st = game.node(id);
+  const maxLevel = def.maxLevel ?? b.maxLevel;
+  let nextTier = st.tier;
+  let nextLevel = st.level + 1;
+  let action: BuyInfo['action'] = st.level === 0 ? 'hire' : 'level';
+  if (st.level >= maxLevel) {
+    nextTier = st.tier + 1;
+    nextLevel = 1;
+    action = 'tier';
+    if (def.maxTier !== undefined && nextTier > def.maxTier)
+      return { ok: false, action: 'none', nextTier: st.tier, nextLevel: st.level, cost: {}, block: { kind: 'max' } };
+  }
+  const ring = def.ring ?? game.catById.get(def.category)?.ring ?? 1;
+  const cost = levelCost(def, nextTier, nextLevel, b, game.costFactor() * game.chainCostFactor(id), ring);
+  if (!game.isVisible(id)) return { ok: false, action, nextTier, nextLevel, cost, block: { kind: 'hidden' } };
+  const needAge = tierAgeRequirement(nextTier, b, ring);
+  if (game.state.age < needAge) return { ok: false, action, nextTier, nextLevel, cost, block: { kind: 'age', age: needAge } };
+  const gates = game.gateItems(id, nextTier, nextLevel);
+  if (gates.some((x) => !x.ok)) return { ok: false, action, nextTier, nextLevel, cost, block: { kind: 'gate', items: gates }, gates };
+  const overCap = Object.keys(cost).filter((r) => {
+    const c = game.cap(r);
+    return c !== null && cost[r].gt(c);
+  });
+  const missing = Object.keys(cost).filter((r) => game.res(r).lt(cost[r]));
+  if (missing.length) {
+    return {
+      ok: false,
+      action,
+      nextTier,
+      nextLevel,
+      cost,
+      block: overCap.length ? { kind: 'cap', res: overCap } : { kind: 'res', missing },
+      gates,
+    };
+  }
+  return { ok: true, action, nextTier, nextLevel, cost, gates };
+}
+
+export function buy(game: Game, id: Id): boolean {
+  const info = game.buyInfo(id);
+  if (!info.ok) return false;
+  for (const [r, v] of Object.entries(info.cost)) {
+    game.spend(r, v);
+    game.addStat('spent:' + r, v);
+  }
+  const prev = game.node(id);
+  game.state.nodes[id] = { ...prev, tier: info.nextTier, level: info.nextLevel };
+  game.addStat('buys', D(1));
+  game.events.push({ type: 'level', id, tier: info.nextTier, level: info.nextLevel });
+  const def = game.nodeById.get(id)!;
+  if (info.action === 'hire') game.log(`${def.name} beginnt mit der Arbeit.`, 'level');
+  else if (info.action === 'tier') game.log(`${game.nodeName(id)} erreicht eine neue Stufe.`, 'level');
+  game.fullWarned.clear();
+  game.recompute();
+  // Gilden: neue Arbeitsplätze (neues Glied oder neue Stufe) mit freien Bewohnern besetzen
+  if (def.job && info.action !== 'level' && game.state.residents.auto && autoAssign(game)) game.recompute();
+  game.checkDiscoveries(false);
+  return true;
+}
+
+/** Name inkl. Stufe, z. B. „Förster II“ oder eigener Stufenname. */
+export function nodeName(game: Game, id: Id, tier?: number): string {
+  const def = game.nodeById.get(id)!;
+  const t = tier ?? game.node(id).tier;
+  if (def.tierNames && def.tierNames[t - 1]) return def.tierNames[t - 1];
+  return `${def.name} ${roman(t)}`;
+}
+
+/** Gewählte Option einer Wahl oder undefined. */
+export function chosen(game: Game, id: Id): Id | undefined {
+  return game.state.flags['choice:' + id];
+}
+
+export function choose(game: Game, id: Id, option: Id): boolean {
+  const ch = game.choiceById.get(id);
+  if (!ch || game.chosen(id) || !game.isVisible(id)) return false;
+  const opt = ch.options.find((o) => o.id === option);
+  if (!opt) return false;
+  game.state.flags['choice:' + id] = option;
+  game.events.push({ type: 'choice', id, option });
+  game.log(`${ch.name}: ${opt.name} gewählt.`, 'level');
+  game.recompute();
+  game.checkDiscoveries(false);
+  return true;
+}

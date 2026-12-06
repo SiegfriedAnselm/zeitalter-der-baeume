@@ -1,45 +1,60 @@
 # Projekt: Zeitalter der Bäume
 
-Handy-Incremental-Spiel, das nur aus radialen Skillbäumen besteht, mit **10 Epochen** (1 Urzeit, 2 Jungsteinzeit, 3 Bronzezeit, 4 Eisenzeit (Antike), 5 Mittelalter, 6 Renaissance, 7 Industrialisierung, 8 Moderne, 9 Zukunft, 10 Zeitalter der Magie und des Glaubens). Das vollständige Design steht in `SPIELDESIGN.md` – das ist die Quelle der Wahrheit. `prototyp-v2.html` ist der alte Prototyp und nur optische Referenz (Farben, Dorf-Übersicht als radialer Baum).
+## 1. Projekt
 
-## Aktuelle Runde (Runde 3)
+Handy-Incremental-Spiel nur aus radialen Skillbäumen, mit **10 Epochen** (1 Urzeit, 2 Jungsteinzeit, 3 Bronzezeit, 4 Eisenzeit (Antike), 5 Mittelalter, 6 Renaissance, 7 Industrialisierung, 8 Moderne, 9 Zukunft, 10 Zeitalter der Magie und des Glaubens). Arbeitsplan ist **`UMBAU-PLAN.md`** (Runde 3, Phasen in Abschnitt 4); das vollständige Design steht in `SPIELDESIGN.md`. `prototyp-v2.html` ist nur optische Referenz (Farben, Dorf als radialer Baum).
 
-- **`UMBAU-PLAN.md`** ist der Arbeitsplan: Entscheidungen (Abschnitt 2), Regeln für jede Phase (Abschnitt 3) und die Phasen 0–14 (Abschnitt 4). **Immer nur eine Phase pro Auftrag**, danach anhalten, damit der Spieler auf dem Handy testen kann.
-- Die drei Design-Dokumente in `docs/`: `Designentscheidungen Zeitalter der Baeume.md`, `Produktionsketten Zeitalter der Baeume.md`, `Armee-Strategie Zeitalter der Baeume.md`. Dazu `docs/REZEPTE.md` (alle Güter der Epochen 1–10 mit Rezepten und Abnehmern).
-- Rangfolge bei Widersprüchen: `UMBAU-PLAN.md` → Designentscheidungen → Produktionsketten → Armee-Strategie → `VERFLECHTUNG.md` → `SPIELDESIGN.md` → `PROJEKTWISSEN.md` → `ENTSCHEIDUNGEN.md`.
-- Vor jeder Phase lesen: diese Datei, `UMBAU-PLAN.md`, die Dokumente in `docs/`, `SPIELDESIGN.md`, `VERFLECHTUNG.md`, `PROGRESS.md`, `ENTSCHEIDUNGEN.md`. Der Plan aus Runde 2 liegt in `docs/archiv/`.
+**Rangfolge bei Widersprüchen:** `UMBAU-PLAN.md` → Designentscheidungen → Produktionsketten → Armee-Strategie → `VERFLECHTUNG.md` → `SPIELDESIGN.md` → `PROJEKTWISSEN.md` → `ENTSCHEIDUNGEN.md`.
 
-## Arbeitsweise (wichtig für lange, unbeaufsichtigte Läufe)
+## 2. Ordner-Landkarte
 
-- Arbeite die **Phasen aus `UMBAU-PLAN.md`** der Reihe nach ab (je Auftrag eine), ohne Rückfragen. Wenn etwas unklar ist: sinnvoll entscheiden, in `ENTSCHEIDUNGEN.md` notieren (eine Zeile pro Entscheidung, mit Begründung) und weitermachen.
-- Nach **jeder Phase**: Tests und Typprüfung laufen lassen, Fehler beheben, `PROGRESS.md` aktualisieren (was fertig ist, was offen ist, bekannte Probleme), dann **git commit** mit klarer Nachricht.
-- Nie Arbeit verwerfen, die bereits committet ist. Nach jedem Commit automatisch nach origin/main pushen (`git push origin main`; schlägt er fehl: in `PROGRESS.md` notieren, nie force-pushen). Sonst nichts veröffentlichen, nichts außerhalb des Projektordners anfassen.
-- Wenn etwas feststeckt: Problem in `PROGRESS.md` beschreiben, committen und den Rest der Phase fertig machen.
+**Engine** `src/engine/` (ohne Browser testbar, kennt keine Inhalte)
+- `game.ts` – Klasse `Game`: Zustand, Nachschlage-Tabellen, Rohstoff-Helfer (res/spend/gain/cap), öffentliche Schnittstelle; reicht die Logik an `game/` weiter:
+  - `game/conditions.ts` Bedingungen, Sichtbarkeit/„???“, Entdecken, Hürden, Benötigt-Liste
+  - `game/effects.ts` Kennzahlen aus Effekten, Lagergrenzen, Querverbindungen, Aufklärung, Kostenfaktoren
+  - `game/production.ts` Tick, Rezepte, Puffer, Verschleiß/Werkzeuge, Wald, Auslastung, Wird-gebraucht-für
+  - `game/shop.ts` Kaufinfo, Kaufen, Knotennamen, Wahlen
+  - `game/waves.ts` Wellen, Auto-Wellen, Prognose, Fähigkeiten · `game/research.ts` Forschung, Heureka
+  - `game/age.ts` Epochen-Aufstieg · `game/prestige.ts` Prestige/Vermächtnis · `game/machine.ts` `isMachine`
+- `formulas.ts` Kosten-/Effektformeln · `recipes.ts` Rezepte aus Effekten · `combat.ts` Kampfsimulation, Held-/Einheitenwerte · `army.ts` Ausbildung, Miliz, Verluste · `residents.ts` Bewohner, Arbeitsplätze, Lernen
+- `state.ts` neuer Zustand, (De-)Serialisierung · `save.ts` Speichern, Laden, Offline, Export/Import · `rng.ts` Zufall mit Startwert · `num.ts` Decimal, Zahlenformat · `types.ts` alle Typen · `validate.ts` Inhaltsprüfung · `bot.ts` Bot für die Sim
 
-## Technik
+**Daten** `src/data/` (alle Inhalte; `index.ts` setzt sie zusammen)
+- `balance.ts` alle Balancing-Zahlen · `migrations.ts` Spielstand-Migrationen · `changelog.ts` Versionshinweise im Spiel
+- `ages.ts` Epochen, Doktrinen, Offline · `realms.ts` Reiche · `categories.ts` Kategorien · `resources.ts` Güter, Lager · `recipes.ts` Rezepte · `research.ts` Forschung · `guilds.ts` Berufe · `combat.ts` Gegner, Wellen, Einheiten · `goals.ts` Zielleiste · `labels.ts` Kennzahl-Texte
+- `levels.ts` „Level n = n Ressourcen“ · `costs.ts` Kostengüter je Epoche · `weave.ts` Verflechtung (Hürden, Querverbindungen)
+- `nodes/` Knoten je Kette/Reich: `wood` `food` (inkl. Weide) `stone` `items` (Schilf, Rüstmacher) `tools` `metal` (Bronze, Eisen, Gold) `later` (Epoche 4–9: Marmor, Stahl, Druck, Industrie, Öl, Zukunft) `lore` (Wissen) `economy` (Logistik) `defense` `military` (Gebäude-Reich + Einheiten) `hero` `faith` `legacy`
 
-- **Datengetrieben:** Alle Inhalte (Reiche, Kategorien, Knoten, Rezepte, Kosten, Effekte, Epochen, Berufe, Schadensarten, Rüstungstabellen, Turmtypen, Einheiten, Aufklärungsstufen) liegen in `src/data/` als typisierte Objekte. Die Engine (`src/engine/`) kennt keine konkreten Inhalte. Balancing-Konstanten zentral in `src/data/balance.ts`.
-- Spiellogik getrennt von der Oberfläche (Engine ist ohne Browser testbar).
-- Speichern in localStorage mit Versionsnummer und Migrationen. Offline-Fortschritt beim Laden.
-- `npm run sim`: Bot-Spieler, der gierig kauft, simuliert z. B. 12 Spielstunden und gibt aus, wann welche Epoche erreicht wird, wie viele Level es gibt und wo es hängt. Nach jeder Inhalts-Phase laufen lassen und grob balancieren. Es gibt **keine Zielzeiten** mehr: Das Spiel dauert, so lange es dauert (mehrere hundert Stunden sind erwünscht). Die einzige Zeitregel: **keine langen Stillstände** (erste 30 min höchstens 2–3 min ohne bezahlbaren Kauf, danach höchstens 5 min) und in der ersten Stunde **jede Minute etwas Neues**, siehe `UMBAU-PLAN.md` Abschnitt 3.
-- **Freie Entscheidungen und unterschiedliche Spiele** sind ein Kernziel: kein stur vorgegebener Weg, jede Wahl verändert sichtbar etwas. Umgesetzt regelbasiert in den Daten, ohne KI zur Laufzeit (Details `UMBAU-PLAN.md` Abschnitt 3).
+**Oberfläche** `src/ui/`
+- `App.tsx` Rahmen, Leiste, Navigation · `store.ts` Spiel-Instanz, Speichern · `RadialTree.tsx` radialer Baum · `describe.ts` Texte zu Effekten/Bedingungen
+- `views/` Ebenen: `village.tsx` (1 Dorf), `realm.tsx` (2 Reich), `category.tsx` (3 Kategorie, Knotenkarten), `hero.tsx` (Wahlen, Fähigkeiten, Held), `common.tsx` (Ringe, Status, Benötigt-Liste); `views.tsx` sammelt die Exporte
+- `sheets/` Blätter: `node.tsx` Knoten, `village.tsx` Dorf/Aufstieg/Prestige, `resource.tsx` Rohstoff/Nahrung, `settings.tsx`, `offline.tsx`, `cost.tsx` Kosten-Chips; `sheets.tsx` sammelt die Exporte
+- `guilds.tsx` Bewohner/Gilden · `army.tsx` Ausbildung · `waves.tsx` Wellen-Tafel · `research.tsx` Forschung · `title.tsx` Startbildschirm · `icons.tsx` · `styles.css`
 
-## Sprache und Stil
+**3D-Karte:** `src/map3d/` (`main.ts`, `layout.ts`, `models.ts`, `link.ts`, `merge.ts`), Bebauungsplan `src/data/map.ts`, Tabelle `docs/KARTE.md` (`npm run karte:doc`).
 
-- Alle Texte im Spiel auf **Deutsch**. Code und Bezeichner auf Englisch.
-- Mobile-first (Hochformat, 360–430 px Breite), Tippziele mindestens 44 px, Dunkel- und Hellmodus.
+**Tests** `tests/*.test.ts` (Vitest, `fixture.ts`, `map-ids.json`). **Skripte** `scripts/`: `sim.ts` (`npm run sim`), `shots.ts` (UI-Rauchtest, `npx tsx scripts/shots.ts <ordner> [szenario]`, `LIGHT=1` für hell), `pwa-check.ts`, `icons.ts`, `karte-doc.ts`. Temporäres nach `.tmp/` (gitignoriert).
 
-## Meilensteine (Runde 1 – erledigt)
+**Dokumente:** `docs/` Designentscheidungen, Produktionsketten, Armee-Strategie, `REZEPTE.md` (alle Güter E1–10), `KARTE.md`, `spieltest-0.8.0/` (Notizen und Bilder des Spielers), `archiv/` (Plan Runde 2, Meilensteine Runde 1 in `MEILENSTEINE-Runde1.md`). Im Hauptordner: `UMBAU-PLAN.md`, `SPIELDESIGN.md`, `VERFLECHTUNG.md`, `PROGRESS.md`, `ENTSCHEIDUNGEN.md`, `PROJEKTWISSEN.md`.
 
-Diese Liste ist vollständig umgesetzt (siehe `PROGRESS.md`, Meilensteine 1–10). Runde 2 (Phasen 1–5, bis 0.6.0) steht in `docs/archiv/UMBAU-PLAN-Runde2.md`. Neue Arbeit folgt nur noch `UMBAU-PLAN.md` (Runde 3).
+## 3. Ablauf jeder Phase
 
-1. **Grundgerüst:** Vite-Projekt, Engine-Grundlagen (Spielzustand, Tick, Rohstoffe, Knoten mit Stufe und Level 1–5, Kostenformeln, Speichern, Offline), Tests dafür.
-2. **Navigation:** Ebene 1 (Dorf + Reiche, radial, Zeitalter-Ringe), Ebene 2 (Reich als radialer Baum), Ebene 3 (Kategorie als Kette/Liste), Breadcrumb, Bottom Sheet, Zoom/Verschieben. Sichtbarkeit: nur Erreichbares sichtbar, Nachbarn als „???“.
-3. **Holz-Kette komplett** (Förster, Holzfäller, Sägewerk, Plattenwerk, Holzlager) mit Engpass-Logik und dem langsamen Start aus Abschnitt 13 des Designs. Das muss sich gut anfühlen, bevor es weitergeht.
-4. **Alle Rohstoff-Ketten für Zeitalter 1–3** (Nahrung, Stein, Kupfer/Zinn/Bronze, Eisen/Kohle, Gold, Wissen) und Zeitalter-Aufstieg mit Doktrin.
-5. **Held:** Klassenwahl Nahkampf/Fernkampf, Unteräste Angriff, Verteidigung, Fähigkeiten (klassenabhängig, aktiv mit Abklingzeit), Führung, Ausrüstung.
-6. **Verteidigung und Wellen:** Mauern, Türme mit Typen je Zeitalter und Spezialisierungswahl, Fallen, abstrakte Kampfsimulation, Gegnertypen, Bosse, Auto-Wellen.
-7. **Gebäude und Militär:** Gebäude-Reich, Einheiten mit Angriff/Verteidigung/Leben/Tempo.
-8. **Wissen (Forschung mit Zeit und Heureka), Glaube & Kultur, Wunder**, dazu der Rahmen für alle 9 Zeitalter (Inhalte für 4–9 erst grob, aber spielbar und unendlich skalierend).
-9. **Prestige** „Neues Zeitalter der Menschheit“ mit Vermächtnis-Baum.
-10. **Feinschliff:** Balancing per `npm run sim`, Animationen, PWA (Manifest, Offline-Cache), Export/Import des Spielstands.
+1. **Lesen:** diese Datei, die Phase in `UMBAU-PLAN.md` samt Abschnitt 2 und 3, `PROGRESS.md`, `ENTSCHEIDUNGEN.md` und die Abschnitte der Dokumente in `docs/` (sowie `SPIELDESIGN.md`, `VERFLECHTUNG.md`), auf die die Phase verweist. Im Zweifel lieber mehr lesen. Die Landkarte zeigt, welche Dateien betroffen sind.
+2. **Analysieren:** betroffene Dateien bestimmen; Unklares selbst entscheiden und in `ENTSCHEIDUNGEN.md` notieren (eine Zeile mit Begründung), keine Rückfragen.
+3. **Umsetzen:** datengetrieben (Inhalte in `src/data/`, Zahlen in `balance.ts`, Engine ohne Inhalte und ohne Browser testbar, Spiellogik getrennt von der Oberfläche); Zufall nur über den gespeicherten Zufallsgenerator mit Startwert; jede Zustandsänderung = neue Spielstand-Version + Migration + Ladetest (Ausnahme: im Plan angekündigter Neustart); keine Tests löschen oder abschwächen (abgelöste Regeln umschreiben, Zeile in `ENTSCHEIDUNGEN.md`).
+4. **Prüfen:** `npm test`, `npm run typecheck`, `npm run build` grün; `npm run sim` (Stillstand, „jede Minute etwas Neues“, zwei Bots) und grob balancieren; UI-Rauchtest mit `scripts/shots.ts` auf 360 px hell und dunkel, Fotos selbst ansehen, Konsolenfehler beheben.
+5. **3D-Karte anpassen:** neue Gebäude/Epochen auf ihre Plätze aus `src/data/map.ts` (Regel aus Phase 1.5).
+6. **Doku:** `PROGRESS.md` (fertig, offen, bekannte Probleme, neue Entscheidungen, **„Bitte auf dem Handy testen“** mit 5–10 Punkten), `SPIELDESIGN.md` ([GEPLANT] → umgesetzt), Version in `package.json`, Eintrag in `src/data/changelog.ts`.
+7. **Commit** mit klarer Nachricht und `git push origin main`; nie force-pushen; schlägt der Push fehl, in `PROGRESS.md` notieren.
+8. **Kurze Antwort** an den Spieler (höchstens ca. 10 Zeilen): was geändert wurde, was er testen soll, Rückfragen. Danach anhalten – immer nur eine Phase pro Auftrag.
+
+## 4. Feste Regeln
+
+- Phasen aus `UMBAU-PLAN.md` der Reihe nach, je Auftrag eine, ohne Rückfragen.
+- Nie committete Arbeit verwerfen. Nichts außerhalb des Projektordners anfassen, außer dem Push nach origin nichts veröffentlichen.
+- Steckt etwas fest: in `PROGRESS.md` beschreiben, committen, Rest der Phase fertig machen.
+- Texte im Spiel auf **Deutsch**, Code und Bezeichner auf Englisch.
+- Mobile-first (Hochformat, 360–430 px), Tippziele ≥ 44 px, Dunkel- und Hellmodus.
+- Spielstand in localStorage mit Versionsnummer und Migrationen, Offline-Fortschritt beim Laden.
+- Die **Leitlinien für alle Inhalte** (freie Entscheidungen regelbasiert ohne KI zur Laufzeit, Factorio-Anteil, Level n = n Ressourcen, keine Zielzeiten, Stillstand- und „jede Minute etwas Neues“-Regel) stehen in `UMBAU-PLAN.md` Abschnitt 3 und gelten in jeder Phase.
+- Meilensteine Runde 1 (erledigt): `docs/archiv/MEILENSTEINE-Runde1.md`; Plan Runde 2: `docs/archiv/UMBAU-PLAN-Runde2.md`.

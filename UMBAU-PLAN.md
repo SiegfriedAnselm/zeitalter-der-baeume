@@ -1,6 +1,6 @@
 # Umbau-Plan (Runde 3) – 10 Epochen, echte Produktionsketten, Konter-System
 
-Stand: 04.12.2026 (ergänzt: drei Aufstiegsbedingungen, Puffer je Gebäude, Wellenziele, 15 % ohne Bewohner, Epoche 10 Magie und Glaube; Antworten auf die offenen Fragen aus Phase 0 in Abschnitt 2.7, Phase 0b). Dieser Plan ersetzt den Plan aus Runde 2 (archiviert in `docs/archiv/UMBAU-PLAN-Runde2.md`; dort steht, was in Phase 1–5 umgesetzt wurde). Er setzt die drei neuen Design-Dokumente um:
+Stand: 06.12.2026 (Spieltest 0.8.0 in Abschnitt 2.8 und neue Phasen 2.4–2.9, 3.5, 3.6, 13.5, 13.6). Davor 04.12.2026 (ergänzt: drei Aufstiegsbedingungen, Puffer je Gebäude, Wellenziele, 15 % ohne Bewohner, Epoche 10 Magie und Glaube; Antworten auf die offenen Fragen aus Phase 0 in Abschnitt 2.7, Phase 0b). Dieser Plan ersetzt den Plan aus Runde 2 (archiviert in `docs/archiv/UMBAU-PLAN-Runde2.md`; dort steht, was in Phase 1–5 umgesetzt wurde). Er setzt die drei neuen Design-Dokumente um:
 
 - `docs/Designentscheidungen Zeitalter der Baeume.md` (kurz **DE**)
 - `docs/Produktionsketten Zeitalter der Baeume.md` (kurz **PK**)
@@ -141,6 +141,25 @@ Epoche 10 heißt **„Zeitalter der Magie und des Glaubens“**. Glaube und Magi
 6. **Weihe** (Doktrin von Epoche 10): **fest bis zum Prestige**.
 7. **Trebuchet-Turm:** **bleibt** als Turm der Epoche 5, weil es den Bogenturm schon in Epoche 3 gibt. Die Langbögen werden ein **Upgrade des Bogenturms**. Der Tribok bleibt zusätzlich die Belagerungseinheit der Epoche 5 (AS).
 
+### 2.8 Spieltest 0.8.0 (Spieler, 06.12.)
+Grundlage: `docs/spieltest-0.8.0/Game-Design-und-Entwicklungsnotizen.docx` und die Bilder in `docs/spieltest-0.8.0/pictures/` (Bild 14 und 15 sind dieselbe Datei; Bild 15 sollte den Keulenkrieger I mit „Stufe II – 615 Nahrung“ zeigen).
+- **Stufen als eigene Knoten:** Für **alle** Gebäude, Einheiten und Kategorie-Upgrades. Stufe I endet bei Level 5 und geht nicht automatisch in Stufe II über. Stufe II, III … ist ein **eigener Knoten im Ring der Epoche**, die ihn freischaltet, verbunden mit dem Vorgänger. Beispiele: Holzlager I → Holzlager II, Angriff I → Angriff II, Schleuderer → Bogenschütze. Das löst auch den Fehler, dass Stufe II Level 1 wie ein Neubau nur einen Rohstoff kostet (Bild 14/15).
+- **Einheitenlinien** (Epochen wie in `src/data/combat.ts` und AS B.3):
+  - Fußtruppen: Keulenkrieger (1) → Speerträger (2) → Schwertkämpfer (4) → Pikenier (5) → Hellebardier (6) → Infanterie (7) → Soldaten (8) → Exo-Soldaten (9)
+  - Fernkämpfer: Schleuderer (1) → Bogenschützen (3) → Armbrustschützen (5) → Musketiere (6) → Schützen (7) → Scharfschützen (8) → Drohnenpiloten (9)
+  - Reiterei: Späher (3) → Reiter (4) → Ritter (5) → Kürassiere (6)
+  - Kriegsgerät: Feldkanonen (6) → Panzer (8) → Kampfroboter (9)
+  - Jede neue Einheit in späteren Phasen wird als neuer Knoten an ihren Vorgänger gehängt.
+- **Waffen nur für Kampf:** Waffen und Kampfausrüstung gehen nur an Truppen, Held, Türme, Miliz und Militärgebäude sowie deren Upgrades, nirgendwo sonst. Der Jäger bekommt einen eigenen **Jagdspeer** als Werkzeug.
+- **Herstellung in die Wirtschaft:** Alles, was Gegenstände herstellt (Werkzeuge, Waffen, Rüstungen usw.), wandert aus Rohstoffe nach Wirtschaft. In Rohstoffe bleibt alles, was aus einem Rohstoff nur einen anderen Rohstoff macht, als Verzweigung des Rohstoffs: z. B. Sägewerk (Holz → Bretter), Köhlerei (Holz → Holzkohle), Schmelze (Erz → Barren) (Bild 9). Grenzfälle entscheidet die Phase und notiert sie.
+- **Lagerung zweigeteilt:** Im Wissen ein Forschungszweig „Lagerung“, der die Lagerung je Material freischaltet (ein Punkt je Rohstoff). Im Dorf wird Lagerung ein **eigener Hauptast**, in dem die Lagergebäude gebaut und erweitert werden.
+- **Rohstoff-Leiste:** feste Gruppen, als Daten. Eine Gruppe erscheint mit ihrem ersten Gut. Epoche 1: Holz (Bäume, Holz, Rinde), Nahrung (Sorten, Fell, Knochen), Stein (Steine, Feuerstein), Schilf (Schilf, Fasern, Seile), Werkstatt (Werkzeuge und Waffen), Wissen & Ruhm (kleiner). Später z. B. Stein & Erden (Lehm, Ton), Erze & Metall ab Epoche 3 (Kupfer, Zinn, Gold, Silber). Eine Gruppe leuchtet, wenn darin etwas voll oder leer ist; Antippen klappt die Güter auf.
+- **Bauzeiten:** Bau und Ausbau aller Gebäude (auch Rohstoff-Gebäude wie der Holzfäller) kosten Zeit, steigend mit dem Level. Bewohner lernen weiterhin ohne Bauzeit. Platzhalter für Level 5 je Epoche: E1 6 min, E2 15 min, E3 45 min, E4 2 h, E5 5 h, E6 14 h, E7 1,5 Tage, E8 4 Tage, E9 12 Tage, E10 30 Tage; Level 1 etwa ein Zehntel davon. Alles in `balance.ts`. Die echten Dauern legt Phase 13.6 fest; lange Wartezeiten wie bei Kingshot sind erwünscht, dürfen aber nicht früh eskalieren.
+- **Bauarbeiter:** neuer Beruf, im Rathaus besetzt und levelbar. Jeder Bauarbeiter ist ein Bauplatz; höchstens 5, erreicht in Epoche 10. Ein höheres Bauarbeiter-Level verkürzt die Bauzeit. Wer den Bauarbeiter fertig gelevelt hat, kann nichts anderes mehr lernen.
+- **Offline:** Alle Zeitgeber laufen in voller Geschwindigkeit weiter (Bauen, Forschen, Ausbilden, Lernen). Nur die Produktion hat die Offline-Bremse (2.4).
+- **Langhaus heißt Rathaus** (Kennung `b_longhouse` bleibt).
+- **Spielstand:** einmaliger Neustart in Phase 2.8 erlaubt.
+
 ## 3. Regeln für jede Phase
 
 ### Leitlinien für alle Inhalte
@@ -152,24 +171,13 @@ Epoche 10 heißt **„Zeitalter der Magie und des Glaubens“**. Glaube und Magi
 - **Tempo:**
   - Stillstand: In den ersten 30 min höchstens 2–3 min ohne bezahlbaren Kauf, danach höchstens 5 min. Wartezeit mit sinnvoller Beschäftigung zählt nicht.
   - **Jede Minute etwas Neues** (DE): In der ersten Stunde vergeht keine Minute ohne neuen Knoten, Level-Up, neues Gut oder neue Beförderung (die Sim misst „längste Strecke ohne Neuigkeit“).
-  - Keine Zielzeiten. Das Spiel darf mehrere hundert Stunden dauern, die Länge kommt aus Verflechtung, nicht aus Warten.
+  - Keine Zielzeiten. Das Spiel darf mehrere hundert Stunden dauern, die Länge kommt aus Verflechtung, nicht aus Warten. Ab Phase 3.6 kommen bewusst Bauzeiten dazu (2.8); ein laufender Bau zählt nicht als Stillstand.
+- **Frühe Rohstoffe:** In jeder Inhalts-Phase (4–6, 10–13) und in Phase 14 prüft die Sim, ob der Bedarf an frühen Rohstoffen (Holz, Schilf) gegen die Versorgung aufgeht (Spieltest 0.8.0).
+- **Stufen und Einheiten als eigene Knoten** (2.8): Jede neue Stufe und jede neue Einheit wird als neuer Knoten im Ring ihrer Epoche an ihren Vorgänger gehängt.
+- **Waffen nur für Kampf** (2.8): Waffen und Kampfausrüstung nie als Kosten oder Verschleiß außerhalb von Truppen, Held, Türmen, Miliz und Militärgebäuden.
 
 ### Ablauf
-- Vor dem Start `CLAUDE.md`, diesen Plan, die drei Dokumente in `docs/`, `SPIELDESIGN.md`, `VERFLECHTUNG.md`, `PROGRESS.md` und `ENTSCHEIDUNGEN.md` lesen.
-- Keine Rückfragen. Unklares sinnvoll entscheiden und in `ENTSCHEIDUNGEN.md` notieren (eine Zeile, mit Begründung).
-- **Spielstände:** Phase 1 setzt einmal neu auf (Abschnitt 2.1). Ab dann bekommt jede Zustandsänderung eine neue Spielstand-Version, eine Migration und einen Ladetest.
-- Alles datengetrieben in `src/data/` (Rezepte, Berufe, Schadensarten, Rüstungstabellen, Aufklärungsstufen), Zahlen in `balance.ts`. Die Engine kennt keine Inhalte und ist ohne Browser testbar.
-- Zufall nur über den gespeicherten Zufallsgenerator mit Startwert.
-- Keine Tests löschen oder abschwächen. Tests, die eine abgelöste Regel prüfen (z. B. 50 % Verschleiß, 3 Forschungsplätze), werden auf die neue Regel umgeschrieben, mit Zeile in `ENTSCHEIDUNGEN.md`.
-- Nach der Phase:
-  - `npm test`, `npm run typecheck` und `npm run build` grün
-  - `npm run sim` (Stillstand, „jede Minute etwas Neues“, zwei Bots)
-  - UI-Rauchtest (`npx tsx scripts/shots.ts`) auf 360 px, hell und dunkel; Bildschirmfotos selbst ansehen, Konsolenfehler beheben
-  - `PROGRESS.md` aktualisieren, mit **„Bitte auf dem Handy testen“** (5–10 Punkte) und den neuen Entscheidungen
-  - `SPIELDESIGN.md`: Umgesetztes von [GEPLANT] auf umgesetzt stellen
-  - Version in `package.json` und Eintrag in `src/data/changelog.ts`
-  - Commit und `git push origin main`. Schlägt der Push fehl: in `PROGRESS.md` notieren, nie force-pushen. Sonst nichts veröffentlichen, nichts außerhalb des Projektordners anfassen.
-- Steckt etwas fest: in `PROGRESS.md` beschreiben, committen und den Rest der Phase fertig machen.
+Der Ablauf jeder Phase (Lesen, Analysieren, Umsetzen, Prüfen, Karte, Doku, Commit/Push, kurze Antwort) und die festen Arbeitsregeln stehen an **einer** Stelle: `CLAUDE.md`, Abschnitte 3 und 4. Ergänzend gilt in **jeder Inhalts-Phase (4–6, 10–13) und in Phase 14:** Die Sim prüft, ob der Bedarf an frühen Rohstoffen (Holz, Schilf) gegen die Versorgung aufgeht.
 
 ## 4. Phasen
 
@@ -219,6 +227,47 @@ Ziel: Die Karte wird **einmal** für das ganze Spiel geplant, damit spätere Pha
 - **Langsamer Start, aber jede Minute etwas Neues:** Drehbuch für die ersten 30 min (welcher Knoten wann erscheint) in `PROGRESS.md`, mit Sim-Nachweis.
 - **3D-Karte:** Urzeit-Gebäude auf ihre in Phase 1.5 reservierten Plätze setzen (Regel aus Phase 1.5).
 
+### Phase 2.4 – Aufräumen ✅ (0.8.1)
+Kein geändertes Spielverhalten. `src/engine/game.ts` in thematische Module unter `src/engine/game/` aufgeteilt, `src/ui/sheets.tsx` und `src/ui/views.tsx` je Blatt bzw. Ebene in `src/ui/sheets/` und `src/ui/views/`; Sim-Ausgabe vorher/nachher identisch. `CLAUDE.md` ist die einzige Arbeitsanweisung (Landkarte, Ablauf in 8 Schritten, feste Regeln). Spieltest 0.8.0 als Abschnitt 2.8 und neue Phasen eingetragen; Notizen und Bilder liegen in `docs/spieltest-0.8.0/`.
+
+### Phase 2.5 – Hotfix
+- **Wellenzähler:** Die Stat `waves.won` wird nie erhöht. Davon hängen ab: die Mission „drei Wellen“ (0/3), Auto-Wellen ab 5 (`defense.ts`), ein Verteidigungsknoten ab 10, eine Heureka bei 25. Richtig zählen (Bestwert oder bei jedem Sieg), mit Migration aus `waves.best`.
+- **„(Querverbindung)“** ersetzen durch eine kurze Notiz wie „Jäger gestärkt +3 %“ (Spielerwunsch, Bild 10). Ist der Zielknoten noch unbekannt, steht dort nichts statt „??? +3 %“. Auch die Zeile „Querverbindung“ im Knoten-Blatt umbenennen.
+- **Nichts zappelt:** Rohstoff-Kacheln mit fester Breite und gleich breiten Ziffern; fester Platz für Engpass-/Status-Banner in den Produktionskarten (Bild 11); die „+1“-Zahlen überlappen den Titel nicht.
+- **Nur den nächsten Schritt zeigen:** „???“-Knoten, Kategorien, Reiche und Gilden höchstens eine Epoche voraus. Gilden „Sobald Dampfmaschine/Chipfabrik …“ ausblenden (Bild 7); Schreiber (E3) nicht schon in E1 (Bild 5). Das Vermächtnis-Reich steht heute auf Ring 1 und wird ab E3 angedeutet: in den Ring seiner Epoche (Bild 12).
+- Doppelte Bedingung „Zeitalter: Bronzezeit“ (aus Freischaltung und Ring) nur einmal zeigen (Bild 5).
+- **Fähigkeiten** nur während einer laufenden Welle (`activateAbility`); Abklingzeiten grob anheben.
+- **Heldenbegriffe je Klasse:** Fernkampf „Schuss / Schussgeschwindigkeit / Reichweite“, ohne Klasse „Angriff / Geschwindigkeit / Reichweite“, Nahkampf darf „Schlag …“ bleiben.
+- **Langhaus → Rathaus** (Name, Mission, Karte; 2.8).
+- **Lager kappen:** Bestände stehen über der Grenze (Kohle 3,01k / 2,63k, Bild 1; im Rauchtest 0.8.1 auch Holz 83 / 70); Ursache finden.
+- **Waffen nur für Kampf** (2.8): Pfeile und Schwerter aus `balance.ts` `levelFill.perAge` entfernen; Jagdspeer für den Jäger (Verschleiß); Gilde Waffenmacher, Aufstiegs-Tribut E1→E2 (Knochenspeer) und Fischer Stufe II (Pfeile) umstellen. Dazu eine Prüfung in `validate.ts`, die Waffen bei anderen Abnehmern meldet.
+
+### Phase 2.6 – Entrümpelung der Oberfläche
+- **Wenig Text auf den ersten Blick:** Die Knotenkarte zeigt nur Name, Level, Effekt, Status und Kaufknopf. Beschreibung, „Gebraucht für“ (Bild 1), Lieferkette (Bild 2), Rezeptlisten und Puffer kommen hinter das ? oder einen Button („Produktion“, „Details“).
+- Werkstätten mit vielen Rezepten: aufklappbare Gruppen statt Fließtext (Bild 2–4).
+- Knoten-Blatt ohne „0 … /min“-Zeilen, nur aktive Rezepte; die Statuszeile „Vorrat reicht – wartet“ bei vollem Puffer prüfen (Bild 3).
+- Gesperrtes zeigt „Noch nicht freigeschaltet“; Voraussetzungen hinter einem Button, auch beim Epochenaufstieg (Bild 5, 6).
+- Neue **Rohstoff-Leiste** mit festen Gruppen (2.8).
+- (Bewohner-Menü und Arbeitsplätze erst in Phase 3.)
+
+### Phase 2.7 – Baum-Ansicht
+- **Ebene 3 (Kategorie) wird ein radialer Baum mit Epochenringen** statt einer Liste. Jeder Knoten steht im Ring seiner Epoche (die Daten `ring`/`after` gibt es schon). Verzweigungen und Querverbindungen innerhalb und zwischen den Ringen (Bild 8, 9: Holz → Sägewerk → Plattenwerk, Holz → Köhlerei in Ring 2; Steinbruch in Ring 2). Was heute an der Liste hängt (Flusspfeile, Puffer, Engpass), wandert ins Knoten-Blatt.
+- **Anordnung ohne Kreuzungen und Überlappung:** Kinder in der Nähe ihres Elternknotens, Beschriftungen überlappen nicht. Gilt für alle drei Ebenen: im Dorf überlappen Gebäude/Verteidigung/Militär (Bild 12), der Gilden-Baum ist ab Epoche 3 chaotisch.
+- Im Dorf stehen die Reiche im Ring ihrer Epoche.
+- **Militär:** Einheiten werden eigene Knoten im Epochenring an ihrer Kategorie (Keulenkrieger am Ast Fußtruppen im Ring Urzeit, Speerträger im Ring Jungsteinzeit …), dort direkt levelbar und rekrutierbar (Bild 13 statt der Liste in Bild 14/15).
+- Leistung auf dem Handy messen; Bildschirmfotos für Dorf, Gilden und eine Kategorie in Epoche 3, 5 und 9.
+
+### Phase 2.8 – Stufen als eigene Knoten (Spielstand-Neustart)
+- Umsetzung von 2.8 „Stufen als eigene Knoten“ für alle Gebäude, Einheiten (Linien wie in 2.8) und Kategorie-Upgrades.
+- In der Phase entscheiden und notieren, ob ein Vorgänger nach dem Nachfolger weiter wirkt bzw. weiter ausgebildet werden kann.
+- Einmaliger Neustart des Spielstands erlaubt (2.8); der Startbildschirm erklärt ihn wie in Phase 1.
+
+### Phase 2.9 – Wirtschaft und Lagerung
+- **Herstellung nach Wirtschaft** (2.8); Verzweigungen eines Rohstoffs bleiben in Rohstoffe.
+- **Lagerung** als Hauptast im Dorf plus Forschungszweig „Lagerung“ je Material (2.8).
+- **Baukosten passend zum Gebäude und seiner Stufe:** Kaserne auch Stein, spätere Stufen Eisen/Stahl; Schießhaus auch Seile und Spitzen.
+- Migration.
+
 ### Phase 3 – Berufe und Berufslinien
 - Bewohner sammeln Erfahrung in **jeder** Tätigkeit (Level 1–5). Wer in einer Tätigkeit **Level 4** erreicht, hat damit seinen **Hauptberuf**; alle anderen Tätigkeiten gehen danach nur bis Level 3.
 - **Beförderung:** höherer Beruf nur mit Level 4 im Vorberuf; der neue Beruf wird Hauptberuf. **Berufsbaum** nach `SPIELDESIGN.md` 9.5 (PK „Berufslinien Epoche 1–10“ mit den Änderungen aus 2.6 und 2.7: Priesterzweig, Parapsychologe, Datenanalyst aus dem Professor) als Daten, mit Verzweigung (1–3 Nachfolger) und Zusammenführung.
@@ -227,6 +276,21 @@ Ziel: Die Karte wird **einmal** für das ganze Spiel geplant, damit spätere Pha
 - **Teamjobs** als Engine-Regel (Hauptkraft + Gehilfe, Tempo nach Durchschnitt, einer allein = Stillstand); Inhalte ab Phase 10.
 - Gilden-Reich umbauen: Gilden-Level bleibt (für alle Bewohner eines Berufs), dazu der Berufsbaum als radialer Baum.
 - Bewohnerkarte, Menü „Bewohner“ und Bot an die neuen Regeln anpassen.
+- **Bewohner-Menü** (Spieltest 0.8.0): Beim Antippen eines Bewohners sofort nur die beherrschten Berufe; bekannte, noch nicht erlernte Berufe in einem aufklappbaren Bereich; zukünftige Berufe ganz ausblenden (Bild 7).
+- **Arbeitsplatz-Zähler** neben der Bewohnerzahl: Arbeitsplätze besetzt/frei, Arbeitslose. Erklärt auch „0/1 · arbeitet“ (unbesetzt mit 15 %).
+- **Wohnhaus ohne Obergrenze:** Platzgewinn je Level steigend (+5, +6, +7 …), flacherer Kostenanstieg; höhere Level brauchen Güter späterer Epochen (Ziegel, Balken, Beton … nach „Level n = n Ressourcen“).
+- Den Gilden-/Berufsbaum mit der Anordnung aus Phase 2.7 bauen.
+
+### Phase 3.5 – Hilfe überall
+- An jedem Bereich und Rohstoff steht, woher man ihn bekommt.
+- Tippen auf ausgegraute Kosten zeigt die fehlenden Ressourcen und springt zur Quelle.
+- Der Inhalt kommt in das ?-Fenster aus Phase 2.6.
+
+### Phase 3.6 – Bauzeiten und Bauarbeiter
+- Bauzeiten, Bauschlange, Bauarbeiter im Rathaus (2.8) mit den Platzhalterwerten aus 2.8. Bauplätze wachsen bis 5 in Epoche 10; die Verteilung über die Epochen entscheidet die Phase.
+- Truppen-Ausbildung länger.
+- Offline-Regel (2.8): alle Zeitgeber voll, nur Produktion gebremst.
+- Sim und Bot: Ein laufender Bau zählt nicht als Stillstand; die Sim meldet die längste Bauzeit je Epoche.
 
 ### Phase 4 – Jungsteinzeit (Epoche 2), Forschung und Aufstieg neu
 - Inhalte nach PK Epoche 2: Feld mit Saatgut-Rücklage, Brunnen/Wasser, Steinbruch, Lehm, Förster (Setzlinge, Wald schrumpft nicht mehr), Köhlerei (Holzkohle + Asche), Gerberei (Leder), Töpferei (Tongefäß → Lager), Brennofen (Ziegel), Steinofen (Fladenbrot); dazu die umgezogenen Knoten aus 2.3 (Sägewerk, Steinmetz, Fischer, Seilerei). Berufe der Epoche 2 aus dem Berufsbaum.
@@ -234,12 +298,16 @@ Ziel: Die Karte wird **einmal** für das ganze Spiel geplant, damit spätere Pha
 - **Aufstieg = Wellenziel + Tribut + Epochen-Meilenstein** (Abschnitt 2.5), nicht alles erforschen nötig. Die heutige Bedingungsliste wird zur Anzeige dieser drei Bedingungen. Epochen, deren System erst in einer späteren Phase kommt, bekommen ihren Meilenstein dann.
 - **Überspringen und Nachholen:** Nicht Erforschtes bleibt verfügbar; gesperrte Rezepte zeigen jede Zutat mit Status grün (vorhanden), gelb (erforscht, nicht produziert), rot (fehlt, mit Epoche), ein Tipp springt zum ersten fehlenden Knoten, auch in früheren Epochen.
 - **Produktionslinien im Baum:** Linien zwischen verknüpften Knoten auch über Bäume hinweg (z. B. Eisenmine → Schmied → Schwerter → Kaserne), wandernde Punkte, wenn die Kette läuft, rote Linie, wenn etwas fehlt. Ein- und ausblendbar, auf dem Handy flüssig (Leistung messen).
+- **Forschungszeiten verlängern** (Spieltest 0.8.0).
+- **Herstellungszweige der Epoche 2 in der Wirtschaft** (2.8), z. B. Pfeilwerkstatt / Werkzeugmacher II.
+- Neue Einheiten und Stufen als neue Knoten an ihrem Vorgänger (2.8), z. B. Speerträger an den Keulenkrieger.
 
 ### Phase 5 – Bronzezeit (Epoche 3), Verderb und Energie
 - Inhalte nach PK Epoche 3: Kupfer- und Zinnmine, Schmelze, Gießerei mit Bronze 3 : 1, Bronzewerkzeug (doppelte Haltbarkeit), Bronzespeer, Salzsiederei, Pökelei, Weide mit Ochsen, Flachs → Leinen, Bogen und Pfeile, Plattenwerk (2.3), Schafe/Wolle/Stoff und Hühner/Federn wie heute.
 - **Verderb und Konservierung** ab Epoche 3: je Sorte eine Haltbarkeit (Fleisch schnell, Getreide langsam), Salz → Pökelfleisch als erstes Gegenmittel; Anzeige „verdirbt in …“ und Verderb-Verlust im Nahrungs-Blatt. Verdorbenes zählt als Gut (für Epoche 10 vormerken).
 - **Energie-System** (PK 0.2a) als Engine-Regel: Gebäude mit Energie-Anschluss laufen ohne Energie mit Grundtempo, mit deutlich schneller; Energiequellen versorgen eine begrenzte Zahl Gebäude; der Spieler verteilt. Erste Quelle: **Ochsen** (Pflug +50 % Ernte, Göpel), die Getreide fressen.
 - **Brennstoff als roter Faden** (PK 0.2): Holz → Holzkohle; Gebäude laufen mit dem alten Brennstoff, bis sie per Upgrade umgestellt werden.
+- Neue Einheiten und Stufen als neue Knoten an ihrem Vorgänger (2.8): Bogenschützen an den Schleuderer, Späher als Beginn der Reiterei.
 
 ### Phase 6 – Eisenzeit/Antike (Epoche 4), Nebenprodukte, Wasserkraft, Logistik
 - Inhalte nach PK Epoche 4: Eisenmine, Rennofen, Schmiede (Eisenbarren, Nägel, Eisenwerkzeug), Waffenschmiede (Schwert), Mühle (Mehl + Spreu), Bäckerei (Brot), Räucherei, Wagnerei (Karren), Siederei (Pottasche), Blei und Bleirohr; dazu Gold, Münzen und Marmor aus der heutigen Eisenzeit/Antike, Glaube & Kultur ab hier (mit Glaubenspunkten als Vorbereitung für Epoche 10, 2.6).
@@ -247,6 +315,7 @@ Ziel: Die Karte wird **einmal** für das ganze Spiel geplant, damit spätere Pha
 - **Wasserkraft:** begrenzte **Fluss-Knoten** im Baum; jedes Wasserrad treibt 2 Gebäude (Mühle, Blasebalg, Sägewerk); der Spieler wählt.
 - **Logistik** (2.4): Träger als Bewohner-Tätigkeit, Karren, Straßen; Anzeige je Gebäude „Lieferung x %“.
 - Aufklärung erhält ihre ersten Stufen erst in Phase 9; bis dahin bleibt das heutige System.
+- Neue Einheiten und Stufen als neue Knoten an ihrem Vorgänger (2.8): Schwertkämpfer an den Speerträger, Reiter an den Späher.
 
 ### Phase 7 – Kampf: Schadensarten, Rüstungen, Konter
 - **Schadensarten** (AS B.1) und **Rüstungsarten als Tabelle** (AS B.2) in `src/data/combat.ts`, Schadensformel nach AS B.6 (Mindestschaden 1, Immunität = 0).
@@ -255,6 +324,8 @@ Ziel: Die Karte wird **einmal** für das ganze Spiel geplant, damit spätere Pha
 - **Wellen-Aufbau** nach AS B.7 je Epoche, flacheres Wachstum je Welle, mindestens ein neuer Gegnertyp je Epoche, Auswahl je Welle (2.4); ab Epoche 6 jede fünfte Welle eine „Prüfung“ für eine Lücke.
 - **Verschleiß im Militär** (PK 0.3): Nach jeder Welle geht ein Teil der Waffen und Rüstungen kaputt und muss ersetzt werden; laufender Bedarf nach PK Anhang B (Nahrung nur während Wellen, 2.2).
 - Konter-Hinweise sind **nicht** sichtbar (AS: der Spieler soll lernen); nur der Kampfbericht nach der Welle zeigt Schaden je Schadensart und was abgeprallt ist.
+- **Option zum Sofort-Auswerten oder doppelten Tempo** bei Wellen (Spieltest 0.8.0).
+- Neue und umgebaute Einheiten als neue Knoten an ihrem Vorgänger (2.8).
 
 ### Phase 8 – Festung und Türme
 - **Drei Ringe** (Kern, Stadt, Ring) mit Tabs im Verteidigungsbaum, **Turmplätze** 8/12/16 mit festen Platz-IDs, Mauer-Reihenfolge wie in Runde 2 (archivierter Plan, Phase 7), Einträge in der 3D-Karte.
@@ -262,12 +333,14 @@ Ziel: Die Karte wird **einmal** für das ganze Spiel geplant, damit spätere Pha
 - **Spezialisierung je einzelnem Turm** ab Level 3 (zwei, ab Level 5 drei Wahlen nach AS B.5), bezahlt mit Gütern aus den Ketten. Munition als echte Güter mit Verbrauch je Welle.
 - **Schaden und Reparatur** (Runde 2, Phase 8): Gegner beschädigen Mauern, Türme, Gebäude, Zonen; Reparatur ≈ 30 % der Baukosten mit Zeit. Richtung: Epoche 1–2 eine Seite, ab Epoche 3 alle Seiten.
 - Die bestehenden 9 Turmtypen und ihre Spezialisierungen werden umgewidmet (Spielstand-Migration).
+- **Eigener Wellen-Knopf auf der Karte** und Zuschauen in der Kartenoptik (Spieltest 0.8.0).
 
 ### Phase 9 – Aufklärung in Stufen und Held
 - **Aufklärung nach DE** (Stufen 0–10, je Stufe eine levelbare Forschung mit laufender Versorgung; Ausfall senkt die Stufe). Bis Stufe 6 nur **Schätzungen** (echte Welle innerhalb der Spanne, Typ-Angaben bis 10 % daneben), höheres Level macht die Spanne enger, getarnte Gegner erst ab Stufe 7. **Ersetzt** Spähtrupp/Kundschafter/Kriegsrat (Migration: Level werden auf Stufen umgerechnet). Ohne Aufklärung bleibt es bei „Eine Welle kommt.“
 - **Held** nach AS B.9: Nahkampf blockiert wie eine Torwache und hat Bonus gegen Fernkämpfer und Belagerung; Fernkampf trifft Flieger und hat eigene kleine Tarnerkennung. Er ersetzt keine Turmklasse.
 - Offen aus Runde 2: **Ausdauer** (leer = 70 %, Boni bis 90 %), **Schmuck** mit Zufallsboni und Neuwürfeln, **Edelsteine** in die Sockel, **Ultimates** an Wellen-Meilensteine (Grenzen an die neue Wellenzählung anpassen).
 - Vorbereitung für später: Felder für KI-Hilfe (Epoche 9) und magische Ausrichtung (Epoche 10).
+- **Kosten und Abklingzeiten der Fähigkeiten deutlich anheben** (Spieltest 0.8.0; grob schon in Phase 2.5).
 
 ### Phase 10 – Mittelalter und Renaissance (Epoche 5–6)
 - Grundlage sind die Tabellen der Epochen 5–6 in `docs/REZEPTE.md` (Phase 0b).
@@ -276,6 +349,7 @@ Ziel: Die Karte wird **einmal** für das ganze Spiel geplant, damit spätere Pha
 - **Bücher als Forschungs-Ressource** ab Epoche 6.
 - **Energie:** Windmühle, Hammerwerk am Wasserrad, Pumpwerke für Bergwerke.
 - Einheiten und Türme der beiden Epochen aus Phase 7/8 voll spielbar. Pferde werden zwischen Militär, Logistik und Pulver (Mist) geteilt.
+- Neue Einheiten und Stufen als neue Knoten an ihrem Vorgänger (2.8): Pikenier, Armbrustschützen, Ritter (5); Hellebardier, Musketiere, Kürassiere, Feldkanonen (6).
 
 ### Phase 11 – Industrialisierung und Moderne (Epoche 7–8)
 - Grundlage sind die Tabellen der Epochen 7–8 in `docs/REZEPTE.md` (Phase 0b).
@@ -284,6 +358,7 @@ Ziel: Die Karte wird **einmal** für das ganze Spiel geplant, damit spätere Pha
 - **Logistik:** Eisenbahn (Bahnhof ersetzt 10 Träger), später LKW-Routen.
 - **Schule** (ab Epoche 7): neue Bewohner steigen in ihrer Linie auf dem Beruf der Epoche 3 ein (Level 1), Herkunft „Setzling“, kostet Bücher.
 - Funkgeräte verbinden Türme; **Radar** liefert Aufklärung Stufe 7.
+- Neue Einheiten und Stufen als neue Knoten an ihrem Vorgänger (2.8): Infanterie, Schützen (7); Soldaten, Scharfschützen, Panzer (8).
 
 ### Phase 12 – Zukunft und KI (Epoche 9)
 - Grundlage ist die Tabelle der Epoche 9 in `docs/REZEPTE.md` (Phase 0b); dazu die Berufe Datenanalyst (aus dem Professor) und Parapsychologe (aus dem Psychologen, 2.7).
@@ -292,6 +367,7 @@ Ziel: Die Karte wird **einmal** für das ganze Spiel geplant, damit spätere Pha
 - **KI** nach PK 9.1: Trainingsdaten, KI-Modell-Stufen 1–5, Ethikrat; **Fähigkeit gegen Ausrichtung** als Spielerwahl (schnell und riskant oder langsam und sicher), Wirkungen von Engpass-Anzeige bis Echtzeit-Taktik im Kampf; Grenzen aus PK.
 - **Universität** (ab Epoche 9): Geschichtsstudium für Linien-Bewohner, Herkunft „Pfropfreis“, erzeugt keine fertigen Bewohner.
 - Aufklärung Stufe 8 (Drohnen) und 9 (Satellit). Der Satellit entdeckt die Ley-Linien → schaltet Epoche 10 frei.
+- Neue Einheiten und Stufen als neue Knoten an ihrem Vorgänger (2.8): Exo-Soldaten, Drohnenpiloten, Kampfroboter.
 
 ### Phase 13 – Zeitalter der Magie und des Glaubens (Epoche 10)
 - Grundlage ist die Tabelle der Epoche 10 in `docs/REZEPTE.md` (Phase 0b).
@@ -302,16 +378,25 @@ Ziel: Die Karte wird **einmal** für das ganze Spiel geplant, damit spätere Pha
 - **Magische Gegner** (AS B.8) und **magische Türme** (Lichtturm, Schattenobelisk, Runenturm, Bannturm) mit Spezialisierungen; magische Rüstungen; Eigenschaften Wiederbelebung, Illusion, Fluch, Beschwörung.
 - Held mit Ausrichtung (göttlich, satanisch, Bann). Meisterberufe Hohepriester und Hexenmeister, Engel und Dämonen als Einheiten, letzte Wunder „Himmelspforte“ / „Höllentor“, Weihe oder Pakt als Keystone-artige Wahl, **fest bis zum Prestige** (2.7).
 - Aufklärung Stufe 10 (Seherkugel).
+- Neue Einheiten (Engel, Dämonen) und Stufen als neue Knoten an ihrem Vorgänger (2.8).
+
+### Phase 13.5 – Optik je Epoche
+- Gebäude und 3D-Karte (Boden, Wege, Häuser, Beleuchtung) sehen in jeder Epoche moderner aus, ein Aufstieg wie bei Age of Empires, die Zukunft sehr futuristisch.
+- Details vorher mit dem Spieler klären.
+
+### Phase 13.6 – Bauzeiten-Feinschliff
+- Die echten Bau-, Forschungs- und Ausbildungszeiten über alle 10 Epochen (Platzhalter aus 2.8). In Epoche 10 bis zu 30 Tage oder mehr, ohne frühe Eskalation.
+- Vorher mit dem Spieler klären.
 
 ### Phase 14 – Prestige, Keystones, lange Strecke
 - **Prestige neu** (DE): Prestige-Währung nach Gesamtfortschritt (Imperiumswert: Epochen, Wellen, Bewohner-Laufbahnen, Wunder, Güter-Vielfalt); nicht alles wird zurückgesetzt – im Vermächtnis-Baum wählbar, was bleibt (z. B. ein Ast, Startlevel, ein Wurzel-Bewohner). Held-Klasse, Turm-Spezialisierungen, Doktrinen danach neu wählbar.
 - Glaube & Kultur ist mit Phase 6 und 13 verknüpft; hier nur noch **Wunder als Endpunkte der Äste** prüfen. **Keystones mit Haken** als seltene, starke Knoten; `runModifiers` für spätere Herausforderungen.
-- **Balancing über alle 10 Epochen** mit `npm run sim`: keine langen Stillstände, keine dauerhaft vollen oder leeren Lager, zwei Bots, mit und ohne Prestige. Nach Epoche 10 Endlos-Modus (Leveln ohne Obergrenze).
+- **Balancing über alle 10 Epochen** mit `npm run sim`: keine langen Stillstände, keine dauerhaft vollen oder leeren Lager, zwei Bots, mit und ohne Prestige. Nach Epoche 10 Endlos-Modus (Leveln ohne Obergrenze). Dazu prüfen, ob der Bedarf an frühen Rohstoffen (Holz, Schilf) gegen die Versorgung aufgeht.
 
 ## 5. Danach (unverändert aus Runde 2, eigene Aufträge)
 - **Phase 15 – Aufgaben und Herausforderungen:** Nebenaufgaben je Epoche, Herausforderungen mit Einschränkung und Gefahren-Regler (baut auf `runModifiers`).
 - **Phase 16 – Online-Spielstand** (Anmeldung, Cloud-Speicher; Dienst und Kosten vorher mit dem Spieler klären).
-- **Phase 17 – Prolog und Tutorial** (erst wenn der Anfang feststeht).
+- **Phase 17 – Prolog, Tutorial und Wiki** (erst wenn der Anfang feststeht): dazu ein vollständiges Wiki (Spieltest 0.8.0).
 - **Phase 18 – App zum Herunterladen** (Capacitor; Entwicklerkonten vorher klären).
 - **Später:** Kampf selbst steuern auf der 3D-Karte (First/Third Person, AS B.9 erwähnt es), Küche mit Spezialmahlzeiten, bezahlte Offline-Boni.
 
@@ -320,3 +405,6 @@ Ziel: Die Karte wird **einmal** für das ganze Spiel geplant, damit spätere Pha
 - Was beim Prestige genau bleibt (DE: „im Spiel testen“) – Phase 14.
 - Ob Bewohner später doch Nahrung pro Haus verbrauchen (2.2) – nach dem Test von Phase 2/4.
 - Ob die Konter-Werte im Spiel irgendwo erklärt werden (z. B. Bestiarium nach der ersten Begegnung) – Phase 7.
+- ~~Gruppierung der Rohstoff-Leiste bei vielen Naturrohstoffen~~ – entschieden (2.8: feste Gruppen als Daten), umgesetzt in Phase 2.6.
+- Echte Bau-, Forschungs- und Ausbildungsdauern – bis Phase 13.6 offen (Platzhalter in 2.8).
+- Optik je Epoche (Phase 13.5) – vorher mit dem Spieler klären.

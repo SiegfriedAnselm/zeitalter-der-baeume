@@ -1,0 +1,137 @@
+// Rohstoff-Blatt mit Nahrungssorten und Ess-Reihenfolge.
+import { D, fmt, fmtInt } from '../../engine/num';
+import type { Id } from '../../engine/types';
+import { Icon } from '../icons';
+import { useStore } from '../store';
+
+/** Rohstoff-Blatt: Bestand, Herstellung, Verbrauch und „Wird gebraucht für“. */
+/** Runde 3, Phase 2: Sorten eines Vorrats (Nahrung) mit Nährwert und der Reihenfolge beim Essen. */
+function PoolSorts({ id }: { id: Id }) {
+  const s = useStore();
+  const g = s.game;
+  const order = g.eatOrder(id).filter((r) => g.isResourceKnown(r));
+  const chosen = !!g.state.eatOrder?.[id]?.length;
+  const move = (i: number) => {
+    const o = [...order];
+    [o[i - 1], o[i]] = [o[i], o[i - 1]];
+    g.setEatOrder(id, o);
+    s.emit();
+  };
+  return (
+    <>
+      <p style={{ margin: '10px 0 4px' }}>Sorten – gegessen wird in dieser Reihenfolge</p>
+      <ol class="eatorder">
+        {order.map((r, i) => {
+          const d = g.resById.get(r)!;
+          const cap = g.cap(r);
+          return (
+            <li>
+              <button class="linkbtn" onClick={() => s.select({ kind: 'res', id: r })}>
+                <span style={{ color: d.color }}><Icon name={d.icon} /></span> {d.name}
+              </button>
+              <span class="mute small">
+                {fmtInt(g.res(r))}{cap ? ` / ${fmtInt(cap)}` : ''} × {d.nutrition ?? 1} = {fmtInt(g.res(r).mul(d.nutrition ?? 1))}
+              </span>
+              {i > 0 ? (
+                <button class="btn ghost eatup" aria-label={`${d.name} früher essen`} onClick={() => move(i)}>↑</button>
+              ) : (
+                <span style={{ width: 44 }} />
+              )}
+            </li>
+          );
+        })}
+      </ol>
+      <p class="mute small" style={{ margin: '4px 0' }}>
+        {chosen ? 'Eigene Reihenfolge.' : 'Automatik: was am schnellsten verdirbt, zuerst (bei Gleichstand der kleinere Nährwert).'}
+        {chosen && (
+          <>
+            {' '}
+            <button class="linkbtn" onClick={() => { g.setEatOrder(id, undefined); s.emit(); }}>Zurück zur Automatik</button>
+          </>
+        )}
+      </p>
+    </>
+  );
+}
+
+export function ResourceSheet({ id }: { id: Id }) {
+  const s = useStore();
+  const g = s.game;
+  const def = g.resById.get(id)!;
+  const cap = g.cap(id);
+  const made = (g.made[id] ?? 0) * 60;
+  const used = (g.used[id] ?? 0) * 60;
+  const net = (g.net[id] ?? 0) * 60;
+  const uf = g.usedFor(id);
+  const makers = g.makersOf(id).filter((n) => g.isVisible(n.id));
+  const visibleInputs = uf.inputs.filter((n) => g.isVisible(n));
+  const visibleCosts = uf.costs.filter((n) => g.isVisible(n) && !uf.inputs.includes(n));
+  const hidden = [...uf.inputs, ...uf.costs].filter((n) => !g.isVisible(n)).length;
+  const chip = (nid: Id) => (
+    <button class="usechip" onClick={() => s.jump({ kind: 'node', id: nid })}>
+      {g.node(nid).level > 0 ? g.nodeName(nid) : g.nodeById.get(nid)!.name}
+    </button>
+  );
+  return (
+    <>
+      <div class="sh">
+        <div>
+          <span class="tag" style={{ background: def.color ?? 'var(--mute)' }}>{def.item ? 'Gegenstand' : 'Rohstoff'}</span>
+          <h3 style={{ marginTop: 4 }}>{def.name}</h3>
+        </div>
+        <button class="x" aria-label="Schließen" onClick={() => s.select(null)}>×</button>
+      </div>
+      <dl class="kv">
+        <dt>Bestand</dt>
+        <dd>{fmtInt(g.res(id))}{cap ? ` / ${fmtInt(cap)}` : ''}</dd>
+        <dt>Herstellung</dt>
+        <dd class="up">+{fmt(D(made))}/min</dd>
+        <dt>Verbrauch</dt>
+        <dd>{used < 0.005 ? '0' : '−' + fmt(D(used))}/min</dd>
+        <dt>Netto</dt>
+        <dd>{net >= 0 ? '+' : ''}{fmt(D(net))}/min</dd>
+        {def.sockets ? (
+          <>
+            <dt>Sockel</dt>
+            <dd title="Edelsteine kommen später">{def.sockets} (leer)</dd>
+          </>
+        ) : null}
+        {def.reserve ? (
+          <>
+            <dt>Reserve</dt>
+            <dd>{def.reserve} bleiben immer übrig</dd>
+          </>
+        ) : null}
+        {def.raw ? (
+          <>
+            <dt>Lieferung</dt>
+            <dd>{fmt(D(g.delivery() * 100))} % kommen in der Stadt an</dd>
+          </>
+        ) : null}
+      </dl>
+      {g.isPool(id) && <PoolSorts id={id} />}
+      {makers.length > 0 && (
+        <>
+          <p style={{ margin: '10px 0 4px' }}>Hergestellt von</p>
+          <div class="usechips">{makers.map((n) => chip(n.id))}</div>
+        </>
+      )}
+      <p style={{ margin: '12px 0 4px' }}>Wird gebraucht für</p>
+      <div class="usechips">
+        {visibleInputs.map(chip)}
+        {visibleCosts.map(chip)}
+        {uf.ages.filter((a) => a <= g.state.age + 1 && a > g.state.age).map((a) => (
+          <button class="usechip" onClick={() => s.select({ kind: 'village' })}>Aufstieg: {g.content.ages.find((x) => x.n === a)?.name}</button>
+        ))}
+        {hidden > 0 && <span class="usechip dim">+ {hidden} noch unbekannt</span>}
+        {!visibleInputs.length && !visibleCosts.length && !hidden && <span class="mute small">Noch nichts.</span>}
+      </div>
+      {uf.wear.some((n) => g.isVisible(n)) && (
+        <>
+          <p style={{ margin: '12px 0 4px' }}>Verschleiß – wird abgenutzt von</p>
+          <div class="usechips">{uf.wear.filter((n) => g.isVisible(n)).map(chip)}</div>
+        </>
+      )}
+    </>
+  );
+}

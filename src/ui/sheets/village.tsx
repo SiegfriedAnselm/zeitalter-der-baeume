@@ -1,0 +1,183 @@
+// Dorf-Blatt: Epochen-Aufstieg, Doktrin, Chronik, Prestige.
+import { useState } from 'preact/hooks';
+import { D, fmt, fmtTime } from '../../engine/num';
+import type { Id } from '../../engine/types';
+import { resName } from '../describe';
+import { Icon } from '../icons';
+import { useStore } from '../store';
+import { ReqList } from '../views';
+import { CostChips } from './cost';
+
+export function VillageSheet() {
+  const s = useStore();
+  const g = s.game;
+  const age = g.content.ages.find((a) => a.n === g.state.age)!;
+  const ai = g.ageInfo();
+  const [doc, setDoc] = useState<Id | null>(null);
+  return (
+    <>
+      <div class="sh">
+        <div>
+          <span class="tag" style={{ background: age.color }}>Dorf</span>
+          <h3 style={{ marginTop: 4 }}>{age.name}</h3>
+        </div>
+        <button class="x" aria-label="Schließen" onClick={() => s.select(null)}>×</button>
+      </div>
+      {g.isVisible('guilds') && (
+        <button class="btn wide" style={{ marginTop: 8 }} onClick={() => s.select({ kind: 'residents' })}>
+          Bewohner ({g.state.residents.list.length}) – Arbeit und Fähigkeiten
+        </button>
+      )}
+      {ai.def?.locked ? (
+        <>
+          <h3 style={{ marginTop: 12, fontSize: 16 }}>Nächste Epoche: {ai.def.name}</h3>
+          <p class="mute small" style={{ margin: '4px 0' }}>{ai.def.desc}</p>
+          <p class="hint">Kommt später – diese Epoche ist noch gesperrt.</p>
+        </>
+      ) : ai.def ? (
+        <>
+          <h3 style={{ marginTop: 12, fontSize: 16 }}>Aufstieg in die {ai.def.name}</h3>
+          <p class="mute small" style={{ margin: '4px 0' }}>{ai.def.desc}</p>
+          <p style={{ margin: '6px 0', color: ai.levelsOk ? 'var(--ok)' : 'var(--mute)' }}>
+            Level gesamt: {g.totalLevels} von {ai.def.levels}
+          </p>
+          {(ai.def.research ?? []).map((q) => (
+            <p style={{ margin: '6px 0', color: g.isResearched(q) ? 'var(--ok)' : 'var(--mute)' }}>
+              Forschung: {g.researchById.get(q)?.name} {g.isResearched(q) ? '✓' : '(Reich Wissen)'}
+            </p>
+          ))}
+          {ai.reqs.length > 0 && <ReqList items={ai.reqs} />}
+          <CostChips cost={ai.cost} />
+          {Object.entries(ai.cost)
+            .filter(([r, v]) => g.cap(r) && v.gt(g.cap(r)!))
+            .map(([r]) => {
+              const grp = g.content.storageGroups.find((x) => x.id === g.resById.get(r)?.storage);
+              return <p class="hint">Für {resName(g, r)} reicht der Platz nicht: {grp?.name ?? 'Lager'} ausbauen.</p>;
+            })}
+          {ai.def.doctrines.length > 0 && (
+            <>
+              <p style={{ margin: '10px 0 4px' }}>
+                <b>Wähle eine Doktrin</b> <span class="mute">(gilt bis zum Prestige)</span>
+              </p>
+              <div class="row" style={{ marginTop: 0 }}>
+                {ai.def.doctrines.map((d) => (
+                  <button
+                    class={'btn choice ' + (doc === d.id ? '' : 'ghost')}
+                    aria-pressed={doc === d.id}
+                    onClick={() => setDoc(d.id)}
+                  >
+                    {d.name}
+                    <small>{d.desc}</small>
+                  </button>
+                ))}
+              </div>
+            </>
+          )}
+          <div class="row">
+            <button
+              class="btn wide"
+              disabled={!ai.ok || (ai.def.doctrines.length > 0 && !doc)}
+              onClick={() => {
+                if (g.ageUp(doc ?? '')) {
+                  s.select(null);
+                  s.save();
+                }
+              }}
+            >
+              Aufsteigen
+            </button>
+          </div>
+        </>
+      ) : (
+        <p class="mute">Keine weitere Epoche verfügbar.</p>
+      )}
+      <PrestigeBlock />
+      {Object.keys(g.state.doctrines).length > 0 && (
+        <>
+          <h3 style={{ marginTop: 16, fontSize: 16 }}>Doktrinen</h3>
+          <ul class="log">
+            {Object.entries(g.state.doctrines).map(([a, d]) => {
+              const ad = g.content.ages.find((x) => x.n === Number(a));
+              const dd = ad?.doctrines.find((x) => x.id === d);
+              return <li>{ad?.name}: <b>{dd?.name}</b> – {dd?.desc}</li>;
+            })}
+          </ul>
+        </>
+      )}
+      <h3 style={{ marginTop: 16, fontSize: 16 }}>Chronik</h3>
+      <ul class="log">
+        {g.state.log.slice(0, 25).map((l) => (
+          <li>
+            <span class="t">{fmtTime(l.t)}</span>
+            {l.text}
+          </li>
+        ))}
+        {g.state.log.length === 0 && <li>Noch ist nichts geschehen.</li>}
+      </ul>
+      <div class="row" style={{ marginTop: 16 }}>
+        <button class="btn ghost" onClick={() => s.select({ kind: 'settings' })}>
+          <Icon name="gear" /> Einstellungen
+        </button>
+      </div>
+    </>
+  );
+}
+
+/** „Neues Zeitalter der Menschheit“ – Prestige mit Zwei-Schritt-Bestätigung. */
+function PrestigeBlock() {
+  const s = useStore();
+  const g = s.game;
+  const [armed, setArmed] = useState(false);
+  const info = g.prestigeInfo();
+  const lg = g.state.legacy;
+  const minAge = g.content.ages.find((a) => a.n === info.minAge);
+  if (!info.ok && lg.runs === 0 && g.state.age < info.minAge - 1) return null;
+  return (
+    <div class="prestige">
+      <h3 style={{ fontSize: 16 }}>Neues Zeitalter der Menschheit</h3>
+      {lg.runs > 0 && (
+        <p class="mute small">
+          Durchgang {lg.runs + 1} · bisher {fmt(D(lg.earned))} Vermächtnis · bestes Zeitalter {g.content.ages.find((a) => a.n === lg.bestAge)?.name} · beste Welle {lg.bestWave}
+        </p>
+      )}
+      {!info.ok ? (
+        <p class="mute small">Ab der {minAge?.name} kann die Menschheit neu beginnen – mit einem Vermächtnis, das bleibt.</p>
+      ) : (
+        <>
+          <p class="small">
+            Alles beginnt von vorn: Rohstoffe, Knoten, Forschung, Wellen, Held. Es bleiben der <b>Vermächtnis-Baum</b> und seine Punkte.
+            Klasse, Spezialisierungen, Doktrinen und Volk darfst du neu wählen.
+          </p>
+          <p>
+            Du erhältst <b style={{ color: '#e0a640' }}>+{fmt(D(info.gain))} Vermächtnis</b>
+            <span class="mute small"> (Zeitalter, beste Welle {g.state.waves.best}, {g.totalLevels} Level)</span>
+          </p>
+          <div class="row">
+            {!armed ? (
+              <button class="btn wide color" style={{ '--c': '#e0a640' } as any} onClick={() => setArmed(true)}>
+                Neues Zeitalter beginnen …
+              </button>
+            ) : (
+              <>
+                <button class="btn ghost" onClick={() => setArmed(false)}>Abbrechen</button>
+                <button
+                  class="btn color"
+                  style={{ '--c': '#c0504d', flex: 1 } as any}
+                  onClick={() => {
+                    if (g.prestige()) {
+                      s.select(null);
+                      s.go({ level: 1 });
+                      s.save();
+                    }
+                  }}
+                >
+                  Ja, neu beginnen
+                </button>
+              </>
+            )}
+          </div>
+        </>
+      )}
+    </div>
+  );
+}

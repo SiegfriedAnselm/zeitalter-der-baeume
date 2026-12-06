@@ -463,3 +463,13 @@ Eigene Entscheidungen bei der Umsetzung:
 - **Zwei echte Wahlen** in der Sim: „Jagd oder Sammeln“ (Fleisch/Fell/Braten gegen Beeren/Fasern/Schilf) und „Feuerstein: Werkzeug oder Waffen“ (Werkplatz/Lager gegen Palisade/Schießhaus/Schleuderer). Beide Bot-Paare je 1 h, beide spielbar.
 - **„Holzlager“ erscheint auch nach 150 hergestelltem Holz** (nicht nur bei 50 Holz im Lager). Grund: Der Bot verbrauchte das Holz sofort und sah das Lager zu spät (Test „Holzlager < 15 min“).
 - **Kein „Lager voll“-Hinweis für den Wald** (`quietFull`): Der Wald ist zu Beginn absichtlich voll; die Meldung verwirrte beim Start. Volle Lager zeigen in der Leiste kein „+x/min“ mehr.
+
+## Runde 3, Phase 2.4 – Aufräumen (0.8.1)
+- **`Game` bleibt eine Klasse, die Logik liegt in `src/engine/game/*.ts` als Funktionen `(game, …)`**; jede Methode von `Game` reicht nur weiter. Grund: UI, Bot und Tests rufen weiter `game.x()` auf und bleiben unverändert; die Module importieren `Game` nur als Typ (kein Ladekreis).
+- **Früher private Felder/Methoden von `Game` sind jetzt öffentlich** (Felder mit Kommentar „intern“). Grund: Die Module in `game/` brauchen Zugriff; TypeScript kennt kein „modul-privat“.
+- **`isMachine` liegt in `src/engine/game/machine.ts`** und wird aus `game.ts` weiter exportiert; der Probelauf einer Welle erzeugt die Kopie mit `new (game.constructor)` statt `new Game`. Grund: kein Laufzeit-Kreis zwischen `game.ts` und den Modulen, gleiches Verhalten.
+- **`src/ui/sheets.tsx` und `src/ui/views.tsx` bleiben als Sammelpunkte** (nur Re-Exporte); die Teile liegen in `src/ui/sheets/` und `src/ui/views/`. Grund: Importe in App, Armee und Tests bleiben gleich.
+- **Sim-Vergleich ohne eigenen Startwert:** `npm run sim -- --timeline` ist ohne Zutun deterministisch (die Engine nutzt nur den gespeicherten Zufallsgenerator, kein `Math.random`/`Date.now` im Tick). Vorher/Nachher (849 Zeilen) identisch.
+- **Die Phasen 2.5 und 3.5 gab es im Plan noch nicht** (nur im Spieltest-Dokument erwähnt); sie wurden neu angelegt statt ersetzt.
+- **Spieltest-Unterlagen** liegen jetzt in `docs/spieltest-0.8.0/` (per `git mv`), die Meilenstein-Liste der Runde 1 in `docs/archiv/MEILENSTEINE-Runde1.md`.
+- **Temporäre Dateien** (Sim-Ausgaben, Rauchtest-Fotos) nach `.tmp/` (neu in `.gitignore`).

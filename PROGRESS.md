@@ -792,6 +792,85 @@ Siehe `ENTSCHEIDUNGEN.md`, Abschnitt „Runde 3, Phase 2 – Urzeit neu (0.8.0)�
 9. **Tempo:** Kommen neue Bewohner spürbar langsamer? Fühlen sich leere Arbeitsplätze (15 %) zu streng an?
 10. **Offline:** Nach einer Pause von 1 h und von über 2 h: Stimmen die Angaben in „Willkommen zurück“ (15 %, danach die Hälfte)?
 
+## Runde 3 – Phase 2.4: Aufräumen ✅ (0.8.1)
+
+Kein geändertes Spielverhalten. **Nächste Phase: 2.5 (Hotfix).**
+
+### Fertig
+- **Engine aufgeteilt:** `src/engine/game.ts` (1 694 → 731 Zeilen) behält Zustand, Nachschlage-Tabellen, Rohstoff-Helfer und die öffentliche Schnittstelle. Die Logik liegt in `src/engine/game/`:
+  - `conditions.ts` Bedingungen, Sichtbarkeit, Entdecken, Hürden
+  - `effects.ts` Kennzahlen, Lager, Querverbindungen, Aufklärung, Kostenfaktoren
+  - `production.ts` Tick, Rezepte, Puffer, Verschleiß, Wald
+  - `shop.ts` Kaufen und Wahlen · `waves.ts` Wellen und Fähigkeiten · `research.ts` Forschung
+  - `age.ts` Aufstieg · `prestige.ts` Prestige · `machine.ts` `isMachine`
+- **Oberfläche aufgeteilt:** `src/ui/sheets/` (node, village, resource, settings, offline, cost) und `src/ui/views/` (village, realm, category, hero, common). `sheets.tsx` und `views.tsx` sammeln nur noch die Exporte.
+- Nur verschoben: keine IDs, Spielstand-Felder oder Balance-Werte geändert, kein Test angefasst.
+- **Prüfung vorher und nachher:**
+  - `npm test` 244 grün, `npm run typecheck` und `npm run build` grün.
+  - `npm run sim -- --timeline`: Ausgabe identisch (`diff`, 849 Zeilen).
+  - UI-Rauchtest (`urzeit`, 360 px, hell und dunkel): Bilder wie vorher, keine Konsolenfehler.
+- **`CLAUDE.md` neu:** Projekt und Rangfolge, Ordner-Landkarte, Ablauf jeder Phase in 8 Schritten, feste Regeln. Die Meilensteine der Runde 1 liegen jetzt in `docs/archiv/MEILENSTEINE-Runde1.md`. `UMBAU-PLAN.md` Abschnitt 3 „Ablauf“ verweist auf `CLAUDE.md`.
+- **Plan ergänzt:**
+  - Abschnitt 2.8 „Spieltest 0.8.0“ mit den Entscheidungen des Spielers.
+  - Neue Phasen 2.5–2.9, 3.5, 3.6, 13.5 und 13.6.
+  - Ergänzungen in den Phasen 3, 4–14 und 17, in den Leitlinien und bei den offenen Punkten.
+- **Spieltest-Unterlagen** nach `docs/spieltest-0.8.0/` verschoben.
+
+### Regel → steht jetzt in
+| Regel (alte `CLAUDE.md` / alter Abschnitt „Ablauf“) | steht jetzt in |
+|---|---|
+| Handy-Incremental aus radialen Skillbäumen, 10 Epochen | `CLAUDE.md` 1 |
+| `SPIELDESIGN.md` vollständiges Design; `prototyp-v2.html` nur optische Referenz | `CLAUDE.md` 1 |
+| `UMBAU-PLAN.md` ist der Arbeitsplan (Entscheidungen, Regeln, Phasen) | `CLAUDE.md` 1 |
+| Immer nur eine Phase pro Auftrag, danach anhalten | `CLAUDE.md` 3.8 und 4; `UMBAU-PLAN.md` Kopf |
+| Design-Dokumente in `docs/` und `docs/REZEPTE.md` | `CLAUDE.md` 2 (Dokumente) |
+| Rangfolge bei Widersprüchen | `CLAUDE.md` 1; `UMBAU-PLAN.md` Kopf |
+| Vor jeder Phase lesen (CLAUDE, Plan, docs, SPIELDESIGN, VERFLECHTUNG, PROGRESS, ENTSCHEIDUNGEN) | `CLAUDE.md` 3.1 |
+| Plan Runde 2 in `docs/archiv/` | `CLAUDE.md` 2 und 4 |
+| Phasen der Reihe nach, ohne Rückfragen | `CLAUDE.md` 4 |
+| Unklares entscheiden, eine Zeile mit Begründung in `ENTSCHEIDUNGEN.md` | `CLAUDE.md` 3.2 |
+| Nach jeder Phase Tests und Typprüfung, Fehler beheben | `CLAUDE.md` 3.4 |
+| `PROGRESS.md` aktualisieren (fertig, offen, bekannte Probleme) | `CLAUDE.md` 3.6 |
+| Commit mit klarer Nachricht | `CLAUDE.md` 3.7 |
+| Nie committete Arbeit verwerfen | `CLAUDE.md` 4 |
+| Nach jedem Commit `git push origin main`; Fehlschlag in `PROGRESS.md`; nie force-pushen | `CLAUDE.md` 3.7 |
+| Sonst nichts veröffentlichen, nichts außerhalb des Projektordners anfassen | `CLAUDE.md` 4 |
+| Steckt etwas fest: in `PROGRESS.md` beschreiben, committen, Rest fertig machen | `CLAUDE.md` 4 |
+| Datengetrieben: Inhalte in `src/data/`, Engine ohne Inhalte, Balancing in `balance.ts` | `CLAUDE.md` 3.3 und 2 |
+| Spiellogik getrennt von der Oberfläche, Engine ohne Browser testbar | `CLAUDE.md` 3.3 |
+| localStorage mit Versionsnummer und Migrationen, Offline-Fortschritt beim Laden | `CLAUDE.md` 4 |
+| `npm run sim` nach jeder Inhalts-Phase, grob balancieren | `CLAUDE.md` 3.4 |
+| Keine Zielzeiten, mehrere hundert Stunden erwünscht | `UMBAU-PLAN.md` 3 Leitlinien (Tempo); Verweis in `CLAUDE.md` 4 |
+| Keine langen Stillstände (2–3 / 5 min), jede Minute etwas Neues | `UMBAU-PLAN.md` 3 Leitlinien (Tempo); `CLAUDE.md` 3.4 und 4 |
+| Freie Entscheidungen, regelbasiert in den Daten, keine KI zur Laufzeit | `UMBAU-PLAN.md` 3 Leitlinien; Verweis in `CLAUDE.md` 4 |
+| Texte deutsch, Code englisch | `CLAUDE.md` 4 |
+| Mobile-first 360–430 px, Tippziele ≥ 44 px, Dunkel- und Hellmodus | `CLAUDE.md` 4 |
+| Meilensteine Runde 1 | `docs/archiv/MEILENSTEINE-Runde1.md` (Verweis in `CLAUDE.md` 4) |
+| Neue Arbeit nur nach `UMBAU-PLAN.md` (Runde 3) | `CLAUDE.md` 1 und 4 |
+| Spielstände: Phase 1 setzt neu auf, danach jede Zustandsänderung = Version + Migration + Ladetest | `CLAUDE.md` 3.3 (Neustart-Ausnahme); Phase-1-Schnitt in `UMBAU-PLAN.md` 2.1 |
+| Zufall nur über den gespeicherten Zufallsgenerator mit Startwert | `CLAUDE.md` 3.3 |
+| Keine Tests löschen oder abschwächen; abgelöste Regeln umschreiben + `ENTSCHEIDUNGEN.md` | `CLAUDE.md` 3.3 |
+| `npm test`, `typecheck`, `build` grün | `CLAUDE.md` 3.4 |
+| Sim: Stillstand, „jede Minute etwas Neues“, zwei Bots | `CLAUDE.md` 3.4 |
+| UI-Rauchtest 360 px hell und dunkel, Fotos ansehen, Konsolenfehler beheben | `CLAUDE.md` 3.4 |
+| `PROGRESS.md` mit „Bitte auf dem Handy testen“ (5–10 Punkte) und neuen Entscheidungen | `CLAUDE.md` 3.6 |
+| `SPIELDESIGN.md`: [GEPLANT] → umgesetzt | `CLAUDE.md` 3.6 |
+| Version in `package.json`, Eintrag in `src/data/changelog.ts` | `CLAUDE.md` 3.6 |
+| 3D-Karte: neue Gebäude auf reservierte Plätze (Phase 1.5) | `CLAUDE.md` 3.5; `UMBAU-PLAN.md` Phase 1.5 |
+
+### Offen / bekannte Probleme
+- Im Rauchtest steht Holz über der Lagergrenze (83 / 70); das ist schon der bekannte Fehler „Lager kappen“ aus Phase 2.5, nicht neu.
+- Die Spieltest-Notizen (`.docx`) werden nicht automatisch gelesen; die Entscheidungen daraus stehen in `UMBAU-PLAN.md` 2.8.
+
+### Neue Entscheidungen
+Siehe `ENTSCHEIDUNGEN.md`, Abschnitt „Runde 3, Phase 2.4 – Aufräumen (0.8.1)“.
+
+### Bitte auf dem Handy testen
+1. Das Spiel startet, auf dem Startbildschirm steht „0.8.1 – Aufgeräumt“.
+2. Dein Spielstand lädt, Bestände und Level sind wie vorher.
+3. Dorf, Reich, Kategorie, Knoten-Blatt, Rohstoff-Blatt, Dorf-Blatt und Einstellungen öffnen sich wie gewohnt.
+4. Kaufen, Wellen, Forschung und die 3D-Karte funktionieren wie vorher.
+
 ## Offen / Ideen für später
 - Wellen: Der Bot hängt ohne Prestige lange um Welle 19 (2–5 h) und erreicht nach 20 h etwa Welle 59; der Gegnerschaden (×1,15/Welle) überholt die Mauer schnell. Spielbar, aber für echte Spieler beobachten.
 - Bronzezeit: Kupfer, Zinn, Federn und Wolle liegen oft (etwa 40–65 % der Zeit) am Lagerlimit.

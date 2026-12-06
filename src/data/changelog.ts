@@ -12,6 +12,12 @@ export interface ChangelogEntry {
 
 export const changelog: ChangelogEntry[] = [
   {
+    version: '0.8.1',
+    date: '06.12.2026',
+    title: 'Aufgeräumt',
+    points: ['Hinter den Kulissen aufgeräumt – das Spiel bleibt, wie es ist.'],
+  },
+  {
     version: '0.8.0',
     date: '05.12.2026',
     title: 'Die Urzeit neu',
