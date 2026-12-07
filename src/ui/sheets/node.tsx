@@ -425,7 +425,16 @@ function GroupMembers({ id, color }: { id: Id; color: string }) {
   if (!def.group) return null;
   const all = g.nodesOfCat.get(def.category) ?? [];
   if (all.find((m) => m.group === def.group) !== def) return null;
-  const list = all.filter((m) => m.group === def.group && m !== def && (g.isVisible(m.id) || g.isTeased(m.id)));
+  // Runde 3, Phase 2.8: je Wert die Stufe, an der man gerade arbeitet (Angriff I → II → III)
+  const list = all
+    .filter((m) => m.group === def.group && m !== def && (m.stage ?? 1) === 1)
+    .map((m) => {
+      const cur = g.stageNow(m.id);
+      const next = g.nextStage.get(cur.id);
+      const maxed = g.node(cur.id).level >= (cur.maxLevel ?? g.balance.maxLevel);
+      return maxed && next && g.isTeased(next) ? g.nodeById.get(next)! : cur;
+    })
+    .filter((m) => g.isVisible(m.id) || g.isTeased(m.id));
   if (!list.length) return null;
   return (
     <div class="gmembers" style={{ '--c': color } as any}>

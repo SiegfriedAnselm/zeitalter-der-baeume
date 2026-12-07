@@ -34,7 +34,7 @@ describe('Formeln', () => {
   });
 
   it('Verarbeiter: Levelkosten steigen stärker als bei Sammlern', () => {
-    const conv = fixture().nodes[1];
+    const conv = fixture().nodes.find((n) => n.id === 'conv')!;
     expect(levelCost(conv, 1, 2, balance).a.toNumber()).toBe(11); // 5 × 2,2 = 11 (Verflechtung: 2,5 → 2,2)
     expect(balance.costLevelMultProcessor).toBeGreaterThan(balance.costLevelMult);
   });
@@ -213,19 +213,28 @@ describe('Engine', () => {
     expect(g.machines.prod.max.mul(60).toNumber()).toBeCloseTo(15);
   });
 
-  it('Level 5 → nächste Stufe braucht Zeitalter', () => {
+  // Runde 3, Phase 2.8: Stufe II ist ein eigener Knoten im Ring der nächsten Epoche, am Vorgänger
+  it('Level 5 → Stufe II ist ein eigener Knoten der nächsten Epoche und löst den Vorgänger ab', () => {
     const g = new Game(fixture());
     g.state.nodes.prod = { tier: 1, level: 5 };
     g.state.res.b = D(1000);
     g.recompute();
-    const info = g.buyInfo('prod');
-    expect(info.action).toBe('tier');
-    expect(info.block).toEqual({ kind: 'age', age: 2 });
+    expect(g.buyInfo('prod').block).toEqual({ kind: 'max' });
+    const t2 = g.nodeById.get('prod_t2')!;
+    expect(t2).toMatchObject({ stage: 2, base: 'prod', after: 'prod', ring: 2 });
+    expect(g.isVisible('prod_t2')).toBe(false);
     g.state.age = 2;
-    expect(g.buy('prod')).toBe(true);
-    expect(g.node('prod')).toMatchObject({ tier: 2, level: 1 });
-    expect(g.nodeName('prod')).toBe('Erzeuger II');
+    g.recompute();
+    expect(g.isVisible('prod_t2')).toBe(true);
+    expect(g.buy('prod_t2')).toBe(true);
+    expect(g.node('prod_t2')).toMatchObject({ tier: 2, level: 1 });
+    expect(g.node('prod')).toMatchObject({ level: 5, off: true });
+    expect(g.nodeName('prod_t2')).toBe('Erzeuger II');
     expect(g.totalLevels).toBe(6);
+    expect(g.totalLevelsOf('prod')).toBe(6);
+    // Der Nachfolger wirkt allein (Stufe II L1 = ×3 von Stufe I L5), der Vorgänger nicht mehr
+    expect(g.machines.prod.max.toNumber()).toBe(0);
+    expect(g.machines.prod_t2.max.toNumber()).toBeGreaterThan(0);
   });
 
   it('maxTier sperrt weitere Stufen', () => {

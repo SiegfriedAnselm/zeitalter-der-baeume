@@ -3,7 +3,6 @@
 import type { Game } from './game';
 import { D, type Decimal } from './num';
 import { pick, rand } from './rng';
-import { tierAgeRequirement } from './formulas';
 import type { Content, Id, NodeDef, Resident, ResidentsState } from './types';
 
 /** Neuer Bewohner mit zufälligem Namen und Geschlecht (über den gespeicherten Zufallsgenerator). */
@@ -59,7 +58,7 @@ export function isWounded(g: Game, r: Resident): boolean {
 export function slotsOf(g: Game, id: Id): number {
   const def = g.nodeById.get(id);
   const st = g.state.nodes[id];
-  if (!def?.job || !st || st.level <= 0) return 0;
+  if (!def?.job || !st || st.level <= 0 || st.off) return 0;
   if (def.slotsPerLevel) return def.slotsPerLevel * st.level * st.tier;
   return st.tier * g.balance.residents.slotsPerTier;
 }
@@ -135,12 +134,11 @@ export function epochStores(g: Game, epoch: number): Game {
   const isStore = (n: NodeDef) => n.effects.some((e) => e.type === 'storage' || (e.type === 'stat' && e.key.startsWith('storage%')));
   for (const n of g.content.nodes) {
     const cat = ref.catById.get(n.category);
-    if (!cat || cat.realm === 'legacy' || !isStore(n) || ref.epochOf(n.id) > epoch) continue;
-    const ring = n.ring ?? cat.ring ?? 1;
-    let t = 1;
-    // Ab `tierAgeCap` stehen alle Stufen offen – dann höchstens eine Stufe je Epoche seit dem Ring
-    while ((n.maxTier === undefined || t < n.maxTier) && t < epoch - ring + 1 && tierAgeRequirement(t + 1, b, ring) <= epoch) t++;
-    ref.state.nodes[n.id] = { tier: t, level: Math.min(b.residents.storeRefLevel, n.maxLevel ?? b.maxLevel) };
+    if ((n.stage ?? 1) > 1 || !cat || cat.realm === 'legacy' || !isStore(n) || ref.epochOf(n.id) > epoch) continue;
+    // Runde 3, Phase 2.8: die höchste Stufe (eigener Knoten), die es in dieser Epoche schon gibt
+    const stages = ref.stagesOf.get(n.id) ?? [n];
+    const t = stages.filter((s) => ref.epochOf(s.id) <= epoch).length;
+    ref.setStage(n.id, t, Math.min(b.residents.storeRefLevel, n.maxLevel ?? b.maxLevel));
   }
   for (const r of g.content.research) if (r.ring <= epoch) ref.state.research.done[r.id] = 1;
   ref.recompute();
@@ -279,7 +277,7 @@ export function assign(g: Game, rid: number, id: Id | null, byPlayer = true): bo
 export function openSlots(g: Game): Id[] {
   const out: Id[] = [];
   for (const def of g.content.nodes) {
-    if (!def.job || g.load(def.id) <= 0) continue;
+    if (!def.job || !(g.state.nodes[def.id]?.level > 0) || g.load(def.id) <= 0) continue;
     const free = slotsOf(g, def.id) - assignedTo(g, def.id).length;
     for (let i = 0; i < free; i++) out.push(def.id);
   }
@@ -346,7 +344,7 @@ export function tickResidents(g: Game, dt: number): boolean {
     if (r.at === null || r.woundedUntil !== undefined) continue;
     const def = g.nodeById.get(r.at);
     const st = g.state.nodes[r.at];
-    if (!def?.job || !st || st.level <= 0) continue;
+    if (!def?.job || !st || st.level <= 0 || st.off) continue;
     const load = g.load(r.at);
     if (load <= 0) continue;
     const base = g.content.professions.find((p) => p.id === def.job)?.learn ?? 1;
@@ -394,6 +392,7 @@ export function fillWorkplaces(g: Game): number {
   const rs = g.state.residents;
   let n = 0;
   for (const def of g.content.nodes) {
+    if (!def.job || !(g.state.nodes[def.id]?.level > 0)) continue;
     const free = slotsOf(g, def.id) - assignedTo(g, def.id).length;
     for (let i = 0; i < free; i++) {
       const idle = rs.list.find((r) => r.at === null && !isWounded(g, r));

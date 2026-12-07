@@ -106,12 +106,17 @@ describe('Rohstoff-Ketten Zeitalter 1–3', () => {
     expect(tierAgeRequirement(2, b, 1)).toBe(2);
     expect(tierAgeRequirement(2, b, 3)).toBe(4);
     expect(tierAgeRequirement(20, b, 1)).toBe(9);
-    // Runde 3: Eisen gehört zur Epoche 4 – Stufe II erst in Epoche 5
+    // Runde 3: Eisen gehört zur Epoche 4 – Stufe II erst in Epoche 5 (Phase 2.8: eigener Knoten im Ring 5)
     const g = new Game(content);
     g.state.age = 4;
     g.state.nodes.ironmine = { tier: 1, level: 5 };
     g.recompute();
-    expect(g.buyInfo('ironmine').block).toEqual({ kind: 'age', age: 5 });
+    expect(g.buyInfo('ironmine').block).toEqual({ kind: 'max' });
+    expect(g.nodeById.get('ironmine_t2')!.ring).toBe(5);
+    expect(g.isVisible('ironmine_t2')).toBe(false);
+    g.state.age = 5;
+    g.recompute();
+    expect(g.isVisible('ironmine_t2')).toBe(true);
   });
 
   it('Kategorien erscheinen erst im passenden Zeitalter-Ring', () => {

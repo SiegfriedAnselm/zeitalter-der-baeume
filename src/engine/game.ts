@@ -1,6 +1,6 @@
 // Spielzustand und öffentliche Schnittstelle der Engine (Klasse Game). Die Logik liegt thematisch in game/ (Landkarte in CLAUDE.md).
 import { Decimal, ZERO, dmin, roman } from './num';
-import { chainSteps, totalLevelsOf } from './formulas';
+import { chainSteps, stageId } from './formulas';
 import type {
   ResearchDef,
   CategoryDef,
@@ -138,6 +138,11 @@ export class Game {
 
   /** Nebel: Knoten → Vorgänger, der gebaut sein muss. */
   readonly prevStep = new Map<Id, Id>();
+  /** Runde 3, Phase 2.8: Stufen-Knoten je Grundkennung (aufsteigend) und Nachfolger je Stufen-Knoten. */
+  readonly stagesOf = new Map<Id, NodeDef[]>();
+  readonly nextStage = new Map<Id, Id>();
+  /** Aktive Knoten (gebaut, nicht abgelöst), bei jedem recompute neu. */
+  activeNodes: NodeDef[] = [];
   /** Position in der Kette (Verarbeitungsschritte) je Knoten – bestimmt den Kostenfaktor. */
   readonly chainStep: Map<Id, number>;
   /** Rezepte (Runde 3, Phase 1): alle und je Knoten. */
@@ -174,13 +179,21 @@ export class Game {
     }
     // Nebel: Vorgänger je Knoten (explizit oder voriges Glied einer Kette)
     for (const n of content.nodes) {
+      const base = n.base ?? n.id;
+      this.stagesOf.set(base, [...(this.stagesOf.get(base) ?? []), n]);
+    }
+    for (const list of this.stagesOf.values()) {
+      list.sort((a, b) => (a.stage ?? 1) - (b.stage ?? 1));
+      for (let k = 1; k < list.length; k++) this.nextStage.set(list[k - 1].id, list[k].id);
+    }
+    for (const n of content.nodes) {
       if (n.after !== undefined) {
         if (n.after) this.prevStep.set(n.id, n.after);
         continue;
       }
       const cat = this.catById.get(n.category);
       if (cat?.layout !== 'chain' || !isMachine(n)) continue;
-      const list = this.nodesOfCat.get(n.category)!.filter(isMachine);
+      const list = this.nodesOfCat.get(n.category)!.filter((x) => isMachine(x) && (x.stage ?? 1) === 1);
       const i = list.indexOf(n);
       if (i > 0) this.prevStep.set(n.id, list[i - 1].id);
     }
@@ -218,7 +231,49 @@ export class Game {
   // ------------------------------------------------------------ Zustand-Helfer
 
   node(id: Id): NodeState {
-    return this.state.nodes[id] ?? { tier: 1, level: 0 };
+    return this.state.nodes[id] ?? { tier: this.nodeById.get(id)?.stage ?? 1, level: 0 };
+  }
+
+  /**
+   * Runde 3, Phase 2.8: Stand „Knoten `base` auf Stufe `tier`, Level `level`“ setzen (für Tests, Bot-Szenarien und den
+   * Rauchtest): frühere Stufen fertig gelevelt und abgelöst, spätere entfernt. Ohne recompute.
+   */
+  setStage(base: Id, tier: number, level: number) {
+    const list = this.stagesOf.get(base) ?? [];
+    const t = Math.min(tier, list.length || 1);
+    list.forEach((n, i) => {
+      const k = i + 1;
+      if (k < t) this.state.nodes[n.id] = { tier: k, level: n.maxLevel ?? this.balance.maxLevel, off: true };
+      else if (k === t) {
+        const st = { ...this.state.nodes[n.id], tier: k, level };
+        delete st.off;
+        this.state.nodes[n.id] = st;
+      } else delete this.state.nodes[n.id];
+    });
+    // Bewohner wandern wie beim Kauf zur aktiven Stufe
+    const active = stageId(base, t);
+    const ids = new Set(list.map((n) => n.id));
+    for (const r of this.state.residents.list) if (r.at && ids.has(r.at)) r.at = active;
+  }
+
+  /**
+   * Runde 3, Phase 2.8: die Stufe der Linie, an der man gerade arbeitet – die aktive, oder ihr Nachfolger, wenn sie
+   * ausgereizt ist und der Nachfolger schon sichtbar. Ohne Bau: Stufe I.
+   */
+  stageNow(id: Id): NodeDef {
+    const def = this.nodeById.get(id)!;
+    const list = this.stagesOf.get(def.base ?? id) ?? [def];
+    let cur = list[0];
+    for (const n of list) if ((this.state.nodes[n.id]?.level ?? 0) > 0) cur = n;
+    const next = this.nextStage.get(cur.id);
+    if (next && this.node(cur.id).level >= (cur.maxLevel ?? this.balance.maxLevel) && this.isVisible(next)) return this.nodeById.get(next)!;
+    return cur;
+  }
+
+  /** Runde 3, Phase 2.8: gebaut und nicht von der nächsten Stufe abgelöst – nur aktive Knoten wirken. */
+  isActive(id: Id): boolean {
+    const st = this.state.nodes[id];
+    return !!st && st.level > 0 && !st.off;
   }
 
   /** Auslastung eines Knotens (0..1). */
@@ -228,14 +283,17 @@ export class Game {
 
   /** Gesamtlevel eines Knotens (Stufen eingerechnet). */
   totalLevelsOf(id: Id): number {
-    const st = this.node(id);
-    return totalLevelsOf(st.tier, st.level, this.nodeById.get(id)?.maxLevel ?? this.balance.maxLevel);
+    // Runde 3, Phase 2.8: alle Stufen-Knoten derselben Grundkennung zusammen (Stufe II L1 = 6 wie früher)
+    const base = this.nodeById.get(id)?.base ?? id;
+    let s = 0;
+    for (const n of this.stagesOf.get(base) ?? []) s += this.state.nodes[n.id]?.level ?? 0;
+    return s;
   }
 
   /** Ist der Knoten gebaut (mindestens Stufe I Level 1)? */
   isBuilt(id: Id): boolean {
     const n = this.state.nodes[id];
-    return !!n && (n.level > 0 || n.tier > 1);
+    return !!n && n.level > 0;
   }
 
   res(id: Id): Decimal {
@@ -620,6 +678,8 @@ export class Game {
   }
 
   /** intern (für die Module in game/) */ usedForCache = new Map<Id, UsedFor>();
+  /** Hersteller je Rohstoff (nur Inhalte, ändert sich nie). */
+  makersCache = new Map<Id, NodeDef[]>();
 
   usedFor(res: Id) {
     return production.usedFor(this, res);

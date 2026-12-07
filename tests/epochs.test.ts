@@ -66,10 +66,12 @@ describe('Hürden passen zu den Epochen', () => {
       return out;
     };
     const bad: string[] = [];
+    // Runde 3, Phase 2.8: Jede Stufe ist ein eigener Knoten mit eigener Epoche; die Stufen-Hürde gilt für seine Stufe
     for (const n of content.nodes) {
       const e = ep.get(n.id)!;
       for (const [lv, c] of Object.entries(n.gates?.level ?? {})) for (const r of refs(c)) if ((ep.get(r) ?? 0) > e) bad.push(`${n.id} L${lv} → ${r}`);
-      for (const [t, c] of Object.entries(n.gates?.tier ?? {})) for (const r of refs(c)) if ((ep.get(r) ?? 0) > e + Number(t) - 1) bad.push(`${n.id} T${t} → ${r}`);
+      const own = n.gates?.tier?.[n.stage ?? 1];
+      if ((n.stage ?? 1) > 1 && own) for (const r of refs(own)) if ((ep.get(r) ?? 0) > e) bad.push(`${n.id} T${n.stage} → ${r}`);
     }
     expect(bad).toEqual([]);
   });

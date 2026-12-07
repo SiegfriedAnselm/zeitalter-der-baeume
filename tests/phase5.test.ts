@@ -22,10 +22,10 @@ function bronze(): Game {
   g.state.age = 2;
   g.state.nodes.b_barracks = { tier: 1, level: 1 };
   g.state.nodes.u_club = { tier: 1, level: 1 };
-  g.state.nodes.granary = { tier: 3, level: 5 };
-  g.state.nodes.armorystore = { tier: 3, level: 5 };
-  g.state.nodes.toolstore = { tier: 3, level: 5 };
-  g.state.nodes.reedstore = { tier: 3, level: 5 };
+  g.setStage('granary', 3, 5);
+  g.setStage('armorystore', 3, 5);
+  g.setStage('toolstore', 3, 5);
+  g.setStage('reedstore', 3, 5);
   g.recompute();
   g.setRes('food', D(1000));
   g.state.res.armor = D(10);
@@ -285,7 +285,7 @@ describe('Phase 5 – Spielstand und Bots', () => {
     g.state.age = 3;
     g.state.nodes.b_barracks = { tier: 1, level: 3 };
     g.state.nodes.b_range = { tier: 1, level: 2 };
-    g.state.nodes.u_club = { tier: 2, level: 3 };
+    g.setStage('u_club', 2, 3);
     g.state.nodes.u_archer = { tier: 1, level: 5 };
     const raw = JSON.parse(serialize(g.state));
     raw.version = 11;

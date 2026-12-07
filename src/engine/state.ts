@@ -3,13 +3,14 @@ import { newArmy } from './army';
 import { newResidents } from './residents';
 import type { Content, GameState } from './types';
 
-export const SAVE_VERSION = 17;
+export const SAVE_VERSION = 18;
 
 /**
- * Spielstand-Schnitt (Runde 3, Phase 1): Stände vor dieser Version (Runde 2, 9 Zeitalter) werden nicht migriert,
- * sondern abgelehnt (`OldSaveError`). Ab hier gilt wieder: jede Zustandsänderung = neue Version + Migration + Ladetest.
+ * Spielstand-Schnitt: Stände vor dieser Version werden nicht migriert, sondern abgelehnt (`OldSaveError`). Runde 3,
+ * Phase 1: v13 (10 Epochen). Runde 3, Phase 2.8: v18 (Stufen als eigene Knoten – neue Kennungen, einmaliger Neustart).
+ * Ab hier gilt wieder: jede Zustandsänderung = neue Version + Migration + Ladetest.
  */
-export const SAVE_CUT_VERSION = 13;
+export const SAVE_CUT_VERSION = 18;
 
 /** Alter Spielstand (vor dem Schnitt): lässt sich nicht laden, der Rohtext bleibt zum Sichern erhalten. */
 export class OldSaveError extends Error {
@@ -17,7 +18,7 @@ export class OldSaveError extends Error {
     readonly version: number,
     readonly raw: string,
   ) {
-    super(`Spielstand v${version} stammt aus einer älteren Spielversion (vor 0.7.0) und kann nicht geladen werden`);
+    super(`Spielstand v${version} stammt aus einer älteren Spielversion (vor 0.9.0) und kann nicht geladen werden`);
     this.name = 'OldSaveError';
   }
 }
@@ -72,6 +73,14 @@ export function deserialize(text: string, content: Content): GameState {
   let s = raw as GameState;
   if (s.version > SAVE_VERSION) throw new Error('Spielstand stammt aus einer neueren Version');
   if (s.version < SAVE_CUT_VERSION) throw new OldSaveError(s.version, text);
+  return runMigrations(s, content);
+}
+
+/**
+ * Migrationen bis zur aktuellen Version und Auffüllen fehlender Felder – ohne den Schnitt zu prüfen. `deserialize`
+ * ruft das erst nach dem Schnitt auf; Tests prüfen damit die Migrationen vor dem Schnitt weiter (Runde 3, Phase 2.8).
+ */
+export function runMigrations(s: GameState, content: Content): GameState {
   while (s.version < SAVE_VERSION) {
     const m = migrations[s.version];
     const c = content.saveMigrations?.[s.version];
@@ -83,6 +92,11 @@ export function deserialize(text: string, content: Content): GameState {
   // Fehlende Felder mit Standardwerten auffüllen (robust gegen ältere Stände).
   const base = newState(content);
   return { ...base, ...s, flags: { ...base.flags, ...s.flags } };
+}
+
+/** Text ohne Prüfung und Migration in ein Objekt (Decimal aus '§…'). Für Tests der alten Migrationen. */
+export function parseRaw(text: string): GameState {
+  return JSON.parse(text, (_k, v) => (typeof v === 'string' && v.startsWith('§') ? new Decimal(v.slice(1)) : v));
 }
 
 /**

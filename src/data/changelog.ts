@@ -12,6 +12,18 @@ export interface ChangelogEntry {
 
 export const changelog: ChangelogEntry[] = [
   {
+    version: '0.9.0',
+    date: '07.12.2026',
+    title: 'Stufen als eigene Knoten',
+    newGame: true,
+    points: [
+      'Jede Stufe ist jetzt ein eigener Knoten im Ring ihrer Epoche, angehängt an die vorige: Holzlager I → Holzlager II → …, Angriff I → II → III.',
+      'Die neue Stufe löst die alte ab: Bewohner, Auslastung und Rezept wandern mit, Lager und Werte werden nie kleiner.',
+      'Einheiten bilden Linien: Keulenkrieger → Speerträger → Schwertkämpfer …, Schleuderer → Bogenschützen → Armbrustschützen …, Späher → Reiter → Ritter …, Feldkanonen → Panzer → Kampfroboter.',
+      'Neustart: Alte Spielstände passen nicht mehr. Der Startbildschirm bietet „Alten Stand sichern“.',
+    ],
+  },
+  {
     version: '0.8.6',
     date: '07.12.2026',
     title: 'Wellen wieder im Blick',

@@ -5,7 +5,10 @@ import { convertInput, levelCost, wearOptions } from '../src/engine/formulas';
 import { Game } from '../src/engine/game';
 import { D } from '../src/engine/num';
 import { fillWorkplaces } from '../src/engine/residents';
-import { SAVE_VERSION, deserialize, serialize } from '../src/engine/state';
+import { OldSaveError, SAVE_VERSION, deserialize, parseRaw, runMigrations, serialize } from '../src/engine/state';
+
+/** Runde 3, Phase 2.8: Stände vor v18 werden beim Laden abgelehnt (Neustart); die alten Migrationen prüfen wir direkt. */
+const migrateOld = (text: string) => runMigrations(parseRaw(text), content);
 import type { NodeDef } from '../src/engine/types';
 
 /**
@@ -227,8 +230,9 @@ describe('Spielstand v13 → v14 (Nahrung in Sorten, Wald-Knoten)', () => {
   }
 
   it('alte Nahrung wird zu Beeren (1 : 1, auch im Puffer), der Wald steht und ist voll', () => {
-    const s = deserialize(v13(), content);
-    expect(s.version).toBe(SAVE_VERSION); // Runde 3, Phase 2.5: läuft weiter bis v16
+    expect(() => deserialize(v13(), content)).toThrow(OldSaveError); // Phase 2.8: vor dem Schnitt v18
+    const s = migrateOld(v13());
+    expect(s.version).toBe(SAVE_VERSION);
     expect(s.res.food).toBeUndefined();
     expect(s.res.berries.toNumber()).toBe(77);
     expect(s.nodes.gatherer.buf?.out).toEqual({ berries: 3 });
@@ -239,7 +243,7 @@ describe('Spielstand v13 → v14 (Nahrung in Sorten, Wald-Knoten)', () => {
   });
 
   it('der migrierte Stand lädt und läuft weiter (Ladetest)', () => {
-    const g = new Game(content, deserialize(v13(), content));
+    const g = new Game(content, migrateOld(v13()));
     expect(g.res('food').toNumber()).toBe(77);
     g.simulate(120);
     expect(g.res('food').toNumber()).toBeGreaterThan(0);

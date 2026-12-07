@@ -1,9 +1,16 @@
 import type { Content } from '../src/engine/types';
 import { balance } from '../src/data/balance';
 import { content } from '../src/data';
+import { splitStages } from '../src/data/stages';
 
 /** Kleiner Test-Inhalt, unabhängig von den echten Spieldaten. */
 export function fixture(): Content {
+  const c = raw();
+  // Runde 3, Phase 2.8: Stufen als eigene Knoten wie im echten Inhalt (prod → prod_t2)
+  return { ...c, nodes: splitStages(c.nodes, c.categories, c.balance).nodes };
+}
+
+function raw(): Content {
   return {
     balance,
     professions: [],
@@ -28,17 +35,17 @@ export function fixture(): Content {
     ],
     nodes: [
       {
-        id: 'prod', category: 'c1', name: 'Erzeuger', desc: '', firstFree: true,
+        id: 'prod', category: 'c1', name: 'Erzeuger', desc: '', firstFree: true, maxTier: 2,
         effects: [{ type: 'produce', res: 'a', perMin: 10 }],
         cost: { tiers: [{ a: 10 }, { b: 10 }] },
       },
       {
-        id: 'conv', category: 'c1', name: 'Wandler', desc: '', unlock: { stat: 'made:a', gte: 20 },
+        id: 'conv', category: 'c1', name: 'Wandler', desc: '', unlock: { stat: 'made:a', gte: 20 }, maxTier: 1,
         effects: [{ type: 'convert', input: { a: 1 }, output: { b: 2 }, perMin: 30 }],
         cost: { tiers: [{ a: 5 }] },
       },
       {
-        id: 'store', category: 'c1', name: 'Lager', desc: '', unlock: { node: 'conv' },
+        id: 'store', category: 'c1', name: 'Lager', desc: '', unlock: { node: 'conv' }, maxTier: 1,
         effects: [{ type: 'storage', group: 'g', amount: 100 }],
         cost: { tiers: [{ b: 20 }] },
       },
@@ -48,7 +55,7 @@ export function fixture(): Content {
         cost: { tiers: [{ c: 1 }] },
       },
       {
-        id: 'skill', category: 'c1', name: 'Fähigkeit', desc: '', ability: { cooldown: 30, duration: 10 },
+        id: 'skill', category: 'c1', name: 'Fähigkeit', desc: '', ability: { cooldown: 30, duration: 10 }, maxTier: 1,
         effects: [{ type: 'stat', key: 'prod%:a', amount: 1 }],
         cost: { tiers: [{ c: 1 }] },
       },

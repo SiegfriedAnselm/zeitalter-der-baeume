@@ -7,7 +7,11 @@ import { Game } from '../src/engine/game';
 import { D } from '../src/engine/num';
 import { buyResident, epochCap, epochStores, residentBlock, residentCap, residentCost, residentCostAt, residentEpoch, residentMarks } from '../src/engine/residents';
 import { validateContent } from '../src/engine/validate';
-import { SAVE_VERSION, deserialize, serialize } from '../src/engine/state';
+import { supersede } from '../src/engine/game/shop';
+import { OldSaveError, SAVE_VERSION, deserialize, parseRaw, runMigrations, serialize } from '../src/engine/state';
+
+/** Runde 3, Phase 2.8: Stände vor v18 werden beim Laden abgelehnt (Neustart); die alten Migrationen prüfen wir direkt. */
+const migrateOld = (text: string) => runMigrations(parseRaw(text), content);
 import type { Effect } from '../src/engine/types';
 
 /**
@@ -26,7 +30,7 @@ describe('Lager kappen (Bestände über der Grenze, Spieltest Bild 1)', () => {
     g.recompute();
     const cap1 = g.cap('logs')!;
     g.setRes('logs', cap1);
-    g.state.nodes.woodstore = { tier: 2, level: 1 };
+    g.setStage('woodstore', 2, 1);
     g.markDirty();
     g.simulate(1);
     expect(g.cap('logs')!.gte(cap1)).toBe(true);
@@ -89,15 +93,19 @@ describe('Spielstand v14 → v16 (Ladetest)', () => {
     return serialize(s);
   }
 
+  it('Phase 2.8: ein v14-Stand wird beim Laden sauber abgelehnt (Neustart)', () => {
+    expect(() => deserialize(oldSave(), content)).toThrow(OldSaveError);
+  });
+
   it('waves.won wird aus der besten Welle abgeleitet', () => {
-    const st = deserialize(oldSave(), content);
+    const st = migrateOld(oldSave());
     expect(st.version).toBe(SAVE_VERSION);
     expect(st.stats['waves.won'].toNumber()).toBe(7);
     expect(st.stats['made:logs'].toNumber()).toBe(500);
   });
 
   it('Langhaus → Rathaus: Kennung, Entdeckt/Gesehen und Chronik umbenannt, Level bleibt', () => {
-    const st: any = deserialize(oldSave(), content);
+    const st: any = migrateOld(oldSave());
     expect(st.nodes.b_longhouse).toBeUndefined();
     expect(st.nodes.b_townhall).toEqual({ tier: 1, level: 2 });
     expect(st.discovered.b_townhall).toBe(12);
@@ -251,9 +259,10 @@ describe('Bewohnerkosten an den Lagern', () => {
 function epochStoresAll(g: Game): Game {
   // höchste erreichbare Bewohnergrenze: alle Knoten außer Vermächtnis auf Höchststand der letzten Epoche
   const h = new Game(content);
+  // Runde 3, Phase 2.8: je Linie die letzte Stufe (eigener Knoten) fertig gelevelt
   for (const n of content.nodes) {
-    if (g.catById.get(n.category)?.realm === 'legacy') continue;
-    h.state.nodes[n.id] = { tier: n.maxTier ?? 9, level: n.maxLevel ?? content.balance.maxLevel };
+    if ((n.stage ?? 1) > 1 || g.catById.get(n.category)?.realm === 'legacy') continue;
+    h.setStage(n.id, h.stagesOf.get(n.id)!.length, n.maxLevel ?? content.balance.maxLevel);
   }
   h.recompute();
   return h;
@@ -285,8 +294,84 @@ describe('Verluste im Wellen-Ergebnis', () => {
     g.state.waves.last = { wave: 3, won: true, killed: 4, total: 4, fame: 9, loot: {}, lost: {}, boss: false } as any;
     const raw = JSON.parse(serialize(g.state));
     raw.version = 16;
-    const s = deserialize(JSON.stringify(raw), content);
-    expect(s.version).toBe(17);
+    expect(() => deserialize(JSON.stringify(raw), content)).toThrow(OldSaveError); // Phase 2.8: vor dem Schnitt
+    const s = migrateOld(JSON.stringify(raw));
+    expect(s.version).toBe(SAVE_VERSION);
     expect(s.waves.last).toMatchObject({ wave: 3, fallen: {}, saved: 0, wounded: [] });
+  });
+});
+
+// Runde 3, Phase 2.8: Stufen als eigene Knoten
+describe('Stufen als eigene Knoten', () => {
+  it('Holzlager I → Holzlager II: eigener Knoten im Ring der nächsten Epoche, am Vorgänger', () => {
+    const t2 = content.nodes.find((n) => n.id === 'woodstore_t2')!;
+    const t1 = content.nodes.find((n) => n.id === 'woodstore')!;
+    expect(t2).toMatchObject({ stage: 2, base: 'woodstore', after: 'woodstore' });
+    expect(t2.ring).toBe(Math.max(t1.ring ?? 0, content.categories.find((c) => c.id === t1.category)!.ring) + 1);
+    expect(validateContent(content)).toEqual([]);
+  });
+
+  it('die Prüfung meldet Stufen ohne Vorgänger und Lücken in den Epochen', () => {
+    const bad = { ...content, nodes: content.nodes.map((n) => ({ ...n })) };
+    const t2 = bad.nodes.find((n) => n.id === 'woodstore_t2')!;
+    t2.ring = (t2.ring ?? 1) + 1;
+    const t3 = bad.nodes.find((n) => n.id === 'woodstore_t3')!;
+    t3.after = undefined;
+    const errs = validateContent(bad);
+    expect(errs.some((e) => e.includes('woodstore_t2') && e.includes('Epoche'))).toBe(true);
+    expect(errs.some((e) => e.includes('woodstore_t3 ohne Vorgänger'))).toBe(true);
+  });
+
+  it('Einheitenlinien: jede Einheit hängt an ihrem Vorgänger (Fußtruppen, Fernkämpfer, Reiterei, Kriegsgerät)', () => {
+    const lines = [
+      ['club', 'spear', 'sword', 'pike', 'halberd', 'infantry', 'soldier', 'exo'],
+      ['sling', 'archer', 'xbow', 'musket', 'rifle', 'sniper', 'drone'],
+      ['scout', 'rider', 'knight', 'cuirassier'],
+      ['cannon', 'tank', 'mech'],
+    ];
+    const byId = new Map(content.nodes.map((n) => [n.id, n]));
+    for (const l of lines) {
+      expect(byId.get('u_' + l[0])!.after).toBeUndefined();
+      for (let i = 1; i < l.length; i++) expect(byId.get('u_' + l[i])!.after, l[i]).toBe('u_' + l[i - 1]);
+    }
+  });
+
+  it('Lagerwert steigt nur: Stufe T Level 1 ist nie kleiner als Stufe T−1 auf dem letzten Level', () => {
+    const g = new Game(content);
+    for (const n of content.nodes) {
+      if ((n.stage ?? 1) < 2) continue;
+      const p = g.nodeById.get(n.after!)!;
+      n.effects.forEach((e, i) => {
+        if (e.type !== 'storage' && e.type !== 'stat') return;
+        const a = effectValue(p.effects[i], p.stage ?? 1, p.maxLevel ?? content.balance.maxLevel, content.balance).toNumber();
+        const b = effectValue(e, n.stage!, 1, content.balance).toNumber();
+        expect(Math.abs(b), `${n.id} ${e.type}`).toBeGreaterThanOrEqual(Math.abs(a) - 1e-9);
+      });
+    }
+  });
+
+  it('Kauf der Stufe II löst Stufe I ab: Bewohner, Auslastung und Lager wandern mit, Lager schrumpft nie', () => {
+    const g = new Game(content);
+    g.state.age = 2;
+    g.state.nodes.woodstore = { tier: 1, level: 5 };
+    g.state.nodes.b_warehouse = { tier: 1, level: 2 }; // Hürde für Holzlager II
+    g.state.nodes.lumberjack = { tier: 1, level: 5, load: 0.5 };
+    g.state.residents.list[0].at = 'lumberjack';
+    g.recompute();
+    const capBefore = g.cap('logs')!.toNumber();
+    for (const r of Object.keys(g.buyInfo('woodstore_t2').cost)) g.setRes(r, g.cap(r) ?? D(1e9));
+    expect(g.buy('woodstore_t2')).toBe(true);
+    expect(g.cap('logs')!.toNumber()).toBeGreaterThanOrEqual(capBefore);
+    expect(g.node('woodstore').off).toBe(true);
+    // Holzfäller II hat Hürden (Gilde, Förster) – die Ablösung selbst wie beim Kauf
+    g.state.nodes.lumberjack_t2 = { tier: 2, level: 1 };
+    supersede(g, 'lumberjack_t2');
+    g.recompute();
+    expect(g.node('lumberjack_t2').load).toBe(0.5);
+    expect(g.state.residents.list[0].at).toBe('lumberjack_t2');
+    expect(g.machines.lumberjack.max.toNumber()).toBe(0);
+    expect(g.machines.lumberjack_t2.max.toNumber()).toBeGreaterThan(0);
+    const s = deserialize(serialize(g.state), content);
+    expect(new Game(content, s).node('woodstore').off).toBe(true);
   });
 });

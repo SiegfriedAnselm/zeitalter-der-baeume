@@ -22,16 +22,36 @@ function wouldCycle(parent: Map<Id, Id | undefined>, id: Id, cand: Id): boolean 
   return false;
 }
 
+const catCache = new WeakMap<Game['content'], Map<string, TreeLinks>>();
+
 /**
  * Eltern eines Knotens in seiner Kategorie:
  * 1) ein Knoten derselben Kategorie, der eine Zutat liefert (erster passender, nicht aus einer späteren Epoche, ohne Zyklus),
  * 2) sonst der Vorgänger in der Kette (`prevStep`), 3) bei Einheiten und ihren Werten der Kopf der Gruppe, 4) sonst die Mitte.
+ * Stufen-Knoten (Phase 2.8) hängen immer an ihrer vorigen Stufe.
  */
 export function nodeParents(g: Game, nodes: NodeDef[]): TreeLinks {
+  // Nur Inhalte (Zutaten, Epochen, Vorgänger) – zwischengespeichert wie bei den Kategorien
+  const key = 'n:' + nodes.map((n) => n.id).join(',');
+  let m = catCache.get(g.content);
+  if (!m) catCache.set(g.content, (m = new Map()));
+  const hit = m.get(key);
+  if (hit) return hit;
+  const res = nodeParentsRaw(g, nodes);
+  m.set(key, res);
+  return res;
+}
+
+function nodeParentsRaw(g: Game, nodes: NodeDef[]): TreeLinks {
   const parent = new Map<Id, Id | undefined>();
   const links: Array<[Id, Id]> = [];
   const ids = new Set(nodes.map((n) => n.id));
   for (const n of nodes) {
+    // Runde 3, Phase 2.8: Stufe II, III … hängt immer an ihrem Vorgänger (Holzlager I → II); Zulieferer nur an Stufe I
+    if ((n.stage ?? 1) > 1 && n.after && ids.has(n.after)) {
+      parent.set(n.id, n.after);
+      continue;
+    }
     const ep = g.epochOf(n.id);
     const sup = nodes.filter((m) => m !== n && g.epochOf(m.id) <= ep && feedsInto(m, n));
     let p = sup.find((m) => !wouldCycle(parent, n.id, m.id))?.id;
@@ -51,12 +71,26 @@ export function nodeParents(g: Game, nodes: NodeDef[]): TreeLinks {
 
 /** Knoten, die zu einer Kategorie gehören – bei Gilden auch die Kettenglieder ihres Berufs. */
 function members(g: Game, c: CategoryDef): NodeDef[] {
-  const own = g.nodesOfCat.get(c.id) ?? [];
-  return c.job ? [...own, ...g.content.nodes.filter((n) => n.job === c.job)] : own;
+  // Runde 3, Phase 2.8: Stufe I steht für die ganze Linie (Stufen liefern dieselben Güter)
+  const own = (g.nodesOfCat.get(c.id) ?? []).filter((n) => (n.stage ?? 1) === 1);
+  return c.job ? [...own, ...g.content.nodes.filter((n) => n.job === c.job && (n.stage ?? 1) === 1)] : own;
 }
+
 
 /** Eltern einer Kategorie im Reich: eine Kategorie desselben Reichs, deren Knoten eine Zutat liefern (sonst die Mitte). */
 export function catParents(g: Game, cats: CategoryDef[]): TreeLinks {
+  // Hängt nur von den Inhalten und der Auswahl der Kategorien ab – zwischengespeichert (Neuzeichnen je Takt)
+  const key = cats.map((c) => c.id).join(',');
+  let m = catCache.get(g.content);
+  if (!m) catCache.set(g.content, (m = new Map()));
+  const hit = m.get(key);
+  if (hit) return hit;
+  const res = catParentsRaw(g, cats);
+  m.set(key, res);
+  return res;
+}
+
+function catParentsRaw(g: Game, cats: CategoryDef[]): TreeLinks {
   const parent = new Map<Id, Id | undefined>();
   const links: Array<[Id, Id]> = [];
   const mem = new Map(cats.map((c) => [c.id, members(g, c)]));

@@ -8,6 +8,8 @@ import {
   type MapRingId, type MapSlotDef, type WallMaterial,
 } from '../data/map';
 
+import { stageId } from '../engine/formulas';
+
 export { polar } from '../data/map';
 
 /** Was die Karte vom Spiel wissen muss. `Game` aus der Engine erfüllt das. */
@@ -50,8 +52,12 @@ function nodeStatus(g: MapSource, node: string | undefined): SlotStatus {
 }
 
 const tierLevel = (g: MapSource, node?: string) => {
-  const n = node ? g.state.nodes[node] : undefined;
-  return { tier: n?.tier ?? 1, level: n?.level ?? 0 };
+  // Runde 3, Phase 2.8: Stufen sind eigene Knoten (`<id>_t<T>`) auf dem Platz ihrer Stufe I – das Modell zeigt die
+  // höchste gebaute Stufe
+  let t = 1;
+  while (node && (g.state.nodes[stageId(node, t + 1)]?.level ?? 0) > 0) t++;
+  const n = node ? g.state.nodes[stageId(node, t)] : undefined;
+  return { tier: t, level: n?.level ?? 0 };
 };
 
 /** Karte aus dem echten Spielstand. */

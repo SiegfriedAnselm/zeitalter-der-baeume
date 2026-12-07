@@ -73,7 +73,8 @@ describe('Phase 2c: Gegner-Wissen nur durch Aufklärung', () => {
 
   it('jedes Gegner-Wissen hat genau einen Knoten in den Daten', () => {
     const sources: Record<string, number> = {};
-    for (const n of content.nodes)
+    // Runde 3, Phase 2.8: je Linie einmal (Stufe I)
+    for (const n of content.nodes.filter((x) => (x.stage ?? 1) === 1))
       for (const e of n.effects)
         if (e.type === 'intel') {
           expect(content.combat.intel[e.info], `${n.id}: ${e.info}`).toBeDefined();

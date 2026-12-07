@@ -1,7 +1,7 @@
 // Ableitungen aus Effekten: Kennzahlen, Lagergrenzen, Querverbindungen (Push), Aufklärung, Kostenfaktoren.
 // Teil der Klasse Game (../game.ts): Game reicht die Methoden hierher weiter (Runde 3, Phase 2.4).
 import { D, Decimal, ZERO } from '../num';
-import { effectValue, intelActive, totalLevelsOf } from '../formulas';
+import { effectValue, intelActive } from '../formulas';
 import type { Effect, Id } from '../types';
 import { workInfo } from '../residents';
 
@@ -9,9 +9,8 @@ import type { Game } from '../game';
 
 /** Alle aktiven Effekte (Knoten, Wahlen, Doktrinen) durchlaufen. */
 export function forEachEffect(game: Game, fn: (e: Effect, tier: number, level: number, src: Id) => void) {
-  for (const def of game.content.nodes) {
-    const st = game.state.nodes[def.id];
-    if (!st || st.level <= 0) continue;
+  for (const def of game.activeNodes) {
+    const st = game.state.nodes[def.id]!;
     if (def.ability && !game.isAbilityActive(def.id)) continue;
     for (const e of def.effects) fn(e, st.tier, st.level, def.id);
   }
@@ -36,12 +35,17 @@ export function recompute(game: Game) {
   const b = game.balance;
   const stats: Record<string, number> = {};
   const storage: Record<Id, Decimal> = {};
+  // Runde 3, Phase 2.8: Summe der Level aller Stufen-Knoten = früher (Stufe − 1) × 5 + Level
   let levels = 0;
+  const active = [];
   for (const def of game.content.nodes) {
     const st = game.state.nodes[def.id];
-    if (st) levels += totalLevelsOf(st.tier, st.level, def.maxLevel ?? b.maxLevel);
+    if (!st) continue;
+    levels += st.level;
+    if (st.level > 0 && !st.off) active.push(def);
   }
   game.totalLevels = levels;
+  game.activeNodes = active;
   // Querverbindungen zuerst: „node%:<id>“ verstärkt alle Effekte genau eines Knotens (z. B. Förster → Jäger).
   const push: Record<string, number> = {};
   game.forEachEffect((e, tier, level) => {
@@ -87,7 +91,8 @@ export function recompute(game: Game) {
   game.caps = caps;
   // Maschinenleistung
   for (const def of game.content.nodes) {
-    const st = game.state.nodes[def.id];
+    const st0 = game.state.nodes[def.id];
+    const st = st0 && !st0.off ? st0 : undefined;
     const prod = def.effects.find((e) => e.type === 'produce' || e.type === 'convert');
     if (!prod) continue;
     // Gilden: Grundrate × Beruf × Bewohner (leere Arbeitsplätze leisten nur einen kleinen Teil); gilt auch für Nebenprodukte
@@ -121,7 +126,7 @@ export function pushesOn(game: Game, id: Id): Array<{ src: Id; value: number }> 
     const st = game.state.nodes[def.id];
     for (const e of def.effects) {
       if (e.type !== 'stat' || e.key !== key) continue;
-      const v = st && st.level > 0 ? effectValue(e, st.tier, st.level, game.balance).toNumber() : 0;
+      const v = st && st.level > 0 && !st.off ? effectValue(e, st.tier, st.level, game.balance).toNumber() : 0;
       out.push({ src: def.id, value: v });
     }
   }
@@ -152,7 +157,7 @@ export function delivery(game: Game): number {
 export function hasIntel(game: Game, info: Id): boolean {
   for (const n of game.content.nodes) {
     const st = game.state.nodes[n.id];
-    if (!st || st.level <= 0) continue;
+    if (!st || st.level <= 0 || st.off) continue;
     for (const e of n.effects) if (e.type === 'intel' && e.info === info && intelActive(e, st.tier, st.level)) return true;
   }
   return false;

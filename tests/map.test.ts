@@ -147,7 +147,9 @@ describe('3D-Karte: Vollständigkeit', () => {
     // Runde 3, Phase 2: Der Wald ist Landschaft (mapLandscape.forest.node), kein Bauplatz
     const placed = new Set<string>([...mapSlots.map((s) => s.node), ...mapWalls.map((w) => w.node), ...mapTowerNodes, mapLandscape.forest.node].filter(Boolean) as string[]);
     const cats = new Map(content.categories.map((c) => [c.id, c.realm]));
+    // Runde 3, Phase 2.8: Stufen-Knoten stehen auf dem Platz ihrer Stufe I (Modell je Stufe)
     const missing = content.nodes
+      .filter((n) => (n.stage ?? 1) === 1)
       .filter((n) => realmsWithPlace.has(cats.get(n.category) ?? '') || n.id === 'house' || n.id === 'd_wall' || n.id.startsWith('tw_'))
       .filter((n) => !placed.has(n.id))
       .map((n) => n.id);
@@ -159,8 +161,9 @@ describe('3D-Karte: Vollständigkeit', () => {
 function game(nodes: Record<string, [number, number]> = {}, age = 1) {
   const st = newState(content);
   st.age = age;
-  for (const [id, [tier, level]] of Object.entries(nodes)) st.nodes[id] = { tier, level };
   const g = new Game(content, st);
+  // Runde 3, Phase 2.8: [Stufe, Level] setzt den Stufen-Knoten (frühere Stufen ausgereizt und abgelöst)
+  for (const [id, [tier, level]] of Object.entries(nodes)) g.setStage(id, tier, level);
   g.recompute();
   return g;
 }

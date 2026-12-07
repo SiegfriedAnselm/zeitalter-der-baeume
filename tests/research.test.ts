@@ -125,14 +125,20 @@ describe('Glaube, Kultur und späte Zeitalter', () => {
     }
   });
 
-  it('Unendlich: Stufen jenseits der Zukunft bleiben kaufbar (Kosten wachsen weiter)', () => {
+  // Runde 3, Phase 2.8: Stufen sind eigene Knoten je Epoche – die Linie endet mit der Stufe der Epoche 9 (früher
+  // unendlich weiter); die letzte Stufe ist teuer und wird nach Level 5 nicht mehr weiter gekauft
+  it('Die letzte Stufe gehört zur Epoche 9 und ist teuer (früher: unendlich weiter)', () => {
     const g = new Game(content);
     g.state.age = 9;
-    g.state.nodes.forester = { tier: 12, level: 5 };
+    const list = g.stagesOf.get('forester')!;
+    const last = list[list.length - 1];
+    expect(last.ring).toBe(9);
+    g.setStage('forester', list.length, 4);
     g.recompute();
-    const info = g.buyInfo('forester');
-    expect(info.action).toBe('tier');
+    const info = g.buyInfo(last.id);
     expect(info.block?.kind).not.toBe('age');
     expect(Object.values(info.cost)[0].gt(1e6)).toBe(true);
+    g.setStage('forester', list.length, 5);
+    expect(g.buyInfo(last.id).block).toEqual({ kind: 'max' });
   });
 });

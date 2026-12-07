@@ -70,7 +70,14 @@ export function effectValue(e: Effect, tier: number, level: number, b: Balance):
     // sonst stand der Bestand danach über der Grenze (Spieltest 0.8.0, Bild 1).
     return tier > 1 ? Decimal.max(v, effectValue(e, tier - 1, b.maxLevel, b)) : v;
   }
-  return scale(effectBase(e), e, tier, level, b);
+  const v = scale(effectBase(e), e, tier, level, b);
+  // Runde 3, Phase 2.8: Der Nachfolger (eigener Stufen-Knoten) löst den Vorgänger ab und ist nie schwächer als dessen
+  // letztes Level – sonst würde ein Kauf etwas verschlechtern (lineare Effekte mit kleinem Stufenfaktor)
+  if (tier > 1 && level > 0) {
+    const prev = effectValue(e, tier - 1, b.maxLevel, b);
+    if (prev.abs().gt(v.abs())) return prev;
+  }
+  return v;
 }
 
 /** Grundkosten-Satz für eine Stufe. */
@@ -180,6 +187,9 @@ export function levelCost(
  * Benötigtes Zeitalter für Stufe T eines Knotens, der in Zeitalter `ring` eingeführt wird:
  * Stufe I im Einführungs-Zeitalter, jede weitere Stufe ein Zeitalter später; ab der Obergrenze unbegrenzt.
  */
+/** Runde 3, Phase 2.8: Kennung des Stufen-Knotens (Stufe I = Grundkennung). */
+export const stageId = (id: string, stage: number): string => (stage <= 1 ? id : `${id}_t${stage}`);
+
 export function tierAgeRequirement(tier: number, b: Balance, ring = 1): number {
   return Math.min(ring + tier - 1, b.tierAgeCap);
 }

@@ -73,7 +73,7 @@ export function CategoryView({ realm, cat }: { realm: Id; cat: Id }) {
       angle: 0,
       tease: !vis,
       badge: vis && [n, ...members(n)].some((m) => g.isVisible(m.id) && !g.state.viewed[m.id]),
-      progress: vis && st.level > 0 ? (st.tier - 1 + st.level / maxL) / Math.max(1, st.tier) : undefined,
+      progress: vis && st.level > 0 ? st.level / maxL : undefined,
       ready: vis && [n, ...members(n)].some((m) => g.isVisible(m.id) && g.buyInfo(m.id).ok),
       owned: st.level > 0,
       parent: shownParent(tl, n.id, ids),

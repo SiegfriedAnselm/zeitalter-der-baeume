@@ -26,7 +26,7 @@ export function levelsIn(g: Game, nodes: NodeDef[]): number {
   let s = 0;
   for (const n of nodes) {
     const st = g.state.nodes[n.id];
-    if (st) s += (st.tier - 1) * (n.maxLevel ?? g.balance.maxLevel) + st.level;
+    if (st) s += st.level; // Runde 3, Phase 2.8: jede Stufe ist ein eigener Knoten
   }
   return s;
 }

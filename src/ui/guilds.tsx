@@ -227,7 +227,7 @@ export function HousePanel() {
   const s = useStore();
   const g = s.game;
   const list = g.state.residents.list;
-  const open = g.content.nodes.reduce((sum, n) => sum + Math.max(0, slotsOf(g, n.id) - assignedTo(g, n.id).length), 0);
+  const open = g.activeNodes.reduce((sum, n) => sum + Math.max(0, slotsOf(g, n.id) - assignedTo(g, n.id).length), 0);
   return (
     <div class="card housepanel">
       <div class="sh">
@@ -297,7 +297,7 @@ export function ResidentSheet({ id }: { id: number }) {
   const r = g.state.residents.list.find((x) => x.id === id);
   const [pickOpen, setPickOpen] = useState(false);
   if (!r) return null;
-  const places = g.content.nodes.filter((n) => slotsOf(g, n.id) > 0);
+  const places = g.activeNodes.filter((n) => slotsOf(g, n.id) > 0);
   const jobs = g.content.professions.filter((p) => g.catById.has('gj_' + p.id));
   return (
     <>

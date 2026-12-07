@@ -26,6 +26,7 @@ import { hospitalNode, names, withJobs } from './guilds';
 import { weave } from './weave';
 import { makeRecipes } from './recipes';
 import { fitGatesToEpochs, withLevels } from './levels';
+import { rewriteConds, splitStages } from './stages';
 
 const baseNodes = [...woodNodes, ...foodNodes, ...stoneNodes, ...reedNodes, ...toolNodes, ...armoryNodes, ...bronzeNodes, ...herdingNodes, ...loreNodes, ...ironNodes, ...goldNodes, ...economyNodes, ...heroNodes, ...defenseNodes, ...buildingNodes, hospitalNode, ...militaryNodes, ...laterNodes, ...faithNodes, ...legacyNodes];
 // Verflechtung (Kostenleitern, Hürden, Verschleiß, Querverbindungen) vor den Gilden, damit deren Stufen-Hürde dazukommt
@@ -34,7 +35,11 @@ const guilds = withJobs(weave(baseNodes), categories);
 const allCategories = [...categories, ...guilds.categories];
 // Level n = n Ressourcen (Runde 3): aus Grundkosten und Leiter die Güter-Reihenfolge je Stufe bauen
 // und Hürden, die nach dem Umhängen auf spätere Epochen zeigen, kürzen
-const allNodes = fitGatesToEpochs(withLevels([...guilds.nodes, ...weave(guilds.guildNodes)], allCategories), allCategories, research);
+const leveled = fitGatesToEpochs(withLevels([...guilds.nodes, ...weave(guilds.guildNodes)], allCategories), allCategories, research);
+// Runde 3, Phase 2.8: jede Stufe ein eigener Knoten (Stufe I behält die Kennung, Stufe T = `<id>_t<T>`)
+const staged = splitStages(leveled, allCategories, balance);
+const allNodes = staged.nodes;
+const fix = <T,>(x: T): T => rewriteConds(x, staged.count, balance);
 
 export const content: Content = {
   balance,
@@ -43,14 +48,14 @@ export const content: Content = {
   resources,
   barGroups,
   storageGroups,
-  realms,
-  categories: allCategories,
+  realms: fix(realms),
+  categories: fix(allCategories),
   nodes: allNodes,
   recipes: makeRecipes(allNodes, allCategories),
-  research,
-  choices: [...heroChoices, ...defenseChoices, ...legacyChoices],
-  ages,
-  combat,
+  research: fix(research),
+  choices: fix([...heroChoices, ...defenseChoices, ...legacyChoices]),
+  ages: fix(ages),
+  combat: fix(combat),
   // Runde 3, Phase 2: Der Wald steht von Anfang an (voll: 40 + 360 Bäume); der Sammler ist der gratis Startberuf
   start: { nodes: { forest: { tier: 1, level: 1 } }, resources: { trees: 400 } },
   saveMigrations,

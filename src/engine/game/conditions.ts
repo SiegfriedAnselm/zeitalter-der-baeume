@@ -2,6 +2,7 @@
 // Teil der Klasse Game (../game.ts): Game reicht die Methoden hierher weiter (Runde 3, Phase 2.4).
 import type { Cond, Id } from '../types';
 import { bestSkillShare } from '../residents';
+import { stageId } from '../formulas';
 
 import type { Game, ReqItem } from '../game';
 
@@ -13,10 +14,9 @@ export function check(game: Game, c: Cond | undefined): boolean {
   if ('stat' in c) return game.stat(c.stat).gte(c.gte);
   if ('res' in c) return game.res(c.res).gte(c.gte);
   if ('node' in c) {
-    const n = game.node(c.node);
-    const tier = c.tier ?? 1;
-    const level = c.level ?? 1;
-    return n.tier > tier || (n.tier === tier && n.level >= level);
+    // Runde 3, Phase 2.8: Stufen sind eigene Knoten (Inhalte schreiben `tier` um; hier nur zur Sicherheit)
+    const n = game.node(c.tier && c.tier > 1 ? stageId(c.node, c.tier) : c.node);
+    return n.level >= (c.level ?? 1);
   }
   if ('levels' in c) return game.totalLevels >= c.levels;
   if ('age' in c) return game.state.age >= c.age;
@@ -55,9 +55,9 @@ export function condProgress(game: Game, c: Cond | undefined): { cur: number; ne
   if ('skill' in c) return { cur: Math.round(bestSkillShare(game, c.skill) * 100), need: Math.round(c.gte * 100), cond: c };
   if ('atLeast' in c) return { cur: c.of.filter((x) => game.check(x)).length, need: c.atLeast, cond: c };
   if ('node' in c) {
-    const n = game.node(c.node);
+    const n = game.node(c.tier && c.tier > 1 ? stageId(c.node, c.tier) : c.node);
     const want = c.level ?? 1;
-    return { cur: (c.tier ?? 1) < n.tier ? want : n.level, need: want, cond: c };
+    return { cur: Math.min(n.level, want), need: want, cond: c };
   }
   return null;
 }
@@ -141,7 +141,8 @@ export function isTeased(game: Game, id: Id): boolean {
     if (node.tease) return game.check(node.tease);
     const prev = game.prevStep.get(node.id);
     if (prev) return game.isVisible(prev);
-    const list = game.nodesOfCat.get(node.category)!;
+    // Runde 3, Phase 2.8: Stufen-Knoten zählen hier nicht mit (sie haben ihr eigenes `tease` am Vorgänger)
+    const list = game.nodesOfCat.get(node.category)!.filter((n) => (n.stage ?? 1) === 1);
     const i = list.indexOf(node);
     return i > 0 && game.isVisible(list[i - 1].id);
   }
@@ -190,7 +191,8 @@ export function checkDiscoveries(game: Game, silent: boolean) {
   for (const c of game.content.categories)
     if (disc[c.id] === undefined && game.isVisible(c.id)) found(c.id, 'category', c.name, c.discoverText);
   for (const n of game.content.nodes)
-    if (disc[n.id] === undefined && game.isVisible(n.id)) found(n.id, 'node', n.name, n.discoverText);
+    // Runde 3, Phase 2.8: eine Stufe erscheint erst, wenn ihr Vorgänger gebaut ist – spart die Prüfung der vielen Stufen
+    if (disc[n.id] === undefined && ((n.stage ?? 1) === 1 || (game.state.nodes[n.after!]?.level ?? 0) > 0) && game.isVisible(n.id)) found(n.id, 'node', n.name, n.discoverText);
   for (const c of game.content.choices)
     if (disc[c.id] === undefined && game.isVisible(c.id)) found(c.id, 'node', c.name, c.discoverText);
   for (const r of game.content.research) {

@@ -92,10 +92,12 @@ describe('Phase 4: Arbeitsplätze und Rechnung', () => {
     g.recompute();
     expect(workInfo(g, 'forester').factor).toBeCloseTo(1);
     expect(g.machines.forester.max.toNumber() * 60).toBeCloseTo(10);
-    g.state.nodes.forester = { tier: 2, level: 1 };
+    // Runde 3, Phase 2.8: Stufe II ist ein eigener Knoten, der Bewohner wandert mit
+    g.setStage('forester', 2, 1);
     g.recompute();
-    expect(slotsOf(g, 'forester')).toBe(2);
-    expect(workInfo(g, 'forester').factor).toBeCloseTo((1 + empty('woodcutter')) / 2);
+    expect(slotsOf(g, 'forester_t2')).toBe(2);
+    expect(slotsOf(g, 'forester')).toBe(0);
+    expect(workInfo(g, 'forester_t2').factor).toBeCloseTo((1 + empty('woodcutter')) / 2);
   });
 
   // Runde 3, Phase 2 (Plan 2.7): leere Gebäude 15 % statt 65 %, die Startberufe Jäger, Sammler und Holzfäller 50 %
@@ -258,7 +260,8 @@ describe('Phase 4: Berufe in den Daten', () => {
     // Phase 5: Die Miliz (Bürgerwehr) kommt mit der Kaserne; Runde 3: die Kaserne steht schon spät in der Urzeit (AS B.3)
     expect(content.professions.find((p) => p.id === 'militia')!.ring).toBe(1);
     // Jede Gilde hat einen Gilden-Knoten und zwei Talente
-    for (const c of content.categories.filter((x) => x.job)) expect(content.nodes.filter((n) => n.category === c.id).length).toBe(3);
+    // Runde 3, Phase 2.8: je Linie (Stufe I) gezählt
+    for (const c of content.categories.filter((x) => x.job)) expect(content.nodes.filter((n) => n.category === c.id && (n.stage ?? 1) === 1).length).toBe(3);
   });
 
   it('Nebel: Gilden erscheinen mit dem Holzfäller, eine Berufs-Gilde mit ihrem ersten Glied', () => {

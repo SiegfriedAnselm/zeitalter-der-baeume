@@ -24,12 +24,28 @@ function v12(): string {
 
 describe('Spielstand-Schnitt (Runde 3, Phase 1)', () => {
   // Runde 3, Phase 2: v14 (Nahrung in Sorten, Wald als Knoten) – Schnitt bleibt bei 13, v13 wird migriert
-  // Runde 3, Phase 2.5: v15 (Wellenzähler) und v16 (Langhaus → Rathaus); 0.8.4: v17 (Verluste im Wellen-Ergebnis) – Schnitt bleibt bei 13
-  it('Schnitt bei Version 13, ab der wieder migriert wird (aktuell v17)', () => {
-    expect(SAVE_VERSION).toBe(17);
-    expect(SAVE_CUT_VERSION).toBe(13);
+  // Runde 3, Phase 2.8: zweiter Schnitt bei v18 (Stufen als eigene Knoten, neue Kennungen – einmaliger Neustart)
+  it('Schnitt bei Version 18, ab der wieder migriert wird (aktuell v18)', () => {
+    expect(SAVE_VERSION).toBe(18);
+    expect(SAVE_CUT_VERSION).toBe(18);
     const g = new Game(content);
-    expect(deserialize(serialize(g.state), content).version).toBe(17);
+    expect(deserialize(serialize(g.state), content).version).toBe(18);
+  });
+
+  it('ein Stand von 0.8.6 (v17) wird sauber abgelehnt, nichts stürzt ab, der Rohtext bleibt zum Sichern', () => {
+    const g = new Game(content);
+    g.setStage('woodstore', 1, 5);
+    const raw = JSON.parse(serialize(g.state));
+    raw.version = 17;
+    const text = JSON.stringify(raw);
+    expect(() => deserialize(text, content)).toThrow(OldSaveError);
+    const store = memStore();
+    store.setItem(SAVE_KEY, text);
+    const r = loadSave(content, store);
+    expect(r.game).toBeNull();
+    expect(r.old).toBe(text);
+    expect(store.getItem(OLD_SAVE_KEY)).toBe(text);
+    expect(oldSaveText(text).startsWith('ZDB1:')).toBe(true);
   });
 
   it('ein alter Stand (v12) wird sauber abgelehnt, nichts stürzt ab', () => {

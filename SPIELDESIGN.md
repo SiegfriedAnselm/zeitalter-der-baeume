@@ -77,7 +77,8 @@ Ebene 3  Eine Kategorie als radialer Baum mit Epochenringen, z. B. Holz → Holz
   - Die Leitern aus `src/data/weave.ts` werden dabei übernommen: Bau → L1, „+L2“ → L2, neue dritte Ressource für L3, „+L4“ → L4, „+L5“ → L5 (siehe `VERFLECHTUNG.md` Abschnitt 4).
   - Gilt auch für Stufe II+: jede Stufe beginnt wieder mit der Ressourcenzahl ihres Levels, die Güter dürfen aber aus späteren Epochen sein.
 - **Lager** wachsen geometrisch (×2,6 je Level, ×16 je Stufe).
-- **Nächste Stufe** braucht Level 5 der aktuellen Stufe und die passende Epoche: Stufe I im Ring der Kategorie, jede weitere Stufe eine Epoche später. Ab Epoche 10 ohne weitere Sperre unendlich.
+- **Nächste Stufe** braucht Level 5 der aktuellen Stufe und die passende Epoche: Stufe I im Ring der Kategorie, jede weitere Stufe eine Epoche später. ~~Ab Epoche 10 ohne weitere Sperre unendlich.~~ [VERALTET: Phase 2.8]
+- **Stufen als eigene Knoten** [umgesetzt: Phase 2.8, 0.9.0]: Stufe II, III … ist ein eigener Knoten im Ring ihrer Epoche, an der vorigen Stufe angehängt (Holzlager I → II). Der Nachfolger löst den Vorgänger ab (der bleibt auf Level 5 stehen und wirkt nicht mehr; Bewohner wandern mit), Werte sinken dabei nie. Die Linie endet mit der Stufe der Epoche 9. Einheiten bilden Linien (Keulenkrieger → Speerträger → …), jede Einheit ein Knoten an ihrem Vorgänger.
 - Große Zahlen über `break_infinity.js`, Anzeige mit Kürzeln.
 - ~~Zielzeiten je Aufstieg (20 h, 30 h …)~~ [VERALTET seit 04.12.2026]: Es gibt keine Zielzeiten.
 

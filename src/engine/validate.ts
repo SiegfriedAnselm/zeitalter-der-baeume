@@ -98,6 +98,20 @@ export function validateContent(c: Content): string[] {
       inBar.set(r, bg.id);
     }
   }
+  // Runde 3, Phase 2.8: Jeder Stufen-Knoten hat seinen Vorgänger (Stufe − 1, gleiche Grundkennung) und steht genau eine
+  // Epoche nach ihm – keine Lücke in den Epochen
+  {
+    const byId = new Map(c.nodes.map((n) => [n.id, n]));
+    const catRing = new Map(c.categories.map((x) => [x.id, x.ring]));
+    const ep = (n: (typeof c.nodes)[number]) => Math.max(n.ring ?? 0, catRing.get(n.category) ?? 1);
+    for (const n of c.nodes) {
+      if ((n.stage ?? 1) <= 1) continue;
+      const p = n.after ? byId.get(n.after) : undefined;
+      if (!p) errors.push(`Stufen-Knoten ${n.id} ohne Vorgänger`);
+      else if ((p.base ?? p.id) !== n.base || (p.stage ?? 1) !== n.stage! - 1) errors.push(`Stufen-Knoten ${n.id}: Vorgänger ${p.id} ist nicht Stufe ${n.stage! - 1} derselben Linie`);
+      else if (ep(n) !== ep(p) + 1) errors.push(`Stufen-Knoten ${n.id}: Epoche ${ep(n)} folgt nicht direkt auf ${p.id} (Epoche ${ep(p)})`);
+    }
+  }
   if (c.barGroups?.length) for (const r of c.resources) if (r.bar !== false && !r.pool && !inBar.has(r.id)) errors.push(`Rohstoff ${r.id} in keiner Leisten-Gruppe`);
 
   // Runde 3, Phase 2.5: Waffen nur für Kampf – Truppen, Held, Türme, Miliz und Militärgebäude (UMBAU-PLAN 2.8)

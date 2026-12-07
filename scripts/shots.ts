@@ -97,9 +97,9 @@ if (scenario === 'title') {
   await sleep(900);
 }
 if (scenario === 'runde3') {
-  // Runde 3, Phase 1: Ein alter Spielstand (v12) wird nicht geladen – Hinweis, Sichern, Neu beginnen
+  // Runde 3, Phase 1 / 2.8: Ein alter Spielstand (v17 aus 0.8.6) wird nicht geladen – Hinweis, Sichern, Neu beginnen
   await page.evaluate(() => {
-    const raw = { version: 12, time: 7200, savedAt: Date.now() - 60000, age: 3, res: {}, nodes: { forester: { tier: 1, level: 4 } }, stats: {}, flags: {} };
+    const raw = { version: 17, time: 7200, savedAt: Date.now() - 60000, age: 3, res: {}, nodes: { forester: { tier: 1, level: 4 } }, stats: {}, flags: {} };
     localStorage.setItem('zeitalter-der-baeume/save', JSON.stringify(raw));
   });
   await page.reload();
@@ -337,7 +337,7 @@ try {
       const g = s.game;
       g.state.age = 4;
       g.state.waves.best = 42;
-      g.state.nodes.forester = { tier: 3, level: 5 };
+      g.setStage('forester', 3, 5);
       g.recompute();
       g.checkDiscoveries(true);
       s.select({ kind: 'village' });
@@ -688,7 +688,7 @@ try {
       const D = g.res('trees').constructor;
       for (const [k, v] of Object.entries({ forester: 3, lumberjack: 3, sawmill: 2, woodstore: 2, gatherer: 2, granary: 3, stonecollector: 2, reedcutter: 1, d_wall: 1, house: 2, guild_woodcutter: 3, talent_woodcutter_learn: 1 }))
         g.state.nodes[k] = { tier: 1, level: v };
-      g.state.nodes.forester = { tier: 2, level: 2 };
+      g.setStage('forester', 2, 2);
       g.state.stats['made:planks'] = new D(300);
       g.state.stats['residents.bought'] = new D(5);
       const rs = g.state.residents;
@@ -768,7 +768,7 @@ try {
       const D = g.res('trees').constructor;
       for (const [k, v] of Object.entries({ forester: 4, lumberjack: 5, sawmill: 3, woodstore: 5, gatherer: 3, hunter: 2, granary: 3, stonecollector: 3, reedcutter: 2, ropery: 1, campfire: 2, house: 3, mason: 1 }))
         g.state.nodes[k] = { tier: 1, level: v };
-      g.state.nodes.lumberjack = { tier: 2, level: 1 };
+      g.setStage('lumberjack', 2, 1);
       g.state.age = 2;
       g.state.research.done = { knots: 1, stoneshaping: 1, carpentry: 1 };
       for (const [r, v] of Object.entries({ food: 400, logs: 300, planks: 200, ropes: 60, stone: 200, knowledge: 40, trees: 300 })) g.setRes(r, new D(v));
@@ -1058,7 +1058,9 @@ try {
         const g = s.game;
         g.state.age = age;
         g.state.flags.waveSeen = '1';
-        for (const n of g.content.nodes) if (g.epochOf(n.id) <= age) g.state.nodes[n.id] = { tier: 1, level: 3 };
+        // Runde 3, Phase 2.8: je Linie die höchste Stufe dieser Epoche auf Level 3 (frühere Stufen abgelöst)
+        for (const n of g.content.nodes)
+          if ((n.stage ?? 1) === 1 && g.epochOf(n.id) <= age) g.setStage(n.id, g.stagesOf.get(n.id).filter((x: any) => g.epochOf(x.id) <= age).length, 3);
         for (const u of g.content.combat.units) if (u.ring <= age) g.state.army.units[u.id] = { plain: 4, geared: 0 };
         g.recompute();
         g.checkDiscoveries(true);
@@ -1111,6 +1113,39 @@ try {
     console.log(`Leistung (CPU ×4) ${name}: ${ms.n} Elemente im Baum, ${ms.per.toFixed(1)} ms je Neuzeichnung (inkl. Bild)`);
     }
     await page.emulateCPUThrottling(1);
+  }
+  if (scenario === 'stufen') {
+    // Runde 3, Phase 2.8: Stufen als eigene Knoten – Militär-Zweige (Einheitenlinien) und ein Lager auf Stufe II
+    await page.evaluate(() => {
+      const s = (window as any).__store;
+      const g = s.game;
+      g.state.age = 6;
+      g.state.flags.waveSeen = '1';
+      for (const n of g.content.nodes)
+        if ((n.stage ?? 1) === 1 && g.epochOf(n.id) <= 5) g.setStage(n.id, g.stagesOf.get(n.id).filter((x: any) => g.epochOf(x.id) <= 5).length, 5);
+      for (const u of g.content.combat.units) if (u.ring <= 6) g.state.army.units[u.id] = { plain: 4, geared: 0 };
+      g.setStage('woodstore', 2, 2);
+      delete g.state.nodes.woodstore_t3;
+      g.recompute();
+      g.checkDiscoveries(true);
+      s.select(null);
+      s.emit();
+    });
+    await sleep(600);
+    for (const cat of ['m_infantry', 'm_ranged', 'm_cavalry', 'm_siege']) {
+      await page.evaluate((c) => (window as any).__store.go({ level: 3, realm: 'military', cat: c }), cat);
+      await sleep(900);
+      await shot(`militaer-${cat}`);
+    }
+    await page.evaluate(() => (window as any).__store.go({ level: 3, realm: 'resources', cat: 'wood' }));
+    await sleep(900);
+    await shot('holz-baum');
+    await page.evaluate(() => (window as any).__store.select({ kind: 'node', id: 'woodstore_t2' }));
+    await sleep(600);
+    await shot('holzlager-stufe2');
+    await page.evaluate(() => (window as any).__store.select({ kind: 'node', id: 'u_club' }));
+    await sleep(600);
+    await shot('blatt-keulenkrieger');
   }
   if (scenario === 'karte') {
     // Runde 3, Phase 1.5: Bebauungsplan, Versteck, einzelne Türme, Mauer je Stufe, Tipp → Knoten und zurück

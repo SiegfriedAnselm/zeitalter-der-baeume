@@ -118,7 +118,7 @@ export function abilityCooldown(game: Game, id: Id): number {
 
 export function activateAbility(game: Game, id: Id): boolean {
   const def = game.nodeById.get(id);
-  if (!def?.ability || game.node(id).level <= 0 || game.abilityCooldown(id) > 0) return false;
+  if (!def?.ability || !game.isActive(id) || game.abilityCooldown(id) > 0) return false;
   // Runde 3, Phase 2.5: Fähigkeiten nur während einer laufenden Welle; Abklingzeiten grob angehoben (balance.ts)
   if (!game.state.waves.battle) return false;
   const cd = def.ability.cooldown * game.balance.abilityCooldownMult * Math.max(0.2, 1 + (game.stats['ability.cd%'] ?? 0));

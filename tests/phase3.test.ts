@@ -20,14 +20,14 @@ describe('Phase 3: Rezept je Stufe', () => {
 
   it('die Engine verbraucht auf Stufe II die Federn und stockt ohne sie', () => {
     const g = new Game(content);
-    g.state.nodes.fletcher = { tier: 2, level: 1 };
+    g.setStage('fletcher', 2, 1);
     g.state.res.planks = D(50);
     g.state.res.arrowheads = D(50);
     g.state.res.feathers = D(0);
     g.recompute();
     g.simulate(30);
     expect(g.res('arrows').toNumber()).toBe(0);
-    expect(g.consumersOf('feathers').map((n) => n.id)).toContain('fletcher');
+    expect(g.consumersOf('feathers').map((n) => n.id)).toContain('fletcher_t2'); // Runde 3, Phase 2.8: eigener Knoten
     g.state.res.feathers = D(50);
     g.simulate(30);
     expect(g.res('arrows').toNumber()).toBeGreaterThan(0);

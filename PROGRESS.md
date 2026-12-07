@@ -993,6 +993,36 @@ Siehe `ENTSCHEIDUNGEN.md`, Abschnitt „Runde 3, Phase 2.6 – Entrümpelung der
 3. Leiste: Eine Gruppe mit einem vollen und einem leeren, gebrauchten Gut leuchtet rot und nennt das leere Gut.
 4. Ein leeres Gut, das niemand verbraucht (z. B. Feuerstein ganz am Anfang), färbt die Gruppe nicht rot.
 
+## Runde 3 – Phase 2.8: Stufen als eigene Knoten ✅ (0.9.0, Spielstand-Neustart)
+
+### Fertig
+- **Jede Stufe ist ein eigener Knoten** im Ring ihrer Epoche, am Vorgänger (Holzlager I → II, Angriff I → II → III), datengetrieben aus `tiers`/`tierNames` (`src/data/stages.ts`); aus 341 Knoten werden rund 2000.
+- **Nachfolger löst Vorgänger ab:** Stufe I bleibt auf Level 5 stehen und wirkt nicht mehr; Bewohner, Auslastung, Werkzeug, Rezept und Puffer wandern mit. Werte (auch Lager) sinken beim Ablösen nie.
+- **Einheitenlinien** wie in UMBAU-PLAN 2.8: Fußtruppen, Fernkämpfer, Reiterei, Kriegsgerät – jede Einheit hängt an ihrem Vorgänger.
+- **Prüfung** in `validate.ts`: Jeder Stufen-Knoten hat seinen Vorgänger (Stufe − 1 derselben Linie) und steht genau eine Epoche danach.
+- Alle Kennungen umgestellt: Engine, Bot, Bedingungen und Hürden (`{node, tier}` → Stufen-Kennung), Ziele, Aufstieg, Bewohner-Lagerbezug, Baum-Eltern, Knoten-Blatt (Werte je aktueller Stufe), 3D-Karte (Platz der Stufe I, Modell der höchsten Stufe).
+- **Neustart:** Spielstand v18, ältere Stände werden sauber abgelehnt; der Startbildschirm erklärt es und bietet „Alten Stand sichern“ (Test in `tests/savecut.test.ts`).
+- Leistung: Takt, Entdecken und Arbeitsplätze überspringen ungebaute Stufen; Baum-Eltern zwischengespeichert (Gilden-Baum E9 wieder im Bildtakt).
+- Tests: 275 grün (5 neue für Stufen), Typprüfung und Build grün, Rauchtest `stufen` (Militär-Zweige, Holzlager II, Keulenkrieger-Blatt) hell und dunkel ohne Konsolenfehler.
+- Sim (6 h): Jungsteinzeit 1 h 11, Bronzezeit 3 h 23 (vorher 1 h 11 / 3 h 43); längster Stillstand nach 30 min 1 min 10 s, über 5 min: 0; beide Wege spielbar. Unverändert ✗ wie vorher: Wartezeit zwischen zwei Käufen in den ersten 30 min 4 min 15 s, 3 min ohne Neuigkeit ab Minute 31.
+
+### Offen / bekannte Probleme
+- Das Blatt der letzten Einheit einer Stufe zeigt „Höchste Stufe erreicht“, nicht „weiter mit Speerträger“.
+- Der gierige Bot reagiert chaotisch: je nach Denktakt Bronzezeit nach 3 h 35 bis über 5 h (schon beim alten Stand so).
+
+### Neue Entscheidungen
+Siehe `ENTSCHEIDUNGEN.md`, Abschnitt „Runde 3, Phase 2.8 – Stufen als eigene Knoten (0.9.0)“.
+
+### Bitte auf dem Handy testen
+1. Startbildschirm mit altem Spielstand: Hinweis lesbar, „Alten Stand sichern“ lädt eine Datei, „Neu beginnen“ startet sauber.
+2. Holz-Baum: Holzfäller I auf Level 5 → „Holzfäller II“ erscheint im nächsten Ring am Vorgänger; Kauf → Bewohner wandert mit.
+3. Holzlager II kaufen: Lagerplatz wird größer, nie kleiner.
+4. Militär → Fußtruppen: Keulenkrieger → Speerträger als Kette, jede Einheit ausbildbar.
+5. Blatt einer Einheit: „Werte verbessern“ zeigt Angriff I, nach Level 5 Angriff II.
+6. Abgelöste Stufe antippen: Level 5, wirkt nicht mehr – ist das verständlich?
+7. Gilden-Ansicht und große Bäume (Holz, Nahrung) in späten Epochen: flüssig?
+8. 3D-Karte: Gebäude auf Stufe II zeigt das größere Modell.
+
 ## Offen / Ideen für später
 - Wellen: Der Bot hängt ohne Prestige lange um Welle 19 (2–5 h) und erreicht nach 20 h etwa Welle 59; der Gegnerschaden (×1,15/Welle) überholt die Mauer schnell. Spielbar, aber für echte Spieler beobachten.
 - Bronzezeit: Kupfer, Zinn, Federn und Wolle liegen oft (etwa 40–65 % der Zeit) am Lagerlimit.

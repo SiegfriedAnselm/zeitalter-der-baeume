@@ -66,10 +66,12 @@ describe('Held', () => {
     const g = new Game(content);
     g.choose('heroClass', 'melee');
     // Runde 3: Stufe T = Epoche T – Stufe II ist die Jungsteinzeit (Steinbeil), Stufe III die Bronzezeit
-    g.state.nodes.g_weapon_m = { tier: 2, level: 1 };
-    expect(g.nodeName('g_weapon_m')).toBe('Steinbeil');
-    g.state.nodes.g_weapon_m = { tier: 3, level: 1 };
-    expect(g.nodeName('g_weapon_m')).toBe('Bronzeschwert');
+    // Runde 3, Phase 2.8: Stufen sind eigene Knoten (`<id>_t<T>`) mit dem Stufennamen
+    g.setStage('g_weapon_m', 2, 1);
+    expect(g.nodeName('g_weapon_m_t2')).toBe('Steinbeil');
+    g.setStage('g_weapon_m', 3, 1);
+    expect(g.nodeName('g_weapon_m_t3')).toBe('Bronzeschwert');
+    expect(g.nodeName('g_weapon_m')).toBe('Keule');
   });
 
   it('Erster Angriffsknoten kostet Nahrung, nicht Ruhm (vor den Wellen kaufbar)', () => {

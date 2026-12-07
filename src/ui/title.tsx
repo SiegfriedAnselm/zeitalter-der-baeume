@@ -72,7 +72,7 @@ export function TitleScreen() {
     } catch (e) {
       setMsg(
         e instanceof OldSaveError
-          ? 'Dieser Spielstand stammt aus einer älteren Version (9 Zeitalter) und passt nicht mehr zum neuen Spiel mit 10 Epochen.'
+          ? 'Dieser Spielstand stammt aus einer älteren Version (vor 0.9.0, Stufen noch ohne eigene Knoten) und passt nicht mehr zum Spiel.'
           : 'Das ist kein gültiger Spielstand.',
       );
     }
@@ -99,8 +99,9 @@ export function TitleScreen() {
         {s.oldSave && !s.hasSave && (
           <div class="title-panel title-old" role="note">
             <p>
-              <b>Neues Spiel mit 10 Epochen.</b> Das Spiel wurde von Grund auf umgebaut: Urzeit und Jungsteinzeit statt Steinzeit,
-              Rezepte mit Puffern, neue Kosten. Dein alter Spielstand passt nicht mehr dazu und kann nicht weitergespielt werden.
+              <b>Neustart: Stufen sind jetzt eigene Knoten.</b> Holzlager II, Angriff II oder der Bogenschütze stehen als eigener
+              Knoten im Ring ihrer Epoche, am Vorgänger. Dafür haben sich die Kennungen der Gebäude geändert – dein alter
+              Spielstand passt nicht mehr dazu und kann nicht weitergespielt werden (einmaliger Neustart, Version 0.9.0).
             </p>
             <p class="small mute">Du kannst ihn vorher als Datei sichern – er geht nicht verloren, bis du neu beginnst.</p>
             <div class="row">

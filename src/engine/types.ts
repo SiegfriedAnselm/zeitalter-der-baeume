@@ -298,6 +298,12 @@ export interface NodeDef {
    */
   nameBy?: { choice: Id; names: Record<string, string> };
   tierNames?: string[];
+  /**
+   * Runde 3, Phase 2.8: Stufe, die dieser Knoten darstellt (fest; aus `tiers` erzeugt, siehe src/data/stages.ts), und
+   * Kennung der Stufe I (`base`). Ein gebauter Nachfolger löst den Vorgänger ab.
+   */
+  stage?: number;
+  base?: Id;
   /** Gruppe innerhalb der Kategorie (z. B. eine Einheit mit mehreren Werte-Knoten). */
   group?: Id;
   /** Beruf der Arbeitsplätze dieses Kettenglieds (Gilden). Glieder mit Beruf brauchen zugewiesene Bewohner. */
@@ -593,6 +599,8 @@ export interface NodeState {
   recipe?: number;
   /** Puffer je Gebäude (Runde 3, Phase 1): Eingang und Ausgang je Gut. Zählt nicht zum Lagerbestand. */
   buf?: { in?: Record<Id, number>; out?: Record<Id, number> };
+  /** Runde 3, Phase 2.8: abgelöst durch die nächste Stufe (eigener Knoten) – wirkt nicht mehr, zählt aber als gebaut. */
+  off?: boolean;
 }
 
 /** Ein Bewohner: eigene Erfahrung je Beruf (Arbeitsminuten), Arbeitsplatz (Kettenglied), Verwundung. */

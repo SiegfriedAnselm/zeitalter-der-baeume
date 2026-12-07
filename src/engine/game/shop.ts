@@ -12,20 +12,15 @@ export function buyInfo(game: Game, id: Id): BuyInfo {
   const b = game.balance;
   const st = game.node(id);
   const maxLevel = def.maxLevel ?? b.maxLevel;
-  let nextTier = st.tier;
-  let nextLevel = st.level + 1;
-  let action: BuyInfo['action'] = st.level === 0 ? 'hire' : 'level';
-  if (st.level >= maxLevel) {
-    nextTier = st.tier + 1;
-    nextLevel = 1;
-    action = 'tier';
-    if (def.maxTier !== undefined && nextTier > def.maxTier)
-      return { ok: false, action: 'none', nextTier: st.tier, nextLevel: st.level, cost: {}, block: { kind: 'max' } };
-  }
+  // Runde 3, Phase 2.8: Die Stufe ist fest (eigener Knoten); nach dem letzten Level geht es im Nachfolger weiter
+  const nextTier = def.stage ?? 1;
+  const nextLevel = st.level + 1;
+  const action: BuyInfo['action'] = st.level === 0 ? 'hire' : 'level';
+  if (st.level >= maxLevel) return { ok: false, action: 'none', nextTier, nextLevel: st.level, cost: {}, block: { kind: 'max' } };
   const ring = def.ring ?? game.catById.get(def.category)?.ring ?? 1;
   const cost = levelCost(def, nextTier, nextLevel, b, game.costFactor() * game.chainCostFactor(id), ring);
   if (!game.isVisible(id)) return { ok: false, action, nextTier, nextLevel, cost, block: { kind: 'hidden' } };
-  const needAge = tierAgeRequirement(nextTier, b, ring);
+  const needAge = tierAgeRequirement(1, b, ring);
   if (game.state.age < needAge) return { ok: false, action, nextTier, nextLevel, cost, block: { kind: 'age', age: needAge } };
   const gates = game.gateItems(id, nextTier, nextLevel);
   if (gates.some((x) => !x.ok)) return { ok: false, action, nextTier, nextLevel, cost, block: { kind: 'gate', items: gates }, gates };
@@ -57,11 +52,13 @@ export function buy(game: Game, id: Id): boolean {
   }
   const prev = game.node(id);
   game.state.nodes[id] = { ...prev, tier: info.nextTier, level: info.nextLevel };
+  const def0 = game.nodeById.get(id)!;
+  if (info.action === 'hire' && (def0.stage ?? 1) > 1) supersede(game, id);
   game.addStat('buys', D(1));
   game.events.push({ type: 'level', id, tier: info.nextTier, level: info.nextLevel });
   const def = game.nodeById.get(id)!;
-  if (info.action === 'hire') game.log(`${def.name} beginnt mit der Arbeit.`, 'level');
-  else if (info.action === 'tier') game.log(`${game.nodeName(id)} erreicht eine neue Stufe.`, 'level');
+  if (info.action === 'hire' && (def.stage ?? 1) > 1) game.log(`${game.nodeName(id)} löst die vorige Stufe ab.`, 'level');
+  else if (info.action === 'hire') game.log(`${def.name} beginnt mit der Arbeit.`, 'level');
   game.fullWarned.clear();
   game.recompute();
   // Gilden: neue Arbeitsplätze (neues Glied oder neue Stufe) mit freien Bewohnern besetzen
@@ -70,11 +67,33 @@ export function buy(game: Game, id: Id): boolean {
   return true;
 }
 
+/**
+ * Runde 3, Phase 2.8: Der Nachfolger löst den Vorgänger ab. Der Vorgänger bleibt gebaut (Bedingungen, Karte), wirkt aber
+ * nicht mehr (`off`); Bewohner, Auslastung, Rezept- und Werkzeugwahl und Puffer wandern mit.
+ */
+export function supersede(game: Game, id: Id) {
+  const def = game.nodeById.get(id)!;
+  const prevId = def.after;
+  if (!prevId) return;
+  const p = game.state.nodes[prevId];
+  const st = game.state.nodes[id];
+  if (!p || !st) return;
+  p.off = true;
+  if (p.load !== undefined) st.load = p.load;
+  if (p.tool !== undefined) st.tool = p.tool;
+  if (p.recipe !== undefined) st.recipe = p.recipe;
+  if (p.buf) st.buf = p.buf;
+  delete p.buf;
+  for (const r of game.state.residents.list) if (r.at === prevId) r.at = id;
+}
+
 /** Name inkl. Stufe, z. B. „Förster II“ oder eigener Stufenname. */
 export function nodeName(game: Game, id: Id, tier?: number): string {
   const def = game.nodeById.get(id)!;
-  const t = tier ?? game.node(id).tier;
+  const t = tier ?? def.stage ?? game.node(id).tier;
   if (def.tierNames && def.tierNames[t - 1]) return def.tierNames[t - 1];
+  // Runde 3, Phase 2.8: Linien mit nur einer Stufe (z. B. Einheiten – die nächste Einheit ist ein eigener Knoten) ohne „I“
+  if ((game.stagesOf.get(def.base ?? id)?.length ?? 1) <= 1) return game.baseName(id);
   return `${game.baseName(id)} ${roman(t)}`;
 }
 

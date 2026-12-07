@@ -16,9 +16,9 @@ const byId = new Map(content.nodes.map((n) => [n.id, n]));
 /** Ein Spiel mit Förster, Holzfäller (Stufe I Level 4 – ab hier verschleißt er Steinäxte) und viel Platz. */
 function lumberGame(level = 4) {
   const g = new Game(content);
-  g.state.nodes.forester = { tier: 2, level: 5 };
+  g.setStage('forester', 2, 5);
   g.state.nodes.lumberjack = { tier: 1, level };
-  g.state.nodes.woodstore = { tier: 2, level: 5 };
+  g.setStage('woodstore', 2, 5);
   // Runde 3, Phase 2.5: Bestände werden auf die Lagergrenze gekappt – die Werkzeugkammer fasst die 100 Test-Werkzeuge
   g.state.nodes.toolstore = { tier: 1, level: 3 };
   g.state.res.trees = D(1e5);
@@ -199,7 +199,7 @@ describe('Spielstand v10 → v11 (Phase 4c)', () => {
     const g = new Game(content);
     g.state.age = age;
     g.state.nodes.foundry = { tier: 1, level: 3 };
-    g.state.nodes.lumberjack = { tier: 2, level: 2 };
+    g.setStage('lumberjack', 2, 2);
     g.state.stats['made:tools'] = D(77);
     const raw = JSON.parse(serialize(g.state));
     raw.version = 10;

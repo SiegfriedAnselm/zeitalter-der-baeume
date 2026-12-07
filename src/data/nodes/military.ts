@@ -127,6 +127,10 @@ function unitNodes(): NodeDef[] {
   const out: NodeDef[] = [];
   for (const u of combat.units) {
     const cat = catOfBuilding[u.building];
+    // Runde 3, Phase 2.8: Einheitenlinien (UMBAU-PLAN 2.8) – die nächste Einheit desselben Gebäudes ist die nächste
+    // Stufe: Keulenkrieger → Speerträger → Schwertkämpfer …, Schleuderer → Bogenschützen …
+    const line = combat.units.filter((x) => x.building === u.building).sort((a, b) => a.ring - b.ring);
+    const prevUnit = line[line.indexOf(u) - 1];
     const base: Cond = { all: [{ node: u.building }, { age: u.ring }] };
     const trained = (lv: number): Cond => ({ node: `u_${u.id}`, level: lv });
     const stat = (key: string, name: string, icon: string, desc: string, lv: number, amount: number, fame: number): NodeDef => ({
@@ -142,6 +146,8 @@ function unitNodes(): NodeDef[] {
       hint: `Trupp ${u.name} auf Level ${lv}.`,
       effects: [{ type: 'stat', key: `unit.${u.id}.${key}%`, amount }],
       cost: tiered(u.ring, 0.6, (r) => ({ fame: Math.max(1, Math.round(fame * Math.pow(3, r - u.ring) * Math.pow(2.5, u.ring - 2))) })),
+      // Runde 3, Phase 2.8: Angriff I → II → III als eigene Knoten im Blatt der Einheit; höchstens drei Stufen
+      maxTier: 3,
     });
     out.push({
       id: `u_${u.id}`,
@@ -151,6 +157,8 @@ function unitNodes(): NodeDef[] {
       name: u.name,
       icon: u.range ? 'bow' : u.building === 'b_stable' ? 'horse' : 'sword',
       hireLabel: 'Drillen',
+      after: prevUnit ? `u_${prevUnit.id}` : undefined,
+      maxTier: 1,
       desc: `${u.desc} Level 1 erlaubt die Ausbildung, jedes Level: +10 % Angriff, Verteidigung und Leben.`,
       unlock: base,
       tease: u.ring > 1 ? { node: u.building } : undefined,

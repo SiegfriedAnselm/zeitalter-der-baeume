@@ -17,9 +17,9 @@ import { goals } from '../data/goals';
  */
 function isNeeded(g: typeof store.game, id: string): boolean {
   if (g.consumersOf(id).length > 0) return true;
-  return g.content.nodes.some((n) => {
+  return g.activeNodes.some((n) => {
     const st = g.state.nodes[n.id];
-    if (!st || st.level <= 0 || (st.load ?? 1) <= 0) return false;
+    if (!st || st.level <= 0 || st.off || (st.load ?? 1) <= 0) return false;
     return n.effects.some((e) => (e.type === 'produce' || e.type === 'convert') && e.wear && wearOptions(e.wear).some((o) => o.res === id));
   });
 }

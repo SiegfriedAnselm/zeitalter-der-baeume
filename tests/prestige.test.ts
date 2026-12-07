@@ -8,8 +8,8 @@ function antiquity(): Game {
   const g = new Game(content);
   g.state.age = 4;
   g.state.waves.best = 40;
-  g.state.nodes.forester = { tier: 3, level: 5 };
-  g.state.nodes.lumberjack = { tier: 2, level: 2 };
+  g.setStage('forester', 3, 5);
+  g.setStage('lumberjack', 2, 2);
   g.state.res.logs = D(300);
   g.state.flags['choice:heroClass'] = 'melee';
   g.state.research.done.writing = 1;

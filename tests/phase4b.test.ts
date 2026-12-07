@@ -107,7 +107,8 @@ describe('Phase 4b – Regeln aus VERFLECHTUNG.md 9', () => {
       }
     const users: Record<string, Set<string>> = {};
     const use = (r: string, id: string) => (users[r] ??= new Set()).add(id);
-    for (const n of content.nodes.filter((x) => (x.ring ?? 1) <= 3)) {
+    // Runde 3, Phase 2.8: je Linie (Stufe I), Stufen über die Schleife
+    for (const n of content.nodes.filter((x) => (x.ring ?? 1) <= 3 && (x.stage ?? 1) === 1)) {
       for (let t = 1; t <= Math.min(3, n.maxTier ?? 3); t++)
         for (const r of Object.keys(costAt(n, t, Math.min(5, n.maxLevel ?? 5)))) use(r, n.id);
       for (const e of n.effects) {
@@ -232,25 +233,25 @@ describe('Phase 4b – Regeln aus VERFLECHTUNG.md 9', () => {
 
   it('7b. fehlender Betriebsstoff halbiert nur, stoppt nie', () => {
     const g = new Game(content);
-    g.state.nodes.lumberjack = { tier: 2, level: 1 };
-    g.state.nodes.forester = { tier: 2, level: 5 };
+    g.setStage('lumberjack', 2, 1);
+    g.setStage('forester', 2, 5);
     g.state.res.trees = D(1e4);
-    g.state.nodes.woodstore = { tier: 2, level: 5 };
+    g.setStage('woodstore', 2, 5);
     g.state.res.stoneaxe = D(0); // Phase 4c: der Holzfäller verschleißt Steinäxte (Säge als Wahl)
     fillWorkplaces(g);
     g.simulate(30);
-    expect(g.machines.lumberjack.worn).toBe(true);
+    expect(g.machines.lumberjack_t2.worn).toBe(true); // Runde 3, Phase 2.8: Stufe II ist ein eigener Knoten
     const half = g.stat('made:logs').toNumber();
     expect(half).toBeGreaterThan(0);
     const g2 = new Game(content);
-    g2.state.nodes.lumberjack = { tier: 2, level: 1 };
-    g2.state.nodes.forester = { tier: 2, level: 5 };
+    g2.setStage('lumberjack', 2, 1);
+    g2.setStage('forester', 2, 5);
     g2.state.res.trees = D(1e4);
-    g2.state.nodes.woodstore = { tier: 2, level: 5 };
+    g2.setStage('woodstore', 2, 5);
     g2.state.res.stoneaxe = D(1e3);
     fillWorkplaces(g2);
     g2.simulate(30);
-    expect(g2.machines.lumberjack.worn).toBeFalsy();
+    expect(g2.machines.lumberjack_t2.worn).toBeFalsy();
     expect(half / g2.stat('made:logs').toNumber()).toBeCloseTo(b.wearMissing, 1);
     expect(g2.res('stoneaxe').toNumber()).toBeLessThan(1e3);
   });
@@ -304,7 +305,7 @@ describe('Spielstand v9 → v10 (Phase 4b)', () => {
   it('Spielstand-Schnitt: wird abgelehnt statt migriert – vorher: gekaufte Level bleiben, auch wenn ihre Hürde nicht erfüllt ist', () => {
     const g = new Game(content);
     g.state.nodes.forester = { tier: 1, level: 5 };
-    g.state.nodes.lumberjack = { tier: 2, level: 3 };
+    g.setStage('lumberjack', 2, 3);
     const raw = JSON.parse(serialize(g.state));
     raw.version = 9;
     // Runde 3: Spielstand-Schnitt (SAVE_CUT_VERSION 13) – Stände vor v13 werden nicht mehr migriert, sondern abgelehnt;

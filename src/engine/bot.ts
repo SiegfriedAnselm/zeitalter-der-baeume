@@ -42,6 +42,8 @@ export interface BotReport {
 }
 
 export interface BotOptions {
+  /** Vorhandenes Spiel weiterspielen (Auswertung, Rauchtest). */
+  game?: Game;
   seconds: number;
   step?: number;
   /** Wie oft der Bot nachdenkt (Sekunden Spielzeit). */
@@ -80,7 +82,7 @@ function priceScore(g: Game, cost: Record<string, { toNumber(): number }>): numb
 
 /** Gieriger Bot: kauft alles Bezahlbare (billigstes zuerst), steigt auf, sobald möglich. */
 export function runBot(content: Content, opt: BotOptions): BotReport {
-  const g = new Game(content);
+  const g = opt.game ?? new Game(content);
   const step = opt.step ?? 1;
   const think = opt.thinkEvery ?? 5;
   const report: BotReport = { milestones: [], ages: [], stalls: [], timeline: [], final: { age: 1, levels: 0, buys: 0, resources: [], bestWave: 0 }, firstMade: {}, buyLog: [], allStalls: [], ageRes: {}, residents: [], residentBuys: [], slotTime: { total: 0, empty: 0 }, gateBlock: {}, options: [], idle: [] };
@@ -194,7 +196,9 @@ export function runBot(content: Content, opt: BotOptions): BotReport {
       for (const [r] of top) {
         const maker = g
           .makersOf(r)
-          .filter((n) => g.isBuilt(n.id) && !['max', 'age', 'hidden'].includes(g.buyInfo(n.id).block?.kind ?? ''))
+          .filter((n) => g.isBuilt(n.id))
+          .map((n) => g.stageNow(n.id)) // Runde 3, Phase 2.8: die aktuelle Stufe der Linie
+          .filter((n) => !['max', 'age', 'hidden'].includes(g.buyInfo(n.id).block?.kind ?? ''))
           .sort((a, b) => g.totalLevelsOf(a.id) - g.totalLevelsOf(b.id))[0];
         if (maker) {
           goals.nodes.add(maker.id);
@@ -208,6 +212,7 @@ export function runBot(content: Content, opt: BotOptions): BotReport {
         (n) =>
           g.isVisible(n.id) &&
           g.node(n.id).level === 0 &&
+          (n.stage ?? 1) === 1 &&
           n.effects.some((e) => (e.type === 'produce' && e.res === r) || (e.type === 'convert' && e.output[r] !== undefined)),
       );
       if (maker) {
@@ -218,7 +223,7 @@ export function runBot(content: Content, opt: BotOptions): BotReport {
       const cap = g.cap(r);
       if (ai.def && cap && cap.lt(ai.def.cost[r])) {
         const grp = g.resById.get(r)?.storage;
-        const store = content.nodes.find((n) => g.isVisible(n.id) && n.effects.some((e) => e.type === 'storage' && e.group === grp));
+        const store = content.nodes.find((n) => g.isVisible(n.id) && g.buyInfo(n.id).block?.kind !== 'max' && n.effects.some((e) => e.type === 'storage' && e.group === grp));
         if (store) {
           if (g.buy(store.id)) buys++;
           else for (const c of Object.keys(g.buyInfo(store.id).cost)) saving.add(c);
@@ -228,7 +233,8 @@ export function runBot(content: Content, opt: BotOptions): BotReport {
     // Kein Aufstiegs-Sparen nötig? Dann für den günstigsten fehlenden Neubau sparen (öffnet neue Ketten).
     if (!saving.size) {
       const target = content.nodes
-        .filter((n) => g.isVisible(n.id) && (g.node(n.id).level === 0 || goals.nodes.has(n.id)) && !g.isLegacy(n.id))
+        // Runde 3, Phase 2.8: Stufe II, III … sind kein Neubau (früher Stufenaufstieg) – nur als Ziel
+        .filter((n) => g.isVisible(n.id) && ((g.node(n.id).level === 0 && (n.stage ?? 1) === 1) || goals.nodes.has(n.id)) && !g.isLegacy(n.id))
         .map((n) => ({ n, info: g.buyInfo(n.id) }))
         .filter((x) => x.info.block?.kind === 'res' && Object.entries(x.info.cost).every(([r, v]) => !g.cap(r) || v.lte(g.cap(r)!)))
         // Neue Produktion zuerst (Kettenglieder), sonst der günstigste Neubau – so spielt ein zielstrebiger Spieler.
@@ -262,7 +268,7 @@ export function runBot(content: Content, opt: BotOptions): BotReport {
             if (cap && cap.lt(residentCost(g)[r] ?? 0)) {
               // Runde 3, Phase 2.6: Sammel-Vorräte (Nahrung) haben keine eigene Lagergruppe – die ihrer Sorten zählt
               const grp = g.resById.get(r)?.storage ?? content.resources.find((x) => x.pool === r && x.storage)?.storage;
-              const store = content.nodes.find((n) => g.isVisible(n.id) && n.effects.some((e) => e.type === 'storage' && e.group === grp));
+              const store = content.nodes.find((n) => g.isVisible(n.id) && g.buyInfo(n.id).block?.kind !== 'max' && n.effects.some((e) => e.type === 'storage' && e.group === grp));
               if (store) goals.nodes.add(store.id);
             }
             // Fehlen für den Aufstieg nur noch Bewohner: gezielt für sie sparen
@@ -270,7 +276,7 @@ export function runBot(content: Content, opt: BotOptions): BotReport {
             // (sonst fraßen Gilden-Level den Stoff für Bewohner 20 auf, und der Aufstieg in Epoche 3 kam nie).
             const fits = !cap || cap.gte(residentCost(g)[r] ?? 0);
             if (fits) saving.add(r);
-            const maker = g.makersOf(r).filter((n) => g.isBuilt(n.id) && g.buyInfo(n.id).block?.kind !== 'max')[0];
+            const maker = g.makersOf(r).filter((n) => g.isBuilt(n.id)).map((n) => g.stageNow(n.id)).filter((n) => g.buyInfo(n.id).block?.kind !== 'max')[0];
             if (maker) goals.nodes.add(maker.id);
           }
       }
@@ -358,7 +364,8 @@ export function runBot(content: Content, opt: BotOptions): BotReport {
 
   function weight(x: { n: NodeDef; info: { action: string; cost: Record<string, { toNumber(): number }> } }): number {
     // Neue Kettenglieder (Herstellung) öffnen die meisten Inhalte – sie kommen noch vor anderen Neubauten
-    const hire = x.info.action === 'hire' ? (isChainMachine(g, x.n) ? 0.1 : 0.3) : 1;
+    // Runde 3, Phase 2.8: Stufe II, III … (eigener Knoten) wiegt wie früher der Stufenaufstieg, nicht wie ein Neubau
+    const hire = x.info.action === 'hire' && (x.n.stage ?? 1) === 1 ? (isChainMachine(g, x.n) ? 0.1 : 0.3) : 1;
     return priceScore(g, x.info.cost) * hire * (goalsNow.nodes.has(x.n.id) ? 0.3 : 1) * (opt.prefer?.[x.n.id] ?? 1);
   }
 
@@ -406,7 +413,7 @@ function managePauses(g: Game, content: Content, saving: Set<string>) {
   const wanted = content.nodes
     .filter((n) => g.isVisible(n.id))
     .map((n) => ({ n, info: g.buyInfo(n.id) }))
-    .filter((x) => !x.info.ok && x.info.action === 'hire' && x.info.block?.kind === 'res')
+    .filter((x) => !x.info.ok && x.info.action === 'hire' && (x.n.stage ?? 1) === 1 && x.info.block?.kind === 'res')
     .sort((a, b) => priceScore(g, a.info.cost) - priceScore(g, b.info.cost))[0];
   const missing = new Set(saving);
   if (wanted?.info.block?.kind === 'res') for (const r of wanted.info.block.missing) missing.add(r);
@@ -426,7 +433,7 @@ function managePauses(g: Game, content: Content, saving: Set<string>) {
     .forEach(([r]) => missing.add(r));
   for (const n of content.nodes) {
     const st = g.state.nodes[n.id];
-    if (!st || st.level <= 0) continue;
+    if (!st || st.level <= 0 || st.off) continue;
     const prod = n.effects.find((e) => e.type === 'convert' || e.type === 'produce');
     if (!prod) continue;
     // Verschleiß: Wird für den Betriebsstoff gespart, laufen die Glieder, die ihn verschleißen, nur mit 25 %.

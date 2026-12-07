@@ -259,7 +259,7 @@ Kein geändertes Spielverhalten. `src/engine/game.ts` in thematische Module unte
 - **Militär:** Einheiten werden eigene Knoten im Epochenring an ihrer Kategorie (Keulenkrieger am Ast Fußtruppen im Ring Urzeit, Speerträger im Ring Jungsteinzeit …), dort direkt levelbar und rekrutierbar (Bild 13 statt der Liste in Bild 14/15).
 - Leistung auf dem Handy messen; Bildschirmfotos für Dorf, Gilden und eine Kategorie in Epoche 3, 5 und 9.
 
-### Phase 2.8 – Stufen als eigene Knoten (Spielstand-Neustart)
+### Phase 2.8 – Stufen als eigene Knoten (Spielstand-Neustart) ✅ 0.9.0
 - Umsetzung von 2.8 „Stufen als eigene Knoten“ für alle Gebäude, Einheiten (Linien wie in 2.8) und Kategorie-Upgrades.
 - In der Phase entscheiden und notieren, ob ein Vorgänger nach dem Nachfolger weiter wirkt bzw. weiter ausgebildet werden kann.
 - Einmaliger Neustart des Spielstands erlaubt (2.8); der Startbildschirm erklärt ihn wie in Phase 1.

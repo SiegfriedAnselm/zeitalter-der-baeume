@@ -22,7 +22,7 @@ export function tick(game: Game, dt: number) {
     const m = game.machines[def.id];
     if (!m) continue;
     const st = game.state.nodes[def.id];
-    if (!st || st.level <= 0) {
+    if (!st || st.level <= 0 || st.off) {
       m.limit = 'idle';
       continue;
     }
@@ -174,8 +174,9 @@ export function stockNeed(game: Game, res: Id): number {
     for (const def of game.content.nodes) {
       if (!game.isVisible(def.id) || game.isLegacy(def.id)) continue;
       const info = game.buyInfo(def.id);
-      if (info.block?.kind === 'max' || info.block?.kind === 'age') continue;
-      for (const [r, v] of Object.entries(info.cost)) if (outs.has(r)) need[r] = Math.max(need[r], v.toNumber());
+      // Runde 3, Phase 2.8: Ausgereizte Stufen kaufen nichts mehr, verschleißen aber weiter Werkzeug (unten)
+      if (info.block?.kind !== 'max' && info.block?.kind !== 'age')
+        for (const [r, v] of Object.entries(info.cost)) if (outs.has(r)) need[r] = Math.max(need[r], v.toNumber());
       const tool = game.activeTool(def.id);
       const m = game.machines[def.id];
       const e = game.mainEffect(def);
@@ -465,9 +466,10 @@ export function warnFull(game: Game, res: Id) {
 
 /** Laufende Verarbeiter, die diesen Rohstoff verbrauchen. */
 export function consumersOf(game: Game, res: Id): NodeDef[] {
-  return game.content.nodes.filter((n) => {
+  // Runde 3, Phase 2.8: nur gebaute, laufende Knoten (activeNodes, gleiche Reihenfolge wie die Inhalte)
+  return game.activeNodes.filter((n) => {
     const st = game.state.nodes[n.id];
-    if (!st || st.level <= 0 || (st.load ?? 1) <= 0) return false;
+    if (!st || st.level <= 0 || st.off || (st.load ?? 1) <= 0) return false;
     return n.effects.some((e) => e.type === 'convert' && convertInput(e, st.tier)[res] !== undefined);
   });
 }
@@ -496,7 +498,9 @@ export function usedFor(game: Game, res: Id): UsedFor {
   const inputs: Id[] = [];
   const costs: Id[] = [];
   const wear: Id[] = [];
+  // Runde 3, Phase 2.8: je Gebäude-Linie einmal (Stufe I steht für alle Stufen)
   for (const n of game.content.nodes) {
+    if ((n.stage ?? 1) > 1) continue;
     if (n.effects.some((e) => e.type === 'convert' && allInputs(e)[res] !== undefined)) inputs.push(n.id);
     // Kosten aller Stufen und Level (`cost.levels`, Runde 3)
     if (costResources(n.cost).has(res)) costs.push(n.id);
@@ -510,6 +514,11 @@ export function usedFor(game: Game, res: Id): UsedFor {
 
 /** Knoten, die einen Rohstoff herstellen (als Ertrag oder Nebenprodukt). */
 export function makersOf(game: Game, res: Id): NodeDef[] {
+  const hit = game.makersCache.get(res);
+  if (hit) return hit;
   const ids = new Set(game.recipes.filter((r) => r.output[res] !== undefined || r.byproducts[res] !== undefined).map((r) => r.node));
-  return game.content.nodes.filter((n) => ids.has(n.id));
+  // Runde 3, Phase 2.8: je Gebäude-Linie einmal (Stufe I)
+  const v = game.content.nodes.filter((n) => ids.has(n.id) && (n.stage ?? 1) === 1);
+  game.makersCache.set(res, v);
+  return v;
 }
