@@ -11,6 +11,7 @@ import { rings } from './common';
 import { arrange, nodeParents, shownParent } from './tree';
 import { categoryHasPanel } from '../sheets/category';
 import { ChoiceCard } from './hero';
+import { ProfessionTreeView } from './professions';
 
 export function CategoryView({ realm, cat }: { realm: Id; cat: Id }) {
   const s = useStore();
@@ -36,6 +37,8 @@ export function CategoryView({ realm, cat }: { realm: Id; cat: Id }) {
     }
   });
 
+  // Runde 3, Phase 3: Berufsbaum (Berufe statt Knoten)
+  if (c.professionTree) return <ProfessionTreeView />;
   // Forschung ist kein Gebäude: Kategorien nur mit Forschung bleiben eine Liste (Warteschlange, Fortschritt)
   if (!nodes.length) {
     return (

@@ -14,7 +14,9 @@ export type Cond =
   | { age: number } // Zeitalter mindestens
   | { flag: string; eq?: string } // gesetztes Flag (z. B. Klassenwahl)
   | { visible: Id } // anderes Element ist sichtbar
-  | { skill: Id; gte: number } // mindestens ein Bewohner mit dieser Fähigkeit (0..1) im Beruf ('*' = irgendein Beruf)
+  | { jobLevel: Id; gte: number } // Runde 3, Phase 3: mindestens ein Bewohner mit diesem Level (1–5) im Beruf ('*' = irgendein Beruf)
+  | { mainJobs: number } // Runde 3, Phase 3: mindestens so viele Bewohner mit Hauptberuf
+  | { promotions: number } // Runde 3, Phase 3: mindestens so viele Beförderungen (Lebenszeit)
   | { residents: number } // mindestens so viele Bewohner
   | { wave: number } // beste abgewehrte Welle mindestens
   | { atLeast: number; of: Cond[] } // mindestens n der Bedingungen
@@ -38,6 +40,11 @@ export interface Scaling {
   perTotalLevel?: boolean;
   /** Obergrenze des Betrags (z. B. höchstens −5 %). */
   cap?: number;
+  /**
+   * Runde 3, Phase 3 (Wohnhaus ohne Obergrenze): Zuwachs je Level steigt um diesen Wert – Wert = Basis × L +
+   * stepGrowth × L × (L − 1) / 2 (Basis 5, stepGrowth 1: +5, +6, +7 …). Nur ohne Stufen.
+   */
+  stepGrowth?: number;
 }
 
 /**
@@ -227,6 +234,8 @@ export interface CategoryDef {
   job?: Id;
   /** Gilden: Wohnhaus – Ebene 3 zeigt dazu „Bewohner aufnehmen“ und alle Bewohner. */
   residents?: boolean;
+  /** Runde 3, Phase 3: Berufsbaum – Ebene 3 zeigt die Berufe als radialen Baum statt Knoten. */
+  professionTree?: boolean;
 }
 
 /** Beruf (Gilden). Kettenglieder nennen ihren Beruf in `NodeDef.job`. */
@@ -241,6 +250,17 @@ export interface ProfessionDef {
   desc: string;
   /** Faktor auf das Lernen durch Tun (Standard 1). Die Miliz lernt vor allem im Kampf, kaum beim Üben. */
   learn?: number;
+  /**
+   * Runde 3, Phase 3 (Berufsbaum, SPIELDESIGN 9.5): Epoche des Berufs im Baum. Fehlt sie, gehört der Beruf nicht zum
+   * Baum (z. B. Miliz) und jeder lernt ihn frei bis Level 5.
+   */
+  epoch?: number;
+  /** Vorberufe (Beförderung ab Level 4 in einem davon). Leer bei Startberufen der Epoche 1. */
+  from?: Id[];
+  /** Startberuf (Wurzel): Jeder neue Bewohner kann ihn ohne Beförderung lernen. */
+  root?: boolean;
+  /** Meisterberuf der Epoche 10 (nur für Wurzel-Bewohner der passenden Startlinie). */
+  master?: Id[];
 }
 
 export interface CostDef {
@@ -263,6 +283,11 @@ export interface CostDef {
   /** Abweichende Faktoren. */
   levelMult?: number;
   tierMult?: number;
+  /**
+   * Runde 3, Phase 3 (Wohnhaus): feste Kosten je Level (Index L − 1, nur Stufe I). Jenseits der Tabelle wachsen die
+   * Mengen des letzten Eintrags mit `levelMult` je Level weiter. Ersetzt `levels`/`tiers`.
+   */
+  table?: Array<Record<Id, number>>;
 }
 
 export interface NodeDef {
@@ -310,6 +335,11 @@ export interface NodeDef {
   job?: Id;
   /** Arbeitsplätze je Level (× Stufe) statt `slotsPerTier` je Stufe – z. B. die Miliz. */
   slotsPerLevel?: number;
+  /**
+   * Runde 3, Phase 3 (SPIELDESIGN 9.2): Teamjob – je Platz arbeiten Hauptkraft und Gehilfe zusammen, Tempo nach dem
+   * Durchschnitt beider Level; einer allein = Stillstand (0 %). Inhalte ab Phase 10.
+   */
+  team?: boolean;
   /**
    * Hürden (keine Rohstoffe): `level[L]` muss für den Kauf von Level L (jeder Stufe) erfüllt sein, `tier[T]` für den
    * Wechsel auf Stufe T. Erscheinen in der „Benötigt“-Liste des Knotens.
@@ -542,11 +572,23 @@ export interface ResidentBalance {
   slotsPerTier: number;
   /** Leistung eines Arbeitsplatzes ohne Bewohner (0..1). */
   unstaffed: number;
-  /** Abweichende Leistung ohne Bewohner je Beruf (Runde 3: die Start-Tätigkeiten der Urzeit laufen leer mit 50 %). */
-  unstaffedJobs?: Record<Id, number>;
-  /** Fähigkeit = 1 + skillMax × (1 − ½^(Arbeitsminuten / skillHalfMin)) – abnehmende Lernkurve. */
-  skillMax: number;
-  skillHalfMin: number;
+  /**
+   * Abweichende Leistung ohne Bewohner je Glied (Grundkennung, gilt für alle Stufen). Runde 3: die Start-Tätigkeiten der
+   * Urzeit laufen leer mit 50 %. Seit Phase 3 je Glied statt je Beruf – der Berufsbaum hat Werkplatz und Lagerfeuer zu
+   * Startberufen gemacht, ohne dass sie leer schneller werden sollen.
+   */
+  unstaffedNodes?: Record<Id, number>;
+  /**
+   * Runde 3, Phase 3: Bewohner-Level 1–5 je Tätigkeit. `levelMin[i]` = Arbeitsminuten für Level i + 2
+   * (Level 2 … 5), `levelMult[i]` = Leistung auf Level i + 1.
+   */
+  levelMin: number[];
+  levelMult: number[];
+  /** Ab diesem Level ist eine Tätigkeit Hauptberuf (4); andere Tätigkeiten gehen danach nur bis `sideCap` (3). */
+  mainLevel: number;
+  sideCap: number;
+  /** Berufe außerhalb der eigenen Linie (kein Quereinstieg): höchstens dieses Level (1 = Hilfskraft). */
+  outsideCap: number;
   /** Abstand, in dem die Produktion die neue Fähigkeit übernimmt (s). */
   learnRefreshSec: number;
   /** Verwundung: Dauer (s) und Anteil der Bewohner bei verlorener Welle; bei Sieg mit wenig Mauer einer. */
@@ -626,6 +668,13 @@ export interface Resident {
   woundedUntil?: number;
   /** Vom Spieler selbst eingeteilt – die Automatik versetzt ihn nicht. */
   fixed?: boolean;
+  /**
+   * Runde 3, Phase 3: Laufbahn – Hauptberufe in der Reihenfolge, in der sie erreicht wurden (`from` = Vorberuf der
+   * Beförderung, `t` = Spielzeit). Der letzte Eintrag ist der Hauptberuf. Leer = noch nicht festgelegt.
+   */
+  career?: Array<{ job: Id; from?: Id; t: number }>;
+  /** Herkunft: Wurzel (Start in Epoche 1–6), später Setzling (Schule) und Pfropfreis (Universität). */
+  origin?: 'root' | 'seedling' | 'graft';
 }
 
 export interface ResidentsState {
@@ -730,4 +779,6 @@ export type GameEvent =
   | { type: 'full'; res: Id }
   | { type: 'load'; id: Id; load: number }
   | { type: 'message'; text: string }
-  | { type: 'resident'; id: number };
+  | { type: 'resident'; id: number }
+  | { type: 'residentLevel'; id: number; job: Id; level: number }
+  | { type: 'promotion'; id: number; job: Id; from: Id };

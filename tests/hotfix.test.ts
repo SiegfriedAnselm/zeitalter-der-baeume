@@ -208,9 +208,16 @@ describe('Fähigkeiten nur während einer Welle', () => {
 describe('Bewohnerkosten an den Lagern', () => {
   it('jeder Bewohner bis zur höchsten Grenze passt in die Lager seiner Epoche; der Aufstiegs-Bewohner kostet ≥ 70 % davon', () => {
     const g = new Game(content);
-    const maxCap = residentCap(epochStoresAll(g));
     const marks = residentMarks(g);
-    expect(marks[marks.length - 1][1]).toBeGreaterThanOrEqual(maxCap);
+    // Runde 3, Phase 3: Das Wohnhaus hat keine Obergrenze mehr – geprüft wird bis zur letzten Marke; das Wohnhaus muss
+    // sie mit allen Gütern der Zukunft erreichen können (Level 16), danach steigen die Kosten weiter
+    const last = marks[marks.length - 1][1];
+    const maxCap = Math.min(residentCap(epochStoresAll(g)), last);
+    const h = new Game(content);
+    h.state.nodes.house = { tier: 1, level: content.nodes.find((n) => n.id === 'house')!.cost.table!.length + 1 };
+    h.recompute();
+    expect(residentCap(h)).toBeGreaterThanOrEqual(last);
+    expect(residentCostAt(g, last + 10, true).food.toNumber()).toBeGreaterThan(residentCostAt(g, last, true).food.toNumber());
     for (let k = 2; k <= maxCap; k++) {
       const e = residentEpoch(g, k);
       for (const [r, v] of Object.entries(residentCostAt(g, k, true))) {

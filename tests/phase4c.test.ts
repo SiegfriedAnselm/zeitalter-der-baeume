@@ -49,8 +49,10 @@ describe('Phase 4c – Werkzeuge als Güter', () => {
     expect(g.makersOf('stonehammer').map((n) => n.id)).toEqual(['workbench']);
     expect(g.makersOf('chisel').map((n) => n.id)).toEqual(['foundry']);
     expect(g.makersOf('saw').map((n) => n.id)).toEqual(['toolsmith']);
-    expect(byId.get('workbench')!.job).toBe('toolmaker');
-    expect(content.professions.find((p) => p.id === 'toolmaker')?.name).toBe('Werkzeugmacher');
+    // Runde 3, Phase 3: Der Werkplatz ist eine Tätigkeit des Holzfällers (Berufsbaum, SPIELDESIGN 9.5); den
+    // Werkzeugmacher gibt es nicht mehr
+    expect(byId.get('workbench')!.job).toBe('woodcutter');
+    expect(content.professions.find((p) => p.id === 'toolmaker')).toBeUndefined();
   });
 
   it('neue Knoten folgen den Verflechtungs-Regeln (Leiter, Hürden, Forschung für Stufe II)', () => {

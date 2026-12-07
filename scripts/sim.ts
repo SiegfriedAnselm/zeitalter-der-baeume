@@ -54,6 +54,29 @@ for (const a of content.ages) {
 }
 const nov = noveltyGap(report, Math.min(3600, hours * 3600));
 console.log(`  ${check(nov.length <= 60)} längste Strecke ohne Neuigkeit in der ersten Stunde: ${fmtTime(nov.length)} ab ${fmtTime(nov.from)} (Ziel: jede Minute etwas Neues)`);
+{
+  const old = noveltyGap(report, Math.min(3600, hours * 3600), false);
+  console.log(`     ohne Bewohner-Ereignisse (Hauptberuf, Beförderung) gezählt: ${fmtTime(old.length)} ab ${fmtTime(old.from)}`);
+}
+// Runde 3, Phase 3: Berufe und Berufslinien
+{
+  const g = report.game!;
+  const list = g.state.residents.list;
+  const mains = report.milestones.filter((m) => m.text.startsWith('Hauptberuf:'));
+  const promos = report.milestones.filter((m) => m.text.startsWith('befördert:'));
+  console.log('\nPhase 3 – Berufe:');
+  console.log(`     erster Hauptberuf nach ${t(mains[0]?.t)}, 4 Hauptberufe nach ${t(mains[3]?.t)} (Meilenstein E1 → E2 ab Phase 4)`);
+  console.log(`     erste Beförderung nach ${t(promos[0]?.t)} (${promos[0]?.text.slice(11) ?? '–'}), insgesamt ${promos.length}`);
+  const byJob = new Map<string, number>();
+  for (const r of list) {
+    const m = r.career?.[r.career.length - 1]?.job;
+    const k = m ? content.professions.find((p) => p.id === m)!.name : 'ohne Hauptberuf';
+    byJob.set(k, (byJob.get(k) ?? 0) + 1);
+  }
+  console.log(`     Ende: ${list.length} Bewohner – ${[...byJob].map(([k, n]) => `${k} ${n}`).join(', ')}`);
+  const lv = report.residentLevels.length;
+  console.log(`     Bewohner-Level-Aufstiege: ${lv}`);
+}
 const idle30 = report.idle.filter((s) => s.from < 1800).reduce((m, s) => Math.max(m, s.length), 0);
 const idleLater = report.idle.filter((s) => s.from >= 1800).reduce((m, s) => Math.max(m, s.length), 0);
 console.log(`  ${check(idle30 <= 180)} längster Stillstand (nichts bezahlbar) in den ersten 30 min: ${fmtTime(idle30)} (Ziel höchstens 2–3 min)`);

@@ -5,6 +5,7 @@ import { D, fmt, setNumberFormat, type NumberFormat } from '../engine/num';
 import { applyOffline, exportText, loadSave, oldSaveText, OLD_SAVE_KEY, saveGame, SAVE_KEY, type OfflineSummary } from '../engine/save';
 import { appVersion } from '../data/changelog';
 import type { GameEvent, Id } from '../engine/types';
+import { jobName, promotionsFor } from '../engine/residents';
 
 export type Route = { level: 1 } | { level: 2; realm: Id } | { level: 3; realm: Id; cat: Id };
 
@@ -38,6 +39,7 @@ export type Selection =
   | { kind: 'enemies' }
   | { kind: 'resident'; id: number }
   | { kind: 'residents' }
+  | { kind: 'prof'; id: Id }
   | { kind: 'offline'; summary: OfflineSummary }
   | null;
 
@@ -217,6 +219,23 @@ class Store {
       if (r) this.toast(`${r.name} zieht ins Dorf`, 'Antippen für die Bewohnerkarte', '#5f8a3a', undefined, { kind: 'resident', id: r.id });
     } else if (e.type === 'message') {
       this.toast(e.text);
+    } else if (e.type === 'residentLevel') {
+      // Runde 3, Phase 3: nur die wichtigen Level melden – Hauptberuf (4) und Meister (5)
+      const r = g.state.residents.list.find((x) => x.id === e.id);
+      const b = g.balance.residents;
+      if (!r || e.level < b.mainLevel) return;
+      const job = jobName(g.content, e.job, r.female);
+      const canPromote = promotionsFor(g, r).length > 0;
+      this.toast(
+        e.level >= 5 ? `${r.name}: Meister als ${job}` : `${r.name} ist ${job} Level ${e.level}`,
+        canPromote ? 'Kann befördert werden – antippen' : e.level === b.mainLevel ? 'Hauptberuf erreicht' : undefined,
+        '#5f8a3a',
+        undefined,
+        { kind: 'resident', id: r.id },
+      );
+    } else if (e.type === 'promotion') {
+      const r = g.state.residents.list.find((x) => x.id === e.id);
+      if (r) this.toast(`${r.name} wird ${jobName(g.content, e.job, r.female)}`, 'Neuer Hauptberuf, Level 1', '#5f8a3a', undefined, { kind: 'resident', id: r.id });
     }
   }
 

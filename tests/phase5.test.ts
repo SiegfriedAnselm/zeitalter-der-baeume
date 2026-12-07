@@ -211,11 +211,14 @@ describe('Phase 5 – Verluste, Miliz, Krankenhaus', () => {
     expect(defenders(g).some((d) => d.id === 'militia')).toBe(true);
     expect(armyTotals(g).size).toBe(4);
     const r0 = rs.list[0];
+    // Runde 3, Phase 3: Kampferfahrung füllt das Miliz-Level (1–5); kurz vor Level 2 hebt eine Welle es an
+    r0.xp.militia = content.balance.residents.levelMin[0] - 1;
     const before = skillOf(g, r0, 'militia');
     const n = rs.list.length;
     applyLosses(g, 1, true);
     expect(rs.list.length).toBe(n); // niemand stirbt
     expect(rs.list.slice(0, 4).filter((r) => isWounded(g, r)).length).toBe(4);
+    expect(rs.list[1].xp.militia).toBe(content.balance.army.militiaXpPerWave);
     expect(skillOf(g, r0, 'militia')).toBeGreaterThan(before);
     expect(militiaStats(g).count).toBe(0); // Verwundete kämpfen nicht
   });

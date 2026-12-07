@@ -4,7 +4,7 @@
 import type { MilitiaDef, UnitDef } from './combat';
 import type { Game } from './game';
 import { D, type Decimal } from './num';
-import { isWounded, skillOf, woundResidents } from './residents';
+import { gainXp, isWounded, skillOf, woundResidents } from './residents';
 import type { ArmyState, Id, Resident, Troop } from './types';
 
 export function newArmy(): ArmyState {
@@ -171,7 +171,7 @@ export interface MilitiaStats {
   hp: number;
   speed: number;
   dps: number;
-  /** Durchschnittliche Fähigkeit (×1 … ×(1+skillMax)). */
+  /** Durchschnittliche Leistung nach Bewohner-Level (×1 … ×1,7). */
   skill: number;
 }
 
@@ -213,7 +213,7 @@ export function applyLosses(g: Game, lossFrac: number, fought: boolean): ArmyLos
   // Miliz: Kampferfahrung für alle, die dabei waren
   const m = militiaDef(g);
   const members = militiaMembers(g);
-  if (m && fought) for (const r of members) r.xp[m.job] = (r.xp[m.job] ?? 0) + b.militiaXpPerWave;
+  if (m && fought) for (const r of members) gainXp(g, r, m.job, b.militiaXpPerWave);
   if (f <= 0) return out;
   for (const [id, t] of Object.entries(a.units)) {
     const lossP = t.plain * f * b.deathShare + (t.cp ?? 0);

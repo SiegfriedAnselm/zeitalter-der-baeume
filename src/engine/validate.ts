@@ -15,6 +15,18 @@ export function validateContent(c: Content): string[] {
   const realms = new Set(c.realms.map((r) => r.id));
   const cats = new Set(c.categories.map((x) => x.id));
   const nodes = new Set(c.nodes.map((x) => x.id));
+  // Runde 3, Phase 3: Berufsbaum – Vorberufe gibt es, sie liegen in einer früheren Epoche, Startberufe nur in Epoche 1
+  const profs = new Map(c.professions.map((p) => [p.id, p]));
+  for (const p of c.professions) {
+    if (p.epoch === undefined) continue;
+    if (!p.root && !p.from?.length) errors.push(`Beruf ${p.id}: weder Startberuf noch Vorberuf`);
+    if (p.root && p.epoch !== 1) errors.push(`Beruf ${p.id}: Startberuf außerhalb von Epoche 1`);
+    for (const f of p.from ?? []) {
+      const q = profs.get(f);
+      if (!q) errors.push(`Beruf ${p.id}: Vorberuf ${f} fehlt`);
+      else if ((q.epoch ?? 0) >= p.epoch) errors.push(`Beruf ${p.id}: Vorberuf ${f} nicht aus einer früheren Epoche`);
+    }
+  }
   for (const r of c.resources) {
     dup('res:' + r.id);
     if (r.storage && !groups.has(r.storage)) errors.push(`Rohstoff ${r.id}: Lagergruppe ${r.storage} fehlt`);
@@ -32,7 +44,7 @@ export function validateContent(c: Content): string[] {
     if ('any' in k) return k.any.forEach((x) => cond(where, x));
     if ('not' in k) return cond(where, k.not);
     if ('atLeast' in k) return k.of.forEach((x) => cond(where, x));
-    if ('skill' in k && k.skill !== '*' && !c.professions.some((p) => p.id === k.skill)) errors.push(`${where}: Beruf ${k.skill} fehlt`);
+    if ('jobLevel' in k && k.jobLevel !== '*' && !c.professions.some((p) => p.id === k.jobLevel)) errors.push(`${where}: Beruf ${k.jobLevel} fehlt`);
     if ('flag' in k && k.flag.startsWith('research:') && !researchIds.has(k.flag.slice(9))) errors.push(`${where}: Forschung ${k.flag.slice(9)} fehlt`);
     if ('res' in k && !res.has(k.res)) errors.push(`${where}: Rohstoff ${k.res} fehlt`);
     if ('node' in k && !nodes.has(k.node)) errors.push(`${where}: Knoten ${k.node} fehlt`);

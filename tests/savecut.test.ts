@@ -26,11 +26,12 @@ describe('Spielstand-Schnitt (Runde 3, Phase 1)', () => {
   // Runde 3, Phase 2: v14 (Nahrung in Sorten, Wald als Knoten) – Schnitt bleibt bei 13, v13 wird migriert
   // Runde 3, Phase 2.8: zweiter Schnitt bei v18 (Stufen als eigene Knoten, neue Kennungen – einmaliger Neustart)
   // Runde 3, Phase 2.9: v19 (Lagerung) wird von v18 migriert
-  it('Schnitt bei Version 18, ab der wieder migriert wird (aktuell v19)', () => {
-    expect(SAVE_VERSION).toBe(19);
+  // Runde 3, Phase 3: v20 (Berufe und Berufslinien) wird von v19 migriert
+  it('Schnitt bei Version 18, ab der wieder migriert wird (aktuell v20)', () => {
+    expect(SAVE_VERSION).toBe(20);
     expect(SAVE_CUT_VERSION).toBe(18);
     const g = new Game(content);
-    expect(deserialize(serialize(g.state), content).version).toBe(19);
+    expect(deserialize(serialize(g.state), content).version).toBe(20);
   });
 
   it('ein Stand von 0.8.6 (v17) wird sauber abgelehnt, nichts stürzt ab, der Rohtext bleibt zum Sichern', () => {

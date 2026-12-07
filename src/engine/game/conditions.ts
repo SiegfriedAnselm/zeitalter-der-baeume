@@ -1,7 +1,7 @@
 // Bedingungen, Sichtbarkeit/Nebel („???“), Entdecken, Hürden und Benötigt-Liste.
 // Teil der Klasse Game (../game.ts): Game reicht die Methoden hierher weiter (Runde 3, Phase 2.4).
 import type { Cond, Id } from '../types';
-import { bestSkillShare } from '../residents';
+import { bestJobLevel, mainJobCount } from '../residents';
 import { stageId } from '../formulas';
 
 import type { Game, ReqItem } from '../game';
@@ -25,7 +25,9 @@ export function check(game: Game, c: Cond | undefined): boolean {
     return c.eq === undefined ? f !== undefined : f === c.eq;
   }
   if ('visible' in c) return game.isVisible(c.visible);
-  if ('skill' in c) return bestSkillShare(game, c.skill) >= c.gte - 1e-9;
+  if ('jobLevel' in c) return bestJobLevel(game, c.jobLevel) >= c.gte;
+  if ('mainJobs' in c) return mainJobCount(game) >= c.mainJobs;
+  if ('promotions' in c) return game.stat('promotions').gte(c.promotions);
   if ('residents' in c) return game.state.residents.list.length >= c.residents;
   if ('wave' in c) return game.state.waves.best >= c.wave;
   if ('atLeast' in c) return c.of.filter((x) => game.check(x)).length >= c.atLeast;
@@ -52,7 +54,9 @@ export function condProgress(game: Game, c: Cond | undefined): { cur: number; ne
   if ('levels' in c) return { cur: game.totalLevels, need: c.levels, cond: c };
   if ('residents' in c) return { cur: game.state.residents.list.length, need: c.residents, cond: c };
   if ('wave' in c) return { cur: game.state.waves.best, need: c.wave, cond: c };
-  if ('skill' in c) return { cur: Math.round(bestSkillShare(game, c.skill) * 100), need: Math.round(c.gte * 100), cond: c };
+  if ('jobLevel' in c) return { cur: bestJobLevel(game, c.jobLevel), need: c.gte, cond: c };
+  if ('mainJobs' in c) return { cur: mainJobCount(game), need: c.mainJobs, cond: c };
+  if ('promotions' in c) return { cur: game.stat('promotions').toNumber(), need: c.promotions, cond: c };
   if ('atLeast' in c) return { cur: c.of.filter((x) => game.check(x)).length, need: c.atLeast, cond: c };
   if ('node' in c) {
     const n = game.node(c.tier && c.tier > 1 ? stageId(c.node, c.tier) : c.node);

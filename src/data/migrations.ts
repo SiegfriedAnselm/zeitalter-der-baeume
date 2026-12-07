@@ -278,4 +278,112 @@ export function v18to19(s: any, content: Content): any {
   return { ...s, version: 19, research, flags, log };
 }
 
-export const saveMigrations: Content['saveMigrations'] = { 6: v6to7, 8: v8to9, 9: v9to10, 10: v10to11, 11: v11to12, 13: v13to14, 15: v15to16, 18: v18to19 };
+/** Beruf je Glied bis Spielstand v19 (vor dem Berufsbaum) – für die Migration v19 → v20. */
+const v19JobOfNode: Record<string, string> = {
+  forester: 'woodcutter', lumberjack: 'woodcutter', sawmill: 'carpenter', platemill: 'carpenter',
+  gatherer: 'gatherer', hunter: 'hunter', fisher: 'fisher', field: 'farmer',
+  stonecollector: 'gatherer', quarry: 'stonemason', mason: 'stonemason',
+  reedcutter: 'gatherer', ropery: 'farmer', workbench: 'toolmaker', toolsmith: 'smith',
+  tipmaker: 'stonemason', fletcher: 'carpenter', bowyer: 'bowyer', armorer: 'tanner', weaponsmith: 'smith',
+  coppermine: 'miner', tinmine: 'miner', smelter: 'smelter', foundry: 'smith',
+  shepherd: 'herder', weaver: 'herder', chickens: 'herder', cattle: 'tanner',
+  campfire: 'scholar', scribe: 'scholar', university: 'scholar',
+  ironmine: 'miner', charcoal: 'charcoaler', bloomery: 'smelter', blastfurnace: 'smelter',
+  goldpan: 'miner', goldmine: 'miner', mint: 'trader',
+  marblequarry: 'stonemason', polisher: 'stonemason',
+  steelworks: 'smelter', coalpit: 'miner',
+  papermill: 'carpenter', printer: 'scholar', saltpeterworks: 'miner', powdermill: 'chemist',
+  steamengine: 'engineer', factory: 'engineer',
+  oilrig: 'miner', refinery: 'chemist', powerplant: 'engineer',
+  sandpit: 'miner', siliconworks: 'chemist', chipfab: 'physicist', fusion: 'physicist',
+  m_militia: 'militia',
+  shrine: 'priest', priests: 'priest', theater: 'scholar', artists: 'stonemason',
+};
+
+/**
+ * v19 → v20 (Runde 3, Phase 3: Berufe und Berufslinien). Kein Neustart.
+ * - Erfahrung alter Berufe zieht zum neuen Beruf derselben Tätigkeit (z. B. Fischer → Jäger, Werkzeugmacher →
+ *   Holzfäller, Zimmermann am Sägewerk → Förster); bei zwei Quellen zählt die größere.
+ * - Laufbahn: Wer in einem Startberuf schon Level 4 hätte, hat ihn als Hauptberuf. Spätere Berufe mit Erfahrung
+ *   kommen in die Laufbahn, wenn ein Vorberuf schon darin steht (so bleibt erarbeitetes Können erhalten).
+ * - Gilden und Talente alter Berufe gehen an die Gilden der neuen Berufe (höchstes Level zählt), samt Entdeckung.
+ */
+export function v19to20(s: any, content: Content): any {
+  const t = s.time ?? 0;
+  const newJob: Record<string, string> = {};
+  for (const n of content.nodes) if (n.job && (n.stage ?? 1) === 1) newJob[n.id] = n.job;
+  // alter Beruf → neue Berufe (über die Glieder, die ihn hatten)
+  const remap = new Map<string, Set<string>>();
+  for (const [node, old] of Object.entries(v19JobOfNode)) {
+    const nj = newJob[node];
+    if (!nj) continue;
+    if (!remap.has(old)) remap.set(old, new Set());
+    remap.get(old)!.add(nj);
+  }
+  const profs = new Map(content.professions.map((p) => [p.id, p]));
+  // Erfahrung: je alter Beruf an den Beruf der ersten (frühesten) Tätigkeit
+  const firstOf = (old: string): string | undefined => {
+    const set = remap.get(old);
+    if (!set) return profs.has(old) ? old : undefined;
+    return [...set].sort((a, b) => (profs.get(a)?.epoch ?? 99) - (profs.get(b)?.epoch ?? 99))[0];
+  };
+  const b = content.balance.residents;
+  const levelOf = (m: number) => 1 + b.levelMin.filter((x) => m >= x - 1e-9).length;
+  const list = (s.residents?.list ?? []).map((r: any) => {
+    const xp: Record<string, number> = {};
+    for (const [j, m] of Object.entries((r.xp ?? {}) as Record<string, number>)) {
+      const nj = firstOf(j);
+      if (nj) xp[nj] = Math.max(xp[nj] ?? 0, m);
+    }
+    const career: Array<{ job: string; from?: string; t: number }> = [];
+    const roots = Object.entries(xp).filter(([j, m]) => profs.get(j)?.root && levelOf(m) >= b.mainLevel).sort((a, c) => c[1] - a[1]);
+    if (roots.length) {
+      career.push({ job: roots[0][0], t });
+      const later = Object.entries(xp)
+        .filter(([j, m]) => !profs.get(j)?.root && profs.get(j)?.epoch !== undefined && levelOf(m) >= 2)
+        .sort((a, c) => (profs.get(a[0])!.epoch ?? 0) - (profs.get(c[0])!.epoch ?? 0));
+      for (const [j] of later) {
+        const from = profs.get(j)!.from?.find((f) => career.some((c) => c.job === f) && levelOf(xp[f] ?? 0) >= b.mainLevel);
+        if (from && !career.some((c) => c.from === from)) career.push({ job: j, from, t });
+      }
+    }
+    return { ...r, xp, career, origin: r.origin ?? 'root' };
+  });
+  // Gilden, Talente und Gilden-Kategorien: alte Kennung → neue (höchstes Level)
+  const nodes: Record<string, any> = { ...(s.nodes ?? {}) };
+  const discovered: Record<string, any> = { ...(s.discovered ?? {}) };
+  const viewed: Record<string, any> = { ...(s.viewed ?? {}) };
+  const ids = (old: string, nj: string) => [
+    [`guild_${old}`, `guild_${nj}`],
+    [`talent_${old}_learn`, `talent_${nj}_learn`],
+    [`talent_${old}_master`, `talent_${nj}_master`],
+  ];
+  for (const [old, set] of remap) {
+    for (const nj of set) {
+      if (nj === old) continue;
+      for (const [a, c] of ids(old, nj)) {
+        for (const key of Object.keys(s.nodes ?? {})) {
+          if (key !== a && !key.startsWith(a + '_t')) continue;
+          const to = c + key.slice(a.length);
+          const st = s.nodes[key];
+          const cur = nodes[to];
+          if (!cur || (cur.level ?? 0) < (st.level ?? 0)) nodes[to] = { ...st };
+          if (s.discovered?.[key] !== undefined && discovered[to] === undefined) discovered[to] = s.discovered[key];
+        }
+      }
+      if (s.discovered?.['gj_' + old] !== undefined && discovered['gj_' + nj] === undefined) discovered['gj_' + nj] = s.discovered['gj_' + old];
+      if (s.viewed?.['gj_' + old]) viewed['gj_' + nj] = true;
+    }
+    // Alte Kennungen, die es nicht mehr gibt, entfernen
+    if (!profs.has(old) || !content.nodes.some((n) => n.job === old)) {
+      for (const key of Object.keys(nodes)) if (key === `guild_${old}` || key.startsWith(`guild_${old}_t`) || key.startsWith(`talent_${old}_`)) if (!content.nodes.some((n) => n.id === key)) delete nodes[key];
+    }
+  }
+  const text = 'Neu: Berufe und Berufslinien. Bewohner haben jetzt Level 1–5 je Tätigkeit, ab Level 4 einen Hauptberuf und können befördert werden (Gilden › Berufsbaum).';
+  // Hinweis nur, wenn schon jemand gearbeitet hat (sonst gibt es nichts umzustellen)
+  const worked = list.some((r: any) => Object.keys(r.xp).length > 0);
+  const log = worked ? [{ t, text, kind: 'info' }, ...(s.log ?? [])] : s.log ?? [];
+  return { ...s, version: 20, residents: { ...(s.residents ?? {}), list }, nodes, discovered, viewed, log };
+}
+
+export const saveMigrations: Content['saveMigrations'] = { 6: v6to7, 8: v8to9, 9: v9to10, 10: v10to11, 11: v11to12, 13: v13to14, 15: v15to16, 18: v18to19, 19: v19to20 };

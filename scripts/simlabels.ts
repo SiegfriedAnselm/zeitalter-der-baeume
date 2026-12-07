@@ -10,7 +10,9 @@ export function condLabel(c: Cond): string {
   if (c === true) return '–';
   if ('flag' in c && c.flag.startsWith('research:')) return `Forschung ${content.research.find((r) => r.id === c.flag.slice(9))?.name ?? c.flag}`;
   if ('node' in c) return `${nodeName(c.node)}${(c.tier ?? 1) > 1 ? ` Stufe ${c.tier}` : ''} L${c.level ?? 1}`;
-  if ('skill' in c) return `Bewohner als ${content.professions.find((p) => p.id === c.skill)?.name ?? 'irgendwas'}: Fähigkeit ≥ ${Math.round(c.gte * 100)} %`;
+  if ('jobLevel' in c) return `Bewohner als ${content.professions.find((p) => p.id === c.jobLevel)?.name ?? 'irgendwas'}: Level ${c.gte}`;
+  if ('mainJobs' in c) return `${c.mainJobs} Bewohner mit Hauptberuf`;
+  if ('promotions' in c) return `${c.promotions} Beförderungen`;
   if ('residents' in c) return `${c.residents} Bewohner`;
   if ('wave' in c) return `Welle ${c.wave}`;
   if ('res' in c) return `${c.gte} ${content.resources.find((r) => r.id === c.res)?.name ?? c.res} im Lager`;

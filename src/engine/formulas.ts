@@ -35,6 +35,7 @@ export function scale(base: number, s: Scaling, tier: number, level: number, b: 
     const v = scale(base, { ...s, cap: undefined }, tier, level, b).toNumber();
     return D(Math.sign(v) * Math.min(Math.abs(v), s.cap));
   }
+  if (s.stepGrowth !== undefined) return D(base * level + (s.stepGrowth * level * (level - 1)) / 2);
   if (s.growth === undefined) {
     const tf = s.tierFactor ?? tierMult(b);
     return D(base).mul(levelMult(level, b)).mul(D(tf).pow(tier - 1));
@@ -175,6 +176,13 @@ export function levelCost(
 ): Record<string, Decimal> {
   if (def.firstFree && tier === 1 && level === 1) return {};
   void ring;
+  if (def.cost.table?.length) {
+    // Runde 3, Phase 3: feste Tabelle (Wohnhaus), danach mit dem Level-Faktor weiter
+    const t = def.cost.table;
+    const row = t[Math.min(level, t.length) - 1];
+    const k = Math.pow(def.cost.levelMult ?? b.costLevelMult, Math.max(0, level - t.length)) * costFactor;
+    return Object.fromEntries(Object.entries(row).map(([r, v]) => [r, D(v).mul(k).ceil()]));
+  }
   const base = baseCostFor(def.cost, tier, level, b.stageExtraGoods ?? 0);
   const processor = def.effects.some((e) => e.type === 'convert');
   const lm = def.cost.levelMult ?? (processor ? b.costLevelMultProcessor : b.costLevelMult);
@@ -243,6 +251,7 @@ export function allInputs(e: ConvertEffect): Record<Id, number> {
 export function costResources(cost: CostDef): Set<Id> {
   const out = new Set<Id>();
   for (const l of cost.levels ?? []) for (const [r] of l) out.add(r);
+  for (const row of cost.table ?? []) Object.keys(row).forEach((r) => out.add(r));
   for (const t of cost.tiers) Object.keys(t).forEach((r) => out.add(r));
   if (cost.second) Object.keys(cost.second).forEach((r) => out.add(r));
   if (cost.extras) for (const x of Object.values(cost.extras)) Object.keys(x).forEach((r) => out.add(r));

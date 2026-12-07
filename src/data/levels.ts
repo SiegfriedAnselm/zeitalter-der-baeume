@@ -34,7 +34,7 @@ export function withLevels(nodes: NodeDef[], categories: CategoryDef[]): NodeDef
 
   return nodes.map((n) => {
     const c = n.cost;
-    if (!c.tiers.length || c.tiers.every((t) => Object.keys(t).every((r) => r === legacy))) return n;
+    if (c.table || !c.tiers.length || c.tiers.every((t) => Object.keys(t).every((r) => r === legacy))) return n;
     const own = new Set<Id>();
     for (const e of n.effects) {
       if (e.type === 'produce') own.add(e.res);

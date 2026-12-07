@@ -12,6 +12,19 @@ export interface ChangelogEntry {
 
 export const changelog: ChangelogEntry[] = [
   {
+    version: '0.9.4',
+    date: '07.12.2026',
+    title: 'Berufe und Berufslinien',
+    points: [
+      'Bewohner haben Level 1–5 je Tätigkeit. Wer zuerst Level 4 erreicht, hat seinen Hauptberuf; andere Tätigkeiten gehen dann nur bis Level 3.',
+      'Beförderung: Ab Level 4 kann ein Bewohner einen Beruf der nächsten Epoche lernen (Holzfäller → Förster, Köhler oder Steinmetz). Aus jedem Beruf nur einmal – du entscheidest.',
+      'Neu bei den Gilden: der Berufsbaum mit allen Linien bis zur Zukunft. Herkunft und Laufbahn stehen auf jeder Bewohnerkarte.',
+      'Bewohner-Liste mit Filtern (Beförderung möglich, ohne Arbeit, je Linie) und Zähler für freie Arbeitsplätze.',
+      'Das Wohnhaus hat keine Obergrenze mehr: +5, +6, +7 … Plätze; höhere Level brauchen Güter späterer Epochen.',
+      'Alte Spielstände bleiben: Erfahrung zieht zum passenden neuen Beruf um.',
+    ],
+  },
+  {
     version: '0.9.3',
     date: '07.12.2026',
     title: 'Wellen als eigener Reiter',

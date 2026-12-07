@@ -9,6 +9,7 @@ import {
   residentBlock,
   residentCap,
   residentCost,
+  jobLevel,
   skillOf,
   slotsOf,
   woundResidents,
@@ -18,8 +19,11 @@ import { deserialize, OldSaveError, serialize } from '../src/engine/state';
 import { applyOffline, offlineEfficiency } from '../src/engine/save';
 
 const b = content.balance.residents;
-/** Leistung eines leeren Platzes (Runde 3, Phase 2): 15 %, die Startberufe Jäger, Sammler und Holzfäller 50 %. */
-const empty = (job: string) => b.unstaffedJobs?.[job] ?? b.unstaffed;
+/**
+ * Leistung eines leeren Platzes (Runde 3, Phase 2): 15 %, die Start-Tätigkeiten 50 %. Runde 3, Phase 3: je Glied statt je
+ * Beruf (der Förster ist jetzt ein eigener Beruf, leer aber weiter 50 % wie vorher).
+ */
+const empty = (node: string) => b.unstaffedNodes?.[node] ?? b.unstaffed;
 
 function withFood(g: Game, food = 1e6) {
   g.state.nodes.granary = { tier: 1, level: 5 };
@@ -44,7 +48,8 @@ describe('Phase 4: Bewohner kaufen', () => {
     expect(b.cost.food).toBe(10);
   });
 
-  it('Platzgrenze: Grundwert, jedes Wohnhaus-Level +5', () => {
+  // Runde 3, Phase 3: Wohnhaus ohne Obergrenze, Platz je Level steigend (+5, +6, +7 …) statt immer +5
+  it('Platzgrenze: Grundwert, Wohnhaus +5, +6, +7 …', () => {
     const g = new Game(content);
     withFood(g);
     expect(residentCap(g)).toBe(b.baseCap);
@@ -53,7 +58,7 @@ describe('Phase 4: Bewohner kaufen', () => {
     expect(buyResident(g)).toBeNull();
     g.state.nodes.house = { tier: 1, level: 3 };
     g.recompute();
-    expect(residentCap(g)).toBe(b.baseCap + 15);
+    expect(residentCap(g)).toBe(b.baseCap + 5 + 6 + 7);
     expect(buyResident(g)).not.toBeNull();
   });
 
@@ -85,8 +90,8 @@ describe('Phase 4: Arbeitsplätze und Rechnung', () => {
     g.state.nodes.forester = { tier: 1, level: 1 };
     g.recompute();
     expect(slotsOf(g, 'forester')).toBe(1);
-    expect(workInfo(g, 'forester').factor).toBeCloseTo(empty('woodcutter'));
-    expect(g.machines.forester.max.toNumber() * 60).toBeCloseTo(10 * empty('woodcutter'));
+    expect(workInfo(g, 'forester').factor).toBeCloseTo(empty('forester'));
+    expect(g.machines.forester.max.toNumber() * 60).toBeCloseTo(10 * empty('forester'));
     const r = g.state.residents.list[0];
     expect(assign(g, r.id, 'forester')).toBe(true);
     g.recompute();
@@ -97,13 +102,14 @@ describe('Phase 4: Arbeitsplätze und Rechnung', () => {
     g.recompute();
     expect(slotsOf(g, 'forester_t2')).toBe(2);
     expect(slotsOf(g, 'forester')).toBe(0);
-    expect(workInfo(g, 'forester_t2').factor).toBeCloseTo((1 + empty('woodcutter')) / 2);
+    expect(workInfo(g, 'forester_t2').factor).toBeCloseTo((1 + empty('forester')) / 2);
   });
 
   // Runde 3, Phase 2 (Plan 2.7): leere Gebäude 15 % statt 65 %, die Startberufe Jäger, Sammler und Holzfäller 50 %
   it('leere Plätze: 15 % (z. B. Lagerfeuer, Werkplatz), Startberufe Jäger, Sammler, Holzfäller 50 %', () => {
     expect(b.unstaffed).toBe(0.15);
-    expect(b.unstaffedJobs).toEqual({ hunter: 0.5, gatherer: 0.5, woodcutter: 0.5 });
+    // Runde 3, Phase 3: je Glied – dieselben Glieder wie früher über die Berufe Jäger, Sammler und Holzfäller
+    expect(b.unstaffedNodes).toEqual({ hunter: 0.5, gatherer: 0.5, lumberjack: 0.5, forester: 0.5, stonecollector: 0.5, reedcutter: 0.5 });
     const g = new Game(content);
     g.state.residents.auto = false;
     for (const id of ['campfire', 'workbench', 'hunter', 'gatherer', 'lumberjack']) g.state.nodes[id] = { tier: 1, level: 1 };
@@ -115,17 +121,20 @@ describe('Phase 4: Arbeitsplätze und Rechnung', () => {
     expect(g.machines.gatherer.max.toNumber() * 60).toBeCloseTo(3);
   });
 
+  // Runde 3, Phase 3: Der Förster ist ein eigener Beruf (Beförderung aus dem Holzfäller); Leistung nach Bewohner-Level
   it('Grundrate × Beruf × Bewohner (Beispiel aus B.5: Gilde Level 3 = ×1,45)', () => {
     const g = new Game(content);
     g.state.nodes.forester = { tier: 1, level: 1 };
-    g.state.nodes.guild_woodcutter = { tier: 1, level: 3 };
+    g.state.nodes.guild_forester = { tier: 1, level: 3 };
     const r = g.state.residents.list[0];
     r.at = 'forester';
-    r.xp.woodcutter = 120; // gut zwei Stunden Erfahrung
+    r.career = [{ job: 'woodcutter', t: 0 }, { job: 'forester', from: 'woodcutter', t: 0 }];
+    r.xp.forester = 120; // zwei Stunden Erfahrung = Level 5
     g.recompute();
     const w = workInfo(g, 'forester');
     expect(w.jobMult).toBeCloseTo(1.45);
-    expect(w.avgSkill).toBeCloseTo(skillOf(g, r, 'woodcutter'));
+    expect(w.avgSkill).toBeCloseTo(skillOf(g, r, 'forester'));
+    expect(w.avgSkill).toBeCloseTo(b.levelMult[4]);
     expect(g.machines.forester.max.toNumber() * 60).toBeCloseTo(10 * 1.45 * w.avgSkill);
   });
 
@@ -166,50 +175,46 @@ describe('Phase 4: Arbeitsplätze und Rechnung', () => {
   });
 });
 
+// Runde 3, Phase 3: Bewohner-Level 1–5 je Tätigkeit statt stetiger Kurve (abgelöste Regel „abnehmende Lernkurve“)
 describe('Phase 4: Lernen durch Tun', () => {
-  it('gelernt wird nur der ausgeübte Beruf, mit abnehmender Lernkurve', () => {
+  it('gelernt wird nur die ausgeübte Tätigkeit, Level nach Arbeitsminuten, Leistung nach Level', () => {
     const g = new Game(content);
-    g.state.nodes.forester = { tier: 1, level: 1 };
+    g.state.nodes.lumberjack = { tier: 1, level: 1 };
     g.state.nodes.woodstore = { tier: 1, level: 5 };
     const r = g.state.residents.list[0];
-    r.at = 'forester';
+    r.at = 'lumberjack';
     g.recompute();
-    g.simulate(90 * 60, 5);
-    expect(r.xp.woodcutter).toBeCloseTo(90, 0);
+    g.simulate(b.levelMin[1] * 60 + 30, 5);
+    expect(r.xp.woodcutter).toBeCloseTo(b.levelMin[1] + 0.5, 0);
     expect(Object.keys(r.xp)).toEqual(['woodcutter']);
-    const s1 = skillOf(g, r, 'woodcutter');
-    expect(s1).toBeCloseTo(1 + b.skillMax / 2, 2); // Halbwertszeit
-    g.simulate(90 * 60, 5);
-    const s2 = skillOf(g, r, 'woodcutter');
-    expect(s2 - s1).toBeLessThan(s1 - 1); // zweite Hälfte bringt weniger
-    expect(skillOf(g, r, 'carpenter')).toBe(1); // als Zimmermann noch Anfänger
-    // Die Produktion übernimmt die Fähigkeit
-    expect(g.machines.forester.max.toNumber() * 60).toBeCloseTo(10 * s2, 1);
+    expect(jobLevel(g, r, 'woodcutter')).toBe(3);
+    expect(skillOf(g, r, 'woodcutter')).toBeCloseTo(b.levelMult[2]);
+    expect(skillOf(g, r, 'forester')).toBe(1); // als Förster noch Anfänger
   });
 
   it('Lehrlinge-Talent beschleunigt das Lernen; pausierte Glieder lehren nichts', () => {
     const g = new Game(content);
-    g.state.nodes.forester = { tier: 1, level: 1 };
+    g.state.nodes.lumberjack = { tier: 1, level: 1 };
     g.state.nodes.talent_woodcutter_learn = { tier: 1, level: 2 };
     const r = g.state.residents.list[0];
-    r.at = 'forester';
+    r.at = 'lumberjack';
     g.recompute();
     g.simulate(600);
     expect(r.xp.woodcutter).toBeCloseTo(10 * 1.5, 1);
-    g.setLoad('forester', 0);
+    g.setLoad('lumberjack', 0);
     g.simulate(600);
     expect(r.xp.woodcutter).toBeCloseTo(15, 1);
   });
 
   it('offline wird mit der Offline-Leistung weitergelernt', () => {
     const g = new Game(content);
-    g.state.nodes.forester = { tier: 1, level: 1 };
+    g.state.nodes.lumberjack = { tier: 1, level: 1 };
     const r = g.state.residents.list[0];
-    r.at = 'forester';
+    r.at = 'lumberjack';
     g.recompute();
     const eff = offlineEfficiency(g);
-    applyOffline(g, g.state.savedAt + 3600 * 1000);
-    expect(r.xp.woodcutter).toBeCloseTo(60 * eff, 0);
+    applyOffline(g, g.state.savedAt + 600 * 1000);
+    expect(r.xp.woodcutter).toBeCloseTo(10 * eff, 0);
   });
 });
 
@@ -223,7 +228,7 @@ describe('Phase 4: Verwundung und Krankenhaus', () => {
     g.recompute();
     woundResidents(g, 1);
     g.recompute();
-    expect(workInfo(g, 'forester').factor).toBeCloseTo(empty('woodcutter'));
+    expect(workInfo(g, 'forester').factor).toBeCloseTo(empty('forester'));
     expect(r.woundedUntil).toBeCloseTo(g.state.time + b.woundSec);
     g.simulate(b.woundSec + 2);
     expect(r.woundedUntil).toBeUndefined();
@@ -255,8 +260,10 @@ describe('Phase 4: Berufe in den Daten', () => {
     const missing = content.nodes.filter((n) => n.effects.some((e) => e.type === 'produce' || e.type === 'convert') && !n.job && !landscape(n)).map((n) => n.id);
     expect(missing).toEqual([]);
     for (const n of content.nodes) if (n.job) expect(ids.has(n.job), n.id).toBe(true);
-    const names = (ring: number) => content.professions.filter((p) => ['gatherer', 'woodcutter', 'hunter', 'fisher', 'farmer', 'herder', 'stonemason', 'carpenter', 'charcoaler', 'tanner', 'miner', 'smelter', 'smith', 'bowyer'].includes(p.id) && p.ring <= ring).length;
-    expect(names(3)).toBe(14);
+    // Runde 3, Phase 3: Berufsbaum (SPIELDESIGN 9.5) – 3 Start-, 9 Jungsteinzeit- und 12 Bronzezeit-Berufe
+    const names = (ring: number) => content.professions.filter((p) => p.epoch !== undefined && p.epoch <= ring).length;
+    expect(names(1)).toBe(3);
+    expect(names(3)).toBe(24);
     // Phase 5: Die Miliz (Bürgerwehr) kommt mit der Kaserne; Runde 3: die Kaserne steht schon spät in der Urzeit (AS B.3)
     expect(content.professions.find((p) => p.id === 'militia')!.ring).toBe(1);
     // Jede Gilde hat einen Gilden-Knoten und zwei Talente
@@ -273,7 +280,7 @@ describe('Phase 4: Berufe in den Daten', () => {
     g.buy('lumberjack');
     expect(g.isVisible('guilds')).toBe(true);
     expect(g.isVisible('gj_woodcutter')).toBe(true);
-    expect(g.isVisible('gj_carpenter')).toBe(false);
+    expect(g.isVisible('gj_forester')).toBe(false);
     expect(g.isVisible('house')).toBe(false); // erst nach dem ersten gekauften Bewohner
     withFood(g);
     buyResident(g);

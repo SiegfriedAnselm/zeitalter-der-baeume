@@ -258,7 +258,7 @@ Alle 10 Epochen vollständig in **`docs/REZEPTE.md`** (Rezept, Beruf, Energie, V
 ## 9. Bewohner und Berufe
 
 ### 9.1 Bewohner (heute)
-- Bewohner werden aufgenommen (Kosten Nahrung, sobald es Stoff gibt dazu Stoff, ab dem 10. Bretter, ab dem 30. Steinhammer), ein Wohnhaus (Level 1–20, +5 Plätze je Level). Namen und Geschlecht zufällig (gespeicherter Zufall). Kein Unterhalt. Bewohner sterben nicht, sie werden verwundet; die Heilerhütte/Krankenhaus heilt schneller.
+- Bewohner werden aufgenommen (Kosten Nahrung, sobald es Stoff gibt dazu Stoff, ab dem 10. Bretter, ab dem 30. Steinhammer), ein Wohnhaus (~~Level 1–20, +5 Plätze je Level~~ [VERALTET: Phase 3] → ohne Obergrenze, +5, +6, +7 … Plätze, Kosten Level n = n Güter bis zu den Chips der Zukunft [umgesetzt: Phase 3, 0.9.4]). Namen und Geschlecht zufällig (gespeicherter Zufall). Kein Unterhalt. Bewohner sterben nicht, sie werden verwundet; die Heilerhütte/Krankenhaus heilt schneller.
 - Arbeitsplätze je Kettenglied und Stufe; Automatik zum Einteilen (abschaltbar); Pause gibt Bewohner frei.
 - **Gilden** (Skilltree-Ebene): Gilden-Level +15 % für alle Bewohner eines Berufs, Talente „Lehrlinge“ und „Meisterstück“. Bleiben in Runde 3; eine Gilde erscheint mit dem ersten Bewohner im Beruf [Anpassung Phase 3].
 - **Miliz** (Bürgerwehr): Bewohner kämpfen ohne Kosten mit, lernen im Kampf, werden verwundet statt getötet.
@@ -267,7 +267,7 @@ Alle 10 Epochen vollständig in **`docs/REZEPTE.md`** (Rezept, Beruf, Energie, V
 - **Wachstum deutlich langsamer** (DE: „viel zu früh viel zu viele Bewohner“) [umgesetzt: Phase 2, 0.8.0].
 - **Kosten an den Lagern ausgerichtet** (Spieltest 0.8.0) [umgesetzt: Phase 2.6, 0.8.3]: Der letzte Bewohner, den ein Epochenaufstieg verlangt (7 → E2, 8 → E3, 20 → E4, 35 → E5; spätere Epochen über Marken in `balance.ts`), kostet 85 % der Lagergrenze seiner Epoche; dazwischen steigen die Kosten gleichmäßig. Lagergrenze der Epoche = jedes Lager auf der Stufe, die in der Epoche frei wird, Level 1, mit der Lager-Forschung der Epoche; bei Nahrung zählen nur die Rohsorten. Werkzeuge haben einen kleinen Anker (5 %). ~~×1,6 je Bewohner~~ [VERALTET: Phase 2.6].
 
-### 9.2 Erfahrung, Hauptberuf, Beförderung [GEPLANT: Phase 3]
+### 9.2 Erfahrung, Hauptberuf, Beförderung [umgesetzt: Phase 3, 0.9.4]
 - Jeder Bewohner sammelt Erfahrung in **jeder** Tätigkeit, die er ausübt (Level 1–5).
 - Wer in einer Tätigkeit **Level 4** erreicht, hat damit seinen **Hauptberuf**; alle anderen Tätigkeiten gehen danach nur bis Level 3. Vorher ist er nicht festgelegt.
 - **Beförderung:** Ein höherer Beruf setzt **Level 4 im Vorberuf** voraus; der neue Beruf wird Hauptberuf.
@@ -276,12 +276,12 @@ Alle 10 Epochen vollständig in **`docs/REZEPTE.md`** (Rezept, Beruf, Energie, V
 
 | Epoche des Spielers | Einstieg neuer Bewohner |
 |---|---|
-| 1–6 | immer als Jäger, Sammler oder Holzfäller (Level 1) – Herkunft **Wurzel** |
+| 1–6 | immer als Jäger, Sammler oder Holzfäller (Level 1) – Herkunft **Wurzel** [umgesetzt: Phase 3] |
 | ab 7 | **Schule:** Einstieg in der eigenen Linie auf dem Beruf der Epoche 3 (Level 1), kostet Bücher – Herkunft **Setzling** [GEPLANT: Phase 11] |
 | ab 9 | **Universität:** Bewohner mit Level 4 in Epoche 3 seiner Linie studiert die Berufe der Epochen 4–5 („Geschichtsstudium“, kostet Bücher + Daten, belegt einen Studienplatz) und steht danach in Epoche 5 auf Level 1 – Herkunft **Pfropfreis**. Erzeugt keine fertigen Bewohner [GEPLANT: Phase 12] |
 
 - **Herkunft** sichtbar an jedem Bewohner (Wurzel / Setzling / Pfropfreis), Laufbahn einsehbar (z. B. Holzfäller → Förster → Köhler …), Filter „Wurzel-Bewohner je Linie“ und „Wie weit bis zum Meisterberuf“.
-- **Teamjobs** (ab Epoche 5, PK 0.8): Hauptkraft + Gehilfe derselben Linie mit niedrigerem Level; Tempo nach dem Durchschnitt beider Level; einer allein = Stillstand (0 %). Roboter/KI nie beide Plätze. Teamjobs: Zweimann-Säge (5), Großguss (5), Glashütte (6), Druckerpresse (6), Kanonengießerei (6), Lokomotive (7), Hochofen-Abstich (7), Raffinerie-Leitstand (8), Reinraum (9), Ritualkreis (10). [Engine: Phase 3, Inhalte: Phase 10 ff.]
+- **Teamjobs** (ab Epoche 5, PK 0.8): Hauptkraft + Gehilfe derselben Linie mit niedrigerem Level; Tempo nach dem Durchschnitt beider Level; einer allein = Stillstand (0 %). Roboter/KI nie beide Plätze. Teamjobs: Zweimann-Säge (5), Großguss (5), Glashütte (6), Druckerpresse (6), Kanonengießerei (6), Lokomotive (7), Hochofen-Abstich (7), Raffinerie-Leitstand (8), Reinraum (9), Ritualkreis (10). [Engine umgesetzt: Phase 3; Inhalte: GEPLANT Phase 10 ff.]
 - **Ältestenrat** (Epoche 10): Bewohner mit einer Linie über **≥ 6 Epochen** können aufsteigen und erzeugen laufend Weisheit statt zu produzieren. Meister zählen automatisch dazu.
 
 ### 9.3 Arbeiten ohne Bewohner [umgesetzt: Phase 2, 0.8.0]
@@ -301,7 +301,7 @@ Gebäude ohne Bewohner laufen mit **15 %** (Spanne 10–20 %, Wert in `balance.t
 
 Wird eine Meisterstelle frei, zeigt das Spiel, welche Wurzel-Bewohner am nächsten dran sind (für alle fünf). Andere Bewohner auf demselben Weg werden stattdessen Alchemist, Lichtmagier, Schattenhexer usw.
 
-### 9.5 Berufsbaum Epoche 1–10 [GEPLANT: Phase 3 (Daten), Inhalte je Epoche]
+### 9.5 Berufsbaum Epoche 1–10 [umgesetzt: Phase 3 (Daten in `src/data/professions.ts`, Berufsbaum bei den Gilden); Tätigkeiten je Epoche GEPLANT ab Phase 4]
 Nach PK „Berufslinien“, ergänzt um den Priesterzweig der Wissens-Linie (Hohepriester) und den Hexenmeister. **Phase 0b (Spieler):** Der Psychologe führt nicht mehr zum Datenanalysten, sondern zum neuen **Parapsychologen** (Epoche 9) und von dort zum Hexenmeister. Der Datenanalyst bleibt in Epoche 9 und kommt aus dem **Professor**; die KI-Berufe (KI-Forscher, KI-Aufseher) kommen nur noch aus dem Professor. Beförderung immer ab Level 4. Ein Beruf kann aus mehreren Vorberufen entstehen (Wege treffen sich). Meisterberufe fett.
 
 | Ep. | Beruf | entsteht aus | wird befördert zu (nächste Epoche) |
@@ -853,7 +853,7 @@ Grundregel: heute Ring 1 (Steinzeit) → Urzeit **oder** Jungsteinzeit nach Plan
 | 9 | Computer, Robotik |
 | 10 | neu (Abschnitt 10) |
 
-### 23.4 Berufe (`src/data/guilds.ts`)
+### 23.4 Berufe (`src/data/guilds.ts`) [umgesetzt: Phase 3, 0.9.4 – Baum in `src/data/professions.ts`]
 
 | ID | heute | Ring | Runde 3 (Berufsbaum 9.5) |
 |---|---|---|---|

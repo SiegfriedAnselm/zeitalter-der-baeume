@@ -28,9 +28,9 @@ interface Weave {
 const R = (id: Id): Cond => ({ flag: 'research:' + id });
 const N = (id: Id, level = 1, tier = 1): Cond => ({ node: id, level, tier });
 const all = (...c: Cond[]): Cond => ({ all: c });
-/** Bewohner-Fähigkeit: Geselle ≥ 40 %, Meister ≥ 60 % (VERFLECHTUNG.md 1). */
-const journeyman = (job: Id): Cond => ({ skill: job, gte: 0.4 });
-const master = (job: Id): Cond => ({ skill: job, gte: 0.6 });
+/** Bewohner-Level (Runde 3, Phase 3; VERFLECHTUNG.md 1): Geselle = Level 3, Meister = Level 4 (Hauptberuf). */
+const journeyman = (job: Id): Cond => ({ jobLevel: job, gte: 3 });
+const master = (job: Id): Cond => ({ jobLevel: job, gte: 4 });
 /**
  * Werkzeug-Verschleiß (Phase 4c): Grundwerkzeug `res` (1 je `per` Stück Ertrag) und bessere Werkzeuge als Wahl, die
  * länger halten und einen Bonus geben. Steinwerkzeuge greifen schon auf Stufe I ab Level 4 (`stone`), sonst ab Stufe II.
@@ -158,7 +158,7 @@ export const weaves: Record<Id, Weave> = {
   workbench: {
     // Runde 3, Phase 2: Werkplatz – Fell als Unterlage, Knochen als Druckstab
     ladder: { 2: ['fur'], 3: ['bones'], 4: ['ropes'], 5: ['stoneaxe'] },
-    l5: all(R('stoneshaping'), journeyman('toolmaker')),
+    l5: all(R('stoneshaping'), journeyman('woodcutter')),
     t2: R('bronzecasting'),
     t3: R('ironworking'),
     push: { quarry: 0.03 },
@@ -177,7 +177,7 @@ export const weaves: Record<Id, Weave> = {
   },
   bowyer: {
     ladder: { 2: ['leather'], 4: ['scraper'], 5: ['feathers'] },
-    l5: all(R('archery'), journeyman('bowyer')),
+    l5: all(R('archery'), journeyman('woodworker')),
     t2: R('husbandry'),
     wear: tool('scraper', 20, [['saw', 75, 0.2]]),
     push: { b_range: 0.03 },
@@ -192,7 +192,7 @@ export const weaves: Record<Id, Weave> = {
   tinmine: { ladder: { 2: ['ropes'], 4: ['leather'], 5: ['chisel'] }, l5: all(R('mining'), N('coppermine', 4)), t2: R('alloys'), wear: tool('stonehammer', 30, [['chisel', 90, 0.2], ['pickaxe', 180, 0.3]]) },
   // Brennholz: 1 Stamm je Guss (2 Bronze)
   smelter: { ladder: { 2: ['leather'], 4: ['bellows'], 5: ['cloth'] }, l5: R('bronzecasting'), t2: all(R('alloys'), N('charcoal')), wear: { res: 'logs', per: 2, fromTier: 1 } },
-  foundry: { ladder: { 2: ['logs'], 4: ['leather'], 5: ['cloth'] }, l5: all(R('bronzecasting'), journeyman('smith')), t2: R('alloys'), wear: tool('bellows', 30, [], stone), push: {} },
+  foundry: { ladder: { 2: ['logs'], 4: ['leather'], 5: ['cloth'] }, l5: all(R('bronzecasting'), journeyman('smelter')), t2: R('alloys'), wear: tool('bellows', 30, [], stone), push: {} },
   metalstore: { ladder: { 2: ['ropes'], 4: ['plates'], 5: ['bronze'] }, l5: R('mining'), t2: N('b_warehouse', 3) },
 
   // ---------------------------------------------------------------- Weide
@@ -220,7 +220,7 @@ export const weaves: Record<Id, Weave> = {
   // ---------------------------------------------------------------- Gold
   goldpan: { ladder: { 2: ['reed'], 4: ['cloth'], 5: ['planks'] }, l5: N('fisher', 5), t2: R('banking') },
   goldmine: { ladder: { 2: ['ropes'], 4: ['plates'], 5: ['food'] }, l5: all(N('ironmine', 4), N('d_wall', 3, 2)), t2: R('banking'), wear: tool('chisel', 30, [['pickaxe', 120, 0.3]]) },
-  mint: { ladder: { 2: ['coal'], 4: ['tongs'], 5: ['blocks'] }, l5: all(R('currency'), journeyman('trader')), t2: R('banking') },
+  mint: { ladder: { 2: ['coal'], 4: ['tongs'], 5: ['blocks'] }, l5: all(R('currency'), journeyman('smith')), t2: R('banking') },
   treasury: { ladder: { 2: ['ropes'], 4: ['plates'], 5: ['coins'] }, l5: R('currency'), t2: N('b_warehouse', 5) },
 
   // ---------------------------------------------------------------- Logistik
@@ -283,9 +283,11 @@ export const statPushes: Record<Id, Array<{ key: string; amount: number; cap?: n
   mint: [{ key: 'cost%:*', amount: -0.01, cap: 0.05 }],
 };
 
-/** Wohnhaus: wechselt alle 5 Level das Material, mit Hürden ab Level 6, 11 und 16. */
-const houseWeave: Pick<NodeDef, 'gates'> & { extras: Record<number, Record<Id, number>> } = {
-  extras: { 2: { food: 10 }, 6: { planks: 12, reed: 12 }, 11: { blocks: 10, cloth: 10 }, 16: { plates: 10, leather: 10 } },
+/**
+ * Wohnhaus: Hürden ab Level 6, 11 und 16. Die Kosten stehen seit Runde 3, Phase 3 als Tabelle am Wohnhaus selbst
+ * (`guilds.ts`, ein Gut späterer Epochen je Level).
+ */
+const houseWeave: Pick<NodeDef, 'gates'> = {
   gates: { level: { 6: N('b_townhall', 3), 11: N('b_hospital'), 16: N('scribe') } },
 };
 
@@ -325,7 +327,7 @@ export function weave(nodes: NodeDef[]): NodeDef[] {
   return nodes.map((n) => {
     if (n.id === 'house') {
       const { second: _s, ...cost } = n.cost;
-      return { ...n, cost: { ...cost, extras: houseWeave.extras }, gates: houseWeave.gates };
+      return { ...n, cost, gates: houseWeave.gates };
     }
     const w = weaves[n.id];
     let out: NodeDef = n;

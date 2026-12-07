@@ -1,63 +1,45 @@
 import type { CategoryDef, Cond, NodeDef, ProfessionDef } from '../engine/types';
 import { tiered } from './costs';
 
+import { treeProfessions } from './professions';
+
 /**
- * Gilden (Phase 4): Berufe nach PROJEKTWISSEN.md B.5. `ring` = Epoche aus B.5; die Gilde erscheint früher,
- * wenn ein Kettenglied mit diesem Beruf schon früher kommt (siehe `withJobs`).
+ * Berufe: der Berufsbaum (Runde 3, Phase 3, `professions.ts`) und die Miliz (eigene Rangfolge, nicht im Baum).
+ * `ring` = Epoche; die Gilde erscheint früher, wenn ein Kettenglied mit diesem Beruf schon früher kommt (`withJobs`).
  */
 export const professions: ProfessionDef[] = [
-  // Epoche 1 (Urzeit)
-  { id: 'gatherer', name: 'Sammler', female: 'Sammlerin', icon: 'food', ring: 1, desc: 'Beeren und Fasern, Lesesteine, Schilf am Ufer' },
-  { id: 'woodcutter', name: 'Holzfäller', female: 'Holzfällerin', icon: 'axe', ring: 1, desc: 'Fällen im Wald, später auch Pflanzen' },
-  { id: 'hunter', name: 'Jäger', female: 'Jägerin', icon: 'bow', ring: 1, desc: 'Fleisch, Fell und Knochen' },
-  { id: 'fisher', name: 'Fischer', female: 'Fischerin', icon: 'fish', ring: 2, desc: 'Netze und Reusen am Fluss' },
-  { id: 'farmer', name: 'Bauer', female: 'Bäuerin', icon: 'wheat', ring: 2, desc: 'Felder bestellen, Seile drehen' },
-  // Phase 4c / Runde 3, Phase 2: Werkplatz (Steinwerkzeuge, Knochenspeer, Pfeilspitzen)
-  { id: 'toolmaker', name: 'Werkzeugmacher', female: 'Werkzeugmacherin', icon: 'hammer', ring: 1, desc: 'Axt, Hammer, Grabstock, Schaber und Speer' },
-  // Epoche 2 (Jungsteinzeit); der Hirte kommt mit der Weide in der Bronzezeit
-  { id: 'herder', name: 'Hirte', female: 'Hirtin', icon: 'sheep', ring: 3, desc: 'Schafe, Hühner, Wolle und Stoff' },
-  { id: 'stonemason', name: 'Steinmetz', female: 'Steinmetzin', icon: 'wall', ring: 2, desc: 'Fels brechen, Quader und Spitzen schlagen' },
-  { id: 'carpenter', name: 'Zimmermann', female: 'Zimmerin', icon: 'saw', ring: 2, desc: 'Sägen, Leimen, Schäfte schnitzen' },
-  { id: 'charcoaler', name: 'Köhler', female: 'Köhlerin', icon: 'coal', ring: 2, desc: 'Meiler für Holzkohle' },
-  { id: 'tanner', name: 'Gerber', female: 'Gerberin', icon: 'hide', ring: 2, desc: 'Häute zu Leder, Leder zu Rüstung' },
-  // Epoche 3 (Bronzezeit)
-  { id: 'miner', name: 'Bergmann', female: 'Bergfrau', icon: 'ore', ring: 3, desc: 'Erz, Gold und Kohle aus dem Berg' },
-  { id: 'smelter', name: 'Schmelzer', female: 'Schmelzerin', icon: 'fire', ring: 3, desc: 'Öfen für Bronze, Eisen und Stahl' },
-  { id: 'smith', name: 'Schmied', female: 'Schmiedin', icon: 'anvil', ring: 3, desc: 'Werkzeuge und Klingen' },
-  { id: 'bowyer', name: 'Bogenbauer', female: 'Bogenbauerin', icon: 'bow', ring: 3, desc: 'Bögen mit Sehne' },
-  // Epoche 4 (Eisenzeit/Antike)
-  { id: 'builder', name: 'Baumeister', female: 'Baumeisterin', icon: 'hammer', ring: 4, desc: 'Repariert schneller (ab Phase 8)' },
-  { id: 'trader', name: 'Händler', female: 'Händlerin', icon: 'coin', ring: 4, desc: 'Münzen und Handel' },
-  { id: 'scholar', name: 'Gelehrter', female: 'Gelehrte', icon: 'book', ring: 4, desc: 'Wissen, Schrift, Bücher' },
-  { id: 'priest', name: 'Priester', female: 'Priesterin', icon: 'temple', ring: 4, desc: 'Glaube und Kultur' },
+  ...treeProfessions,
   { id: 'militia', name: 'Milizionär', female: 'Milizionärin', icon: 'shield', ring: 1, desc: 'Verteidigt das Dorf, lernt im Kampf', learn: 0.2 },
-  // Moderne
-  { id: 'mathematician', name: 'Mathematiker', female: 'Mathematikerin', icon: 'target', ring: 7, desc: 'Rechnen für Technik und Handel' },
-  { id: 'engineer', name: 'Ingenieur', female: 'Ingenieurin', icon: 'gear', ring: 7, desc: 'Dampf, Fabriken, Kraftwerke' },
-  { id: 'chemist', name: 'Chemiker', female: 'Chemikerin', icon: 'fire', ring: 8, desc: 'Pulver, Öl, Silizium' },
-  { id: 'physicist', name: 'Physiker', female: 'Physikerin', icon: 'bolt', ring: 8, desc: 'Chips und Fusion' },
 ];
 
-/** Beruf je Kettenglied. Jedes Glied mit Herstellung oder Umwandlung hat einen Beruf (Test). */
+/**
+ * Beruf je Kettenglied (Tätigkeit). Jedes Glied mit Herstellung oder Umwandlung hat einen Beruf (Test).
+ * Runde 3, Phase 3: nach den Tätigkeiten aus SPIELDESIGN 9.5 – Urzeit: Sammler (Sammelplatz, Steine, Schilf,
+ * Lagerfeuer), Jäger (Jagd, ab Epoche 2 Fischen), Holzfäller (Holz, Werkplatz); Jungsteinzeit: Förster (Förster,
+ * Sägewerk), Köhler, Steinmetz (Steinbruch, Steinmetz, Spitzen), Gerber (Rüstmacher), Bauer (Feld, Seilerei);
+ * spätere Glieder nach dem Beruf ihrer Epoche.
+ */
 export const jobOfNode: Record<string, string> = {
-  forester: 'woodcutter', lumberjack: 'woodcutter', sawmill: 'carpenter', platemill: 'carpenter',
-  gatherer: 'gatherer', hunter: 'hunter', fisher: 'fisher', field: 'farmer',
-  stonecollector: 'gatherer', quarry: 'stonemason', mason: 'stonemason',
-  reedcutter: 'gatherer', ropery: 'farmer', workbench: 'toolmaker', toolsmith: 'smith',
-  tipmaker: 'stonemason', fletcher: 'carpenter', bowyer: 'bowyer', armorer: 'tanner', weaponsmith: 'smith',
-  coppermine: 'miner', tinmine: 'miner', smelter: 'smelter', foundry: 'smith',
-  shepherd: 'herder', weaver: 'herder', chickens: 'herder', cattle: 'tanner',
-  campfire: 'scholar', scribe: 'scholar', university: 'scholar',
-  ironmine: 'miner', charcoal: 'charcoaler', bloomery: 'smelter', blastfurnace: 'smelter',
-  goldpan: 'miner', goldmine: 'miner', mint: 'trader',
-  marblequarry: 'stonemason', polisher: 'stonemason',
-  steelworks: 'smelter', coalpit: 'miner',
-  papermill: 'carpenter', printer: 'scholar', saltpeterworks: 'miner', powdermill: 'chemist',
-  steamengine: 'engineer', factory: 'engineer',
-  oilrig: 'miner', refinery: 'chemist', powerplant: 'engineer',
-  sandpit: 'miner', siliconworks: 'chemist', chipfab: 'physicist', fusion: 'physicist',
+  // Epoche 1
+  gatherer: 'gatherer', stonecollector: 'gatherer', reedcutter: 'gatherer', campfire: 'gatherer',
+  hunter: 'hunter', lumberjack: 'woodcutter', workbench: 'woodcutter',
+  // Epoche 2
+  forester: 'forester', sawmill: 'forester', charcoal: 'charcoaler', quarry: 'stonemason', mason: 'stonemason',
+  tipmaker: 'stonemason', armorer: 'tanner', fisher: 'hunter', field: 'farmer', ropery: 'farmer',
+  // Epoche 3
+  platemill: 'woodworker', fletcher: 'woodworker', bowyer: 'woodworker',
+  coppermine: 'miner', tinmine: 'miner', smelter: 'smelter', foundry: 'smelter',
+  shepherd: 'oxherd', chickens: 'oxherd', cattle: 'oxherd', weaver: 'weaver', scribe: 'scribe',
+  // Epoche 4
+  ironmine: 'miner', goldpan: 'miner', goldmine: 'miner', bloomery: 'ironworker', mint: 'smith',
+  toolsmith: 'smith', weaponsmith: 'smith', marblequarry: 'stonemason', polisher: 'stonemason',
+  university: 'teacher', theater: 'teacher', artists: 'builder', shrine: 'priest', priests: 'priest',
+  // Epoche 5–9
+  steelworks: 'steelsmith', blastfurnace: 'steelsmith', coalpit: 'coalminer', papermill: 'papermaker',
+  printer: 'printer', saltpeterworks: 'saltpeterman', powdermill: 'powdermaker',
+  steamengine: 'engineer', factory: 'engineer', oilrig: 'oilworker', refinery: 'chemist', powerplant: 'powerworker',
+  sandpit: 'rawtech', siliconworks: 'chemist', chipfab: 'cleanroomtech', fusion: 'fusiontech',
   m_militia: 'militia',
-  shrine: 'priest', priests: 'priest', theater: 'scholar', artists: 'stonemason',
 };
 
 /** Namen der Bewohner (zufällig über den gespeicherten Zufallsgenerator). */
@@ -74,20 +56,47 @@ export const names = {
   ],
 };
 
-/** Wohnhaus-Kategorie und Wohnhaus (ein einziges, jedes Level +5 Bewohnerplätze). */
+/** Wohnhaus-Kategorie und Wohnhaus (ein einziges, ohne Obergrenze). */
 export const houseCategory: CategoryDef = {
   id: 'g_house', realm: 'guilds', name: 'Wohnhaus', desc: 'Bewohner aufnehmen, Plätze schaffen', icon: 'village', ring: 1, layout: 'list', residents: true,
 };
 
+/**
+ * Runde 3, Phase 3: Berufsbaum als eigene Kategorie – Ebene 3 zeigt die Berufe als radialen Baum (Epochenringe,
+ * Anordnung aus Phase 2.7), Antippen öffnet das Berufs-Blatt (Laufbahn, wer befördert werden kann).
+ */
+export const professionTreeCategory: CategoryDef = {
+  id: 'g_tree', realm: 'guilds', name: 'Berufsbaum', desc: 'Wer wird was? Beförderung ab Level 4', icon: 'tree', ring: 1, layout: 'list', professionTree: true,
+};
+
+/**
+ * Wohnhaus ohne Obergrenze (Runde 3, Phase 3): Platz je Level steigend (+5, +6, +7 …), flacher Kostenanstieg. Ab Level 6
+ * kommt je Level ein Gut der nächsten Epoche dazu (Level n = n Ressourcen; kein Gut fällt weg, sonst würde ein Level
+ * billiger) – Level 6 erst mit Brettern (Jungsteinzeit), Level 15 erst mit Chips (Zukunft).
+ */
+const houseLadder: Array<[res: string, base: number, from: number]> = [
+  ['logs', 30, 1], ['reed', 12, 2], ['stone', 12, 3], ['fibers', 12, 4], ['bark', 12, 5],
+  ['planks', 20, 6], ['blocks', 12, 7], ['cloth', 10, 8], ['iron', 8, 9], ['marble', 12, 10],
+  ['steel', 8, 11], ['books', 8, 12], ['goods', 6, 13], ['fuel', 6, 14], ['chips', 4, 15],
+];
+export const houseLevelMult = 1.32;
+export function houseTable(): Array<Record<string, number>> {
+  const rows: Array<Record<string, number>> = [];
+  for (let L = 1; L <= houseLadder.length; L++) {
+    const goods = houseLadder.filter(([, , f]) => f <= L);
+    rows.push(Object.fromEntries(goods.map(([r, v, f]) => [r, Math.ceil(v * Math.pow(houseLevelMult, L - f) * (f === 1 ? 1 : Math.pow(houseLevelMult, Math.min(4, f - 1))))])));
+  }
+  return rows;
+}
+
 export const houseNode: NodeDef = {
-  id: 'house', category: 'g_house', name: 'Wohnhaus', icon: 'village', hireLabel: 'Bauen', maxTier: 1, maxLevel: 20,
-  desc: 'Ein einziges, großes Haus für alle Bewohner. Jedes Level: Platz für 5 weitere.',
+  id: 'house', category: 'g_house', name: 'Wohnhaus', icon: 'village', hireLabel: 'Bauen', maxTier: 1, maxLevel: 999,
+  desc: 'Ein einziges, großes Haus für alle Bewohner. Jedes Level schafft mehr Platz als das vorige: +5, +6, +7 …',
   unlock: { stat: 'residents.bought', gte: 1 },
   hint: 'Noch ist in den Hütten Platz. Nimm erst einen Bewohner auf.',
   discoverText: 'Die Hütten werden eng – ein Wohnhaus schafft Platz.',
-  effects: [{ type: 'stat', key: 'residents.cap', amount: 5, growth: 1 }],
-  // Flacher Anstieg (×1,55 je Level), dafür bis Level 20; keine Zusatz-Rohstoffe der hohen Level
-  cost: { tiers: [{ logs: 30 }], second: { food: 10 }, levelMult: 1.55, extras: false },
+  effects: [{ type: 'stat', key: 'residents.cap', amount: 5, stepGrowth: 1 }],
+  cost: { tiers: [{ logs: 30 }], table: houseTable(), levelMult: houseLevelMult },
 };
 
 /** Krankenhaus (Gebäude-Reich): heilt verwundete Bewohner schneller. */
@@ -125,7 +134,7 @@ export function withJobs(
     const used = jobbed.filter((n) => n.job === p.id);
     return { ...p, ring: Math.min(p.ring, ...used.map(ringOf)) };
   });
-  const cats: CategoryDef[] = [houseCategory];
+  const cats: CategoryDef[] = [houseCategory, professionTreeCategory];
   const guildNodes: NodeDef[] = [houseNode];
   for (const p of profs) {
     const used = jobbed.filter((n) => n.job === p.id);
@@ -160,8 +169,8 @@ export function withJobs(
         desc: `Wer ein Meisterstück abliefert, arbeitet besser: +8 % je Level für alle ${p.name}.`,
         unlock: { node: guild, level: 3 },
         hint: `Gilde auf Level 3.`,
-        // Meisterstück: Level 1 braucht einen Bewohner, der in diesem Beruf Meister ist (Fähigkeit ≥ 60 %)
-        gates: { level: { 1: { skill: p.id, gte: 0.6 } } },
+        // Meisterstück: Level 1 braucht einen Bewohner mit diesem Beruf als Hauptberuf (Level 4, Runde 3, Phase 3)
+        gates: { level: { 1: { jobLevel: p.id, gte: 4 } } },
         effects: [{ type: 'stat', key: 'job%:' + p.id, amount: 0.08, growth: 1 }],
         cost: tiered(p.ring, 1),
       },

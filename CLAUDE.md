@@ -21,13 +21,13 @@ Handy-Incremental-Spiel nur aus radialen Skillbäumen, mit **10 Epochen** (1 Urz
 
 **Daten** `src/data/` (alle Inhalte; `index.ts` setzt sie zusammen)
 - `balance.ts` alle Balancing-Zahlen · `migrations.ts` Spielstand-Migrationen · `changelog.ts` Versionshinweise im Spiel
-- `ages.ts` Epochen, Doktrinen, Offline · `realms.ts` Reiche · `categories.ts` Kategorien (Wirtschaft: Logistik, Werkzeuge, Waffenkammer; Lagerung: `st_*`) · `resources.ts` Güter, Lager · `recipes.ts` Rezepte · `research.ts` Forschung · `guilds.ts` Berufe · `combat.ts` Gegner, Wellen, Einheiten · `goals.ts` Zielleiste · `labels.ts` Kennzahl-Texte
+- `ages.ts` Epochen, Doktrinen, Offline · `realms.ts` Reiche · `categories.ts` Kategorien (Wirtschaft: Logistik, Werkzeuge, Waffenkammer; Lagerung: `st_*`) · `resources.ts` Güter, Lager · `recipes.ts` Rezepte · `research.ts` Forschung · `professions.ts` Berufsbaum (Epoche 1–10) · `guilds.ts` Gilden, Tätigkeiten je Knoten · `combat.ts` Gegner, Wellen, Einheiten · `goals.ts` Zielleiste · `labels.ts` Kennzahl-Texte
 - `levels.ts` „Level n = n Ressourcen“ · `costs.ts` Kostengüter je Epoche · `weave.ts` Verflechtung (Hürden, Querverbindungen)
 - `nodes/` Knoten je Kette/Reich: `wood` `food` (inkl. Weide) `stone` `items` (Schilf, Rüstmacher) `tools` `metal` (Bronze, Eisen, Gold) `later` (Epoche 4–9: Marmor, Stahl, Druck, Industrie, Öl, Zukunft) `lore` (Wissen) `economy` (Logistik) `defense` `military` (Gebäude-Reich + Einheiten) `hero` `faith` `legacy`
 
 **Oberfläche** `src/ui/`
 - `App.tsx` Rahmen, Leiste, Navigation · `store.ts` Spiel-Instanz, Speichern · `RadialTree.tsx` radialer Baum · `describe.ts` Texte zu Effekten/Bedingungen
-- `views/` Ebenen: `village.tsx` (1 Dorf), `realm.tsx` (2 Reich), `category.tsx` (3 Kategorie, Knotenkarten), `hero.tsx` (Wahlen, Fähigkeiten, Held), `common.tsx` (Ringe, Status, Benötigt-Liste); `views.tsx` sammelt die Exporte
+- `views/` Ebenen: `village.tsx` (1 Dorf), `realm.tsx` (2 Reich), `category.tsx` (3 Kategorie, Knotenkarten), `hero.tsx` (Wahlen, Fähigkeiten, Held), `professions.tsx` (Berufsbaum, Berufs-Blatt), `common.tsx` (Ringe, Status, Benötigt-Liste); `views.tsx` sammelt die Exporte
 - `sheets/` Blätter: `node.tsx` Knoten, `village.tsx` Dorf/Aufstieg/Prestige, `resource.tsx` Rohstoff/Nahrung, `settings.tsx`, `offline.tsx`, `cost.tsx` Kosten-Chips; `sheets.tsx` sammelt die Exporte
 - `guilds.tsx` Bewohner/Gilden · `army.tsx` Ausbildung · `waves.tsx` Wellen-Tafel · `research.tsx` Forschung · `title.tsx` Startbildschirm · `icons.tsx` · `styles.css`
 

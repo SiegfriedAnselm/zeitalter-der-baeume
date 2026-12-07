@@ -1078,6 +1078,40 @@ Spielerwunsch direkt nach 0.9.2 (kein Plan-Schritt, kein neuer Spielstand).
 5. Zurück zum Skillbaum: Sind Ruhm und Beute angekommen (Spielstand gespeichert)?
 6. Verteidigung › Mauern: Der Baum hat oben wieder Platz.
 
+## Runde 3 – Phase 3: Berufe und Berufslinien ✅ (0.9.4, Spielstand v20)
+- **Berufsbaum als Daten** (`src/data/professions.ts`): 127 Berufe in 10 Epochen nach SPIELDESIGN 9.5, Verzweigungen und Zusammenführungen (z. B. Zimmermann aus Stellmacher und Mühlenbauer), Priesterzweig, Parapsychologe, KI-Berufe aus dem Professor, fünf Meisterberufe mit ihrer Wurzel. `validate.ts` prüft Vorberufe und Epochen.
+- **Bewohner-Level 1–5 je Tätigkeit** nach Arbeitsminuten (6/16/32/80 min). Erster Startberuf auf Level 4 = **Hauptberuf** (Beginn der Laufbahn), andere Startberufe danach bis Level 3, Berufe außerhalb der Laufbahn nur Level 1 (Hilfskraft) – kein Quereinstieg. Herkunft „Wurzel“ an jedem Bewohner.
+- **Beförderung** ab Level 4 im Vorberuf, wenn die Epoche erreicht ist und es eine Tätigkeit gibt; aus jedem Beruf nur einmal (Wahl). Der neue Beruf wird Hauptberuf. Toasts für Hauptberuf, Meister und „kann befördert werden“.
+- **Tätigkeiten** nach dem Baum: Werkplatz → Holzfäller, Lagerfeuer/Steine/Schilf → Sammler, Fischer → Jäger, Förster/Sägewerk → Förster, Seilerei/Feld → Bauer usw. Gilden je Beruf bleiben, Gilden-Level bleibt.
+- **Teamjobs** als Engine-Regel (`team: true`): Paare, Tempo nach Durchschnitt beider Level, allein Stillstand. Noch kein Inhalt (Phase 10).
+- **Gilden-Reich:** neuer Ast „Berufsbaum“ (radial, Ringe je Epoche, nächste Epoche als „???“), Berufs-Blatt (entsteht aus, führt zu, Tätigkeit, wer befördert werden kann, wer am nächsten dran ist).
+- **Bewohner-Menü:** Zähler (Plätze besetzt/frei, ohne Arbeit, verwundet), Filter (Alle, Beförderung möglich, Ohne Arbeit, Linie …), Level als Zahl, Meister-Stern. **Bewohnerkarte:** Herkunft, Hauptberuf, Laufbahn, Beförderungs-Knöpfe, nächste Schritte, Berufe mit Level-Balken („nicht die Stufe des Gebäudes“), weitere Berufe einklappbar. Arbeiter-Block im Knoten-Blatt mit „Lv“ und Erklärung.
+- **Wohnhaus ohne Obergrenze:** +5, +6, +7 … Plätze, Level n = n Güter (bis zu Chips), ×1,32 je Level.
+- **Automatik** setzt Bewohner in ihren Hauptberuf (Tausch nur bei Gewinn).
+- **Spielstand v20** mit Migration (Erfahrung, Laufbahn, Gilden, Entdeckungen ziehen um); Ladetest in `tests/berufe.test.ts`.
+- **Bot:** befördert, schreibt „Hauptberuf:“ und „befördert:“ in die Chronik; die Sim zeigt einen Abschnitt „Phase 3 – Berufe“.
+- **Sim (6 h) vorher → nachher:** Jungsteinzeit 49:31 → 49:16, Bronzezeit 3:31 → 2:58, längste Strecke ohne Neuigkeit (1. Stunde) 2:30 → 2:32 (ab 41:54, vor dem Aufstieg), Stillstand erste 30 min 2:10 → 2:30, danach 0. Ohne die neuen Bewohner-Ereignisse gezählt wären es 6:35 – die Hauptberufe (38–42 min) füllen genau die Wartezeit vor dem Aufstieg. Erster Hauptberuf nach 38:32, erste Beförderung 49:21 (Bauer), 15 Beförderungen in 6 h.
+- Geprüft: Tests 299 grün, Typprüfung, Build; Rauchtest `berufe` hell und dunkel ohne Konsolenfehler.
+
+### Offen / bekannte Probleme (Phase 3)
+- Die 1-h-Vergleichs-Bots (Jäger- gegen Sammler-Dorf, Werkzeug gegen Waffen) liegen knapp an der Stundengrenze: Jäger-Dorf und Werkzeug schaffen die Jungsteinzeit jetzt erst nach 1 h (vorher 56 bzw. 53 min), dafür Waffen in 52 min (vorher nie). Engpass ist jeweils der Jagdspeer (Verschleiß beim Jäger) – Balancing Phase 10.
+- Miliz-Bot: Bronzezeit 5:04 → 3:02, aber beste Welle 49 → 29 (Miliz-Meister ×1,5 statt bis ×1,8).
+- Viele Berufe haben noch keine Tätigkeit (Viehhalter, Schamane, Heiler, Erzähler …); sie kommen mit ihren Epochen-Inhalten ab Phase 4.
+- Der Bot befördert gern in denselben Beruf (am Ende 5 Weber) – echte Spieler wählen bewusster.
+
+### Neue Entscheidungen
+Siehe `ENTSCHEIDUNGEN.md`, Abschnitt „Runde 3, Phase 3 – Berufe und Berufslinien (0.9.4)“. Freie Wahl: welchen Weg ein Bewohner nach Level 4 nimmt.
+
+### Bitte auf dem Handy testen (0.9.4)
+1. Alter Spielstand lädt: Bewohner haben Level statt Fähigkeit, Gilden sind noch da (Fischer → Jäger, Werkzeugmacher → Holzfäller).
+2. Gilden › Berufsbaum: Ist der Baum lesbar? Beruf antippen → Blatt mit „Entsteht aus“, „Führt zu“, „Am nächsten dran“.
+3. Einen Bewohner bis Level 4 arbeiten lassen: Kommt der Toast „Hauptberuf erreicht“?
+4. In der Jungsteinzeit: Bewohnerkarte → „Befördern zu Förster“ (oder Köhler/Steinmetz). Ist klar, dass die andere Wahl dann weg ist?
+5. Bewohner-Liste: Filter „Beförderung möglich“ und „Linie …“, Zähler „Arbeitsplätze besetzt/frei“.
+6. Knoten-Blatt › Arbeiter: Ist der Unterschied zwischen Gebäude-Stufe und Bewohner-Level (Lv) klar?
+7. Wohnhaus über Level 5 hinaus: Kommen Bretter dazu, und fühlen sich die Kosten fair an?
+8. Automatisch einteilen: Landet ein beförderter Bewohner von selbst an seinem neuen Arbeitsplatz?
+
 ## Offen / Ideen für später
 - Wellen: Der Bot hängt ohne Prestige lange um Welle 19 (2–5 h) und erreicht nach 20 h etwa Welle 59; der Gegnerschaden (×1,15/Welle) überholt die Mauer schnell. Spielbar, aber für echte Spieler beobachten.
 - Bronzezeit: Kupfer, Zinn, Federn und Wolle liegen oft (etwa 40–65 % der Zeit) am Lagerlimit.

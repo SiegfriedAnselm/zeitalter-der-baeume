@@ -5,8 +5,17 @@ import {
   assign,
   assignedTo,
   buyResident,
+  emptyRate,
+  hasWorkplace,
   isWounded,
+  jobCap,
+  jobLevel,
   jobName,
+  levelProgress,
+  mainJob,
+  profession,
+  promote,
+  promotionsFor,
   residentBlock,
   residentCap,
   residentCost,
@@ -15,6 +24,7 @@ import {
   slotsOf,
   workInfo,
 } from '../engine/residents';
+import type { Game } from '../engine/game';
 import type { Id, Resident } from '../engine/types';
 import { resName } from './describe';
 import { Icon } from './icons';
@@ -32,12 +42,22 @@ function SkillBar({ share, label }: { share: number; label?: string }) {
 }
 
 /** Kurzer Zustand eines Bewohners: Arbeitsplatz, verwundet oder ohne Arbeit. */
-function whereText(r: Resident): string {
+function whereText(r: Resident, withMain = true): string {
   const g = store.game;
-  if (isWounded(g, r)) return `verwundet, noch ${fmtSec(r.woundedUntil! - g.state.time)}`;
-  if (r.at === null) return 'ohne Arbeit';
+  const m = mainJob(r);
+  const main = m && withMain ? `${jobName(g.content, m, r.female)} · ` : '';
+  if (isWounded(g, r)) return `${main}verwundet, noch ${fmtSec(r.woundedUntil! - g.state.time)}`;
+  if (r.at === null) return `${main}ohne Arbeit`;
   const def = g.nodeById.get(r.at);
-  return def ? `${jobName(g.content, def.job!, r.female)} · ${g.nodeName(r.at)}` : 'ohne Arbeit';
+  if (!def) return `${main}ohne Arbeit`;
+  // Runde 3, Phase 3: Arbeitet jemand außerhalb seines Hauptberufs, steht beides da (z. B. „Förster · arbeitet als Holzfäller“)
+  const there = jobName(g.content, def.job!, r.female);
+  return m && m !== def.job ? `${main}hilft als ${there} · ${g.nodeName(r.at)}` : `${there} · ${g.nodeName(r.at)}`;
+}
+
+/** Runde 3, Phase 3: Startlinie (Wurzel-Beruf) eines Bewohners – erster Eintrag der Laufbahn. */
+function rootOf(r: Resident): Id | undefined {
+  return r.career?.[0]?.job;
 }
 
 function fmtSec(s: number): string {
@@ -59,8 +79,8 @@ export function ResidentRow({ r, job }: { r: Resident; job?: Id }) {
       </span>
       {j && (
         <span class="resskill">
-          <small class="num">{times(skillOf(g, r, j))}</small>
-          <SkillBar share={skillShare(g, r, j)} />
+          <small class="num">Lv {jobLevel(g, r, j)}{jobLevel(g, r, j) >= 5 ? ' ★' : ''}</small>
+          <SkillBar share={skillShare(g, r, j)} label={`Bewohner-Level ${jobLevel(g, r, j)} als ${jobName(g.content, j, r.female)}`} />
         </span>
       )}
     </button>
@@ -83,12 +103,17 @@ export function WorkersBlock({ id }: { id: Id }) {
   const base = m ? m.max.toNumber() * 60 / w.factor : 0;
   const here = assignedTo(g, id);
   const free = w.slots - here.length;
-  const u = g.balance.residents.unstaffed;
+  const u = emptyRate(g, id);
   const prof = g.content.professions.find((p) => p.id === job)!;
   const paused = g.load(id) <= 0;
   return (
     <div class="workers">
       <h4>{unit ? 'Arbeiter' : 'Eingeteilt'} <span class="mute small">{here.length} / {w.slots} · Beruf {prof.name}</span></h4>
+      {/* Runde 3, Phase 3 (Bild 16): Arbeitsplatz-Stufe (Gebäude) und Bewohner-Level (Person) klar getrennt */}
+      <p class="mute small" style={{ margin: '0 0 4px' }}>
+        Lv = Bewohner-Level als {prof.name} (1–5, ab 4 Hauptberuf).{prof.epoch && !prof.root ? ` Ohne Beförderung zum ${prof.name} nur Hilfskraft (Level 1).` : ''}
+        {def.team ? ' Teamjob: je Platz Hauptkraft und Gehilfe, einer allein arbeitet nicht.' : ''}
+      </p>
       {paused && (
         <p class="hint">
           {here.length
@@ -100,11 +125,11 @@ export function WorkersBlock({ id }: { id: Id }) {
       )}
       {!paused && unit && <p class="calc num">
         {w.working.length === w.slots ? (
-          <>Grundrate {fmt(D(base))} {label}/min × Beruf {times(w.jobMult)} × Bewohner {times(w.avgSkill)} = <b>{fmt(D(base * w.factor))}</b></>
+          <>Grundrate {fmt(D(base))} {label}/min × Gilde {times(w.jobMult)} × Bewohner-Level {times(w.avgSkill)} = <b>{fmt(D(base * w.factor))}</b></>
         ) : w.working.length === 0 ? (
           <>Grundrate {fmt(D(base))} {label}/min × ohne Bewohner {pct(u)} = <b>{fmt(D(base * w.factor))}</b></>
         ) : (
-          <>Grundrate {fmt(D(base))} {label}/min × ({w.working.length} besetzt: Beruf {times(w.jobMult)} × Bewohner {times(w.avgSkill)}, {w.slots - w.working.length} leer: {pct(u)}) = <b>{fmt(D(base * w.factor))}</b></>
+          <>Grundrate {fmt(D(base))} {label}/min × ({w.working.length} besetzt: Gilde {times(w.jobMult)} × Bewohner-Level {times(w.avgSkill)}, {w.slots - w.working.length} leer: {pct(u)}) = <b>{fmt(D(base * w.factor))}</b></>
         )}
       </p>}
       <div class="stack tight">
@@ -133,11 +158,11 @@ function ChooseResident({ id, onDone }: { id: Id; onDone: () => void }) {
   const job = g.nodeById.get(id)!.job!;
   const list = g.state.residents.list
     .filter((r) => r.at !== id)
-    .sort((a, b) => Number(a.at !== null) - Number(b.at !== null) || skillOf(g, b, job) - skillOf(g, a, job));
+    .sort((a, b) => Number(a.at !== null) - Number(b.at !== null) || jobLevel(g, b, job) - jobLevel(g, a, job) || skillShare(g, b, job) - skillShare(g, a, job));
   if (!list.length) return <p class="hint">Alle Bewohner arbeiten hier. Nimm im Wohnhaus neue auf.</p>;
   return (
     <div class="choose" role="list">
-      <p class="mute small">Wen einteilen? Fähigkeit als {g.content.professions.find((p) => p.id === job)!.name}:</p>
+      <p class="mute small">Wen einteilen? Bewohner-Level als {profession(g.content, job)!.name}:</p>
       {list.map((r) => (
         <div class="slotrow" role="listitem">
           <ResidentRow r={r} job={job} />
@@ -197,7 +222,7 @@ function BuyResident() {
       >
         Bewohner aufnehmen <small>({costTxt})</small>
       </button>
-      {block?.kind === 'cap' && <p class="hint">Kein Platz mehr – baue das Wohnhaus aus (jedes Level +5).</p>}
+      {block?.kind === 'cap' && <p class="hint">Kein Platz mehr – baue das Wohnhaus aus (jedes Level schafft mehr Platz: +5, +6, +7 …).</p>}
       {block?.kind === 'res' && <p class="mute small">Es fehlt: {block.missing.map((r) => resName(g, r)).join(', ')}.</p>}
     </>
   );
@@ -222,22 +247,50 @@ function AutoToggle() {
   );
 }
 
+/**
+ * Runde 3, Phase 3: Arbeitsplatz-Zähler – Plätze besetzt / frei und Bewohner ohne Arbeit. Erklärt auch „0/1 · arbeitet“
+ * (ein leerer Platz läuft mit 15 %, die Start-Tätigkeiten mit 50 %).
+ */
+export function jobCounts(g: Game): { slots: number; filled: number; free: number; idle: number; wounded: number } {
+  let slots = 0;
+  let filled = 0;
+  for (const n of g.activeNodes) {
+    const k = slotsOf(g, n.id);
+    if (!k) continue;
+    slots += k;
+    filled += Math.min(k, assignedTo(g, n.id).length);
+  }
+  const list = g.state.residents.list;
+  const wounded = list.filter((r) => isWounded(g, r)).length;
+  const idle = list.filter((r) => r.at === null && !isWounded(g, r)).length;
+  return { slots, filled, free: slots - filled, idle, wounded };
+}
+
+function JobCounter() {
+  const g = useStore().game;
+  const c = jobCounts(g);
+  return (
+    <p class="small jobcount" aria-label="Arbeitsplätze">
+      Arbeitsplätze <b>{c.filled}</b> / {c.slots} besetzt · <b>{c.free}</b> frei · <b>{c.idle}</b> ohne Arbeit
+      {c.wounded ? ` · ${c.wounded} verwundet` : ''}
+      {c.free > 0 && <span class="mute"> – freie Plätze arbeiten trotzdem, nur langsam ({pct(g.balance.residents.unstaffed)}, Jäger, Sammler und Holzfäller {pct(0.5)}).</span>}
+    </p>
+  );
+}
+
 /** Ebene 3 „Wohnhaus“: Bewohner aufnehmen, Zahlen, alle Bewohner. */
 export function HousePanel() {
   const s = useStore();
   const g = s.game;
   const list = g.state.residents.list;
-  const open = g.activeNodes.reduce((sum, n) => sum + Math.max(0, slotsOf(g, n.id) - assignedTo(g, n.id).length), 0);
   return (
     <div class="card housepanel">
       <div class="sh">
         <h3>Bewohner {fmtInt(D(list.length))} / {residentCap(g)}</h3>
         <button class="btn small" onClick={() => s.select({ kind: 'residents' })}>Alle Bewohner</button>
       </div>
-      <p class="mute small">
-        Jedes Kettenglied hat je Stufe einen Arbeitsplatz. Ein leerer Platz leistet nur {pct(g.balance.residents.unstaffed)}.
-        {open > 0 ? ` Gerade sind ${open} Plätze leer.` : ' Alle Plätze sind besetzt.'} Kein Unterhalt.
-      </p>
+      <JobCounter />
+      <p class="mute small">Jedes Glied hat je Stufe einen Arbeitsplatz. Kein Unterhalt. Bewohner lernen bei der Arbeit (Level 1–5), ab Level 4 haben sie einen Hauptberuf und können befördert werden.</p>
       <BuyResident />
       <AutoToggle />
     </div>
@@ -250,9 +303,9 @@ export function JobResidents({ job }: { job: Id }) {
   const working = g.state.residents.list.filter((r) => r.at && g.nodeById.get(r.at)?.job === job);
   const others = g.state.residents.list
     .filter((r) => !working.includes(r) && (r.xp[job] ?? 0) > 0)
-    .sort((a, b) => (b.xp[job] ?? 0) - (a.xp[job] ?? 0))
+    .sort((a, b) => jobLevel(g, b, job) - jobLevel(g, a, job) || (b.xp[job] ?? 0) - (a.xp[job] ?? 0))
     .slice(0, 3);
-  const prof = g.content.professions.find((p) => p.id === job)!;
+  const prof = profession(g.content, job)!;
   return (
     <div class="card jobres">
       <h3>{prof.name} bei der Arbeit <span class="mute small">{working.length}</span></h3>
@@ -267,11 +320,25 @@ export function JobResidents({ job }: { job: Id }) {
   );
 }
 
-/** Bewohner-Menü: alle auf einen Blick. */
+type Filter = 'all' | 'promote' | 'idle' | Id;
+
+/** Bewohner-Menü: alle auf einen Blick, mit Arbeitsplatz-Zähler und Filtern (Linie, Beförderung, ohne Arbeit). */
 export function ResidentsSheet() {
   const s = useStore();
   const g = s.game;
   const list = g.state.residents.list;
+  const [filter, setFilter] = useState<Filter>('all');
+  const roots = g.content.professions.filter((p) => p.root);
+  const canPromote = (r: Resident) => promotionsFor(g, r).length > 0;
+  const shown = list.filter((r) =>
+    filter === 'all' ? true : filter === 'promote' ? canPromote(r) : filter === 'idle' ? r.at === null : rootOf(r) === filter,
+  );
+  const chips: Array<[Filter, string, number]> = [
+    ['all', 'Alle', list.length],
+    ['promote', 'Beförderung möglich', list.filter(canPromote).length],
+    ['idle', 'Ohne Arbeit', list.filter((r) => r.at === null).length],
+    ...roots.map((p): [Filter, string, number] => [p.id, `Linie ${p.name}`, list.filter((r) => rootOf(r) === p.id).length]),
+  ];
   return (
     <>
       <div class="sh">
@@ -281,8 +348,18 @@ export function ResidentsSheet() {
         </div>
         <button class="x" aria-label="Schließen" onClick={() => s.select(null)}>×</button>
       </div>
+      <JobCounter />
+      <div class="filterchips" role="group" aria-label="Filter">
+        {chips.filter(([id, , n]) => id === 'all' || n > 0).map(([id, label, n]) => (
+          <button class={'chip fchip' + (filter === id ? ' on' : '')} aria-pressed={filter === id} onClick={() => setFilter(id)}>
+            {label} <small class="num">{n}</small>
+          </button>
+        ))}
+      </div>
+      <p class="mute small" style={{ margin: '4px 0 0' }}>Herkunft aller Bewohner: Wurzel (Einstieg als Jäger, Sammler oder Holzfäller). „Linie“ = Startberuf, in dem jemand zuerst Level 4 erreicht hat.</p>
       <div class="stack tight" style={{ marginTop: 8 }}>
-        {list.map((r) => <ResidentRow r={r} />)}
+        {shown.map((r) => <ResidentRow r={r} />)}
+        {!shown.length && <p class="mute small">Niemand passt zu diesem Filter.</p>}
       </div>
       <BuyResident />
       <AutoToggle />
@@ -290,15 +367,53 @@ export function ResidentsSheet() {
   );
 }
 
-/** Bewohnerkarte: Arbeitsplatz wechseln, Fähigkeit je Beruf (unbekannte Berufe als „???“ mit Hinweis). */
+const ORIGIN: Record<string, string> = { root: 'Wurzel', seedling: 'Setzling', graft: 'Pfropfreis' };
+
+/** Eine Berufszeile auf der Bewohnerkarte: Level als Zahl, Balken zum nächsten Level, Grenze und Meister. */
+function JobLine({ r, job }: { r: Resident; job: Id }) {
+  const g = store.game;
+  const p = profession(g.content, job)!;
+  const lvl = jobLevel(g, r, job);
+  const cap = jobCap(g, r, job);
+  const cur = r.at && g.nodeById.get(r.at)?.job === job;
+  const main = mainJob(r) === job;
+  const master = lvl >= 5;
+  const note = master
+    ? 'Meister'
+    : lvl >= cap
+      ? cap === g.balance.residents.outsideCap
+        ? 'Hilfskraft – erst nach einer Beförderung mehr'
+        : `Grenze Level ${cap} (Hauptberuf ist ${jobName(g.content, mainJob(r)!, r.female)})`
+      : `${Math.round(levelProgress(g, r, job) * 100)} % bis Level ${lvl + 1}`;
+  return (
+    <div class={'skillrow' + (cur ? ' cur' : '') + (master ? ' master' : '')}>
+      <b>{r.female ? p.female : p.name}{main ? ' · Hauptberuf' : ''}</b>
+      <span class="num lvl">Level {lvl}{master ? ' ★' : ''}</span>
+      <SkillBar share={lvl >= cap ? 1 : levelProgress(g, r, job)} label={`${p.name}: Level ${lvl}, ${note}`} />
+      <small class="mute">{note} · Leistung {times(skillOf(g, r, job))}{cur ? ' · lernt gerade' : ''}</small>
+    </div>
+  );
+}
+
+/** Bewohnerkarte: Herkunft, Laufbahn, Beförderung, Arbeitsplatz und Berufe (Bild 7: nur Beherrschtes sofort). */
 export function ResidentSheet({ id }: { id: number }) {
   const s = useStore();
   const g = s.game;
   const r = g.state.residents.list.find((x) => x.id === id);
   const [pickOpen, setPickOpen] = useState(false);
+  const [moreOpen, setMoreOpen] = useState(false);
   if (!r) return null;
   const places = g.activeNodes.filter((n) => slotsOf(g, n.id) > 0);
-  const jobs = g.content.professions.filter((p) => g.catById.has('gj_' + p.id));
+  const career = r.career ?? [];
+  const opts = promotionsFor(g, r);
+  // Beherrscht: Laufbahn und alles ab Level 2; bekannt: Berufe mit Tätigkeit, die er noch nicht kann (aufklappbar)
+  const withWork = g.content.professions.filter((p) => g.isVisible('gj_' + p.id));
+  const mastered = withWork.filter((p) => career.some((c) => c.job === p.id) || jobLevel(g, r, p.id) >= 2 || (r.at && g.nodeById.get(r.at)?.job === p.id));
+  const known = withWork.filter((p) => !mastered.includes(p));
+  // Nächste Schritte im Baum (ohne spätere Epochen zu verraten): Nachfolger der Laufbahn-Berufe
+  const next = career.flatMap((c) =>
+    g.content.professions.filter((p) => p.from?.includes(c.job) && !career.some((x) => x.job === p.id) && (p.epoch ?? 99) <= g.state.age + 1),
+  );
   return (
     <>
       <div class="sh">
@@ -309,9 +424,54 @@ export function ResidentSheet({ id }: { id: number }) {
         <button class="x" aria-label="Schließen" onClick={() => s.select(null)}>×</button>
       </div>
       <dl class="kv">
+        <dt>Herkunft</dt>
+        <dd>{ORIGIN[r.origin ?? 'root']}{rootOf(r) ? ` · Linie ${jobName(g.content, rootOf(r)!, r.female)}` : ''}</dd>
+        <dt>Hauptberuf</dt>
+        <dd>{mainJob(r) ? `${jobName(g.content, mainJob(r)!, r.female)} (Level ${jobLevel(g, r, mainJob(r)!)})` : `noch keiner – wer zuerst Level ${g.balance.residents.mainLevel} erreicht`}</dd>
+        {career.length > 1 && (
+          <>
+            <dt>Laufbahn</dt>
+            <dd>{career.map((c) => jobName(g.content, c.job, r.female)).join(' → ')}</dd>
+          </>
+        )}
         <dt>Arbeit</dt>
-        <dd>{whereText(r)}</dd>
+        <dd>{whereText(r, false)}</dd>
       </dl>
+      {opts.length > 0 && (
+        <div class="promo card">
+          <b>Kann befördert werden</b>
+          <p class="mute small" style={{ margin: '2px 0 6px' }}>
+            Der neue Beruf wird Hauptberuf (Level 1). Jede Verzweigung ist eine Wahl: aus einem Beruf nur einmal.
+          </p>
+          {opts.map((o) => (
+            <button
+              class="btn wide color"
+              style={{ '--c': '#5f8a3a', marginTop: 4 } as any}
+              onClick={() => {
+                if (promote(g, r.id, o.job)) {
+                  navigator.vibrate?.(30);
+                  s.save();
+                  s.emit();
+                }
+              }}
+            >
+              Befördern zu {jobName(g.content, o.job, r.female)} <small>(aus {jobName(g.content, o.from, r.female)} Level {jobLevel(g, r, o.from)})</small>
+            </button>
+          ))}
+        </div>
+      )}
+      {!opts.length && next.length > 0 && (
+        <p class="mute small">
+          Nächste Schritte:{' '}
+          {next.map((p, i) => (
+            <>
+              {i > 0 && ', '}
+              {g.isVisible('gj_' + p.id) || hasWorkplace(g, p.id) ? (r.female ? p.female : p.name) : '???'}
+            </>
+          ))}{' '}
+          – ab Level {g.balance.residents.mainLevel} im Vorberuf{next.some((p) => !hasWorkplace(g, p.id)) ? ' und sobald es dafür eine Tätigkeit gibt' : ''}.
+        </p>
+      )}
       {r.fixed && <p class="mute small">Selbst eingeteilt – die Automatik versetzt {r.female ? 'sie' : 'ihn'} nicht.</p>}
       <button class="btn wide" onClick={() => setPickOpen(!pickOpen)}>Arbeitsplatz wechseln</button>
       {pickOpen && (
@@ -334,7 +494,7 @@ export function ResidentSheet({ id }: { id: number }) {
                   <b>{g.nodeName(n.id)}</b>
                   <small class="mute">{jobName(g.content, n.job!, r.female)} · {assignedTo(g, n.id).length}/{slotsOf(g, n.id)} besetzt</small>
                 </span>
-                <span class="num">{times(skillOf(g, r, n.job!))}</span>
+                <span class="num">Lv {jobLevel(g, r, n.job!)}</span>
               </button>
             );
           })}
@@ -345,33 +505,22 @@ export function ResidentSheet({ id }: { id: number }) {
           )}
         </div>
       )}
-      <h4 style={{ margin: '14px 0 4px' }}>Fähigkeiten</h4>
-      <p class="mute small" style={{ marginTop: 0 }}>Gelernt wird nur im ausgeübten Beruf – erst schnell, dann langsamer.</p>
+      <h4 style={{ margin: '14px 0 4px' }}>Berufe</h4>
+      <p class="mute small" style={{ marginTop: 0 }}>
+        Bewohner-Level 1–5 je Tätigkeit (nicht die Stufe des Gebäudes). Ab Level {g.balance.residents.mainLevel} Hauptberuf, andere Tätigkeiten dann nur bis Level {g.balance.residents.sideCap}.
+      </p>
       <div class="skills">
-        {jobs.map((p) => {
-          const known = g.isVisible('gj_' + p.id);
-          if (!known) {
-            // Runde 3, Phase 2.5: Berufe späterer Epochen nicht verraten – nur den nächsten Schritt (Bild 7)
-            if (!g.withinReach('gj_' + p.id)) return null;
-            const hint = g.catById.get('gj_' + p.id)?.hint;
-            return (
-              <div class="skillrow fog">
-                <b>???</b>
-                <small class="mute">{hint}</small>
-              </div>
-            );
-          }
-          const cur = r.at && g.nodeById.get(r.at)?.job === p.id;
-          return (
-            <div class={'skillrow' + (cur ? ' cur' : '')}>
-              <b>{r.female ? p.female : p.name}</b>
-              <span class="num">{times(skillOf(g, r, p.id))}</span>
-              <SkillBar share={skillShare(g, r, p.id)} label={`${p.name}: ${pct(skillShare(g, r, p.id))}`} />
-              <small class="mute">{fmt(D(r.xp[p.id] ?? 0))} min Erfahrung{cur ? ' · lernt gerade' : ''}</small>
-            </div>
-          );
-        })}
+        {mastered.map((p) => <JobLine r={r} job={p.id} />)}
+        {!mastered.length && <p class="mute small">Noch kein Beruf gelernt.</p>}
       </div>
+      {known.length > 0 && (
+        <>
+          <button class="btn ghost wide" style={{ marginTop: 8 }} aria-expanded={moreOpen} onClick={() => setMoreOpen(!moreOpen)}>
+            {moreOpen ? 'Weitere Berufe ausblenden' : `Weitere bekannte Berufe (${known.length})`}
+          </button>
+          {moreOpen && <div class="skills" style={{ marginTop: 6 }}>{known.map((p) => <JobLine r={r} job={p.id} />)}</div>}
+        </>
+      )}
     </>
   );
 }

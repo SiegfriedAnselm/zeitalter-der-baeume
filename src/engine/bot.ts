@@ -2,7 +2,7 @@ import { armyCap, armyUsed, soldierCost, train, trainBlock } from './army';
 import { Game } from './game';
 import { convertInput, wearOptions } from './formulas';
 import { fmt } from './num';
-import { assign, assignedTo, buyResident, fillableCap, isWounded, openSlots, residentBlock, residentCost, skillOf, slotsOf } from './residents';
+import { assign, assignedTo, buyResident, fillableCap, isWounded, jobLevel, openSlots, promote, promotionsFor, residentBlock, residentCost, skillOf, slotsOf } from './residents';
 import type { Cond, Content, NodeDef } from './types';
 import type { ReqItem } from './game';
 
@@ -29,6 +29,8 @@ export interface BotReport {
   residents: Array<{ t: number; count: number; working: number; emptyShare: number; avgSkill: number }>;
   /** Runde 3, Phase 2.6: jeder gekaufte Bewohner (Nummer, Zeitpunkt, Kosten). */
   residentBuys: Array<{ n: number; t: number; cost: Record<string, number> }>;
+  /** Runde 3, Phase 3: Level-Aufstiege der Bewohner. */
+  residentLevels: Array<{ t: number; job: string; level: number }>;
   /** Arbeitsplatz-Sekunden gesamt und davon leer (Leerlauf durch fehlende Bewohner). */
   slotTime: { total: number; empty: number };
   /** Hürden: wie lange (s) jede Bedingung Käufe oder den Aufstieg blockiert hat (Text → Sekunden). */
@@ -68,6 +70,11 @@ export interface BotOptions {
    * Runde 3, Phase 2 (echte Wahlen): Gewichtung je Knoten (kleiner = lieber kaufen, z. B. { hunter: 0.4 }).
    */
   prefer?: Record<string, number>;
+  /**
+   * Runde 3, Phase 3 (Berufsbaum, echte Wahl): 'need' befördert in den Beruf, dessen Arbeitsplätze am schlechtesten
+   * besetzt sind; 'line' bleibt möglichst bei der ersten Verzweigung (älteste Linie zuerst).
+   */
+  promote?: 'need' | 'line';
 }
 
 /** Bewertung: wie „teuer“ ist ein Kauf gemessen am aktuellen Bestand? Kleiner = eher kaufen. */
@@ -85,7 +92,7 @@ export function runBot(content: Content, opt: BotOptions): BotReport {
   const g = opt.game ?? new Game(content);
   const step = opt.step ?? 1;
   const think = opt.thinkEvery ?? 5;
-  const report: BotReport = { milestones: [], ages: [], stalls: [], timeline: [], final: { age: 1, levels: 0, buys: 0, resources: [], bestWave: 0 }, firstMade: {}, buyLog: [], allStalls: [], ageRes: {}, residents: [], residentBuys: [], slotTime: { total: 0, empty: 0 }, gateBlock: {}, options: [], idle: [] };
+  const report: BotReport = { milestones: [], ages: [], stalls: [], timeline: [], final: { age: 1, levels: 0, buys: 0, resources: [], bestWave: 0 }, firstMade: {}, buyLog: [], allStalls: [], ageRes: {}, residents: [], residentBuys: [], residentLevels: [], slotTime: { total: 0, empty: 0 }, gateBlock: {}, options: [], idle: [] };
   let lastAffordable = 0;
   let lastBuy = 0;
   let lastSaving: string[] = [];
@@ -312,6 +319,7 @@ export function runBot(content: Content, opt: BotOptions): BotReport {
     managePauses(g, content, saving);
     // Militär: ausbilden bis zur Platzgrenze (Strategie je Bot)
     manageArmy(g, opt.army ?? 'pro', saving);
+    managePromotions(g, opt.promote ?? 'need');
     // Dann gierig kaufen
     for (let guard = 0; guard < 50; guard++) {
       const options = content.nodes
@@ -381,6 +389,12 @@ export function runBot(content: Content, opt: BotOptions): BotReport {
       if (e.type === 'message') report.milestones.push({ t: g.state.time, text: e.text });
       // Runde 3, Phase 2.9: abgeschlossene Forschung (ein neuer Knoten im Wissen-Baum)
       if (e.type === 'research') report.milestones.push({ t: g.state.time, text: `erforscht: ${e.name}` });
+      // Runde 3, Phase 3: Beförderung und erster Hauptberuf zählen als Neuigkeit
+      if (e.type === 'promotion') report.milestones.push({ t: g.state.time, text: `befördert: ${g.content.professions.find((p) => p.id === e.job)?.name ?? e.job}` });
+      if (e.type === 'residentLevel') {
+        report.residentLevels.push({ t: g.state.time, job: e.job, level: e.level });
+        if (e.level === g.balance.residents.mainLevel) report.milestones.push({ t: g.state.time, text: `Hauptberuf: ${g.content.professions.find((p) => p.id === e.job)?.name ?? e.job}` });
+      }
     }
   }
 
@@ -519,6 +533,51 @@ function manageArmy(g: Game, mode: 'pro' | 'militia', saving: Set<string>) {
         train(g, u.id, geared, 1);
         break;
       }
+    }
+  }
+}
+
+/**
+ * Runde 3, Phase 3: Bewohner befördern, sobald es geht. Ziel ist ein Beruf, dessen Glieder gebaut sind; der Bewohner
+ * übernimmt dort einen freien Platz oder tauscht mit einer schwächeren Kraft (Hilfskraft).
+ */
+function managePromotions(g: Game, mode: 'need' | 'line') {
+  for (const r of g.state.residents.list) {
+    if (isWounded(g, r)) continue;
+    const opts = promotionsFor(g, r).filter((o) => g.content.nodes.some((n) => n.job === o.job && g.isBuilt(n.id) && g.load(n.id) > 0));
+    if (!opts.length) continue;
+    const weak = (job: string) => {
+      const places = g.content.nodes.filter((n) => n.job === job && g.isBuilt(n.id) && g.load(n.id) > 0);
+      let gap = 0;
+      for (const n of places) {
+        const here = assignedTo(g, n.id);
+        gap += slotsOf(g, n.id) - here.length + here.filter((x) => jobLevel(g, x, job) < g.balance.residents.mainLevel - 1).length;
+      }
+      return gap;
+    };
+    const pick = mode === 'line' ? opts[0] : [...opts].sort((a, b) => weak(b.job) - weak(a.job))[0];
+    if (!promote(g, r.id, pick.job)) continue;
+    // an einen Arbeitsplatz des neuen Berufs: freier Platz, sonst Tausch mit der schwächsten Kraft
+    const places = g.content.nodes.filter((n) => n.job === pick.job && g.isBuilt(n.id) && g.load(n.id) > 0);
+    const free = places.find((n) => assignedTo(g, n.id).length < slotsOf(g, n.id));
+    if (free) {
+      assign(g, r.id, free.id, false);
+      continue;
+    }
+    let worst: { id: number; lvl: number } | null = null;
+    for (const n of places)
+      for (const x of assignedTo(g, n.id)) {
+        if (x.fixed || x.id === r.id) continue;
+        const l = jobLevel(g, x, pick.job);
+        if (!worst || l < worst.lvl) worst = { id: x.id, lvl: l };
+      }
+    if (worst && worst.lvl < jobLevel(g, r, pick.job) + 1) {
+      const other = g.state.residents.list.find((x) => x.id === worst!.id)!;
+      const mine = r.at;
+      const theirs = other.at;
+      other.at = mine;
+      r.at = theirs;
+      g.markDirty();
     }
   }
 }
@@ -669,12 +728,14 @@ function residentOption(g: Game, saving: Set<string>, keep: Record<string, numbe
  * gekauft), Level-Aufstieg, neues Gut, Epochen-Aufstieg (später auch Beförderung). Liefert die längste Strecke ohne
  * Neuigkeit bis `until` (Sekunden) mit Beginn.
  */
-export function noveltyGap(report: BotReport, until: number): { from: number; length: number } {
+export function noveltyGap(report: BotReport, until: number, residents = true): { from: number; length: number } {
   const times = [
     0,
     ...report.buyLog.map((b) => b.t),
     ...Object.values(report.firstMade),
-    ...report.milestones.filter((m) => m.text.startsWith('entdeckt:')).map((m) => m.t),
+    ...report.milestones
+      .filter((m) => m.text.startsWith('entdeckt:') || (residents && (m.text.startsWith('befördert:') || m.text.startsWith('Hauptberuf:'))))
+      .map((m) => m.t),
     ...report.ages.map((a) => a.t),
   ]
     .filter((t) => t <= until)

@@ -1207,6 +1207,79 @@ try {
     await sleep(600);
     await shot('blatt-keulenkrieger-weiter');
   }
+  if (scenario === 'berufe') {
+    // Runde 3, Phase 3: Gilden mit Berufsbaum, Bewohner-Menü mit Filtern, Bewohnerkarte mit Beförderung, Arbeiter im Blatt
+    await page.evaluate(() => {
+      const s = (window as any).__store;
+      const g = s.game;
+      g.state.age = 2;
+      for (const n of g.content.nodes)
+        if ((n.stage ?? 1) === 1 && g.epochOf(n.id) <= 2 && ['food', 'wood', 'stone', 'reed', 'lore', 'tools'].includes(n.category)) g.setStage(n.id, 1, 3);
+      g.setStage('house', 1, 3);
+      g.recompute();
+      const D = g.res('trees').constructor;
+      g.setRes('food', new D(5000));
+      g.state.residents.auto = true;
+      // sechs Bewohner mit verschiedenen Ständen
+      while (g.state.residents.list.length < 8) {
+        const rs = g.state.residents;
+        rs.list.push({ id: rs.nextId++, name: ['Frida', 'Dietrich', 'Adelheid', 'Gottfried', 'Karl', 'Grete', 'Minna', 'Ulrich'][rs.list.length], female: rs.list.length % 2 === 0, at: null, xp: {}, career: [], origin: 'root' });
+      }
+      const L = g.balance.residents.levelMin;
+      const [a, b2, c, d, e] = g.state.residents.list;
+      a.xp = { woodcutter: L[3] + 5, gatherer: L[0] + 2 }; a.career = [{ job: 'woodcutter', t: 0 }];
+      b2.xp = { woodcutter: L[3] + 1, forester: L[1] + 3 }; b2.career = [{ job: 'woodcutter', t: 0 }, { job: 'forester', from: 'woodcutter', t: 100 }];
+      c.xp = { gatherer: L[2] + 4, hunter: L[0] + 1 };
+      d.xp = { hunter: L[3] + 20 }; d.career = [{ job: 'hunter', t: 0 }];
+      e.xp = { gatherer: L[1] + 1 };
+      for (const r of g.state.residents.list) r.at = null;
+      g.recompute();
+      g.checkDiscoveries(true);
+      g.drainEvents();
+      s.toasts = [];
+      (window as any).__ids = [a.id, b2.id];
+      s.go({ level: 2, realm: 'guilds' });
+      s.emit();
+    });
+    await sleep(900);
+    await shot('reich-gilden');
+    await page.evaluate(() => (window as any).__store.go({ level: 3, realm: 'guilds', cat: 'g_tree' }));
+    await sleep(900);
+    await shot('berufsbaum');
+    await page.evaluate(() => (window as any).__store.select({ kind: 'prof', id: 'forester' }));
+    await sleep(600);
+    await shot('blatt-foerster');
+    await page.evaluate(() => (window as any).__store.select({ kind: 'residents' }));
+    await sleep(600);
+    await shot('bewohner-menue');
+    await clickText('Beförderung möglich');
+    await sleep(400);
+    await shot('bewohner-filter-befoerderung');
+    await page.evaluate(() => (window as any).__store.select({ kind: 'resident', id: (window as any).__ids[0] }));
+    await sleep(600);
+    await shot('bewohnerkarte-befoerdern');
+    await page.evaluate(() => document.querySelector('.sheet')?.scrollTo(0, 9999));
+    await sleep(300);
+    await shot('bewohnerkarte-berufe');
+    await page.evaluate(() => (window as any).__store.select({ kind: 'resident', id: (window as any).__ids[1] }));
+    await sleep(600);
+    await shot('bewohnerkarte-laufbahn');
+    await page.evaluate(() => {
+      const s = (window as any).__store;
+      s.go({ level: 3, realm: 'guilds', cat: 'g_house' });
+    });
+    await sleep(900);
+    await shot('wohnhaus');
+    await page.evaluate(() => {
+      const s = (window as any).__store;
+      s.go({ level: 3, realm: 'resources', cat: 'wood' });
+      s.select({ kind: 'node', id: 'forester' });
+    });
+    await sleep(700);
+    await page.evaluate(() => document.querySelector('.workers')?.scrollIntoView({ block: 'center' }));
+    await sleep(300);
+    await shot('blatt-foerster-arbeiter');
+  }
   if (scenario === 'karte') {
     // Runde 3, Phase 1.5: Bebauungsplan, Versteck, einzelne Türme, Mauer je Stufe, Tipp → Knoten und zurück
     const views = async (name: string) => {

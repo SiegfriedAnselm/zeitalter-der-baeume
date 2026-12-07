@@ -138,11 +138,14 @@ export function condText(g: Game, c: Cond): { text: string; target: JumpTarget }
   if ('not' in c) return { text: `nicht: ${condText(g, c.not).text}`, target: null };
   if ('residents' in c) return { text: `${c.residents} Bewohner`, target: { kind: 'residents' } };
   if ('wave' in c) return { text: `Welle ${c.wave} abgewehrt`, target: { kind: 'cat', id: 'def_walls' } };
-  if ('skill' in c) {
-    const rank = c.gte >= 0.6 ? 'Meister' : c.gte >= 0.4 ? 'Geselle' : 'geübt';
-    const p = g.content.professions.find((x) => x.id === c.skill);
-    const job = c.skill === '*' ? 'irgendeinem Beruf' : p?.name ?? c.skill;
-    return { text: `Bewohner als ${job}: ${rank} (Fähigkeit ${Math.round(c.gte * 100)} %)`, target: c.skill === '*' ? { kind: 'residents' } : { kind: 'cat', id: 'gj_' + c.skill } };
+  if ('jobLevel' in c) {
+    const p = g.content.professions.find((x) => x.id === c.jobLevel);
+    const job = c.jobLevel === '*' ? 'irgendeinem Beruf' : p?.name ?? c.jobLevel;
+    const main = c.gte >= g.balance.residents.mainLevel ? ' (Hauptberuf)' : '';
+    return { text: `Bewohner als ${job} auf Level ${c.gte}${main}`, target: c.jobLevel === '*' ? { kind: 'residents' } : { kind: 'cat', id: 'gj_' + c.jobLevel } };
   }
+  if ('mainJobs' in c) return { text: `${c.mainJobs} Bewohner mit Hauptberuf (Level ${g.balance.residents.mainLevel})`, target: { kind: 'residents' } };
+  if ('promotions' in c) return { text: `${c.promotions} Beförderungen`, target: { kind: 'cat', id: 'g_tree' } };
+
   return { text: '…', target: null };
 }

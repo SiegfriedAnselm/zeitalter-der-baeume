@@ -569,3 +569,12 @@ main { flex: 1; position: relative; overflow: hidden; }
 .wp-abil { display: grid; gap: 6px; }
 .wp-abil-row { display: flex; align-items: center; gap: 8px; }
 .wp-abil .abilbtn { min-height: 44px; }
+/* Runde 3, Phase 3: Bewohner-Level, Beförderung, Filter */
+.jobcount { margin: 0; }
+.filterchips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.fchip { min-height: 44px; }
+.fchip.on { border-color: var(--ok); border-width: 2px; }
+.skillrow .lvl { font-weight: 700; }
+.skillrow.master { border-color: var(--warn); }
+.skillrow.master .lvl { color: var(--warn); }
+.promo { margin: 10px 0; padding: 10px 12px; border-color: var(--ok); }

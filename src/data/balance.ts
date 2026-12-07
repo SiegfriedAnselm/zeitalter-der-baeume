@@ -140,9 +140,16 @@ export const balance: Balance = {
     slotsPerTier: 1,
     // Runde 3, Phase 2 (Plan 2.7): leere Plätze nur noch 15 % (statt 65 %), die Startberufe Jäger, Sammler und Holzfäller 50 %
     unstaffed: 0.15,
-    unstaffedJobs: { hunter: 0.5, gatherer: 0.5, woodcutter: 0.5 },
-    skillMax: 0.8,
-    skillHalfMin: 90,
+    // Runde 3, Phase 3: je Glied (früher je Beruf Jäger, Sammler, Holzfäller – dieselben Glieder wie vorher)
+    unstaffedNodes: { hunter: 0.5, gatherer: 0.5, lumberjack: 0.5, forester: 0.5, stonecollector: 0.5, reedcutter: 0.5 },
+    // Runde 3, Phase 3: Bewohner-Level 1–5 je Tätigkeit (statt stetiger Kurve bis ×1,8). Arbeitsminuten für Level 2–5,
+    // Leistung je Level. Level 4 = Hauptberuf (danach andere Tätigkeiten nur bis Level 3); fremde Berufe (nicht in der
+    // eigenen Linie, kein Quereinstieg) nur Level 1 = Hilfskraft.
+    levelMin: [6, 16, 32, 80],
+    levelMult: [1, 1.05, 1.13, 1.27, 1.5],
+    mainLevel: 4,
+    sideCap: 3,
+    outsideCap: 1,
     learnRefreshSec: 15,
     woundSec: 300,
     woundShareLose: 0.25,

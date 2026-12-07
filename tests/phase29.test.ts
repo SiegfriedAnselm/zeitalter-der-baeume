@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { content } from '../src/data';
 import { levelCost } from '../src/engine/formulas';
 import { Game } from '../src/engine/game';
-import { deserialize, serialize } from '../src/engine/state';
+import { deserialize, SAVE_VERSION, serialize } from '../src/engine/state';
 
 /** Runde 3, Phase 2.9: Wirtschaft und Lagerung (UMBAU-PLAN 2.8). */
 const realmOf = new Map(content.categories.map((c) => [c.id, c.realm]));
@@ -115,7 +115,7 @@ describe('Migration v18 → v19', () => {
     // ein v18-Stand kennt die Lager-Forschung noch nicht
     delete raw.research.done.store_wood;
     const s = deserialize(JSON.stringify(raw), content);
-    expect(s.version).toBe(19);
+    expect(s.version).toBe(SAVE_VERSION); // Runde 3, Phase 3: danach weiter auf v20
     expect(s.research.done.store_wood).toBe(900);
     expect(s.research.done.store_stone).toBe(900);
     expect(s.research.done.store_reed).toBeUndefined();

@@ -9,6 +9,7 @@ import { store, useStore, type Route } from './store';
 import { CategoryView, RealmView, VillageView } from './views';
 import { EnemySheet, openWaves, WaveBar } from './waves';
 import { TitleScreen } from './title';
+import { ProfessionSheet } from './views/professions';
 import { goals } from '../data/goals';
 
 /**
@@ -267,6 +268,7 @@ function Sheet() {
   else if (sel.kind === 'enemies') body = <EnemySheet />;
   else if (sel.kind === 'resident') body = <ResidentSheet id={sel.id} />;
   else if (sel.kind === 'residents') body = <ResidentsSheet />;
+  else if (sel.kind === 'prof') body = <ProfessionSheet id={sel.id} />;
   else body = <OfflineSheet summary={sel.summary} />;
   return (
     <>

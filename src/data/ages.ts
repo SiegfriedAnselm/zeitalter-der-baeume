@@ -23,7 +23,8 @@ const chainsAge2: Record<string, string[]> = {
 const eachChain = (chains: Record<string, string[]>, c: (id: string) => Cond): Cond[] => Object.values(chains).map((ids) => ({ any: ids.map(c) }));
 const guildsAtL3: Cond = {
   atLeast: 3,
-  of: ['woodcutter', 'gatherer', 'hunter', 'fisher', 'farmer', 'stonemason', 'carpenter', 'herder', 'tanner', 'scholar', 'miner', 'smelter', 'smith', 'bowyer'].map(
+  // Runde 3, Phase 3: Gilden der Berufe mit Tätigkeit bis zur Bronzezeit (Berufsbaum)
+  of: ['woodcutter', 'gatherer', 'hunter', 'farmer', 'stonemason', 'forester', 'charcoaler', 'tanner', 'woodworker', 'oxherd', 'weaver', 'miner', 'smelter', 'scribe'].map(
     (j): Cond => ({ node: 'guild_' + j, level: 3 }),
   ),
 };
@@ -72,7 +73,7 @@ export const ages: AgeDef[] = [
     // Bedingungen des alten Antike-Aufstiegs (die Antike ist jetzt Teil der Eisenzeit) und Kosten des Mittelalters
     n: 5, name: 'Mittelalter', color: '#6b4f8a', levels: 800, research: ['philosophy', 'mechanics'],
     cost: { marble: 400, coins: 500, faith: 300, knowledge: 6000 },
-    require: [{ node: 'university' }, { node: 'b_smithy', level: 3 }, { residents: 35 }, { skill: '*', gte: 0.6 }],
+    require: [{ node: 'university' }, { node: 'b_smithy', level: 3 }, { residents: 35 }, { jobLevel: '*', gte: 4 }],
     desc: 'Stahl, Burgen, Ritter, Feuerturm, Windmühle.',
     doctrines: doctrines(5, 'Gilden', 'Kirche', 'Lehnswesen'),
   },
