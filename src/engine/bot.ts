@@ -2,7 +2,7 @@ import { armyCap, armyUsed, soldierCost, train, trainBlock } from './army';
 import { Game } from './game';
 import { convertInput, wearOptions } from './formulas';
 import { fmt } from './num';
-import { assign, assignedTo, buyResident, isWounded, openSlots, residentBlock, residentCost, skillOf, slotsOf } from './residents';
+import { assign, assignedTo, buyResident, fillableCap, isWounded, openSlots, residentBlock, residentCost, skillOf, slotsOf } from './residents';
 import type { Cond, Content, NodeDef } from './types';
 import type { ReqItem } from './game';
 
@@ -27,6 +27,8 @@ export interface BotReport {
   ageRes: Record<number, { time: number; cap: Record<string, number>; missing: Record<string, number>; empty: Record<string, number> }>;
   /** Gilden: Bewohner, leere Arbeitsplätze (Anteil) und durchschnittliche Fähigkeit über die Zeit. */
   residents: Array<{ t: number; count: number; working: number; emptyShare: number; avgSkill: number }>;
+  /** Runde 3, Phase 2.6: jeder gekaufte Bewohner (Nummer, Zeitpunkt, Kosten). */
+  residentBuys: Array<{ n: number; t: number; cost: Record<string, number> }>;
   /** Arbeitsplatz-Sekunden gesamt und davon leer (Leerlauf durch fehlende Bewohner). */
   slotTime: { total: number; empty: number };
   /** Hürden: wie lange (s) jede Bedingung Käufe oder den Aufstieg blockiert hat (Text → Sekunden). */
@@ -81,7 +83,7 @@ export function runBot(content: Content, opt: BotOptions): BotReport {
   const g = new Game(content);
   const step = opt.step ?? 1;
   const think = opt.thinkEvery ?? 5;
-  const report: BotReport = { milestones: [], ages: [], stalls: [], timeline: [], final: { age: 1, levels: 0, buys: 0, resources: [], bestWave: 0 }, firstMade: {}, buyLog: [], allStalls: [], ageRes: {}, residents: [], slotTime: { total: 0, empty: 0 }, gateBlock: {}, options: [], idle: [] };
+  const report: BotReport = { milestones: [], ages: [], stalls: [], timeline: [], final: { age: 1, levels: 0, buys: 0, resources: [], bestWave: 0 }, firstMade: {}, buyLog: [], allStalls: [], ageRes: {}, residents: [], residentBuys: [], slotTime: { total: 0, empty: 0 }, gateBlock: {}, options: [], idle: [] };
   let lastAffordable = 0;
   let lastBuy = 0;
   let lastSaving: string[] = [];
@@ -254,10 +256,12 @@ export function runBot(content: Content, opt: BotOptions): BotReport {
         const rb = residentBlock(g);
         if (rb?.kind === 'res')
           for (const r of rb.missing) {
-            // Kosten größer als das Lager → das Lager ist das Ziel
-            const cap = g.cap(r);
+            // Kosten größer als das Lager → das Lager ist das Ziel (Runde 3, Phase 2.6: bei Nahrung nur der Platz der
+            // Rohsorten, die schon jemand herstellt – sonst wartet der Bot ewig unter der Pool-Grenze)
+            const cap = fillableCap(g, r);
             if (cap && cap.lt(residentCost(g)[r] ?? 0)) {
-              const grp = g.resById.get(r)?.storage;
+              // Runde 3, Phase 2.6: Sammel-Vorräte (Nahrung) haben keine eigene Lagergruppe – die ihrer Sorten zählt
+              const grp = g.resById.get(r)?.storage ?? content.resources.find((x) => x.pool === r && x.storage)?.storage;
               const store = content.nodes.find((n) => g.isVisible(n.id) && n.effects.some((e) => e.type === 'storage' && e.group === grp));
               if (store) goals.nodes.add(store.id);
             }
@@ -331,7 +335,9 @@ export function runBot(content: Content, opt: BotOptions): BotReport {
       }
       const hire = residentOption(g, saving, keep, goals.residents);
       if (hire !== null && (!options.length || hire < weight(options[0]))) {
+        const paid = Object.fromEntries(Object.entries(residentCost(g)).map(([r, v]) => [r, v.toNumber()]));
         if (buyResident(g)) {
+          report.residentBuys.push({ n: g.state.residents.list.length, t: g.state.time, cost: paid });
           buys++;
           lastBuy = g.state.time;
           continue;

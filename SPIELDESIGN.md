@@ -207,6 +207,7 @@ Abgebaute Rohstoffe liegen im äußeren Ring (Wald, Felder, Steinbruch, Minen, W
 - Jede essbare Sorte hat einen **Nährwert**. Bewohner, Soldaten und alle Kosten, auf denen nur „Nahrung“ steht, ziehen aus dem **Nahrungsvorrat** = Summe aller essbaren Sorten × Nährwert. Verbraucht wird zuerst, was am schnellsten verdirbt (Einstellung „was zuerst essen“ im Nahrungs-Blatt).
 - Rezepte und Einheiten dürfen bestimmte Sorten verlangen (Pökelei: Fleisch; Soldaten ab Epoche 4: Brot; Reiter: Hafer).
 - Die Leiste zeigt oben nur „Nahrung“ (Summe); ein Tipp öffnet die Sorten.
+- **Rohstoff-Leiste mit festen Gruppen** [umgesetzt: Phase 2.6, 0.8.3]: Holz, Nahrung, Stein, Schilf, Werkstatt, Wolle & Leder, Erze & Metall, Papier & Pulver, Industrie, Wissen & Ruhm (Daten in `src/data/bargroups.ts`). Eine Gruppe erscheint mit ihrem ersten Gut, leuchtet bei „voll“ (gelb) oder „leer“ (rot) und klappt beim Antippen ihre Güter auf.
 - **Verbrauch:** Kein Unterhalt pro Bewohner. Nahrung kosten Aufnahme, Ausbildung und Bauten. **Nur Soldaten** verbrauchen laufend Nahrung, und zwar **nur während einer Welle** (Feldküche). Wird Nahrung im Test zu locker, ist „Verbrauch pro Haus“ der nächste Hebel (Kennzahl in `balance.ts` vorbereitet).
 - ~~Ein einziger Rohstoff „Nahrung“ ohne Sorten~~ [VERALTET: Phase 2].
 
@@ -251,13 +252,14 @@ Alle 10 Epochen vollständig in **`docs/REZEPTE.md`** (Rezept, Beruf, Energie, V
 ## 9. Bewohner und Berufe
 
 ### 9.1 Bewohner (heute)
-- Bewohner werden aufgenommen (Kosten Nahrung, ab dem 2. dazu Stoff mit flachem Wachstum, ab dem 30. Steinhammer), ein Wohnhaus (Level 1–20, +5 Plätze je Level). Namen und Geschlecht zufällig (gespeicherter Zufall). Kein Unterhalt. Bewohner sterben nicht, sie werden verwundet; die Heilerhütte/Krankenhaus heilt schneller.
+- Bewohner werden aufgenommen (Kosten Nahrung, sobald es Stoff gibt dazu Stoff, ab dem 10. Bretter, ab dem 30. Steinhammer), ein Wohnhaus (Level 1–20, +5 Plätze je Level). Namen und Geschlecht zufällig (gespeicherter Zufall). Kein Unterhalt. Bewohner sterben nicht, sie werden verwundet; die Heilerhütte/Krankenhaus heilt schneller.
 - Arbeitsplätze je Kettenglied und Stufe; Automatik zum Einteilen (abschaltbar); Pause gibt Bewohner frei.
 - **Gilden** (Skilltree-Ebene): Gilden-Level +15 % für alle Bewohner eines Berufs, Talente „Lehrlinge“ und „Meisterstück“. Bleiben in Runde 3; eine Gilde erscheint mit dem ersten Bewohner im Beruf [Anpassung Phase 3].
 - **Miliz** (Bürgerwehr): Bewohner kämpfen ohne Kosten mit, lernen im Kampf, werden verwundet statt getötet.
 - ~~Fähigkeit je Beruf bis ×1,8 (`1 + 0,8 × (1 − 0,5^(min/90))`)~~ [VERALTET: Phase 3] → Level 1–5 je Tätigkeit.
 - ~~Leerer Arbeitsplatz arbeitet mit 65 %~~ [VERALTET: Phase 2] → 15 % (9.3).
 - **Wachstum deutlich langsamer** (DE: „viel zu früh viel zu viele Bewohner“) [umgesetzt: Phase 2, 0.8.0].
+- **Kosten an den Lagern ausgerichtet** (Spieltest 0.8.0) [umgesetzt: Phase 2.6, 0.8.3]: Der letzte Bewohner, den ein Epochenaufstieg verlangt (7 → E2, 8 → E3, 20 → E4, 35 → E5; spätere Epochen über Marken in `balance.ts`), kostet 85 % der Lagergrenze seiner Epoche; dazwischen steigen die Kosten gleichmäßig. Lagergrenze der Epoche = jedes Lager auf der Stufe, die in der Epoche frei wird, Level 1, mit der Lager-Forschung der Epoche; bei Nahrung zählen nur die Rohsorten. Werkzeuge haben einen kleinen Anker (5 %). ~~×1,6 je Bewohner~~ [VERALTET: Phase 2.6].
 
 ### 9.2 Erfahrung, Hauptberuf, Beförderung [GEPLANT: Phase 3]
 - Jeder Bewohner sammelt Erfahrung in **jeder** Tätigkeit, die er ausübt (Level 1–5).

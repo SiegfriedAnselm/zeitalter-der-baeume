@@ -2,7 +2,10 @@
 // Aufruf: npm run sim [-- --hours 12 --step 1 --prestige 4]
 import { content } from '../src/data';
 import { noveltyGap, runBot } from '../src/engine/bot';
-import { fmtTime } from '../src/engine/num';
+import { Game } from '../src/engine/game';
+import { D, fmt, fmtTime } from '../src/engine/num';
+import { residentMarks } from '../src/engine/residents';
+const resName = (r: string) => content.resources.find((x) => x.id === r)?.name ?? r;
 
 const args = process.argv.slice(2);
 const arg = (name: string, def: number) => {
@@ -81,6 +84,21 @@ const pct = (v: number) => `${Math.round(v * 100)} %`;
 console.log(`  Leerlauf durch fehlende Bewohner: ${pct(report.slotTime.total ? report.slotTime.empty / report.slotTime.total : 0)} aller Arbeitsplatz-Zeit`);
 for (const r of report.residents.filter((_, i, a) => i % 3 === 0 || i === a.length - 1))
   console.log(`  ${t(r.t).padStart(12)}  ${String(r.count).padStart(3)} Bewohner, ${String(r.working).padStart(3)} arbeiten, leer ${pct(r.emptyShare).padStart(5)}, Fähigkeit Ø ×${r.avgSkill.toFixed(2)}`);
+// Runde 3, Phase 2.6: Aufstiegs-Bewohner kosten 80–90 % der Lager – wie lange dauert das Volllaufen?
+{
+  const marks = residentMarks(new Game(content));
+  console.log('  Aufstiegs-Bewohner (Lager fast volllaufen lassen):');
+  for (const [e, m] of marks) {
+    const buy = report.residentBuys.find((x) => x.n === m);
+    if (!buy) {
+      console.log(`    E${e}: Bewohner ${m} – nicht erreicht`);
+      continue;
+    }
+    const prev = report.residentBuys.find((x) => x.n === m - 1);
+    const cost = Object.entries(buy.cost).map(([r, v]) => `${fmt(D(v))} ${resName(r)}`).join(', ');
+    console.log(`    E${e}: Bewohner ${m} nach ${t(buy.t)}, ${prev ? `${t(buy.t - prev.t)} nach dem vorigen` : 'erster'} – ${cost}`);
+  }
+}
 
 // Phase 4b: Verflechtung (VERFLECHTUNG.md 8)
 console.log('\nPhase 4b – Verflechtung:');

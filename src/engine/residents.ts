@@ -3,7 +3,8 @@
 import type { Game } from './game';
 import { D, type Decimal } from './num';
 import { pick, rand } from './rng';
-import type { Content, Id, Resident, ResidentsState } from './types';
+import { tierAgeRequirement } from './formulas';
+import type { Content, Id, NodeDef, Resident, ResidentsState } from './types';
 
 /** Neuer Bewohner mit zufälligem Namen und Geschlecht (über den gespeicherten Zufallsgenerator). */
 export function newResident(rs: ResidentsState, content: Content): Resident {
@@ -101,18 +102,131 @@ export function residentCap(g: Game): number {
   return g.balance.residents.baseCap + Math.floor(g.stats['residents.cap'] ?? 0);
 }
 
-/** Kosten des nächsten Bewohners. Der erste ist gratis; Zusatzkosten (z. B. Stoff), sobald es den Rohstoff gibt. */
+/**
+ * Runde 3, Phase 2.6: Bewohner-Marken je Epoche – die Bewohnerzahl, die der Aufstieg aus dieser Epoche verlangt
+ * (Bedingung `residents` im Zeitalter n+1), sonst `balance.residents.marks`. Aufsteigend nach Epoche und Zahl.
+ */
+export function residentMarks(g: Game): Array<[number, number]> {
+  const out = new Map<number, number>();
+  for (const a of g.content.ages)
+    for (const q of a.require ?? []) if (typeof q === 'object' && 'residents' in q) out.set(a.n - 1, q.residents);
+  for (const [e, n] of Object.entries(g.balance.residents.marks)) if (!out.has(+e)) out.set(+e, n);
+  const sorted = [...out.entries()].sort((a, b) => a[0] - b[0]);
+  const res: Array<[number, number]> = [];
+  for (const m of sorted) if (!res.length || m[1] > res[res.length - 1][1]) res.push(m);
+  return res;
+}
+
+const refStores = new WeakMap<Content, Map<number, Game>>();
+
+/**
+ * Lagergrenzen einer Epoche als Bezug für die Bewohnerkosten: jedes Lager (Knoten mit Lager-Effekt oder Lager-%) bis
+ * zu dieser Epoche auf der Stufe, die in der Epoche frei wird, Level `storeRefLevel`; Lager-Forschung der Epoche
+ * erforscht; ohne Vermächtnis, Doktrinen und Wahlen. Einmal je Inhalt berechnet.
+ */
+export function epochStores(g: Game, epoch: number): Game {
+  let m = refStores.get(g.content);
+  if (!m) refStores.set(g.content, (m = new Map()));
+  const hit = m.get(epoch);
+  if (hit) return hit;
+  const b = g.balance;
+  const ref = new (g.constructor as new (c: Content) => Game)(g.content);
+  ref.state.age = epoch;
+  const isStore = (n: NodeDef) => n.effects.some((e) => e.type === 'storage' || (e.type === 'stat' && e.key.startsWith('storage%')));
+  for (const n of g.content.nodes) {
+    const cat = ref.catById.get(n.category);
+    if (!cat || cat.realm === 'legacy' || !isStore(n) || ref.epochOf(n.id) > epoch) continue;
+    const ring = n.ring ?? cat.ring ?? 1;
+    let t = 1;
+    // Ab `tierAgeCap` stehen alle Stufen offen – dann höchstens eine Stufe je Epoche seit dem Ring
+    while ((n.maxTier === undefined || t < n.maxTier) && t < epoch - ring + 1 && tierAgeRequirement(t + 1, b, ring) <= epoch) t++;
+    ref.state.nodes[n.id] = { tier: t, level: Math.min(b.residents.storeRefLevel, n.maxLevel ?? b.maxLevel) };
+  }
+  for (const r of g.content.research) if (r.ring <= epoch) ref.state.research.done[r.id] = 1;
+  ref.recompute();
+  m.set(epoch, ref);
+  return ref;
+}
+
+/**
+ * Lagergrenze eines Guts in einer Epoche (Bezug für die Bewohnerkosten). Ein Sammel-Vorrat (Nahrung) zählt nur die
+ * Rohsorten (`raw`), die bis zu dieser Epoche jemand herstellt – verarbeitete Sorten (Gebratenes Fleisch, Milch) machen
+ * es leichter, sind aber keine Pflicht; Getreide füllt in der Urzeit kein Lager.
+ */
+export function epochCap(g: Game, epoch: number, res: Id): Decimal | null {
+  const ref = epochStores(g, epoch);
+  const sorts = ref.poolSorts.get(res);
+  if (!sorts) return ref.cap(res);
+  let sum = D(0);
+  for (const s of sorts) {
+    const cap = ref.cap(s.id);
+    if (cap && s.raw && g.makersOf(s.id).some((n) => ref.epochOf(n.id) <= epoch)) sum = sum.add(cap.mul(s.nutrition ?? 1));
+  }
+  return sum;
+}
+
+/**
+ * Platz, den ein Gut wirklich füllen kann: bei einem Sammel-Vorrat nur die Rohsorten, die schon jemand herstellt
+ * (Bot: Ist das Lager das Ziel?). Sonst die normale Grenze.
+ */
+export function fillableCap(g: Game, res: Id): Decimal | null {
+  const sorts = g.poolSorts.get(res);
+  if (!sorts) return g.cap(res);
+  let sum = D(0);
+  for (const s of sorts) {
+    const cap = g.cap(s.id);
+    if (cap && s.raw && g.makersOf(s.id).some((n) => g.node(n.id).level > 0)) sum = sum.add(cap.mul(s.nutrition ?? 1));
+  }
+  return sum;
+}
+
+/** Epoche, in die der k-te Bewohner fällt (erste Epoche, deren Marke ≥ k; danach die letzte). */
+export function residentEpoch(g: Game, k: number): number {
+  const marks = residentMarks(g);
+  return (marks.find(([, m]) => m >= k) ?? marks[marks.length - 1])[0];
+}
+
+/** Menge eines Guts für den k-ten Bewohner: ab `from` die Grundmenge, dann geometrisch auf die Marken der Epochen zu. */
+function amountFor(g: Game, res: Id, base: number, from: number, anchor: Record<number, number>, k: number): number {
+  const pts: Array<[number, number]> = [[from, base]];
+  // Fehlt eine Epoche im Anker, gilt der Wert der vorigen (bzw. der ersten angegebenen)
+  let share = anchor[Math.min(...Object.keys(anchor).map(Number))] ?? 0.85;
+  for (const [e, m] of residentMarks(g)) {
+    share = anchor[e] ?? share;
+    if (m <= from) continue;
+    const cap = epochCap(g, e, res);
+    if (!cap || cap.lte(0)) continue;
+    pts.push([m, Math.max(pts[pts.length - 1][1], share * cap.toNumber())]);
+  }
+  if (k <= pts[0][0]) return base;
+  for (let i = 0; i + 1 < pts.length; i++) {
+    const [k0, v0] = pts[i];
+    const [k1, v1] = pts[i + 1];
+    if (k <= k1) return v0 * Math.pow(v1 / v0, (k - k0) / (k1 - k0));
+  }
+  return pts[pts.length - 1][1];
+}
+
+/**
+ * Kosten des nächsten Bewohners. Der erste ist gratis, der zweite kostet `cost`; danach steigen alle Güter gleichmäßig
+ * auf die Marken ihrer Epochen zu (Runde 3, Phase 2.6). Zusatzgüter ab ihrer Schwelle, `made` erst nach dem ersten Stück.
+ */
 export function residentCost(g: Game): Record<Id, Decimal> {
-  const b = g.balance.residents;
   const n = g.state.residents.list.length;
   if (n === 0) return {};
-  const f = Math.pow(b.costGrowth, n - 1) * g.costFactor();
+  return residentCostAt(g, n + 1);
+}
+
+/** Kosten des k-ten Bewohners (k ≥ 2), ohne die `made`-Prüfung für Tests und Anzeigen schon mit Stoff. */
+export function residentCostAt(g: Game, k: number, ignoreMade = false): Record<Id, Decimal> {
+  const b = g.balance.residents;
+  const f = g.costFactor();
   const out: Record<Id, Decimal> = {};
-  for (const [r, v] of Object.entries(b.cost)) out[r] = D(v * f).ceil();
+  for (const [r, v] of Object.entries(b.cost)) out[r] = D(amountFor(g, r, v, 2, b.anchor, k) * f).ceil();
   for (const x of b.extraCost) {
-    if (n + 1 < x.from) continue;
-    const fx = x.growth !== undefined ? Math.pow(x.growth, n + 1 - x.from) * g.costFactor() : f;
-    for (const [r, v] of Object.entries(x.cost)) if (!x.made || g.stat('made:' + r).gt(0)) out[r] = D(v * fx).ceil();
+    if (k < x.from) continue;
+    for (const [r, v] of Object.entries(x.cost))
+      if (ignoreMade || !x.made || g.stat('made:' + r).gt(0)) out[r] = D(amountFor(g, r, v, x.from, x.anchor ?? b.anchor, k) * f).ceil();
   }
   return out;
 }

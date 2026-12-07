@@ -242,13 +242,15 @@ Kein geändertes Spielverhalten. `src/engine/game.ts` in thematische Module unte
 - **Lager kappen:** Bestände stehen über der Grenze (Kohle 3,01k / 2,63k, Bild 1; im Rauchtest 0.8.1 auch Holz 83 / 70); Ursache finden.
 - **Waffen nur für Kampf** (2.8): Pfeile und Schwerter aus `balance.ts` `levelFill.perAge` entfernen; Jagdspeer für den Jäger (Verschleiß); Gilde Waffenmacher, Aufstiegs-Tribut E1→E2 (Knochenspeer) und Fischer Stufe II (Pfeile) umstellen. Dazu eine Prüfung in `validate.ts`, die Waffen bei anderen Abnehmern meldet.
 
-### Phase 2.6 – Entrümpelung der Oberfläche
+### Phase 2.6 – Entrümpelung der Oberfläche ✅ (0.8.3)
 - **Wenig Text auf den ersten Blick:** Die Knotenkarte zeigt nur Name, Level, Effekt, Status und Kaufknopf. Beschreibung, „Gebraucht für“ (Bild 1), Lieferkette (Bild 2), Rezeptlisten und Puffer kommen hinter das ? oder einen Button („Produktion“, „Details“).
 - Werkstätten mit vielen Rezepten: aufklappbare Gruppen statt Fließtext (Bild 2–4).
 - Knoten-Blatt ohne „0 … /min“-Zeilen, nur aktive Rezepte; die Statuszeile „Vorrat reicht – wartet“ bei vollem Puffer prüfen (Bild 3).
 - Gesperrtes zeigt „Noch nicht freigeschaltet“; Voraussetzungen hinter einem Button, auch beim Epochenaufstieg (Bild 5, 6).
 - Neue **Rohstoff-Leiste** mit festen Gruppen (2.8).
 - (Bewohner-Menü und Arbeitsplätze erst in Phase 3.)
+- **Bewohnerkosten an den Lagern ausrichten** (Spieltest 0.8.0, Nachtrag 07.12., blockiert den Spieler – zuerst erledigen): `costGrowth` 1,6 macht Bewohner 30 ≈ 8,3 Mio Nahrung, Bewohner 35 ≈ 87 Mio; kein Lager reicht. Neue Regel: Der **letzte Bewohner, den ein Epochenaufstieg verlangt** (`ages.ts`: 7 → E2, 8 → E3, 20 → E4, 35 → E5 …), kostet etwa **80–90 % der Lagergrenze**, die man in dieser Epoche realistisch hat; die Bewohner dazwischen steigen gleichmäßig auf diese Marke zu, Bewohner über der Aufstiegszahl wachsen in Richtung der Marke der nächsten Epoche. Datengetrieben: Anker je Epoche in `balance.ts` (Anteil der Lagergrenze), mehrere Güter je Epoche über `extraCost` (Level n = n Ressourcen), jedes mit eigenem Anker. Test: jeder Bewohner bis zur höchsten erreichbaren Grenze passt in die Lager seiner Epoche, der Aufstiegs-Bewohner kostet mindestens 70 % davon. Ladetest: 29 Bewohner in E4 können bei vollen Lagern wieder Bewohner kaufen. Sim: Dauer des Volllaufens je Epoche melden.
+- **Wellen-Tafel entrümpeln** (Bild 17, 18): Auf den ersten Blick nur nächste Welle, Prognose, Start-Knopf, Gegner-Knopf, Mauer-Leben und das letzte Ergebnis in einer Zeile („Welle 60 verloren – 10 % aller Vorräte geplündert“ / „Welle 58 abgewehrt, +6,82 k Ruhm“). Schaden je Verteidiger und die vollständige Beute-/Plünderliste hinter „Details“ (aufklappbar), gruppiert nach den Gruppen der neuen Rohstoff-Leiste. Der richtige Kampfbericht (Schadensarten, Abgeprallt) bleibt Phase 7.
 
 ### Phase 2.7 – Baum-Ansicht
 - **Ebene 3 (Kategorie) wird ein radialer Baum mit Epochenringen** statt einer Liste. Jeder Knoten steht im Ring seiner Epoche (die Daten `ring`/`after` gibt es schon). Verzweigungen und Querverbindungen innerhalb und zwischen den Ringen (Bild 8, 9: Holz → Sägewerk → Plattenwerk, Holz → Köhlerei in Ring 2; Steinbruch in Ring 2). Was heute an der Liste hängt (Flusspfeile, Puffer, Engpass), wandert ins Knoten-Blatt.
@@ -280,6 +282,8 @@ Kein geändertes Spielverhalten. `src/engine/game.ts` in thematische Module unte
 - **Arbeitsplatz-Zähler** neben der Bewohnerzahl: Arbeitsplätze besetzt/frei, Arbeitslose. Erklärt auch „0/1 · arbeitet“ (unbesetzt mit 15 %).
 - **Wohnhaus ohne Obergrenze:** Platzgewinn je Level steigend (+5, +6, +7 …), flacherer Kostenanstieg; höhere Level brauchen Güter späterer Epochen (Ziegel, Balken, Beton … nach „Level n = n Ressourcen“).
 - Den Gilden-/Berufsbaum mit der Anordnung aus Phase 2.7 bauen.
+- **Bewohner-Level sichtbar** (Spieltest 0.8.0, Bild 16): Der Spieler dachte, volle Balken müssten „aufleveln“. Heute ist die Fähigkeit eine stetige Kurve bis ×1,8, „Sammler III“ ist die Stufe des Arbeitsplatzes. Neu: Bewohner-Level 1–5 als Zahl, Meister-Markierung bei vollem Balken, Hinweis „kann befördert werden“, Arbeitsplatz-Stufe und Bewohner-Level klar unterscheidbar.
+- Die Regel aus Phase 2.6 (der Aufstiegs-Bewohner kostet 80–90 % der Lager seiner Epoche) gilt auch nach dem Umbau von Wohnhaus und Bewohnern weiter.
 
 ### Phase 3.5 – Hilfe überall
 - An jedem Bereich und Rohstoff steht, woher man ihn bekommt.

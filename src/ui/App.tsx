@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'preact/hooks';
+import { useEffect, useRef, useState } from 'preact/hooks';
 import { fmt, fmtInt, D } from '../engine/num';
 import { Icon } from './icons';
 import { ResidentSheet, ResidentsSheet } from './guilds';
@@ -10,41 +10,94 @@ import { EnemySheet, WaveBar } from './waves';
 import { TitleScreen } from './title';
 import { goals } from '../data/goals';
 
+/** Zustand eines Guts in der Leiste: voll, leer (bekannt, mit Grenze, nichts da) oder normal. */
+function resState(g: typeof store.game, id: string): 'full' | 'empty' | null {
+  const cap = g.cap(id);
+  if (!cap) return null;
+  const v = g.res(id);
+  if (v.gte(cap.mul(0.999))) return 'full';
+  if (v.lt(1)) return 'empty';
+  return null;
+}
+
+/** Eine Rohstoff-Kachel (feste Breite, Rate immer am selben Platz – Phase 2.5). */
+function ResChip({ id }: { id: string }) {
+  const s = useStore();
+  const g = s.game;
+  const r = g.resById.get(id)!;
+  const v = g.res(r.id);
+  const cap = g.cap(r.id);
+  const full = resState(g, id) === 'full';
+  const net = (g.net[r.id] ?? 0) * 60;
+  const fresh = Date.now() - (s.fresh.get(r.id) ?? 0) < 1500;
+  return (
+    <button
+      class={'chip rchip' + (full ? ' full' : '') + (net < -0.01 ? ' neg' : '') + (fresh ? ' pop' : '')}
+      style={{ color: 'inherit' }}
+      aria-label={`${r.name}: ${fmtInt(v)}${cap ? ' von ' + fmtInt(cap) : ''} – Details`}
+      onClick={() => s.select({ kind: 'res', id: r.id })}
+    >
+      <span style={{ color: r.color }}><Icon name={r.icon} /></span>
+      <span class="rc-body">
+        <span class="rc-top">
+          <small class="rc-name">{r.name}</small>
+          <small class="rc-rate">{Math.abs(net) > 0.01 && !(full && net > 0) ? `${net > 0 ? '+' : ''}${fmt(D(net))}/min` : ''}</small>
+        </span>
+        <span class="rc-val">
+          <b>{fmtInt(v)}</b>
+          {cap && <small> /{fmtInt(cap)}</small>}
+        </span>
+      </span>
+    </button>
+  );
+}
+
+/**
+ * Runde 3, Phase 2.6 (Plan 2.8): Rohstoff-Leiste mit festen Gruppen aus den Daten. Eine Gruppe erscheint mit ihrem
+ * ersten bekannten Gut und leuchtet, wenn darin etwas voll oder leer ist; Antippen klappt ihre Güter darunter auf.
+ */
 function ResourceBar() {
   const s = useStore();
   const g = s.game;
-  const known = g.content.resources.filter((r) => g.isResourceKnown(r.id) && r.bar !== false && !r.pool); // Runde 3, Phase 2: Sorten nur im Blatt „Nahrung“
-  if (!known.length) return <div class="res" aria-label="Rohstoffe"><span class="mute small" style={{ padding: '6px 4px' }}>Noch keine Rohstoffe.</span></div>;
+  const [open, setOpen] = useState<string | null>(null);
+  const groups = g.content.barGroups
+    .map((bg) => ({ bg, known: bg.res.filter((id) => g.isResourceKnown(id)) }))
+    .filter((x) => x.known.length > 0);
+  if (!groups.length) return <div class="res" aria-label="Rohstoffe"><span class="mute small" style={{ padding: '6px 4px' }}>Noch keine Rohstoffe.</span></div>;
+  const opened = groups.find((x) => x.bg.id === open);
   return (
-    <div class="res" aria-label="Rohstoffe">
-      {known.map((r) => {
-        const v = g.res(r.id);
-        const cap = g.cap(r.id);
-        const full = cap ? v.gte(cap.mul(0.999)) : false;
-        const net = (g.net[r.id] ?? 0) * 60;
-        const fresh = Date.now() - (s.fresh.get(r.id) ?? 0) < 1500;
-        return (
-          // Runde 3, Phase 2.5: feste Breite, Rate immer am selben Platz (leer statt weg) – nichts springt (Spieltest Bild 11)
-          <button
-            class={'chip rchip' + (full ? ' full' : '') + (net < -0.01 ? ' neg' : '') + (fresh ? ' pop' : '')}
-            style={{ color: 'inherit' }}
-            aria-label={`${r.name}: ${fmtInt(v)}${cap ? ' von ' + fmtInt(cap) : ''} – Details`}
-            onClick={() => s.select({ kind: 'res', id: r.id })}
-          >
-            <span style={{ color: r.color }}><Icon name={r.icon} /></span>
-            <span class="rc-body">
-              <span class="rc-top">
-                <small class="rc-name">{r.name}</small>
-                <small class="rc-rate">{Math.abs(net) > 0.01 && !(full && net > 0) ? `${net > 0 ? '+' : ''}${fmt(D(net))}/min` : ''}</small>
+    <div class="resbar">
+      <div class="res" aria-label="Rohstoff-Gruppen">
+        {groups.map(({ bg, known }) => {
+          const full = known.filter((id) => resState(g, id) === 'full');
+          const empty = known.filter((id) => resState(g, id) === 'empty');
+          const fresh = known.some((id) => Date.now() - (s.fresh.get(id) ?? 0) < 1500);
+          const name = (id: string) => g.resById.get(id)?.name ?? id;
+          const note = full.length ? `voll: ${name(full[0])}${full.length > 1 ? ` +${full.length - 1}` : ''}` : empty.length ? `leer: ${name(empty[0])}${empty.length > 1 ? ` +${empty.length - 1}` : ''}` : `${known.length} ${known.length === 1 ? 'Gut' : 'Güter'}`;
+          const isOpen = open === bg.id;
+          return (
+            <button
+              key={bg.id}
+              class={'chip gchip' + (bg.small ? ' small' : '') + (full.length ? ' full' : empty.length ? ' empty' : '') + (isOpen ? ' on' : '') + (fresh ? ' pop' : '')}
+              style={{ color: 'inherit' }}
+              aria-expanded={isOpen}
+              aria-label={`${bg.name}: ${note} – ${isOpen ? 'zuklappen' : 'aufklappen'}`}
+              onClick={() => setOpen(isOpen ? null : bg.id)}
+            >
+              <span style={{ color: bg.color }}><Icon name={bg.icon} /></span>
+              <span class="rc-body">
+                <b class="rc-name">{bg.name}</b>
+                <small class="rc-note">{note}</small>
               </span>
-              <span class="rc-val">
-                <b>{fmtInt(v)}</b>
-                {cap && <small> /{fmtInt(cap)}</small>}
-              </span>
-            </span>
-          </button>
-        );
-      })}
+            </button>
+          );
+        })}
+      </div>
+      {opened && (
+        <div class="res sub" aria-label={`Güter: ${opened.bg.name}`}>
+          {opened.known.map((id) => <ResChip key={id} id={id} />)}
+        </div>
+      )}
     </div>
   );
 }

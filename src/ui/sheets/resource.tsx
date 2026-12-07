@@ -116,7 +116,9 @@ export function ResourceSheet({ id }: { id: Id }) {
           <div class="usechips">{makers.map((n) => chip(n.id))}</div>
         </>
       )}
-      <p style={{ margin: '12px 0 4px' }}>Wird gebraucht für</p>
+      {/* Runde 3, Phase 2.6 (Bild 1): „Wird gebraucht für“ aufklappbar statt einer langen Liste */}
+      <details class="rgroup">
+        <summary>Wird gebraucht für <span class="mute small">({visibleInputs.length + visibleCosts.length}{hidden ? ` + ${hidden} unbekannt` : ''})</span></summary>
       <div class="usechips">
         {visibleInputs.map(chip)}
         {visibleCosts.map(chip)}
@@ -126,11 +128,12 @@ export function ResourceSheet({ id }: { id: Id }) {
         {hidden > 0 && <span class="usechip dim">+ {hidden} noch unbekannt</span>}
         {!visibleInputs.length && !visibleCosts.length && !hidden && <span class="mute small">Noch nichts.</span>}
       </div>
+      </details>
       {uf.wear.some((n) => g.isVisible(n)) && (
-        <>
-          <p style={{ margin: '12px 0 4px' }}>Verschleiß – wird abgenutzt von</p>
+        <details class="rgroup">
+          <summary>Verschleiß – wird abgenutzt von <span class="mute small">({uf.wear.filter((n) => g.isVisible(n)).length})</span></summary>
           <div class="usechips">{uf.wear.filter((n) => g.isVisible(n)).map(chip)}</div>
-        </>
+        </details>
       )}
     </>
   );

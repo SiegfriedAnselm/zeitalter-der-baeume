@@ -7,12 +7,12 @@ import type { Game } from '../../engine/game';
 import { convertInput, feedsInto } from '../../engine/formulas';
 import { fmt, fmtInt, D } from '../../engine/num';
 import type { Id, NodeDef } from '../../engine/types';
-import { condText, describeEffect, resName } from '../describe';
+import { condText, resName } from '../describe';
 import { Icon } from '../icons';
 import { store, useStore } from '../store';
 import { WavePanel } from '../waves';
 import { ResearchList, ResearchQueue } from '../research';
-import { Pips, statusText, LoadButton, ReqList } from './common';
+import { Pips, statusText, LoadButton, ReqList, effectSummary } from './common';
 import { ChoiceCard, AbilityButton, HeroPanel } from './hero';
 
 function isMachine(n: NodeDef) {
@@ -40,7 +40,9 @@ function outAmount(n: NodeDef, res: Id): number {
 /** Tatsächlicher Ausstoß, z. B. „12 Stämme/min“. */
 function outRateText(g: Game, n: NodeDef): string {
   const m = g.machines[n.id];
-  const res = outputs(n)[0];
+  // Runde 3, Phase 2.6: bei Werkstätten das laufende Rezept, nicht das erste
+  const run = m?.recipe !== undefined && m.recipe >= 0 ? n.effects[m.recipe] : undefined;
+  const res = run?.type === 'convert' ? Object.keys(run.output)[0] : outputs(n)[0];
   if (!m || !res) return '';
   return `${fmt(D(m.actual * 60 * outAmount(n, res)))} ${resName(g, res)}/min`;
 }
@@ -62,7 +64,9 @@ function NodeCard({ n, color }: { n: NodeDef; color: string }) {
   const selected = s.sel?.kind === 'node' && s.sel.id === n.id;
   const status = statusText(g, n.id);
   const maxL = n.maxLevel ?? g.balance.maxLevel;
-  const fx = st.level > 0 ? n.effects.map((e) => describeEffect(g, e, st.tier, st.level)).filter(Boolean).join(' · ') : n.desc;
+  // Runde 3, Phase 2.6: nur der Effekt (aktives Rezept, ohne Querverbindungen); Beschreibung, Rezepte, Puffer und
+  // „Gebraucht für“ stehen im Blatt (Antippen der Karte). Noch nicht gekauft: was Level 1 bringt.
+  const fx = st.level > 0 ? effectSummary(g, n.id, st.tier, st.level, true) : effectSummary(g, n.id, 1, 1, true);
   const rate = m ? m.max.toNumber() : 0;
   // Fortschrittsbalken: bei langsamer Produktion „nächste Einheit“, sonst Auslastung
   const slow = rate > 0 && rate < 1.5;
@@ -187,8 +191,10 @@ function TeaseCard({ n }: { n: NodeDef }) {
       <div class="disc">?</div>
       <div>
         <h3>???</h3>
-        <div class="small mute">{n.hint ?? 'Noch verborgen.'}</div>
-        <ReqList items={reqs} />
+        {/* Runde 3, Phase 2.6 (Bild 5/6): kurz „Noch nicht freigeschaltet“, Voraussetzungen hinter einem Knopf */}
+        <div class="small">Noch nicht freigeschaltet</div>
+        {n.hint && <div class="small mute">{n.hint}</div>}
+        <ReqList items={reqs} collapsible />
       </div>
       {p && (
         <div class="prog smooth" style={{ '--c': 'var(--mute)' } as any}>

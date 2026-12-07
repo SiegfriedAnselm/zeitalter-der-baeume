@@ -908,6 +908,42 @@ Siehe `ENTSCHEIDUNGEN.md`, Abschnitt „Runde 3, Phase 2.5 – Hotfix (0.8.2)“
 9. Fernkampf-Held: „Schuss“, „Schussgeschwindigkeit“, „Reichweite“.
 10. Der Jäger braucht ab Level 3 Jagdspeere; der Werkplatz baut sie.
 
+## Runde 3 – Phase 2.6: Entrümpelung der Oberfläche ✅ (0.8.3)
+
+### Fertig
+- **Bewohnerkosten an den Lagern** (Spieltest 0.8.0, blockierte den Spieler): Statt ×1,6 je Bewohner kostet der Aufstiegs-Bewohner jeder Epoche (7, 8, 20, 35; danach Marken in `balance.ts`) 85 % der Lagergrenze seiner Epoche; dazwischen geometrisch. Mehrere Güter mit eigenem Anker (Nahrung, Bretter ab 10, Stoff sobald hergestellt, Steinhammer ab 30 mit 5 %). Bewohner 35 kostet jetzt 8 Mio Nahrung statt 87 Mio und passt in die Lager der Eisenzeit. Keine Migration (Kosten werden berechnet).
+- **Rohstoff-Leiste mit festen Gruppen** (Daten `src/data/bargroups.ts`, Prüfung in `validate.ts`): Gruppe erscheint mit ihrem ersten Gut, leuchtet bei voll/leer, klappt beim Antippen die Güter auf.
+- **Wellen-Tafel entrümpelt** (Bild 17/18): nächste Welle, Prognose, Start, Gegner, Mauer-Leben und das letzte Ergebnis in einer Zeile; Schaden je Verteidiger und Beute/Plünderung hinter „Details“, gruppiert nach Leisten-Gruppen.
+- **Knotenkarte schlank:** nur Name, Level, Effekt, Status, Kaufknopf; Werkstätten zeigen das laufende Rezept „+n weitere Rezepte“, Querverbindungen nur im Blatt.
+- **Knoten-Blatt:** keine „0 …/min“-Zeilen, nur das laufende Rezept; Rezeptwahl in aufklappbaren Gruppen (Werkzeuge, Waffen, Bauteile …); „Vorrat reicht – wartet auf Bedarf“.
+- **Gesperrtes:** „Noch nicht freigeschaltet“, Voraussetzungen hinter einem Knopf („x von y erfüllt“) – auf Karten, im Knoten-Blatt und beim Epochenaufstieg. „Wird gebraucht für“ im Rohstoff-Blatt aufklappbar. Bedingung „5 Werkzeuge hergestellt“ statt „5 tools“.
+- Plan ergänzt: Spieltest-Punkte A und B in Phase 2.6, Punkt C (Bewohner-Level sichtbar, Regel gilt nach dem Umbau weiter) in Phase 3. Bilder 16–18 vom Branch übernommen.
+- Tests: Lager-Regel (jeder Bewohner bis zur höchsten Grenze 188 passt in seine Epoche, Aufstiegs-Bewohner ≥ 70 %), Marken aus `ages.ts`, Ladetest 29 Bewohner in E4 bei vollen Lagern. 262 Tests grün.
+
+### Sim (30 h, gieriger Bot)
+- Volllaufen für den Aufstiegs-Bewohner: **E1** Bewohner 7 nach 48 min (19 min nach dem vorigen, 281 Nahrung) · **E2** Bewohner 8 nach 3 h 16 (2 h 28 nach dem vorigen, 11,7 k Nahrung) · **E3** Bewohner 20 nach 12 h 48 (41 min nach dem vorigen; 206 k Nahrung, 155 k Bretter) · **E4** nicht erreicht (der Bot kommt in 30 h nicht in die Eisenzeit, wie schon in 0.8.2).
+- Epochen: Jungsteinzeit 1 h 11, Bronzezeit 3 h 43 (0.8.2: 43 min / 3 h 47). Stillstand (nichts bezahlbar) höchstens 1 min 10 s ✓; „jede Minute etwas Neues“: längste Lücke 3 min 5 s (vorher 6 min 10 s).
+
+### Offen / bekannte Probleme
+- Der Bot baut die Lager der Bronzezeit langsam aus (Bretter-Grenze 30 k gegenüber 192 k Bezug); Bewohner 9–20 brauchen dadurch etwa 9 h. Echte Spieler mit vollen Lagern sind schneller – beobachten.
+- Sim-Zeile „längster Stillstand in den ersten 30 min“ (Wartezeit zwischen zwei Käufen) 4 min 15 s ✗; „nichts bezahlbar“ bleibt 0 s ✓.
+- Die Statuszeile der Werkstatt-Karte kürzt die Rate („0,28 G…“), wenn Arbeiter-Abzeichen und Auslastungsknopf daneben stehen.
+- Rohstoff-Gruppen mit einem leeren Gut leuchten rot, auch wenn das Gut gerade niemand braucht (z. B. Feuerstein am Anfang).
+
+### Neue Entscheidungen
+Siehe `ENTSCHEIDUNGEN.md`, Abschnitt „Runde 3, Phase 2.6 – Entrümpelung der Oberfläche (0.8.3)“.
+
+### Bitte auf dem Handy testen
+1. **Dein Spielstand mit 29 Bewohnern:** Im Bewohner-Blatt steht ein bezahlbarer Preis; mit vollen Lagern kannst du wieder Bewohner aufnehmen.
+2. Der Bewohner für den nächsten Aufstieg kostet etwa 85 % deiner Lager – fühlt sich das teuer, aber machbar an?
+3. Rohstoff-Leiste: Gruppen antippen klappt die Güter auf und wieder zu; volle Gruppen leuchten gelb, leere rot.
+4. Wellen-Tafel nach einem Sieg und nach einer Niederlage: eine Ergebniszeile, „Details“ zeigt Schaden und Beute nach Gruppen.
+5. Werkplatz: Die Karte zeigt nur das laufende Rezept; im Blatt sind die Rezepte in aufklappbaren Gruppen.
+6. Knoten-Blatt einer wartenden Werkstatt: keine „0 …/min“-Zeilen mehr.
+7. „???“-Karten: „Noch nicht freigeschaltet“, Voraussetzungen erst nach Antippen von „Voraussetzungen“.
+8. Dorf-Blatt: Die Bedingungen für den Epochenaufstieg sind hinter „Voraussetzungen“.
+9. Rohstoff-Blatt: „Wird gebraucht für“ klappt auf.
+
 ## Offen / Ideen für später
 - Wellen: Der Bot hängt ohne Prestige lange um Welle 19 (2–5 h) und erreicht nach 20 h etwa Welle 59; der Gegnerschaden (×1,15/Welle) überholt die Mauer schnell. Spielbar, aber für echte Spieler beobachten.
 - Bronzezeit: Kupfer, Zinn, Federn und Wolle liegen oft (etwa 40–65 % der Zeit) am Lagerlimit.

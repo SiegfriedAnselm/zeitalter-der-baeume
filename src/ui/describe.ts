@@ -1,4 +1,4 @@
-import { statLabel } from '../data/labels';
+import { resGroupNames, statLabel } from '../data/labels';
 import { convertInput, effectValue, mainOutput, wearActive } from '../engine/formulas';
 import type { Game } from '../engine/game';
 import { D, fmt, type Decimal } from '../engine/num';
@@ -93,7 +93,9 @@ export function condText(g: Game, c: Cond): { text: string; target: JumpTarget }
     const m = /^(made|spent|worn):(.+)$/.exec(c.stat);
     if (m) {
       const verb = m[1] === 'made' ? (m[2] === 'trees' ? 'gepflanzt' : 'hergestellt') : m[1] === 'worn' ? 'verschlissen' : 'ausgegeben';
-      return { text: `${fmt(D(c.gte))} ${resName(g, m[2])} ${verb}`, target: { kind: 'res', id: m[2] } };
+      const isGroup = !g.resById.has(m[2]);
+      const name = isGroup ? resGroupNames[m[2]] ?? m[2] : resName(g, m[2]);
+      return { text: `${fmt(D(c.gte))} ${name} ${verb}`, target: isGroup ? null : { kind: 'res', id: m[2] } };
     }
     const k = /^kills:(.+)$/.exec(c.stat);
     if (k) return { text: `${fmt(D(c.gte))} Gegner (${k[1]}) besiegt`, target: null };

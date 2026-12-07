@@ -120,17 +120,21 @@ export const balance: Balance = {
    */
   residents: {
     baseCap: 3,
-    // Runde 3, Phase 2: Bewohner deutlich langsamer (6 → 10 Nahrung, ×1,5 → ×1,6)
+    // Runde 3, Phase 2.6 (Spieltest 0.8.0): Statt ×1,6 je Bewohner (Bewohner 35 ≈ 87 Mio Nahrung, kein Lager reicht)
+    // steigen die Kosten auf Marken zu: Der letzte Bewohner, den ein Aufstieg verlangt (ages.ts: 7, 8, 20, 35), kostet
+    // `anchor` × die Lagergrenze seiner Epoche – man lässt die Lager fast volllaufen. Grundpreis: Bewohner 2 = 10 Nahrung.
     cost: { food: 10 },
-    // Ab dem 10. Bewohner ein Bett (Bretter), Stoff sobald es Stoff gibt (wie bisher), ab dem 30. Werkzeuge (Steinhammer).
-    // Phase 4c: Stoff und Werkzeuge wachsen flacher (×1,25 ab ihrer Schwelle) – mit ×1,5 kostete Bewohner 20 fast 3 000 Stoff
-    // (die ganze Bronzezeit-Weberei für über eine Stunde), Bewohner 30 über 250 000 Steinhämmer.
+    anchor: { 1: 0.85, 2: 0.85, 3: 0.85, 4: 0.85, 5: 0.85, 6: 0.85, 7: 0.85, 8: 0.85, 9: 0.85, 10: 0.85 },
+    // Ab dem 10. Bewohner ein Bett (Bretter), Stoff sobald es Stoff gibt, ab dem 30. Werkzeuge (Steinhammer) – je mit Anker.
+    // Werkzeuge entstehen einzeln am Werkplatz (2/min): ihr Anker ist kleiner, sonst dauert das Volllaufen Tage.
     extraCost: [
       { from: 10, cost: { planks: 3 } },
-      { from: 2, cost: { cloth: 3 }, made: true, growth: 1.25 },
-      { from: 30, cost: { stonehammer: 2 }, growth: 1.25 },
+      { from: 2, cost: { cloth: 3 }, made: true },
+      { from: 30, cost: { stonehammer: 2 }, anchor: { 4: 0.05 } },
     ],
-    costGrowth: 1.6,
+    storeRefLevel: 1,
+    // Epochen ohne Bewohner-Bedingung im Aufstieg (ab E5): Marken bis über die höchste Bewohnergrenze hinaus
+    marks: { 5: 50, 6: 70, 7: 95, 8: 125, 9: 155, 10: 190 },
     slotsPerTier: 1,
     // Runde 3, Phase 2 (Plan 2.7): leere Plätze nur noch 15 % (statt 65 %), die Startberufe Jäger, Sammler und Holzfäller 50 %
     unstaffed: 0.15,

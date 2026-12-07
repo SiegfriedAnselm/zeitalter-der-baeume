@@ -225,6 +225,37 @@ try {
     await page.evaluate(() => { const s = (window as any).__store; s.game.simulate(60); s.emit(); });
     await sleep(600);
     await shot('nach-kampf');
+    // Runde 3, Phase 2.6: Wellen-Tafel nach Sieg und nach Niederlage, Details aufgeklappt (Spieltest Bild 17/18)
+    await page.evaluate(() => {
+      const s = (window as any).__store;
+      const g = s.game;
+      g.state.waves.last = { wave: 58, won: true, killed: 31, total: 31, fame: 6820, loot: { logs: 5.68, stone: 12, food: 30 }, lost: {}, boss: false };
+      s.emit();
+    });
+    await sleep(500);
+    await shot('wellen-sieg');
+    await clickText('Details');
+    await sleep(400);
+    await shot('wellen-sieg-details');
+    await page.evaluate(() => {
+      const s = (window as any).__store;
+      const g = s.game;
+      g.state.waves.last = {
+        wave: 60, won: false, killed: 30, total: 31, fame: 1, loot: {},
+        lost: { trees: 595, logs: 225000, bark: 68400, planks: 225000, reed: 8510, ropes: 8500, fibers: 598, flint: 10200, fur: 1360, bonespear: 2610, arrowheads: 2620, stoneaxe: 295, berries: 45400, meat: 45400, fish: 45400, stone: 10200, blocks: 445, copper: 5250, gold: 431 },
+        boss: false,
+      };
+      s.emit();
+    });
+    await sleep(500);
+    await shot('wellen-niederlage-details');
+    await page.evaluate(() => document.querySelector('.wp-loot')?.scrollIntoView({ block: 'start' }));
+    await sleep(300);
+    await shot('wellen-pluenderliste');
+    await page.evaluate(() => window.scrollTo(0, 0));
+    await clickText('Holz: ');
+    await sleep(400);
+    await shot('leiste-holz-offen');
   }
   if (scenario === 'military') {
     await page.evaluate(() => {
@@ -420,6 +451,8 @@ try {
     await shot('rohstoff-staemme');
     await page.evaluate(() => (window as any).__store.select(null));
     await page.evaluate(() => document.querySelector('.tease')?.scrollIntoView({ block: 'center' }));
+    await sleep(300);
+    await clickText('Voraussetzungen'); // Runde 3, Phase 2.6: Voraussetzungen hinter einem Knopf
     await sleep(300);
     await clickText('Bretter hergestellt');
     await sleep(500);
@@ -963,6 +996,18 @@ try {
     });
     await sleep(900);
     await shot('kategorie-werkplatz');
+    // Runde 3, Phase 2.6: „???“-Karte mit Voraussetzungen hinter einem Knopf, Werkplatz-Blatt mit Rezeptgruppen
+    await page.evaluate(() => document.querySelector('.ncard.tease')?.scrollIntoView({ block: 'center' }));
+    await sleep(400);
+    await shot('karte-gesperrt');
+    await clickText('Voraussetzungen');
+    await sleep(400);
+    await shot('karte-gesperrt-voraussetzungen');
+    await page.evaluate(() => { const s = (window as any).__store; s.select({ kind: 'node', id: 'workbench' }); });
+    await sleep(700);
+    await page.evaluate(() => document.querySelector('.rgroup')?.scrollIntoView({ block: 'start' }));
+    await sleep(400);
+    await shot('blatt-werkplatz-rezeptgruppen');
   }
   if (scenario === 'banner') {
     await page.evaluate(() => (window as any).__store.showBanner('Bronzezeit', 'Neue Ringe öffnen sich', '#b0793a'));

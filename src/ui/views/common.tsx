@@ -2,7 +2,8 @@
 import type { Game } from '../../engine/game';
 import { fmtInt } from '../../engine/num';
 import type { Id, NodeDef } from '../../engine/types';
-import { condText, resName } from '../describe';
+import { useState } from 'preact/hooks';
+import { condText, describeEffect, resName } from '../describe';
 import type { ReqItem } from '../../engine/game';
 import type { RRing } from '../RadialTree';
 import { store } from '../store';
@@ -101,7 +102,8 @@ export function statusText(g: Game, id: Id): { cls: string; text: string } {
     case 'idle':
       return { cls: 'idle', text: 'bereit' };
     case 'stocked':
-      return { cls: 'output', text: 'Vorrat reicht – wartet' };
+      // Runde 3, Phase 2.6 (Bild 3): Alles über dem Bedarf – zieht nichts nach, der Puffer bleibt für später
+      return { cls: 'output', text: 'Vorrat reicht – wartet auf Bedarf' };
     default:
       if (m.worn) return { cls: 'input', text: `arbeitet stumpf (${Math.round(g.balance.wearMissing * 100)} %)` };
       // Runde 3: Lager voll, die Ware geht in den Ausgangspuffer – das Gebäude läuft noch, bis der Puffer voll ist
@@ -135,8 +137,31 @@ export function LoadButton({ id }: { id: Id }) {
 }
 
 /** „Benötigt“-Liste: Häkchen = erfüllt, rot = fehlt; Einträge springen zum passenden Knoten. */
-export function ReqList({ items }: { items: ReqItem[] }) {
+/**
+ * Runde 3, Phase 2.6: Effekte eines Knotens in Kurzform. Werkstätten mit mehreren Rezepten zeigen nur das laufende
+ * (bzw. gewählte, sonst erste) und „+n Rezepte“; `short` lässt Querverbindungen weg (Karte – sie stehen im Blatt).
+ */
+export function effectSummary(g: Game, id: Id, tier: number, level: number, short = false): string {
+  const def = g.nodeById.get(id)!;
+  const convs = def.effects.map((e, i) => (e.type === 'convert' ? i : -1)).filter((i) => i >= 0);
+  const multi = convs.length > 1;
+  const run = g.machines[id]?.recipe;
+  const pick = multi ? (run !== undefined && run >= 0 ? run : g.node(id).recipe ?? convs[0]) : -1;
+  const parts: string[] = [];
+  def.effects.forEach((e, i) => {
+    if (e.type === 'intel') return;
+    if (multi && e.type === 'convert' && i !== (pick >= 0 ? pick : convs[0])) return;
+    if (short && e.type === 'stat' && e.key.startsWith('node%:')) return;
+    const t = describeEffect(g, e, tier, level);
+    if (t) parts.push(t);
+  });
+  if (multi) parts.push(`+${convs.length - 1} weitere Rezepte`);
+  return parts.join(' · ');
+}
+
+export function ReqList({ items, collapsible = false }: { items: ReqItem[]; collapsible?: boolean }) {
   const g = store.game;
+  const [open, setOpen] = useState(!collapsible);
   if (!items.length) return null;
   const row = (it: ReqItem, key: number) => {
     if (it.kind === 'any')
@@ -170,10 +195,25 @@ export function ReqList({ items }: { items: ReqItem[] }) {
       </li>
     );
   };
+  // Runde 3, Phase 2.6 (Bild 5/6): Voraussetzungen hinter einem Knopf, mit „x von y erfüllt“
+  const done = items.filter((x) => x.ok).length;
   return (
     <div class="reqbox">
-      <div class="small mute">Benötigt</div>
-      <ul class="reqs">{items.map(row)}</ul>
+      {collapsible ? (
+        <button
+          class="btn ghost reqtoggle"
+          aria-expanded={open}
+          onClick={(e) => {
+            e.stopPropagation();
+            setOpen(!open);
+          }}
+        >
+          {open ? 'Voraussetzungen ausblenden' : 'Voraussetzungen'} <span class="mute small">({done} von {items.length} erfüllt)</span>
+        </button>
+      ) : (
+        <div class="small mute">Benötigt</div>
+      )}
+      {open && <ul class="reqs">{items.map(row)}</ul>}
     </div>
   );
 }

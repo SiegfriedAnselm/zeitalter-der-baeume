@@ -5,6 +5,7 @@ import { finishBattle, startBattle } from '../src/engine/combat';
 import { effectValue } from '../src/engine/formulas';
 import { Game } from '../src/engine/game';
 import { D } from '../src/engine/num';
+import { buyResident, epochCap, epochStores, residentBlock, residentCap, residentCost, residentCostAt, residentEpoch, residentMarks } from '../src/engine/residents';
 import { validateContent } from '../src/engine/validate';
 import { SAVE_VERSION, deserialize, serialize } from '../src/engine/state';
 import type { Effect } from '../src/engine/types';
@@ -194,3 +195,66 @@ describe('Fähigkeiten nur während einer Welle', () => {
     expect(g.abilityCooldown('a_whirl')).toBeCloseTo(cd * content.balance.abilityCooldownMult);
   });
 });
+
+// Runde 3, Phase 2.6 (Spieltest 0.8.0): Bewohnerkosten an den Lagern ausgerichtet
+describe('Bewohnerkosten an den Lagern', () => {
+  it('jeder Bewohner bis zur höchsten Grenze passt in die Lager seiner Epoche; der Aufstiegs-Bewohner kostet ≥ 70 % davon', () => {
+    const g = new Game(content);
+    const maxCap = residentCap(epochStoresAll(g));
+    const marks = residentMarks(g);
+    expect(marks[marks.length - 1][1]).toBeGreaterThanOrEqual(maxCap);
+    for (let k = 2; k <= maxCap; k++) {
+      const e = residentEpoch(g, k);
+      for (const [r, v] of Object.entries(residentCostAt(g, k, true))) {
+        const cap = epochCap(g, e, r);
+        if (cap) expect(v.toNumber(), `Bewohner ${k} (E${e}): ${r}`).toBeLessThanOrEqual(cap.toNumber());
+      }
+    }
+    const b = content.balance.residents;
+    for (const [e, m] of marks) {
+      const cost = residentCostAt(g, m, true);
+      for (const [r, v] of Object.entries(cost)) {
+        const x = b.extraCost.find((y) => r in y.cost);
+        const anchor = x?.anchor ?? b.anchor;
+        const share = anchor[e] ?? Object.entries(anchor).filter(([k]) => +k <= e).pop()?.[1] ?? Object.values(anchor)[0];
+        if (share < 0.7) continue; // Werkzeuge: bewusst kleiner Anker (ENTSCHEIDUNGEN.md)
+        expect(v.toNumber() / epochCap(g, e, r)!.toNumber(), `Aufstieg E${e} (Bewohner ${m}): ${r}`).toBeGreaterThanOrEqual(0.7);
+      }
+    }
+  });
+
+  it('die Aufstiegszahlen aus ages.ts sind die Marken: 7 → E2, 8 → E3, 20 → E4, 35 → E5', () => {
+    const g = new Game(content);
+    expect(residentMarks(g).slice(0, 4)).toEqual([[1, 7], [2, 8], [3, 20], [4, 35]]);
+  });
+
+  it('Ladetest: ein Stand mit 29 Bewohnern in E4 kann bei vollen Lagern wieder Bewohner kaufen', () => {
+    const ref = epochStores(new Game(content), 4);
+    const g = new Game(content);
+    g.state.age = 4;
+    g.state.nodes = structuredClone(ref.state.nodes);
+    g.state.research.done = { ...ref.state.research.done };
+    g.state.nodes.house = { tier: 1, level: 10 };
+    for (let i = 1; i < 29; i++) g.state.residents.list.push({ ...g.state.residents.list[0], id: 100 + i, name: 'B' + i });
+    g.state.stats['made:cloth'] = D(1);
+    const s = deserialize(serialize(g.state), content);
+    const h = new Game(content, s);
+    h.recompute();
+    expect(h.state.residents.list.length).toBe(29);
+    for (const r of Object.keys(residentCost(h))) h.setRes(r, h.cap(r)!);
+    expect(residentBlock(h)).toBeNull();
+    expect(buyResident(h)).not.toBeNull();
+    expect(h.state.residents.list.length).toBe(30);
+  });
+});
+
+function epochStoresAll(g: Game): Game {
+  // höchste erreichbare Bewohnergrenze: alle Knoten außer Vermächtnis auf Höchststand der letzten Epoche
+  const h = new Game(content);
+  for (const n of content.nodes) {
+    if (g.catById.get(n.category)?.realm === 'legacy') continue;
+    h.state.nodes[n.id] = { tier: n.maxTier ?? 9, level: n.maxLevel ?? content.balance.maxLevel };
+  }
+  h.recompute();
+  return h;
+}

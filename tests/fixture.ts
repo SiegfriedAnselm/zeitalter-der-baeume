@@ -12,6 +12,7 @@ export function fixture(): Content {
     start: {},
     combat: { ...content.combat, hero: { atk: 10, aps: 1, hp: 100, range: 1, crit: 0, critDmg: 2 } },
     storageGroups: [{ id: 'g', name: 'Lager' }],
+    barGroups: [], // Runde 3, Phase 2.6: keine Leisten-Gruppen im Test-Inhalt
     resources: [
       { id: 'a', name: 'A', baseCap: 50, storage: 'g' },
       { id: 'b', name: 'B', baseCap: 100, storage: 'g' },

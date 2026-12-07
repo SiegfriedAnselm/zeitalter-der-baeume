@@ -2,6 +2,7 @@ import { defenders, isBossWave, ownStrength, scoutReport, wallMaxHp, type KnownE
 import { fmt, fmtTime, D } from '../engine/num';
 import type { Id } from '../engine/types';
 import { resName } from './describe';
+import { useState } from 'preact/hooks';
 import { Icon } from './icons';
 import { store, useStore } from './store';
 
@@ -20,9 +21,42 @@ function resList(r: Record<Id, number>) {
     .join(', ');
 }
 
+/**
+ * Runde 3, Phase 2.6: Beute/Plünderung nach den Gruppen der Rohstoff-Leiste (Nahrungs-Sorten zählen zu ihrer Gruppe
+ * „Nahrung“). Reihenfolge wie in der Leiste, Unbekanntes am Ende unter „Sonstiges“.
+ */
+export function groupByBar(groups: Array<{ id: Id; name: string; res: Id[] }>, pools: Record<Id, Id | undefined>, r: Record<Id, number>): Array<{ name: string; items: Record<Id, number> }> {
+  const out = groups.map((bg) => ({ name: bg.name, items: {} as Record<Id, number> }));
+  const rest: Record<Id, number> = {};
+  for (const [id, v] of Object.entries(r)) {
+    const key = pools[id] ?? id;
+    const i = groups.findIndex((bg) => bg.res.includes(key));
+    if (i >= 0) out[i].items[id] = v;
+    else rest[id] = v;
+  }
+  if (Object.keys(rest).length) out.push({ name: 'Sonstiges', items: rest });
+  return out.filter((x) => Object.keys(x.items).length > 0);
+}
+
+function GroupedList({ r }: { r: Record<Id, number> }) {
+  const g = store.game;
+  const pools = Object.fromEntries(g.content.resources.map((x) => [x.id, x.pool]));
+  return (
+    <dl class="kv wp-loot">
+      {groupByBar(g.content.barGroups, pools, r).map((x) => (
+        <>
+          <dt>{x.name}</dt>
+          <dd>{resList(x.items)}</dd>
+        </>
+      ))}
+    </dl>
+  );
+}
+
 /** Wellen-Tafel: nächste Welle, Prognose, Start, laufender Kampf, letztes Ergebnis. */
 export function WavePanel() {
   const s = useStore();
+  const [details, setDetails] = useState(false); // vor jedem frühen return (Reihenfolge der Hooks)
   const g = s.game;
   const w = g.state.waves;
   const cfg = g.content.combat.waves;
@@ -63,6 +97,8 @@ export function WavePanel() {
   const resting = t < w.restUntil;
   const defs = defenders(g);
   const last = w.last;
+  const loss = Math.round(g.content.combat.waves.defeatLoss * 100);
+  const hasList = !!last && Object.keys(last.won ? last.loot : last.lost).length > 0;
   return (
     <div class="card wavepanel">
       <div class="wp-head">
@@ -92,18 +128,37 @@ export function WavePanel() {
           <Icon name="target" /> Gegner
         </button>
       </div>
-      <div class="wp-defs small">
-        {defs.map((d) => (
-          <span key={d.id}>{d.name} <b>{fmt(D(d.dps || d.aura))}</b>/s</span>
-        ))}
-        <span>Mauer <b>{fmt(D(wallMaxHp(g)))}</b></span>
-      </div>
+      {/* Runde 3, Phase 2.6 (Spieltest Bild 17/18): auf den ersten Blick nur Mauer-Leben und das letzte Ergebnis */}
+      <p class="small wp-wall">Mauer <b>{fmt(D(wallMaxHp(g)))}</b> Leben</p>
       {last && (
-        <p class="mute small">
-          Welle {last.wave}: {last.won ? 'abgewehrt' : 'verloren'}, +{fmt(D(last.fame))} Ruhm
-          {last.won && Object.keys(last.loot).length > 0 && `, Beute: ${resList(last.loot)}`}
-          {!last.won && Object.keys(last.lost).length > 0 && `. Geplündert: ${resList(last.lost)}`}
+        <p class={'small wp-last ' + (last.won ? 'ok' : 'bad')}>
+          {last.won
+            ? `Welle ${last.wave} abgewehrt, +${fmt(D(last.fame))} Ruhm`
+            : `Welle ${last.wave} verloren – ${loss} % aller Vorräte geplündert`}
         </p>
+      )}
+      <button class="btn ghost wp-more" aria-expanded={details} onClick={() => setDetails(!details)}>
+        {details ? 'Details ausblenden' : 'Details'}
+      </button>
+      {details && (
+        <div class="wp-details">
+          <h4 class="foe-title">Schaden je Verteidiger</h4>
+          <dl class="kv">
+            {defs.map((d) => (
+              <>
+                <dt>{d.name}</dt>
+                <dd>{fmt(D(d.dps || d.aura))}/s</dd>
+              </>
+            ))}
+          </dl>
+          {last && hasList && (
+            <>
+              <h4 class="foe-title">{last.won ? `Beute aus Welle ${last.wave}` : `Geplündert in Welle ${last.wave}`}</h4>
+              <GroupedList r={last.won ? last.loot : last.lost} />
+            </>
+          )}
+          {last && !last.won && <p class="small mute">+{fmt(D(last.fame))} Ruhm auch für die Niederlage.</p>}
+        </div>
       )}
     </div>
   );

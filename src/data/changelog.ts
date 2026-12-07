@@ -12,6 +12,19 @@ export interface ChangelogEntry {
 
 export const changelog: ChangelogEntry[] = [
   {
+    version: '0.8.3',
+    date: '07.12.2026',
+    title: 'Aufgeräumt und bezahlbar',
+    points: [
+      'Bewohner kosten nicht mehr Millionen: Der Bewohner, den ein Aufstieg verlangt, kostet etwa 85 % deiner Lager – lass sie fast volllaufen. Wer festhing, kann wieder Bewohner aufnehmen.',
+      'Neue Rohstoff-Leiste mit Gruppen (Holz, Nahrung, Stein, Schilf, Werkstatt …): Sie leuchtet, wenn etwas voll oder leer ist; antippen klappt die Güter auf.',
+      'Wellen-Tafel: oben nur das Wichtigste und das letzte Ergebnis in einer Zeile; Schaden je Verteidiger und Beute hinter „Details“, nach Gruppen sortiert.',
+      'Knotenkarten zeigen nur noch den Effekt; Werkstätten das laufende Rezept, die übrigen in aufklappbaren Gruppen im Blatt.',
+      'Gesperrtes zeigt „Noch nicht freigeschaltet“; die Voraussetzungen kommen auf Knopfdruck – auch beim Aufstieg.',
+      'Keine „0 …/min“-Zeilen mehr im Knoten-Blatt; „Wird gebraucht für“ ist aufklappbar.',
+    ],
+  },
+  {
     version: '0.8.2',
     date: '07.12.2026',
     title: 'Hotfix',

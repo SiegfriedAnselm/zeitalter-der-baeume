@@ -46,7 +46,7 @@ export function VillageSheet() {
               Forschung: {g.researchById.get(q)?.name} {g.isResearched(q) ? '✓' : '(Reich Wissen)'}
             </p>
           ))}
-          {ai.reqs.length > 0 && <ReqList items={ai.reqs} />}
+          {ai.reqs.length > 0 && <ReqList items={ai.reqs} collapsible /> /* Runde 3, Phase 2.6: hinter einem Knopf */}
           <CostChips cost={ai.cost} />
           {Object.entries(ai.cost)
             .filter(([r, v]) => g.cap(r) && v.gt(g.cap(r)!))

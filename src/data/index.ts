@@ -1,6 +1,7 @@
 import type { Content } from '../engine/types';
 import { balance } from './balance';
 import { resources, storageGroups } from './resources';
+import { barGroups } from './bargroups';
 import { realms } from './realms';
 import { categories } from './categories';
 import { woodNodes } from './nodes/wood';
@@ -40,6 +41,7 @@ export const content: Content = {
   professions: guilds.professions,
   names,
   resources,
+  barGroups,
   storageGroups,
   realms,
   categories: allCategories,

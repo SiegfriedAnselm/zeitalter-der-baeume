@@ -505,15 +505,23 @@ export interface ArmyBalance {
 export interface ResidentBalance {
   /** Bewohnerplätze ohne Wohnhaus. */
   baseCap: number;
-  /** Kosten des zweiten Bewohners (der erste ist gratis); jeder weitere × `costGrowth`. */
-  cost: Record<Id, number>;
   /**
-   * Zusatzkosten ab dem n-ten Bewohner (z. B. ab dem 10. Bretter für ein Bett), gleiches Wachstum. Mit `made` erst,
-   * sobald der Rohstoff einmal hergestellt wurde (Stoff).
+   * Kosten des zweiten Bewohners (der erste ist gratis). Runde 3, Phase 2.6: Danach steigen die Kosten gleichmäßig
+   * (geometrisch) auf Marken zu: Der letzte Bewohner, den ein Epochenaufstieg verlangt, kostet `anchor[Epoche]` × die
+   * Lagergrenze der Epoche (siehe `storeRefLevel`).
    */
-  /** `growth`: eigenes Wachstum ab `from` (Menge × growth^(Bewohner − from)); fehlt es, wächst er wie `cost` (×costGrowth). */
-  extraCost: Array<{ from: number; cost: Record<Id, number>; made?: boolean; growth?: number }>;
-  costGrowth: number;
+  cost: Record<Id, number>;
+  /** Anteil der Lagergrenze je Epoche (1–10), den der Aufstiegs-Bewohner der Epoche kostet; fehlt eine Epoche, gilt die vorige (vor der ersten: die erste). */
+  anchor: Record<number, number>;
+  /**
+   * Zusatzgüter ab dem n-ten Bewohner (z. B. ab dem 10. Bretter für ein Bett), Grundmenge `cost`, eigener Anker
+   * (sonst `anchor`). Mit `made` erst, sobald der Rohstoff einmal hergestellt wurde (Stoff).
+   */
+  extraCost: Array<{ from: number; cost: Record<Id, number>; made?: boolean; anchor?: Record<number, number> }>;
+  /** Lagergrenze einer Epoche: jedes Lager auf der Stufe, die in dieser Epoche frei wird, auf diesem Level, mit der Lager-Forschung der Epoche. */
+  storeRefLevel: number;
+  /** Bewohner-Marken für Epochen, deren Aufstieg keine Bewohnerzahl verlangt (Epoche → Bewohnerzahl). */
+  marks: Record<number, number>;
   /** Arbeitsplätze eines Kettenglieds je Stufe. */
   slotsPerTier: number;
   /** Leistung eines Arbeitsplatzes ohne Bewohner (0..1). */
@@ -533,11 +541,24 @@ export interface ResidentBalance {
   seed: number;
 }
 
+/** Runde 3, Phase 2.6: Gruppe der Rohstoff-Leiste (feste Reihenfolge, erscheint mit ihrem ersten Gut). */
+export interface BarGroupDef {
+  id: Id;
+  name: string;
+  icon: string;
+  color: string;
+  res: Id[];
+  /** Kleiner dargestellt (Wissen & Ruhm). */
+  small?: boolean;
+}
+
 export interface Content {
   /** Berufe der Gilden und Namenslisten der Bewohner. */
   professions: ProfessionDef[];
   names: { female: string[]; male: string[] };
   resources: ResourceDef[];
+  /** Gruppen der Rohstoff-Leiste (Runde 3, Phase 2.6). */
+  barGroups: BarGroupDef[];
   storageGroups: StorageGroupDef[];
   realms: RealmDef[];
   categories: CategoryDef[];

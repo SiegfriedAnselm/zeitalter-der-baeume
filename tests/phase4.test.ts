@@ -28,20 +28,19 @@ function withFood(g: Game, food = 1e6) {
 }
 
 describe('Phase 4: Bewohner kaufen', () => {
-  it('neues Spiel: ein Gratis-Bewohner, jeder weitere ×costGrowth teurer, Nahrung – mit Stoff auch Stoff', () => {
+  // Runde 3, Phase 2.6: Statt ×costGrowth steigen die Kosten auf die Lager-Marken der Epochen zu (Spieltest 0.8.0)
+  it('neues Spiel: ein Gratis-Bewohner, jeder weitere teurer, Nahrung – mit Stoff auch Stoff', () => {
     const g = new Game(content);
     expect(g.state.residents.list.length).toBe(1);
     expect(residentCost(g).food.toNumber()).toBe(Math.ceil(b.cost.food));
     withFood(g);
     expect(buyResident(g)).not.toBeNull();
-    expect(residentCost(g).food.toNumber()).toBe(Math.ceil(b.cost.food * b.costGrowth));
+    expect(residentCost(g).food.toNumber()).toBeGreaterThan(b.cost.food);
     expect(residentCost(g).cloth).toBeUndefined();
     g.state.stats['made:cloth'] = D(1);
-    // Phase 4c: Stoff wächst mit eigenem (flacherem) Faktor ab seiner Schwelle – Bewohner 3 = Menge × growth^(3 − from)
     const cl = b.extraCost.find((x) => x.cost.cloth)!;
-    expect(residentCost(g).cloth.toNumber()).toBe(Math.ceil(cl.cost.cloth * Math.pow(cl.growth ?? b.costGrowth, 3 - cl.from)));
-    // Runde 3, Phase 2: Bewohnerwachstum deutlich langsamer (×1,5 → ×1,6, Grundpreis 6 → 10 Nahrung)
-    expect(b.costGrowth).toBe(1.6);
+    expect(residentCost(g).cloth.toNumber()).toBeGreaterThan(cl.cost.cloth);
+    // Grundpreis: Bewohner 2 = 10 Nahrung
     expect(b.cost.food).toBe(10);
   });
 

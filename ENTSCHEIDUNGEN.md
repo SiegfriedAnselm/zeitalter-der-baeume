@@ -487,3 +487,18 @@ Eigene Entscheidungen bei der Umsetzung:
 - **Vermächtnis-Reich auf Ring 4** (Eisenzeit), angedeutet ab Epoche 3 – passend zur Regel „höchstens eine Epoche voraus“.
 - **Epoche eines Knotens** = größerer Ring von Knoten und Kategorie (`epochOf`); Andeutungen nur bis Epoche + 1.
 - **Abgelöste Tests umgeschrieben:** Knochenspeer-Kreislauf → Jagdspeer, Tribut-Güter, Pfeile beim Jäger, 12 → 13 Werkzeuge, Spielstand-Version 14 → 16, Fähigkeiten-Tests mit laufender Welle und Abklingzeit × 3, `map-ids.json` mit `b_townhall`.
+
+## Runde 3, Phase 2.6 – Entrümpelung der Oberfläche (0.8.3)
+- **Lagergrenze einer Epoche** (Bezug für Bewohnerkosten): jedes Lager (Knoten mit Lager-Effekt oder Lager-%) bis zu dieser Epoche auf der Stufe, die in der Epoche frei wird, **Level 1** (`balance.residents.storeRefLevel`), Lager-Forschung der Epoche erforscht, ohne Vermächtnis, Doktrinen und Wahlen. Grund: trifft die Grenzen des Bots am Ende von E1/E2 fast genau (Holz 231/231, E2 8,7 k zu 10,6 k); Level 5 lag 40–150× zu hoch.
+- **Nahrung zählt nur Rohsorten** mit Hersteller bis zur Epoche (Beeren, Fleisch, Fisch, Getreide). Grund: Gebratenes Fleisch (Nährwert 3) und Milch machen ein Drittel der Pool-Grenze aus, sind beim Bot aber fast leer – 85 % der ganzen Pool-Grenze war nicht erreichbar (Bot stand 4 h bei 16 462 Nahrung).
+- **Anker 85 %** für alle Epochen (Mitte von 80–90 %); **Werkzeuge 5 %** (Steinhammer ab Bewohner 30), weil sie einzeln am Werkplatz entstehen – mit 85 % wären es 360 000 Steinhämmer für Bewohner 35. Der Test „≥ 70 %“ gilt deshalb nur für Güter mit Anker ≥ 70 %.
+- **Gleichmäßig = geometrisch** zwischen den Marken (gleicher Faktor je Bewohner); ab der letzten Marke bleibt der Preis stehen.
+- **Marken für E5–E10** (`balance.residents.marks`: 50, 70, 95, 125, 155, 190), weil `ages.ts` nur bis zum Aufstieg E4 → E5 Bewohner verlangt und die höchste Grenze (Wohnhaus L20 + Rathaus) bei 188 liegt.
+- **Stufen ab `tierAgeCap`:** Im Bezug höchstens eine Stufe je Epoche seit dem Ring (sonst Endlosschleife ab Epoche 9).
+- **Bot:** Bei Nahrung prüft er den Platz der Rohsorten, die schon jemand herstellt (`fillableCap`), und baut dann die Kornkammer aus; vorher fand er für Nahrung keine Lagergruppe.
+- **Leisten-Gruppen als Daten** (`src/data/bargroups.ts`), jedes Gut der Leiste in genau einer Gruppe (Prüfung in `validate.ts`); Nahrungs-Sorten bleiben im Blatt „Nahrung“. „Leer“ = bekannt, mit Grenze, unter 1.
+- **„Details“ statt „?“:** Die ganze Knotenkarte öffnet schon das Blatt mit Beschreibung, Rezepten, Puffern und „Gebraucht für“; ein eigenes „?“ hätte nur ein zweites Tippziel neben dem Kaufknopf gebracht. Die Karte zeigt nur noch den Effekt (aktives Rezept, ohne Querverbindungen).
+- **Rezeptgruppen** im Blatt: Werkzeuge, Waffen, Bauteile (Werkstatt-Güter ohne Werkzeug/Waffe), sonst die Leisten-Gruppe; die Gruppe mit dem laufenden oder gewählten Rezept ist offen.
+- **„Vorrat reicht – wartet auf Bedarf“** (Bild 3): Ein wartender Werkplatz zieht nichts nach; der volle Eingangspuffer stammt aus der Zeit, in der er lief. Nur der Text ist klarer, die Flusszeilen verschwinden, solange nichts läuft.
+- **Wellen-Ergebnis bei Niederlage** zeigt den Anteil aus `combat.waves.defeatLoss` („10 % aller Vorräte geplündert“).
+- **Abgelöster Test umgeschrieben:** `tests/phase4.test.ts` prüfte ×costGrowth (1,6); jetzt „jeder weitere teurer“, die Lager-Regel prüft `tests/hotfix.test.ts`. Rauchtest-Szenario `chain` klappt die Voraussetzungen vor dem Antippen auf.

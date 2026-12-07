@@ -88,6 +88,18 @@ export function validateContent(c: Content): string[] {
     cond(r.id, r.eureka?.cond);
     r.effects.forEach((e) => eff(r.id, e));
   }
+  // Runde 3, Phase 2.6: Jedes Gut der Leiste (außer Nahrungs-Sorten) in genau einer Gruppe der Rohstoff-Leiste
+  const inBar = new Map<string, string>();
+  for (const bg of c.barGroups ?? []) {
+    dup('bar:' + bg.id);
+    for (const r of bg.res) {
+      if (!res.has(r)) errors.push(`Leisten-Gruppe ${bg.id}: Rohstoff ${r} fehlt`);
+      if (inBar.has(r)) errors.push(`Rohstoff ${r} in zwei Leisten-Gruppen (${inBar.get(r)}, ${bg.id})`);
+      inBar.set(r, bg.id);
+    }
+  }
+  if (c.barGroups?.length) for (const r of c.resources) if (r.bar !== false && !r.pool && !inBar.has(r.id)) errors.push(`Rohstoff ${r.id} in keiner Leisten-Gruppe`);
+
   // Runde 3, Phase 2.5: Waffen nur für Kampf – Truppen, Held, Türme, Miliz und Militärgebäude (UMBAU-PLAN 2.8)
   const weapons = new Set(c.resources.filter((r) => r.weapon).map((r) => r.id));
   const combatRealms = new Set(c.realms.filter((r) => r.combat).map((r) => r.id));

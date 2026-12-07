@@ -1,5 +1,8 @@
 import { professions } from './guilds';
 
+/** Runde 3, Phase 2.6: Namen der Güter-Gruppen (`ResourceDef.group`) in Bedingungen wie „5 Werkzeuge hergestellt“. */
+export const resGroupNames: Record<string, string> = { tools: 'Werkzeuge' };
+
 /** Anzeigetexte für Kennzahlen aus `stat`-Effekten. */
 export interface StatLabel {
   name: string;
