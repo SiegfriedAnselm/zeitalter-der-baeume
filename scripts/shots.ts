@@ -189,8 +189,14 @@ try {
     await sleep(800);
     await clickText('Fähigkeiten');
     await sleep(800);
-    await clickText('auslösen');
-    await sleep(1500);
+    // Seit 0.8.5 steht „Auslösen“ im Blatt der Fähigkeit, seit 0.8.2 nur während einer Welle
+    await page.evaluate(() => {
+      const s = (window as any).__store;
+      s.game.startWave?.();
+      s.select({ kind: 'node', id: 'a_rain' });
+      s.emit();
+    });
+    await sleep(800);
     await shot('held-faehigkeit');
   }
   if (scenario === 'waves') {

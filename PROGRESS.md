@@ -1023,6 +1023,16 @@ Siehe `ENTSCHEIDUNGEN.md`, Abschnitt „Runde 3, Phase 2.8 – Stufen als eigene
 7. Gilden-Ansicht und große Bäume (Holz, Nahrung) in späten Epochen: flüssig?
 8. 3D-Karte: Gebäude auf Stufe II zeigt das größere Modell.
 
+## Runde 3 – Phase 2.8, Nachtrag (0.9.1)
+
+### Fertig
+- **Heldenklasse wieder wählbar** (Spielerwunsch „unter Held kann ich keine Klasse auswählen“): Die Kategorie Klasse hat keine Knoten und zeigte seit 0.8.5 nur eine leere Liste. Die Wahl steht jetzt dort; offene Wahlen stehen in jeder Kategorie über dem Baum.
+- Rauchtest `hero` angepasst (Fähigkeit im Blatt während einer Welle), hell und dunkel ohne Konsolenfehler.
+
+### Bitte auf dem Handy testen
+1. Held → Klasse: Nahkampf/Fernkampf antippen, „… wählen“ – danach erscheinen Angriff, Verteidigung, Fähigkeiten?
+2. Nach der Wahl: Klasse zeigt die gewählte Klasse.
+
 ## Offen / Ideen für später
 - Wellen: Der Bot hängt ohne Prestige lange um Welle 19 (2–5 h) und erreicht nach 20 h etwa Welle 59; der Gegnerschaden (×1,15/Welle) überholt die Mauer schnell. Spielbar, aber für echte Spieler beobachten.
 - Bronzezeit: Kupfer, Zinn, Federn und Wolle liegen oft (etwa 40–65 % der Zeit) am Lagerlimit.

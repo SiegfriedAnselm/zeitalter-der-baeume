@@ -11,6 +11,7 @@ import { rings } from './common';
 import { arrange, nodeParents, shownParent } from './tree';
 import { categoryHasPanel } from '../sheets/category';
 import { WavePanel } from '../waves';
+import { ChoiceCard } from './hero';
 
 export function CategoryView({ realm, cat }: { realm: Id; cat: Id }) {
   const s = useStore();
@@ -50,6 +51,10 @@ export function CategoryView({ realm, cat }: { realm: Id; cat: Id }) {
             <ResearchList cat={cat} color={r.color} />
           </>
         )}
+        {/* Spielerwunsch 0.9.1: Kategorien ohne Knoten, aber mit Wahl (Heldenklasse) – die Wahl fehlte hier seit 0.8.5 */}
+        {(g.choicesOfCat.get(cat) ?? []).filter((ch) => g.isVisible(ch.id)).map((ch) => (
+          <ChoiceCard key={ch.id} id={ch.id} color={r.color} />
+        ))}
       </div>
     );
   }
@@ -104,10 +109,16 @@ export function CategoryView({ realm, cat }: { realm: Id; cat: Id }) {
   );
   // Spielerwunsch 0.8.6: Die Wellen-Tafel steht in jeder Verteidigungs-Kategorie direkt über dem Baum (im Blatt
   // hinter der Mitte fand sie niemand)
-  if (realm !== 'defense') return tree;
+  // Spielerwunsch 0.9.1: Offene Wahlen (z. B. Heldenklasse) stehen ebenfalls über dem Baum – in einer Kategorie ohne
+  // Knoten war die Wahl nur hinter der Mitte zu finden. Ohne Knoten bleibt die Wahl auch nach dem Wählen oben.
+  const choices = (g.choicesOfCat.get(cat) ?? []).filter((ch) => g.isVisible(ch.id) && (!g.chosen(ch.id) || !shown.length));
+  if (realm !== 'defense' && !choices.length) return tree;
   return (
     <div class="catwrap">
-      <div class="catwrap-top"><WavePanel /></div>
+      <div class="catwrap-top">
+        {realm === 'defense' && <WavePanel />}
+        {choices.map((ch) => <ChoiceCard key={ch.id} id={ch.id} color={r.color} />)}
+      </div>
       <div class="catwrap-tree">{tree}</div>
     </div>
   );

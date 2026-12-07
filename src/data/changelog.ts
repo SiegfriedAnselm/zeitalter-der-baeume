@@ -12,6 +12,12 @@ export interface ChangelogEntry {
 
 export const changelog: ChangelogEntry[] = [
   {
+    version: '0.9.1',
+    date: '07.12.2026',
+    title: 'Heldenklasse wieder wählbar',
+    points: ['Held → Klasse zeigt wieder die Wahl Nahkampf oder Fernkampf (fehlte seit der Baum-Ansicht). Offene Wahlen stehen jetzt immer direkt über dem Baum.'],
+  },
+  {
     version: '0.9.0',
     date: '07.12.2026',
     title: 'Stufen als eigene Knoten',

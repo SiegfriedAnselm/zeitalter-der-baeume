@@ -534,3 +534,7 @@ Eigene Entscheidungen bei der Umsetzung:
 - **Spielstand-Neustart:** v18 mit Schnitt bei 18; ältere Stände werden abgelehnt, der Startbildschirm erklärt den Neustart und bietet „Alten Stand sichern“. Die Migrationstests v13→v17 prüfen jetzt „sauber abgelehnt“ und die alten Migrationen direkt über `runMigrations` (nicht gelöscht).
 - **Leistung:** Statt 341 gibt es rund 2000 Knoten. Takt, Entdecken, Arbeitsplätze und Verbraucher laufen über gebaute Knoten bzw. überspringen Stufen ohne gebauten Vorgänger; Baum-Eltern und Hersteller sind zwischengespeichert.
 - **Abgelöste Tests umgeschrieben:** Stufen-Kauf (`engine`), Eisenmine Stufe II (`chains`), Bewohner wandern zur Stufe II (`phase4`), Verschleiß an Holzfäller II (`phase4b`), Pfeilmacher II (`phase3`), Epochen-Hürden je Stufen-Knoten (`epochs`), Karten-Hilfe über `setStage` (`map`), Schnitt v18 (`savecut`).
+
+## Phase 2.8 – Nachtrag (0.9.1, Spielerwunsch)
+- **Wahlen über dem Baum:** Kategorien ohne Knoten (Held → Klasse) zeigten seit 0.8.5 nur die Forschungsliste, die Wahl stand bloß im Kategorie-Blatt hinter der Mitte – der Spieler fand keine Auswahl. Jetzt steht eine Wahl in der Liste, und offene Wahlen stehen in jeder Kategorie über dem Baum (wie die Wellen-Tafel). Kein neuer Spielstand.
+- **Rauchtest `hero`:** „Auslösen“ steht seit 0.8.5 im Blatt der Fähigkeit und geht nur während einer Welle – das Szenario startet eine Welle und öffnet das Blatt.
