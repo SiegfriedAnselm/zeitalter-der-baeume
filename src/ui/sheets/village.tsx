@@ -7,6 +7,7 @@ import { Icon } from '../icons';
 import { useStore } from '../store';
 import { ReqList } from '../views';
 import { CostChips } from './cost';
+import { HelpBox, HelpButton, useHelp } from '../help';
 
 export function VillageSheet() {
   const s = useStore();
@@ -14,6 +15,7 @@ export function VillageSheet() {
   const age = g.content.ages.find((a) => a.n === g.state.age)!;
   const ai = g.ageInfo();
   const [doc, setDoc] = useState<Id | null>(null);
+  const [help, toggleHelp] = useHelp('village');
   return (
     <>
       <div class="sh">
@@ -21,8 +23,23 @@ export function VillageSheet() {
           <span class="tag" style={{ background: age.color }}>Dorf</span>
           <h3 style={{ marginTop: 4 }}>{age.name}</h3>
         </div>
-        <button class="x" aria-label="Schließen" onClick={() => s.select(null)}>×</button>
+        <div class="hbtns">
+          <HelpButton open={help} onToggle={toggleHelp} />
+          <button class="x" aria-label="Schließen" onClick={() => s.select(null)}>×</button>
+        </div>
       </div>
+      {/* Runde 3, Phase 3.5: ein Satz je Reich */}
+      {help && (
+        <HelpBox>
+          <p>Das Dorf ist die Mitte. Jedes Reich ist ein eigener Baum:</p>
+          {g.content.realms.filter((r) => g.isVisible(r.id)).map((r) => (
+            <p>
+              <button class="linkbtn" onClick={() => (s.select(null), s.go({ level: 2, realm: r.id }))}>{r.name}</button> – {r.desc}.
+            </p>
+          ))}
+          {g.content.realms.some((r) => !g.isVisible(r.id)) && <p class="mute small">Weitere Reiche kommen mit den Epochen.</p>}
+        </HelpBox>
+      )}
       {g.isVisible('guilds') && (
         <button class="btn wide" style={{ marginTop: 8 }} onClick={() => s.select({ kind: 'residents' })}>
           Bewohner ({g.state.residents.list.length}) – Arbeit und Fähigkeiten

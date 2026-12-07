@@ -3,6 +3,7 @@ import { D, fmt, fmtInt } from '../../engine/num';
 import type { Id } from '../../engine/types';
 import { Icon } from '../icons';
 import { useStore } from '../store';
+import { HelpBox, HelpButton, SourceList, WhereLine, useHelp } from '../help';
 
 /** Rohstoff-Blatt: Bestand, Herstellung, Verbrauch und „Wird gebraucht für“. */
 /** Runde 3, Phase 2: Sorten eines Vorrats (Nahrung) mit Nährwert und der Reihenfolge beim Essen. */
@@ -63,7 +64,7 @@ export function ResourceSheet({ id }: { id: Id }) {
   const used = (g.used[id] ?? 0) * 60;
   const net = (g.net[id] ?? 0) * 60;
   const uf = g.usedFor(id);
-  const makers = g.makersOf(id).filter((n) => g.isVisible(n.id));
+  const [help, toggleHelp] = useHelp('res:' + id);
   const visibleInputs = uf.inputs.filter((n) => g.isVisible(n));
   const visibleCosts = uf.costs.filter((n) => g.isVisible(n) && !uf.inputs.includes(n));
   const hidden = [...uf.inputs, ...uf.costs].filter((n) => !g.isVisible(n)).length;
@@ -79,9 +80,21 @@ export function ResourceSheet({ id }: { id: Id }) {
           <span class="tag" style={{ background: def.color ?? 'var(--mute)' }}>{def.item ? 'Gegenstand' : 'Rohstoff'}</span>
           <h3 style={{ marginTop: 4 }}>{def.name}</h3>
         </div>
-        <button class="x" aria-label="Schließen" onClick={() => s.select(null)}>×</button>
+        <div class="hbtns">
+          <HelpButton open={help} onToggle={toggleHelp} />
+          <button class="x" aria-label="Schließen" onClick={() => s.select(null)}>×</button>
+        </div>
       </div>
+      {/* Runde 3, Phase 3.5: alle Quellen hinter dem ? – oben nur „Woher?“ */}
+      {help && (
+        <HelpBox>
+          <p class="hl">Woher bekommt man {def.name}?</p>
+          <SourceList res={id} />
+          {g.isPool(id) && <p class="mute small">Kosten in {def.name} werden aus den Sorten bezahlt.</p>}
+        </HelpBox>
+      )}
       <dl class="kv">
+        <WhereLine res={id} />
         <dt>Bestand</dt>
         <dd>{fmtInt(g.res(id))}{cap ? ` / ${fmtInt(cap)}` : ''}</dd>
         <dt>Herstellung</dt>
@@ -110,12 +123,6 @@ export function ResourceSheet({ id }: { id: Id }) {
         ) : null}
       </dl>
       {g.isPool(id) && <PoolSorts id={id} />}
-      {makers.length > 0 && (
-        <>
-          <p style={{ margin: '10px 0 4px' }}>Hergestellt von</p>
-          <div class="usechips">{makers.map((n) => chip(n.id))}</div>
-        </>
-      )}
       {/* Runde 3, Phase 2.6 (Bild 1): „Wird gebraucht für“ aufklappbar statt einer langen Liste */}
       <details class="rgroup">
         <summary>Wird gebraucht für <span class="mute small">({visibleInputs.length + visibleCosts.length}{hidden ? ` + ${hidden} unbekannt` : ''})</span></summary>

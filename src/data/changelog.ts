@@ -12,6 +12,18 @@ export interface ChangelogEntry {
 
 export const changelog: ChangelogEntry[] = [
   {
+    version: '0.9.5',
+    date: '07.12.2026',
+    title: 'Hilfe überall',
+    points: [
+      'Neuer ?-Knopf oben in jedem Blatt: Er erklärt kurz, was ein Gebäude, Rohstoff oder Ast tut, woher die Zutaten kommen und was es freigeschaltet hat.',
+      'Rohstoffe zeigen oben „Woher?“ – zum Beispiel Wissen: Lagerfeuer, Ruhm: aus den Wellen. Die ganze Liste steht hinter dem ?.',
+      'Rote Kosten antippen: „fehlt: 120 Bretter · Quelle: Sägewerk“. Ein Tipp auf die Zeile springt direkt dorthin.',
+      'Ist das Lager zu klein, führt der Tipp zum passenden Lager.',
+      'Bei Bewohnern und Forschung steht, was fehlt und woher es kommt.',
+    ],
+  },
+  {
     version: '0.9.4',
     date: '07.12.2026',
     title: 'Berufe und Berufslinien',

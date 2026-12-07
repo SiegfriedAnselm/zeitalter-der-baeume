@@ -1207,6 +1207,71 @@ try {
     await sleep(600);
     await shot('blatt-keulenkrieger-weiter');
   }
+  if (scenario === 'hilfe') {
+    // Runde 3, Phase 3.5: ?-Fenster eines Knotens, „Woher?“ für Wissen und Ruhm, fehlende Kosten → Sprung zur Quelle
+    await page.evaluate(() => {
+      const s = (window as any).__store;
+      const g = s.game;
+      g.state.age = 2;
+      g.state.flags.waveSeen = '1';
+      for (const n of g.content.nodes)
+        if ((n.stage ?? 1) === 1 && g.epochOf(n.id) <= 1 && ['food', 'wood', 'stone', 'reed', 'lore', 'tools'].includes(n.category)) g.setStage(n.id, 1, 3);
+      for (const r of g.content.research) if (r.ring <= 1) { g.state.research.done[r.id] = 0; g.state.flags['research:' + r.id] = '1'; }
+      g.setStage('sawmill', 1, 1);
+      for (const r of g.content.resources) if (g.epochOf(g.makersOf(r.id)[0]?.id ?? 'x') <= 1) g.state.stats['made:' + r.id] = new (g.res('trees').constructor)(50);
+      g.recompute();
+      g.checkDiscoveries(true);
+      const D = g.res('trees').constructor;
+      for (const r of ['logs', 'stone', 'ropes', 'planks']) g.setRes(r, new D(5));
+      g.state.res.fame = new D(42);
+      g.drainEvents();
+      s.toasts = [];
+      s.go({ level: 3, realm: 'resources', cat: 'wood' });
+      s.select({ kind: 'node', id: 'sawmill' });
+      s.emit();
+    });
+    await sleep(800);
+    await clickText('Hilfe');
+    await sleep(400);
+    await shot('knoten-hilfe');
+    await page.evaluate(() => (window as any).__store.select({ kind: 'res', id: 'knowledge' }));
+    await sleep(500);
+    await shot('woher-wissen');
+    await clickText('Hilfe');
+    await sleep(400);
+    await shot('woher-wissen-hilfe');
+    await page.evaluate(() => (window as any).__store.select({ kind: 'res', id: 'fame' }));
+    await sleep(500);
+    await clickText('Hilfe');
+    await sleep(400);
+    await shot('woher-ruhm-hilfe');
+    await page.evaluate(() => (window as any).__store.select({ kind: 'node', id: 'sawmill' }));
+    await sleep(500);
+    await clickText('fehlt – woher?');
+    await sleep(400);
+    await page.evaluate(() => document.querySelector('.missing')?.scrollIntoView({ block: 'center' }));
+    await sleep(300);
+    await shot('fehlende-kosten');
+    const before = await page.evaluate(() => JSON.stringify((window as any).__store.sel));
+    await page.evaluate(() => (document.querySelector('.missing button.missrow') as HTMLElement | null)?.click());
+    await sleep(800);
+    const after = await page.evaluate(() => {
+      const s = (window as any).__store;
+      return { sel: JSON.stringify(s.sel), visible: s.sel?.kind === 'node' ? s.game.isVisible(s.sel.id) : null };
+    });
+    console.log('Sprung von fehlenden Kosten:', before, '→', after.sel, after.visible ? '(sichtbar)' : '(NICHT sichtbar)');
+    if (after.visible === false) errors.push('Sprung von fehlenden Kosten landet auf unsichtbarem Knoten');
+    await shot('sprung-zur-quelle');
+    await page.evaluate(() => {
+      const s = (window as any).__store;
+      s.go({ level: 3, realm: 'resources', cat: 'wood' });
+      s.select({ kind: 'cat', id: 'wood' });
+    });
+    await sleep(600);
+    await clickText('Hilfe');
+    await sleep(400);
+    await shot('kategorie-hilfe');
+  }
   if (scenario === 'berufe') {
     // Runde 3, Phase 3: Gilden mit Berufsbaum, Bewohner-Menü mit Filtern, Bewohnerkarte mit Beförderung, Arbeiter im Blatt
     await page.evaluate(() => {

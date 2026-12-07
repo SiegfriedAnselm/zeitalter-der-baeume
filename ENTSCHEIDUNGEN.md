@@ -579,3 +579,14 @@ Eigene Entscheidungen bei der Umsetzung:
 - **Automatik setzt Bewohner in ihren Hauptberuf** (`autoAssign` Schritt 3): auf einen freien Platz des Berufs oder im Tausch mit einem schwächeren, nicht selbst eingeteilten Bewohner, nur bei echtem Gewinn (> 0,01, kein Hin und Her). Ohne das standen beförderte Steinmetze am Lagerfeuer, und die Bronzezeit kam nicht vor 4 h.
 - **Bot befördert** (`promote: 'need'` = sobald ein Arbeitsplatz des neuen Berufs frei oder schwach besetzt ist).
 - **Abgelöste Tests umgeschrieben:** Lernkurve → Level (`phase4`), Wohnhaus +5 → +5/+6/+7 (`phase4`), leere Plätze je Glied (`phase4`), Berufsliste (`phase4`), Werkzeugmacher → Holzfäller (`phase4c`), Miliz-Erfahrung (`phase5`), Bewohnerkosten bis zur letzten Marke (`hotfix`), Version v20 (`savecut`, `phase29`).
+
+## Runde 3, Phase 3.5 – Hilfe überall (0.9.5)
+- **Das ?-Fenster ist ein eigener ?-Knopf** neben dem Schließen-Knopf (Knoten-, Rohstoff-, Kategorie- und Dorf-Blatt). In Phase 2.6 gab es nur Details-Knöpfe; ein einheitlicher ? ist leichter zu finden. Er schließt sich beim Wechsel auf ein anderes Blatt.
+- **Herkunft wird abgeleitet** (`src/engine/game/sources.ts`): Rezepte und Nebenprodukte (je Linie einmal), Sorten eines Vorrats (Nahrung), Wellenbeute, Ruhm, Prestige, Startbestand. Ein Text `ResourceDef.source` ist vorgesehen, wird aber noch von keinem Gut gebraucht – alle Güter E1–10 haben eine abgeleitete Quelle.
+- **Reihenfolge der Quellen:** läuft (gebaut und sichtbar) → sichtbar → gesperrt, dann nach Epoche. Die erste ist das Sprungziel; gesprungen wird auf die höchste sichtbare Stufe der Linie.
+- **Gesperrte Quellen:** aus der nächsten Epoche „kommt mit <Knoten> in der <Epoche>“, aus der laufenden oder früheren Epoche „noch gesperrt: <Knoten>“, weiter weg nur „später“ (Regel aus 2.5).
+- **Lager zu klein** ist auch „fehlt“: Die Zeile nennt das Lager und springt dorthin statt zur Quelle.
+- **Reiche:** ein Satz je Reich im ?-Fenster des Dorfs, ein Satz zum Reich im ?-Fenster der Kategorie. Die Mitte eines Reichs bleibt „zurück zum Dorf“ (kein eigenes Reich-Blatt).
+- **Wellen-Fähigkeiten kosten keine Güter** (nur Abklingzeit) – dort gibt es keine fehlenden Kosten. Forschung zeigt einen kleinen Knopf „fehlt: … – woher?“ statt einer offenen Liste in jeder Karte.
+- **Die Beschreibung des Knotens bleibt sichtbar**, das ?-Fenster wiederholt sie nicht.
+- Keine Zustandsänderung, kein neuer Spielstand.

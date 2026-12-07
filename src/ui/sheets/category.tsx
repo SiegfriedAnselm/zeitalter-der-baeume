@@ -9,6 +9,8 @@ import { resName } from '../describe';
 import { store, useStore } from '../store';
 import { ResearchList, ResearchQueue } from '../research';
 import { ChoiceCard, HeroPanel } from '../views/hero';
+import { ReqList } from '../views/common';
+import { HelpBox, HelpButton, useHelp } from '../help';
 
 export function isMachine(n: NodeDef) {
   return n.effects.some((e) => e.type === 'produce' || e.type === 'convert');
@@ -124,6 +126,8 @@ export function CategorySheet({ id }: { id: Id }) {
       for (const x of [...inputs(n), ...outputs(n)]) if (!resIds.includes(x) && g.isResourceKnown(x)) resIds.push(x);
   const b = chain.length ? bottleneck(g, chain) : null;
   const research = (g.researchOfCat.get(id) ?? []).length > 0;
+  const [help, toggleHelp] = useHelp('cat:' + id);
+  const reqs = [...g.requirements(r.id), ...g.requirements(id)];
   return (
     <>
       <div class="sh">
@@ -131,9 +135,23 @@ export function CategorySheet({ id }: { id: Id }) {
           <span class="tag" style={{ background: r.color }}>{r.name}</span>
           <h3 style={{ marginTop: 4 }}>{c.name}</h3>
         </div>
-        <button class="x" aria-label="Schließen" onClick={() => s.select(null)}>×</button>
+        <div class="hbtns">
+          <HelpButton open={help} onToggle={toggleHelp} />
+          <button class="x" aria-label="Schließen" onClick={() => s.select(null)}>×</button>
+        </div>
       </div>
       <p class="mute" style={{ margin: '8px 0 0' }}>{c.desc}</p>
+      {/* Runde 3, Phase 3.5: ein Satz zu Kategorie und Reich, dazu was sie freigeschaltet hat */}
+      {help && (
+        <HelpBox>
+          <p>
+            <b>{c.name}</b> ist ein Ast im Reich <b>{r.name}</b> ({r.desc}). In der Mitte des Baums stehen Bestände und
+            Tafeln, außen die Knoten – je Epoche ein Ring.
+          </p>
+          <p class="hl">Freigeschaltet durch</p>
+          {reqs.length ? <ReqList items={reqs} /> : <p class="mute small">Von Anfang an da.</p>}
+        </HelpBox>
+      )}
       {b && <div class="bottleneck" role="status">{b}</div>}
       {resIds.length > 0 && <Stocks g={g} resIds={resIds} color={r.color} />}
       {c.realm === 'hero' && g.chosen('heroClass') && <HeroPanel />}

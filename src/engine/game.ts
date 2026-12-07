@@ -108,6 +108,7 @@ import * as waves from './game/waves';
 import * as prestige from './game/prestige';
 import * as research from './game/research';
 import * as age from './game/age';
+import * as sources from './game/sources';
 
 export class Game {
   readonly content: Content;
@@ -699,6 +700,21 @@ export class Game {
 
   makersOf(res: Id) {
     return production.makersOf(this, res);
+  }
+
+  /** Runde 3, Phase 3.5: Woher bekommt man einen Rohstoff? (nächstliegende Quelle zuerst) */
+  sourcesOf(res: Id) {
+    return sources.sourcesOf(this, res);
+  }
+
+  /** Runde 3, Phase 3.5: fehlende Kosten mit nächstliegender Quelle. */
+  missingCosts(cost: Record<Id, Decimal>) {
+    return sources.missingCosts(this, cost);
+  }
+
+  /** Runde 3, Phase 3.5: Darf die Quelle genannt werden (sichtbar / nächste Epoche) oder nur „später“? */
+  sourceReach(s: sources.Source) {
+    return sources.sourceReach(this, s);
   }
 
   // ------------------------------------------------------------ Wahlen

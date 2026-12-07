@@ -1,5 +1,6 @@
+import { MissingToggle } from './help';
 import type { Game } from '../engine/game';
-import { fmt, fmtTime } from '../engine/num';
+import { D, fmt, fmtTime } from '../engine/num';
 import type { Id, ResearchDef } from '../engine/types';
 import { describeEffect } from './describe';
 import { Icon } from './icons';
@@ -79,6 +80,7 @@ export function ResearchCard({ id, color }: { id: Id; color: string }) {
       <div>
         <div class="title"><h3>{r.name}</h3></div>
         <div class="fx">{state === 'done' ? fx : r.desc}</div>
+        {state === 'open' && info.why === 'res' && <MissingToggle cost={{ knowledge: D(info.cost) }} />}
         {state !== 'done' && r.eureka && (
           <div class={'small ' + (eureka ? 'ok' : 'mute')}>
             {eureka ? '✓ Heureka: ' : 'Heureka: '}{r.eureka.text}{eureka ? ' – halbe Zeit' : ' → halbe Zeit'}

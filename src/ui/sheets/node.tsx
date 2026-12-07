@@ -9,6 +9,8 @@ import { resName, wearFromText, wearText } from '../describe';
 import { store, useStore } from '../store';
 import { Pips, ReqList, effectSummary, statusText, workSec } from '../views';
 import { CostChips, etaText } from './cost';
+import { HelpBox, HelpButton, SourceChip, sourceLabels, useHelp } from '../help';
+import { jobName } from '../../engine/residents';
 
 export function NodeSheet({ id }: { id: Id }) {
   const s = useStore();
@@ -28,6 +30,7 @@ export function NodeSheet({ id }: { id: Id }) {
         ? `${g.nodeName(id, info.nextTier)} freischalten`
         : `Leveln auf ${info.nextLevel}`;
   const eta = !info.ok && info.block?.kind === 'res' ? etaText(info.cost) : null;
+  const [help, toggleHelp] = useHelp('node:' + id);
   // Runde 3, Phase 2.7: „???“ im Baum antippen – nur Hinweis und Voraussetzungen, kein Name
   if (!g.isVisible(id))
     return (
@@ -57,9 +60,13 @@ export function NodeSheet({ id }: { id: Id }) {
             <span class="mute small"> Level {st.level} / {maxL}</span>
           </div>
         </div>
-        <button class="x" aria-label="Schließen" onClick={() => s.select(null)}>×</button>
+        <div class="hbtns">
+          <HelpButton open={help} onToggle={toggleHelp} />
+          <button class="x" aria-label="Schließen" onClick={() => s.select(null)}>×</button>
+        </div>
       </div>
       <p class="mute" style={{ margin: '8px 0 0' }}>{def.desc}</p>
+      {help && <NodeHelp id={id} />}
       <dl class="kv">
         {st.level > 0 && (
           <>
@@ -156,7 +163,7 @@ export function NodeSheet({ id }: { id: Id }) {
         })()
       ) : (
         <>
-          <CostChips cost={info.cost} />
+          <CostChips key={id} cost={info.cost} />
           {info.gates && info.gates.length > 0 && (
             <>
               {info.block?.kind === 'gate' && (
@@ -482,5 +489,40 @@ function GroupMembers({ id, color }: { id: Id; color: string }) {
         );
       })}
     </div>
+  );
+}
+
+/**
+ * Runde 3, Phase 3.5: ?-Fenster eines Knotens – was er tut, woher seine Eingänge kommen (antippbar) und was ihn
+ * freigeschaltet hat bzw. freischaltet.
+ */
+function NodeHelp({ id }: { id: Id }) {
+  const g = store.game;
+  const def = g.nodeById.get(id)!;
+  const cat = g.catById.get(def.category)!;
+  const ins = [...new Set(inputs(def))].filter((r) => g.isResourceKnown(r) || g.sourcesOf(r).some((x) => g.sourceReach(x) !== 'later'));
+  const outs = outputs(def).filter((r) => g.isResourceKnown(r));
+  const reqs = g.requirements(id);
+  return (
+    <HelpBox>
+      <p>
+        <b>{g.baseName(id)}</b> gehört zu {cat.name}.
+        {outs.length > 0 && <> Stellt her: {outs.map((r) => resName(g, r)).join(', ')}.</>}
+        {def.job && <> Arbeit für: {jobName(g.content, def.job, false)}.</>}
+      </p>
+      {ins.length > 0 && (
+        <>
+          <p class="hl">Eingänge – woher?</p>
+          {ins.map((r) => (
+            <div class="usechips">
+              <button class="usechip plainres" onClick={() => store.select({ kind: 'res', id: r })}>{resName(g, r)}:</button>
+              {sourceLabels(g, r).slice(0, 3).map((l) => <SourceChip l={l} />)}
+            </div>
+          ))}
+        </>
+      )}
+      <p class="hl">Freigeschaltet durch</p>
+      {reqs.length ? <ReqList items={reqs} /> : <p class="mute small">Von Anfang an da.</p>}
+    </HelpBox>
   );
 }

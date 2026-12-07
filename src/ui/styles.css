@@ -578,3 +578,22 @@ main { flex: 1; position: relative; overflow: hidden; }
 .skillrow.master { border-color: var(--warn); }
 .skillrow.master .lvl { color: var(--warn); }
 .promo { margin: 10px 0; padding: 10px 12px; border-color: var(--ok); }
+
+/* Runde 3, Phase 3.5: Hilfe überall */
+.sh .hbtns { display: flex; gap: 8px; flex-shrink: 0; }
+.x.help { font: 700 20px/1 Cinzel, serif; color: var(--mute); }
+.x.help.on { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+.helpbox { margin: 10px 0 4px; padding: 10px 12px; border: 1px dashed var(--line); border-radius: 12px; background: var(--panel2); font-size: 15px; }
+.helpbox p { margin: 0 0 6px; }
+.helpbox p:last-child { margin-bottom: 0; }
+.helpbox .hl { font-weight: 700; margin: 8px 0 4px; }
+.helpbox .usechips { margin-bottom: 4px; }
+.usechip.dim.plain { border-style: solid; color: var(--ink); }
+.cost > .costchip { border: 1px solid var(--line); border-radius: 8px; padding: 2px 8px; font-size: 15px; white-space: nowrap; font-variant-numeric: tabular-nums; background: none; min-height: 44px; text-decoration: underline dotted; text-underline-offset: 3px; }
+.cost > .costchip.no { color: var(--bad); border-color: var(--bad); }
+.cost > .costchip.cap { color: var(--warn); border-color: var(--warn); }
+.missing { list-style: none; margin: 0 0 10px; padding: 0; display: grid; gap: 6px; }
+.missrow { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 4px; width: 100%; min-height: 44px; text-align: left; padding: 6px 10px; border: 1px solid var(--bad); border-radius: 10px; background: var(--panel2); color: var(--ink); font-size: 15px; }
+.missrow > span[aria-hidden] { margin-left: auto; font-size: 20px; color: var(--mute); }
+.missrow.dim { border-style: dashed; border-color: var(--line); }
+.costchip-inline { display: block; margin: 4px 0; min-height: 44px; padding: 4px 10px; border: 1px solid var(--bad); border-radius: 8px; background: none; color: var(--bad); font-size: 14px; text-align: left; }

@@ -1,4 +1,5 @@
 // Gilden: Bewohner, Arbeitsplätze, Bewohnerkarte und Bewohner-Menü.
+import { MissingList } from './help';
 import { useState } from 'preact/hooks';
 import { D, fmt, fmtInt } from '../engine/num';
 import {
@@ -223,7 +224,8 @@ function BuyResident() {
         Bewohner aufnehmen <small>({costTxt})</small>
       </button>
       {block?.kind === 'cap' && <p class="hint">Kein Platz mehr – baue das Wohnhaus aus (jedes Level schafft mehr Platz: +5, +6, +7 …).</p>}
-      {block?.kind === 'res' && <p class="mute small">Es fehlt: {block.missing.map((r) => resName(g, r)).join(', ')}.</p>}
+      {/* Runde 3, Phase 3.5: was fehlt und woher – antippen springt zur Quelle */}
+      {block?.kind === 'res' && <MissingList cost={cost} />}
     </>
   );
 }

@@ -1,4 +1,5 @@
-import { allInputs, wearOptions } from './formulas';
+import { contentRecipes } from './recipes';
+import { allInputs, costResources, wearOptions } from './formulas';
 import type { Cond, Content, Effect } from './types';
 
 /** Prüft Inhalte auf doppelte IDs und kaputte Verweise. Liefert Fehlermeldungen. */
@@ -168,5 +169,37 @@ export function validateContent(c: Content): string[] {
     for (const q of a.require ?? []) cond(`Zeitalter ${a.n}`, q);
     for (const d of a.doctrines) d.effects.forEach((e) => eff('Doktrin ' + d.id, e));
   }
+  errors.push(...sourceErrors(c, 4));
   return errors;
+}
+
+/**
+ * Runde 3, Phase 3.5: Jeder Rohstoff, der bis Epoche `upTo` bekannt werden kann (als Ertrag, Eingang oder Kosten eines
+ * Knotens dieser Epochen oder als Tribut eines Aufstiegs), hat mindestens eine Quelle – Rezept, Nebenprodukt, Sorte,
+ * Beute, Ruhm, Prestige, Startbestand oder einen Text `source` (wie `Game.sourcesOf`).
+ */
+export function sourceErrors(c: Content, upTo: number): string[] {
+  const catRing = new Map(c.categories.map((x) => [x.id, x.ring]));
+  const epoch = (n: Content['nodes'][number]) => Math.max(n.ring ?? 0, catRing.get(n.category) ?? 1);
+  const known = new Set<string>();
+  for (const n of c.nodes) {
+    if (epoch(n) > upTo) continue;
+    for (const e of n.effects) {
+      if (e.type === 'produce') known.add(e.res);
+      if (e.type === 'convert') [...Object.keys(e.input), ...Object.keys(e.output)].forEach((r) => known.add(r));
+    }
+    costResources(n.cost).forEach((r) => known.add(r));
+  }
+  for (const a of c.ages) if (a.n <= upTo) Object.keys(a.cost).forEach((r) => known.add(r));
+  const has = new Set<string>();
+  for (const r of contentRecipes(c)) [...Object.keys(r.output), ...Object.keys(r.byproducts)].forEach((x) => has.add(x));
+  for (const r of c.resources) {
+    if (r.pool) has.add(r.pool);
+    if (r.source) has.add(r.id);
+  }
+  Object.keys(c.combat.waves.reward.loot).forEach((r) => has.add(r));
+  Object.keys(c.start.resources ?? {}).forEach((r) => has.add(r));
+  has.add('fame');
+  has.add(c.balance.prestige.resource);
+  return [...known].filter((r) => c.resources.some((x) => x.id === r) && !has.has(r)).map((r) => `Rohstoff ${r}: keine Quelle (Epoche 1–${upTo})`);
 }

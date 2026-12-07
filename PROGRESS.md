@@ -1112,6 +1112,26 @@ Siehe `ENTSCHEIDUNGEN.md`, Abschnitt „Runde 3, Phase 3 – Berufe und Berufsli
 7. Wohnhaus über Level 5 hinaus: Kommen Bretter dazu, und fühlen sich die Kosten fair an?
 8. Automatisch einteilen: Landet ein beförderter Bewohner von selbst an seinem neuen Arbeitsplatz?
 
+## Runde 3 – Phase 3.5: Hilfe überall ✅ (0.9.5)
+- **Engine:** `Game.sourcesOf(res)` (Art, Knoten/Quelle, Epoche, sichtbar, läuft), `missingCosts(cost)` mit nächstliegender Quelle, `sourceReach` (sichtbar / nächste Epoche / später). Inhaltsprüfung `sourceErrors` in `validate.ts`: jeder Rohstoff der Epochen 1–4 hat eine Quelle (geprüft auch bis Epoche 10: keine Lücke).
+- **?-Knopf** in Knoten-, Rohstoff-, Kategorie- und Dorf-Blatt (`src/ui/help.tsx`). Knoten: Ast, was er herstellt, Beruf, Eingänge mit ihren Quellen (antippbar), „Freigeschaltet durch“. Kategorie: ein Satz zu Ast und Reich, Freischaltung. Dorf: ein Satz je Reich.
+- **Rohstoff-Blatt:** oben „Woher?“ (nächstliegende Quelle, antippbar), volle Liste hinter dem ?; die alte Zeile „Hergestellt von“ ist dorthin gewandert.
+- **Fehlende Kosten:** rote/gelbe Kosten-Chips (Knoten, Aufstieg, Truppen) sind antippbar → „fehlt: 32,5 Steine · Quelle: Steinsammler ›“; zu kleines Lager → „Lager zu klein: Holzlager ausbauen ›“. Bewohner zeigen die Liste direkt, Forschung einen Knopf „fehlt: … – woher?“.
+- Tests: `tests/hilfe.test.ts` (Quellen, Reihenfolge, kein Teaser über die nächste Epoche, Sprung auf sichtbaren Knoten für alle Knotenkosten bis E3, Inhaltsprüfung schlägt an). 305 Tests grün, Typprüfung, Build. Rauchtest `hilfe` hell/dunkel ohne Konsolenfehler; der Sprung von fehlenden Kosten landet auf einem sichtbaren Knoten. Sim unverändert (nur Oberfläche).
+
+### Offen (Phase 3.5)
+- Die Mitte eines Reichs (Ebene 2) hat kein eigenes Blatt; der Satz zum Reich steht im Dorf- und im Kategorie-?.
+- „Wird gebraucht für“ zählt bei Ruhm „0 + 114 unbekannt“ – die Zahl ist ehrlich, wirkt aber erschlagend; eventuell später kürzen.
+
+### Bitte auf dem Handy testen (0.9.5)
+1. Ein Gebäude antippen, oben auf **?**: Stimmen „Eingänge – woher?“ und „Freigeschaltet durch“? Springen die Chips richtig?
+2. Rohstoff-Leiste → Wissen: Steht oben „Woher? Lagerfeuer“? Dasselbe für Ruhm (Wellen) und Nahrung (Sorten).
+3. Ein Gebäude, das du dir noch nicht leisten kannst: rote Kosten antippen → Liste „fehlt …“ → Zeile antippen springt zur Quelle.
+4. Kosten über der Lagergrenze (gelb): führt der Tipp zum richtigen Lager?
+5. Bewohner aufnehmen ohne genug Nahrung: Steht darunter, was fehlt und woher?
+6. Forschung ohne genug Wissen: Knopf „fehlt: … – woher?“.
+7. Kategorie-Mitte und Dorf-Mitte: ? zeigt einen Satz je Ast/Reich – hilfreich oder zu viel?
+
 ## Offen / Ideen für später
 - Wellen: Der Bot hängt ohne Prestige lange um Welle 19 (2–5 h) und erreicht nach 20 h etwa Welle 59; der Gegnerschaden (×1,15/Welle) überholt die Mauer schnell. Spielbar, aber für echte Spieler beobachten.
 - Bronzezeit: Kupfer, Zinn, Federn und Wolle liegen oft (etwa 40–65 % der Zeit) am Lagerlimit.

@@ -149,6 +149,11 @@ export interface RecipeDef {
 export interface ResourceDef {
   id: Id;
   name: string;
+  /**
+   * Runde 3, Phase 3.5: Herkunft als kurzer Text – nur, wenn sie sich nicht aus Rezepten, Beute, Sorten oder Prestige
+   * ableiten lässt (`Game.sourcesOf`).
+   */
+  source?: string;
   /** Runde 3, Phase 2.5: Waffe oder Kampfausrüstung – nur für Truppen, Held, Türme, Miliz und Militärgebäude (validate.ts). */
   weapon?: boolean;
   /** Lagergruppe; die Kapazität ist baseCap + Lager-Effekte dieser Gruppe. */
