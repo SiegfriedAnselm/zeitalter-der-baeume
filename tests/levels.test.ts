@@ -11,7 +11,8 @@ describe('Level n = n Ressourcen', () => {
   const legacy = content.balance.prestige.resource;
   const isLegacy = (id: string) => content.nodes.find((n) => n.id === id)!.cost.tiers.every((t) => Object.keys(t).every((r) => r === legacy));
 
-  it('jeder Knoten kostet auf Level n genau n verschiedene Güter', () => {
+  // Runde 3, Phase 2.9: Stufe T kostet auf Level L min(5, L + T − 1) Güter (Stufe II Level 1 = zwei Güter)
+  it('jeder Knoten kostet auf Level n genau n verschiedene Güter (ab Stufe II je Stufe eines mehr)', () => {
     const bad: string[] = [];
     for (const n of content.nodes) {
       if (isLegacy(n.id)) continue;
@@ -21,7 +22,8 @@ describe('Level n = n Ressourcen', () => {
         for (let L = 1; L <= maxL; L++) {
           if (n.firstFree && T === 1 && L === 1) continue;
           const k = Object.keys(levelCost(n, T, L, content.balance)).length;
-          if (k !== L) bad.push(`${n.id} T${T} L${L}: ${k}`);
+          const want = Math.min(maxL, L + (T - 1) * (content.balance.stageExtraGoods ?? 0));
+          if (k !== want) bad.push(`${n.id} T${T} L${L}: ${k}`);
         }
     }
     expect(bad).toEqual([]);

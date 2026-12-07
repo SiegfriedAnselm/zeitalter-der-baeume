@@ -26,9 +26,10 @@ export const goals: GoalDef[] = [
   { text: 'Stelle einen Steinsammler ein.', done: { node: 'stonecollector' }, cat: 'stone' },
   { text: 'Erforsche „Werkzeugbau“ und baue den Werkplatz.', done: { node: 'workbench' }, cat: 'tools' },
   { text: 'Tippe auf „Welle starten“, wenn du bereit bist, und wehre drei Wellen ab.', done: { stat: 'waves.won', gte: 3 }, progress: { stat: 'waves.won', gte: 3 }, cat: 'def_walls' },
-  { text: 'Erforsche „Vorratsgruben 1“ und grabe eine Vorratsgrube.', done: { node: 'granary' }, cat: 'food' },
+  // Runde 3, Phase 2.9: Lager stehen im Dorf-Ast Lagerung, freigeschaltet im Wissen › Lagerung
+  { text: 'Erforsche „Vorratsgruben 1“ (Wissen › Lagerung) und grabe eine Vorratsgrube.', done: { node: 'granary' }, cat: 'st_food' },
   { text: 'Schneide Schilf am Ufer – die zweite Faserquelle für Seile.', done: { node: 'reedcutter' }, cat: 'reed' },
-  { text: 'Baue ein Holzlager, bevor das Holz überquillt.', done: { node: 'woodstore' }, cat: 'wood' },
+  { text: 'Erforsche „Holz stapeln“ (Wissen › Lagerung) und baue ein Holzlager, bevor das Holz überquillt.', done: { node: 'woodstore' }, cat: 'st_raw' },
   { text: 'Baue ein Rathaus.', done: { node: 'b_townhall' }, cat: 'b_village' },
   { text: 'Baue eine Kaserne und bilde Keulenkrieger aus.', done: { node: 'b_barracks' }, cat: 'b_military' },
   { text: 'Steige im Dorf in die Jungsteinzeit auf und wähle eine Doktrin.', done: { age: 2 }, village: true },

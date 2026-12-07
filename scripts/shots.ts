@@ -1153,6 +1153,52 @@ try {
     await sleep(600);
     await shot('blatt-keulenkrieger');
   }
+  if (scenario === 'lager') {
+    // Runde 3, Phase 2.9: Dorf mit Lagerungs-Ast, Wirtschaft (Werkzeuge, Waffenkammer), Forschung Lagerung, Kaserne-II-Blatt
+    await page.evaluate(() => {
+      const s = (window as any).__store;
+      const g = s.game;
+      g.state.age = 3;
+      g.state.flags.waveSeen = '1';
+      for (const n of g.content.nodes)
+        if ((n.stage ?? 1) === 1 && g.epochOf(n.id) <= 2 && !n.id.startsWith('lg_')) g.setStage(n.id, g.stagesOf.get(n.id).filter((x: any) => g.epochOf(x.id) <= 2).length, 3);
+      for (const r of g.content.research) if (r.ring <= 2) { g.state.research.done[r.id] = 0; g.state.flags['research:' + r.id] = '1'; }
+      g.setStage('b_barracks', 1, 5);
+      delete g.state.nodes.b_barracks_t2;
+      g.setStage('u_club', 1, 5);
+      for (const r of ['logs', 'stone', 'planks', 'blocks', 'ropes', 'food', 'berries', 'fur']) g.setRes(r, g.cap(r) ?? 500);
+      g.recompute();
+      g.checkDiscoveries(true);
+      s.select(null);
+      s.go({ level: 1 });
+      s.emit();
+    });
+    await sleep(900);
+    await shot('dorf-mit-lagerung');
+    await page.evaluate(() => (window as any).__store.go({ level: 2, realm: 'storage' }));
+    await sleep(900);
+    await shot('reich-lagerung');
+    await page.evaluate(() => (window as any).__store.go({ level: 3, realm: 'storage', cat: 'st_raw' }));
+    await sleep(900);
+    await shot('lagerung-rohstofflager');
+    await page.evaluate(() => (window as any).__store.go({ level: 2, realm: 'economy' }));
+    await sleep(900);
+    await shot('reich-wirtschaft');
+    await page.evaluate(() => (window as any).__store.go({ level: 3, realm: 'economy', cat: 'tools' }));
+    await sleep(900);
+    await shot('wirtschaft-werkzeuge');
+    await page.evaluate(() => (window as any).__store.go({ level: 3, realm: 'knowledge', cat: 'r_storage' }));
+    await sleep(900);
+    await shot('forschung-lagerung');
+    await page.evaluate(() => (window as any).__store.go({ level: 3, realm: 'buildings', cat: 'b_military' }));
+    await sleep(600);
+    await page.evaluate(() => (window as any).__store.select({ kind: 'node', id: 'b_barracks_t2' }));
+    await sleep(600);
+    await shot('blatt-kaserne-2');
+    await page.evaluate(() => (window as any).__store.select({ kind: 'node', id: 'u_club' }));
+    await sleep(600);
+    await shot('blatt-keulenkrieger-weiter');
+  }
   if (scenario === 'karte') {
     // Runde 3, Phase 1.5: Bebauungsplan, Versteck, einzelne Türme, Mauer je Stufe, Tipp → Knoten und zurück
     const views = async (name: string) => {

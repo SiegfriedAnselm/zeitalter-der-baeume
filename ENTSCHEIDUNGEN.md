@@ -538,3 +538,24 @@ Eigene Entscheidungen bei der Umsetzung:
 ## Phase 2.8 – Nachtrag (0.9.1, Spielerwunsch)
 - **Wahlen über dem Baum:** Kategorien ohne Knoten (Held → Klasse) zeigten seit 0.8.5 nur die Forschungsliste, die Wahl stand bloß im Kategorie-Blatt hinter der Mitte – der Spieler fand keine Auswahl. Jetzt steht eine Wahl in der Liste, und offene Wahlen stehen in jeder Kategorie über dem Baum (wie die Wellen-Tafel). Kein neuer Spielstand.
 - **Rauchtest `hero`:** „Auslösen“ steht seit 0.8.5 im Blatt der Fähigkeit und geht nur während einer Welle – das Szenario startet eine Welle und öffnet das Blatt.
+
+## Runde 3, Phase 2.9 – Wirtschaft und Lagerung (0.9.2)
+- **Kategorien ziehen um, Kennungen bleiben:** `tools` (Werkzeuge) und `armory` (Waffenkammer) gehören jetzt zum Reich Wirtschaft; die Gießerei wandert von `bronze` nach `tools` (`after: 'workbench'`, fester Kettenschritt 2 über das neue Feld `chainStep`, damit ihr Preis gleich bleibt). Grund: weniger Migration, die Rezepte bleiben unverändert.
+- **Grenzfall Seilerei:** bleibt im Schilf – Seil ist ein Rohstoff (Schilf → Seil), kein Gegenstand.
+- **Grenzfall Lagerfeuer (Seile, Braten, Wissen):** bleibt in Rohstoffe – alles Rohstoff → Rohstoff, und es ist das Herz der Urzeit.
+- **Grenzfall Steinmetz:** bleibt im Stein (Stein → Quader, Baustoff).
+- **Grenzfall Werkplatz-Rezept Bast (Rinde → Fasern):** zieht mit dem Werkplatz in die Wirtschaft; ein Rezept rechtfertigt keinen eigenen Knoten.
+- **Grenzfälle Weberei, Plattenwerk, Fabrik, Druckerei, Pulvermühle, Chipfabrik:** bleiben in Rohstoffe – Stoff, Platten, Waren, Bücher, Pulver und Chips sind Material für Kosten und Rezepte, keine Werkzeuge/Waffen/Rüstungen.
+- **Gegenstand = Gut mit `item` oder `weapon`** (Test `phase29`): Im Reich Rohstoffe stellt niemand eines her.
+- **Lagerung in vier Kategorien:** Rohstofflager (Holz, Stein, Schilf, Marmor, Lagerhaus), Vorräte (Vorratsgrube, Scheune), Werkstattlager (Werkzeugkammer, Zeughaus, Metall, Gold, Stahl), Großlager (ab Epoche 6). Grund: ein einziger Baum mit 15 Linien wäre in späten Ringen zu voll. Das Lagerhaus (+10 % alle Lager) zieht mit, „Ordentliches Stapeln“ bleibt in der Logistik.
+- **Lager-Forschung zusätzlich zur alten Bedingung:** Ein Lager erscheint mit seinem Lager-Punkt **und** der bisherigen Bedingung (z. B. 30 Pfeilspitzen fürs Zeughaus). Grund: Ohne die alten Bedingungen kamen Zeughaus & Co. viel früher und hinterließen eine Durststrecke vor dem Aufstieg (Sim: Neuigkeit 6 min statt 3 min).
+- **Lager-Punkte der Urzeit kosten 1 Wissen, 30–60 s:** Wissen entsteht am Lagerfeuer im Wechsel mit Seilen – teurere Punkte (4–8 Wissen) kosteten Seile und verzögerten den Werkplatz um 5 min.
+- **Ast Lagerung erscheint mit dem ersten Lager-Punkt** (angedeutet ab Lagerfeuer); ein schon gebautes Lager hält ihn offen.
+- **Lager der Urzeit ab Level 2 mit Rinde/Fell statt Seil** (Holzlager, Schilfschuppen Rinde; Werkzeugkammer Fell; Zeughaus Knochen): Seile sind der Engpass der Urzeit, Rinde und Fell lagen 78–86 % der Zeit am Limit.
+- **Stufe T kostet auf Level L min(5, L + T − 1) Güter** (`balance.stageExtraGoods = 1`): löst „Stufe II L1 = ein Gut“ (Bild 14/15), ohne „Level n = n“ für Stufe I zu ändern. Test `levels` umgeschrieben, Prüfung in `validate.ts`.
+- **Militärgebäude bekommen bis zu fünf Kostensätze** (Kaserne: Holz/Stein → Bretter/Quader/Seile → Bronze/Quader/Rüstung → Eisen → Stahl; Schießhaus: Spitzen und Seile auf jeder frühen Stufe, später Pfeile/Bögen; Stall Quader, Schmiede Stahl). Seile beim Schießhaus erst ab Level 4 der Stufe I (Engpass Urzeit).
+- **Nachfolger im Blatt:** `Game.successor` = nächste Stufe derselben Linie, sonst (Linien mit einer Stufe, Einheiten) der Knoten derselben Kategorie, der per `after` folgt. Unbekannter Nachfolger erscheint als „???“ mit Hinweis.
+- **Blatt-Titel einer Stufe zeigt die Stufe** auch vor dem Kauf („Kaserne II“, vorher nur „Kaserne“).
+- **Bot:** erforscht einen Lager-Punkt, sobald ein Gut der Lagergruppe zur Hälfte voll ist; schreibt abgeschlossene Forschung in die Chronik („erforscht: …“), zählt sie aber nicht als Neuigkeit.
+- **Spielstand v19:** Migration schenkt die Lager-Forschung für jedes gebaute oder entdeckte Lager und meldet den Umzug in der Chronik (nur, wenn es Lager gab). Kein Neustart.
+- **Abgelöste Tests umgeschrieben:** Kosten Kaserne/Schießhaus (`urzeit`), Holzlager-Freischaltung (`wood`), Stufe II zwei Güter (`engine`, `levels`), Karte mit Lagerung/Werkzeugen/Waffenkammer (`map`), Version v19 (`savecut`).

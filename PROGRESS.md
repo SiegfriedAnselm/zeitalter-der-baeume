@@ -1033,6 +1033,35 @@ Siehe `ENTSCHEIDUNGEN.md`, Abschnitt „Runde 3, Phase 2.8 – Stufen als eigene
 1. Held → Klasse: Nahkampf/Fernkampf antippen, „… wählen“ – danach erscheinen Angriff, Verteidigung, Fähigkeiten?
 2. Nach der Wahl: Klasse zeigt die gewählte Klasse.
 
+## Runde 3 – Phase 2.9: Wirtschaft und Lagerung ✅ (0.9.2)
+
+### Fertig
+- **Herstellung in der Wirtschaft:** Werkzeuge (Werkplatz, Gießerei, Zeugschmiede) und Waffenkammer (Spitzenmacher, Pfeilmacher, Bogenbauer, Rüstmacher, Waffenschmied) gehören zum Reich Wirtschaft; in Rohstoffe bleibt nur Rohstoff → Rohstoff (Sägewerk, Köhlerei, Schmelze, Seilerei, Steinmetz, Lagerfeuer …). Kennungen bleiben.
+- **Lagerung als eigener Dorf-Ast** mit Rohstofflager, Vorräte, Werkstattlager, Großlager – alle Lager samt Stufen-Knoten, dazu das Lagerhaus.
+- **Forschungszweig „Lagerung“** im Wissen: ein Punkt je Material (15 Punkte, Epoche 1–9) schaltet sein Lager frei; „Vorratsgruben 1“ ist dorthin umgezogen.
+- **Baukosten je Stufe:** Stufe II Level 1 kostet zwei Güter, Stufe III drei … (höchstens fünf); Kaserne mit Stein, Stufe IV Eisen, V Stahl; Schießhaus mit Seilen und Spitzen; Stall und Schmiede passend. Prüfung in `validate.ts`.
+- **„Weiter mit Speerträger“** statt „Höchste Stufe erreicht“ im Blatt (Einheiten und Stufen), antippbar; Stufen-Blätter heißen „Kaserne II“ auch vor dem Kauf.
+- **Spielstand v19** mit Migration (gebaute/entdeckte Lager behalten ihre Freischaltung) und Ladetest; Bot, Ziele, Karten-Test mitgezogen. 3D-Karte: keine Änderung nötig (Kennungen gleich, alle Lager und Werkstätten hatten schon Plätze).
+- Tests 285 grün (neu: `tests/phase29.test.ts`), Typprüfung und Build grün. Rauchtest `lager` (Dorf mit Lagerung, Reich Lagerung, Rohstofflager, Wirtschaft, Werkzeuge, Forschung Lagerung, Kaserne-II-Blatt, Keulenkrieger „Weiter mit“) hell und dunkel ohne Konsolenfehler.
+- **Sim (6 h) vorher → nachher:** längste Wartezeit ohne Kauf in den ersten 30 min 4 min 15 s ✗ → 2 min 10 s ✓; längste Strecke ohne Neuigkeit (1. Stunde) 3 min 5 s → 2 min 30 s (Ziel 1 min, weiter ✗); Stillstand (nichts bezahlbar) 0 s / 1 min 10 s → 0 s / 0 s; Jungsteinzeit 1 h 11 → 49 min, Bronzezeit 3 h 23 → 3 h 31; „dauerhaft am Lagerlimit“ nichts. Über acht Denktakte gemittelt: Neuigkeit 5:01 → 4:38, Wartezeit 30 min 3:28 → 3:03. Beide Bots spielbar (Miliz-Bot Bronzezeit 5 h 4).
+
+### Offen / bekannte Probleme
+- „Jede Minute etwas Neues“ bleibt verfehlt (2–7 min je nach Denktakt, meist kurz vor dem Aufstieg in die Jungsteinzeit, wenn der Bot für den Aufstieg spart).
+- Längere Wartezeiten zwischen zwei Käufen in der Bronzezeit (bis 9 min, vorher 7 min) – Stillstand „nichts bezahlbar“ bleibt 0.
+- Spätere Lager-Punkte (Epoche 5–9) sind grob bepreist; das Balancing dort kommt mit Phase 10–12.
+
+### Neue Entscheidungen
+Siehe `ENTSCHEIDUNGEN.md`, Abschnitt „Runde 3, Phase 2.9 – Wirtschaft und Lagerung (0.9.2)“. Freie Wahl: welches Lager man zuerst erforscht.
+
+### Bitte auf dem Handy testen
+1. Alter Spielstand (0.9.1) lädt: Lager stehen jetzt unter Dorf › Lagerung, gebaut und mit Level wie vorher; Chronik nennt den Umzug.
+2. Neues Spiel: Nach dem Lagerfeuer erscheint im Wissen „Lagerung“ – „Holz stapeln“ für 1 Wissen erforschen, dann taucht das Holzlager auf.
+3. Ist der Ast Lagerung im Dorf gut zu finden und die Aufteilung (Rohstofflager, Vorräte, Werkstattlager) verständlich?
+4. Wirtschaft › Werkzeuge: Werkplatz (Urzeit), später Gießerei (Bronzezeit) und Zeugschmiede.
+5. Kaserne II / Holzlager II antippen: Level 1 kostet zwei Güter; passen die Mengen?
+6. Keulenkrieger auf Level 5: „Weiter mit Speerträger“ antippen springt zum Speerträger.
+7. Schießhaus: Spitzen ab Level 2, Seile ab Level 4 – fühlt sich die Urzeit noch flüssig an?
+
 ## Offen / Ideen für später
 - Wellen: Der Bot hängt ohne Prestige lange um Welle 19 (2–5 h) und erreicht nach 20 h etwa Welle 59; der Gegnerschaden (×1,15/Welle) überholt die Mauer schnell. Spielbar, aber für echte Spieler beobachten.
 - Bronzezeit: Kupfer, Zinn, Federn und Wolle liegen oft (etwa 40–65 % der Zeit) am Lagerlimit.

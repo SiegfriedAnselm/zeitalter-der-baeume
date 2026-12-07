@@ -264,7 +264,7 @@ Kein geändertes Spielverhalten. `src/engine/game.ts` in thematische Module unte
 - In der Phase entscheiden und notieren, ob ein Vorgänger nach dem Nachfolger weiter wirkt bzw. weiter ausgebildet werden kann.
 - Einmaliger Neustart des Spielstands erlaubt (2.8); der Startbildschirm erklärt ihn wie in Phase 1.
 
-### Phase 2.9 – Wirtschaft und Lagerung
+### Phase 2.9 – Wirtschaft und Lagerung ✅ 0.9.2
 - **Herstellung nach Wirtschaft** (2.8); Verzweigungen eines Rohstoffs bleiben in Rohstoffe.
 - **Lagerung** als Hauptast im Dorf plus Forschungszweig „Lagerung“ je Material (2.8).
 - **Baukosten passend zum Gebäude und seiner Stufe:** Kaserne auch Stein, spätere Stufen Eisen/Stahl; Schießhaus auch Seile und Spitzen.

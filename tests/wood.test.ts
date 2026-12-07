@@ -39,8 +39,16 @@ describe('Holz-Kette und langsamer Start', () => {
     g.state.age = 2;
     g.recompute();
     expect(g.isVisible('sawmill')).toBe(true);
+    // Runde 3, Phase 2.9: Das Holzlager steht im Dorf-Ast Lagerung und kommt mit der Forschung „Holz stapeln“
     expect(g.isVisible('woodstore')).toBe(false);
+    g.state.research.done.store_wood = g.state.time;
+    g.state.flags['research:store_wood'] = '1';
+    g.recompute();
+    expect(g.isVisible('storage')).toBe(true);
     expect(g.isTeased('woodstore')).toBe(true);
+    g.setRes('logs', D(60));
+    g.recompute();
+    expect(g.isVisible('woodstore')).toBe(true);
   });
 
   it('Holzfäller fällt einen Baum: acht Holz und eine Rinde; auf Level 1 so viel, wie nachwächst; lässt 10 Bäume stehen', () => {

@@ -58,8 +58,10 @@ describe('Formeln', () => {
     expect(Object.keys(levelCost(lv, 1, 3, balance))).toEqual(['a', 'food', 'stone']);
     // Mengen skalieren wie die Grundkosten: 5 × 2,0³ = 40
     expect(levelCost(lv, 1, 4, balance).food.toNumber()).toBe(40);
-    // Stufe II hat ihre eigene Reihe; ist sie kürzer, bleibt es bei allen Gütern der Reihe
-    expect(Object.keys(levelCost(lv, 2, 1, balance))).toEqual(['b']);
+    // Stufe II hat ihre eigene Reihe; ist sie kürzer, bleibt es bei allen Gütern der Reihe.
+    // Runde 3, Phase 2.9: Stufe II beginnt mit einem Gut mehr (stageExtraGoods = 1) – Level 1 also zwei Güter
+    expect(Object.keys(levelCost(lv, 2, 1, balance))).toEqual(['b', 'cloth']);
+    expect(Object.keys(levelCost(lv, 2, 1, { ...balance, stageExtraGoods: 0 }))).toEqual(['b']);
     expect(Object.keys(levelCost(lv, 2, 5, balance))).toEqual(['b', 'cloth']);
     // Ohne levels: nur Grundkosten (keine Epochen-Zusätze mehr)
     expect(Object.keys(levelCost(def, 1, 5, balance))).toEqual(['a']);

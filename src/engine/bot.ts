@@ -379,6 +379,8 @@ export function runBot(content: Content, opt: BotOptions): BotReport {
       if (e.type === 'waveEnd' && (e.result.wave % 5 === 0 || !e.result.won))
         report.milestones.push({ t: g.state.time, text: `Welle ${e.result.wave} ${e.result.won ? 'gewonnen' : 'verloren'}` });
       if (e.type === 'message') report.milestones.push({ t: g.state.time, text: e.text });
+      // Runde 3, Phase 2.9: abgeschlossene Forschung (ein neuer Knoten im Wissen-Baum)
+      if (e.type === 'research') report.milestones.push({ t: g.state.time, text: `erforscht: ${e.name}` });
     }
   }
 
@@ -607,6 +609,17 @@ function gateGoals(g: Game, ageReqs: ReqItem[], report: BotReport, dt: number): 
     const info = g.buyInfo(n.id);
     if (info.block?.kind === 'gate') visit(info.block.items, true);
   }
+  // Runde 3, Phase 2.9: Lager werden über einen Punkt im Forschungszweig Lagerung frei – erforschen, sobald ein Gut
+  // der Lagergruppe im Dorf liegt (sonst sieht der Bot das Lager nie)
+  for (const n of g.content.nodes) {
+    if ((n.stage ?? 1) !== 1 || !n.unlock) continue;
+    const st = n.effects.find((e) => e.type === 'storage');
+    if (!st || st.type !== 'storage' || g.isVisible(n.id)) continue;
+    const q = researchIn(n.unlock);
+    if (!q || g.isResearched(q)) continue;
+    // erst, wenn ein Gut der Gruppe zur Hälfte voll ist – vorher braucht niemand das Lager
+    if (g.content.resources.some((r) => r.storage === st.group && g.cap(r.id) !== null && g.res(r.id).gte(g.cap(r.id)!.mul(0.5)))) goals.research.add(q);
+  }
   // Knoten-Ziele, die selbst gesperrt sind, ziehen ihre eigenen Hürden nach
   for (let i = 0; i < 3; i++)
     for (const id of [...goals.nodes]) {
@@ -614,6 +627,14 @@ function gateGoals(g: Game, ageReqs: ReqItem[], report: BotReport, dt: number): 
       if (info.block?.kind === 'gate') visit(info.block.items, false);
     }
   return goals;
+}
+
+/** Erste Forschung in einer Bedingung (direkt oder in „alle“), sonst null. */
+function researchIn(c: Cond): string | null {
+  if (typeof c !== 'object') return null;
+  if ('flag' in c) return c.flag.startsWith('research:') ? c.flag.slice(9) : null;
+  if ('all' in c) for (const x of c.all) { const r = researchIn(x); if (r) return r; }
+  return null;
 }
 
 /** Maschine einer Ketten-Kategorie (Hersteller oder Verarbeiter), kein Lager oder Bonus. */

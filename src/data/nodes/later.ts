@@ -5,10 +5,13 @@ import { bootstrap, tiered } from '../costs';
  * Rohstoff-Ketten der Zeitalter 4–9 (grob, aber spielbar). Jede Kette:
  * Gewinnung → Verarbeitung → Lager. Erste Gebäude kosten Rohstoffe des Vorzeitalters.
  */
-const store = (id: string, category: string, name: string, group: string, ring: number, amount: number, firstNode: string): NodeDef => ({
+// Runde 3, Phase 2.9: Lager stehen im Dorf-Ast Lagerung und werden von einem Punkt im Forschungszweig Lagerung freigeschaltet
+const store = (id: string, category: string, name: string, group: string, ring: number, amount: number, firstNode: string, research: string): NodeDef => ({
   id, category, name, icon: 'warehouse', hireLabel: 'Bauen', ring,
   desc: `+${amount} Platz im ${name} je Level.`,
-  unlock: { node: firstNode },
+  unlock: { flag: 'research:' + research },
+  tease: { node: firstNode },
+  hint: `Erforsche im Wissen unter Lagerung das ${name}.`,
   effects: [{ type: 'storage', group, amount }],
   cost: bootstrap(ring, 2),
 });
@@ -29,7 +32,7 @@ export const laterNodes: NodeDef[] = [
     effects: [{ type: 'convert', input: { blocks: 2 }, output: { marble: 3 }, perMin: 3 }],
     cost: tiered(4, 1.5),
   },
-  store('marblestore', 'marble', 'Marmorlager', 'marbleyard', 4, 200, 'marblequarry'),
+  store('marblestore', 'st_raw', 'Marmorlager', 'marbleyard', 4, 200, 'marblequarry', 'store_marble'),
   // ---------------------------------------------------------------- Mittelalter: Stahl
   {
     id: 'steelworks', category: 'steel', name: 'Stahlhütte', icon: 'fire', hireLabel: 'Bauen', ring: 5,
@@ -45,7 +48,7 @@ export const laterNodes: NodeDef[] = [
     effects: [{ type: 'produce', res: 'coal', perMin: 20 }],
     cost: tiered(6, 1.5),
   },
-  store('steelstore', 'steel', 'Stahllager', 'steelyard', 5, 200, 'steelworks'),
+  store('steelstore', 'st_goods', 'Stahllager', 'steelyard', 5, 200, 'steelworks', 'store_steel'),
   // ---------------------------------------------------------------- Renaissance: Bücher und Pulver
   {
     id: 'papermill', category: 'printing', name: 'Papiermühle', icon: 'scroll', hireLabel: 'Bauen', ring: 6,
@@ -79,7 +82,7 @@ export const laterNodes: NodeDef[] = [
     effects: [{ type: 'convert', input: { saltpeter: 2, coal: 1 }, output: { gunpowder: 1 }, perMin: 3 }],
     cost: tiered(6, 1.5),
   },
-  store('magazinestore', 'printing', 'Magazin', 'magazine', 6, 200, 'papermill'),
+  store('magazinestore', 'st_late', 'Magazin', 'magazine', 6, 200, 'papermill', 'store_magazine'),
   // ---------------------------------------------------------------- Industrie: Dampf und Waren
   {
     id: 'steamengine', category: 'industry', name: 'Dampfmaschine', icon: 'wave', hireLabel: 'Bauen', ring: 7,
@@ -102,7 +105,7 @@ export const laterNodes: NodeDef[] = [
     effects: [{ type: 'stat', key: 'prod%:*', amount: 0.1, growth: 1 }],
     cost: tiered(7, 2),
   },
-  store('depotstore', 'industry', 'Fabriklager', 'depot', 7, 300, 'steamengine'),
+  store('depotstore', 'st_late', 'Fabriklager', 'depot', 7, 300, 'steamengine', 'store_depot'),
   // ---------------------------------------------------------------- Moderne: Öl und Strom
   {
     id: 'oilrig', category: 'oil', name: 'Bohrturm', icon: 'tower', hireLabel: 'Bohren', ring: 8,
@@ -126,7 +129,7 @@ export const laterNodes: NodeDef[] = [
     effects: [{ type: 'convert', input: { fuel: 1 }, output: { power: 4 }, perMin: 3 }],
     cost: tiered(8, 1.5),
   },
-  store('tankstore', 'oil', 'Tanklager', 'tanks', 8, 400, 'oilrig'),
+  store('tankstore', 'st_late', 'Tanklager', 'tanks', 8, 400, 'oilrig', 'store_tanks'),
   // ---------------------------------------------------------------- Zukunft: Silizium und Fusion
   {
     id: 'sandpit', category: 'future', name: 'Sandgrube', icon: 'stone', hireLabel: 'Graben', ring: 9,
@@ -157,5 +160,5 @@ export const laterNodes: NodeDef[] = [
     effects: [{ type: 'produce', res: 'power', perMin: 40 }],
     cost: tiered(9, 2),
   },
-  store('cleanstore', 'future', 'Reinraum', 'cleanroom', 9, 500, 'sandpit'),
+  store('cleanstore', 'st_late', 'Reinraum', 'cleanroom', 9, 500, 'sandpit', 'store_clean'),
 ];

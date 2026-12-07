@@ -21,20 +21,6 @@ export const categories: CategoryDef[] = [
     hint: 'Steine und Hölzer halten besser, wenn man sie bindet.',
     discoverText: 'Am Ufer wächst Schilf: Zwei Bündel und eine Faser ergeben am Lagerfeuer ein Seil.',
   },
-  {
-    id: 'armory', realm: 'resources', name: 'Waffenkammer', desc: 'Pfeile, Bögen, Rüstungen, Schwerter', icon: 'bow', ring: 1, layout: 'chain',
-    unlock: { node: 'tw_wood' },
-    hint: 'Die Schützen auf dem Turm brauchen Pfeile.',
-    discoverText: 'Der Holzturm steht – seine Schützen brauchen Pfeile. Die Waffenkammer öffnet sich.',
-  },
-  {
-    // Phase 4c: einzelne Werkzeuge statt des Sammel-Guts „Werkzeuge“
-    id: 'tools', realm: 'resources', name: 'Werkzeuge', desc: 'Hammer, Axt, Meißel, Säge', icon: 'hammer', ring: 1, layout: 'chain',
-    // Runde 3, Phase 2: mit der Forschung „Werkzeugbau“ (Werkplatz)
-    unlock: { flag: 'research:toolmaking' },
-    hint: 'Mit Seilen lässt sich ein Stein an einen Stiel binden. Erforsche „Werkzeugbau“.',
-    discoverText: 'Stein, Stiel und Seil: Der Werkplatz öffnet sich – Werkzeuge und Speer!',
-  },
   { id: 'bronze', realm: 'resources', name: 'Bronze', desc: 'Kupfer und Zinn werden Bronze', icon: 'bronze', ring: 3, layout: 'chain' },
   {
     id: 'herding', realm: 'resources', name: 'Weide', desc: 'Schafe, Hühner, Schweine und Kühe', icon: 'sheep', ring: 3, layout: 'chain',
@@ -83,6 +69,8 @@ export const categories: CategoryDef[] = [
     id: 'r_stone', realm: 'knowledge', name: 'Urwissen', desc: 'Knoten, Schliff, Fallen, Erz', icon: 'campfire', ring: 1, layout: 'list',
     discoverText: 'Am Lagerfeuer entsteht das erste Wissen. Im Urwissen wird daraus Forschung.',
   },
+  // Runde 3, Phase 2.9: ein Punkt je Material schaltet das Lager im Dorf-Ast Lagerung frei
+  { id: 'r_storage', realm: 'knowledge', name: 'Lagerung', desc: 'Ein Lager je Material', icon: 'warehouse', ring: 1, layout: 'list' },
   { id: 'r_craft', realm: 'knowledge', name: 'Handwerk', desc: 'Werkzeuge und Verfahren', icon: 'hammer', ring: 2, layout: 'list' },
   { id: 'r_society', realm: 'knowledge', name: 'Gesellschaft', desc: 'Schrift, Kalender, Glaube', icon: 'scroll', ring: 2, layout: 'list' },
   { id: 'r_war', realm: 'knowledge', name: 'Kriegskunst', desc: 'Türme, Mauern, Taktik', icon: 'sword', ring: 3, layout: 'list' },
@@ -114,6 +102,26 @@ export const categories: CategoryDef[] = [
   { id: 'm_ranged', realm: 'military', name: 'Fernkämpfer', desc: 'Aus dem Schießhaus', icon: 'bow', ring: 1, layout: 'list', unlock: { node: 'b_range' }, hint: 'Braucht ein Schießhaus.' },
   { id: 'm_cavalry', realm: 'military', name: 'Reiterei', desc: 'Aus dem Stall', icon: 'horse', ring: 3, layout: 'list', unlock: { node: 'b_stable' }, hint: 'Braucht einen Stall.' },
   { id: 'm_siege', realm: 'military', name: 'Kriegsgerät', desc: 'Aus der Werkstatt', icon: 'gear', ring: 6, layout: 'list', unlock: { all: [{ node: 'b_workshop' }, { age: 6 }] }, hint: 'Werkstatt und Renaissance.' },
-  // Wirtschaft
+  // Wirtschaft (Runde 3, Phase 2.9: Herstellung von Gegenständen wandert aus den Rohstoffen hierher – Kennungen bleiben)
   { id: 'logistics', realm: 'economy', name: 'Logistik', desc: 'Globale Boni für alle Ketten', icon: 'economy', ring: 1, layout: 'list' },
+  {
+    id: 'armory', realm: 'economy', name: 'Waffenkammer', desc: 'Pfeile, Bögen, Rüstungen, Schwerter', icon: 'bow', ring: 1, layout: 'chain',
+    unlock: { node: 'tw_wood' },
+    hint: 'Die Schützen auf dem Turm brauchen Pfeile.',
+    discoverText: 'Der Holzturm steht – seine Schützen brauchen Pfeile. Die Waffenkammer öffnet sich.',
+  },
+  {
+    // Phase 4c: einzelne Werkzeuge statt des Sammel-Guts „Werkzeuge“
+    id: 'tools', realm: 'economy', name: 'Werkzeuge', desc: 'Werkplatz, Gießerei, Zeugschmiede', icon: 'hammer', ring: 1, layout: 'chain',
+    // Runde 3, Phase 2: mit der Forschung „Werkzeugbau“ (Werkplatz)
+    unlock: { flag: 'research:toolmaking' },
+    hint: 'Mit Seilen lässt sich ein Stein an einen Stiel binden. Erforsche „Werkzeugbau“.',
+    discoverText: 'Stein, Stiel und Seil: Der Werkplatz öffnet sich – Werkzeuge und Speer!',
+  },
+  // Lagerung (Runde 3, Phase 2.9, UMBAU-PLAN 2.8): eigener Hauptast im Dorf; jedes Lager schaltet ein Punkt im
+  // Forschungszweig Wissen › Lagerung frei
+  { id: 'st_raw', realm: 'storage', name: 'Rohstofflager', desc: 'Holz, Stein, Schilf, Marmor, Lagerhaus', icon: 'warehouse', ring: 1, layout: 'list' },
+  { id: 'st_food', realm: 'storage', name: 'Vorräte', desc: 'Vorratsgrube, Speicher, Scheune', icon: 'food', ring: 1, layout: 'list' },
+  { id: 'st_goods', realm: 'storage', name: 'Werkstattlager', desc: 'Werkzeugkammer, Zeughaus, Metall, Gold, Stahl', icon: 'anvil', ring: 1, layout: 'list' },
+  { id: 'st_late', realm: 'storage', name: 'Großlager', desc: 'Magazin, Fabriklager, Tanks, Reinraum', icon: 'gear', ring: 6, layout: 'list' },
 ];

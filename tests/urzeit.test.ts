@@ -139,8 +139,9 @@ describe('Urzeit-Rezepte mit Nebenprodukten', () => {
   });
 
   it('Truppen der Urzeit kosten Urzeit-Güter; Kaserne und Schießhaus ebenso; Palisade aus Holz und Seil', () => {
-    expect(Object.keys(byId.get('b_barracks')!.cost.tiers[0])).toEqual(['logs', 'food', 'fur']);
-    expect(Object.keys(byId.get('b_range')!.cost.tiers[0])).toEqual(['logs', 'bones', 'arrowheads']);
+    // Runde 3, Phase 2.9: Kaserne auch aus Stein, Schießhaus auch aus Seilen und Spitzen
+    expect(Object.keys(byId.get('b_barracks')!.cost.tiers[0])).toEqual(['logs', 'stone', 'food', 'fur']);
+    expect(Object.keys(byId.get('b_range')!.cost.tiers[0])).toEqual(['logs', 'arrowheads', 'bones', 'ropes']);
     expect(Object.keys(byId.get('d_wall')!.cost.tiers[0])).toEqual(['logs', 'ropes']);
   });
 });

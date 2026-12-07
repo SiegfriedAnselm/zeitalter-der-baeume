@@ -143,14 +143,16 @@ describe('3D-Karte: Vollständigkeit', () => {
   });
 
   it('jeder vorhandene Knoten mit Ort hat einen Platz', () => {
-    const realmsWithPlace = new Set(['resources', 'buildings', 'faith']);
+    // Runde 3, Phase 2.9: auch Lagerung (alle Lager) und die Herstellung in der Wirtschaft (Werkzeuge, Waffenkammer)
+    const realmsWithPlace = new Set(['resources', 'buildings', 'faith', 'storage']);
+    const catsWithPlace = new Set(['tools', 'armory']);
     // Runde 3, Phase 2: Der Wald ist Landschaft (mapLandscape.forest.node), kein Bauplatz
     const placed = new Set<string>([...mapSlots.map((s) => s.node), ...mapWalls.map((w) => w.node), ...mapTowerNodes, mapLandscape.forest.node].filter(Boolean) as string[]);
     const cats = new Map(content.categories.map((c) => [c.id, c.realm]));
     // Runde 3, Phase 2.8: Stufen-Knoten stehen auf dem Platz ihrer Stufe I (Modell je Stufe)
     const missing = content.nodes
       .filter((n) => (n.stage ?? 1) === 1)
-      .filter((n) => realmsWithPlace.has(cats.get(n.category) ?? '') || n.id === 'house' || n.id === 'd_wall' || n.id.startsWith('tw_'))
+      .filter((n) => realmsWithPlace.has(cats.get(n.category) ?? '') || catsWithPlace.has(n.category) || n.id === 'house' || n.id === 'd_wall' || n.id.startsWith('tw_'))
       .filter((n) => !placed.has(n.id))
       .map((n) => n.id);
     expect(missing).toEqual([]);

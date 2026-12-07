@@ -242,4 +242,40 @@ export function v15to16(s: any): any {
   return { ...next, version: 16 };
 }
 
-export const saveMigrations: Content['saveMigrations'] = { 6: v6to7, 8: v8to9, 9: v9to10, 10: v10to11, 11: v11to12, 13: v13to14, 15: v15to16 };
+/**
+ * v18 → v19 (Runde 3, Phase 2.9): Lager stehen im neuen Dorf-Ast Lagerung und werden über einen Punkt im
+ * Forschungszweig Lagerung freigeschaltet; Werkzeuge und Waffenkammer stehen in der Wirtschaft (Kennungen bleiben).
+ * Wer ein Lager schon gebaut oder entdeckt hat, bekommt dessen Lager-Forschung geschenkt – nichts verschwindet.
+ */
+export function v18to19(s: any, content: Content): any {
+  const done: Record<string, number> = { ...(s.research?.done ?? {}) };
+  const flags: Record<string, string> = { ...(s.flags ?? {}) };
+  const t = s.time ?? 0;
+  const researchOf = (c: any): string | null => {
+    if (!c || typeof c !== 'object') return null;
+    if (typeof c.flag === 'string') return c.flag.startsWith('research:store_') ? c.flag.slice(9) : null;
+    for (const x of c.all ?? []) {
+      const r = researchOf(x);
+      if (r) return r;
+    }
+    return null;
+  };
+  const given: string[] = [];
+  for (const n of content.nodes) {
+    if ((n.stage ?? 1) !== 1 || !n.effects.some((e) => e.type === 'storage')) continue;
+    const q = researchOf(n.unlock);
+    if (!q || done[q] !== undefined) continue;
+    const known = (s.nodes?.[n.id]?.level ?? 0) > 0 || s.discovered?.[n.id] !== undefined;
+    if (!known) continue;
+    done[q] = t;
+    flags['research:' + q] = '1';
+    given.push(q);
+  }
+  const research = { ...(s.research ?? {}), done, queue: (s.research?.queue ?? []).filter((q: string) => !given.includes(q)) };
+  const text = 'Neu: Lager haben einen eigenen Ast „Lagerung“ im Dorf, Werkzeuge und Waffenkammer stehen in der Wirtschaft. Neue Lager schaltest du im Wissen unter „Lagerung“ frei.';
+  // Hinweis nur, wenn es schon Lager gab (sonst merkt der Spieler den Umzug gar nicht)
+  const log = given.length ? [{ t, text, kind: 'info' }, ...(s.log ?? [])] : s.log ?? [];
+  return { ...s, version: 19, research, flags, log };
+}
+
+export const saveMigrations: Content['saveMigrations'] = { 6: v6to7, 8: v8to9, 9: v9to10, 10: v10to11, 11: v11to12, 13: v13to14, 15: v15to16, 18: v18to19 };

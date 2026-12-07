@@ -39,7 +39,8 @@ export const research: ResearchDef[] = [
     effects: [{ type: 'stat', key: 'x:delivery', amount: 0.05 }],
   },
   {
-    id: 'storagepits', category: 'r_stone', ring: 1, name: 'Vorratsgruben 1', icon: 'warehouse', knowledge: 12, time: 120,
+    // Runde 3, Phase 2.9: in den Forschungszweig „Lagerung“ umgezogen (Kennung bleibt)
+    id: 'storagepits', category: 'r_storage', ring: 1, name: 'Vorratsgruben 1', icon: 'warehouse', knowledge: 12, time: 120,
     desc: 'Gruben, mit Rinde ausgelegt: Die Vorratsgrube öffnet sich (Lager für alle Nahrungssorten), +10 % Platz darin. Schlüssel für Nahrungs-, Holz-, Stein- und Schilflager L5.',
     eureka: { cond: { stat: 'made:bark', gte: 15 }, text: '15 Rinde gesammelt' },
     effects: [{ type: 'stat', key: 'storage%:granary', amount: 0.1 }],
@@ -384,4 +385,36 @@ export const research: ResearchDef[] = [
     eureka: { cond: { node: 'u_mech' }, text: 'Kampfroboter gebaut' },
     effects: [{ type: 'stat', key: 'prod%:*', amount: 0.1 }],
   },
+  // ---------------------------------------------------------------- Lagerung (Runde 3, Phase 2.9, UMBAU-PLAN 2.8)
+  // Ein Punkt je Material: Er schaltet das Lager im Dorf-Ast „Lagerung“ frei. Die Urzeit-Punkte sind billig und kurz,
+  // damit sie den Aufbau nicht bremsen (Stillstand-Regel) – sie sind eher eine kleine Neuigkeit je Minute.
+  ...storageResearch(),
 ];
+
+/** Lager-Forschung: Kennung, Epoche, Name, Lager, Wissen, Zeit, Voraussetzung, Heureka. */
+function storageResearch(): ResearchDef[] {
+  const list: Array<[string, number, string, string, number, number, string[], ResearchDef['eureka']]> = [
+    ['store_wood', 1, 'Holz stapeln', 'Holzlager', 1, 30, [], { cond: { stat: 'made:logs', gte: 60 }, text: '60 Holz gefällt' }],
+    ['store_stone', 1, 'Steinhaufen', 'Steinlager', 1, 30, [], { cond: { stat: 'made:stone', gte: 30 }, text: '30 Steine gesammelt' }],
+    ['store_reed', 1, 'Trockenboden', 'Schilfschuppen', 1, 30, [], { cond: { stat: 'made:reed', gte: 20 }, text: '20 Schilf geschnitten' }],
+    ['store_tools', 1, 'Werkzeughaken', 'Werkzeugkammer', 1, 45, ['toolmaking'], { cond: { stat: 'made:tools', gte: 3 }, text: '3 Werkzeuge hergestellt' }],
+    ['store_arms', 1, 'Waffengestelle', 'Zeughaus', 1, 60, ['toolmaking'], { cond: { stat: 'made:arrowheads', gte: 15 }, text: '15 Pfeilspitzen geschlagen' }],
+    ['store_metal', 3, 'Erzkisten', 'Metalllager', 40, 600, [], { cond: { stat: 'made:copper', gte: 30 }, text: '30 Kupfer gefördert' }],
+    ['store_barn', 3, 'Heuboden', 'Scheune', 40, 600, [], { cond: { stat: 'made:wool', gte: 20 }, text: '20 Wolle geschoren' }],
+    ['store_gold', 4, 'Tresorbau', 'Schatzkammer', 300, 1200, [], { cond: { stat: 'made:gold', gte: 15 }, text: '15 Gold gewaschen' }],
+    ['store_marble', 4, 'Steinhof', 'Marmorlager', 300, 1200, [], { cond: { stat: 'made:marble', gte: 30 }, text: '30 Marmor gebrochen' }],
+    ['store_steel', 5, 'Stahlhalle', 'Stahllager', 6000, 1800, [], { cond: { stat: 'made:steel', gte: 20 }, text: '20 Stahl gekocht' }],
+    ['store_magazine', 6, 'Pulvermagazin', 'Magazin', 2e4, 2400, [], { cond: { stat: 'made:paper', gte: 20 }, text: '20 Papier geschöpft' }],
+    ['store_depot', 7, 'Fabriklager', 'Fabriklager', 8e4, 3000, [], { cond: { stat: 'made:steam', gte: 30 }, text: '30 Dampf erzeugt' }],
+    ['store_tanks', 8, 'Tanklager', 'Tanklager', 3e5, 3600, [], { cond: { stat: 'made:oil', gte: 30 }, text: '30 Öl gefördert' }],
+    ['store_clean', 9, 'Reinraumtechnik', 'Reinraum', 1.2e6, 4200, [], { cond: { stat: 'made:sand', gte: 50 }, text: '50 Sand gegraben' }],
+  ];
+  return list.map(([id, ring, name, store, knowledge, time, requires, eureka]) => ({
+    id, category: 'r_storage', ring, name, icon: 'warehouse', knowledge, time,
+    ...(requires.length ? { requires } : {}),
+    desc: `Schaltet im Dorf unter Lagerung das ${store} frei.`,
+    eureka,
+    effects: [],
+  }));
+}
+

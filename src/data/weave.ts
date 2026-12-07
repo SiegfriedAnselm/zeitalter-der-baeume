@@ -74,7 +74,9 @@ export const weaves: Record<Id, Weave> = {
     wear: tool('scraper', 60, [['saw', 180, 0.2]], stone),
     push: { b_townhall: 0.02 },
   },
-  woodstore: { ladder: { 2: ['planks'], 4: ['ropes'], 5: ['blocks'] }, l5: R('storagepits'), t2: N('b_warehouse', 2), t3: N('b_warehouse', 4) },
+  // Runde 3, Phase 2.9: Lager der Urzeit ab Level 2 mit Rinde/Fell statt Seil – Seile sind der Engpass der Urzeit,
+  // Rinde und Fell liegen oft am Lagerlimit
+  woodstore: { ladder: { 2: ['bark'], 3: ['planks'], 4: ['ropes'], 5: ['blocks'] }, l5: R('storagepits'), t2: N('b_warehouse', 2), t3: N('b_warehouse', 4) },
 
   // ---------------------------------------------------------------- Nahrung
   gatherer: {
@@ -150,7 +152,7 @@ export const weaves: Record<Id, Weave> = {
     t3: R('ropecraft'),
     push: { sawmill: 0.03 },
   },
-  reedstore: { ladder: { 2: ['planks'], 4: ['ropes'], 5: ['stone'] }, l5: R('wickerwork'), t2: N('b_warehouse', 2), t3: N('b_warehouse', 4) },
+  reedstore: { ladder: { 2: ['bark'], 3: ['planks'], 4: ['ropes'], 5: ['stone'] }, l5: R('wickerwork'), t2: N('b_warehouse', 2), t3: N('b_warehouse', 4) },
 
   // ---------------------------------------------------------------- Werkzeuge (Phase 4c)
   workbench: {
@@ -161,7 +163,7 @@ export const weaves: Record<Id, Weave> = {
     t3: R('ironworking'),
     push: { quarry: 0.03 },
   },
-  toolstore: { ladder: { 2: ['ropes'], 4: ['blocks'], 5: ['plates'] }, l5: R('storagepits'), t2: N('b_warehouse', 2), t3: N('b_warehouse', 4) },
+  toolstore: { ladder: { 2: ['fur'], 3: ['ropes'], 4: ['blocks'], 5: ['plates'] }, l5: R('storagepits'), t2: N('b_warehouse', 2), t3: N('b_warehouse', 4) },
   toolsmith: { ladder: { 2: ['leather'], 4: ['blocks'], 5: ['coins'] }, l5: all(R('ironworking'), journeyman('smith')), t2: R('blastfurnacebuild'), push: { sawmill: 0.03 } },
 
   // ---------------------------------------------------------------- Waffenkammer
@@ -183,7 +185,7 @@ export const weaves: Record<Id, Weave> = {
   armorer: { ladder: { 2: ['cloth'], 4: ['shears'], 5: ['ropes'] }, l5: R('tanning'), t2: R('bladehardening'), wear: tool('shears', 15, [['tongs', 60, 0.2]]), push: { g_armor: 0.02 } },
   // Abweichung: Kohle 1 je 4 Schwerter statt 1 je 2 – sonst fräße der Waffenschmied 25 % der Köhlerei (Grenze 15 %).
   weaponsmith: { ladder: { 2: ['leather'], 4: ['tongs'], 5: ['coins'] }, l5: R('bladehardening'), t2: R('damascus'), wear: { res: 'coal', per: 4 }, push: { b_smithy: 0.03 } },
-  armory_store: { ladder: { 2: ['ropes'], 4: ['blocks'], 5: ['bronze'] }, l5: R('archery'), t2: N('b_warehouse', 3) },
+  armory_store: { ladder: { 2: ['bones'], 3: ['ropes'], 4: ['blocks'], 5: ['bronze'] }, l5: R('archery'), t2: N('b_warehouse', 3) },
 
   // ---------------------------------------------------------------- Bronze
   coppermine: { ladder: { 2: ['ropes'], 4: ['plates'], 5: ['food'] }, l1: R('orelore'), l5: all(R('mining'), N('tw_wood', 3)), t2: R('alloys'), wear: tool('stonehammer', 60, [['chisel', 180, 0.2], ['pickaxe', 360, 0.3]]) },

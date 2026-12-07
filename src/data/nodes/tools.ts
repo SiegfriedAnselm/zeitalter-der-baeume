@@ -31,11 +31,12 @@ export const toolNodes: NodeDef[] = [
     cost: { tiers: [{ logs: 25, stone: 15 }, { bronze: 6, planks: 30 }, { iron: 6, coins: 3 }] },
   },
   {
-    id: 'toolstore', category: 'tools', name: 'Werkzeugkammer', icon: 'warehouse', hireLabel: 'Bauen',
+    // Runde 3, Phase 2.9: im Dorf-Ast Lagerung, freigeschaltet durch die Forschung „Werkzeughaken“
+    id: 'toolstore', category: 'st_goods', name: 'Werkzeugkammer', icon: 'warehouse', hireLabel: 'Bauen',
     desc: 'Haken und Regale: Jedes Werkzeug hat seinen Platz, dazu Felle und Knochen.',
-    unlock: { stat: 'made:tools', gte: 5 },
+    unlock: { all: [{ flag: 'research:store_tools' }, { stat: 'made:tools', gte: 5 }] },
     tease: { visible: 'workbench' },
-    hint: 'Werkzeuge liegen überall herum.',
+    hint: 'Werkzeuge liegen überall herum. Erforsche „Werkzeughaken“ (Wissen › Lagerung).',
     effects: [{ type: 'storage', group: 'toolshed', amount: 20 }],
     cost: { tiers: [{ logs: 20, stone: 15 }, { blocks: 10, bronze: 4 }, { iron: 8, blocks: 12 }] },
   },

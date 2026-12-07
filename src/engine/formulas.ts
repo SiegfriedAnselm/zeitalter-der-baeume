@@ -88,14 +88,16 @@ export function tierCostBase(cost: CostDef, tier: number): Record<string, number
 
 /**
  * Grundkosten für Stufe/Level (Mengen auf Grundkosten-Niveau, noch ohne Level- und Stufenfaktor).
- * Mit `levels` (Level n = n Ressourcen, Runde 3): die ersten `level` Güter der Stufe. Sonst (Test-Inhalte):
+ * Mit `levels` (Level n = n Ressourcen, Runde 3): die ersten `level` Güter der Stufe, ab Stufe II je Stufe
+ * `stageExtra` mehr (Runde 3, Phase 2.9). Sonst (Test-Inhalte):
  * Grundkosten der Stufe plus eigene Zusätze (`extras`, kumulativ).
  */
-export function baseCostFor(cost: CostDef, tier: number, level: number): Record<string, number> {
+export function baseCostFor(cost: CostDef, tier: number, level: number, stageExtra = 0): Record<string, number> {
   if (cost.levels?.length) {
     const list = cost.levels[Math.min(tier, cost.levels.length) - 1] ?? [];
     const out: Record<string, number> = {};
-    for (const [r, v] of list.slice(0, Math.max(1, level))) out[r] = (out[r] ?? 0) + v;
+    // Runde 3, Phase 2.9: Stufe T beginnt mit (T − 1) × stageExtra Gütern mehr (Stufe II Level 1 = zwei Güter)
+    for (const [r, v] of list.slice(0, Math.max(1, level + (tier - 1) * stageExtra))) out[r] = (out[r] ?? 0) + v;
     return out;
   }
   const out: Record<string, number> = { ...tierCostBase(cost, tier) };
@@ -127,6 +129,11 @@ export function chainSteps(nodes: NodeDef[], isRaw: (res: string) => boolean): M
   const step = (n: NodeDef): number => {
     const known = out.get(n.id);
     if (known !== undefined) return known;
+    // Runde 3, Phase 2.9: fester Kettenschritt für Glieder, die in eine andere Kategorie umgezogen sind (Gießerei)
+    if (n.chainStep !== undefined) {
+      out.set(n.id, n.chainStep);
+      return n.chainStep;
+    }
     const conv = n.effects.find((e) => e.type === 'convert');
     if (!conv || conv.type !== 'convert' || Object.keys(conv.output).every(isRaw) || visiting.has(n.id)) {
       out.set(n.id, 0);
@@ -168,7 +175,7 @@ export function levelCost(
 ): Record<string, Decimal> {
   if (def.firstFree && tier === 1 && level === 1) return {};
   void ring;
-  const base = baseCostFor(def.cost, tier, level);
+  const base = baseCostFor(def.cost, tier, level, b.stageExtraGoods ?? 0);
   const processor = def.effects.some((e) => e.type === 'convert');
   const lm = def.cost.levelMult ?? (processor ? b.costLevelMultProcessor : b.costLevelMult);
   const tm = def.cost.tierMult ?? b.costTierMult;

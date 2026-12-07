@@ -28,11 +28,12 @@ export const reedNodes: NodeDef[] = [
     cost: { tiers: [{ reed: 12, logs: 10 }, { scraper: 5, cloth: 6 }, { iron: 6, coins: 3 }] },
   },
   {
-    id: 'reedstore', category: 'reed', name: 'Schilfschuppen', icon: 'warehouse', hireLabel: 'Bauen',
+    // Runde 3, Phase 2.9: im Dorf-Ast Lagerung, freigeschaltet durch die Forschung „Trockenboden“
+    id: 'reedstore', category: 'st_raw', name: 'Schilfschuppen', icon: 'warehouse', hireLabel: 'Bauen',
     desc: 'Ein luftiger Schuppen für Schilf, Fasern und Seile.',
-    unlock: { any: [{ stat: 'made:reed', gte: 30 }, { stat: 'made:fibers', gte: 40 }] },
-    tease: { visible: 'reedcutter' },
-    hint: 'Feuchtes Schilf fault.',
+    unlock: { all: [{ flag: 'research:store_reed' }, { any: [{ stat: 'made:reed', gte: 30 }, { stat: 'made:fibers', gte: 40 }] }] },
+    tease: { any: [{ visible: 'reedcutter' }, { visible: 'campfire' }] },
+    hint: 'Feuchtes Schilf fault. Erforsche „Trockenboden“ (Wissen › Lagerung).',
     effects: [{ type: 'storage', group: 'reedshed', amount: 50 }],
     cost: { tiers: [{ reed: 20, logs: 20 }, { blocks: 5, plates: 5 }, { iron: 5, blocks: 10 }] },
   },
@@ -94,11 +95,12 @@ export const armoryNodes: NodeDef[] = [
     cost: { tiers: [{ iron: 15, coal: 15, planks: 30 }, { iron: 30, coins: 10 }, { iron: 60, coins: 25 }] },
   },
   {
-    id: 'armory_store', category: 'armory', name: 'Zeughaus', icon: 'warehouse', hireLabel: 'Bauen',
+    // Runde 3, Phase 2.9: im Dorf-Ast Lagerung, freigeschaltet durch die Forschung „Waffengestelle“
+    id: 'armory_store', category: 'st_goods', name: 'Zeughaus', icon: 'warehouse', hireLabel: 'Bauen',
     desc: 'Gestelle und Truhen für Speere, Spitzen, Pfeile, Bögen, Rüstungen und Schwerter.',
-    unlock: { stat: 'made:arrowheads', gte: 30 },
-    tease: { visible: 'tipmaker' },
-    hint: 'Spitzen liegen überall herum.',
+    unlock: { all: [{ flag: 'research:store_arms' }, { stat: 'made:arrowheads', gte: 30 }] },
+    tease: { visible: 'workbench' },
+    hint: 'Spitzen liegen überall herum. Erforsche „Waffengestelle“ (Wissen › Lagerung).',
     effects: [{ type: 'storage', group: 'armory', amount: 40 }],
     cost: { tiers: [{ logs: 30, stone: 20 }, { blocks: 8, bronze: 4 }, { iron: 8, blocks: 12 }] },
   },

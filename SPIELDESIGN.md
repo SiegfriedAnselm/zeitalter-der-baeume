@@ -42,7 +42,7 @@ Optische Referenz: `prototyp-v2.html`. Die Dorf-Übersicht als **radialer Baum**
 ## 2. Aufbau und Navigation (3 Ebenen)
 
 ```
-Ebene 1  Dorf (Mitte) ── Reiche: Held, Rohstoffe, Wirtschaft, Gebäude, Verteidigung, Militär, Wissen, Glaube, Gilden
+Ebene 1  Dorf (Mitte) ── Reiche: Held, Rohstoffe, Wirtschaft, Lagerung, Gebäude, Verteidigung, Militär, Wissen, Glaube, Gilden
             Epochen-Ringe um das Dorf (1 bis 10)
 Ebene 2  Ein Reich als radialer Baum, z. B. Rohstoffe → Wald, Nahrung, Stein, Lehm & Ton, Erze …
             Auch hier Epochen-Ringe: Kategorien weiter außen kommen erst in späteren Epochen
@@ -78,6 +78,7 @@ Ebene 3  Eine Kategorie als radialer Baum mit Epochenringen, z. B. Holz → Holz
   - Gilt auch für Stufe II+: jede Stufe beginnt wieder mit der Ressourcenzahl ihres Levels, die Güter dürfen aber aus späteren Epochen sein.
 - **Lager** wachsen geometrisch (×2,6 je Level, ×16 je Stufe).
 - **Nächste Stufe** braucht Level 5 der aktuellen Stufe und die passende Epoche: Stufe I im Ring der Kategorie, jede weitere Stufe eine Epoche später. ~~Ab Epoche 10 ohne weitere Sperre unendlich.~~ [VERALTET: Phase 2.8]
+- **Baukosten je Stufe** [umgesetzt: Phase 2.9, 0.9.2]: Stufe T kostet auf Level L min(5, L + T − 1) verschiedene Güter (Stufe II Level 1 = zwei). Militärgebäude passend: Kaserne aus Holz und Stein, Stufe II Bretter/Quader/Seile, IV Eisen, V Stahl; Schießhaus mit Seilen und Spitzen (später Pfeile, Bögen), Stall ab Stufe II mit Quadern, Schmiede mit Stahl.
 - **Stufen als eigene Knoten** [umgesetzt: Phase 2.8, 0.9.0]: Stufe II, III … ist ein eigener Knoten im Ring ihrer Epoche, an der vorigen Stufe angehängt (Holzlager I → II). Der Nachfolger löst den Vorgänger ab (der bleibt auf Level 5 stehen und wirkt nicht mehr; Bewohner wandern mit), Werte sinken dabei nie. Die Linie endet mit der Stufe der Epoche 9. Einheiten bilden Linien (Keulenkrieger → Speerträger → …), jede Einheit ein Knoten an ihrem Vorgänger.
 - Große Zahlen über `break_infinity.js`, Anzeige mit Kürzeln.
 - ~~Zielzeiten je Aufstieg (20 h, 30 h …)~~ [VERALTET seit 04.12.2026]: Es gibt keine Zielzeiten.
@@ -136,10 +137,11 @@ Jeder Aufstieg braucht **alle drei** (Plan 2.5):
 | Reich | Erscheint | Inhalt |
 |---|---|---|
 | **Held** | Start | Klasse, Angriff, Verteidigung, Fähigkeiten, Führung, Ausrüstung |
-| **Rohstoffe** | Start | Kategorien mit Produktionsketten (Rezepte) |
+| **Rohstoffe** | Start | Kategorien mit Produktionsketten (Rezepte); nur Rohstoff → Rohstoff (Sägewerk, Köhlerei, Schmelze …) [Phase 2.9] |
 | **Gilden** | erster Bewohner | Bewohner, Berufe, Berufsbaum, Wohnhaus |
 | **Verteidigung** | erste Welle angekündigt | Mauern, Türme, Fallen, Aufklärung |
-| **Wirtschaft** | erstes verarbeitetes Gut | Logistik, Lager; ab Epoche 3 **Energie**, ab 4 **Träger** |
+| **Wirtschaft** | Forschung „Werkzeugbau“ (oder erstes Lager) | Herstellung von Gegenständen (Werkzeuge mit Werkplatz/Gießerei/Zeugschmiede, Waffenkammer), Logistik; ab Epoche 3 **Energie**, ab 4 **Träger** [umgesetzt: Phase 2.9, 0.9.2] |
+| **Lagerung** | erster Lager-Punkt im Wissen | Alle Lager samt Stufen: Rohstofflager (Holz, Stein, Schilf, Marmor, Lagerhaus), Vorräte (Vorratsgrube, Scheune), Werkstattlager (Werkzeugkammer, Zeughaus, Metall, Gold, Stahl), Großlager (ab Epoche 6) [umgesetzt: Phase 2.9, 0.9.2] |
 | **Gebäude** | erste Bauten | Dorfgebäude (Rathaus, Lager, Heilerhütte …) und Militärgebäude |
 | **Militär** | Kaserne | Einheiten, Miliz |
 | **Wissen** | Lagerfeuer (Urzeit) | Forschung (1 aktiv + 1 Warteschlange, levelbar), Heureka |
@@ -197,6 +199,7 @@ Holz (1) → Holzkohle (2–5) → + Steinkohle (6) → Koks, Dampf (7) → Stro
 
 ### 6.9 Lager
 Lagergruppen je Gut (Holzlager, Nahrungslager/Vorratsgrube, Steinlager, Schilfschuppen, Werkzeugkammer, Zeughaus, Scheune, Metalllager, Schatzkammer …). Tongefäße erweitern ab Epoche 2 das Lager für Getreide und Wasser (Speicher Level 2). Forschung „Vorratsgruben 1, 2, 3 …“.
+**Lagerung zweigeteilt** [umgesetzt: Phase 2.9, 0.9.2]: Im Wissen schaltet der Forschungszweig „Lagerung“ je Material ein Lager frei (Holz stapeln, Steinhaufen, Trockenboden, Vorratsgruben 1, Werkzeughaken, Waffengestelle, Erzkisten, Heuboden, Tresorbau, Steinhof, Stahlhalle, Pulvermagazin, Fabriklager, Tanklager, Reinraumtechnik); gebaut und erweitert werden die Lager im eigenen Dorf-Ast „Lagerung“. Die Urzeit-Punkte kosten nur 1 Wissen. Die bisherigen Bedingungen (z. B. 30 Pfeilspitzen fürs Zeughaus) gelten zusätzlich.
 
 ### 6.10 Abbauzonen
 Abgebaute Rohstoffe liegen im äußeren Ring (Wald, Felder, Steinbruch, Minen, Weide, Fluss-Knoten, später Ley-Knoten). Veredeltes entsteht in der Stadt. Rohstoffe werden pro Minute angezeigt, intern pro Sekunde gerechnet.

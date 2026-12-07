@@ -33,11 +33,12 @@ export const stoneNodes: NodeDef[] = [
     cost: { tiers: [{ stone: 30, planks: 12 }, { chisel: 6, bronze: 4 }, { iron: 6, coins: 3 }] },
   },
   {
-    id: 'stonestore', category: 'stone', name: 'Steinlager', icon: 'warehouse', hireLabel: 'Bauen',
+    // Runde 3, Phase 2.9: im Dorf-Ast Lagerung, freigeschaltet durch die Forschung „Steinhaufen“
+    id: 'stonestore', category: 'st_raw', name: 'Steinlager', icon: 'warehouse', hireLabel: 'Bauen',
     desc: 'Ein umzäunter Platz für Steine, Feuerstein und Quader.',
-    unlock: { stat: 'made:stone', gte: 40 },
+    unlock: { all: [{ flag: 'research:store_stone' }, { stat: 'made:stone', gte: 40 }] },
     tease: { visible: 'stonecollector' },
-    hint: 'Steine stapeln sich schnell.',
+    hint: 'Steine stapeln sich schnell. Erforsche „Steinhaufen“ (Wissen › Lagerung).',
     effects: [{ type: 'storage', group: 'stone', amount: 60 }],
     cost: { tiers: [{ stone: 25, logs: 10 }, { blocks: 6, plates: 6 }, { iron: 6, blocks: 10 }] },
   },

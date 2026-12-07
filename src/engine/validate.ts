@@ -112,6 +112,14 @@ export function validateContent(c: Content): string[] {
       else if (ep(n) !== ep(p) + 1) errors.push(`Stufen-Knoten ${n.id}: Epoche ${ep(n)} folgt nicht direkt auf ${p.id} (Epoche ${ep(p)})`);
     }
   }
+  // Runde 3, Phase 2.9: Stufe II+ kostet schon auf Level 1 mehr als ein Gut (Spieltest 0.8.0, Bild 14/15)
+  if ((c.balance.stageExtraGoods ?? 0) > 0)
+    for (const n of c.nodes) {
+      if ((n.stage ?? 1) < 2 || !n.cost.levels?.length) continue;
+      const list = n.cost.levels[Math.min(n.stage!, n.cost.levels.length) - 1] ?? [];
+      if (list.length >= 2 && new Set(list.slice(0, 1 + (n.stage! - 1) * c.balance.stageExtraGoods!).map(([r]) => r)).size < 2)
+        errors.push(`Stufen-Knoten ${n.id}: Level 1 kostet nur ein Gut`);
+    }
   if (c.barGroups?.length) for (const r of c.resources) if (r.bar !== false && !r.pool && !inBar.has(r.id)) errors.push(`Rohstoff ${r.id} in keiner Leisten-Gruppe`);
 
   // Runde 3, Phase 2.5: Waffen nur für Kampf – Truppen, Held, Türme, Miliz und Militärgebäude (UMBAU-PLAN 2.8)

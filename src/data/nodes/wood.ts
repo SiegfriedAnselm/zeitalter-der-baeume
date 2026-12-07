@@ -65,11 +65,12 @@ export const woodNodes: NodeDef[] = [
     cost: { tiers: [{ planks: 40, logs: 40 }, { scraper: 8, bronze: 6 }, { iron: 8, coins: 4 }], second: { stone: 4 } },
   },
   {
-    id: 'woodstore', category: 'wood', name: 'Holzlager', icon: 'warehouse', hireLabel: 'Bauen',
+    // Runde 3, Phase 2.9: im Dorf-Ast Lagerung, freigeschaltet durch die Forschung „Holz stapeln“
+    id: 'woodstore', category: 'st_raw', name: 'Holzlager', icon: 'warehouse', hireLabel: 'Bauen',
     desc: 'Überdachter Platz für Holz, Rinde, Bretter und Platten.',
-    unlock: { any: [{ node: 'sawmill' }, { res: 'logs', gte: 50 }, { stat: 'made:logs', gte: 150 }] },
+    unlock: { all: [{ flag: 'research:store_wood' }, { any: [{ node: 'sawmill' }, { res: 'logs', gte: 50 }, { stat: 'made:logs', gte: 150 }] }] },
     tease: { visible: 'lumberjack' },
-    hint: 'Irgendwann wird der Platz für all das Holz knapp.',
+    hint: 'Irgendwann wird der Platz für all das Holz knapp. Erforsche „Holz stapeln“ (Wissen › Lagerung).',
     discoverText: 'Das Holz stapelt sich. Ein Holzlager schafft Platz.',
     effects: [{ type: 'storage', group: 'wood', amount: 140 }],
     cost: { tiers: [{ logs: 40 }, { blocks: 5, plates: 5 }, { iron: 5, blocks: 10 }] },

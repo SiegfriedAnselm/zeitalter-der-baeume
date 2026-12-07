@@ -12,6 +12,19 @@ export interface ChangelogEntry {
 
 export const changelog: ChangelogEntry[] = [
   {
+    version: '0.9.2',
+    date: '07.12.2026',
+    title: 'Wirtschaft und Lagerung',
+    points: [
+      'Neuer Ast im Dorf: Lagerung. Alle Lager (Holz, Stein, Schilf, Vorräte, Werkzeug, Zeughaus …) stehen jetzt dort, samt ihren Stufen.',
+      'Neu im Wissen: der Zweig „Lagerung“ – ein Punkt je Material schaltet sein Lager frei (in der Urzeit für je 1 Wissen).',
+      'Werkzeuge und Waffenkammer (Werkplatz, Gießerei, Zeugschmiede, Pfeilmacher …) stehen jetzt in der Wirtschaft. In den Rohstoffen bleibt, was aus einem Rohstoff einen anderen macht.',
+      'Stufe II und höher kostet schon auf Level 1 zwei Güter. Kaserne mit Stein, später Eisen und Stahl; Schießhaus mit Seilen und Spitzen.',
+      'Eine Einheit auf ihrem Endstand zeigt „Weiter mit …“ (z. B. Speerträger) zum Antippen.',
+      'Dein Spielstand bleibt: Gebaute Lager behalten ihre Freischaltung.',
+    ],
+  },
+  {
     version: '0.9.1',
     date: '07.12.2026',
     title: 'Heldenklasse wieder wählbar',

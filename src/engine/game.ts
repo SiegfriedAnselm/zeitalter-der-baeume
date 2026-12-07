@@ -260,6 +260,18 @@ export class Game {
    * Runde 3, Phase 2.8: die Stufe der Linie, an der man gerade arbeitet – die aktive, oder ihr Nachfolger, wenn sie
    * ausgereizt ist und der Nachfolger schon sichtbar. Ohne Bau: Stufe I.
    */
+  /**
+   * Runde 3, Phase 2.9: Nachfolger auf dem Endstand – die nächste Stufe derselben Linie oder (Einheitenlinien) die
+   * nächste Einheit desselben Gebäudes (Keulenkrieger → Speerträger). Sonst undefined.
+   */
+  successor(id: Id): Id | undefined {
+    const next = this.nextStage.get(id);
+    if (next) return next;
+    const def = this.nodeById.get(id);
+    if (!def || def.maxTier !== 1) return undefined;
+    return this.content.nodes.find((n) => n.after === id && n.category === def.category && n.maxTier === 1 && (n.stage ?? 1) === 1)?.id;
+  }
+
   stageNow(id: Id): NodeDef {
     const def = this.nodeById.get(id)!;
     const list = this.stagesOf.get(def.base ?? id) ?? [def];

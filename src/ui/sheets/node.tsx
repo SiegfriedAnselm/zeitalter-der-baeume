@@ -52,7 +52,7 @@ export function NodeSheet({ id }: { id: Id }) {
           <span class="tag" style={{ background: realm.color }}>
             {realm.name} · {cat.name}
           </span>
-          <h3 style={{ marginTop: 4 }}>{st.level > 0 ? g.nodeName(id) : g.baseName(id)}</h3>
+          <h3 style={{ marginTop: 4 }}>{st.level > 0 || (def.stage ?? 1) > 1 ? g.nodeName(id) : g.baseName(id)}</h3>
           <div style={{ '--c': realm.color, marginTop: 4 } as any}>
             <Pips level={st.level} max={maxL} />
             <span class="mute small"> Level {st.level} / {maxL}</span>
@@ -140,7 +140,21 @@ export function NodeSheet({ id }: { id: Id }) {
         </ul>
       )}
       {info.block?.kind === 'max' ? (
-        <p class="mute">Höchste Stufe erreicht.</p>
+        (() => {
+          // Runde 3, Phase 2.9: statt „Höchste Stufe erreicht“ der Nachfolger (nächste Stufe bzw. nächste Einheit)
+          const next = g.successor(id);
+          if (!next) return <p class="mute">Höchste Stufe erreicht.</p>;
+          const known = g.isVisible(next);
+          return (
+            <p class="mute">
+              Weiter mit{' '}
+              <button class="linkbtn" style={{ minHeight: 44 }} onClick={() => (known ? s.jump({ kind: 'node', id: next }) : s.select({ kind: 'node', id: next }))}>
+                {known ? g.nodeName(next) : '???'}
+              </button>
+              {!known && g.nodeById.get(next)?.hint ? ` – ${g.nodeById.get(next)!.hint}` : ''}
+            </p>
+          );
+        })()
       ) : (
         <>
           <CostChips cost={info.cost} />

@@ -21,7 +21,7 @@ Handy-Incremental-Spiel nur aus radialen Skillbäumen, mit **10 Epochen** (1 Urz
 
 **Daten** `src/data/` (alle Inhalte; `index.ts` setzt sie zusammen)
 - `balance.ts` alle Balancing-Zahlen · `migrations.ts` Spielstand-Migrationen · `changelog.ts` Versionshinweise im Spiel
-- `ages.ts` Epochen, Doktrinen, Offline · `realms.ts` Reiche · `categories.ts` Kategorien · `resources.ts` Güter, Lager · `recipes.ts` Rezepte · `research.ts` Forschung · `guilds.ts` Berufe · `combat.ts` Gegner, Wellen, Einheiten · `goals.ts` Zielleiste · `labels.ts` Kennzahl-Texte
+- `ages.ts` Epochen, Doktrinen, Offline · `realms.ts` Reiche · `categories.ts` Kategorien (Wirtschaft: Logistik, Werkzeuge, Waffenkammer; Lagerung: `st_*`) · `resources.ts` Güter, Lager · `recipes.ts` Rezepte · `research.ts` Forschung · `guilds.ts` Berufe · `combat.ts` Gegner, Wellen, Einheiten · `goals.ts` Zielleiste · `labels.ts` Kennzahl-Texte
 - `levels.ts` „Level n = n Ressourcen“ · `costs.ts` Kostengüter je Epoche · `weave.ts` Verflechtung (Hürden, Querverbindungen)
 - `nodes/` Knoten je Kette/Reich: `wood` `food` (inkl. Weide) `stone` `items` (Schilf, Rüstmacher) `tools` `metal` (Bronze, Eisen, Gold) `later` (Epoche 4–9: Marmor, Stahl, Druck, Industrie, Öl, Zukunft) `lore` (Wissen) `economy` (Logistik) `defense` `military` (Gebäude-Reich + Einheiten) `hero` `faith` `legacy`
 

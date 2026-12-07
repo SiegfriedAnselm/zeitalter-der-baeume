@@ -47,7 +47,8 @@ export const foodNodes: NodeDef[] = [
   },
   {
     // Runde 3, Phase 2: in der Urzeit die Vorratsgrube (Forschung „Vorratsgruben“), später Speicher und Nahrungslager
-    id: 'granary', category: 'food', name: 'Vorratsgrube', icon: 'warehouse', hireLabel: 'Graben',
+    // Runde 3, Phase 2.9: im Dorf-Ast Lagerung
+    id: 'granary', category: 'st_food', name: 'Vorratsgrube', icon: 'warehouse', hireLabel: 'Graben',
     tierNames: ['Vorratsgrube', 'Speicher', 'Nahrungslager'],
     desc: 'Mit Rinde ausgekleidet, mit Steinen abgedeckt: Platz für alle Nahrungssorten.',
     unlock: { flag: 'research:storagepits' },
@@ -106,11 +107,12 @@ export const herdingNodes: NodeDef[] = [
     cost: { tiers: [{ wool: 40, food: 80, bronze: 6 }, { scraper: 8, blocks: 8 }, { iron: 8, coins: 4, plow: 3 }] },
   },
   {
-    id: 'barn', category: 'herding', name: 'Scheune', icon: 'warehouse', hireLabel: 'Bauen',
+    // Runde 3, Phase 2.9: im Dorf-Ast Lagerung, freigeschaltet durch die Forschung „Heuboden“
+    id: 'barn', category: 'st_food', name: 'Scheune', icon: 'warehouse', hireLabel: 'Bauen', ring: 3,
     desc: 'Trockener Platz für Wolle, Stoff, Federn und Leder.',
-    unlock: { stat: 'made:wool', gte: 30 },
+    unlock: { all: [{ flag: 'research:store_barn' }, { stat: 'made:wool', gte: 30 }] },
     tease: { visible: 'shepherd' },
-    hint: 'Wolle wird nass, wenn sie draußen liegt.',
+    hint: 'Wolle wird nass, wenn sie draußen liegt. Erforsche „Heuboden“ (Wissen › Lagerung).',
     discoverText: 'Eine Scheune hält Wolle, Stoff, Federn und Leder trocken.',
     effects: [{ type: 'storage', group: 'barn', amount: 60, growth: 1 }],
     cost: { tiers: [{ wool: 20, stone: 40 }, { blocks: 8, plates: 8 }, { iron: 6, blocks: 10 }] },

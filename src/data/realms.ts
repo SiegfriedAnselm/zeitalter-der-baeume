@@ -4,10 +4,25 @@ import type { RealmDef } from '../engine/types';
 export const realms: RealmDef[] = [
   { id: 'resources', name: 'Rohstoffe', desc: 'Sammeln, Fällen, Abbauen', color: '#b9772a', icon: 'resources', ring: 1 },
   {
-    id: 'economy', name: 'Wirtschaft', desc: 'Logistik, Lager, Handel', color: '#c99a12', icon: 'economy', ring: 1,
-    unlock: { node: 'woodstore' },
-    hint: 'Wer lagert, statt nur zu sammeln, braucht bald Ordnung.',
-    discoverText: 'Das erste Holzlager steht. Jemand muss das alles ordnen – die Wirtschaft beginnt.',
+    // Runde 3, Phase 2.9: Wirtschaft = Logistik und Herstellung (Werkzeuge, Waffenkammer); Lager haben einen eigenen Ast
+    id: 'economy', name: 'Wirtschaft', desc: 'Werkzeuge, Waffen, Logistik', color: '#c99a12', icon: 'economy', ring: 1,
+    unlock: { any: [{ flag: 'research:toolmaking' }, { node: 'woodstore' }] },
+    hint: 'Aus Rohstoffen ließen sich Dinge herstellen. Erforsche „Werkzeugbau“.',
+    discoverText: 'Aus Rohstoffen werden Dinge: Die Wirtschaft beginnt – Werkzeuge, Waffen und Wege.',
+  },
+  {
+    // Runde 3, Phase 2.9 (UMBAU-PLAN 2.8): Lagerung als eigener Hauptast; erscheint mit dem ersten Lager-Punkt im Wissen
+    id: 'storage', name: 'Lagerung', desc: 'Ein Lager je Material', color: '#9a7b4f', icon: 'warehouse', ring: 1,
+    unlock: {
+      any: [
+        ...['storagepits', 'store_wood', 'store_stone', 'store_reed', 'store_tools', 'store_arms'].map((id) => ({ flag: 'research:' + id })),
+        // ein schon gebautes Lager hält den Ast offen (z. B. nach einer Migration)
+        ...['granary', 'woodstore', 'stonestore', 'reedstore', 'toolstore', 'armory_store', 'b_warehouse'].map((node) => ({ node })),
+      ],
+    },
+    tease: { node: 'campfire' },
+    hint: 'Wohin mit allem? Erforsche im Wissen unter „Lagerung“ das erste Lager.',
+    discoverText: 'Das erste Lager ist erforscht. Unter Lagerung baust du Lager und erweiterst sie.',
   },
   {
     id: 'buildings', name: 'Gebäude', desc: 'Häuser, Kaserne, Schmiede', color: '#8a7a64', icon: 'buildings', ring: 1,

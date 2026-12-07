@@ -325,6 +325,11 @@ export interface NodeDef {
    * Leistung = 1 − Bremse × (1 − Füllstand); die Bremse je Epoche steht in `Balance.habitatBrake`.
    */
   habitat?: Id;
+  /**
+   * Runde 3, Phase 2.9: fester Kettenschritt (Kostenfaktor nach Position in der Kette) – für Glieder, die aus ihrer
+   * Kette in eine andere Kategorie umgezogen sind und ihren Preis behalten sollen.
+   */
+  chainStep?: number;
 }
 
 /** Aktive Fähigkeit: Die Stat-Effekte des Knotens wirken nur, solange sie aktiv ist. */
@@ -401,6 +406,11 @@ export interface ResearchDef {
 }
 
 export interface Balance {
+  /**
+   * Runde 3, Phase 2.9: Stufe T eines Knotens kostet auf Level L min(5, L + (T − 1) × stageExtraGoods) Güter – Stufe II
+   * Level 1 also nicht mehr nur ein Gut (Spieltest 0.8.0, Bild 14/15). Fehlt der Wert, gilt 0.
+   */
+  stageExtraGoods?: number;
   /** Multiplikator je Level (Index L−1): ×1 / ×1,5 / ×2,2 / ×3,2 / ×4,6. */
   levelMults: number[];
   /** Neue Stufe: Level 1 ist ×tierStep stärker als Level 5 der vorigen Stufe. */

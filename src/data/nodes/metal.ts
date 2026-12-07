@@ -27,7 +27,8 @@ export const bronzeNodes: NodeDef[] = [
     cost: { tiers: [{ blocks: 15, copper: 30 }, { iron: 8, coal: 8 }, { iron: 20, coins: 10 }] },
   },
   {
-    id: 'foundry', category: 'bronze', name: 'Gießerei', icon: 'anvil', hireLabel: 'Bauen',
+    // Runde 3, Phase 2.9: stellt Gegenstände her → Wirtschaft › Werkzeuge (Bronzezeit, Kettenschritt wie bisher hinter der Schmelze)
+    id: 'foundry', category: 'tools', name: 'Gießerei', icon: 'anvil', hireLabel: 'Bauen', ring: 3, chainStep: 2, after: 'workbench',
     desc: 'Gießt Bronzewerkzeuge, eines nach dem anderen: Meißel und Sichel (Bronze + Stiel), Schere (zwei Bronze), Blasebalg (Leder mit Bronzedüse).',
     unlock: { stat: 'made:bronze', gte: 20 },
     hint: 'Aus Bronze lassen sich Formen gießen.',
@@ -41,11 +42,12 @@ export const bronzeNodes: NodeDef[] = [
     cost: { tiers: [{ bronze: 25, blocks: 20 }, { iron: 8, coins: 4 }, { iron: 20, coins: 10 }] },
   },
   {
-    id: 'metalstore', category: 'bronze', name: 'Metalllager', icon: 'warehouse', hireLabel: 'Bauen',
+    // Runde 3, Phase 2.9: im Dorf-Ast Lagerung, freigeschaltet durch die Forschung „Erzkisten“
+    id: 'metalstore', category: 'st_goods', name: 'Metalllager', icon: 'warehouse', hireLabel: 'Bauen', ring: 3,
     desc: 'Verschließbarer Raum für Erze, Metalle und Werkzeuge.',
-    unlock: { stat: 'made:copper', gte: 40 },
-    tease: { visible: 'tinmine' },
-    hint: 'Metall will sicher verwahrt sein.',
+    unlock: { all: [{ flag: 'research:store_metal' }, { stat: 'made:copper', gte: 40 }] },
+    tease: { visible: 'coppermine' },
+    hint: 'Metall will sicher verwahrt sein. Erforsche „Erzkisten“ (Wissen › Lagerung).',
     effects: [{ type: 'storage', group: 'metal', amount: 80 }],
     cost: { tiers: [{ blocks: 20, planks: 20 }, { iron: 6, blocks: 10 }, { iron: 15, blocks: 20 }] },
   },
@@ -107,11 +109,12 @@ export const goldNodes: NodeDef[] = [
     cost: { tiers: [{ iron: 40, gold: 30 }, { iron: 30, gold: 20 }] },
   },
   {
-    id: 'treasury', category: 'gold', name: 'Schatzkammer', icon: 'warehouse', hireLabel: 'Bauen',
+    // Runde 3, Phase 2.9: im Dorf-Ast Lagerung, freigeschaltet durch die Forschung „Tresorbau“
+    id: 'treasury', category: 'st_goods', name: 'Schatzkammer', icon: 'warehouse', hireLabel: 'Bauen', ring: 4,
     desc: 'Gut bewacht: Platz für Gold und Münzen.',
-    unlock: { stat: 'made:gold', gte: 20 },
-    tease: { visible: 'goldmine' },
-    hint: 'Gold will bewacht werden.',
+    unlock: { all: [{ flag: 'research:store_gold' }, { stat: 'made:gold', gte: 20 }] },
+    tease: { visible: 'goldpan' },
+    hint: 'Gold will bewacht werden. Erforsche „Tresorbau“ (Wissen › Lagerung).',
     effects: [{ type: 'storage', group: 'treasury', amount: 100 }],
     cost: { tiers: [{ blocks: 40, iron: 20 }, { iron: 30, blocks: 30 }] },
   },

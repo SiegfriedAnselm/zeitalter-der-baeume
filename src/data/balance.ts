@@ -19,6 +19,8 @@ export const balance: Balance = {
    * und Leiter eines Knotens weniger als 5 Güter, wird mit Gütern seiner Epoche aufgefüllt – bevorzugt aus anderen
    * Ästen (Menge = share × Durchschnitt der Grundkosten). Ersetzt die alten Zusätze `levelExtras.perAge` und `cost.second`.
    */
+  /** Runde 3, Phase 2.9: Stufe II Level 1 kostet zwei Güter, Stufe III drei … (höchstens fünf). */
+  stageExtraGoods: 1,
   levelFill: {
     share: 0.4,
     perAge: {
