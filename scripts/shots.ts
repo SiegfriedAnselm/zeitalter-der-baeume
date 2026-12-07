@@ -1092,7 +1092,7 @@ try {
       el.dispatchEvent(new MouseEvent('click', { bubbles: true, clientX: r.x + r.width / 2, clientY: r.y + r.height / 2 }));
     });
     await sleep(600);
-    await shot('blatt-kategorie-wellen');
+    await shot('blatt-kategorie-mauern');
     // Leistung wie auf dem Handy (CPU ×4 gedrosselt): größter Baum (Gilden in Epoche 9) und Fußtruppen, 30 Neuzeichnungen
     await page.evaluate(() => (window as any).__store.select(null));
     await page.emulateCPUThrottling(4);

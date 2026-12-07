@@ -517,3 +517,6 @@ Eigene Entscheidungen bei der Umsetzung:
 - **Kategorie-Blatt** (Mitte antippen) statt Tafeln über der Liste; die Wellen-Leiste oben und der Hinweis „Plünderer am Waldrand“ öffnen das Mauern-Blatt gleich mit. „???“ im Baum öffnet ein Blatt mit Hinweis und Voraussetzungen (ohne Namen).
 - **Anfangsansicht** reicht bis zum äußersten belegten Ring; gezeichnet werden die Ringe bis eine Epoche darüber (höchstens bis zur aktuellen).
 - Kein neuer Spielstand (nur Oberfläche).
+
+## Phase 2.7 – Nachtrag (0.8.6, Spielerwunsch)
+- **Wellen-Tafel über dem Baum statt im Kategorie-Blatt:** Der Spieler fand die Wellen hinter der Mitte nicht. Sie steht jetzt in jeder Verteidigungs-Kategorie oben (höchstens 55 % der Höhe, scrollbar), der Baum darunter; die Wellen-Leiste und der Hinweis „Plünderer am Waldrand“ führen wieder nur zu den Mauern.

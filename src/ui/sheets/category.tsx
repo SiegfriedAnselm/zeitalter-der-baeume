@@ -7,7 +7,6 @@ import { fmt, fmtInt, D } from '../../engine/num';
 import type { Id, NodeDef } from '../../engine/types';
 import { resName } from '../describe';
 import { store, useStore } from '../store';
-import { WavePanel } from '../waves';
 import { ResearchList, ResearchQueue } from '../research';
 import { ChoiceCard, HeroPanel } from '../views/hero';
 
@@ -138,7 +137,6 @@ export function CategorySheet({ id }: { id: Id }) {
       {b && <div class="bottleneck" role="status">{b}</div>}
       {resIds.length > 0 && <Stocks g={g} resIds={resIds} color={r.color} />}
       {c.realm === 'hero' && g.chosen('heroClass') && <HeroPanel />}
-      {c.realm === 'defense' && <WavePanel />}
       {c.residents && <HousePanel />}
       {c.job && <JobResidents job={c.job} />}
       {research && (
@@ -156,5 +154,5 @@ export function CategorySheet({ id }: { id: Id }) {
 
 /** Hat das Kategorie-Blatt etwas zu zeigen? (Sonst tut die Mitte nichts Besonderes.) */
 export function categoryHasPanel(g: Game, c: { id: Id; realm: Id; residents?: boolean; job?: Id }): boolean {
-  return c.realm === 'defense' || c.realm === 'hero' || !!c.residents || !!c.job || (g.researchOfCat.get(c.id) ?? []).length > 0 || (g.choicesOfCat.get(c.id) ?? []).length > 0;
+  return c.realm === 'hero' || !!c.residents || !!c.job || (g.researchOfCat.get(c.id) ?? []).length > 0 || (g.choicesOfCat.get(c.id) ?? []).length > 0;
 }

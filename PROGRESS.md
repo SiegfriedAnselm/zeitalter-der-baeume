@@ -944,6 +944,16 @@ Siehe `ENTSCHEIDUNGEN.md`, Abschnitt „Runde 3, Phase 2.6 – Entrümpelung der
 8. Dorf-Blatt: Die Bedingungen für den Epochenaufstieg sind hinter „Voraussetzungen“.
 9. Rohstoff-Blatt: „Wird gebraucht für“ klappt auf.
 
+## Runde 3 – Phase 2.7, Nachtrag (0.8.6)
+
+### Fertig
+- **Wellen-Tafel wieder direkt sichtbar** (Spielerwunsch „ich finde die Wellen gar nicht“): in jeder Verteidigungs-Kategorie über dem Baum, nicht mehr im Blatt hinter der Mitte. Rauchtest `waves` hell und dunkel geprüft.
+
+### Bitte auf dem Handy testen
+1. Verteidigung → Mauern: Tafel oben mit „Welle starten“, Baum darunter noch gut bedienbar?
+2. Während des Kampfs: Fortschritt oben sichtbar, Baum verschiebbar?
+3. „Details“ aufklappen: Tafel scrollt, ohne den Baum zu verdrängen?
+
 ## Runde 3 – Phase 2.7: Baum-Ansicht (0.8.5)
 
 ### Fertig

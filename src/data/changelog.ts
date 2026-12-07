@@ -12,6 +12,12 @@ export interface ChangelogEntry {
 
 export const changelog: ChangelogEntry[] = [
   {
+    version: '0.8.6',
+    date: '07.12.2026',
+    title: 'Wellen wieder im Blick',
+    points: ['Die Wellen-Tafel steht in jeder Verteidigungs-Kategorie (Mauern, Türme, Aufklärung …) direkt über dem Baum – Welle starten, Kampf verfolgen, Ergebnis und Details, ohne erst die Mitte anzutippen.'],
+  },
+  {
     version: '0.8.5',
     date: '07.12.2026',
     title: 'Baum-Ansicht',

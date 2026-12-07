@@ -10,6 +10,7 @@ import { resName } from '../describe';
 import { rings } from './common';
 import { arrange, nodeParents, shownParent } from './tree';
 import { categoryHasPanel } from '../sheets/category';
+import { WavePanel } from '../waves';
 
 export function CategoryView({ realm, cat }: { realm: Id; cat: Id }) {
   const s = useStore();
@@ -86,10 +87,10 @@ export function CategoryView({ realm, cat }: { realm: Id; cat: Id }) {
   const t = arrange(items, rs.map((x) => x.n));
   const pendingChoice = (g.choicesOfCat.get(cat) ?? []).some((ch) => g.isVisible(ch.id) && !g.chosen(ch.id));
   const panel = categoryHasPanel(g, c);
-  return (
+  const tree = (
     <RadialTree
       ariaLabel={`Kategorie ${c.name}`}
-      center={{ label: c.name, sub: realm === 'defense' ? 'Wellen' : panel ? 'Übersicht' : 'Vorräte', color: r.color, badge: pendingChoice }}
+      center={{ label: c.name, sub: panel && realm !== 'defense' ? 'Übersicht' : 'Vorräte', color: r.color, badge: pendingChoice }}
       onCenter={() => s.select({ kind: 'cat', id: cat })}
       items={t.items}
       radii={t.radii}
@@ -99,7 +100,15 @@ export function CategoryView({ realm, cat }: { realm: Id; cat: Id }) {
       zoomOnTap={false}
       selected={s.sel?.kind === 'node' ? s.sel.id : undefined}
       onItem={(id) => s.select({ kind: 'node', id })}
-      hint={realm === 'defense' ? 'Mitte antippen: Wellen starten' : undefined}
     />
+  );
+  // Spielerwunsch 0.8.6: Die Wellen-Tafel steht in jeder Verteidigungs-Kategorie direkt über dem Baum (im Blatt
+  // hinter der Mitte fand sie niemand)
+  if (realm !== 'defense') return tree;
+  return (
+    <div class="catwrap">
+      <div class="catwrap-top"><WavePanel /></div>
+      <div class="catwrap-tree">{tree}</div>
+    </div>
   );
 }
