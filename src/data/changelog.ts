@@ -12,6 +12,17 @@ export interface ChangelogEntry {
 
 export const changelog: ChangelogEntry[] = [
   {
+    version: '0.8.5',
+    date: '07.12.2026',
+    title: 'Baum-Ansicht',
+    points: [
+      'Kategorien sind jetzt radiale Bäume mit Epochenringen: Jeder Knoten steht im Ring seiner Epoche, an dem Knoten, der ihn beliefert. Antippen öffnet das Blatt, die Mitte die Übersicht der Kategorie (Vorräte, Engpass, Wellen, Bewohner, Forschung).',
+      'Dorf, Reiche und Gilden ordnen sich ohne Überlappungen und Kreuzungen.',
+      'Militär: Jede Einheit ist ein eigener Knoten im Ring ihrer Epoche; Ausbildung und Werte stehen im Blatt der Einheit.',
+      'Knoten-Blatt mit Lieferkette: von wem ein Gebäude seine Zutaten bekommt und an wen es liefert.',
+    ],
+  },
+  {
     version: '0.8.4',
     date: '07.12.2026',
     title: 'Verluste im Blick',

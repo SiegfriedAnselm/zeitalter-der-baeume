@@ -1,5 +1,7 @@
 // Knoten-Blatt mit Rezept-, Werkzeug-, Auslastungs-, Fluss- und Puffer-Anzeige.
-import { MilitiaControl, TrainControl } from '../army';
+import { MilitiaControl, TrainControl, UnitHead } from '../army';
+import { AbilityButton } from '../views/hero';
+import { inputs, outputs } from './category';
 import { WorkersBlock } from '../guilds';
 import { convertInput, mainOutput, wearOptions } from '../../engine/formulas';
 import { D, fmt, fmtInt } from '../../engine/num';
@@ -27,6 +29,22 @@ export function NodeSheet({ id }: { id: Id }) {
         ? `${g.nodeName(id, info.nextTier)} freischalten`
         : `Leveln auf ${info.nextLevel}`;
   const eta = !info.ok && info.block?.kind === 'res' ? etaText(info.cost) : null;
+  // Runde 3, Phase 2.7: „???“ im Baum antippen – nur Hinweis und Voraussetzungen, kein Name
+  if (!g.isVisible(id))
+    return (
+      <>
+        <div class="sh">
+          <div>
+            <span class="tag" style={{ background: realm.color }}>{realm.name} · {cat.name}</span>
+            <h3 style={{ marginTop: 4 }}>???</h3>
+          </div>
+          <button class="x" aria-label="Schließen" onClick={() => s.select(null)}>×</button>
+        </div>
+        <p class="small" style={{ margin: '8px 0 0' }}>Noch nicht freigeschaltet.</p>
+        {def.hint && <p class="mute small" style={{ margin: '4px 0 0' }}>{def.hint}</p>}
+        <ReqList items={g.requirements(id)} collapsible />
+      </>
+    );
   return (
     <>
       <div class="sh">
@@ -43,12 +61,6 @@ export function NodeSheet({ id }: { id: Id }) {
         <button class="x" aria-label="Schließen" onClick={() => s.select(null)}>×</button>
       </div>
       <p class="mute" style={{ margin: '8px 0 0' }}>{def.desc}</p>
-      {!g.isVisible(id) && (
-        <>
-          <p class="small" style={{ margin: '6px 0 0' }}>Noch nicht freigeschaltet.</p>
-          <ReqList items={g.requirements(id)} collapsible />
-        </>
-      )}
       <dl class="kv">
         {st.level > 0 && (
           <>
@@ -59,6 +71,7 @@ export function NodeSheet({ id }: { id: Id }) {
                 <dt>Zustand</dt>
                 <dd>{status.text}{g.machines[id].worn ? ' – stumpf: Betriebsstoff fehlt' : ''}</dd>
                 <NodeFlows id={id} />
+                <ChainLinks id={id} />
                 <BufferBars id={id} />
               </>
             )}
@@ -161,6 +174,13 @@ export function NodeSheet({ id }: { id: Id }) {
         </>
       )}
       <WorkersBlock key={id} id={id} />
+      {st.level > 0 && def.ability && <div class="sheet-ability"><AbilityButton id={id} /></div>}
+      {(() => {
+        // Runde 3, Phase 2.7: Werte des Trupps (früher Kopf der Einheiten-Gruppe in der Liste)
+        const u = g.content.combat.units.find((x) => x.node === id);
+        return u && g.isVisible(id) ? <UnitHead id={u.id} /> : null;
+      })()}
+      <GroupMembers id={id} color={realm.color} />
       {st.level > 0 && <TrainControl id={id} />}
       {st.level > 0 && <MilitiaControl id={id} />}
       {st.level > 0 && g.recipesOf(def).length > 1 && <RecipeControl id={id} />}
@@ -359,5 +379,85 @@ function BufferBars({ id }: { id: Id }) {
       {bar('Eingangspuffer', b.in)}
       {bar('Ausgangspuffer', b.out)}
     </>
+  );
+}
+
+/**
+ * Lieferkette (Runde 3, Phase 2.7, früher die Flusspfeile zwischen den Karten): von wem das Glied seine Zutaten
+ * bekommt und wer seine Ware verarbeitet – nur gebaute Gebäude.
+ */
+function ChainLinks({ id }: { id: Id }) {
+  const g = store.game;
+  const def = g.nodeById.get(id)!;
+  const m = g.machines[id];
+  const built = (n: { id: Id }) => g.node(n.id).level > 0 && n.id !== id;
+  const rows: Array<[string, string, boolean]> = [];
+  for (const r of inputs(def)) {
+    const from = g.content.nodes.filter((n) => built(n) && outputs(n).includes(r));
+    const miss = m?.limit === 'input' && m.limitRes === r;
+    rows.push([`${resName(g, r)} von`, from.length ? from.map((n) => g.nodeName(n.id)).join(', ') : 'niemandem – noch kein Lieferant', miss || !from.length]);
+  }
+  for (const r of outputs(def)) {
+    const to = g.consumersOf(r).filter((n) => n.id !== id);
+    if (to.length) rows.push([`${resName(g, r)} an`, to.map((n) => g.nodeName(n.id)).join(', '), false]);
+  }
+  if (!rows.length) return null;
+  return (
+    <>
+      {rows.map(([k, v, warn]) => (
+        <>
+          <dt>{k}</dt>
+          <dd class={warn ? 'warn' : ''}>{v}</dd>
+        </>
+      ))}
+    </>
+  );
+}
+
+/**
+ * Runde 3, Phase 2.7: Knoten einer Gruppe (Angriff, Verteidigung, Leben, Tempo einer Einheit) stehen im Blatt des
+ * Gruppenkopfs – direkt levelbar, statt den Baum aufzublähen.
+ */
+function GroupMembers({ id, color }: { id: Id; color: string }) {
+  const s = useStore();
+  const g = s.game;
+  const def = g.nodeById.get(id)!;
+  if (!def.group) return null;
+  const all = g.nodesOfCat.get(def.category) ?? [];
+  if (all.find((m) => m.group === def.group) !== def) return null;
+  const list = all.filter((m) => m.group === def.group && m !== def && (g.isVisible(m.id) || g.isTeased(m.id)));
+  if (!list.length) return null;
+  return (
+    <div class="gmembers" style={{ '--c': color } as any}>
+      <h4 class="foe-title">Werte verbessern</h4>
+      {list.map((m) => {
+        if (!g.isVisible(m.id))
+          return (
+            <div class="gmember tease" key={m.id}>
+              <div><b>???</b><div class="small mute">{m.hint ?? 'Noch nicht freigeschaltet.'}</div></div>
+            </div>
+          );
+        const st = g.node(m.id);
+        const info = g.buyInfo(m.id);
+        const maxL = m.maxLevel ?? g.balance.maxLevel;
+        const cost = Object.entries(info.cost).map(([r, v]) => `${fmt(v)} ${resName(g, r)}`).join(', ');
+        return (
+          <div class="gmember" key={m.id}>
+            <div>
+              <b>{st.level > 0 ? g.nodeName(m.id) : g.baseName(m.id)}</b> <Pips level={st.level} max={maxL} />
+              <div class="small mute">{effectSummary(g, m.id, info.nextTier, info.nextLevel, true)}</div>
+            </div>
+            {info.block?.kind === 'max' ? (
+              <span class="small mute">max.</span>
+            ) : (
+              <button class="lvlbtn" disabled={!info.ok} aria-label={`${g.baseName(m.id)} leveln: ${cost}`} onClick={() => s.buy(m.id)}>
+                {info.action === 'hire' ? m.hireLabel ?? 'Kaufen' : 'Leveln'}
+                <small>{cost || 'kostenlos'}</small>
+              </button>
+            )}
+          </div>
+        );
+      })}
+    </div>
   );
 }

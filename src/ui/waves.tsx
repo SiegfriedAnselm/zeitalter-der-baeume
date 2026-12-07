@@ -211,7 +211,11 @@ export function WaveBar() {
   // Angekündigt, aber noch nicht gestartet: nur bis zur ersten Welle als Hinweis zeigen
   const pending = !!g.state.flags.waveSeen && w.next === 1 && !w.last;
   if (!w.battle && !pending) return null;
-  const go = () => s.go({ level: 3, realm: 'defense', cat: 'def_walls' });
+  // Runde 3, Phase 2.7: Die Wellen-Tafel steht im Kategorie-Blatt der Mauern – gleich mit öffnen
+  const go = () => {
+    s.go({ level: 3, realm: 'defense', cat: 'def_walls' });
+    s.select({ kind: 'cat', id: 'def_walls' });
+  };
   if (w.battle) {
     const b = w.battle;
     return (

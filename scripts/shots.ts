@@ -209,7 +209,7 @@ try {
     await shot('angriff-angekuendigt');
     await clickText('Plünderer am Waldrand');
     await sleep(900);
-    await shot('verteidigung-vorbereiten');
+    await shot('verteidigung-vorbereiten'); // Runde 3, Phase 2.7: öffnet das Mauern-Blatt mit der Wellen-Tafel
     await page.evaluate(() => {
       const s = (window as any).__store;
       const g = s.game;
@@ -444,17 +444,14 @@ try {
     await clickText('50 %');
     await sleep(1500);
     await shot('saegewerk-50');
-    await page.evaluate(() => (window as any).__store.select(null));
-    await sleep(300);
-    await clickText('Auslastung Holzfäller');
-    await sleep(300);
-    await shot('karte-auslastung');
+    await page.evaluate(() => (window as any).__store.select({ kind: 'node', id: 'lumberjack' }));
+    await sleep(500);
+    await shot('blatt-holzfaeller');
     await page.evaluate(() => (window as any).__store.select({ kind: 'res', id: 'logs' }));
     await sleep(500);
     await shot('rohstoff-staemme');
-    await page.evaluate(() => (window as any).__store.select(null));
-    await page.evaluate(() => document.querySelector('.tease')?.scrollIntoView({ block: 'center' }));
-    await sleep(300);
+    await page.evaluate(() => (window as any).__store.select({ kind: 'node', id: 'platemill' }));
+    await sleep(400);
     await clickText('Voraussetzungen'); // Runde 3, Phase 2.6: Voraussetzungen hinter einem Knopf
     await sleep(300);
     await clickText('Bretter hergestellt');
@@ -1000,7 +997,13 @@ try {
     await sleep(900);
     await shot('kategorie-werkplatz');
     // Runde 3, Phase 2.6: „???“-Karte mit Voraussetzungen hinter einem Knopf, Werkplatz-Blatt mit Rezeptgruppen
-    await page.evaluate(() => document.querySelector('.ncard.tease')?.scrollIntoView({ block: 'center' }));
+    // Runde 3, Phase 2.7: „???“ im Baum antippen öffnet das Blatt mit Hinweis
+    await page.evaluate(() => {
+      const s = (window as any).__store;
+      const g = s.game;
+      const t = (g.nodesOfCat.get('tools') ?? []).find((n: any) => !g.isVisible(n.id) && g.isTeased(n.id));
+      if (t) s.select({ kind: 'node', id: t.id });
+    });
     await sleep(400);
     await shot('karte-gesperrt');
     await clickText('Voraussetzungen');
@@ -1046,6 +1049,68 @@ try {
     await clickText('Bronze');
     await sleep(800);
     await shot('bronze-kette');
+  }
+  // Runde 3, Phase 2.7: Baum-Ansicht – Dorf, Gilden und Kategorien in Epoche 3, 5 und 9, dazu Leistung
+  if (scenario === 'baum') {
+    const setup = async (age: number) => {
+      await page.evaluate((age) => {
+        const s = (window as any).__store;
+        const g = s.game;
+        g.state.age = age;
+        g.state.flags.waveSeen = '1';
+        for (const n of g.content.nodes) if (g.epochOf(n.id) <= age) g.state.nodes[n.id] = { tier: 1, level: 3 };
+        for (const u of g.content.combat.units) if (u.ring <= age) g.state.army.units[u.id] = { plain: 4, geared: 0 };
+        g.recompute();
+        g.checkDiscoveries(true);
+        s.select(null);
+        s.go({ level: 1 });
+        s.emit();
+      }, age);
+      await sleep(900);
+    };
+    const go = async (route: object, name: string) => {
+      await page.evaluate((r) => (window as any).__store.go(r), route as any);
+      await sleep(900);
+      await shot(name);
+    };
+    for (const [age, cat, realm] of [[3, 'wood', 'resources'], [5, 'm_infantry', 'military'], [9, 'wood', 'resources']] as const) {
+      await setup(age);
+      await shot(`e${age}-dorf`);
+      await go({ level: 2, realm: 'guilds' }, `e${age}-gilden`);
+      await go({ level: 2, realm }, `e${age}-reich-${realm}`);
+      await go({ level: 3, realm, cat }, `e${age}-kategorie-${cat}`);
+    }
+    // Knoten antippen → Knoten-Blatt, Mitte → Kategorie-Blatt
+    await page.evaluate(() => (window as any).__store.select({ kind: 'node', id: 'u_spear' }));
+    await sleep(500);
+    await shot('blatt-einheit');
+    await page.evaluate(() => (window as any).__store.select(null));
+    await go({ level: 3, realm: 'defense', cat: 'def_walls' }, 'verteidigung-baum');
+    await page.evaluate(() => {
+      const el = document.querySelector('.tree .center') as SVGGElement;
+      const r = el.getBoundingClientRect();
+      el.dispatchEvent(new MouseEvent('click', { bubbles: true, clientX: r.x + r.width / 2, clientY: r.y + r.height / 2 }));
+    });
+    await sleep(600);
+    await shot('blatt-kategorie-wellen');
+    // Leistung wie auf dem Handy (CPU ×4 gedrosselt): größter Baum (Gilden in Epoche 9) und Fußtruppen, 30 Neuzeichnungen
+    await page.evaluate(() => (window as any).__store.select(null));
+    await page.emulateCPUThrottling(4);
+    for (const [route, name] of [[{ level: 2, realm: 'guilds' }, 'gilden-leistung'], [{ level: 3, realm: 'military', cat: 'm_infantry' }, 'fusstruppen-alle']] as const) {
+    await go(route, name);
+    const ms = await page.evaluate(async () => {
+      const s = (window as any).__store;
+      const n = document.querySelectorAll('.tree .item').length;
+      const t0 = performance.now();
+      for (let i = 0; i < 30; i++) {
+        s.emit();
+        await new Promise((r) => requestAnimationFrame(r));
+      }
+      return { n, per: (performance.now() - t0) / 30 };
+    });
+    console.log(`Leistung (CPU ×4) ${name}: ${ms.n} Elemente im Baum, ${ms.per.toFixed(1)} ms je Neuzeichnung (inkl. Bild)`);
+    }
+    await page.emulateCPUThrottling(1);
   }
   if (scenario === 'karte') {
     // Runde 3, Phase 1.5: Bebauungsplan, Versteck, einzelne Türme, Mauer je Stufe, Tipp → Knoten und zurück

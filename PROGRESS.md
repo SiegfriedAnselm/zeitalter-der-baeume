@@ -944,6 +944,32 @@ Siehe `ENTSCHEIDUNGEN.md`, Abschnitt „Runde 3, Phase 2.6 – Entrümpelung der
 8. Dorf-Blatt: Die Bedingungen für den Epochenaufstieg sind hinter „Voraussetzungen“.
 9. Rohstoff-Blatt: „Wird gebraucht für“ klappt auf.
 
+## Runde 3 – Phase 2.7: Baum-Ansicht (0.8.5)
+
+### Fertig
+- **Ebene 3 ist ein radialer Baum** mit Epochenringen statt der Kartenliste: Knoten im Ring ihrer Epoche, Eltern datengetrieben (Zutat, Kettenvorgänger, Gruppenkopf, Mitte), weitere Lieferanten als dünne Querverbindung. Antippen öffnet das Knoten-Blatt (jetzt mit Lieferkette „… von / … an“, Fähigkeit, Truppwerten), die Mitte das neue Kategorie-Blatt (Bestände, Engpass, Wellen, Held, Haus, Beruf, Forschung, Wahlen). Kaufbare Knoten tragen einen kleinen Pfeil, wartende zeigen „fehlt: …“.
+- **Anordnung ohne Kreuzungen und Überlappung** für alle drei Ebenen (`src/ui/layout.ts`, Tests in `tests/layout.test.ts`: Holz-Beispiel aus Bild 9, 40 Knoten, 25 Zufallsbäume ohne Überlappung und Kreuzung).
+- **Dorf und Gilden** ordnen sich damit ohne Überlappung (Bild 12); der Gilden-Baum hängt Berufe an ihren Lieferanten (Holzfäller → Zimmermann, Köhler → Schmelzer …).
+- **Militär:** Einheiten als Knoten im Ring ihrer Epoche, Ausbildung und Werte-Knoten im Blatt der Einheit.
+- Rauchtest-Szenario `baum` (Dorf, Gilden, Reich und Kategorie in Epoche 3, 5, 9, Blätter, Leistung); `urzeit`, `waves`, `chain` angepasst.
+- **Leistung:** mit 4-fach gedrosselter CPU (Handy) 24 Knoten (Gilden E9) bzw. Fußtruppen: etwa 16–17 ms je Neuzeichnung, also im Takt eines Bildes. Die Anordnung wird zwischengespeichert und nur neu berechnet, wenn Knoten, Ringe, Eltern oder Namen sich ändern.
+- Tests 268 grün, Typecheck und Build grün; Sim unverändert (nur Oberfläche).
+
+### Bekannte Probleme
+- In Epoche 9 sind die Bäume auf Ebene 2 groß (bis zu 8 belegte Ringe) – die Anfangsansicht zeigt alles, die Knoten sind dann klein; heranzoomen hilft.
+- Breitenschätzung der Beschriftung ist eine Faustregel (Cinzel); sehr lange Namen könnten knapp werden.
+- Sim wie 0.8.4: Stillstand in den ersten 30 min 4 min 15 s, erste Schwerter nie (unverändert, kein Teil dieser Phase).
+
+### Bitte auf dem Handy testen
+1. Kategorie Holz: Steht alles im Ring seiner Epoche, und passt die Kette Holzfäller → Sägewerk → Plattenwerk, Holzfäller → Köhlerei?
+2. Knoten antippen: Öffnet das Blatt, ohne zu zoomen? „Leveln“ und „… von / … an“ verständlich?
+3. Mitte antippen: Bestände, Engpass, Wellen (bei Mauern) im Kategorie-Blatt?
+4. Wellen-Leiste oben antippen: Öffnet sich die Wellen-Tafel gleich mit?
+5. Fußtruppen: Jede Einheit im Ring ihrer Epoche, Ausbildung und Werte im Blatt der Einheit – reicht das?
+6. Dorf (Bild 12) und Gilden ab Epoche 3: keine Überlappung mehr, lesbar?
+7. „???“ antippen: Hinweis und Voraussetzungen, ohne den Namen zu verraten?
+8. Läuft der Baum flüssig (Zoomen, Verschieben) mit vielen Knoten?
+
 ## Runde 3 – Phase 2.6, Nachtrag (0.8.4)
 
 ### Fertig

@@ -3,7 +3,8 @@ import type { Id } from '../../engine/types';
 import { Icon } from '../icons';
 import { RadialTree, type RItem } from '../RadialTree';
 import { useStore } from '../store';
-import { catHasNew, levelsIn, rings, spread, interleaveRings } from './common';
+import { catHasNew, levelsIn, rings } from './common';
+import { arrange, catParents, shownParent } from './tree';
 
 export function RealmView({ realm }: { realm: Id }) {
   const s = useStore();
@@ -11,10 +12,11 @@ export function RealmView({ realm }: { realm: Id }) {
   const r = g.realmById.get(realm)!;
   const cats = g.catsOfRealm.get(realm) ?? [];
   const items: RItem[] = [];
-  // Gleichmäßig über die Kategorien der schon erreichten Zeitalter verteilt (Plätze ändern sich nur beim
-  // Aufstieg, wenn ohnehin ein neuer Ring erscheint), Abstand nach Zeitalter-Ring.
-  const placed = interleaveRings(cats.filter((c) => c.ring <= g.state.age || g.isVisible(c.id)));
-  placed.forEach((c, i) => {
+  // Runde 3, Phase 2.7: Kategorien im Ring ihrer Epoche, Eltern = die Kategorie, die eine Zutat liefert (Gilden:
+  // die Kettenglieder des Berufs); Anordnung ohne Überlappung aus layout.ts
+  const placed = cats.filter((c) => c.ring <= g.state.age || g.isVisible(c.id));
+  const tl = catParents(g, placed);
+  placed.forEach((c) => {
     const vis = g.isVisible(c.id);
     const tease = !vis && g.isTeased(c.id);
     if (!vis && !tease) return;
@@ -29,11 +31,13 @@ export function RealmView({ realm }: { realm: Id }) {
       color: r.color,
       icon: c.icon,
       ring: c.ring,
-      angle: spread(i, Math.max(2, placed.length)),
+      angle: 0,
       tease,
       badge: vis && catHasNew(g, c.id),
     });
   });
+  const shown = new Set(items.map((i) => i.id));
+  for (const it of items) it.parent = shownParent(tl, it.id, shown);
   const nextLocked = g.content.ages.find((x) => x.n === g.state.age + 1)?.locked ? g.state.age + 1 : 0;
   const fit = Math.min(g.content.ages.length, Math.max(2, g.state.age, nextLocked, ...items.map((i) => i.ring)));
   if (!items.length) {
@@ -45,13 +49,16 @@ export function RealmView({ realm }: { realm: Id }) {
       </div>
     );
   }
+  const rs = rings(g, fit, fit);
+  const t = arrange(items, rs.map((x) => x.n));
   return (
     <RadialTree
       ariaLabel={`Reich ${r.name}`}
       center={{ label: r.name, sub: r.desc.split(',')[0], color: r.color }}
       onCenter={() => s.go({ level: 1 })}
-      items={items}
-      rings={rings(g, fit)}
+      items={t.items}
+      radii={t.radii}
+      rings={rs}
       fitRing={fit}
       onItem={(id) => s.go({ level: 3, realm, cat: id })}
     />

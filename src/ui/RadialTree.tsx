@@ -16,6 +16,12 @@ export interface RItem {
   progress?: number;
   /** Optional: Linie nicht vom Zentrum, sondern von diesem Element. */
   parent?: string;
+  /** Runde 3, Phase 2.7: kaufbar (kleiner Pfeil an der Scheibe). */
+  ready?: boolean;
+  /** Untertitel als Warnung (z. B. wartet auf Zutaten). */
+  warn?: boolean;
+  /** Gebaut/gekauft (volle Scheibe), sonst nur Umriss. */
+  owned?: boolean;
 }
 
 export interface RRing {
@@ -35,6 +41,13 @@ interface Props {
   onItem: (id: string) => void;
   ariaLabel: string;
   hint?: string;
+  /** Runde 3, Phase 2.7: Radius je Ring aus der Anordnung (sonst `ringRadius`). */
+  radii?: Record<number, number>;
+  /** Dünne Querverbindungen (weitere Lieferanten). */
+  links?: Array<[string, string]>;
+  /** Beim Antippen hineinzoomen (Ebene 1 und 2); auf Ebene 3 öffnet sich nur das Blatt. */
+  zoomOnTap?: boolean;
+  selected?: string;
 }
 
 export const ringRadius = (k: number) => 200 + (k - 1) * 110;
@@ -44,7 +57,13 @@ const CENTER_R = 64;
 interface View { x: number; y: number; k: number }
 
 export function RadialTree(p: Props) {
-  const extent = ringRadius(p.fitRing) + 92;
+  const rad = (k: number) => p.radii?.[k] ?? ringRadius(k);
+  /** Grenzkreis eines Rings: zwischen ihm und dem nächsten belegten, sonst 50 px außerhalb. */
+  const edge = (k: number) => {
+    const next = p.radii?.[k + 1];
+    return next !== undefined && next - rad(k) >= 100 ? (rad(k) + next) / 2 : rad(k) + 50;
+  };
+  const extent = edge(p.fitRing) + 42;
   const svgRef = useRef<SVGSVGElement>(null);
   const [view, setView] = useState<View>({ x: 0, y: 0, k: 1 });
   const [dragging, setDragging] = useState(false);
@@ -125,14 +144,20 @@ export function RadialTree(p: Props) {
   });
 
   const pos = (it: { ring: number; angle: number }) => {
-    const r = ringRadius(it.ring);
+    const r = rad(it.ring);
     const a = (it.angle * Math.PI) / 180;
     return { x: r * Math.cos(a), y: r * Math.sin(a) };
   };
   const byId = new Map(p.items.map((i) => [i.id, i]));
 
   const activate = (it: RItem) => {
-    if (moved.current > 8 || it.tease) return;
+    if (moved.current > 8) return;
+    // Ebene 3: auch „???“ öffnet ein Blatt (Hinweis, Voraussetzungen); oben wird bei „???“ nicht gezoomt
+    if (p.zoomOnTap === false) {
+      p.onItem(it.id);
+      return;
+    }
+    if (it.tease) return;
     const q = pos(it);
     const k = 2.6;
     setZoomTo(it.id);
@@ -166,14 +191,22 @@ export function RadialTree(p: Props) {
         >
           {p.rings.map((r) => (
             <g key={'ring' + r.n}>
-              <circle class={'ring ' + r.state} r={ringRadius(r.n) + 50} />
+              <circle class={'ring ' + r.state} r={edge(r.n)} />
               {r.showLabel && (
-                <text class={'ringlabel ' + r.state} x={0} y={-(ringRadius(r.n) + 50) + 6} text-anchor="middle" paint-order="stroke" stroke="var(--bg)" stroke-width={8}>
+                <text class={'ringlabel ' + r.state} x={0} y={-edge(r.n) + 6} text-anchor="middle" paint-order="stroke" stroke="var(--bg)" stroke-width={8}>
                   {r.state === 'locked' ? r.name + ' 🔒' : r.name}
                 </text>
               )}
             </g>
           ))}
+          {(p.links ?? []).map(([f, t]) => {
+            const A = byId.get(f);
+            const B = byId.get(t);
+            if (!A || !B || A.tease || B.tease) return null;
+            const a = pos(A);
+            const b = pos(B);
+            return <line key={`x${f}>${t}`} class="xlink" x1={a.x} y1={a.y} x2={b.x} y2={b.y} stroke={B.color} />;
+          })}
           {p.items.map((it) => {
             const a = it.parent && byId.get(it.parent) ? pos(byId.get(it.parent)!) : { x: 0, y: 0 };
             const b = pos(it);
@@ -202,12 +235,12 @@ export function RadialTree(p: Props) {
             return (
               <g
                 key={it.id}
-                class={'item' + (it.tease ? ' tease' : '')}
+                class={'item' + (it.tease ? ' tease' : '') + (it.owned === false ? ' unowned' : '') + (p.selected === it.id ? ' sel' : '')}
                 transform={`translate(${q.x} ${q.y})`}
                 role="button"
-                tabIndex={it.tease ? -1 : 0}
+                tabIndex={it.tease && p.zoomOnTap !== false ? -1 : 0}
                 aria-label={it.tease ? 'Unbekannt' : it.label}
-                aria-disabled={it.tease ? 'true' : undefined}
+                aria-disabled={it.tease && p.zoomOnTap !== false ? 'true' : undefined}
                 onClick={() => activate(it)}
                 onKeyDown={key(() => activate(it)) as any}
               >
@@ -235,7 +268,13 @@ export function RadialTree(p: Props) {
                   </g>
                 )}
                 <text class="label" y={ly} fill={it.tease ? undefined : it.color} paint-order="stroke" stroke="var(--bg)" stroke-width={6}>{it.tease ? '???' : it.label}</text>
-                {it.sub && !it.tease && <text class="sub" y={ly + 19} paint-order="stroke" stroke="var(--bg)" stroke-width={5}>{it.sub}</text>}
+                {it.sub && !it.tease && <text class={'sub' + (it.warn ? ' warn' : '')} y={ly + 19} paint-order="stroke" stroke="var(--bg)" stroke-width={5}>{it.sub}</text>}
+                {it.ready && !it.tease && (
+                  <g class="ready" transform={`translate(${-ITEM_R * 0.74} ${-ITEM_R * 0.74})`} aria-hidden="true">
+                    <circle r={11} fill={it.color} />
+                    <path d="M-5 2l5-5 5 5" fill="none" stroke="var(--bg)" stroke-width={2.6} stroke-linecap="round" stroke-linejoin="round" />
+                  </g>
+                )}
                 {it.badge && <circle class="badge pulse" cx={ITEM_R * 0.74} cy={-ITEM_R * 0.74} r={9} />}
               </g>
             );

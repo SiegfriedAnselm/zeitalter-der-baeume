@@ -32,12 +32,17 @@ export function levelsIn(g: Game, nodes: NodeDef[]): number {
 }
 
 /** Nebel: Nur die Zeitalter-Ringe, in denen man schon ist, werden gezeichnet. */
-export function rings(g: Game, maxRing: number): RRing[] {
+export function rings(g: Game, maxRing: number, items = 0): RRing[] {
   const out: RRing[] = [];
   const last = Math.max(1, Math.min(maxRing, g.state.age));
   for (let n = 1; n <= last; n++) {
     const a = g.content.ages.find((x) => x.n === n);
     out.push({ n, name: a?.name ?? `Epoche ${n}`, state: 'open', showLabel: true });
+  }
+  // Runde 3, Phase 2.7: Steht schon etwas („???“) in einer späteren Epoche, ist ihr Ring gesperrt zu sehen
+  for (let n = last + 1; n <= items; n++) {
+    const a = g.content.ages.find((x) => x.n === n);
+    if (!a?.locked) out.push({ n, name: a?.name ?? `Epoche ${n}`, state: 'locked', showLabel: true });
   }
   // Runde 3: Eine gesperrte nächste Epoche (Epoche 10 bis Phase 13) ist als Ring mit Schloss zu sehen – „kommt später“
   const next = g.content.ages.find((x) => x.n === g.state.age + 1);

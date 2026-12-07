@@ -3,7 +3,7 @@ import { fmt, fmtInt, D } from '../engine/num';
 import { wearOptions } from '../engine/formulas';
 import { Icon } from './icons';
 import { ResidentSheet, ResidentsSheet } from './guilds';
-import { NodeSheet, OfflineSheet, ResourceSheet, SettingsSheet, VillageSheet } from './sheets';
+import { CategorySheet, NodeSheet, OfflineSheet, ResourceSheet, SettingsSheet, VillageSheet } from './sheets';
 import { mapLink } from '../map3d/link';
 import { store, useStore, type Route } from './store';
 import { CategoryView, RealmView, VillageView } from './views';
@@ -259,6 +259,7 @@ function Sheet() {
   let body;
   if (sel.kind === 'node') body = <NodeSheet id={sel.id} />;
   else if (sel.kind === 'village') body = <VillageSheet />;
+  else if (sel.kind === 'cat') body = <CategorySheet id={sel.id} />;
   else if (sel.kind === 'settings') body = <SettingsSheet />;
   else if (sel.kind === 'res') body = <ResourceSheet id={sel.id} />;
   else if (sel.kind === 'enemies') body = <EnemySheet />;

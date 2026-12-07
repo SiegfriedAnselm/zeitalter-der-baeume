@@ -4,7 +4,8 @@ import { D, fmt, fmtTime } from '../engine/num';
 import { isWounded } from '../engine/residents';
 import type { Id } from '../engine/types';
 import { CostChips } from './sheets';
-import { useStore } from './store';
+import { store, useStore } from './store';
+import { unitStats } from '../engine/combat';
 
 /** Zahl mit deutschem Dezimalkomma. */
 const de = (v: number, digits = 1) => v.toLocaleString('de-DE', { maximumFractionDigits: digits });
@@ -123,6 +124,23 @@ export function MilitiaControl({ id }: { id: Id }) {
       <p class="mute small" style={{ margin: '4px 0 0' }}>
         Wer hier eingeteilt ist, arbeitet nicht in einer Kette. {dead > 0 ? `Bisher gefallene Berufssoldaten: ${fmt(D(dead))}.` : ''}
       </p>
+    </div>
+  );
+}
+
+/** Kopf einer Einheiten-Gruppe: Truppgröße und aktuelle Werte. */
+export function UnitHead({ id }: { id: Id }) {
+  const g = store.game;
+  const u = g.content.combat.units.find((x) => x.id === id);
+  if (!u) return null;
+  const us = unitStats(g, u);
+  const queued = g.state.army.queue.filter((o) => o.unit === u.id).reduce((n, o) => n + o.n, 0);
+  return (
+    <div class="unithead">
+      <span class="mute small">
+        Trupp <b>{us.size}</b>{queued ? ` (+${queued} in Ausbildung)` : ''} · {g.nodeById.get(u.building)?.name} {armyUsed(g, u.building)} / {armyCap(g, u.building)} Plätze · Angriff <b>{fmt(D(us.atk))}</b> · Verteidigung <b>{fmt(D(us.def))}</b> · Leben <b>{fmt(D(us.hp))}</b> · Tempo <b>{fmt(D(us.speed))}</b>
+        {u.range ? ` · ${u.range} m` : ''}{u.antiAir ? ' · trifft Fliegende' : ''}
+      </span>
     </div>
   );
 }
