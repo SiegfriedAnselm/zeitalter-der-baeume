@@ -24,6 +24,8 @@ export interface Toast {
   color?: string;
   go?: Route;
   open?: Selection;
+  /** Antippen öffnet den Wellen-Reiter (Karte). */
+  waves?: boolean;
   until: number;
 }
 
@@ -198,14 +200,16 @@ class Store {
       const grp = g.content.storageGroups.find((x) => x.id === r?.storage);
       this.toast(`${grp?.name ?? 'Lager'} voll: ${r?.name ?? e.res}`, 'Weiterverarbeiten oder mehr Platz schaffen', '#ffb74d');
     } else if (e.type === 'waveAnnounced') {
-      this.toast('Plünderer am Waldrand!', 'Sie warten – bau Palisade und Turm, dann starte die Welle', '#e57373', { level: 3, realm: 'defense', cat: 'def_walls' });
+      this.toast('Plünderer am Waldrand!', 'Sie warten – bau Palisade und Turm, dann starte die Welle unter „Wellen“', '#e57373', { level: 3, realm: 'defense', cat: 'def_walls' });
     } else if (e.type === 'waveEnd') {
       const r = e.result;
       this.toast(
         r.won ? `Welle ${r.wave} abgewehrt${r.boss ? ' – Boss besiegt!' : ''}` : `Welle ${r.wave} verloren`,
         r.won ? `+${fmt(D(r.fame))} Ruhm` : 'Die Mauer ist gefallen – ein Teil der Vorräte ist weg',
         r.won ? '#81c784' : '#e57373',
-        { level: 3, realm: 'defense', cat: 'def_walls' },
+        undefined,
+        undefined,
+        true,
       );
       if (!r.won && 'vibrate' in navigator) navigator.vibrate?.([80, 60, 80]);
     } else if (e.type === 'resident') {
@@ -227,8 +231,8 @@ class Store {
     }, 3200);
   }
 
-  toast(text: string, sub?: string, color?: string, go?: Route, open?: Selection) {
-    this.toasts = [...this.toasts.slice(-1), { id: ++this.toastId, text, sub, color, go, open, until: Date.now() + 4500 }];
+  toast(text: string, sub?: string, color?: string, go?: Route, open?: Selection, waves?: boolean) {
+    this.toasts = [...this.toasts.slice(-1), { id: ++this.toastId, text, sub, color, go, open, waves, until: Date.now() + 4500 }];
   }
 
   dismissToast(id: number) {

@@ -1062,6 +1062,22 @@ Siehe `ENTSCHEIDUNGEN.md`, Abschnitt „Runde 3, Phase 2.9 – Wirtschaft und La
 6. Keulenkrieger auf Level 5: „Weiter mit Speerträger“ antippen springt zum Speerträger.
 7. Schießhaus: Spitzen ab Level 2, Seile ab Level 4 – fühlt sich die Urzeit noch flüssig an?
 
+## Nachtrag 0.9.3: Wellen als eigener Reiter ✅
+Spielerwunsch direkt nach 0.9.2 (kein Plan-Schritt, kein neuer Spielstand).
+- **Wellen-Reiter:** Die Zeile „Wellen · nächste: Welle N“ steht oben, sobald Wellen bekannt sind (auch im Kampf und bei Ruhe), und öffnet `karte.html?wellen=1`. Ziel „Welle starten“ und die Toasts nach einer Welle führen ebenfalls dorthin.
+- **Karte:** Die echte Wellen-Tafel (`WavePanel`) steht oben, einklappbar; „Gegner“ öffnet das Gegner-Blatt. Die Probe-Welle ist weg, eine echte Welle schickt Gegner über die Südstraße. Das Spiel läuft auf der Karte weiter (gleicher Store, Speichern beim Verlassen); Sprünge zu Knoten führen zurück in den Skillbaum.
+- **Verteidigung:** keine Wellen-Tafel mehr über dem Baum.
+- **Helden-Fähigkeiten:** „Auslösen“ nur noch in der Wellen-Tafel (während einer Welle); das Knoten-Blatt im Helden-Ast verweist dorthin.
+- Geprüft: Tests 285 grün, Typprüfung, Build; Rauchtest `waves` hell/dunkel ohne Konsolenfehler.
+
+### Bitte auf dem Handy testen (0.9.3)
+1. Oben die Zeile „Wellen“ antippen: Die Karte öffnet sich mit der Wellen-Tafel.
+2. Welle starten: Kommen Gegner über die Südstraße? Läuft der Balken in der Tafel?
+3. Während der Welle „Auslösen“ bei der Helden-Fähigkeit antippen.
+4. Tafel einklappen/aufklappen; bleibt sie beim nächsten Öffnen so?
+5. Zurück zum Skillbaum: Sind Ruhm und Beute angekommen (Spielstand gespeichert)?
+6. Verteidigung › Mauern: Der Baum hat oben wieder Platz.
+
 ## Offen / Ideen für später
 - Wellen: Der Bot hängt ohne Prestige lange um Welle 19 (2–5 h) und erreicht nach 20 h etwa Welle 59; der Gegnerschaden (×1,15/Welle) überholt die Mauer schnell. Spielbar, aber für echte Spieler beobachten.
 - Bronzezeit: Kupfer, Zinn, Federn und Wolle liegen oft (etwa 40–65 % der Zeit) am Lagerlimit.

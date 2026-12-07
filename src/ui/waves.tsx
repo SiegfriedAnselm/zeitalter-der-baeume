@@ -6,6 +6,8 @@ import { useState } from 'preact/hooks';
 import { unitDef } from '../engine/army';
 import { Icon } from './icons';
 import { store, useStore } from './store';
+import { wavesLink } from '../map3d/link';
+import { AbilityButton } from './views/hero';
 
 function Bar({ value, max, cls }: { value: number; max: number; cls: string }) {
   const p = Math.max(0, Math.min(1, max > 0 ? value / max : 0));
@@ -54,6 +56,24 @@ function GroupedList({ r }: { r: Record<Id, number> }) {
   );
 }
 
+/** Fähigkeiten des Helden (gekauft) – auslösbar nur hier, während eine Welle läuft (Spielerwunsch 0.9.3). */
+function Abilities() {
+  const g = store.game;
+  const list = g.content.nodes.filter((n) => n.ability && (g.state.nodes[n.id]?.level ?? 0) > 0);
+  if (!list.length) return null;
+  const color = g.realmById.get('hero')?.color ?? '#c0504d';
+  return (
+    <div class="wp-abil" aria-label="Fähigkeiten des Helden">
+      {list.map((n) => (
+        <div key={n.id} class="wp-abil-row" style={{ '--c': color } as any}>
+          <span class="small">{n.name}</span>
+          <AbilityButton id={n.id} />
+        </div>
+      ))}
+    </div>
+  );
+}
+
 /** Wellen-Tafel: nächste Welle, Prognose, Start, laufender Kampf, letztes Ergebnis. */
 export function WavePanel() {
   const s = useStore();
@@ -87,6 +107,7 @@ export function WavePanel() {
         <div class="wrow"><span>Mauer</span><Bar value={b.wallHp} max={b.wallMax} cls="wall" /><span class="num">{fmt(D(b.wallHp))}</span></div>
         <div class="wrow"><span>Held</span><Bar value={b.heroHp} max={b.heroMax} cls="hero" /><span class="num">{b.heroDown ? 'verwundet' : fmt(D(b.heroHp))}</span></div>
         {(b.armyMax ?? 0) > 0 && <div class="wrow"><span>Truppen</span><Bar value={b.armyHp ?? 0} max={b.armyMax!} cls="army" /><span class="num">{fmt(D(b.armyHp ?? 0))}</span></div>}
+        <Abilities />
         {b.log.length > 1 && <p class="mute small">{b.log[0]}</p>}
       </div>
     );
@@ -134,6 +155,7 @@ export function WavePanel() {
           <Icon name="target" /> Gegner
         </button>
       </div>
+      <Abilities />
       {/* Runde 3, Phase 2.6 (Spieltest Bild 17/18): auf den ersten Blick nur Mauer-Leben und das letzte Ergebnis */}
       <p class="small wp-wall">Mauer <b>{fmt(D(wallMaxHp(g)))}</b> Leben</p>
       {last && (
@@ -201,21 +223,27 @@ export function WavePanel() {
   );
 }
 
-/** Kurze Leiste oben, solange ein Kampf läuft oder eine Welle angekündigt ist. */
+/** Wechsel in den Wellen-Reiter (Karte mit Wellen-Tafel); vorher speichern, die Karte liest den Spielstand. */
+export function openWaves() {
+  store.save();
+  location.href = wavesLink();
+}
+
+/**
+ * Reiter „Wellen“ (Spielerwunsch 0.9.3): eine Zeile oben, sobald Wellen bekannt sind. Antippen öffnet die Karte mit
+ * der Wellen-Tafel – über dem Verteidigungs-Baum nahm die Tafel zu viel Platz weg.
+ */
 export function WaveBar() {
   const s = useStore();
   const g = s.game;
   const w = g.state.waves;
-  const r = s.route;
-  if (r.level === 3 && r.realm === 'defense') return null;
-  // Angekündigt, aber noch nicht gestartet: nur bis zur ersten Welle als Hinweis zeigen
-  const pending = !!g.state.flags.waveSeen && w.next === 1 && !w.last;
-  if (!w.battle && !pending) return null;
-  const go = () => s.go({ level: 3, realm: 'defense', cat: 'def_walls' });
+  if (!g.state.flags.waveSeen) return null;
+  const pending = w.next === 1 && !w.last;
+  const go = openWaves;
   if (w.battle) {
     const b = w.battle;
     return (
-      <button class="goalbar wavebar fighting" onClick={go} aria-label={`Welle ${b.wave} läuft, zur Verteidigung`}>
+      <button class="goalbar wavebar fighting" onClick={go} aria-label={`Welle ${b.wave} läuft – Wellen öffnen`}>
         <Icon name="sword" />
         <span>Welle {b.wave}</span>
         <Bar value={b.wallHp} max={b.wallMax} cls="wall" />
@@ -223,10 +251,21 @@ export function WaveBar() {
       </button>
     );
   }
+  if (pending) {
+    return (
+      <button class="goalbar wavebar" onClick={go} aria-label="Wellen öffnen: Plünderer am Waldrand">
+        <Icon name="wave" />
+        <span>Plünderer am Waldrand – vorbereiten, dann unter „Wellen“ starten</span>
+        <span class="gp">Wellen ›</span>
+      </button>
+    );
+  }
+  const rest = g.state.time < w.restUntil;
   return (
-    <button class="goalbar wavebar" onClick={go}>
+    <button class="goalbar wavebar idle" onClick={go} aria-label={`Wellen öffnen: nächste Welle ${w.next}`}>
       <Icon name="wave" />
-      <span>Plünderer am Waldrand – vorbereiten, dann „Welle 1 starten“</span>
+      <span>Wellen · nächste: Welle {w.next}{isBossWave(g.content.combat.waves, w.next) ? ' · Boss' : ''}</span>
+      <span class="gp">{rest ? `Ruhe ${fmtTime(w.restUntil - g.state.time)}` : w.auto ? 'Automatik' : 'bereit ›'}</span>
     </button>
   );
 }

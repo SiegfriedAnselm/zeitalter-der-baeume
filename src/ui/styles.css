@@ -565,3 +565,7 @@ main { flex: 1; position: relative; overflow: hidden; }
 .catwrap-top { flex: none; max-height: 55%; overflow-y: auto; padding: 8px 12px 0; }
 .catwrap-top .wavepanel { margin: 0; }
 .catwrap-tree { flex: 1; position: relative; min-height: 180px; }
+/* Spielerwunsch 0.9.3: Helden-Fähigkeiten in der Wellen-Tafel */
+.wp-abil { display: grid; gap: 6px; }
+.wp-abil-row { display: flex; align-items: center; gap: 8px; }
+.wp-abil .abilbtn { min-height: 44px; }

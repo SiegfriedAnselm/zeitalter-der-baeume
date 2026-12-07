@@ -7,7 +7,7 @@ import { CategorySheet, NodeSheet, OfflineSheet, ResourceSheet, SettingsSheet, V
 import { mapLink } from '../map3d/link';
 import { store, useStore, type Route } from './store';
 import { CategoryView, RealmView, VillageView } from './views';
-import { EnemySheet, WaveBar } from './waves';
+import { EnemySheet, openWaves, WaveBar } from './waves';
 import { TitleScreen } from './title';
 import { goals } from '../data/goals';
 
@@ -190,7 +190,8 @@ function GoalBar() {
       class={'goalbar' + (justDone ? ' done' : '')}
       aria-label={'Ziel: ' + goal.text}
       onClick={() => {
-        if (goal.village) s.select({ kind: 'village' });
+        if (goal.waves) openWaves();
+        else if (goal.village) s.select({ kind: 'village' });
         else if (cat && g.isVisible(cat.id)) s.go({ level: 3, realm: cat.realm, cat: cat.id });
       }}
     >
@@ -214,6 +215,7 @@ function Toasts() {
             s.dismissToast(t.id);
             if (t.go) s.go(t.go);
             if (t.open) s.select(t.open);
+            if (t.waves) openWaves();
           }}
         >
           <i />

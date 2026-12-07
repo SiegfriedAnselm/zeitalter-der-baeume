@@ -189,7 +189,7 @@ try {
     await sleep(800);
     await clickText('Fähigkeiten');
     await sleep(800);
-    // Seit 0.8.5 steht „Auslösen“ im Blatt der Fähigkeit, seit 0.8.2 nur während einer Welle
+    // Seit 0.9.3 steht „Auslösen“ in der Wellen-Tafel (Karte); das Blatt verweist nur noch dorthin
     await page.evaluate(() => {
       const s = (window as any).__store;
       s.game.startWave?.();
@@ -213,14 +213,16 @@ try {
     });
     await sleep(800);
     await shot('angriff-angekuendigt');
+    await page.evaluate(() => (window as any).__store.save());
     await clickText('Plünderer am Waldrand');
-    await sleep(900);
-    await shot('verteidigung-vorbereiten'); // Runde 3, Phase 2.7: öffnet das Mauern-Blatt mit der Wellen-Tafel
+    await sleep(2500);
+    await shot('wellen-reiter-karte'); // 0.9.3: Wellen als eigener Reiter – Karte mit Wellen-Tafel
     await page.evaluate(() => {
       const s = (window as any).__store;
       const g = s.game;
       g.state.nodes.d_wall = { tier: 1, level: 1 };
       g.state.nodes.tw_wood = { tier: 1, level: 1 };
+      g.state.nodes.a_rain = { tier: 1, level: 1 };
       g.recompute();
       g.startWave();
       g.simulate(12);
@@ -261,7 +263,13 @@ try {
     await page.evaluate(() => document.querySelector('.wp-details')?.scrollIntoView({ block: 'start' }));
     await sleep(300);
     await shot('wellen-pluenderliste');
-    await page.evaluate(() => window.scrollTo(0, 0));
+    await clickText('Wellen · nächste');
+    await sleep(500);
+    await shot('wellen-eingeklappt');
+    await page.evaluate(() => (window as any).__store.save());
+    await page.goto('http://localhost:5199/index.html?from=karte');
+    await sleep(1200);
+    await shot('dorf-wellen-reiter');
     await clickText('Holz: ');
     await sleep(400);
     await shot('leiste-holz-offen');

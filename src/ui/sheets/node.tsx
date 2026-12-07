@@ -1,6 +1,5 @@
 // Knoten-Blatt mit Rezept-, Werkzeug-, Auslastungs-, Fluss- und Puffer-Anzeige.
 import { MilitiaControl, TrainControl, UnitHead } from '../army';
-import { AbilityButton } from '../views/hero';
 import { inputs, outputs } from './category';
 import { WorkersBlock } from '../guilds';
 import { convertInput, mainOutput, wearOptions } from '../../engine/formulas';
@@ -188,7 +187,8 @@ export function NodeSheet({ id }: { id: Id }) {
         </>
       )}
       <WorkersBlock key={id} id={id} />
-      {st.level > 0 && def.ability && <div class="sheet-ability"><AbilityButton id={id} /></div>}
+      {/* Spielerwunsch 0.9.3: Im Helden-Ast wird nur gelevelt, ausgelöst wird in der Wellen-Tafel */}
+      {st.level > 0 && def.ability && <p class="small mute sheet-ability">Auslösen im Kampf: oben unter „Wellen“, solange eine Welle läuft.</p>}
       {(() => {
         // Runde 3, Phase 2.7: Werte des Trupps (früher Kopf der Einheiten-Gruppe in der Liste)
         const u = g.content.combat.units.find((x) => x.node === id);

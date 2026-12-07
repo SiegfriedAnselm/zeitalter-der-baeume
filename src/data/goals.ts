@@ -10,6 +10,8 @@ export interface GoalDef {
   /** Wohin das Antippen führt: Kategorie oder Dorf-Blatt. */
   cat?: string;
   village?: boolean;
+  /** Antippen öffnet die Wellen auf der Karte (Spielerwunsch 0.9.3: Wellen als eigener Reiter). */
+  waves?: boolean;
 }
 
 // Runde 3: Leitfaden auf 10 Epochen umgestellt (Urzeit ohne Bretter; Phase 2 schreibt das Urzeit-Drehbuch neu)
@@ -25,7 +27,7 @@ export const goals: GoalDef[] = [
   { text: 'Plünderer warten am Waldrand. Errichte zuerst eine Palisade.', done: { node: 'd_wall' }, cat: 'def_walls' },
   { text: 'Stelle einen Steinsammler ein.', done: { node: 'stonecollector' }, cat: 'stone' },
   { text: 'Erforsche „Werkzeugbau“ und baue den Werkplatz.', done: { node: 'workbench' }, cat: 'tools' },
-  { text: 'Tippe auf „Welle starten“, wenn du bereit bist, und wehre drei Wellen ab.', done: { stat: 'waves.won', gte: 3 }, progress: { stat: 'waves.won', gte: 3 }, cat: 'def_walls' },
+  { text: 'Tippe oben auf „Wellen“, starte die Welle, wenn du bereit bist, und wehre drei Wellen ab.', done: { stat: 'waves.won', gte: 3 }, progress: { stat: 'waves.won', gte: 3 }, waves: true },
   // Runde 3, Phase 2.9: Lager stehen im Dorf-Ast Lagerung, freigeschaltet im Wissen › Lagerung
   { text: 'Erforsche „Vorratsgruben 1“ (Wissen › Lagerung) und grabe eine Vorratsgrube.', done: { node: 'granary' }, cat: 'st_food' },
   { text: 'Schneide Schilf am Ufer – die zweite Faserquelle für Seile.', done: { node: 'reedcutter' }, cat: 'reed' },

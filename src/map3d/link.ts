@@ -5,6 +5,11 @@ export function nodeLink(node: string, slot: string): string {
   return `./index.html?node=${encodeURIComponent(node)}&from=karte&slot=${encodeURIComponent(slot)}`;
 }
 
+/** Wellen-Reiter: die Karte mit der Wellen-Tafel (Spielerwunsch 0.9.3). */
+export function wavesLink(): string {
+  return './karte.html?wellen=1';
+}
+
 /** Link zurück zur Karte, auf den Platz gerichtet, von dem man kam. */
 export function mapLink(slot?: string | null): string {
   return slot ? `./karte.html?slot=${encodeURIComponent(slot)}` : './karte.html';

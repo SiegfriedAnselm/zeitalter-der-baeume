@@ -1,4 +1,4 @@
-// 3D-Karte: eigenes Modul, liest den Spielstand nur – an der Spiellogik ändert sich nichts.
+// 3D-Karte: eigenes Modul. Seit 0.9.3 läuft hier das Spiel weiter (Wellen-Reiter), die Bebauung zeigt den Stand beim Öffnen.
 // Runde 3, Phase 1.5: fester Bebauungsplan, nur der echte Spielstand (keine Vorschau), Versteck, Tipp springt zum Knoten.
 import * as THREE from 'three';
 import { MapControls } from 'three/examples/jsm/controls/MapControls.js';
@@ -6,7 +6,8 @@ import { content } from '../data';
 import { mapLandscape, mapRings, mapSectors, mapSlots, riverDistance, roadDistance, type MapRingId } from '../data/map';
 import { ages } from '../data/ages';
 import { Game } from '../engine/game';
-import { loadGame } from '../engine/save';
+import { store } from '../ui/store';
+import { mountWaves } from './waves';
 import {
   buildBridge, buildForest, buildLeyStone, buildRiver, buildSite, buildSlotModel, buildTower, buildWall, buildWallSite, buildWilds,
   C, mat, type Anim,
@@ -339,8 +340,8 @@ canvas.addEventListener('pointerup', (e) => {
 });
 
 // Nur der eigene Spielstand (Runde 3, Phase 1.5: keine Vorschau-Modi mehr). Ohne Spielstand: Hauptgebäude und Landschaft.
-let game: Game | null = null;
-try { game = loadGame(content, localStorage); } catch { /* alter oder fehlender Stand: leere Karte */ }
+// Spielerwunsch 0.9.3: Der Store lädt den Stand (samt Migration) und lässt ihn auf der Karte weiterlaufen.
+const game: Game | null = store.hasSave ? store.game : null;
 $('#empty').hidden = !!game;
 render(layoutFromGame(game ?? new Game(content)));
 
@@ -354,15 +355,15 @@ function focusSlot(id: string) {
   if (obj) showInfo(obj);
 }
 
-// ── Probe-Welle: Gegner kommen über die Südstraße, Türme schießen ──
+// ── Echte Welle (Wellen-Tafel): Gegner kommen über die Südstraße, Türme schießen ──
 interface Foe { mesh: THREE.Group; hp: number; angle: number; r: number; speed: number }
 interface Shot { mesh: THREE.Mesh; from: THREE.Vector3; foe: Foe; t: number }
 const foes: Foe[] = [];
 const shots: Shot[] = [];
 const arrowGeo = new THREE.CylinderGeometry(0.08, 0.08, 1.4, 4);
 arrowGeo.rotateX(Math.PI / 2);
-function spawnWave() {
-  for (let i = 0; i < 14; i++) {
+function spawnWave(count: number) {
+  for (let i = 0; i < Math.min(24, Math.max(4, count)); i++) {
     const m = new THREE.Group();
     m.add(new THREE.Mesh(new THREE.ConeGeometry(0.6, 1.6, 5), mat(0x7a2a24)));
     m.children[0].position.y = 0.8;
@@ -377,7 +378,10 @@ function spawnWave() {
   focus.set(0, 0, 45);
   goTo('stadt');
 }
-$('#wave').addEventListener('click', spawnWave);
+mountWaves($('#waves'), (start, count) => {
+  if (start) spawnWave(count);
+  else for (const f of foes) f.hp = 0; // Kampf vorbei: übrige Gegner verschwinden
+});
 let fireCd = 0;
 function stepWave(dt: number) {
   // Mit Mauer bleiben die Gegner davor stehen, ohne laufen sie bis an den Platz.

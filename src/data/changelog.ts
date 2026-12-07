@@ -12,6 +12,18 @@ export interface ChangelogEntry {
 
 export const changelog: ChangelogEntry[] = [
   {
+    version: '0.9.3',
+    date: '07.12.2026',
+    title: 'Wellen als eigener Reiter',
+    points: [
+      'Wellen haben einen eigenen Reiter: die Zeile „Wellen“ oben öffnet die Karte mit der Wellen-Tafel. Dort startest du Wellen und siehst den Kampf.',
+      'Die Tafel über dem Verteidigungs-Baum ist weg – der Baum hat wieder Platz.',
+      'Fähigkeiten des Helden löst du jetzt in der Wellen-Tafel aus. Im Helden-Ast werden sie nur gelevelt.',
+      'Die Probe-Welle auf der Karte ist weg; startest du eine echte Welle, laufen die Gegner über die Südstraße.',
+      'Auf der Karte lässt sich die Tafel einklappen.',
+    ],
+  },
+  {
     version: '0.9.2',
     date: '07.12.2026',
     title: 'Wirtschaft und Lagerung',

@@ -558,4 +558,6 @@ Eigene Entscheidungen bei der Umsetzung:
 - **Blatt-Titel einer Stufe zeigt die Stufe** auch vor dem Kauf („Kaserne II“, vorher nur „Kaserne“).
 - **Bot:** erforscht einen Lager-Punkt, sobald ein Gut der Lagergruppe zur Hälfte voll ist; schreibt abgeschlossene Forschung in die Chronik („erforscht: …“), zählt sie aber nicht als Neuigkeit.
 - **Spielstand v19:** Migration schenkt die Lager-Forschung für jedes gebaute oder entdeckte Lager und meldet den Umzug in der Chronik (nur, wenn es Lager gab). Kein Neustart.
+- **Nachtrag 0.9.3 – Wellen als Reiter auf der Karte:** Die Karte nutzt jetzt den Store des Spiels (lädt, tickt, speichert) statt den Stand nur zu lesen – sonst könnte man dort keine Welle starten. Die Bebauung bleibt der Stand beim Öffnen.
+- **Nachtrag 0.9.3 – Fähigkeiten nur in der Wellen-Tafel:** ausgelöst wird nur im Kampf-Hub, das Knoten-Blatt verweist dorthin (Spielerwunsch).
 - **Abgelöste Tests umgeschrieben:** Kosten Kaserne/Schießhaus (`urzeit`), Holzlager-Freischaltung (`wood`), Stufe II zwei Güter (`engine`, `levels`), Karte mit Lagerung/Werkzeugen/Waffenkammer (`map`), Version v19 (`savecut`).
