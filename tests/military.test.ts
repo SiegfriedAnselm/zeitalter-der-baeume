@@ -14,7 +14,7 @@ describe('Gebäude und Militär', () => {
     g.state.stats['made:logs'] = D(150);
     g.simulate(1);
     expect(g.isVisible('buildings')).toBe(true);
-    expect(g.isVisible('b_longhouse')).toBe(true);
+    expect(g.isVisible('b_townhall')).toBe(true);
     expect(g.isVisible('b_barracks')).toBe(false);
   });
 

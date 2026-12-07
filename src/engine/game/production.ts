@@ -74,7 +74,20 @@ export function tick(game: Game, dt: number) {
   }
   game.tickResearch(dt);
   game.tickWaves(dt);
+  clampToCaps(game);
   game.checkDiscoveries(false);
+}
+
+/**
+ * Runde 3, Phase 2.5: Kein Bestand liegt über seiner Lagergrenze. Was darüber liegt (Erstattung, Beute, eine
+ * gesunkene Grenze), verfällt wie bei einem vollen Lager.
+ */
+export function clampToCaps(game: Game) {
+  for (const r of game.content.resources) {
+    const c = game.caps[r.id];
+    const v = game.state.res[r.id];
+    if (c && v && v.gt(c)) game.state.res[r.id] = c;
+  }
 }
 
 export function subRes(game: Game, id: Id, v: Decimal) {

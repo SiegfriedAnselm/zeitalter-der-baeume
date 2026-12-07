@@ -12,6 +12,20 @@ export interface ChangelogEntry {
 
 export const changelog: ChangelogEntry[] = [
   {
+    version: '0.8.2',
+    date: '07.12.2026',
+    title: 'Hotfix',
+    points: [
+      'Gewonnene Wellen werden gezählt – Mission „drei Wellen“ und Auto-Wellen funktionieren (dein Bestwert wird übernommen).',
+      'Das Langhaus heißt jetzt Rathaus.',
+      'Lager halten ihre Grenze: Beute, Lager-Stufen und Überschüsse lassen keinen Bestand mehr darüber steigen.',
+      'Rohstoff-Leiste und Produktionskarten zappeln nicht mehr; „Querverbindung“ heißt jetzt z. B. „Jäger gestärkt +3 %“.',
+      'Andeutungen nur noch eine Epoche voraus; das Vermächtnis steht im Ring der Eisenzeit.',
+      'Fähigkeiten nur während einer Welle, mit dreifacher Abklingzeit. Heldenwerte heißen je Klasse passend (Schuss, Schlag …).',
+      'Waffen nur für Kämpfer: Der Jäger nutzt jetzt einen Jagdspeer (Werkplatz), auch im Aufstieg zur Jungsteinzeit.',
+    ],
+  },
+  {
     version: '0.8.1',
     date: '06.12.2026',
     title: 'Aufgeräumt',

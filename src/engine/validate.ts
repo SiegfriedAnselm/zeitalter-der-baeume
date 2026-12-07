@@ -88,6 +88,30 @@ export function validateContent(c: Content): string[] {
     cond(r.id, r.eureka?.cond);
     r.effects.forEach((e) => eff(r.id, e));
   }
+  // Runde 3, Phase 2.5: Waffen nur für Kampf – Truppen, Held, Türme, Miliz und Militärgebäude (UMBAU-PLAN 2.8)
+  const weapons = new Set(c.resources.filter((r) => r.weapon).map((r) => r.id));
+  const combatRealms = new Set(c.realms.filter((r) => r.combat).map((r) => r.id));
+  const combatCats = new Set(c.categories.filter((x) => x.combat || combatRealms.has(x.realm)).map((x) => x.id));
+  const weaponIn = (rs: Iterable<string>) => [...rs].filter((r) => weapons.has(r));
+  for (const n of c.nodes) {
+    if (combatCats.has(n.category)) continue;
+    // Wer Waffen herstellt, darf Waffen weiterverarbeiten (z. B. später Aufrüsten); sonst nie
+    const makesWeapon = n.effects.some((e) => (e.type === 'produce' && weapons.has(e.res)) || (e.type === 'convert' && weaponIn(Object.keys(e.output)).length > 0));
+    const costRes = [
+      ...n.cost.tiers.flatMap((t) => Object.keys(t)),
+      ...Object.values(n.cost.extras ?? {}).flatMap((s) => Object.keys(s)),
+      ...(n.cost.levels ?? []).flatMap((l) => l.map(([r]) => r)),
+    ];
+    for (const r of weaponIn(costRes)) errors.push(`Waffe ${r} als Kosten bei ${n.id} (kein Kampf-Knoten)`);
+    for (const e of n.effects) {
+      if ((e.type === 'produce' || e.type === 'convert') && e.wear)
+        for (const r of weaponIn(wearOptions(e.wear).map((o) => o.res))) errors.push(`Waffe ${r} als Verschleiß bei ${n.id} (kein Kampf-Knoten)`);
+      if (e.type === 'convert' && !makesWeapon) for (const r of weaponIn(Object.keys(allInputs(e)))) errors.push(`Waffe ${r} als Zutat bei ${n.id} (kein Kampf-Knoten)`);
+    }
+  }
+  for (const a of c.ages) for (const r of weaponIn(Object.keys(a.cost))) errors.push(`Waffe ${r} im Aufstiegs-Tribut zu Epoche ${a.n}`);
+  for (const [age, list] of Object.entries(c.balance.levelFill.perAge)) for (const r of weaponIn(list)) errors.push(`Waffe ${r} als Füllgut der Epoche ${age} (balance.levelFill)`);
+
   for (const a of c.ages) {
     for (const q of a.research ?? []) {
       const req = c.research.find((x) => x.id === q);

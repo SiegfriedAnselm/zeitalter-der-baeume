@@ -16,13 +16,13 @@ export const realms: RealmDef[] = [
     discoverText: '150 Holz! Genug, um an richtige Gebäude zu denken.',
   },
   {
-    id: 'defense', name: 'Verteidigung', desc: 'Mauern, Türme, Fallen', color: '#c63d36', icon: 'defense', ring: 1,
+    id: 'defense', name: 'Verteidigung', desc: 'Mauern, Türme, Fallen', color: '#c63d36', icon: 'defense', ring: 1, combat: true,
     unlock: { flag: 'waveSeen' },
     hint: 'Noch ist es ruhig im Wald …',
     discoverText: 'Späher melden Bewegung am Waldrand. Das Dorf muss sich verteidigen.',
   },
   {
-    id: 'military', name: 'Militär', desc: 'Einheiten aus den Gebäuden', color: '#2c977a', icon: 'military', ring: 1,
+    id: 'military', name: 'Militär', desc: 'Einheiten aus den Gebäuden', color: '#2c977a', icon: 'military', ring: 1, combat: true,
     unlock: { node: 'b_barracks' },
     discoverText: 'Die Kaserne steht. Das Dorf kann Truppen ausbilden.',
     hint: 'Ohne Kaserne keine Krieger.',
@@ -33,7 +33,7 @@ export const realms: RealmDef[] = [
     hint: 'Noch arbeitet nur eine Hand im Dorf …',
     discoverText: 'Der Holzfäller braucht jemanden, der die Axt schwingt. In den Gilden nimmst du Bewohner auf und teilst sie ein.',
   },
-  { id: 'hero', name: 'Held', desc: 'Kampf, Fähigkeiten, Führung', color: '#8b5bcb', icon: 'hero', ring: 1 },
+  { id: 'hero', name: 'Held', desc: 'Kampf, Fähigkeiten, Führung', color: '#8b5bcb', icon: 'hero', ring: 1, combat: true },
   {
     id: 'knowledge', name: 'Wissen', desc: 'Forschung und Heureka', color: '#3a78c6', icon: 'knowledge', ring: 1,
     unlock: { any: [{ age: 2 }, { node: 'campfire' }] },
@@ -47,7 +47,7 @@ export const realms: RealmDef[] = [
     discoverText: 'Die Eisenzeit (Antike) bricht an: Tempel und Wunder werden möglich.',
   },
   {
-    id: 'legacy', name: 'Vermächtnis', desc: 'Bleibt für immer', color: '#e0a640', icon: 'legacy', ring: 1,
+    id: 'legacy', name: 'Vermächtnis', desc: 'Bleibt für immer', color: '#e0a640', icon: 'legacy', ring: 4,
     unlock: { any: [{ age: 4 }, { flag: 'prestiged' }] },
     tease: { age: 3 },
     hint: 'Was bleibt, wenn eine Epoche endet?',

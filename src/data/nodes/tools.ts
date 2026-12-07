@@ -15,13 +15,15 @@ export const toolNodes: NodeDef[] = [
     // Runde 3, Phase 2: „Werkplatz“ (ersetzt die Werkbank, Kennung bleibt) mit den Rezepten aus docs/REZEPTE.md.
     // Feuerstein ist knapp: Steinaxt, Schaber und Pfeilspitzen (für den Knochenspeer) brauchen ihn – Werkzeug oder Speer.
     id: 'workbench', category: 'tools', name: 'Werkplatz', icon: 'hammer', hireLabel: 'Aufbauen',
-    desc: 'Der Werkzeugmacher bindet Feuerstein, Holz, Knochen und Seil zu Werkzeugen und Speeren – eines nach dem anderen. Wähle, was er macht, oder lass ihn das Knappste machen. Feuerstein reicht nicht für alles: Werkzeug oder Speer?',
+    desc: 'Der Werkzeugmacher bindet Feuerstein, Holz, Knochen und Seil zu Werkzeugen, Jagd- und Knochenspeeren – eines nach dem anderen. Wähle, was er macht, oder lass ihn das Knappste machen. Feuerstein reicht nicht für alles: Werkzeug oder Speer?',
     effects: [
       { type: 'convert', input: { flint: 1, logs: 1, ropes: 1 }, output: { stoneaxe: 1 }, perMin: 2 },
       { type: 'convert', input: { logs: 1, stone: 1, ropes: 1 }, output: { stonehammer: 1 }, perMin: 2 },
       { type: 'convert', input: { logs: 2 }, output: { diggingstick: 1 }, perMin: 2 },
       { type: 'convert', input: { flint: 1, stone: 1 }, output: { scraper: 1 }, perMin: 2 },
       { type: 'convert', input: { bones: 2, logs: 1, ropes: 1, arrowheads: 1 }, output: { bonespear: 1 }, perMin: 2 },
+      // Runde 3, Phase 2.5: Jagdspeer – das Werkzeug des Jägers (Waffen gehen nur noch an Kämpfer)
+      { type: 'convert', input: { bones: 1, logs: 2, arrowheads: 1 }, output: { huntspear: 1 }, perMin: 2 },
       { type: 'convert', input: { flint: 1 }, output: { arrowheads: 3 }, perMin: 2 },
       // Bast: aus Rinde werden Fasern (Abnehmer für die Rinde, docs/REZEPTE.md)
       { type: 'convert', input: { bark: 2 }, output: { fibers: 1 }, perMin: 2 },

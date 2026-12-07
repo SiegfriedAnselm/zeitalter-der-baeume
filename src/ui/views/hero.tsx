@@ -63,11 +63,15 @@ export function AbilityButton({ id }: { id: Id }) {
   const cd = g.abilityCooldown(id);
   const until = g.state.abilities[id]?.until ?? 0;
   const left = Math.max(0, until - g.state.time);
-  const frac = active ? left / def.ability!.duration : cd > 0 ? 1 - cd / def.ability!.cooldown : 1;
+  const a = g.state.abilities[id];
+  const total = a ? a.ready - (a.until - def.ability!.duration) : def.ability!.cooldown;
+  const frac = active ? left / def.ability!.duration : cd > 0 ? 1 - cd / total : 1;
+  // Runde 3, Phase 2.5: nur während einer laufenden Welle auslösbar
+  const noWave = !g.state.waves.battle && !active && cd <= 0;
   return (
     <button
-      class={'abilbtn' + (active ? ' active' : cd > 0 ? ' cooling' : ' ready')}
-      disabled={active || cd > 0}
+      class={'abilbtn' + (active ? ' active' : cd > 0 ? ' cooling' : noWave ? '' : ' ready')}
+      disabled={active || cd > 0 || noWave}
       aria-label={`${def.name} auslösen`}
       style={{ '--p': `${(frac * 100).toFixed(1)}%` } as any}
       onClick={(e) => {
@@ -79,7 +83,7 @@ export function AbilityButton({ id }: { id: Id }) {
       }}
     >
       <Icon name="bolt" />
-      {active ? `aktiv ${Math.ceil(left)} s` : cd > 0 ? `${Math.ceil(cd)} s` : 'Auslösen'}
+      {active ? `aktiv ${Math.ceil(left)} s` : cd > 0 ? `${Math.ceil(cd)} s` : noWave ? 'in der Welle' : 'Auslösen'}
     </button>
   );
 }

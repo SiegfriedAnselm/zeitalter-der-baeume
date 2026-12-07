@@ -16,7 +16,7 @@ export const research: ResearchDef[] = [
   },
   {
     id: 'toolmaking', category: 'r_stone', ring: 1, name: 'Werkzeugbau', icon: 'hammer', knowledge: 10, time: 90,
-    desc: 'Stein, Stiel und Seil: Der Werkplatz öffnet sich – Steinaxt, Steinhammer, Grabstock, Schaber, Knochenspeer und Pfeilspitzen.',
+    desc: 'Stein, Stiel und Seil: Der Werkplatz öffnet sich – Steinaxt, Steinhammer, Grabstock, Schaber, Jagd- und Knochenspeer und Pfeilspitzen.',
     eureka: { cond: { stat: 'made:ropes', gte: 3 }, text: '3 Seile gedreht' },
     effects: [],
   },
@@ -61,7 +61,7 @@ export const research: ResearchDef[] = [
   },
   {
     id: 'glueboiling', category: 'r_stone', ring: 3, name: 'Leimsieden', icon: 'plate', knowledge: 50, time: 600, requires: ['trapping'],
-    desc: '+10 % Platten. Schlüssel für Plattenwerk L5 und Langhaus L5.',
+    desc: '+10 % Platten. Schlüssel für Plattenwerk L5 und Rathaus L5.',
     eureka: { cond: { node: 'hunter', level: 4 }, text: 'Jäger auf Level 4' },
     effects: [{ type: 'stat', key: 'prod%:plates', amount: 0.1 }],
   },
@@ -132,7 +132,7 @@ export const research: ResearchDef[] = [
   {
     id: 'carpentry', category: 'r_craft', ring: 3, name: 'Zimmerei', icon: 'saw', knowledge: 150, time: 1800, requires: ['forestcare'],
     desc: '+10 % Bretter. Schlüssel für Holz Stufe II.',
-    eureka: { cond: { node: 'b_longhouse', level: 4 }, text: 'Langhaus auf Level 4' },
+    eureka: { cond: { node: 'b_townhall', level: 4 }, text: 'Rathaus auf Level 4' },
     effects: [{ type: 'stat', key: 'prod%:planks', amount: 0.1 }],
   },
   {

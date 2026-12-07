@@ -43,13 +43,15 @@ export const heroNodes: NodeDef[] = [
   // ---------------------------------------------------------------- Angriff
   {
     id: 'h_power', category: 'hero_attack', name: 'Schlagstärke', icon: 'sword',
+    nameBy: { choice: 'heroClass', names: { '': 'Angriff', melee: 'Schlagstärke', ranged: 'Schuss' } },
     desc: 'Mehr Schaden pro Treffer.',
     effects: [{ type: 'stat', key: 'hero.atk', amount: 5 }],
     cost: atkCost(20),
   },
   {
     id: 'h_speed', category: 'hero_attack', name: 'Schlaggeschwindigkeit', icon: 'bolt',
-    desc: 'Häufiger zuschlagen: +10 % Angriffe je Level.',
+    nameBy: { choice: 'heroClass', names: { '': 'Geschwindigkeit', melee: 'Schlaggeschwindigkeit', ranged: 'Schussgeschwindigkeit' } },
+    desc: 'Häufiger angreifen: +10 % Angriffe je Level.',
     unlock: { node: 'h_power', level: 2 },
     hint: 'Kraft allein reicht nicht – Tempo zählt.',
     effects: [{ type: 'stat', key: 'hero.aps%', amount: 0.1, growth: 1 }],
@@ -57,9 +59,10 @@ export const heroNodes: NodeDef[] = [
   },
   {
     id: 'h_reach', category: 'hero_attack', name: 'Schlagreichweite', icon: 'target',
+    nameBy: { choice: 'heroClass', names: { '': 'Reichweite', melee: 'Schlagreichweite', ranged: 'Reichweite' } },
     desc: 'Trifft Gegner früher, bevor sie die Mauer erreichen.',
     unlock: { node: 'h_power', level: 3 },
-    hint: 'Wer weiter reicht, schlägt öfter zu.',
+    hint: 'Wer weiter reicht, trifft öfter.',
     effects: [{ type: 'stat', key: 'hero.range', amount: 0.5 }],
     cost: atkCost(40),
   },

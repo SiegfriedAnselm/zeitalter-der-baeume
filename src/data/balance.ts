@@ -24,8 +24,8 @@ export const balance: Balance = {
     perAge: {
       1: ['logs', 'stone', 'food', 'fibers', 'bark', 'fur', 'bones', 'ropes', 'stoneaxe', 'knowledge'],
       2: ['planks', 'blocks', 'coal', 'ropes', 'stoneaxe', 'food', 'knowledge'],
-      3: ['bronze', 'cloth', 'leather', 'plates', 'chisel', 'wool', 'arrows'],
-      4: ['iron', 'coins', 'marble', 'faith', 'saw', 'swords', 'culture'],
+      3: ['bronze', 'cloth', 'leather', 'plates', 'chisel', 'wool'],
+      4: ['iron', 'coins', 'marble', 'faith', 'saw', 'culture'],
       5: ['steel', 'marble', 'culture', 'coins', 'faith'],
       6: ['books', 'gunpowder', 'paper', 'steel', 'culture'],
       7: ['goods', 'steam', 'books', 'steel', 'gunpowder'],
@@ -88,6 +88,8 @@ export const balance: Balance = {
   ageWave: { 2: 10, 3: 25 },
   /** Verschleiß: Fehlt der Betriebsstoff, arbeitet das Glied mit 25 % Leistung (Runde 3, PK 0.3; vorher 50 %). */
   wearMissing: 0.25,
+  /** Runde 3, Phase 2.5: Abklingzeit der Helden-Fähigkeiten = Datenwert × diesem Faktor (grob angehoben, Feinschliff Phase 9). */
+  abilityCooldownMult: 3,
   /**
    * Puffer je Gebäude (Runde 3, Plan 2.4): Eingangs- und Ausgangspuffer je Gut = 15 % der Lagergrenze. Güter ohne
    * Grenze (Wissen, Glaube …) puffern den Bedarf für 10 s. Über den laufenden Bedarf hinaus füllt sich der Eingang mit

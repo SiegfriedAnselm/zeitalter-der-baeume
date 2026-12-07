@@ -369,6 +369,18 @@ export class Game {
     return conditions.firstHiddenIndex(this, list);
   }
 
+  baseName(id: Id) {
+    return shop.baseName(this, id);
+  }
+
+  epochOf(id: Id) {
+    return conditions.epochOf(this, id);
+  }
+
+  withinReach(id: Id) {
+    return conditions.withinReach(this, id);
+  }
+
   isResourceKnown(id: Id) {
     return conditions.isResourceKnown(this, id);
   }

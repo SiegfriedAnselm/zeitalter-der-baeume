@@ -5,7 +5,7 @@ import { convertInput, levelCost, wearOptions } from '../src/engine/formulas';
 import { Game } from '../src/engine/game';
 import { D } from '../src/engine/num';
 import { fillWorkplaces } from '../src/engine/residents';
-import { deserialize, serialize } from '../src/engine/state';
+import { SAVE_VERSION, deserialize, serialize } from '../src/engine/state';
 import type { NodeDef } from '../src/engine/types';
 
 /**
@@ -77,9 +77,12 @@ describe('Urzeit-Rezepte mit Nebenprodukten', () => {
     expect(conv('workbench').find((e) => e.output.bonespear)!.input.arrowheads).toBeGreaterThan(0);
   });
 
-  it('Knochenspeer-Kreislauf: Der Jäger verschleißt ab Level 3 Knochenspeere, der Werkplatz macht sie aus seinen Knochen', () => {
+  // Runde 3, Phase 2.5: Waffen nur für Kampf – der Jäger verschleißt den Jagdspeer statt des Knochenspeers (UMBAU-PLAN 2.8)
+  it('Jagdspeer-Kreislauf: Der Jäger verschleißt ab Level 3 Jagdspeere, der Werkplatz macht sie aus seinen Knochen', () => {
     const e = byId.get('hunter')!.effects.find((x) => x.type === 'produce')!;
-    expect(wearOptions((e as any).wear).map((o) => o.res)).toEqual(['bonespear']);
+    expect(wearOptions((e as any).wear).map((o) => o.res)).toEqual(['huntspear']);
+    const wb = byId.get('workbench')!.effects.find((x) => x.type === 'convert' && 'huntspear' in x.output) as any;
+    expect(wb.input.bones).toBeGreaterThan(0);
     expect((e as any).wear.fromTier).toBe(1);
     expect((e as any).wear.fromLevel).toBe(3);
   });
@@ -127,8 +130,9 @@ describe('Urzeit-Rezepte mit Nebenprodukten', () => {
     expect(thin.map((r) => `${r}: ${[...(users[r] ?? [])].join(', ')}`)).toEqual([]);
   });
 
-  it('Aufstieg 1 → 2 kostet Urzeit-Güter (Holz, Nahrung, Stein, Seil, Fell, Knochenspeer)', () => {
-    expect(Object.keys(content.ages[1].cost).sort()).toEqual(['bonespear', 'food', 'fur', 'logs', 'ropes', 'stone']);
+  // Runde 3, Phase 2.5: Jagdspeer statt Knochenspeer im Tribut (Waffen nur für Kampf)
+  it('Aufstieg 1 → 2 kostet Urzeit-Güter (Holz, Nahrung, Stein, Seil, Fell, Jagdspeer)', () => {
+    expect(Object.keys(content.ages[1].cost).sort()).toEqual(['food', 'fur', 'huntspear', 'logs', 'ropes', 'stone']);
   });
 
   it('Truppen der Urzeit kosten Urzeit-Güter; Kaserne und Schießhaus ebenso; Palisade aus Holz und Seil', () => {
@@ -224,7 +228,7 @@ describe('Spielstand v13 → v14 (Nahrung in Sorten, Wald-Knoten)', () => {
 
   it('alte Nahrung wird zu Beeren (1 : 1, auch im Puffer), der Wald steht und ist voll', () => {
     const s = deserialize(v13(), content);
-    expect(s.version).toBe(14);
+    expect(s.version).toBe(SAVE_VERSION); // Runde 3, Phase 2.5: läuft weiter bis v16
     expect(s.res.food).toBeUndefined();
     expect(s.res.berries.toNumber()).toBe(77);
     expect(s.nodes.gatherer.buf?.out).toEqual({ berries: 3 });

@@ -565,8 +565,10 @@ export function finishBattle(g: Game, b: BattleState, won: boolean): WaveResult 
     for (const [r, v] of Object.entries(w.reward.loot)) {
       if (!g.isResourceKnown(r)) continue;
       const amount = v * Math.pow(w.reward.lootGrowth, b.wave - 1);
-      const cap = g.cap(r);
-      const add = cap ? Math.min(amount, Math.max(0, cap.sub(g.res(r)).toNumber())) : amount;
+      // Runde 3, Phase 2.5: Platz der Sorte zählt, in die die Beute wirklich geht (Nahrung → Ausweich-Sorte)
+      const [into, factor] = g.route(r, 1);
+      const cap = g.cap(into);
+      const add = cap ? Math.min(amount, Math.max(0, cap.sub(g.res(into)).toNumber()) / factor) : amount;
       if (add > 0) {
         g.gain(r, D(add));
         loot[r] = add;

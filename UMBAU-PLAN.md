@@ -157,7 +157,7 @@ Grundlage: `docs/spieltest-0.8.0/Game-Design-und-Entwicklungsnotizen.docx` und d
 - **Bauzeiten:** Bau und Ausbau aller Gebäude (auch Rohstoff-Gebäude wie der Holzfäller) kosten Zeit, steigend mit dem Level. Bewohner lernen weiterhin ohne Bauzeit. Platzhalter für Level 5 je Epoche: E1 6 min, E2 15 min, E3 45 min, E4 2 h, E5 5 h, E6 14 h, E7 1,5 Tage, E8 4 Tage, E9 12 Tage, E10 30 Tage; Level 1 etwa ein Zehntel davon. Alles in `balance.ts`. Die echten Dauern legt Phase 13.6 fest; lange Wartezeiten wie bei Kingshot sind erwünscht, dürfen aber nicht früh eskalieren.
 - **Bauarbeiter:** neuer Beruf, im Rathaus besetzt und levelbar. Jeder Bauarbeiter ist ein Bauplatz; höchstens 5, erreicht in Epoche 10. Ein höheres Bauarbeiter-Level verkürzt die Bauzeit. Wer den Bauarbeiter fertig gelevelt hat, kann nichts anderes mehr lernen.
 - **Offline:** Alle Zeitgeber laufen in voller Geschwindigkeit weiter (Bauen, Forschen, Ausbilden, Lernen). Nur die Produktion hat die Offline-Bremse (2.4).
-- **Langhaus heißt Rathaus** (Kennung `b_longhouse` bleibt).
+- **Langhaus heißt Rathaus** (umgesetzt in Phase 2.5; die Kennung wurde mit Migration zu `b_townhall`).
 - **Spielstand:** einmaliger Neustart in Phase 2.8 erlaubt.
 
 ## 3. Regeln für jede Phase
@@ -230,7 +230,7 @@ Ziel: Die Karte wird **einmal** für das ganze Spiel geplant, damit spätere Pha
 ### Phase 2.4 – Aufräumen ✅ (0.8.1)
 Kein geändertes Spielverhalten. `src/engine/game.ts` in thematische Module unter `src/engine/game/` aufgeteilt, `src/ui/sheets.tsx` und `src/ui/views.tsx` je Blatt bzw. Ebene in `src/ui/sheets/` und `src/ui/views/`; Sim-Ausgabe vorher/nachher identisch. `CLAUDE.md` ist die einzige Arbeitsanweisung (Landkarte, Ablauf in 8 Schritten, feste Regeln). Spieltest 0.8.0 als Abschnitt 2.8 und neue Phasen eingetragen; Notizen und Bilder liegen in `docs/spieltest-0.8.0/`.
 
-### Phase 2.5 – Hotfix
+### Phase 2.5 – Hotfix ✅ (0.8.2)
 - **Wellenzähler:** Die Stat `waves.won` wird nie erhöht. Davon hängen ab: die Mission „drei Wellen“ (0/3), Auto-Wellen ab 5 (`defense.ts`), ein Verteidigungsknoten ab 10, eine Heureka bei 25. Richtig zählen (Bestwert oder bei jedem Sieg), mit Migration aus `waves.best`.
 - **„(Querverbindung)“** ersetzen durch eine kurze Notiz wie „Jäger gestärkt +3 %“ (Spielerwunsch, Bild 10). Ist der Zielknoten noch unbekannt, steht dort nichts statt „??? +3 %“. Auch die Zeile „Querverbindung“ im Knoten-Blatt umbenennen.
 - **Nichts zappelt:** Rohstoff-Kacheln mit fester Breite und gleich breiten Ziffern; fester Platz für Engpass-/Status-Banner in den Produktionskarten (Bild 11); die „+1“-Zahlen überlappen den Titel nicht.

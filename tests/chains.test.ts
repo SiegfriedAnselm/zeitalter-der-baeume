@@ -89,10 +89,10 @@ describe('Kettenregeln (alle Ketten)', () => {
   });
 });
 
-/** Querschnitt für den Aufstieg in die Jungsteinzeit erfüllen (Runde 3: Welle, Langhaus L2, 5 Bewohner, je Urzeit-Kette ein Glied L3). */
+/** Querschnitt für den Aufstieg in die Jungsteinzeit erfüllen (Runde 3: Welle, Rathaus L2, 5 Bewohner, je Urzeit-Kette ein Glied L3). */
 function meetAge2(g: Game) {
   g.state.waves.best = content.balance.ageWave[2];
-  g.state.nodes.b_longhouse = { tier: 1, level: 2 };
+  g.state.nodes.b_townhall = { tier: 1, level: 2 };
   // Runde 3, Phase 2: Urzeit-Ketten sind Holz, Nahrung, Stein, Lagerfeuer und Werkplatz
   g.state.nodes.campfire = { tier: 1, level: 3 };
   g.state.nodes.workbench = { tier: 1, level: 3 };
@@ -184,7 +184,7 @@ describe('Rohstoff-Ketten Zeitalter 1–3', () => {
     meetAge2(g);
     expect(g.ageInfo().reqsOk).toBe(true);
     expect(g.ageInfo().ok).toBe(true);
-    const prodBefore = g.stats['prod%:*'] ?? 0; // Langhaus wirkt schon
+    const prodBefore = g.stats['prod%:*'] ?? 0; // Rathaus wirkt schon
     expect(g.ageUp('craft')).toBe(true);
     expect(g.state.age).toBe(2);
     expect(g.state.doctrines[2]).toBe('craft');

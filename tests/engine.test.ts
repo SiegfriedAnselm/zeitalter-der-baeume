@@ -272,13 +272,22 @@ describe('Wahlen und Fähigkeiten', () => {
     g.state.nodes.skill = { tier: 1, level: 1 };
     g.recompute();
     expect(g.stats['prod%:a']).toBeUndefined();
-    expect(g.activateAbility('skill')).toBe(true);
-    expect(g.stats['prod%:a']).toBe(1);
+    // Runde 3, Phase 2.5: nur während einer laufenden Welle; Abklingzeit = Datenwert × abilityCooldownMult
     expect(g.activateAbility('skill')).toBe(false);
+    const wave = () => (g.state.waves.battle = { wave: 1 } as any);
+    wave();
+    expect(g.activateAbility('skill')).toBe(true);
+    g.state.waves.battle = null;
+    expect(g.stats['prod%:a']).toBe(1);
+    wave();
+    expect(g.activateAbility('skill')).toBe(false);
+    g.state.waves.battle = null;
     g.simulate(11);
     expect(g.stats['prod%:a']).toBeUndefined();
-    expect(g.abilityCooldown('skill')).toBeCloseTo(19, 5);
-    g.simulate(20);
+    const cd = 30 * g.balance.abilityCooldownMult;
+    expect(g.abilityCooldown('skill')).toBeCloseTo(cd - 11, 5);
+    g.simulate(cd - 11);
+    wave();
     expect(g.activateAbility('skill')).toBe(true);
   });
 });

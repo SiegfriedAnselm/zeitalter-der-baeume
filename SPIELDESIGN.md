@@ -138,7 +138,7 @@ Jeder Aufstieg braucht **alle drei** (Plan 2.5):
 | **Gilden** | erster Bewohner | Bewohner, Berufe, Berufsbaum, Wohnhaus |
 | **Verteidigung** | erste Welle angekündigt | Mauern, Türme, Fallen, Aufklärung |
 | **Wirtschaft** | erstes verarbeitetes Gut | Logistik, Lager; ab Epoche 3 **Energie**, ab 4 **Träger** |
-| **Gebäude** | erste Bauten | Dorfgebäude (Langhaus, Lager, Heilerhütte …) und Militärgebäude |
+| **Gebäude** | erste Bauten | Dorfgebäude (Rathaus, Lager, Heilerhütte …) und Militärgebäude |
 | **Militär** | Kaserne | Einheiten, Miliz |
 | **Wissen** | Lagerfeuer (Urzeit) | Forschung (1 aktiv + 1 Warteschlange, levelbar), Heureka |
 | **Glaube & Kultur** | Epoche 4 | Schrein, Tempel, Priester, Kultur, Wunder; in Epoche 10 göttlich/satanisch |
@@ -627,7 +627,7 @@ Umgesetzt in 0.8.0; Zeiten aus der Sim (gieriger Standard-Bot, `npm run sim`), E
 | ~3:10 | Erster **Feuerstein** → **Lagerfeuer** (Seil aus Fasern oder Schilf + Faser, gebratenes Fleisch, Wissen). |
 | ~4:15 | Lagerfeuer gebaut → Reich **Wissen** (Feuer machen, Werkzeugbau, Fallen, Vorratsgruben 1) und **Schilf**; erste Seile nach gut 4 min. |
 | ~4–8 | Verteidigung: **Palisade** (Holz + Seil), Holzturm, Fallen; erste Wellen (Welle 5 nach 7 min). |
-| ~8–15 | **Langhaus**, Lager (Schilf, Stein, Holz), Gilden, Level 2–3 der Starttätigkeiten. |
+| ~8–15 | **Rathaus** (bis 0.8.1 „Langhaus“), Lager (Schilf, Stein, Holz), Gilden, Level 2–3 der Starttätigkeiten. |
 | ~15–30 | **Werkzeugbau** → **Werkplatz** (Steinaxt, Steinhammer, Grabstock, Schaber, Knochenspeer, Pfeilspitzen, Bast); Jäger ab Level 3 mit Knochenspeer-Verschleiß; Lehrlinge. |
 | ~30–60 | **Vorratsgrube**, Palisade L2 → **Kaserne** und **Schießhaus** (Keulenkrieger, Schleuderer); Aufstieg in die Jungsteinzeit (Bot: 42–63 min). |
 

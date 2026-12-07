@@ -99,7 +99,7 @@ function NodeCard({ n, color }: { n: NodeDef; color: string }) {
       </div>
       <div>
         <div class="title">
-          <h3>{st.level > 0 ? g.nodeName(n.id) : n.name}</h3>
+          <h3>{st.level > 0 ? g.nodeName(n.id) : g.baseName(n.id)}</h3>
           <Pips level={st.level} max={maxL} />
         </div>
         <div class="fx">{fx}</div>
@@ -123,7 +123,7 @@ function NodeCard({ n, color }: { n: NodeDef; color: string }) {
       {st.level > 0 && (m || isConv || n.ability) && (
         <div class={'status ' + status.cls} style={{ gridColumn: '2 / -1' }}>
           {!n.ability && <span class="dotlive" />}
-          {!n.ability && status.text}
+          {!n.ability && <span class="stxt">{status.text}</span>}
           {n.job && <WorkerBadge id={n.id} />}
           {m && m.limit !== 'paused' && st.level > 0 && <span class="mute num">· {outRateText(g, n)}</span>}
           {n.ability && <AbilityButton id={n.id} />}
@@ -321,7 +321,7 @@ export function CategoryView({ realm, cat }: { realm: Id; cat: Id }) {
       {resIds.length > 0 && <Stocks g={g} resIds={resIds} color={r.color} />}
       {chain.length > 0 && (() => {
         const b = bottleneck(g, chain);
-        return b ? <div class="bottleneck" role="status">{b}</div> : null;
+        return <div class={'bottleneck' + (b ? '' : ' none')} role="status">{b ?? ' '}</div>;
       })()}
       {realm === 'hero' && g.chosen('heroClass') && <HeroPanel />}
       {realm === 'defense' && <WavePanel />}

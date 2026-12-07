@@ -29,7 +29,7 @@ export const goals: GoalDef[] = [
   { text: 'Erforsche „Vorratsgruben 1“ und grabe eine Vorratsgrube.', done: { node: 'granary' }, cat: 'food' },
   { text: 'Schneide Schilf am Ufer – die zweite Faserquelle für Seile.', done: { node: 'reedcutter' }, cat: 'reed' },
   { text: 'Baue ein Holzlager, bevor das Holz überquillt.', done: { node: 'woodstore' }, cat: 'wood' },
-  { text: 'Baue ein Langhaus.', done: { node: 'b_longhouse' }, cat: 'b_village' },
+  { text: 'Baue ein Rathaus.', done: { node: 'b_townhall' }, cat: 'b_village' },
   { text: 'Baue eine Kaserne und bilde Keulenkrieger aus.', done: { node: 'b_barracks' }, cat: 'b_military' },
   { text: 'Steige im Dorf in die Jungsteinzeit auf und wähle eine Doktrin.', done: { age: 2 }, village: true },
   { text: 'Baue das Sägewerk.', done: { node: 'sawmill' }, cat: 'wood' },

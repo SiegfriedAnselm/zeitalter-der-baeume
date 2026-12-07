@@ -75,7 +75,14 @@ export function nodeName(game: Game, id: Id, tier?: number): string {
   const def = game.nodeById.get(id)!;
   const t = tier ?? game.node(id).tier;
   if (def.tierNames && def.tierNames[t - 1]) return def.tierNames[t - 1];
-  return `${def.name} ${roman(t)}`;
+  return `${game.baseName(id)} ${roman(t)}`;
+}
+
+/** Grundname eines Knotens (ohne Stufe); mit `nameBy` abhängig von einer Wahl (Runde 3, Phase 2.5). */
+export function baseName(game: Game, id: Id): string {
+  const def = game.nodeById.get(id)!;
+  if (!def.nameBy) return def.name;
+  return def.nameBy.names[game.chosen(def.nameBy.choice) ?? ''] ?? def.name;
 }
 
 /** Gewählte Option einer Wahl oder undefined. */

@@ -33,11 +33,12 @@ export function describeEffect(g: Game, e: Effect, tier: number, level: number):
       return v.gt(0) ? name : '';
     }
     case 'stat': {
-      // Querverbindung: verstärkt genau einen anderen Knoten
+      // Querverbindung: verstärkt genau einen anderen Knoten – kurz „Jäger gestärkt +3 %“ (Spieltest 0.8.0, Bild 10).
+      // Ein noch unbekannter Zielknoten wird nicht verraten: dann steht dort nichts.
       if (e.key.startsWith('node%:')) {
         const target = e.key.slice(6);
-        const name = g.isVisible(target) ? g.nodeById.get(target)?.name ?? target : '???';
-        return `${name} ${fmtStat(v.toNumber(), 'pct')} (Querverbindung)`;
+        if (!g.isVisible(target)) return '';
+        return `${g.nodeById.get(target)?.name ?? target} gestärkt ${fmtStat(v.toNumber(), 'pct')}`;
       }
       const l = statLabel(e.key, (id) => resName(g, id), (id) => g.content.storageGroups.find((x) => x.id === id)?.name ?? id);
       return `${l.name} ${fmtStat(v.toNumber(), l.fmt)}`;

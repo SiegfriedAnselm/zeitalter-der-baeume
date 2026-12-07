@@ -63,9 +63,12 @@ export function effectValue(e: Effect, tier: number, level: number, b: Balance):
   if (e.type === 'storage') {
     // Lager wachsen je Level so stark wie die Levelkosten (geometrisch), sonst passen hohe Level nicht hinein.
     if (level <= 0) return D(0);
-    return D(e.amount)
+    const v = D(e.amount)
       .mul(D(b.storageLevelMult).pow(level - 1))
       .mul(D(e.tierFactor ?? b.storageTierFactor).pow(tier - 1));
+    // Runde 3, Phase 2.5: Ein Stufenaufstieg darf das Lager nie verkleinern (Stufe II L1 ≥ Stufe I L5) –
+    // sonst stand der Bestand danach über der Grenze (Spieltest 0.8.0, Bild 1).
+    return tier > 1 ? Decimal.max(v, effectValue(e, tier - 1, b.maxLevel, b)) : v;
   }
   return scale(effectBase(e), e, tier, level, b);
 }

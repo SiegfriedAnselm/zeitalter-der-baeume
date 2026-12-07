@@ -72,7 +72,7 @@ export const weaves: Record<Id, Weave> = {
     t2: all(R('carpentry'), N('sawmill', 1, 2)),
     t3: R('forestry'),
     wear: tool('scraper', 60, [['saw', 180, 0.2]], stone),
-    push: { b_longhouse: 0.02 },
+    push: { b_townhall: 0.02 },
   },
   woodstore: { ladder: { 2: ['planks'], 4: ['ropes'], 5: ['blocks'] }, l5: R('storagepits'), t2: N('b_warehouse', 2), t3: N('b_warehouse', 4) },
 
@@ -87,16 +87,18 @@ export const weaves: Record<Id, Weave> = {
     push: { b_hospital: 0.02 },
   },
   hunter: {
-    // Runde 3, Phase 2: Schlingen aus Fasern, Klingen aus Feuerstein; ab L3 verschleißt der Knochenspeer (Kreislauf)
+    // Runde 3, Phase 2: Schlingen aus Fasern, Klingen aus Feuerstein; ab L3 verschleißt der Jagdspeer (Kreislauf;
+    // Phase 2.5: Jagdspeer statt Knochenspeer – Waffen gehen nur an Kämpfer)
     ladder: { 2: ['fibers'], 3: ['flint'], 4: ['ropes'], 5: ['bark'] },
     l5: R('trapping'),
     t2: all(R('calendar'), R('archery')),
     t3: all(R('ironplow'), N('bowyer', 3)),
-    wear: tool('bonespear', 24, [], { tier: 1, level: 3 }),
+    wear: tool('huntspear', 24, [], { tier: 1, level: 3 }),
     push: { sc_scout: 0.05, trap_pits: 0.03 },
   },
   fisher: {
-    ladder: { 2: ['reed'], 4: ['ropes'], 5: ['planks'] },
+    // Runde 3, Phase 2.5: Speerfischen – der Jagdspeer ist auch das Werkzeug des Fischers (Stufe II statt Pfeilen)
+    ladder: { 2: ['reed'], 3: ['huntspear'], 4: ['ropes'], 5: ['planks'] },
     l5: all(R('wickerwork'), N('ropery', 3)),
     t2: R('calendar'),
     t3: R('ironplow'),
@@ -195,12 +197,13 @@ export const weaves: Record<Id, Weave> = {
   shepherd: { ladder: { 2: ['ropes'], 4: ['shears'], 5: ['planks'] }, l5: all(N('field', 4), R('mooncalendar')), t2: R('husbandry'), wear: tool('shears', 50), push: { ropery: 0.05 } },
   weaver: { ladder: { 2: ['planks'], 4: ['ropes'], 5: ['shears'] }, l5: R('loom'), t2: R('husbandry'), push: { b_windmill: 0.03 } },
   chickens: { ladder: { 2: ['reed'], 4: ['planks'], 5: ['blocks'] }, l5: N('field', 3), t2: R('husbandry'), push: { fletcher: 0.03 } },
-  cattle: { ladder: { 2: ['ropes'], 4: ['blocks'], 5: ['scraper'] }, l5: all(R('tanning'), N('field', 5)), t2: R('husbandry'), push: { field: 0.05, carts: 0.03 } },
+  cattle: { ladder: { 2: ['ropes'], 3: ['huntspear'], 4: ['blocks'], 5: ['scraper'] }, // Phase 2.5: Wildrinder mit Jagdspeeren einfangen
+    l5: all(R('tanning'), N('field', 5)), t2: R('husbandry'), push: { field: 0.05, carts: 0.03 } },
   barn: { ladder: { 2: ['planks'], 4: ['ropes'], 5: ['blocks'] }, l5: R('loom'), t2: N('b_warehouse', 3) },
 
   // ---------------------------------------------------------------- Gelehrsamkeit
   // Runde 3, Phase 2: Lagerfeuer – L2 braucht „Feuer machen“; Leiter aus Urzeit-Gütern
-  campfire: { ladder: { 2: ['bark'], 3: ['bones'], 4: ['fibers'], 5: ['ropes'] }, l2: R('firemaking'), l5: N('b_longhouse', 2), t2: R('writing'), t3: R('philosophy') },
+  campfire: { ladder: { 2: ['bark'], 3: ['bones'], 4: ['fibers'], 5: ['ropes'] }, l2: R('firemaking'), l5: N('b_townhall', 2), t2: R('writing'), t3: R('philosophy') },
   scribe: { ladder: { 2: ['reed'], 4: ['cloth'], 5: ['leather'] }, l5: R('writing'), t2: R('mathematics') },
   library: { ladder: { 2: ['reed'], 4: ['cloth'], 5: ['leather'] }, l5: N('scribe', 4), t2: R('mathematics'), t3: R('philosophy') },
   // Bücher (L5) gibt es erst in der Renaissance – bis dahin Platten
@@ -226,7 +229,7 @@ export const weaves: Record<Id, Weave> = {
   carts: { ladder: { 2: ['leather'], 4: ['ropes'], 5: ['chisel'] }, l5: all(R('wheel'), N('cattle', 3)), t2: R('roads') },
 
   // ---------------------------------------------------------------- Gebäude
-  b_longhouse: { ladder: { 2: ['bark'], 3: ['fur'], 4: ['ropes'], 5: ['bones'] }, l5: all(R('glueboiling'), { residents: 10 }), t2: R('masonry') },
+  b_townhall: { ladder: { 2: ['bark'], 3: ['fur'], 4: ['ropes'], 5: ['bones'] }, l5: all(R('glueboiling'), { residents: 10 }), t2: R('masonry') },
   b_camp: { ladder: { 2: ['stone'], 4: ['blocks'], 5: ['plates'] }, l5: N('lumberjack', 5), t2: R('carpentry') },
   b_warehouse: { ladder: { 2: ['ropes'], 4: ['blocks'], 5: ['plates'] }, l5: all(N('woodstore', 4), N('stonestore', 4)), t2: R('masonry') },
   b_windmill: { ladder: { 2: ['cloth'], 4: ['ropes'], 5: ['blocks'] }, l5: N('field', 5), t2: R('alloys') },
@@ -240,7 +243,7 @@ export const weaves: Record<Id, Weave> = {
   // Bürgerwehr: Rüstungen und Spitzen ab L4, Hürde Heilerhütte 2 (Verwundete brauchen Pflege), stärkt das Krankenhaus.
   m_militia: { ladder: { 2: ['planks'], 4: ['armor'], 5: ['arrowheads'] }, l5: N('d_wall', 3) /* Runde 3: Heilerhütte ist Jungsteinzeit */, t2: R('tactics'), push: { b_hospital: 0.02 } },
   // Drill der Einheiten: eigene Leiter aus ihrer Ausrüstung, Hürde ihr Gebäude, Stufe II über Taktik bzw. Bogenschießen
-  u_club: { ladder: { 2: ['fur'], 4: ['bones'], 5: ['ropes'] }, l5: N('b_barracks', 3), t2: R('tactics'), push: { d_wall: 0.02 } },
+  u_club: { ladder: { 2: ['fur'], 4: ['bonespear'], 5: ['ropes'] }, l5: N('b_barracks', 3), t2: R('tactics'), push: { d_wall: 0.02 } },
   u_sling: { ladder: { 2: ['fibers'], 4: ['arrowheads'], 5: ['fur'] }, l5: N('b_range', 3), t2: R('archery') },
   u_spear: { ladder: { 2: ['planks'], 4: ['armor'], 5: ['arrowheads'] }, l5: N('b_barracks', 4), t2: R('tactics') },
   u_archer: { ladder: { 2: ['feathers'], 4: ['bows'], 5: ['arrows'] }, l5: N('bowyer', 3), t2: R('tactics'), push: { tw_bow: 0.02 } },
@@ -269,7 +272,7 @@ export const gatesOnly: Record<Id, NodeDef['gates']> = {
 
 /** Querverbindungen, die keine einzelnen Knoten treffen (Kennzahlen je Gesamtlevel des Gebers). */
 export const statPushes: Record<Id, Array<{ key: string; amount: number; cap?: number }>> = {
-  b_longhouse: [{ key: 'residents.cap', amount: 1 }],
+  b_townhall: [{ key: 'residents.cap', amount: 1 }],
   campfire: [{ key: 'learn%:*', amount: 0.02 }],
   scribe: [{ key: 'learn%:*', amount: 0.05 }],
   library: [{ key: 'eureka%', amount: -0.03 }],
@@ -281,7 +284,7 @@ export const statPushes: Record<Id, Array<{ key: string; amount: number; cap?: n
 /** Wohnhaus: wechselt alle 5 Level das Material, mit Hürden ab Level 6, 11 und 16. */
 const houseWeave: Pick<NodeDef, 'gates'> & { extras: Record<number, Record<Id, number>> } = {
   extras: { 2: { food: 10 }, 6: { planks: 12, reed: 12 }, 11: { blocks: 10, cloth: 10 }, 16: { plates: 10, leather: 10 } },
-  gates: { level: { 6: N('b_longhouse', 3), 11: N('b_hospital'), 16: N('scribe') } },
+  gates: { level: { 6: N('b_townhall', 3), 11: N('b_hospital'), 16: N('scribe') } },
 };
 
 /** Mengen einer Leiter-Stufe: Anteil × Durchschnitt der Grundkosten von Stufe I (mindestens 1). */

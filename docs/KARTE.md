@@ -59,7 +59,7 @@ Bis Phase 8 ist jeder Turmtyp ein Turm und belegt den nächsten Platz: tw_wood, 
 | k_temple | Tempel | Kern | 150.8° | 11 m | 3.5 m | 4 | temple | temple |
 | k_fire | Lagerfeuer | Kern | 209.2° | 11 m | 3.5 m | 1 | campfire | campfire |
 | k_house1 | Wohnhaus | Kern | 252.3° | 11 m | 3.5 m | 1 | house | house |
-| k_longhouse | Langhaus | Kern | 295.4° | 11 m | 3.5 m | 1 | b_longhouse | house |
+| k_townhall | Rathaus | Kern | 295.4° | 11 m | 3.5 m | 1 | b_townhall | house |
 | k_ancestor | Ahnenfeuer | Kern | 338.5° | 11 m | 3.5 m | 2 | *geplant:* ancestorfire | ancestorfire |
 | k_workshop | Werkstatt | Kern | 11.6° | 18.5 m | 3.5 m | 4 | b_workshop | workshop |
 | k_university | Lyzeum | Kern | 34.9° | 18.5 m | 3.5 m | 4 | university | library |

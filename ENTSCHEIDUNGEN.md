@@ -473,3 +473,17 @@ Eigene Entscheidungen bei der Umsetzung:
 - **Die Phasen 2.5 und 3.5 gab es im Plan noch nicht** (nur im Spieltest-Dokument erwähnt); sie wurden neu angelegt statt ersetzt.
 - **Spieltest-Unterlagen** liegen jetzt in `docs/spieltest-0.8.0/` (per `git mv`), die Meilenstein-Liste der Runde 1 in `docs/archiv/MEILENSTEINE-Runde1.md`.
 - **Temporäre Dateien** (Sim-Ausgaben, Rauchtest-Fotos) nach `.tmp/` (neu in `.gitignore`).
+
+## Runde 3, Phase 2.5 – Hotfix (0.8.2)
+- **Kennung `b_longhouse` → `b_townhall` umbenannt** (Plan 2.8 sagte „Kennung bleibt“, der Auftrag zu Phase 2.5 verlangt die Umbenennung per Migration – der neuere Auftrag gilt; Plan angepasst). Migration v16 benennt Schlüssel und Texte im ganzen Spielstand um.
+- **`waves.won` zählt jeden Sieg**; Migration v15 setzt den Zähler auf mindestens `waves.best` (wer Welle n geschafft hat, hat mindestens n Siege).
+- **Lagerwert steigt nur:** Stufe II Level 1 gibt mindestens so viel wie Stufe I Level 5 (sonst Verlust beim Stufenkauf).
+- **Überschuss über der Grenze verfällt** am Ende des Ticks (Sicherung; die Ursachen sind behoben). `tests/phase4c.test.ts` gibt dem Testdorf dafür ein Werkzeuglager (100 Test-Werkzeuge > 30 Grundplatz).
+- **Pfeilspitzen sind keine Waffe**, sondern ein Bauteil (gehen in Pfeile, Speere und das Schießhaus).
+- **Wer Waffen herstellt, darf Waffen als Zutat nutzen** (Ausnahme in der Prüfung), Kampf-Reiche Held/Verteidigung/Militär und die Kategorie Militärgebäude dürfen sie verbrauchen.
+- **Jagdspeer** als 13. Werkzeug (Werkzeuglager): Knochen + 2 Holz + Pfeilspitze; Abnehmer Jäger (Verschleiß), Fischer L3, Rinderzucht L3, Jäger Stufe II, Tribut E1→E2 (10 statt 6 Knochenspeere – mit 6 kam der Bot unter 40 min in die Jungsteinzeit).
+- **„Gilde Waffenmacher“** gibt es nicht als eigene Gilde; gemeint ist der Werkplatz (Gilde Werkzeugmacher), der jetzt den Jagdspeer für die Jagd macht.
+- **Abklingzeiten × 3** (`balance.abilityCooldownMult`), Startwert; Feintuning in Phase 9.
+- **Vermächtnis-Reich auf Ring 4** (Eisenzeit), angedeutet ab Epoche 3 – passend zur Regel „höchstens eine Epoche voraus“.
+- **Epoche eines Knotens** = größerer Ring von Knoten und Kategorie (`epochOf`); Andeutungen nur bis Epoche + 1.
+- **Abgelöste Tests umgeschrieben:** Knochenspeer-Kreislauf → Jagdspeer, Tribut-Güter, Pfeile beim Jäger, 12 → 13 Werkzeuge, Spielstand-Version 14 → 16, Fähigkeiten-Tests mit laufender Welle und Abklingzeit × 3, `map-ids.json` mit `b_townhall`.

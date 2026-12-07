@@ -857,7 +857,7 @@ try {
       const s = (window as any).__store;
       const g = s.game;
       const D = g.res('trees').constructor;
-      for (const [k, v] of Object.entries({ forester: 5, lumberjack: 5, sawmill: 4, woodstore: 5, gatherer: 4, hunter: 3, field: 4, granary: 4, house: 4, quarry: 3, b_longhouse: 2, b_barracks: 2, b_range: 1, u_club: 2, u_sling: 1, m_militia: 2, b_hospital: 2, fletcher: 2, tipmaker: 2, armorer: 1, armorystore: 2 }))
+      for (const [k, v] of Object.entries({ forester: 5, lumberjack: 5, sawmill: 4, woodstore: 5, gatherer: 4, hunter: 3, field: 4, granary: 4, house: 4, quarry: 3, b_townhall: 2, b_barracks: 2, b_range: 1, u_club: 2, u_sling: 1, m_militia: 2, b_hospital: 2, fletcher: 2, tipmaker: 2, armorer: 1, armorystore: 2 }))
         g.state.nodes[k] = { tier: 1, level: v };
       g.state.age = 2;
       g.state.flags.waveSeen = '1';
@@ -1032,7 +1032,7 @@ try {
     // Früher Stand: Urzeit, einige Gebäude, Palisade L2 mit Holzturm, Wald halb gefällt
     await setState({
       campfire: [1, 2], house: [1, 1], lumberjack: [1, 3], forester: [1, 1], gatherer: [1, 2], hunter: [1, 1],
-      stonecollector: [1, 1], reedcutter: [1, 1], woodstore: [1, 1], d_wall: [1, 2], tw_wood: [1, 1], b_longhouse: [1, 1],
+      stonecollector: [1, 1], reedcutter: [1, 1], woodstore: [1, 1], d_wall: [1, 2], tw_wood: [1, 1], b_townhall: [1, 1],
     }, 1, 0.45);
     await page.goto('http://localhost:5199/karte.html');
     await sleep(2500);

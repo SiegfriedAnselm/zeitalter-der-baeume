@@ -16,16 +16,16 @@ function barracksEffects(id: string, cap: number): NodeDef['effects'] {
 export const buildingNodes: NodeDef[] = [
   // Dorfgebäude (ab 150 Holz)
   {
-    id: 'b_longhouse', category: 'b_village', name: 'Langhaus', icon: 'village', hireLabel: 'Bauen',
-    desc: 'Mehr Leute unter einem Dach: +8 % Produktion je Level.',
+    id: 'b_townhall', category: 'b_village', name: 'Rathaus', icon: 'village', hireLabel: 'Bauen',
+    desc: 'Das Herz des Dorfes: Hier wird geplant und verteilt. +8 % Produktion je Level.',
     effects: [{ type: 'stat', key: 'prod%:*', amount: 0.08, growth: 1 }],
     cost: { tiers: [{ logs: 50, stone: 30, ropes: 8 }, { blocks: 20, bronze: 6 }, { iron: 15, blocks: 30 }] },
   },
   {
     id: 'b_camp', category: 'b_village', name: 'Holzfällerlager', icon: 'axe', hireLabel: 'Bauen',
     desc: 'Ausbau für die Holzfäller: +15 % Holz und Bäume je Level.',
-    unlock: { node: 'b_longhouse' },
-    hint: 'Erst ein Langhaus.',
+    unlock: { node: 'b_townhall' },
+    hint: 'Erst ein Rathaus.',
     effects: [
       { type: 'stat', key: 'prod%:logs', amount: 0.15, growth: 1 },
       { type: 'stat', key: 'prod%:trees', amount: 0.15, growth: 1 },
@@ -36,8 +36,8 @@ export const buildingNodes: NodeDef[] = [
     // Runde 3: Jungsteinzeit (Sesshaftigkeit)
     id: 'b_warehouse', category: 'b_village', name: 'Lagerhaus', icon: 'warehouse', hireLabel: 'Bauen', ring: 2,
     desc: '+10 % Platz in allen Lagern je Level.',
-    unlock: { node: 'b_longhouse' },
-    hint: 'Erst ein Langhaus.',
+    unlock: { node: 'b_townhall' },
+    hint: 'Erst ein Rathaus.',
     effects: [{ type: 'stat', key: 'storage%:*', amount: 0.1, growth: 1 }],
     cost: { tiers: [{ planks: 50, stone: 50 }, { blocks: 30, bronze: 10 }, { iron: 20, blocks: 40 }] },
   },

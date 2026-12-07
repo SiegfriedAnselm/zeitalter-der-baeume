@@ -19,6 +19,8 @@ function lumberGame(level = 4) {
   g.state.nodes.forester = { tier: 2, level: 5 };
   g.state.nodes.lumberjack = { tier: 1, level };
   g.state.nodes.woodstore = { tier: 2, level: 5 };
+  // Runde 3, Phase 2.5: Bestände werden auf die Lagergrenze gekappt – die Werkzeugkammer fasst die 100 Test-Werkzeuge
+  g.state.nodes.toolstore = { tier: 1, level: 3 };
   g.state.res.trees = D(1e5);
   fillWorkplaces(g);
   return g;
@@ -27,7 +29,9 @@ function lumberGame(level = 4) {
 describe('Phase 4c – Werkzeuge als Güter', () => {
   it('statt „Werkzeuge“ gibt es je Epoche vier einzelne Werkzeuge mit eigenem Lager', () => {
     expect(content.resources.some((r) => r.id === 'tools')).toBe(false);
-    expect(tools.length).toBe(12);
+    // Runde 3, Phase 2.5: dazu der Jagdspeer (Werkzeug des Jägers, UMBAU-PLAN 2.8)
+    expect(tools.length).toBe(13);
+    expect(tools.some((r) => r.id === 'huntspear')).toBe(true);
     for (const age of [1, 2, 3]) for (const id of toolsByAge[age]) expect(tools.some((r) => r.id === id), id).toBe(true);
     for (const t of tools) expect(t.storage, t.id).toBe('toolshed');
   });
@@ -87,6 +91,7 @@ describe('Phase 4c – Werkzeuge als Güter', () => {
     g.state.res.scraper = D(20);
     // Speer, Spitzen und Fasern reichen – nur der Grabstock fehlt
     g.state.res.bonespear = D(20);
+    g.state.res.huntspear = D(20); // Runde 3, Phase 2.5: Jagdspeer als weiteres Rezept
     g.state.res.arrowheads = D(200);
     g.state.res.fibers = D(200);
     fillWorkplaces(g);
@@ -102,7 +107,7 @@ describe('Phase 4c – Werkzeuge als Güter', () => {
     expect(g.res('stonehammer').toNumber()).toBeGreaterThan(before);
     // Alles über dem Bedarf: Die Automatik wartet und verbraucht nichts
     g.setRecipe('workbench', undefined);
-    for (const t of [...toolsByAge[1], 'bonespear', 'arrowheads', 'fibers']) g.state.res[t] = D(500);
+    for (const t of [...toolsByAge[1], 'bonespear', 'huntspear', 'arrowheads', 'fibers']) g.state.res[t] = D(500);
     const logs = g.res('logs').toNumber();
     g.simulate(30);
     expect(g.machines.workbench.limit).toBe('stocked');

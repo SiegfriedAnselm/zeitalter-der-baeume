@@ -3,7 +3,7 @@ import { newArmy } from './army';
 import { newResidents } from './residents';
 import type { Content, GameState } from './types';
 
-export const SAVE_VERSION = 14;
+export const SAVE_VERSION = 16;
 
 /**
  * Spielstand-Schnitt (Runde 3, Phase 1): Stände vor dieser Version (Runde 2, 9 Zeitalter) werden nicht migriert,
@@ -110,5 +110,13 @@ export const migrations: Record<number, (s: any) => any> = {
     if (!s.waves) return { ...s, version: 8 };
     const { comesAt: _drop, ...waves } = s.waves;
     return { ...s, version: 8, waves };
+  },
+  // v15 (Runde 3, Phase 2.5): „waves.won“ wurde nie gezählt – aus der besten Welle ableiten (jede Welle bis dahin war ein Sieg).
+  14: (s) => {
+    const best = Number(s.waves?.best ?? 0);
+    const stats = { ...(s.stats ?? {}) };
+    const had = stats['waves.won'] instanceof Decimal ? (stats['waves.won'] as Decimal).toNumber() : Number(stats['waves.won'] ?? 0);
+    if (best > had) stats['waves.won'] = new Decimal(best);
+    return { ...s, version: 15, stats };
   },
 };

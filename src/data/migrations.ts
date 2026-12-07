@@ -216,4 +216,30 @@ export function v13to14(s: any): any {
   return { ...s, version: 14, res, nodes, log: [{ t, text, kind: 'info' }, ...(s.log ?? [])] };
 }
 
-export const saveMigrations: Content['saveMigrations'] = { 6: v6to7, 8: v8to9, 9: v9to10, 10: v10to11, 11: v11to12, 13: v13to14 };
+/** Umbenannte Kennungen (Runde 3, Phase 2.5): alt → neu. */
+export const renamedIds: Record<string, string> = { b_longhouse: 'b_townhall' };
+
+/**
+ * v15 → v16 (Runde 3, Phase 2.5): Das Langhaus heißt Rathaus – auch die Kennung. Alle Schlüssel und Texte im Spielstand,
+ * die die alte Kennung enthalten (Knoten, Entdeckt/Gesehen, Arbeitsplätze, Kennzahlen wie „made:…“), werden umbenannt;
+ * in der Chronik wird „Langhaus“ zu „Rathaus“. Decimal-Werte bleiben unberührt.
+ */
+export function v15to16(s: any): any {
+  const ids = Object.entries(renamedIds);
+  const fixStr = (v: string) => ids.reduce((x, [a, b]) => x.split(a).join(b), v);
+  const walk = (v: any): any => {
+    if (typeof v === 'string') return fixStr(v);
+    if (Array.isArray(v)) return v.map(walk);
+    if (v && typeof v === 'object' && Object.getPrototypeOf(v) === Object.prototype) {
+      const out: Record<string, any> = {};
+      for (const [k, x] of Object.entries(v)) out[fixStr(k)] = walk(x);
+      return out;
+    }
+    return v;
+  };
+  const next = walk(s);
+  next.log = (next.log ?? []).map((e: any) => (typeof e?.text === 'string' ? { ...e, text: e.text.split('Langhaus').join('Rathaus') } : e));
+  return { ...next, version: 16 };
+}
+
+export const saveMigrations: Content['saveMigrations'] = { 6: v6to7, 8: v8to9, 9: v9to10, 10: v10to11, 11: v11to12, 13: v13to14, 15: v15to16 };

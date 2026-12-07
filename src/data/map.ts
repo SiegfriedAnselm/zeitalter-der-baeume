@@ -69,7 +69,7 @@ export const mapSlots: MapSlotDef[] = [
   { id: 'k_temple', ring: 'kern', sector: 'kern', angle: 150.8, radius: 11, size: 3.5, name: 'Tempel', node: 'temple', age: 4, model: 'temple' },
   { id: 'k_fire', ring: 'kern', sector: 'kern', angle: 209.2, radius: 11, size: 3.5, name: 'Lagerfeuer', node: 'campfire', age: 1, model: 'campfire' },
   { id: 'k_house1', ring: 'kern', sector: 'kern', angle: 252.3, radius: 11, size: 3.5, name: 'Wohnhaus', node: 'house', age: 1, model: 'house' },
-  { id: 'k_longhouse', ring: 'kern', sector: 'kern', angle: 295.4, radius: 11, size: 3.5, name: 'Langhaus', node: 'b_longhouse', age: 1, model: 'house' },
+  { id: 'k_townhall', ring: 'kern', sector: 'kern', angle: 295.4, radius: 11, size: 3.5, name: 'Rathaus', node: 'b_townhall', age: 1, model: 'house' },
   { id: 'k_ancestor', ring: 'kern', sector: 'kern', angle: 338.5, radius: 11, size: 3.5, name: 'Ahnenfeuer', planned: 'ancestorfire', age: 2, model: 'ancestorfire' },
   { id: 'k_workshop', ring: 'kern', sector: 'kern', angle: 11.6, radius: 18.5, size: 3.5, name: 'Werkstatt', node: 'b_workshop', age: 4, model: 'workshop' },
   { id: 'k_university', ring: 'kern', sector: 'kern', angle: 34.9, radius: 18.5, size: 3.5, name: 'Lyzeum', node: 'university', age: 4, model: 'library' },

@@ -4,7 +4,7 @@ import type { NodeDef } from '../../engine/types';
  * Nahrung (Runde 3, Phase 2: Urzeit neu, Nahrung als Mischform). Jede Sorte ist ein eigenes Gut mit Nährwert; der
  * Nahrungsvorrat ist die Summe aller Sorten × Nährwert (`food` in resources.ts).
  *   Sammelplatz (Sammler, gratis)  6 Beeren/min (3 Gänge), je Gang dazu 1 Faser, jeder 4. Gang 1 Feuerstein
- *   Jagdgrund (Jäger)              4 Fleisch/min (2 Gänge), je Gang dazu 1 Fell und 1 Knochen; verschleißt ab L3 Knochenspeere
+ *   Jagdgrund (Jäger)              4 Fleisch/min (2 Gänge), je Gang dazu 1 Fell und 1 Knochen; verschleißt ab L3 Jagdspeere (Phase 2.5)
  *   Fischer, Feld (Jungsteinzeit)  Fisch, Getreide (Saatgut und Wasser kommen mit Phase 4)
  *   Vorratsgrube                   Lager für alle Nahrungssorten (Forschung „Vorratsgruben“)
  * Jäger und Sammler leben vom Wald: Ein kleiner Wald bremst sie (`habitat`, in der Urzeit höchstens −25 %).
@@ -20,9 +20,9 @@ export const foodNodes: NodeDef[] = [
   },
   {
     id: 'hunter', category: 'food', name: 'Jäger', icon: 'meat', hireLabel: 'Einstellen', habitat: 'trees',
-    desc: 'Jagt im Wald: zwei Fleisch je Gang, dazu ein Fell und ein Knochen. Ab Level 3 bricht ab und zu ein Knochenspeer – der Werkplatz macht neue aus Knochen.',
+    desc: 'Jagt im Wald: zwei Fleisch je Gang, dazu ein Fell und ein Knochen. Ab Level 3 bricht ab und zu ein Jagdspeer – der Werkplatz macht neue aus Knochen.',
     effects: [{ type: 'produce', res: 'meat', perMin: 4, byproducts: { fur: 0.5, bones: 0.5 } }],
-    cost: { tiers: [{ logs: 12 }, { bronze: 5, arrows: 10 }, { iron: 5, coins: 3 }] },
+    cost: { tiers: [{ logs: 12 }, { bronze: 5, huntspear: 10 }, { iron: 5, coins: 3 }] },
   },
   {
     // Runde 3: Jungsteinzeit (Netz aus Seil, PK)

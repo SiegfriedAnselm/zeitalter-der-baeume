@@ -24,19 +24,24 @@ function ResourceBar() {
         const net = (g.net[r.id] ?? 0) * 60;
         const fresh = Date.now() - (s.fresh.get(r.id) ?? 0) < 1500;
         return (
+          // Runde 3, Phase 2.5: feste Breite, Rate immer am selben Platz (leer statt weg) – nichts springt (Spieltest Bild 11)
           <button
-            class={'chip' + (full ? ' full' : '') + (net < -0.01 ? ' neg' : '') + (fresh ? ' pop' : '')}
+            class={'chip rchip' + (full ? ' full' : '') + (net < -0.01 ? ' neg' : '') + (fresh ? ' pop' : '')}
             style={{ color: 'inherit' }}
             aria-label={`${r.name}: ${fmtInt(v)}${cap ? ' von ' + fmtInt(cap) : ''} – Details`}
             onClick={() => s.select({ kind: 'res', id: r.id })}
           >
             <span style={{ color: r.color }}><Icon name={r.icon} /></span>
-            <span>
-              <small>{r.name}</small>
-              <b>{fmtInt(v)}</b>
-              {cap && <small style={{ display: 'inline' }}> /{fmtInt(cap)}</small>}
+            <span class="rc-body">
+              <span class="rc-top">
+                <small class="rc-name">{r.name}</small>
+                <small class="rc-rate">{Math.abs(net) > 0.01 && !(full && net > 0) ? `${net > 0 ? '+' : ''}${fmt(D(net))}/min` : ''}</small>
+              </span>
+              <span class="rc-val">
+                <b>{fmtInt(v)}</b>
+                {cap && <small> /{fmtInt(cap)}</small>}
+              </span>
             </span>
-            {Math.abs(net) > 0.01 && !(full && net > 0) && <small class="num">{net > 0 ? '+' : ''}{fmt(D(net))}/min</small>}
           </button>
         );
       })}

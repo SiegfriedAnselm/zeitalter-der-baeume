@@ -351,6 +351,8 @@ export function ResidentSheet({ id }: { id: number }) {
         {jobs.map((p) => {
           const known = g.isVisible('gj_' + p.id);
           if (!known) {
+            // Runde 3, Phase 2.5: Berufe späterer Epochen nicht verraten – nur den nächsten Schritt (Bild 7)
+            if (!g.withinReach('gj_' + p.id)) return null;
             const hint = g.catById.get('gj_' + p.id)?.hint;
             return (
               <div class="skillrow fog">

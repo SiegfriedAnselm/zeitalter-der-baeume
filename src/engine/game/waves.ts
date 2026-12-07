@@ -1,5 +1,6 @@
 // Wellen (Ablauf, Auto-Wellen, Prognose) und aktive Fähigkeiten des Helden.
 // Teil der Klasse Game (../game.ts): Game reicht die Methoden hierher weiter (Runde 3, Phase 2.4).
+import { D } from '../num';
 import type { Id } from '../types';
 import { deserialize, serialize } from '../state';
 import { applyLosses } from '../army';
@@ -68,6 +69,8 @@ export function endBattle(game: Game, won: boolean) {
   if (won) {
     w.best = Math.max(w.best, b.wave);
     w.next = b.wave + 1;
+    // Runde 3, Phase 2.5: Siege zählen (Mission „drei Wellen“, Auto-Wellen ab 5, Heureka bei 25)
+    game.addStat('waves.won', D(1));
     game.log(`Welle ${b.wave} abgewehrt${result.boss ? ' – Boss besiegt!' : ''}. +${Math.round(result.fame)} Ruhm.`, 'level');
   } else {
     w.auto = false;
@@ -112,7 +115,9 @@ export function abilityCooldown(game: Game, id: Id): number {
 export function activateAbility(game: Game, id: Id): boolean {
   const def = game.nodeById.get(id);
   if (!def?.ability || game.node(id).level <= 0 || game.abilityCooldown(id) > 0) return false;
-  const cd = def.ability.cooldown * Math.max(0.2, 1 + (game.stats['ability.cd%'] ?? 0));
+  // Runde 3, Phase 2.5: Fähigkeiten nur während einer laufenden Welle; Abklingzeiten grob angehoben (balance.ts)
+  if (!game.state.waves.battle) return false;
+  const cd = def.ability.cooldown * game.balance.abilityCooldownMult * Math.max(0.2, 1 + (game.stats['ability.cd%'] ?? 0));
   game.state.abilities[id] = { until: game.state.time + def.ability.duration, ready: game.state.time + cd };
   game.events.push({ type: 'ability', id });
   game.recompute();

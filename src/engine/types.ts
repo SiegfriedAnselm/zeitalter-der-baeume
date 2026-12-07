@@ -142,6 +142,8 @@ export interface RecipeDef {
 export interface ResourceDef {
   id: Id;
   name: string;
+  /** Runde 3, Phase 2.5: Waffe oder Kampfausrüstung – nur für Truppen, Held, Türme, Miliz und Militärgebäude (validate.ts). */
+  weapon?: boolean;
   /** Lagergruppe; die Kapazität ist baseCap + Lager-Effekte dieser Gruppe. */
   storage?: Id;
   /** Grundkapazität; fehlt sie, ist der Rohstoff unbegrenzt. */
@@ -189,6 +191,8 @@ export interface StorageGroupDef {
 export interface RealmDef {
   id: Id;
   name: string;
+  /** Runde 3, Phase 2.5: Kampf-Reich (Held, Verteidigung, Militär) – darf Waffen verbrauchen. */
+  combat?: boolean;
   desc: string;
   color: string;
   icon: string;
@@ -206,6 +210,8 @@ export interface CategoryDef {
   id: Id;
   realm: Id;
   name: string;
+  /** Runde 3, Phase 2.5: Kampf-Kategorie außerhalb eines Kampf-Reichs (Militärgebäude) – darf Waffen verbrauchen. */
+  combat?: boolean;
   desc: string;
   icon: string;
   ring: number;
@@ -286,6 +292,11 @@ export interface NodeDef {
   /** Aktive Fähigkeit (Effekte wirken nur während der Wirkdauer). */
   ability?: AbilityDef;
   /** Optionale Namen je Stufe (statt "Förster II"). */
+  /**
+   * Runde 3, Phase 2.5: Name je Wahl (z. B. Heldenklasse): `names[option]`, Schlüssel '' = noch nichts gewählt.
+   * Sonst gilt `name`.
+   */
+  nameBy?: { choice: Id; names: Record<string, string> };
   tierNames?: string[];
   /** Gruppe innerhalb der Kategorie (z. B. eine Einheit mit mehreren Werte-Knoten). */
   group?: Id;
@@ -435,6 +446,8 @@ export interface Balance {
   ladderShares: Record<number, number>;
   /** Leistung eines Glieds, dem der Betriebsstoff (Verschleiß) fehlt. */
   wearMissing: number;
+  /** Runde 3, Phase 2.5: Faktor auf die Abklingzeit der Helden-Fähigkeiten. */
+  abilityCooldownMult: number;
   /** Puffer je Gebäude (Runde 3): Eingangs- und Ausgangspuffer je Gut = Anteil der Lagergrenze dieses Guts. */
   bufferShare: number;
   /** Güter ohne Lagergrenze: Eingangspuffer = Bedarf für so viele Sekunden. */

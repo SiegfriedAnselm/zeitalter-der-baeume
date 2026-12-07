@@ -105,9 +105,9 @@ export const categories: CategoryDef[] = [
   },
   { id: 'def_traps', realm: 'defense', name: 'Fallen', desc: 'Verlangsamen und verletzen', icon: 'trap', ring: 1, layout: 'list', unlock: { node: 'd_wall' }, hint: 'Erst eine Mauer, dann Fallen davor.' },
   // Gebäude
-  { id: 'b_village', realm: 'buildings', name: 'Dorfgebäude', desc: 'Langhaus, Lager, Windmühle', icon: 'village', ring: 1, layout: 'list' },
+  { id: 'b_village', realm: 'buildings', name: 'Dorfgebäude', desc: 'Rathaus, Lager, Windmühle', icon: 'village', ring: 1, layout: 'list' },
   // Runde 3: Kaserne und Schießhaus schon spät in der Urzeit (AS B.3: Krieger, Steinschleuderer)
-  { id: 'b_military', realm: 'buildings', name: 'Militärgebäude', desc: 'Kaserne, Schießhaus, Stall, Schmiede', icon: 'military', ring: 1, layout: 'list', unlock: { node: 'd_wall', level: 2 }, hint: 'Erst die Palisade auf Level 2.' },
+  { id: 'b_military', realm: 'buildings', name: 'Militärgebäude', desc: 'Kaserne, Schießhaus, Stall, Schmiede', icon: 'military', ring: 1, layout: 'list', combat: true, unlock: { node: 'd_wall', level: 2 }, hint: 'Erst die Palisade auf Level 2.' },
   // Militär
   { id: 'm_guard', realm: 'military', name: 'Miliz', desc: 'Bewohner verteidigen ihr Dorf', icon: 'shield', ring: 1, layout: 'list', unlock: { node: 'b_barracks' } },
   { id: 'm_infantry', realm: 'military', name: 'Fußtruppen', desc: 'Aus der Kaserne', icon: 'sword', ring: 1, layout: 'list', unlock: { node: 'b_barracks' } },

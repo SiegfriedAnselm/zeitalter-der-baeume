@@ -34,7 +34,7 @@ export function NodeSheet({ id }: { id: Id }) {
           <span class="tag" style={{ background: realm.color }}>
             {realm.name} · {cat.name}
           </span>
-          <h3 style={{ marginTop: 4 }}>{st.level > 0 ? g.nodeName(id) : def.name}</h3>
+          <h3 style={{ marginTop: 4 }}>{st.level > 0 ? g.nodeName(id) : g.baseName(id)}</h3>
           <div style={{ '--c': realm.color, marginTop: 4 } as any}>
             <Pips level={st.level} max={maxL} />
             <span class="mute small"> Level {st.level} / {maxL}</span>
@@ -94,9 +94,9 @@ export function NodeSheet({ id }: { id: Id }) {
           if (!pushes.length) return null;
           return (
             <>
-              <dt>Querverbindung</dt>
+              <dt>Gestärkt durch</dt>
               <dd class="up">
-                {pushes.map((p) => `+${fmt(D(p.value * 100))} % durch ${g.nodeName(p.src)} L${g.node(p.src).level}`).join(' · ')}
+                {pushes.map((p) => `${g.nodeName(p.src)} L${g.node(p.src).level} +${fmt(D(p.value * 100))} %`).join(' · ')}
               </dd>
             </>
           );

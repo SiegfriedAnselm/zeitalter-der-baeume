@@ -39,9 +39,9 @@ export const ages: AgeDef[] = [
   {
     n: 2, name: 'Jungsteinzeit', color: '#6f8a4a', levels: 25,
     // Runde 3, Phase 2: Urzeit-Güter (Seil, Fell, Knochenspeer statt nur Holz/Nahrung/Stein)
-    cost: { logs: 200, food: 200, stone: 80, ropes: 30, fur: 25, bonespear: 6 },
-    // Aus dem alten Steinzeit-Aufstieg: Welle, Langhaus, Bewohner und in jeder Urzeit-Kette ein Glied auf Level 3
-    require: [{ wave: balance.ageWave[2] }, { node: 'b_longhouse', level: 2 }, { residents: 7 }, ...eachChain(chainsAge1, (id) => ({ node: id, level: 3 }))],
+    cost: { logs: 200, food: 200, stone: 80, ropes: 30, fur: 25, huntspear: 10 },
+    // Aus dem alten Steinzeit-Aufstieg: Welle, Rathaus, Bewohner und in jeder Urzeit-Kette ein Glied auf Level 3
+    require: [{ wave: balance.ageWave[2] }, { node: 'b_townhall', level: 2 }, { residents: 7 }, ...eachChain(chainsAge1, (id) => ({ node: id, level: 3 }))],
     desc: 'Förster, Sägewerk, Seilerei, Steinbruch und Steinmetz, Fischer und Feld, Köhlerei. Stufe II aller Urzeit-Knoten wird möglich.',
     doctrines: [
       { id: 'craft', name: 'Handwerk', desc: '+15 % Produktion', effects: [{ type: 'stat', key: 'prod%:*', amount: 0.15 }] },
@@ -52,7 +52,7 @@ export const ages: AgeDef[] = [
   {
     n: 3, name: 'Bronzezeit', color: '#b0793a', levels: 60, research: ['orelore'],
     cost: { planks: 40, food: 120, blocks: 30 },
-    require: [{ wave: balance.ageWave[3] }, { node: 'b_longhouse', level: 3 }, { residents: 8 }, ...eachChain(chainsAge2, (id) => ({ node: id, level: 4 }))],
+    require: [{ wave: balance.ageWave[3] }, { node: 'b_townhall', level: 3 }, { residents: 8 }, ...eachChain(chainsAge2, (id) => ({ node: id, level: 4 }))],
     desc: 'Kupfer, Zinn und Bronze, Weide, Schrift. Plattenwerk und Pfeile.',
     doctrines: [
       { id: 'craft3', name: 'Zünfte', desc: '+20 % Produktion', effects: [{ type: 'stat', key: 'prod%:*', amount: 0.2 }] },

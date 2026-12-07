@@ -871,6 +871,43 @@ Siehe `ENTSCHEIDUNGEN.md`, Abschnitt „Runde 3, Phase 2.4 – Aufräumen (0.8.1
 3. Dorf, Reich, Kategorie, Knoten-Blatt, Rohstoff-Blatt, Dorf-Blatt und Einstellungen öffnen sich wie gewohnt.
 4. Kaufen, Wellen, Forschung und die 3D-Karte funktionieren wie vorher.
 
+## Runde 3 – Phase 2.5: Hotfix ✅ (0.8.2)
+
+### Fertig
+- **Wellenzähler:** Jeder Sieg erhöht `waves.won`; Spielstand v15 übernimmt den alten Bestwert (`waves.best`). Mission „drei Wellen“, Auto-Wellen ab 5, Verteidigungsknoten ab 10 und Heureka bei 25 greifen wieder.
+- **„(Querverbindung)“** → „Jäger gestärkt +3 %“; unbekanntes Ziel → nichts. Zeile im Knoten-Blatt heißt „Gestärkt durch“.
+- **Nichts zappelt:** Rohstoff-Kacheln mit fester Breite (168 px), Rate immer reserviert, gleich breite Ziffern; Status- und Engpass-Zeile der Produktionskarten mit festem Platz (2 Zeilen); „+1“ über der Karte statt über dem Titel.
+- **Nur der nächste Schritt:** Andeutungen („???“) höchstens eine Epoche voraus (`withinReach`), auch bei Gilden (Dampfmaschine/Chipfabrik weg); Vermächtnis-Reich auf Ring 4; gleiche Bedingungen in der Benötigt-Liste nur einmal.
+- **Fähigkeiten** nur in einer laufenden Welle; Abklingzeit × 3 (`balance.abilityCooldownMult`).
+- **Heldenbegriffe je Klasse:** ohne Klasse Angriff/Geschwindigkeit/Reichweite, Fernkampf Schuss/Schussgeschwindigkeit/Reichweite, Nahkampf Schlagstärke/Schlaggeschwindigkeit/Schlagreichweite (`nameBy` im Knoten).
+- **Langhaus → Rathaus:** Name, Mission, Texte, Karte; Kennung `b_townhall`, Spielstand v16 benennt alte Kennungen und Chronik-Texte um. `docs/KARTE.md` neu erzeugt.
+- **Lager kappen:** Ursachen gefunden und mit Tests belegt: (1) Beute zählte gegen die Grenze der Sorte statt des Nahrungs-Pools; (2) Lager-Stufe II Level 1 gab weniger Platz als Stufe I Level 5. Behoben (Lagerwert steigt nur noch), dazu eine Sicherung am Ende jedes Ticks.
+- **Waffen nur für Kampf:** Güter mit `weapon` (Knochenspeer, Pfeile, Bögen, Rüstungen, Schwerter), Reiche/Kategorien mit `combat`; neue Prüfung in `validate.ts` (Kosten, Verschleiß, Zutaten, Tribut, Füllgut) – grün. Neues Werkzeug **Jagdspeer** (Werkplatz: Knochen, 2 Holz, Pfeilspitze): Verschleiß des Jägers, Tribut E1→E2 (10), Fischer und Rinderzucht Level 3, Jäger Stufe II statt Pfeilen. Pfeile/Schwerter aus `levelFill`; der Keulenkrieger nimmt den Knochenspeer auf L4.
+- Tests: `tests/hotfix.test.ts` (Lager, Wellenzähler, Migrationen, Waffenprüfung, Heldennamen, Andeutungen, Fähigkeiten). 259 Tests grün.
+
+### Sim (vorher → nachher)
+- Jungsteinzeit nach 1 h 3 min → 43 min (Rathaus L2 kommt früher, weil Lager nicht mehr schrumpfen und Wellen zählen); Bronzezeit 2 h 33 → 3 h 47 (Bretter knapp). Keine Zielzeiten, die Untergrenze im Test (40 min) hält.
+- Längster Stillstand in den ersten 30 min: 5 min 25 s ✗ → 2 min 50 s ✓.
+
+### Offen / bekannte Probleme
+- Sim: Jagdspeer beim gierigen Bot 70 % der Zeit knapp (vorher Knochenspeer 75 %); eine Strecke von 6 min ohne Neuigkeit ab 30 min; Schwerter nie in 20 h.
+- Die Rezeptliste auf der Werkplatz-Karte bricht unschön um – gehört zu Phase 2.6 (aufklappbare Gruppen).
+
+### Neue Entscheidungen
+Siehe `ENTSCHEIDUNGEN.md`, Abschnitt „Runde 3, Phase 2.5 – Hotfix (0.8.2)“.
+
+### Bitte auf dem Handy testen
+1. Dein Spielstand lädt; im Dorf heißt das Langhaus jetzt Rathaus, auch in der Chronik und auf der 3D-Karte.
+2. Die Mission „drei Wellen“ zählt mit; ab 5 gewonnenen Wellen gibt es Auto-Wellen.
+3. Rohstoff-Leiste: Die Kacheln bleiben beim Laufen ruhig, nichts springt hin und her.
+4. Produktionskarten: Status- und Engpass-Zeile ändern die Kartenhöhe nicht mehr; „+1“ verdeckt den Namen nicht.
+5. Kein Bestand steht über seiner Lagergrenze (z. B. nach Beute oder nach dem Kauf einer Lager-Stufe).
+6. Im Knoten-Blatt steht „Jäger gestärkt +3 %“ statt „(Querverbindung)“.
+7. Im Dorf und bei den Gilden gibt es keine Andeutungen mehr, die mehr als eine Epoche voraus liegen.
+8. Fähigkeiten lassen sich nur in einer Welle auslösen und brauchen länger zum Aufladen.
+9. Fernkampf-Held: „Schuss“, „Schussgeschwindigkeit“, „Reichweite“.
+10. Der Jäger braucht ab Level 3 Jagdspeere; der Werkplatz baut sie.
+
 ## Offen / Ideen für später
 - Wellen: Der Bot hängt ohne Prestige lange um Welle 19 (2–5 h) und erreicht nach 20 h etwa Welle 59; der Gegnerschaden (×1,15/Welle) überholt die Mauer schnell. Spielbar, aber für echte Spieler beobachten.
 - Bronzezeit: Kupfer, Zinn, Federn und Wolle liegen oft (etwa 40–65 % der Zeit) am Lagerlimit.

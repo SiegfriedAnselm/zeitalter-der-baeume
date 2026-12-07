@@ -51,7 +51,11 @@ describe('Held', () => {
     g.state.nodes.a_rain = { tier: 1, level: 1 };
     g.recompute();
     const before = heroStats(g, content.combat.hero).targets;
+    // Runde 3, Phase 2.5: nur während einer laufenden Welle
+    expect(g.activateAbility('a_rain')).toBe(false);
+    g.state.waves.battle = { wave: 1 } as any;
     expect(g.activateAbility('a_rain')).toBe(true);
+    g.state.waves.battle = null;
     expect(heroStats(g, content.combat.hero).targets).toBe(before + 4);
     g.simulate(9);
     expect(heroStats(g, content.combat.hero).targets).toBe(before);

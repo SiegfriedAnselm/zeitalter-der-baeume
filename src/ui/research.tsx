@@ -54,7 +54,7 @@ export function ResearchCard({ id, color }: { id: Id; color: string }) {
   const state = researchState(g, r);
   const info = g.researchInfo(id);
   const eureka = g.state.research.eureka[id] !== undefined;
-  const fx = r.effects.map((e) => describeEffect(g, e, 1, 1)).join(' · ');
+  const fx = r.effects.map((e) => describeEffect(g, e, 1, 1)).filter(Boolean).join(' · ');
   const time = fmtTime(g.researchTime(id) / g.researchSpeed());
   if (state === 'tease') {
     const reqs = (r.requires ?? []).filter((q) => !g.isResearched(q)).map((q) => g.researchById.get(q)!.name);

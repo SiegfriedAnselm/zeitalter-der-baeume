@@ -28,7 +28,7 @@ describe('3D-Karte: Bebauungsplan', () => {
     for (const w of mapWalls) now.set(w.id, [0, w.radius]);
     for (const [id, pos] of Object.entries(snap)) expect(now.get(id), id).toEqual(pos);
     // Die Plätze des Prototyps (vor Phase 1.5) gibt es weiter
-    for (const id of ['k_hall', 'k_fire', 'k_house1', 'k_longhouse', 'k_hospital', 'k_barracks', 'k_range', 'k_stable', 'k_smithy', 'k_camp',
+    for (const id of ['k_hall', 'k_fire', 'k_house1', 'k_townhall', 'k_hospital', 'k_barracks', 'k_range', 'k_stable', 'k_smithy', 'k_camp',
       's_sawmill', 's_platemill', 's_woodstore', 's_mason', 's_stonestore', 's_smelter', 's_foundry', 's_metalstore', 's_bloomery', 's_charcoal',
       's_mint', 's_tipmaker', 's_fletcher', 's_bowyer', 's_granary', 's_windmill', 's_weaver', 's_ropery', 's_warehouse', 's_scribe', 's_shrine',
       'r_forest', 'r_bushes', 'r_quarry', 'r_stones', 'r_copper', 'r_tin', 'r_iron', 'r_goldpan', 'r_hunt', 'r_field', 'r_pasture', 'r_fish', 'r_reeds',

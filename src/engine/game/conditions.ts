@@ -107,6 +107,8 @@ export function isVisible(game: Game, id: Id): boolean {
  */
 export function isTeased(game: Game, id: Id): boolean {
   if (game.isVisible(id)) return false;
+  // Runde 3, Phase 2.5: Andeutungen höchstens eine Epoche voraus (Spieltest 0.8.0, Bild 5, 7, 12)
+  if (!game.withinReach(id)) return false;
   const realm = game.realmById.get(id);
   if (realm) {
     if (realm.tease) return game.check(realm.tease);
@@ -144,6 +146,24 @@ export function isTeased(game: Game, id: Id): boolean {
     return i > 0 && game.isVisible(list[i - 1].id);
   }
   return false;
+}
+
+/** Epoche, in der ein Reich, eine Kategorie, ein Knoten oder eine Forschung erscheint. */
+export function epochOf(game: Game, id: Id): number {
+  const realm = game.realmById.get(id);
+  if (realm) return realm.ring;
+  const cat = game.catById.get(id);
+  if (cat) return cat.ring;
+  const research = game.researchById.get(id);
+  if (research) return research.ring;
+  const node = game.nodeById.get(id);
+  if (node) return Math.max(node.ring ?? 0, game.catById.get(node.category)?.ring ?? 1);
+  return 1;
+}
+
+/** Darf als „???“ angedeutet werden: höchstens eine Epoche über der aktuellen. */
+export function withinReach(game: Game, id: Id): boolean {
+  return game.epochOf(id) <= game.state.age + 1;
 }
 
 export function firstHiddenIndex<T extends { id: Id }>(game: Game, list: T[]): number {
@@ -250,5 +270,13 @@ export function requirements(game: Game, id: Id): ReqItem[] {
     if (research.ring > 1) out.push(...game.reqItems({ age: research.ring }));
     for (const q of research.requires ?? []) out.push(...game.reqItems({ flag: 'research:' + q }));
   }
-  return out;
+  // Runde 3, Phase 2.5: dieselbe Bedingung nur einmal (z. B. „Zeitalter: Bronzezeit“ aus Ring und Freischaltung, Bild 5)
+  const seen = new Set<string>();
+  return out.filter((i) => {
+    if (i.kind !== 'cond') return true;
+    const key = JSON.stringify(i.cond);
+    if (seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
 }

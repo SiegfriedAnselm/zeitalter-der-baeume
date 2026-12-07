@@ -48,7 +48,7 @@ describe('Phase 3: Wird gebraucht für', () => {
   it('liest auch die Güter der höheren Level (Runde 3: cost.levels statt cost.second) – Steine und Seile des Sägewerks', () => {
     const g = new Game(content);
     expect(g.usedFor('stone').costs).toContain('sawmill');
-    expect(g.usedFor('ropes').costs).toEqual(expect.arrayContaining(['sawmill', 'd_wall', 'b_longhouse']));
+    expect(g.usedFor('ropes').costs).toEqual(expect.arrayContaining(['sawmill', 'd_wall', 'b_townhall']));
     expect(g.usedFor('ropes').inputs).toContain('bowyer');
     expect(g.usedFor('reed').inputs).toContain('ropery');
     expect(g.usedFor('reed').costs).toContain('baskets');
@@ -65,7 +65,9 @@ describe('Phase 3: Wird gebraucht für', () => {
     expect(g.usedFor('swords').costs).toEqual(expect.arrayContaining(['g_weapon_m', 'u_spear', 'u_scout']));
     expect(g.usedFor('bows').costs).toEqual(expect.arrayContaining(['g_weapon_r', 'u_archer']));
     expect(g.usedFor('armor').costs).toEqual(expect.arrayContaining(['g_armor', 'u_club']));
-    expect(g.usedFor('arrows').costs).toEqual(expect.arrayContaining(['tw_wood', 'tw_bow', 'b_range', 'hunter']));
+    // Runde 3, Phase 2.5: Waffen nur für Kampf – der Jäger kostet keine Pfeile mehr (UMBAU-PLAN 2.8)
+    expect(g.usedFor('arrows').costs).toEqual(expect.arrayContaining(['tw_wood', 'tw_bow', 'b_range']));
+    expect(g.usedFor('arrows').costs).not.toContain('hunter');
     expect(g.usedFor('arrowheads').costs).toContain('u_sling');
     expect(g.usedFor('bows').costs).not.toContain('u_sling');
   });

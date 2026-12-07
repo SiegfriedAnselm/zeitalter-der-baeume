@@ -85,8 +85,9 @@ describe('Prestige: Neues Zeitalter der Menschheit', () => {
     g.state.nodes.a_rain = { tier: 1, level: 1 };
     g.state.nodes.lg_cooldown = { tier: 1, level: 5 };
     g.recompute();
-    g.activateAbility('a_rain');
-    const cd = content.nodes.find((n) => n.id === 'a_rain')!.ability!.cooldown;
+    g.state.waves.battle = { wave: 1 } as any; // Runde 3, Phase 2.5: Fähigkeiten nur in einer Welle
+    expect(g.activateAbility('a_rain')).toBe(true);
+    const cd = content.nodes.find((n) => n.id === 'a_rain')!.ability!.cooldown * content.balance.abilityCooldownMult;
     expect(g.abilityCooldown('a_rain')).toBeCloseTo(cd * 0.5);
   });
 
