@@ -10,6 +10,9 @@ import { treeProfessions } from './professions';
 export const professions: ProfessionDef[] = [
   ...treeProfessions,
   { id: 'militia', name: 'Milizionär', female: 'Milizionärin', icon: 'shield', ring: 1, desc: 'Verteidigt das Dorf, lernt im Kampf', learn: 0.2 },
+  // Runde 3, Phase 3.6 (UMBAU-PLAN 2.8): Bauarbeiter im Rathaus – außerhalb des Baums (jeder lernt ihn bis Level 5),
+  // lernt nur beim Bauen; wer Level 5 erreicht, lernt nichts anderes mehr
+  { id: 'buildworker', name: 'Bauarbeiter', female: 'Bauarbeiterin', icon: 'hammer', ring: 1, desc: 'Baut und baut aus – jeder Bauarbeiter ist ein Bauplatz', exclusive: true },
 ];
 
 /**
@@ -40,6 +43,8 @@ export const jobOfNode: Record<string, string> = {
   steamengine: 'engineer', factory: 'engineer', oilrig: 'oilworker', refinery: 'chemist', powerplant: 'powerworker',
   sandpit: 'rawtech', siliconworks: 'chemist', chipfab: 'cleanroomtech', fusion: 'fusiontech',
   m_militia: 'militia',
+  // Runde 3, Phase 3.6: Bauplätze im Rathaus
+  b_townhall: 'buildworker',
 };
 
 /** Namen der Bewohner (zufällig über den gespeicherten Zufallsgenerator). */
@@ -91,6 +96,8 @@ export function houseTable(): Array<Record<string, number>> {
 
 export const houseNode: NodeDef = {
   id: 'house', category: 'g_house', name: 'Wohnhaus', icon: 'village', hireLabel: 'Bauen', maxTier: 1, maxLevel: 999,
+  // Runde 3, Phase 3.6: ein Gebäude – mit Bauzeit, obwohl es im Reich Gilden steht
+  build: true,
   desc: 'Ein einziges, großes Haus für alle Bewohner. Jedes Level schafft mehr Platz als das vorige: +5, +6, +7 …',
   unlock: { stat: 'residents.bought', gte: 1 },
   hint: 'Noch ist in den Hütten Platz. Nimm erst einen Bewohner auf.',

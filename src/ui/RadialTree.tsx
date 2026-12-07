@@ -22,6 +22,10 @@ export interface RItem {
   warn?: boolean;
   /** Gebaut/gekauft (volle Scheibe), sonst nur Umriss. */
   owned?: boolean;
+  /** Runde 3, Phase 3.6: Baufortschritt 0..1 (Balken über der Scheibe); fehlt = kein Bau. */
+  build?: number;
+  /** Runde 3, Phase 3.6: wartet in der Bauschlange (Balken gestrichelt). */
+  buildWaiting?: boolean;
 }
 
 export interface RRing {
@@ -276,6 +280,12 @@ export function RadialTree(p: Props) {
                   </g>
                 )}
                 {it.badge && <circle class="badge pulse" cx={ITEM_R * 0.74} cy={-ITEM_R * 0.74} r={9} />}
+                {it.build !== undefined && !it.tease && (
+                  <g class={'buildbar' + (it.buildWaiting ? ' waiting' : '')} transform={`translate(0 ${-ITEM_R - 22})`} aria-hidden="true">
+                    <rect class="bb-bg" x={-ITEM_R} y={-5} width={ITEM_R * 2} height={10} rx={5} />
+                    <rect class="bb-fill" x={-ITEM_R} y={-5} width={it.build > 0 ? Math.max(10, ITEM_R * 2 * Math.min(1, it.build)) : 0} height={10} rx={5} style={{ fill: it.color }} />
+                  </g>
+                )}
               </g>
             );
           })}

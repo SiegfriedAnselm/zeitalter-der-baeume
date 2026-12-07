@@ -368,6 +368,9 @@ describe('Stufen als eigene Knoten', () => {
     const capBefore = g.cap('logs')!.toNumber();
     for (const r of Object.keys(g.buyInfo('woodstore_t2').cost)) g.setRes(r, g.cap(r) ?? D(1e9));
     expect(g.buy('woodstore_t2')).toBe(true);
+    // Runde 3, Phase 3.6: erst im Bau (Stufe I wirkt weiter), dann fertig
+    expect(g.node('woodstore').off).toBeUndefined();
+    g.finishBuilds();
     expect(g.cap('logs')!.toNumber()).toBeGreaterThanOrEqual(capBefore);
     expect(g.node('woodstore').off).toBe(true);
     // Holzfäller II hat Hürden (Gilde, Förster) – die Ablösung selbst wie beim Kauf

@@ -1132,6 +1132,36 @@ Siehe `ENTSCHEIDUNGEN.md`, Abschnitt „Runde 3, Phase 3 – Berufe und Berufsli
 6. Forschung ohne genug Wissen: Knopf „fehlt: … – woher?“.
 7. Kategorie-Mitte und Dorf-Mitte: ? zeigt einen Satz je Ast/Reich – hilfreich oder zu viel?
 
+## Runde 3 – Phase 3.6: Bauzeiten und Bauarbeiter ✅ (0.9.6, Spielstand v21)
+- **Bauzeiten** (`src/engine/game/build.ts`, Werte in `balance.build`): Kauf bezahlt sofort und stellt einen Auftrag in die Bauschlange; das Level kommt, wenn der Bau fertig ist. Platzhalter aus Plan 2.8 (Level 5: E1 6 min … E10 30 Tage, Level 1 ein Zehntel). Bauzeit haben alle Gebäude-Reiche und das Wohnhaus; Held, Einheiten, Miliz, Forschung, Gilden-Talente, Logistik und das kostenlose erste Level sind sofort. Abbrechen erstattet alles.
+- **Bauarbeiter** (neuer Beruf außerhalb des Baums, Rathaus): jeder ist ein Bauplatz, Plätze je Epoche 2 · 2 · 3 · 3 · 3 · 4 · 4 · 4 · 4 · 5, Tempo ×1 … ×1,8 nach Level, lernt nur beim Bauen, auf Level 5 lernt er nichts anderes mehr. Ohne Bauarbeiter baut das Dorf selbst auf einem Platz. Schlange: Bauplätze + 2. Die Automatik besetzt Bauplätze nur, wenn Aufträge warten.
+- **Ausbildung ×3** (Keulenkrieger 60 s). **Offline:** alle Zeitgeber voll, nur die Produktion gebremst; „Willkommen zurück“ nennt fertige Bauten.
+- **Oberfläche:** Bauleiste oben (erster Auftrag mit Balken, Restzeit, „+n“) → Blatt „Bauschlange“ mit Bauplätzen und Abbrechen; Balken und Restzeit über Knoten im Baum („baut L3 · 1 min 29 s“ / „wartet“); Knoten-Blatt mit „Wird gebaut“, Bauzeit im Kaufknopf und Hinweis bei voller Schlange; Rathaus-Blatt mit Bauarbeitern; Toast „Fertig gebaut“.
+- **Spielstand v21** mit Migration (leere Schlange: alte Käufe sind fertig) und Ladetest (`tests/bauen.test.ts`, 12 Tests).
+- **Sim/Bot:** Ein laufender Bau zählt nicht als Stillstand; neuer Abschnitt „Phase 3.6 – Bauen“ mit längster Bauzeit je Epoche.
+- **Sim (6 h) vorher → nachher:** Jungsteinzeit 49:16 → 52:46, Bronzezeit 2:58 → 3:13, längste Strecke ohne Neuigkeit (1. Stunde) 2:32 → 1:46, Stillstand 0. Längste Bauzeit: E1 6:54 (Wohnhaus L6), E2 8:26 (Spitzenmacher L4), E3 25:18 (Kupfermine L4). Beide Bot-Paare spielbar.
+- Geprüft: Tests 317 grün, Typprüfung, Build; Rauchtest `bauen` hell und dunkel ohne Konsolenfehler. 3D-Karte: keine Änderung nötig (keine neuen Gebäude; ein Gebäude erscheint, wenn es fertig ist).
+
+### Offen / bekannte Probleme (Phase 3.6)
+- „Jede Minute etwas Neues“ bleibt knapp verfehlt (1:46).
+- Die echten Dauern (vor allem ab Epoche 4: Stunden bis Tage) kommen erst mit Phase 13.6; Bot und Sim prüfen bisher nur bis Epoche 3.
+- Der Bot setzt höchstens zwei Bauarbeiter ein; ob sich Bauarbeiter für Spieler lohnen, bitte testen.
+
+### Neue Entscheidungen
+Siehe `ENTSCHEIDUNGEN.md`, Abschnitt „Runde 3, Phase 3.6“. Freie Wahl: wie viele Bewohner man zu Bauarbeitern macht (Bauplätze gegen Produktion) und wen man zum Meister-Bauarbeiter werden lässt.
+
+### Bitte auf dem Handy testen (0.9.6)
+1. Alter Spielstand lädt ohne Fehler, alle Gebäude stehen wie vorher.
+2. Ein Gebäude kaufen: Zeile „Bau“ oben erscheint, Balken und Restzeit über dem Knoten im Baum.
+3. Die Bauleiste antippen: Bauschlange mit Bauplätzen; „Abbrechen“ gibt die Kosten zurück.
+4. Knoten im Bau antippen: „Wird gebaut: Level n“ oben im Blatt; der Kaufknopf zeigt die Bauzeit.
+5. Mehr als drei Gebäude in Auftrag geben: Hinweis „Bauschlange ist voll“.
+6. Rathaus: einen Bewohner als Bauarbeiter einteilen – laufen jetzt zwei Bauten gleichzeitig?
+7. Fühlen sich die Wartezeiten in Urzeit und Jungsteinzeit gut an oder zäh?
+8. Kommt beim Fertigstellen der Toast „Fertig gebaut“?
+9. App schließen, einige Minuten warten: Sind Bauten fertig geworden, und nennt „Willkommen zurück“ sie?
+10. Ausbildung von Soldaten: dauert jetzt dreimal so lang – passt das?
+
 ## Offen / Ideen für später
 - Wellen: Der Bot hängt ohne Prestige lange um Welle 19 (2–5 h) und erreicht nach 20 h etwa Welle 59; der Gegnerschaden (×1,15/Welle) überholt die Mauer schnell. Spielbar, aber für echte Spieler beobachten.
 - Bronzezeit: Kupfer, Zinn, Federn und Wolle liegen oft (etwa 40–65 % der Zeit) am Lagerlimit.

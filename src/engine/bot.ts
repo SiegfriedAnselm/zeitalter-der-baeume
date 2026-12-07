@@ -39,6 +39,13 @@ export interface BotReport {
   idle: Array<{ from: number; length: number }>;
   /** Zahl der Kaufoptionen über die Zeit (sinnvoll = nur Rohstoffe fehlen / sichtbar, nicht ausgereizt). */
   options: Array<{ t: number; affordable: number; open: number }>;
+  /**
+   * Runde 3, Phase 3.6: jeder Bauauftrag – Knoten, Level, Epoche des Knotens, Auftrag (`start`), fertig (`end`, fehlt =
+   * noch im Bau), Bauzeit bei Tempo 1 (`total`).
+   */
+  builds: Array<{ id: string; level: number; epoch: number; start: number; end?: number; total: number }>;
+  /** Runde 3, Phase 3.6: Zahl der Bauarbeiter über die Zeit. */
+  builders: Array<{ t: number; n: number; slots: number }>;
   /** Das Spiel am Ende (zum Auswerten). */
   game?: Game;
 }
@@ -92,7 +99,7 @@ export function runBot(content: Content, opt: BotOptions): BotReport {
   const g = opt.game ?? new Game(content);
   const step = opt.step ?? 1;
   const think = opt.thinkEvery ?? 5;
-  const report: BotReport = { milestones: [], ages: [], stalls: [], timeline: [], final: { age: 1, levels: 0, buys: 0, resources: [], bestWave: 0 }, firstMade: {}, buyLog: [], allStalls: [], ageRes: {}, residents: [], residentBuys: [], residentLevels: [], slotTime: { total: 0, empty: 0 }, gateBlock: {}, options: [], idle: [] };
+  const report: BotReport = { milestones: [], ages: [], stalls: [], timeline: [], final: { age: 1, levels: 0, buys: 0, resources: [], bestWave: 0 }, firstMade: {}, buyLog: [], allStalls: [], ageRes: {}, residents: [], residentBuys: [], residentLevels: [], slotTime: { total: 0, empty: 0 }, gateBlock: {}, options: [], idle: [], builds: [], builders: [] };
   let lastAffordable = 0;
   let lastBuy = 0;
   let lastSaving: string[] = [];
@@ -146,6 +153,8 @@ export function runBot(content: Content, opt: BotOptions): BotReport {
       }
       report.slotTime.total += total * think;
       report.slotTime.empty += empty * think;
+      if (Math.floor(g.state.time / 600) !== Math.floor((g.state.time - think) / 600))
+        report.builders.push({ t: g.state.time, n: g.builders().length, slots: g.buildSlots() });
       if (Math.floor(g.state.time / 600) !== Math.floor((g.state.time - think) / 600))
         report.residents.push({ t: g.state.time, count: g.state.residents.list.length, working, emptyShare: total ? empty / total : 0, avgSkill: working ? skill / working : 1 });
     }
@@ -333,7 +342,8 @@ export function runBot(content: Content, opt: BotOptions): BotReport {
         .sort((a, b) => weight(a) - weight(b));
       // Gilden: ein Bewohner ist eine Kaufoption wie jede andere, solange Arbeitsplätze leer sind (oder eine Hürde Bewohner verlangt)
       if (guard === 0) {
-        const any = content.nodes.some((n) => g.isVisible(n.id) && !g.isLegacy(n.id) && g.buyInfo(n.id).ok);
+        // Runde 3, Phase 3.6: Ein laufender Bau zählt nicht als Stillstand
+        const any = g.isBuilding() || content.nodes.some((n) => g.isVisible(n.id) && !g.isLegacy(n.id) && g.buyInfo(n.id).ok);
         if (any) {
           const gap = g.state.time - lastAffordable;
           if (gap > 60) report.idle.push({ from: lastAffordable, length: gap });
@@ -382,6 +392,15 @@ export function runBot(content: Content, opt: BotOptions): BotReport {
       if (report.firstMade[r.id] === undefined && g.stat('made:' + r.id).gt(0)) report.firstMade[r.id] = g.state.time;
     for (const e of g.drainEvents()) {
       if (e.type === 'level') report.buyLog.push({ t: g.state.time, id: e.id, tier: e.tier, level: e.level });
+      // Runde 3, Phase 3.6: Bauaufträge mitschreiben
+      if (e.type === 'buildStart') {
+        const o = g.buildOrder(e.id);
+        report.builds.push({ id: e.id, level: e.level, epoch: g.epochOf(e.id), start: g.state.time, total: o?.total ?? 0 });
+      }
+      if (e.type === 'level') {
+        const b = report.builds.find((x) => x.id === e.id && x.level === e.level && x.end === undefined);
+        if (b) b.end = g.state.time;
+      }
       if (e.type === 'discover' && e.kind !== 'resource') report.milestones.push({ t: g.state.time, text: `entdeckt: ${e.name}` });
       if (e.type === 'level' && e.level === 1) report.milestones.push({ t: g.state.time, text: `gekauft: ${g.nodeName(e.id, e.tier)}` });
       if (e.type === 'waveEnd' && (e.result.wave % 5 === 0 || !e.result.won))

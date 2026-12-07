@@ -1,3 +1,4 @@
+import { balance } from '../balance';
 import type { Cond, NodeDef } from '../../engine/types';
 import { combat } from '../combat';
 import { tiered } from '../costs';
@@ -17,7 +18,10 @@ export const buildingNodes: NodeDef[] = [
   // Dorfgebäude (ab 150 Holz)
   {
     id: 'b_townhall', category: 'b_village', name: 'Rathaus', icon: 'village', hireLabel: 'Bauen',
-    desc: 'Das Herz des Dorfes: Hier wird geplant und verteilt. +8 % Produktion je Level.',
+    desc: 'Das Herz des Dorfes: Hier wird geplant und verteilt. +8 % Produktion je Level. Bauarbeiter im Rathaus sind Bauplätze: Jeder baut ein Gebäude gleichzeitig.',
+    // Runde 3, Phase 3.6: Bauarbeiter-Plätze je Epoche (1 in der Urzeit … 5 in Epoche 10)
+    builders: true,
+    slotsByAge: balance.build.slots,
     effects: [{ type: 'stat', key: 'prod%:*', amount: 0.08, growth: 1 }],
     cost: { tiers: [{ logs: 50, stone: 30, ropes: 8 }, { blocks: 20, bronze: 6 }, { iron: 15, blocks: 30 }] },
   },

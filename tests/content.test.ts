@@ -22,6 +22,9 @@ describe('Spieldaten', () => {
     g.buy('lumberjack');
     g.simulate(60);
     expect(g.buy('gatherer')).toBe(true);
+    // Runde 3, Phase 3.6: Der Sammler hat Bauzeit – der Jäger zeigt sich, sobald er fertig ist
+    expect(g.isVisible('hunter')).toBe(false);
+    g.simulate(g.buildLeft('gatherer') + 1);
     expect(g.isVisible('hunter')).toBe(true);
   });
 });

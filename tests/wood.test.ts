@@ -18,8 +18,13 @@ describe('Holz-Kette und langsamer Start', () => {
     let t = 0;
     while (!g.buy('gatherer') && t < 120) (g.simulate(1), t++);
     expect(t).toBeLessThan(50);
-    g.simulate(60 - t);
-    expect(g.res('food').toNumber()).toBeGreaterThan(0); // Nahrung ab Minute 1
+    // Runde 3, Phase 3.6: Der Sammler hat Bauzeit (Level 1 der Urzeit: ein Zehntel von 6 min) – Nahrung eine Minute
+    // nach dem Auftrag statt ab Minute 1
+    const build = g.buildLeft('gatherer');
+    expect(build).toBeGreaterThan(0);
+    expect(build).toBeLessThanOrEqual(40);
+    g.simulate(60);
+    expect(g.res('food').toNumber()).toBeGreaterThan(0); // Nahrung eine Minute nach dem Auftrag
     expect(g.isVisible('forester')).toBe(false);
     expect(g.nodeById.get('forester')!.ring).toBe(2);
   });
@@ -163,7 +168,8 @@ describe('Holz-Kette und langsamer Start', () => {
     const when = (text: string) => r.milestones.find((m) => m.text === text)?.t ?? Infinity;
     // Runde 3, Phase 2: Der Holzfäller steht ab Start bereit und kostet Nahrung – gekauft in den ersten 2 Minuten
     expect(when('gekauft: Holzfäller I')).toBeLessThan(120);
-    expect(when('gekauft: Holzlager I')).toBeLessThan(15 * 60);
+    // Runde 3, Phase 3.6: „gekauft“ heißt jetzt fertig gebaut – geprüft wird der Auftrag (wie früher der Kauf)
+    expect(r.builds.find((b) => b.id === 'woodstore' && b.level === 1)?.start ?? Infinity).toBeLessThan(15 * 60);
     const age2 = r.ages.find((a) => a.age === 2)?.t ?? Infinity;
     expect(when('gekauft: Sägewerk I')).toBeGreaterThanOrEqual(age2);
   }, 60000);

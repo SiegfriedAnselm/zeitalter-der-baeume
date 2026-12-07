@@ -290,7 +290,7 @@ Kein geändertes Spielverhalten. `src/engine/game.ts` in thematische Module unte
 - Tippen auf ausgegraute Kosten zeigt die fehlenden Ressourcen und springt zur Quelle.
 - Der Inhalt kommt in das ?-Fenster aus Phase 2.6.
 
-### Phase 3.6 – Bauzeiten und Bauarbeiter
+### Phase 3.6 – Bauzeiten und Bauarbeiter ✅ 0.9.6
 - Bauzeiten, Bauschlange, Bauarbeiter im Rathaus (2.8) mit den Platzhalterwerten aus 2.8. Bauplätze wachsen bis 5 in Epoche 10; die Verteilung über die Epochen entscheidet die Phase.
 - Truppen-Ausbildung länger.
 - Offline-Regel (2.8): alle Zeitgeber voll, nur Produktion gebremst.

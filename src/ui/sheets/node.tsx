@@ -11,6 +11,7 @@ import { Pips, ReqList, effectSummary, statusText, workSec } from '../views';
 import { CostChips, etaText } from './cost';
 import { HelpBox, HelpButton, SourceChip, sourceLabels, useHelp } from '../help';
 import { jobName } from '../../engine/residents';
+import { BuildersBlock, NodeBuild, buildTimeText } from '../build';
 
 export function NodeSheet({ id }: { id: Id }) {
   const s = useStore();
@@ -67,6 +68,8 @@ export function NodeSheet({ id }: { id: Id }) {
       </div>
       <p class="mute" style={{ margin: '8px 0 0' }}>{def.desc}</p>
       {help && <NodeHelp id={id} />}
+      {/* Runde 3, Phase 3.6: im Bau – Balken, Restzeit, Abbrechen (oben, gut sichtbar) */}
+      <NodeBuild id={id} />
       <dl class="kv">
         {st.level > 0 && (
           <>
@@ -163,7 +166,8 @@ export function NodeSheet({ id }: { id: Id }) {
         })()
       ) : (
         <>
-          <CostChips key={id} cost={info.cost} />
+          {/* Runde 3, Phase 3.6: im Bau – Balken, Restzeit, Abbrechen statt Kaufknopf */}
+          {info.block?.kind !== 'building' && <CostChips key={id} cost={info.cost} />}
           {info.gates && info.gates.length > 0 && (
             <>
               {info.block?.kind === 'gate' && (
@@ -179,6 +183,12 @@ export function NodeSheet({ id }: { id: Id }) {
             <p class="hint">Das Lager ist zu klein für diese Kosten – baue zuerst mehr Lagerplatz.</p>
           )}
           {eta && <p class="mute small">Bezahlbar in etwa {eta}.</p>}
+          {info.block?.kind === 'queue' && (
+            <p class="hint">
+              Die Bauschlange ist voll ({g.queueCap()} Aufträge).{' '}
+              <button class="linkbtn" onClick={() => s.select({ kind: 'build' })}>Bauschlange ›</button> Mehr Bauplätze: Bauarbeiter im Rathaus.
+            </p>
+          )}
           {info.block?.kind === 'res' &&
             info.block.missing.map((r) =>
               g.consumersOf(r).filter((c) => c.id !== id).map((c) => (
@@ -188,11 +198,15 @@ export function NodeSheet({ id }: { id: Id }) {
                 </p>
               )),
             )}
-          <button class="btn wide color" style={{ '--c': realm.color } as any} disabled={!info.ok} onClick={() => s.buy(id)}>
-            {label}
-          </button>
+          {info.block?.kind !== 'building' && (
+            <button class="btn wide color" style={{ '--c': realm.color } as any} disabled={!info.ok} onClick={() => s.buy(id)}>
+              {label}
+              {buildTimeText(g, id, info.nextLevel) && <small class="btn-sub"> · {buildTimeText(g, id, info.nextLevel)}</small>}
+            </button>
+          )}
         </>
       )}
+      {def.builders && st.level > 0 && <BuildersBlock />}
       <WorkersBlock key={id} id={id} />
       {/* Spielerwunsch 0.9.3: Im Helden-Ast wird nur gelevelt, ausgelöst wird in der Wellen-Tafel */}
       {st.level > 0 && def.ability && <p class="small mute sheet-ability">Auslösen im Kampf: oben unter „Wellen“, solange eine Welle läuft.</p>}

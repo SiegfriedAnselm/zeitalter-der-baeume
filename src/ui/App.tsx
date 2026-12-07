@@ -8,6 +8,7 @@ import { mapLink } from '../map3d/link';
 import { store, useStore, type Route } from './store';
 import { CategoryView, RealmView, VillageView } from './views';
 import { EnemySheet, openWaves, WaveBar } from './waves';
+import { BuildBar, BuildSheet } from './build';
 import { TitleScreen } from './title';
 import { ProfessionSheet } from './views/professions';
 import { goals } from '../data/goals';
@@ -269,6 +270,7 @@ function Sheet() {
   else if (sel.kind === 'resident') body = <ResidentSheet id={sel.id} />;
   else if (sel.kind === 'residents') body = <ResidentsSheet />;
   else if (sel.kind === 'prof') body = <ProfessionSheet id={sel.id} />;
+  else if (sel.kind === 'build') body = <BuildSheet />;
   else body = <OfflineSheet summary={sel.summary} />;
   return (
     <>
@@ -325,6 +327,7 @@ export function App() {
         <ResourceBar />
         <Crumbs />
         <WaveBar />
+        <BuildBar />
         <GoalBar />
       </header>
       <Main />

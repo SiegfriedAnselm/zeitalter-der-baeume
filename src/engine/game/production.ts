@@ -6,6 +6,7 @@ import type { Effect, Id, NodeDef, NodeState, WearOption, RecipeDef } from '../t
 import { recipeInput } from '../recipes';
 import { tickArmy } from '../army';
 import { autoAssign, tickResidents } from '../residents';
+import { tickBuild } from './build';
 
 import type { Game, Limit, UsedFor, MachineInfo, BufferSlot } from '../game';
 
@@ -38,7 +39,8 @@ export function tick(game: Game, dt: number) {
     }
     const list = game.recipesByNode.get(def.id) ?? [];
     const r = multi ? list.find((x) => x.effect === recipe) : list[0];
-    if (r) game.runRecipe(def, st, r, m, dt);
+    // Runde 3, Phase 3.6: Offline nur die Produktion gebremst (prodScale), alle Zeitgeber laufen voll
+    if (r) game.runRecipe(def, st, r, m, dt * game.prodScale);
   }
   // Sammel-Vorrat: Fluss = Summe der Sorten × Nährwert (für Raten und die Leiste)
   for (const [pool, sorts] of game.poolSorts) {
@@ -67,6 +69,7 @@ export function tick(game: Game, dt: number) {
     game.dirty = true;
   }
   if (tickArmy(game, dt)) game.dirty = true;
+  tickBuild(game, dt);
   // Lernen durch Tun: die Produktion übernimmt die neue Fähigkeit in festen Abständen
   if (game.state.time - game.learnRefreshedAt >= game.balance.residents.learnRefreshSec) {
     game.learnRefreshedAt = game.state.time;

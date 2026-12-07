@@ -136,6 +136,9 @@ main { flex: 1; position: relative; overflow: hidden; }
 .tree .item .sub { font: 600 14px 'Source Sans 3', sans-serif; text-anchor: middle; fill: var(--mute); }
 .tree .item.tease .disc { stroke: var(--line); stroke-dasharray: 5 6; fill: var(--panel); }
 .tree .item.tease .label { fill: var(--mute); }
+/* Runde 3, Phase 3.6: Baufortschritt über dem Knoten */
+.tree .buildbar .bb-bg { fill: var(--panel2); stroke: var(--line); stroke-width: 1.5; }
+.tree .buildbar.waiting .bb-fill { opacity: .35; }
 .tree .item .badge { fill: var(--warn); stroke: var(--bg); stroke-width: 3; }
 .tree .item .badge.pulse { animation: badge 1.6s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
 @keyframes badge { 50% { transform: scale(1.35); } }
@@ -597,3 +600,20 @@ main { flex: 1; position: relative; overflow: hidden; }
 .missrow > span[aria-hidden] { margin-left: auto; font-size: 20px; color: var(--mute); }
 .missrow.dim { border-style: dashed; border-color: var(--line); }
 .costchip-inline { display: block; margin: 4px 0; min-height: 44px; padding: 4px 10px; border: 1px solid var(--bad); border-radius: 8px; background: none; color: var(--bad); font-size: 14px; text-align: left; }
+
+/* ---------- Runde 3, Phase 3.6: Bauschlange, Bauarbeiter */
+.buildline svg { color: var(--accent, #c99a12); }
+.buildline .bl-name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; flex: 0 1 auto; }
+.buildline .wbar { max-width: 110px; min-width: 50px; }
+.wbar.build i { background: #c99a12; }
+.wbar.build.waiting i { opacity: .4; }
+.nodebuild { border: 1px solid var(--line); border-radius: 12px; padding: 8px 10px; margin: 8px 0; background: var(--panel2); }
+.nodebuild .row, .builders .row, .border-row .row { display: flex; align-items: center; gap: 8px; }
+.nodebuild svg { width: 20px; height: 20px; flex: none; color: #c99a12; }
+.nodebuild .wbar { margin: 6px 0; }
+.builders { margin: 12px 0; }
+.builders h4 { margin: 0 0 4px; }
+ul.plain { list-style: none; padding: 0; margin: 6px 0; }
+.border-row { border-bottom: 1px solid var(--line); padding: 4px 0 8px; }
+.border-row .wbar { margin: 4px 0; }
+.btn-sub { font-weight: 400; opacity: .85; }

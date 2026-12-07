@@ -160,6 +160,8 @@ export function slotsOf(g: Game, id: Id): number {
   const st = g.state.nodes[id];
   if (!def?.job || !st || st.level <= 0 || st.off) return 0;
   if (def.slotsPerLevel) return def.slotsPerLevel * st.level * st.tier;
+  // Runde 3, Phase 3.6: Plätze je erreichter Epoche (Bauarbeiter im Rathaus)
+  if (def.slotsByAge) return def.slotsByAge[Math.min(g.state.age, def.slotsByAge.length) - 1] ?? 0;
   // Runde 3, Phase 3: Teamjob – je Platz Hauptkraft und Gehilfe
   return st.tier * g.balance.residents.slotsPerTier * (def.team ? 2 : 1);
 }
@@ -409,7 +411,7 @@ export function openSlots(g: Game): Id[] {
 }
 
 /**
- * Automatik (Komfort, abschaltbar):
+ * Automatik (Komfort, abschaltbar). Bauplätze (Rathaus) besetzt sie nur, solange Bauaufträge auf einen Platz warten.
  * 0. Bewohner auf pausierten Gliedern (Auslastung 0 %) werden frei – dort lernen und leisten sie nichts.
  *    Vom Spieler eingeteilte (`fixed`) bleiben.
  * 1. Freie, gesunde Bewohner auf leere Plätze setzen – wer im Beruf am meisten kann, zuerst.
@@ -429,6 +431,9 @@ export function autoAssign(g: Game): number {
   for (const id of openSlots(g)) {
     const def = g.nodeById.get(id)!;
     const job = def.job!;
+    // Runde 3, Phase 3.6: Bauplätze nur besetzen, wenn Aufträge auf einen Platz warten (mehr Aufträge als Bauarbeiter) –
+    // sonst nähme die Automatik der Produktion Arbeitskräfte weg, die nichts zu bauen haben
+    if (def.builders && g.state.build.queue.length <= assignedTo(g, id).filter((r) => !isWounded(g, r)).length) continue;
     const idle = g.state.residents.list.filter((r) => r.at === null && !isWounded(g, r));
     if (idle.length) {
       // Runde 3, Phase 3: wer im Beruf das höchste Level hat (Hauptberuf zuerst), dann die meiste Erfahrung
@@ -507,6 +512,8 @@ export function tickResidents(g: Game, dt: number): boolean {
     const def = g.nodeById.get(r.at);
     const st = g.state.nodes[r.at];
     if (!def?.job || !st || st.level <= 0 || st.off) continue;
+    // Runde 3, Phase 3.6: Bauarbeiter lernen nur beim Bauen (tickBuild)
+    if (def.builders) continue;
     const load = g.load(r.at);
     if (load <= 0) continue;
     const job = def.job;
@@ -524,6 +531,9 @@ export function tickResidents(g: Game, dt: number): boolean {
  */
 export function gainXp(g: Game, r: Resident, job: Id, minutes: number): boolean {
   const b = g.balance.residents;
+  // Runde 3, Phase 3.6: Wer einen exklusiven Beruf (Bauarbeiter) fertig gelevelt hat, lernt nichts anderes mehr
+  const lock = lockedBy(g, r);
+  if (lock && lock !== job) return false;
   const before = jobLevel(g, r, job);
   const cap = jobCap(g, r, job);
   const limit = cap <= b.levelMin.length ? b.levelMin[cap - 1] : Infinity;
@@ -540,6 +550,13 @@ export function gainXp(g: Game, r: Resident, job: Id, minutes: number): boolean 
   }
   g.events.push({ type: 'residentLevel', id: r.id, job, level: after });
   return true;
+}
+
+/** Runde 3, Phase 3.6: exklusiver Beruf (Bauarbeiter) auf dem höchsten Level – dann lernt der Bewohner nichts anderes mehr. */
+export function lockedBy(g: Game, r: Resident): Id | undefined {
+  const max = g.balance.residents.levelMin.length + 1;
+  for (const job of Object.keys(r.xp)) if (profession(g.content, job)?.exclusive && xpLevel(g, r.xp[job]) >= max) return job;
+  return undefined;
 }
 
 /** Verwundet `n` zufällige gesunde Bewohner (aus `pool`, sonst aus allen). Dauer: woundSec / (1 + Heilung). */

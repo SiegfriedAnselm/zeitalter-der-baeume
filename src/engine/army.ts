@@ -50,7 +50,7 @@ export function soldierCost(_g: Game, u: UnitDef, geared: boolean): Record<Id, D
 
 /** Ausbildungszeit eines Soldaten in Sekunden (Gebäude-Level machen schneller). */
 export function trainSec(g: Game, u: UnitDef, geared: boolean): number {
-  const base = (u.train?.sec ?? 30) * (geared ? g.balance.army.gearTime : 1);
+  const base = (u.train?.sec ?? 30) * (geared ? g.balance.army.gearTime : 1) * (g.balance.army.trainMult ?? 1);
   return base / (1 + st(g, 'train%:' + u.building) + st(g, 'train%'));
 }
 

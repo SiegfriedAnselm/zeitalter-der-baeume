@@ -171,5 +171,23 @@ export const balance: Balance = {
     saveCap: 0.5,
     militiaXpPerWave: 3,
     refillEvery: 10,
+    // Runde 3, Phase 3.6: Ausbildung dauert länger (Keulenkrieger 20 s → 60 s)
+    trainMult: 3,
+  },
+  /**
+   * Runde 3, Phase 3.6 (UMBAU-PLAN 2.8): Bauzeiten. Platzhalter für Level 5 je Epoche aus dem Plan (E1 6 min … E10
+   * 30 Tage), Level 1 ein Zehntel davon; die echten Dauern legt Phase 13.6 fest. Bauarbeiter-Plätze im Rathaus wachsen
+   * von 1 (Urzeit) auf 5 (Epoche 10); ohne Bauarbeiter baut das Dorf auf einem Platz mit halbem Tempo.
+   */
+  build: {
+    l5Sec: [360, 900, 2700, 7200, 18000, 50400, 129600, 345600, 1036800, 2592000],
+    l1Share: 0.1,
+    aboveGrowth: 1.15,
+    realms: ['resources', 'economy', 'storage', 'buildings', 'defense', 'faith'],
+    instantCats: ['logistics'],
+    slots: [2, 2, 3, 3, 3, 4, 4, 4, 4, 5],
+    noBuilder: 1,
+    levelSpeed: [1, 1.15, 1.3, 1.5, 1.8],
+    queueExtra: 2,
   },
 };

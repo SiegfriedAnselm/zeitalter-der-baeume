@@ -12,6 +12,19 @@ export interface ChangelogEntry {
 
 export const changelog: ChangelogEntry[] = [
   {
+    version: '0.9.6',
+    date: '07.12.2026',
+    title: 'Bauzeiten und Bauarbeiter',
+    points: [
+      'Bauen kostet jetzt Zeit: Bezahlt wird beim Auftrag, das Level kommt, wenn der Bau fertig ist. In der Urzeit dauert Level 5 sechs Minuten, spätere Epochen deutlich länger.',
+      'Oben zeigt eine Zeile, was gerade gebaut wird; antippen öffnet die Bauschlange. Abbrechen gibt alle Kosten zurück.',
+      'Im Baum steht über jedem Gebäude im Bau ein Fortschrittsbalken mit der Restzeit.',
+      'Neuer Beruf Bauarbeiter im Rathaus: Jeder Bauarbeiter ist ein Bauplatz und baut mit höherem Level schneller. Wer Level 5 erreicht, lernt nichts anderes mehr.',
+      'Soldaten brauchen länger in der Ausbildung.',
+      'Offline laufen Bauen, Forschen, Ausbilden und Lernen mit voller Geschwindigkeit weiter, nur die Produktion ist gebremst.',
+    ],
+  },
+  {
     version: '0.9.5',
     date: '07.12.2026',
     title: 'Hilfe überall',

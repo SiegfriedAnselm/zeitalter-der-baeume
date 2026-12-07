@@ -7,6 +7,7 @@ import { RadialTree, type RItem } from '../RadialTree';
 import { useStore } from '../store';
 import { ResearchList, ResearchQueue } from '../research';
 import { resName } from '../describe';
+import { fmtTime } from '../../engine/num';
 import { rings } from './common';
 import { arrange, nodeParents, shownParent } from './tree';
 import { categoryHasPanel } from '../sheets/category';
@@ -69,10 +70,15 @@ export function CategoryView({ realm, cat }: { realm: Id; cat: Id }) {
     const m = g.machines[n.id];
     const maxL = n.maxLevel ?? g.balance.maxLevel;
     const waits = st.level > 0 && m?.limit === 'input';
+    // Runde 3, Phase 3.6: im Bau – Balken und Restzeit statt Level
+    const order = vis ? g.buildOrder(n.id) : undefined;
+    const running = order ? g.state.build.queue.indexOf(order) < g.buildSlots() : false;
     return {
       id: n.id,
       label: st.level > 0 ? g.nodeName(n.id) : g.baseName(n.id),
-      sub: !vis ? undefined : waits ? `fehlt: ${resName(g, m.limitRes!)}` : st.level > 0 ? `Level ${st.level} / ${maxL}` : 'nicht gebaut',
+      sub: !vis ? undefined : order ? `${running ? 'baut' : 'wartet'} L${order.level} · ${fmtTime(g.buildLeft(n.id))}` : waits ? `fehlt: ${resName(g, m.limitRes!)}` : st.level > 0 ? `Level ${st.level} / ${maxL}` : 'nicht gebaut',
+      build: order ? order.done / order.total : undefined,
+      buildWaiting: order ? !running : undefined,
       warn: waits,
       color: r.color,
       icon: n.icon ?? c.icon,

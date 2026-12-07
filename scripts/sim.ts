@@ -77,6 +77,26 @@ console.log(`  ${check(nov.length <= 60)} längste Strecke ohne Neuigkeit in der
   const lv = report.residentLevels.length;
   console.log(`     Bewohner-Level-Aufstiege: ${lv}`);
 }
+// Runde 3, Phase 3.6: Bauzeiten und Bauarbeiter – längste Bauzeit je Epoche (Epoche des Knotens)
+{
+  const g = report.game!;
+  console.log('\nPhase 3.6 – Bauen:');
+  const done = report.builds.filter((b) => b.end !== undefined);
+  console.log(`     Bauaufträge: ${report.builds.length}, fertig ${done.length}, am Ende im Bau ${g.state.build.queue.length}`);
+  for (let e = 1; e <= 10; e++) {
+    const list = done.filter((b) => b.epoch === e);
+    if (!list.length) continue;
+    const nominal = list.reduce((m, b) => (b.total > m.total ? b : m));
+    const real = list.reduce((m, b) => (b.end! - b.start > m.end! - m.start ? b : m));
+    const sum = list.reduce((x, b) => x + (b.end! - b.start), 0);
+    console.log(
+      `     Epoche ${String(e).padStart(2)}: ${String(list.length).padStart(3)} Bauten · längste Bauzeit ${fmtTime(nominal.total)} (${g.nodeName(nominal.id)} L${nominal.level}) · längster Auftrag bis fertig ${fmtTime(real.end! - real.start)} (${g.nodeName(real.id)} L${real.level}, mit Warten) · Ø ${fmtTime(sum / list.length)}`,
+    );
+  }
+  const crew = report.builders;
+  const firstBuilder = crew.find((x) => x.n > 0)?.t;
+  console.log(`     erster Bauarbeiter nach ${t(firstBuilder)}; Bauarbeiter je Stunde: ${crew.filter((_x, i) => i % 6 === 5).map((x) => x.n).join(' · ') || '–'}`);
+}
 const idle30 = report.idle.filter((s) => s.from < 1800).reduce((m, s) => Math.max(m, s.length), 0);
 const idleLater = report.idle.filter((s) => s.from >= 1800).reduce((m, s) => Math.max(m, s.length), 0);
 console.log(`  ${check(idle30 <= 180)} längster Stillstand (nichts bezahlbar) in den ersten 30 min: ${fmtTime(idle30)} (Ziel höchstens 2–3 min)`);

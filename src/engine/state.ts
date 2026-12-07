@@ -3,7 +3,7 @@ import { newArmy } from './army';
 import { newResidents } from './residents';
 import type { Content, GameState } from './types';
 
-export const SAVE_VERSION = 20;
+export const SAVE_VERSION = 21;
 
 /**
  * Spielstand-Schnitt: Stände vor dieser Version werden nicht migriert, sondern abgelehnt (`OldSaveError`). Runde 3,
@@ -46,6 +46,7 @@ export function newState(content: Content): GameState {
     legacy: { runs: 0, bestAge: 1, bestWave: 0, earned: 0 },
     residents: newResidents(content),
     army: newArmy(),
+    build: { queue: [] },
     log: [],
   };
 }
@@ -139,4 +140,6 @@ export const migrations: Record<number, (s: any) => any> = {
     if (!last) return { ...s, version: 17 };
     return { ...s, version: 17, waves: { ...s.waves, last: { fallen: {}, saved: 0, wounded: [], ...last } } };
   },
+  // v21 (Runde 3, Phase 3.6): Bauschlange. Bis v20 war jeder Kauf sofort fertig – alte Käufe gelten als fertig gebaut.
+  20: (s) => ({ ...s, version: 21, build: { queue: [] } }),
 };

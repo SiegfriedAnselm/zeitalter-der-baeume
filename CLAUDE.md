@@ -15,7 +15,7 @@ Handy-Incremental-Spiel nur aus radialen Skillbäumen, mit **10 Epochen** (1 Urz
   - `game/production.ts` Tick, Rezepte, Puffer, Verschleiß/Werkzeuge, Wald, Auslastung, Wird-gebraucht-für
   - `game/shop.ts` Kaufinfo, Kaufen, Knotennamen, Wahlen
   - `game/waves.ts` Wellen, Auto-Wellen, Prognose, Fähigkeiten · `game/research.ts` Forschung, Heureka
-  - `game/sources.ts` Herkunft je Rohstoff (`sourcesOf`), fehlende Kosten · `game/age.ts` Epochen-Aufstieg · `game/prestige.ts` Prestige/Vermächtnis · `game/machine.ts` `isMachine`
+  - `game/sources.ts` Herkunft je Rohstoff (`sourcesOf`), fehlende Kosten · `game/build.ts` Bauzeiten, Bauschlange, Bauarbeiter · `game/age.ts` Epochen-Aufstieg · `game/prestige.ts` Prestige/Vermächtnis · `game/machine.ts` `isMachine`
 - `formulas.ts` Kosten-/Effektformeln · `recipes.ts` Rezepte aus Effekten · `combat.ts` Kampfsimulation, Held-/Einheitenwerte · `army.ts` Ausbildung, Miliz, Verluste · `residents.ts` Bewohner, Arbeitsplätze, Lernen
 - `state.ts` neuer Zustand, (De-)Serialisierung · `save.ts` Speichern, Laden, Offline, Export/Import · `rng.ts` Zufall mit Startwert · `num.ts` Decimal, Zahlenformat · `types.ts` alle Typen · `validate.ts` Inhaltsprüfung · `bot.ts` Bot für die Sim
 
@@ -29,7 +29,7 @@ Handy-Incremental-Spiel nur aus radialen Skillbäumen, mit **10 Epochen** (1 Urz
 - `App.tsx` Rahmen, Leiste, Navigation · `store.ts` Spiel-Instanz, Speichern · `RadialTree.tsx` radialer Baum · `describe.ts` Texte zu Effekten/Bedingungen
 - `views/` Ebenen: `village.tsx` (1 Dorf), `realm.tsx` (2 Reich), `category.tsx` (3 Kategorie, Knotenkarten), `hero.tsx` (Wahlen, Fähigkeiten, Held), `professions.tsx` (Berufsbaum, Berufs-Blatt), `common.tsx` (Ringe, Status, Benötigt-Liste); `views.tsx` sammelt die Exporte
 - `sheets/` Blätter: `node.tsx` Knoten, `village.tsx` Dorf/Aufstieg/Prestige, `resource.tsx` Rohstoff/Nahrung, `settings.tsx`, `offline.tsx`, `cost.tsx` Kosten-Chips; `sheets.tsx` sammelt die Exporte
-- `help.tsx` ?-Knopf, „Woher?“, fehlende Kosten mit Sprung · `guilds.tsx` Bewohner/Gilden · `army.tsx` Ausbildung · `waves.tsx` Wellen-Tafel · `research.tsx` Forschung · `title.tsx` Startbildschirm · `icons.tsx` · `styles.css`
+- `help.tsx` ?-Knopf, „Woher?“, fehlende Kosten mit Sprung · `build.tsx` Bauleiste, Bauschlange, Bauarbeiter, Bau im Knoten-Blatt · `guilds.tsx` Bewohner/Gilden · `army.tsx` Ausbildung · `waves.tsx` Wellen-Tafel · `research.tsx` Forschung · `title.tsx` Startbildschirm · `icons.tsx` · `styles.css`
 
 **3D-Karte:** `src/map3d/` (`main.ts`, `layout.ts`, `models.ts`, `link.ts`, `merge.ts`), Bebauungsplan `src/data/map.ts`, Tabelle `docs/KARTE.md` (`npm run karte:doc`).
 

@@ -22,9 +22,11 @@ export interface OfflineSummary {
   /** Runde 3, Phase 2: Leistung nach dem Rückgang (z. B. nach 2 h nur noch die Hälfte) und ab wann (s). */
   efficiencyLate: number;
   decayAfter: number;
-  /** Tatsächlich simulierte Spielzeit = angerechnet × Leistung. */
+  /** Produktion entspricht so viel normaler Arbeit = angerechnet × Leistung (die Zeitgeber laufen die ganze angerechnete Zeit). */
   simulated: number;
   gains: Array<{ res: Id; amount: Decimal }>;
+  /** Runde 3, Phase 3.6: in der Abwesenheit fertig gewordene Bauten (Knoten, Level). */
+  built?: Array<{ id: Id; level: number }>;
 }
 
 export function saveGame(game: Game, store: StorageLike, now = Date.now()) {
@@ -91,8 +93,9 @@ export function offlineSimulated(game: Game, counted: number): { simulated: numb
 
 /**
  * Offline-Fortschritt anwenden; liefert Zusammenfassung oder null bei < 10 s.
- * Offline läuft das Dorf mit verminderter Leistung: Die Abwesenheit (bis zur Grenze, 8 h) zählt nur zum Anteil
- * `offlineEfficiency`, nach 2 h nur noch zur Hälfte davon – Produktion, Forschung und Wellen-Uhr laufen entsprechend langsamer.
+ * Runde 3, Phase 3.6 (UMBAU-PLAN 2.8): Alle Zeitgeber (Bauen, Forschen, Ausbilden, Lernen, Wellen-Uhr) laufen die ganze
+ * angerechnete Abwesenheit (bis zur Grenze, 8 h) mit voller Geschwindigkeit. Nur die Produktion ist gebremst: mit
+ * `offlineEfficiency`, nach 2 h nur noch mit der Hälfte davon.
  */
 export function applyOffline(game: Game, now = Date.now()): OfflineSummary | null {
   const seconds = Math.max(0, (now - game.state.savedAt) / 1000);
@@ -101,16 +104,26 @@ export function applyOffline(game: Game, now = Date.now()): OfflineSummary | nul
   const { simulated, efficiency, efficiencyLate, decayAfter } = offlineSimulated(game, counted);
   const before: Record<Id, Decimal> = {};
   for (const r of game.content.resources) before[r.id] = game.res(r.id);
+  const queued = game.state.build.queue.map((o) => ({ id: o.id, level: o.level }));
   // Grobe Schritte sind genau genug, weil die Kette in Reihenfolge abgearbeitet wird.
-  const step = simulated > 1800 ? 5 : 1;
-  game.simulate(simulated, step);
+  const step = counted > 1800 ? 5 : 1;
+  const early = Math.min(counted, decayAfter);
+  try {
+    game.prodScale = efficiency;
+    game.simulate(early, step);
+    game.prodScale = efficiencyLate;
+    if (counted > early) game.simulate(counted - early, step);
+  } finally {
+    game.prodScale = 1;
+  }
   const gains: OfflineSummary['gains'] = [];
   for (const r of game.content.resources) {
     const d = game.res(r.id).sub(before[r.id]);
     if (d.gt(0.5)) gains.push({ res: r.id, amount: d });
   }
+  const built = queued.filter((o) => game.node(o.id).level >= o.level);
   game.state.savedAt = now;
-  return { seconds, counted, efficiency, efficiencyLate, decayAfter, simulated, gains };
+  return { seconds, counted, efficiency, efficiencyLate, decayAfter, simulated, gains, built };
 }
 
 export const EXPORT_PREFIX = 'ZDB1:';

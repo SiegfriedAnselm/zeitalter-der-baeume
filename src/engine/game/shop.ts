@@ -4,6 +4,7 @@ import { D, roman } from '../num';
 import { levelCost, tierAgeRequirement } from '../formulas';
 import type { Id } from '../types';
 import { autoAssign } from '../residents';
+import { buildOrder, buildTime, queueCap, startBuild } from './build';
 
 import type { Game, BuyInfo } from '../game';
 
@@ -17,6 +18,9 @@ export function buyInfo(game: Game, id: Id): BuyInfo {
   const nextLevel = st.level + 1;
   const action: BuyInfo['action'] = st.level === 0 ? 'hire' : 'level';
   if (st.level >= maxLevel) return { ok: false, action: 'none', nextTier, nextLevel: st.level, cost: {}, block: { kind: 'max' } };
+  // Runde 3, Phase 3.6: Im Bau – das nächste Level kommt erst, wenn der Auftrag fertig ist
+  const order = buildOrder(game, id);
+  if (order) return { ok: false, action, nextTier, nextLevel, cost: order.cost, block: { kind: 'building' } };
   const ring = def.ring ?? game.catById.get(def.category)?.ring ?? 1;
   const cost = levelCost(def, nextTier, nextLevel, b, game.costFactor() * game.chainCostFactor(id), ring);
   if (!game.isVisible(id)) return { ok: false, action, nextTier, nextLevel, cost, block: { kind: 'hidden' } };
@@ -40,31 +44,54 @@ export function buyInfo(game: Game, id: Id): BuyInfo {
       gates,
     };
   }
+  // Runde 3, Phase 3.6: Bauschlange voll (nur bei Knoten mit Bauzeit)
+  if (buildTime(game, id, nextLevel) > 0 && game.state.build.queue.length >= queueCap(game))
+    return { ok: false, action, nextTier, nextLevel, cost, block: { kind: 'queue' }, gates };
   return { ok: true, action, nextTier, nextLevel, cost, gates };
 }
 
 export function buy(game: Game, id: Id): boolean {
   const info = game.buyInfo(id);
   if (!info.ok) return false;
+  const paid: Record<Id, ReturnType<typeof D>> = {};
   for (const [r, v] of Object.entries(info.cost)) {
-    game.spend(r, v);
+    paid[r] = game.spend(r, v);
     game.addStat('spent:' + r, v);
   }
-  const prev = game.node(id);
-  game.state.nodes[id] = { ...prev, tier: info.nextTier, level: info.nextLevel };
-  const def0 = game.nodeById.get(id)!;
-  if (info.action === 'hire' && (def0.stage ?? 1) > 1) supersede(game, id);
   game.addStat('buys', D(1));
-  game.events.push({ type: 'level', id, tier: info.nextTier, level: info.nextLevel });
+  // Runde 3, Phase 3.6: Gebäude kosten Zeit – Auftrag in die Bauschlange, das Level kommt beim Fertigstellen
+  const sec = buildTime(game, id, info.nextLevel);
+  if (sec > 0) {
+    startBuild(game, id, info.nextTier, info.nextLevel, sec, paid);
+    game.recompute();
+    return true;
+  }
+  finishLevel(game, id, info.nextTier, info.nextLevel, false);
+  return true;
+}
+
+/**
+ * Ein Level ist fertig (Kauf ohne Bauzeit oder fertiger Bauauftrag): Stand setzen, Vorgänger ablösen, melden,
+ * Arbeitsplätze besetzen, Entdeckungen prüfen.
+ */
+export function finishLevel(game: Game, id: Id, tier: number, level: number, built: boolean) {
+  const prev = game.node(id);
+  const action = prev.level === 0 ? 'hire' : 'level';
+  game.state.nodes[id] = { ...prev, tier, level };
   const def = game.nodeById.get(id)!;
-  if (info.action === 'hire' && (def.stage ?? 1) > 1) game.log(`${game.nodeName(id)} löst die vorige Stufe ab.`, 'level');
-  else if (info.action === 'hire') game.log(`${def.name} beginnt mit der Arbeit.`, 'level');
+  if (action === 'hire' && (def.stage ?? 1) > 1) supersede(game, id);
+  game.events.push({ type: 'level', id, tier, level });
+  if (built) game.events.push({ type: 'built', id, tier, level });
+  if (action === 'hire' && (def.stage ?? 1) > 1) game.log(`${game.nodeName(id)} löst die vorige Stufe ab.`, 'level');
+  else if (action === 'hire') game.log(`${def.name} beginnt mit der Arbeit.`, 'level');
+  else if (built) game.log(`${game.nodeName(id)} ist fertig ausgebaut: Level ${level}.`, 'info');
   game.fullWarned.clear();
   game.recompute();
   // Gilden: neue Arbeitsplätze (neues Glied oder neue Stufe) mit freien Bewohnern besetzen
-  if (def.job && info.action !== 'level' && game.state.residents.auto && autoAssign(game)) game.recompute();
+  if (def.job && action !== 'level' && game.state.residents.auto && autoAssign(game)) game.recompute();
+  // Runde 3, Phase 3.6: Plätze je Level (Miliz) oder Bauplätze – auch beim Ausbau
+  else if (def.job && def.slotsPerLevel && game.state.residents.auto && autoAssign(game)) game.recompute();
   game.checkDiscoveries(false);
-  return true;
 }
 
 /**

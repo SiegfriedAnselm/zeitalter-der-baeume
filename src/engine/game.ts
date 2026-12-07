@@ -74,7 +74,10 @@ export type BuyBlock =
   | { kind: 'res'; missing: Id[] }
   | { kind: 'cap'; res: Id[] }
   | { kind: 'gate'; items: ReqItem[] }
-  | { kind: 'hidden' };
+  | { kind: 'hidden' }
+  /** Runde 3, Phase 3.6: wird gerade gebaut bzw. die Bauschlange ist voll. */
+  | { kind: 'building' }
+  | { kind: 'queue' };
 
 export interface BuyInfo {
   ok: boolean;
@@ -109,6 +112,7 @@ import * as prestige from './game/prestige';
 import * as research from './game/research';
 import * as age from './game/age';
 import * as sources from './game/sources';
+import * as build from './game/build';
 
 export class Game {
   readonly content: Content;
@@ -663,6 +667,61 @@ export class Game {
   buy(id: Id) {
     return shop.buy(this, id);
   }
+
+  /** intern: Level fertigstellen (Kauf ohne Bauzeit oder fertiger Bau). */
+  finishLevel(id: Id, tier: number, level: number, built: boolean) {
+    return shop.finishLevel(this, id, tier, level, built);
+  }
+
+  // ------------------------------------------------------------ Bauen (Runde 3, Phase 3.6)
+
+  hasBuildTime(id: Id) {
+    return build.hasBuildTime(this, id);
+  }
+
+  buildTime(id: Id, level: number) {
+    return build.buildTime(this, id, level);
+  }
+
+  buildOrder(id: Id) {
+    return build.buildOrder(this, id);
+  }
+
+  buildLeft(id: Id) {
+    return build.buildLeft(this, id);
+  }
+
+  buildSlots() {
+    return build.buildSlots(this);
+  }
+
+  builders() {
+    return build.builders(this);
+  }
+
+  slotSpeed(i: number) {
+    return build.slotSpeed(this, i);
+  }
+
+  queueCap() {
+    return build.queueCap(this);
+  }
+
+  cancelBuild(id: Id) {
+    return build.cancelBuild(this, id);
+  }
+
+  finishBuilds() {
+    return build.finishBuilds(this);
+  }
+
+  /** Läuft gerade ein Bau? (Ein laufender Bau zählt nicht als Stillstand.) */
+  isBuilding() {
+    return this.state.build.queue.length > 0;
+  }
+
+  /** Runde 3, Phase 3.6: Offline läuft die Produktion gebremst, alle Zeitgeber voll (1 = normal). Nicht gespeichert. */
+  prodScale = 1;
 
   nodeName(id: Id, tier?: number) {
     return shop.nodeName(this, id, tier);

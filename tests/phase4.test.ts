@@ -164,6 +164,7 @@ describe('Phase 4: Arbeitsplätze und Rechnung', () => {
     expect(g.state.residents.list[0].at).toBe('lumberjack');
     g.simulate(60);
     expect(g.buy('gatherer')).toBe(true);
+    g.finishBuilds(); // Runde 3, Phase 3.6: Bauzeit
     // Der Gratis-Bewohner bleibt beim Holzfäller, der Sammler arbeitet leer mit 50 %
     expect(g.state.residents.list[0].at).toBe('lumberjack');
     expect(workInfo(g, 'gatherer').factor).toBeCloseTo(empty('gatherer'));
@@ -206,15 +207,17 @@ describe('Phase 4: Lernen durch Tun', () => {
     expect(r.xp.woodcutter).toBeCloseTo(15, 1);
   });
 
-  it('offline wird mit der Offline-Leistung weitergelernt', () => {
+  // Runde 3, Phase 3.6 (UMBAU-PLAN 2.8): Offline laufen alle Zeitgeber voll – auch das Lernen (früher mit der Offline-Leistung)
+  it('offline wird mit voller Geschwindigkeit weitergelernt, nur die Produktion ist gebremst', () => {
     const g = new Game(content);
     g.state.nodes.lumberjack = { tier: 1, level: 1 };
     const r = g.state.residents.list[0];
     r.at = 'lumberjack';
     g.recompute();
     const eff = offlineEfficiency(g);
+    expect(eff).toBeLessThan(1);
     applyOffline(g, g.state.savedAt + 600 * 1000);
-    expect(r.xp.woodcutter).toBeCloseTo(10 * eff, 0);
+    expect(r.xp.woodcutter).toBeCloseTo(10, 0);
   });
 });
 

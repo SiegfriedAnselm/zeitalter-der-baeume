@@ -1272,6 +1272,85 @@ try {
     await sleep(400);
     await shot('kategorie-hilfe');
   }
+  if (scenario === 'bauen') {
+    // Runde 3, Phase 3.6: Bauschlange oben, Fortschrittsbalken im Baum, Knoten-Blatt im Bau, Rathaus mit Bauarbeitern
+    await page.evaluate(() => {
+      const s = (window as any).__store;
+      const g = s.game;
+      g.state.flags.waveSeen = '1';
+      for (const n of g.content.nodes)
+        if ((n.stage ?? 1) === 1 && g.epochOf(n.id) <= 1 && ['food', 'wood', 'stone', 'reed', 'lore', 'tools'].includes(n.category)) g.setStage(n.id, 1, 2);
+      for (const r of g.content.research) if (r.ring <= 1) { g.state.research.done[r.id] = 0; g.state.flags['research:' + r.id] = '1'; }
+      g.state.stats['made:logs'] = new (g.res('trees').constructor)(500);
+      g.state.nodes.b_townhall = { tier: 1, level: 1 };
+      g.recompute();
+      g.checkDiscoveries(true);
+      const D = g.res('trees').constructor;
+      // zwei Bauarbeiter im Rathaus (einer schon erfahren)
+      const rs = g.state.residents;
+      for (let i = 0; i < 3; i++) rs.list.push({ id: rs.nextId++, name: ['Ida', 'Bodo', 'Hagen'][i], female: i === 0, at: null, xp: {}, career: [], origin: 'root' });
+      rs.list[1].at = 'b_townhall';
+      rs.list[1].xp.buildworker = 20;
+      rs.list[2].at = 'b_townhall';
+      g.recompute();
+      for (const id of ['lumberjack', 'gatherer', 'hunter', 'stonecollector']) {
+        for (const r of Object.keys(g.buyInfo(id).cost)) g.setRes(r, g.cap(r) ?? new D(1e6));
+        g.buy(id);
+      }
+      g.simulate(25);
+      g.drainEvents();
+      s.toasts = [];
+      s.go({ level: 3, realm: 'resources', cat: 'food' });
+      s.emit();
+    });
+    await sleep(900);
+    await shot('baum-im-bau');
+    await page.evaluate(() => (window as any).__store.select({ kind: 'node', id: 'gatherer' }));
+    await sleep(600);
+    await shot('knoten-im-bau');
+    await clickText('Bauschlange öffnen');
+    await sleep(600);
+    await shot('bauschlange');
+    await page.evaluate(() => document.querySelector('.builders')?.scrollIntoView({ block: 'center' }));
+    await sleep(300);
+    await shot('bauschlange-bauarbeiter');
+    await page.evaluate(() => {
+      const s = (window as any).__store;
+      s.go({ level: 3, realm: 'buildings', cat: 'b_village' });
+      s.select({ kind: 'node', id: 'b_townhall' });
+    });
+    await sleep(800);
+    await page.evaluate(() => document.querySelector('.builders')?.scrollIntoView({ block: 'center' }));
+    await sleep(300);
+    await shot('rathaus-bauarbeiter');
+    // Schlange voll: Hinweis im Blatt
+    await page.evaluate(() => {
+      const s = (window as any).__store;
+      const g = s.game;
+      // ein sichtbares Gebäude, dessen Kauf an der vollen Schlange scheitert (Kosten bereitlegen)
+      const D = g.res('trees').constructor;
+      const n = g.content.nodes.find((x: any) => {
+        if (!g.isVisible(x.id) || !g.hasBuildTime(x.id) || g.buildOrder(x.id)) return false;
+        for (const r of Object.keys(g.buyInfo(x.id).cost)) g.setRes(r, g.cap(r) ?? new D(1e6));
+        return g.buyInfo(x.id).block?.kind === 'queue';
+      });
+      const c = g.catById.get(n.category);
+      s.go({ level: 3, realm: c.realm, cat: c.id });
+      s.select({ kind: 'node', id: n.id });
+    });
+    await sleep(600);
+    await page.evaluate(() => [...document.querySelectorAll('.hint')].find((e) => e.textContent!.includes('Bauschlange'))?.scrollIntoView({ block: 'center' }));
+    await sleep(300);
+    await shot('knoten-schlange-voll');
+    // Abbrechen im Knoten-Blatt
+    await page.evaluate(() => (window as any).__store.select({ kind: 'node', id: 'hunter' }));
+    await sleep(500);
+    await clickText('Abbrechen');
+    await sleep(500);
+    await shot('abgebrochen');
+    const q = await page.evaluate(() => (window as any).__store.game.state.build.queue.map((o: any) => o.id).join(','));
+    console.log('Schlange nach Abbruch:', q);
+  }
   if (scenario === 'berufe') {
     // Runde 3, Phase 3: Gilden mit Berufsbaum, Bewohner-Menü mit Filtern, Bewohnerkarte mit Beförderung, Arbeiter im Blatt
     await page.evaluate(() => {

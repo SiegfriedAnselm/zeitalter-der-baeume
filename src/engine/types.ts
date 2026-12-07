@@ -266,6 +266,8 @@ export interface ProfessionDef {
   root?: boolean;
   /** Meisterberuf der Epoche 10 (nur für Wurzel-Bewohner der passenden Startlinie). */
   master?: Id[];
+  /** Runde 3, Phase 3.6: Wer diesen Beruf auf Level 5 hat, lernt nichts anderes mehr (Bauarbeiter). */
+  exclusive?: boolean;
 }
 
 export interface CostDef {
@@ -365,6 +367,15 @@ export interface NodeDef {
    * Kette in eine andere Kategorie umgezogen sind und ihren Preis behalten sollen.
    */
   chainStep?: number;
+  /**
+   * Runde 3, Phase 3.6: Arbeitsplätze je erreichter Epoche (Index Epoche − 1, danach der letzte Wert) statt je Stufe –
+   * z. B. die Bauarbeiter im Rathaus.
+   */
+  slotsByAge?: number[];
+  /** Runde 3, Phase 3.6: Die Arbeitsplätze dieses Knotens sind Bauplätze (Bauarbeiter); sie lernen nur beim Bauen. */
+  builders?: boolean;
+  /** Runde 3, Phase 3.6: Bauzeit erzwingen (true) oder abschalten (false); fehlt = nach Reich/Kategorie (`balance.build`). */
+  build?: boolean;
 }
 
 /** Aktive Fähigkeit: Die Stat-Effekte des Knotens wirken nur, solange sie aktiv ist. */
@@ -533,6 +544,40 @@ export interface Balance {
   residents: ResidentBalance;
   /** Militär (Phase 5): Ausbildung, Ausrüstung, Verluste, Miliz. */
   army: ArmyBalance;
+  /** Runde 3, Phase 3.6: Bauzeiten, Bauschlange, Bauarbeiter. */
+  build: BuildBalance;
+}
+
+/** Runde 3, Phase 3.6 (UMBAU-PLAN 2.8): Bauzeiten und Bauarbeiter. Platzhalter bis Phase 13.6. */
+export interface BuildBalance {
+  /** Bauzeit für Level 5 je Epoche des Knotens in Sekunden (Index Epoche − 1). */
+  l5Sec: number[];
+  /** Level 1 dauert diesen Anteil von Level 5; die Level dazwischen wachsen geometrisch. */
+  l1Share: number;
+  /** Jenseits von Level 5 (Wohnhaus) wächst die Bauzeit je Level nur noch um diesen Faktor. */
+  aboveGrowth: number;
+  /** Reiche mit Bauzeit (Gebäude); Held, Militär-Einheiten, Wissen, Gilden-Talente und Vermächtnis bauen sofort. */
+  realms: Id[];
+  /** Kategorien ohne Bauzeit innerhalb dieser Reiche (z. B. Logistik-Verbesserungen). */
+  instantCats: Id[];
+  /** Bauarbeiter-Plätze im Rathaus je erreichter Epoche (Index Epoche − 1); höchstens 5 in Epoche 10. */
+  slots: number[];
+  /** Ohne Bauarbeiter baut das Dorf selbst auf einem Bauplatz mit diesem Tempo. */
+  noBuilder: number;
+  /** Bautempo eines Bauarbeiters je Level (Index Level − 1). */
+  levelSpeed: number[];
+  /** So viele Aufträge dürfen über die Bauplätze hinaus in der Schlange warten. */
+  queueExtra: number;
+}
+
+/** Runde 3, Phase 3.6: ein Bauauftrag – Stufe/Level, Bauzeit (s bei Tempo 1), Fortschritt, bezahlte Kosten (für Abbruch). */
+export interface BuildOrder {
+  id: Id;
+  tier: number;
+  level: number;
+  total: number;
+  done: number;
+  cost: Record<Id, Decimal>;
 }
 
 export interface ArmyBalance {
@@ -551,6 +596,8 @@ export interface ArmyBalance {
   militiaXpPerWave: number;
   /** Nachschub: alle so viele Sekunden gefallene Soldaten nachbestellen, sobald bezahlbar. */
   refillEvery: number;
+  /** Runde 3, Phase 3.6: Faktor auf alle Ausbildungszeiten (fehlt = 1). */
+  trainMult?: number;
 }
 
 export interface ResidentBalance {
@@ -727,6 +774,8 @@ export interface GameState {
   residents: ResidentsState;
   /** Militär: ausgebildete Soldaten, Warteschlange, Nachschub (ab Spielstand 12). */
   army: ArmyState;
+  /** Runde 3, Phase 3.6 (Spielstand 21): Bauschlange – die ersten Aufträge (so viele wie Bauplätze) laufen. */
+  build: { queue: BuildOrder[] };
   /** Nahrung (Runde 3, Phase 2): Reihenfolge beim Essen je Sammel-Vorrat (fehlt = zuerst, was am schnellsten verdirbt). */
   eatOrder?: Record<Id, Id[]>;
   log: LogEntry[];
@@ -780,6 +829,8 @@ export type GameEvent =
   | { type: 'waveStart'; wave: number }
   | { type: 'waveEnd'; result: import('./combat').WaveResult }
   | { type: 'level'; id: Id; tier: number; level: number }
+  | { type: 'buildStart'; id: Id; tier: number; level: number }
+  | { type: 'built'; id: Id; tier: number; level: number }
   | { type: 'age'; age: number }
   | { type: 'full'; res: Id }
   | { type: 'load'; id: Id; load: number }

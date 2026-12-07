@@ -41,6 +41,8 @@ export type Selection =
   | { kind: 'residents' }
   | { kind: 'prof'; id: Id }
   | { kind: 'offline'; summary: OfflineSummary }
+  /** Runde 3, Phase 3.6: Bauschlange */
+  | { kind: 'build' }
   | null;
 
 const SETTINGS_KEY = 'zeitalter-der-baeume/settings';
@@ -107,7 +109,7 @@ class Store {
   private catchUp() {
     // Nach längerer Abwesenheit im Hintergrund: Offline-Regeln anwenden.
     const summary = applyOffline(this.game);
-    if (summary && summary.gains.length) this.sel = { kind: 'offline', summary };
+    if (summary && (summary.gains.length || summary.built?.length)) this.sel = { kind: 'offline', summary };
     this.last = performance.now();
     this.handleEvents();
     this.emit();
@@ -192,6 +194,10 @@ class Store {
       const r = g.researchById.get(e.id)!;
       const c = g.catById.get(r.category)!;
       this.toast(`Heureka! ${e.name}`, `${e.text} – halbe Forschungszeit`, '#ffd54f', { level: 3, realm: c.realm, cat: c.id });
+    } else if (e.type === 'built') {
+      // Runde 3, Phase 3.6: Bau fertig – Toast, Antippen springt zum Knoten
+      const c = g.catById.get(g.nodeById.get(e.id)!.category)!;
+      this.toast(`Fertig gebaut: ${g.nodeName(e.id)} Level ${e.level}`, 'Antippen zum Ansehen', g.realmById.get(c.realm)?.color, { level: 3, realm: c.realm, cat: c.id });
     } else if (e.type === 'level') {
       this.pulse.set(e.id, Date.now());
     } else if (e.type === 'age') {
@@ -282,7 +288,7 @@ class Store {
     const summary = applyOffline(this.game);
     this.game.drainEvents();
     this.enterGame();
-    if (summary && summary.gains.length) this.sel = { kind: 'offline', summary };
+    if (summary && (summary.gains.length || summary.built?.length)) this.sel = { kind: 'offline', summary };
     this.ageReady = this.game.ageInfo().ok;
     this.save();
     this.emit();
