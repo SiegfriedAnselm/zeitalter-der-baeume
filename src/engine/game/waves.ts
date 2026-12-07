@@ -62,10 +62,14 @@ export function endBattle(game: Game, won: boolean) {
   const rb = game.balance.residents;
   const healthy = game.state.residents.list.filter((r) => !(r.woundedUntil! > game.state.time)).length;
   const wounded = !won ? Math.max(1, Math.round(healthy * rb.woundShareLose)) : b.wallHp / b.wallMax < rb.woundWallBelow ? 1 : 0;
-  if (wounded > 0) woundResidents(game, wounded);
+  const hurt = wounded > 0 ? woundResidents(game, wounded) : [];
   // Militär (Phase 5): Soldaten können fallen, die Miliz wird verwundet und lernt
   const lossFrac = b.armyMax ? 1 - (b.armyHp ?? 0) / b.armyMax : 0;
-  if (b.armyMax) applyLosses(game, lossFrac, true);
+  const losses = b.armyMax ? applyLosses(game, lossFrac, true) : null;
+  // Runde 3, Phase 2.6 (0.8.4): Verluste ins Ergebnis – die Wellen-Tafel zeigt Gefallene und Verwundete
+  result.fallen = losses?.dead ?? {};
+  result.saved = losses?.saved ?? 0;
+  result.wounded = [...hurt.map((r) => r.name), ...(losses?.woundedNames ?? [])];
   if (won) {
     w.best = Math.max(w.best, b.wave);
     w.next = b.wave + 1;

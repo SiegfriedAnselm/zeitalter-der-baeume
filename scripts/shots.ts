@@ -229,7 +229,7 @@ try {
     await page.evaluate(() => {
       const s = (window as any).__store;
       const g = s.game;
-      g.state.waves.last = { wave: 58, won: true, killed: 31, total: 31, fame: 6820, loot: { logs: 5.68, stone: 12, food: 30 }, lost: {}, boss: false };
+      g.state.waves.last = { wave: 58, won: true, killed: 31, total: 31, fame: 6820, loot: { logs: 5.68, stone: 12, food: 30 }, lost: {}, boss: false, fallen: {}, saved: 0, wounded: [] };
       s.emit();
     });
     await sleep(500);
@@ -244,12 +244,15 @@ try {
         wave: 60, won: false, killed: 30, total: 31, fame: 1, loot: {},
         lost: { trees: 595, logs: 225000, bark: 68400, planks: 225000, reed: 8510, ropes: 8500, fibers: 598, flint: 10200, fur: 1360, bonespear: 2610, arrowheads: 2620, stoneaxe: 295, berries: 45400, meat: 45400, fish: 45400, stone: 10200, blocks: 445, copper: 5250, gold: 431 },
         boss: false,
+        fallen: { club: 3, sling: 1 },
+        saved: 1,
+        wounded: ['Frida', 'Dietrich', 'Ulrich'],
       };
       s.emit();
     });
     await sleep(500);
     await shot('wellen-niederlage-details');
-    await page.evaluate(() => document.querySelector('.wp-loot')?.scrollIntoView({ block: 'start' }));
+    await page.evaluate(() => document.querySelector('.wp-details')?.scrollIntoView({ block: 'start' }));
     await sleep(300);
     await shot('wellen-pluenderliste');
     await page.evaluate(() => window.scrollTo(0, 0));

@@ -24,12 +24,12 @@ function v12(): string {
 
 describe('Spielstand-Schnitt (Runde 3, Phase 1)', () => {
   // Runde 3, Phase 2: v14 (Nahrung in Sorten, Wald als Knoten) – Schnitt bleibt bei 13, v13 wird migriert
-  // Runde 3, Phase 2.5: v15 (Wellenzähler) und v16 (Langhaus → Rathaus) – Schnitt bleibt bei 13
-  it('Schnitt bei Version 13, ab der wieder migriert wird (aktuell v16)', () => {
-    expect(SAVE_VERSION).toBe(16);
+  // Runde 3, Phase 2.5: v15 (Wellenzähler) und v16 (Langhaus → Rathaus); 0.8.4: v17 (Verluste im Wellen-Ergebnis) – Schnitt bleibt bei 13
+  it('Schnitt bei Version 13, ab der wieder migriert wird (aktuell v17)', () => {
+    expect(SAVE_VERSION).toBe(17);
     expect(SAVE_CUT_VERSION).toBe(13);
     const g = new Game(content);
-    expect(deserialize(serialize(g.state), content).version).toBe(16);
+    expect(deserialize(serialize(g.state), content).version).toBe(17);
   });
 
   it('ein alter Stand (v12) wird sauber abgelehnt, nichts stürzt ab', () => {

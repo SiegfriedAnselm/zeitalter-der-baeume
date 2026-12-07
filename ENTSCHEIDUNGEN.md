@@ -502,3 +502,8 @@ Eigene Entscheidungen bei der Umsetzung:
 - **„Vorrat reicht – wartet auf Bedarf“** (Bild 3): Ein wartender Werkplatz zieht nichts nach; der volle Eingangspuffer stammt aus der Zeit, in der er lief. Nur der Text ist klarer, die Flusszeilen verschwinden, solange nichts läuft.
 - **Wellen-Ergebnis bei Niederlage** zeigt den Anteil aus `combat.waves.defeatLoss` („10 % aller Vorräte geplündert“).
 - **Abgelöster Test umgeschrieben:** `tests/phase4.test.ts` prüfte ×costGrowth (1,6); jetzt „jeder weitere teurer“, die Lager-Regel prüft `tests/hotfix.test.ts`. Rauchtest-Szenario `chain` klappt die Voraussetzungen vor dem Antippen auf.
+
+## Runde 3, Phase 2.6 – Nachtrag (0.8.4, Spielerwunsch)
+- **Leer schlägt voll, aber nur, wenn das Gut gebraucht wird:** „gebraucht“ = ein laufendes Gebäude (Level > 0, Auslastung > 0) verarbeitet es als Zutat oder verschleißt es. Kosten des nächsten Kaufs zählen nicht (sonst leuchtet fast immer etwas).
+- **Verluste im Wellen-Ergebnis:** `WaveResult` bekommt `fallen` (je Einheit), `saved` (Krankenhaus) und `wounded` (Namen; Wellen-Schaden und Miliz). Spielstand v17, Migration ergänzt leere Angaben für ein altes Ergebnis. Oben eine Zeile „Verluste: 4 gefallen, 3 Bewohner verwundet“ bzw. „Keine eigenen Verluste.“, die Einzelheiten unter „Details“.
+- **Abgelöster Test umgeschrieben:** `tests/savecut.test.ts` erwartete Version 16, jetzt 17.

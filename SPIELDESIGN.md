@@ -207,7 +207,7 @@ Abgebaute Rohstoffe liegen im äußeren Ring (Wald, Felder, Steinbruch, Minen, W
 - Jede essbare Sorte hat einen **Nährwert**. Bewohner, Soldaten und alle Kosten, auf denen nur „Nahrung“ steht, ziehen aus dem **Nahrungsvorrat** = Summe aller essbaren Sorten × Nährwert. Verbraucht wird zuerst, was am schnellsten verdirbt (Einstellung „was zuerst essen“ im Nahrungs-Blatt).
 - Rezepte und Einheiten dürfen bestimmte Sorten verlangen (Pökelei: Fleisch; Soldaten ab Epoche 4: Brot; Reiter: Hafer).
 - Die Leiste zeigt oben nur „Nahrung“ (Summe); ein Tipp öffnet die Sorten.
-- **Rohstoff-Leiste mit festen Gruppen** [umgesetzt: Phase 2.6, 0.8.3]: Holz, Nahrung, Stein, Schilf, Werkstatt, Wolle & Leder, Erze & Metall, Papier & Pulver, Industrie, Wissen & Ruhm (Daten in `src/data/bargroups.ts`). Eine Gruppe erscheint mit ihrem ersten Gut, leuchtet bei „voll“ (gelb) oder „leer“ (rot) und klappt beim Antippen ihre Güter auf.
+- **Rohstoff-Leiste mit festen Gruppen** [umgesetzt: Phase 2.6, 0.8.3]: Holz, Nahrung, Stein, Schilf, Werkstatt, Wolle & Leder, Erze & Metall, Papier & Pulver, Industrie, Wissen & Ruhm (Daten in `src/data/bargroups.ts`). Eine Gruppe erscheint mit ihrem ersten Gut, leuchtet rot, wenn ein Gut leer ist, das ein laufendes Gebäude verarbeitet oder verschleißt (geht vor), sonst gelb, wenn etwas voll ist, und klappt beim Antippen ihre Güter auf (0.8.4).
 - **Verbrauch:** Kein Unterhalt pro Bewohner. Nahrung kosten Aufnahme, Ausbildung und Bauten. **Nur Soldaten** verbrauchen laufend Nahrung, und zwar **nur während einer Welle** (Feldküche). Wird Nahrung im Test zu locker, ist „Verbrauch pro Haus“ der nächste Hebel (Kennzahl in `balance.ts` vorbereitet).
 - ~~Ein einziger Rohstoff „Nahrung“ ohne Sorten~~ [VERALTET: Phase 2].
 

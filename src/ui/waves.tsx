@@ -3,6 +3,7 @@ import { fmt, fmtTime, D } from '../engine/num';
 import type { Id } from '../engine/types';
 import { resName } from './describe';
 import { useState } from 'preact/hooks';
+import { unitDef } from '../engine/army';
 import { Icon } from './icons';
 import { store, useStore } from './store';
 
@@ -99,6 +100,11 @@ export function WavePanel() {
   const last = w.last;
   const loss = Math.round(g.content.combat.waves.defeatLoss * 100);
   const hasList = !!last && Object.keys(last.won ? last.loot : last.lost).length > 0;
+  // Runde 3, Phase 2.6 (0.8.4, Spielerwunsch): eigene Verluste – gefallene Einheiten und verwundete Bewohner
+  const fallen = Object.entries(last?.fallen ?? {}).filter(([, n]) => n > 0);
+  const deadSum = fallen.reduce((a, [, n]) => a + n, 0);
+  const hurt = last?.wounded ?? [];
+  const lossText = last ? [deadSum > 0 ? `${deadSum} gefallen` : '', hurt.length ? `${hurt.length} ${'Bewohner'} verwundet` : ''].filter(Boolean).join(', ') : '';
   return (
     <div class="card wavepanel">
       <div class="wp-head">
@@ -137,6 +143,11 @@ export function WavePanel() {
             : `Welle ${last.wave} verloren – ${loss} % aller Vorräte geplündert`}
         </p>
       )}
+      {last && (
+        <p class={'small wp-losses ' + (lossText ? 'warn' : 'mute')}>
+          {lossText ? `Verluste: ${lossText}` : 'Keine eigenen Verluste.'}
+        </p>
+      )}
       <button class="btn ghost wp-more" aria-expanded={details} onClick={() => setDetails(!details)}>
         {details ? 'Details ausblenden' : 'Details'}
       </button>
@@ -151,6 +162,32 @@ export function WavePanel() {
               </>
             ))}
           </dl>
+          {last && (deadSum > 0 || hurt.length > 0 || (last.saved ?? 0) > 0) && (
+            <>
+              <h4 class="foe-title">Eigene Verluste in Welle {last.wave}</h4>
+              <dl class="kv wp-loot">
+                {fallen.map(([id, n]) => (
+                  <>
+                    <dt>{unitDef(g, id)?.name ?? id}</dt>
+                    <dd>{n} gefallen</dd>
+                  </>
+                ))}
+                {(last.saved ?? 0) > 0 && (
+                  <>
+                    <dt>Krankenhaus</dt>
+                    <dd>{last.saved} gerettet</dd>
+                  </>
+                )}
+                {hurt.length > 0 && (
+                  <>
+                    <dt>Verwundet</dt>
+                    <dd>{hurt.join(', ')}</dd>
+                  </>
+                )}
+              </dl>
+              {hurt.length > 0 && <p class="small mute">Verwundete fallen eine Weile aus und arbeiten danach wieder.</p>}
+            </>
+          )}
           {last && hasList && (
             <>
               <h4 class="foe-title">{last.won ? `Beute aus Welle ${last.wave}` : `Geplündert in Welle ${last.wave}`}</h4>

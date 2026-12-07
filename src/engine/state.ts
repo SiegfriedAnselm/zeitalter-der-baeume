@@ -3,7 +3,7 @@ import { newArmy } from './army';
 import { newResidents } from './residents';
 import type { Content, GameState } from './types';
 
-export const SAVE_VERSION = 16;
+export const SAVE_VERSION = 17;
 
 /**
  * Spielstand-Schnitt (Runde 3, Phase 1): Stände vor dieser Version (Runde 2, 9 Zeitalter) werden nicht migriert,
@@ -118,5 +118,11 @@ export const migrations: Record<number, (s: any) => any> = {
     const had = stats['waves.won'] instanceof Decimal ? (stats['waves.won'] as Decimal).toNumber() : Number(stats['waves.won'] ?? 0);
     if (best > had) stats['waves.won'] = new Decimal(best);
     return { ...s, version: 15, stats };
+  },
+  // v17 (Runde 3, Phase 2.6, 0.8.4): Wellen-Ergebnis mit Gefallenen und Verwundeten – alte Ergebnisse ohne Angaben
+  16: (s) => {
+    const last = s.waves?.last;
+    if (!last) return { ...s, version: 17 };
+    return { ...s, version: 17, waves: { ...s.waves, last: { fallen: {}, saved: 0, wounded: [], ...last } } };
   },
 };

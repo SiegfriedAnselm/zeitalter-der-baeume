@@ -354,6 +354,11 @@ export interface WaveResult {
   loot: Record<Id, number>;
   lost: Record<Id, number>;
   boss: boolean;
+  /** Runde 3, Phase 2.6 (0.8.4): gefallene eigene Einheiten je Einheit, vom Krankenhaus gerettete. */
+  fallen: Record<Id, number>;
+  saved: number;
+  /** Verwundete Bewohner (Wellen-Schaden und Miliz), mit Namen. */
+  wounded: string[];
 }
 
 export function isBossWave(cfg: WaveConfig, wave: number) {
@@ -587,7 +592,7 @@ export function finishBattle(g: Game, b: BattleState, won: boolean): WaveResult 
   }
   g.state.res.fame = g.res('fame').add(fame);
   g.addStat('made:fame', D(fame));
-  return { wave: b.wave, won, killed: b.killed, total: b.total, fame, loot, lost, boss };
+  return { wave: b.wave, won, killed: b.killed, total: b.total, fame, loot, lost, boss, fallen: {}, saved: 0, wounded: [] };
 }
 
 /** Grobe Einschätzung vor dem Kampf: Verhältnis eigene Stärke / Wellenstärke (≥1 heißt: gute Chancen). */

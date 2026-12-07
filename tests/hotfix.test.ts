@@ -258,3 +258,35 @@ function epochStoresAll(g: Game): Game {
   h.recompute();
   return h;
 }
+
+// 0.8.4 (Spielerwunsch): Die Wellen-Tafel zeigt gefallene Einheiten und verwundete Bewohner
+describe('Verluste im Wellen-Ergebnis', () => {
+  it('eine verlorene Welle meldet verwundete Bewohner und gefallene Einheiten mit Namen', () => {
+    const g = new Game(content);
+    g.state.age = 2;
+    g.state.flags.waveSeen = '1';
+    g.state.nodes.b_barracks = { tier: 1, level: 1 };
+    g.state.nodes.u_club = { tier: 1, level: 5 };
+    g.state.army.units.club = { plain: 20, geared: 0 };
+    for (let i = 1; i < 6; i++) g.state.residents.list.push({ ...g.state.residents.list[0], id: 200 + i, name: 'Bewohner' + i, woundedUntil: undefined });
+    g.recompute();
+    g.state.waves.battle = startBattle(g, 60);
+    g.state.waves.battle.armyHp = 0; // Armee ganz aufgerieben
+    g.endBattle(false);
+    const last = g.state.waves.last!;
+    expect(last.won).toBe(false);
+    expect(last.wounded.length).toBeGreaterThan(0);
+    for (const n of last.wounded) expect(g.state.residents.list.some((r) => r.name === n)).toBe(true);
+    expect((last.fallen.club ?? 0) + last.saved).toBeGreaterThan(0);
+  });
+
+  it('Spielstand v16 → v17: altes Ergebnis bekommt leere Verlust-Angaben', () => {
+    const g = new Game(content);
+    g.state.waves.last = { wave: 3, won: true, killed: 4, total: 4, fame: 9, loot: {}, lost: {}, boss: false } as any;
+    const raw = JSON.parse(serialize(g.state));
+    raw.version = 16;
+    const s = deserialize(JSON.stringify(raw), content);
+    expect(s.version).toBe(17);
+    expect(s.waves.last).toMatchObject({ wave: 3, fallen: {}, saved: 0, wounded: [] });
+  });
+});

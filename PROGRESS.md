@@ -944,6 +944,19 @@ Siehe `ENTSCHEIDUNGEN.md`, Abschnitt „Runde 3, Phase 2.6 – Entrümpelung der
 8. Dorf-Blatt: Die Bedingungen für den Epochenaufstieg sind hinter „Voraussetzungen“.
 9. Rohstoff-Blatt: „Wird gebraucht für“ klappt auf.
 
+## Runde 3 – Phase 2.6, Nachtrag (0.8.4)
+
+### Fertig
+- **Wellen-Tafel: eigene Verluste** (Spielerwunsch): Zeile „Verluste: x gefallen, y Bewohner verwundet“; unter „Details“ je Einheit, gerettet vom Krankenhaus, Namen der Verwundeten. Spielstand v17 mit Migration und Ladetest.
+- **Rohstoff-Leiste:** „leer“ zählt nur, wenn ein laufendes Gebäude das Gut verarbeitet oder verschleißt, und geht dann vor „voll“.
+- Tests: Verluste nach einer verlorenen Welle, Migration v16 → v17. 264 Tests grün.
+
+### Bitte auf dem Handy testen
+1. Nach einer Welle mit Truppen: Stimmt die Zeile „Verluste“, und zeigt „Details“ die Gefallenen je Einheit und die Namen der Verwundeten?
+2. Nach einer Welle ohne Verluste steht „Keine eigenen Verluste.“
+3. Leiste: Eine Gruppe mit einem vollen und einem leeren, gebrauchten Gut leuchtet rot und nennt das leere Gut.
+4. Ein leeres Gut, das niemand verbraucht (z. B. Feuerstein ganz am Anfang), färbt die Gruppe nicht rot.
+
 ## Offen / Ideen für später
 - Wellen: Der Bot hängt ohne Prestige lange um Welle 19 (2–5 h) und erreicht nach 20 h etwa Welle 59; der Gegnerschaden (×1,15/Welle) überholt die Mauer schnell. Spielbar, aber für echte Spieler beobachten.
 - Bronzezeit: Kupfer, Zinn, Federn und Wolle liegen oft (etwa 40–65 % der Zeit) am Lagerlimit.

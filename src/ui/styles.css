@@ -535,7 +535,8 @@ main { flex: 1; position: relative; overflow: hidden; }
 .eatorder li > .linkbtn { flex: 1; text-align: left; display: inline-flex; align-items: center; gap: 6px; min-height: 44px; }
 .eatorder .eatup { min-width: 44px; min-height: 44px; padding: 0; }
 /* Runde 3, Phase 2.6: Wellen-Tafel entrümpelt – Details aufklappbar */
-.wavepanel .wp-wall, .wavepanel .wp-last { margin: 6px 0 0; }
+.wavepanel .wp-wall, .wavepanel .wp-last, .wavepanel .wp-losses { margin: 6px 0 0; }
+.wavepanel .wp-losses.warn { color: var(--warn); }
 .wavepanel .wp-more { margin-top: 8px; min-height: 44px; }
 .wavepanel .wp-details { margin-top: 6px; }
 .wavepanel .wp-loot dd { text-align: left; }

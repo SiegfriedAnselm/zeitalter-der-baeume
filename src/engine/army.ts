@@ -195,6 +195,8 @@ export interface ArmyLosses {
   dead: Record<Id, number>;
   saved: number;
   wounded: number;
+  /** Namen der verwundeten Milizionäre (Wellen-Ergebnis). */
+  woundedNames: string[];
 }
 
 /**
@@ -205,7 +207,7 @@ export interface ArmyLosses {
 export function applyLosses(g: Game, lossFrac: number, fought: boolean): ArmyLosses {
   const b = g.balance.army;
   const a = g.state.army;
-  const out: ArmyLosses = { dead: {}, saved: 0, wounded: 0 };
+  const out: ArmyLosses = { dead: {}, saved: 0, wounded: 0, woundedNames: [] };
   const save = Math.min(b.saveCap, st(g, 'army.save%'));
   const f = Math.max(0, Math.min(1, lossFrac));
   // Miliz: Kampferfahrung für alle, die dabei waren
@@ -237,7 +239,11 @@ export function applyLosses(g: Game, lossFrac: number, fought: boolean): ArmyLos
     const w = members.length * f + (a.mcarry ?? 0);
     const n = Math.min(members.length, Math.floor(w));
     a.mcarry = w - Math.floor(w);
-    if (n > 0) out.wounded = woundResidents(g, n, members).length;
+    if (n > 0) {
+      const hurt = woundResidents(g, n, members);
+      out.wounded = hurt.length;
+      out.woundedNames = hurt.map((r) => r.name);
+    }
   }
   const names = Object.entries(out.dead).map(([id, n]) => `${n} ${unitDef(g, id)?.name ?? id}`);
   if (names.length) g.log(`Gefallen: ${names.join(', ')}.${out.saved ? ` Das Krankenhaus rettet ${out.saved}.` : ''}`, 'warn');

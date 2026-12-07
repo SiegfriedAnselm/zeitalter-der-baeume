@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { fmt, fmtInt, D } from '../engine/num';
+import { wearOptions } from '../engine/formulas';
 import { Icon } from './icons';
 import { ResidentSheet, ResidentsSheet } from './guilds';
 import { NodeSheet, OfflineSheet, ResourceSheet, SettingsSheet, VillageSheet } from './sheets';
@@ -10,13 +11,26 @@ import { EnemySheet, WaveBar } from './waves';
 import { TitleScreen } from './title';
 import { goals } from '../data/goals';
 
-/** Zustand eines Guts in der Leiste: voll, leer (bekannt, mit Grenze, nichts da) oder normal. */
+/**
+ * Wird ein Gut gerade gebraucht? Ein laufendes Gebäude verarbeitet es oder verschleißt es (Spielerwunsch 0.8.4:
+ * „leer“ zählt nur dann – Feuerstein am Anfang, den noch niemand braucht, leuchtet nicht).
+ */
+function isNeeded(g: typeof store.game, id: string): boolean {
+  if (g.consumersOf(id).length > 0) return true;
+  return g.content.nodes.some((n) => {
+    const st = g.state.nodes[n.id];
+    if (!st || st.level <= 0 || (st.load ?? 1) <= 0) return false;
+    return n.effects.some((e) => (e.type === 'produce' || e.type === 'convert') && e.wear && wearOptions(e.wear).some((o) => o.res === id));
+  });
+}
+
+/** Zustand eines Guts in der Leiste: voll, leer (bekannt, mit Grenze, nichts da, wird gebraucht) oder normal. */
 function resState(g: typeof store.game, id: string): 'full' | 'empty' | null {
   const cap = g.cap(id);
   if (!cap) return null;
   const v = g.res(id);
   if (v.gte(cap.mul(0.999))) return 'full';
-  if (v.lt(1)) return 'empty';
+  if (v.lt(1) && isNeeded(g, id)) return 'empty';
   return null;
 }
 
@@ -73,12 +87,13 @@ function ResourceBar() {
           const empty = known.filter((id) => resState(g, id) === 'empty');
           const fresh = known.some((id) => Date.now() - (s.fresh.get(id) ?? 0) < 1500);
           const name = (id: string) => g.resById.get(id)?.name ?? id;
-          const note = full.length ? `voll: ${name(full[0])}${full.length > 1 ? ` +${full.length - 1}` : ''}` : empty.length ? `leer: ${name(empty[0])}${empty.length > 1 ? ` +${empty.length - 1}` : ''}` : `${known.length} ${known.length === 1 ? 'Gut' : 'Güter'}`;
+          // Spielerwunsch 0.8.4: „leer“ (und gebraucht) gewinnt vor „voll“ – es hält Gebäude an
+          const note = empty.length ? `leer: ${name(empty[0])}${empty.length > 1 ? ` +${empty.length - 1}` : ''}` : full.length ? `voll: ${name(full[0])}${full.length > 1 ? ` +${full.length - 1}` : ''}` : `${known.length} ${known.length === 1 ? 'Gut' : 'Güter'}`;
           const isOpen = open === bg.id;
           return (
             <button
               key={bg.id}
-              class={'chip gchip' + (bg.small ? ' small' : '') + (full.length ? ' full' : empty.length ? ' empty' : '') + (isOpen ? ' on' : '') + (fresh ? ' pop' : '')}
+              class={'chip gchip' + (bg.small ? ' small' : '') + (empty.length ? ' empty' : full.length ? ' full' : '') + (isOpen ? ' on' : '') + (fresh ? ' pop' : '')}
               style={{ color: 'inherit' }}
               aria-expanded={isOpen}
               aria-label={`${bg.name}: ${note} – ${isOpen ? 'zuklappen' : 'aufklappen'}`}

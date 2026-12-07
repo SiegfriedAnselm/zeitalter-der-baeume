@@ -12,6 +12,15 @@ export interface ChangelogEntry {
 
 export const changelog: ChangelogEntry[] = [
   {
+    version: '0.8.4',
+    date: '07.12.2026',
+    title: 'Verluste im Blick',
+    points: [
+      'Wellen-Tafel: eine Zeile „Verluste“ zeigt, wie viele eigene Einheiten gefallen und wie viele Bewohner verwundet sind; unter „Details“ je Einheit, mit Namen der Verwundeten und den vom Krankenhaus Geretteten.',
+      'Rohstoff-Leiste: Eine Gruppe leuchtet rot, wenn ein Gut leer ist, das gerade gebraucht wird – das geht vor „voll“. Leere Güter, die niemand braucht, leuchten nicht mehr.',
+    ],
+  },
+  {
     version: '0.8.3',
     date: '07.12.2026',
     title: 'Aufgeräumt und bezahlbar',
