@@ -56,8 +56,8 @@ Ebene 3  Eine Kategorie als radialer Baum mit Epochenringen, z. B. Holz → Holz
 - Ebene 3: Bestände, Engpass und die übrigen Tafeln (Held, Bewohner/Haus, Beruf, Forschung, Wahlen) stehen im Kategorie-Blatt (Mitte antippen); Lieferkette, Puffer und Flüsse im Knoten-Blatt. Kategorien nur mit Forschung bleiben eine Liste. Militär: jede Einheit ist ein Knoten im Ring ihrer Epoche, Ausbildung und Werte (Angriff, Verteidigung, Leben, Tempo) im Blatt der Einheit.
 - Breadcrumb, Zurück-Knopf, Wischgeste. Unten ein Blatt (Bottom Sheet) mit großem „Leveln“-Knopf. Oben die Rohstoffleiste (nur bekannte Güter) und der Wellen-Reiter.
 - **Hilfe überall** [umgesetzt: Phase 3.5, 0.9.5]: Ein ?-Knopf in jedem Blatt (Knoten, Rohstoff, Kategorie, Dorf) zeigt kurz, was es ist, woher die Eingänge kommen und was es freischaltet; Reiche und Kategorien mit einem Satz. Das Rohstoff-Blatt hat oben „Woher?“ (nächstliegende Quelle), die volle Liste steht hinter dem ?. Herkunft wird aus den Daten abgeleitet (`Game.sourcesOf`: Rezepte, Nebenprodukte, Sorten, Wellenbeute, Ruhm, Prestige, Startbestand; sonst `source`-Text). Gesperrte Quellen heißen „kommt mit … in der …“ höchstens eine Epoche voraus, sonst „später“. Ausgegraute Kosten-Chips sind antippbar: „fehlt: 120 Bretter · Quelle: Sägewerk“, jede Zeile springt zur Quelle (bei zu kleinem Lager zum Lager).
-- **Produktionslinien im Baum** [GEPLANT: Phase 4] (DE): Linien zwischen verknüpften Knoten auch über Bäume hinweg (z. B. Eisenmine → Schmiede → Schwerter → Kaserne), wandernde Punkte, wenn die Kette läuft, rote Linie, wenn etwas fehlt. Ein- und ausblendbar. Die Linien ergeben sich automatisch aus den Rezepten (wer liefert wem, PK Anhang C).
-- **Zutaten-Status** [GEPLANT: Phase 4] (DE): Jedes gesperrte Rezept zeigt jede Zutat grün (vorhanden), gelb (erforscht, nicht produziert), rot (fehlt, mit Epoche); ein Tipp springt zum ersten fehlenden Knoten, auch in früheren Epochen.
+- **Produktionslinien im Baum** [umgesetzt: Phase 4, 0.9.7] (DE): Linien zwischen verknüpften Knoten auch über Bäume hinweg (z. B. Eisenmine → Schmiede → Schwerter → Kaserne), wandernde Punkte, wenn die Kette läuft, rote Linie, wenn etwas fehlt. Ein- und ausblendbar. Die Linien ergeben sich automatisch aus den Rezepten (wer liefert wem, PK Anhang C).
+- **Zutaten-Status** [umgesetzt: Phase 4, 0.9.7] (DE): Jedes gesperrte Rezept zeigt jede Zutat grün (vorhanden), gelb (erforscht, nicht produziert), rot (fehlt, mit Epoche); ein Tipp springt zum ersten fehlenden Knoten, auch in früheren Epochen.
 
 ---
 
@@ -107,7 +107,7 @@ Ebene 3  Eine Kategorie als radialer Baum mit Epochenringen, z. B. Holz → Holz
 
 Ringe, Kosten-Epochen, Aufstiegs-Daten, Stufen-Sperren, Offline-Tabelle, Doktrinen, 3D-Karte und Sim werden in Phase 1 vollständig auf 10 umgestellt, auch wenn Inhalte fehlen; leere Epochen sind mit vorhandenen Inhalten spielbar, Epoche 10 ist bis Phase 13 gesperrt.
 
-### 4.1 Aufstieg: drei Bedingungen [GEPLANT: Phase 4]
+### 4.1 Aufstieg: drei Bedingungen [umgesetzt: Phase 4, 0.9.7 – E2 und E3 mit Meilenstein, ab E4 kommt er mit der jeweiligen Phase]
 
 Jeder Aufstieg braucht **alle drei** (Plan 2.5):
 1. **Wellenziel** – eine bestimmte Welle überstehen (Abschnitt 14).
@@ -116,8 +116,8 @@ Jeder Aufstieg braucht **alle drei** (Plan 2.5):
 
 | Aufstieg | Wellenziel | Tribut (Startwerte, vom Spieler bestätigt, Phase 0b) | Epochen-Meilenstein |
 |---|---|---|---|
-| 1 → 2 | Welle **20** | 150 Fleisch, 300 Holz, 20 Steinwerkzeuge | **4 Bewohner mit Hauptberuf** (Level 4 in einer Tätigkeit) |
-| 2 → 3 | Welle **60** | 400 Getreide, 200 Ziegel, 60 Leder | **8 Forschungs-Level** und **3 Beförderungen** |
+| 1 → 2 | Welle **20** | 150 Fleisch, 300 Holz, 20 Steinwerkzeuge (im Spiel seit 0.9.7: 200 Stämme, 200 Nahrung, 80 Steine, 30 Seile, 25 Felle, 10 Jagdspeere – Rückfrage an den Spieler) | **4 Bewohner mit Hauptberuf** (Level 4 in einer Tätigkeit) |
+| 2 → 3 | Welle **60** | 400 Getreide, 200 Ziegel, 60 Leder (im Spiel seit 0.9.7: 60 Bretter, 30 Quader, 40 Ziegel, 40 Fladenbrot, 15 Leder, 10 Tongefäße, 30 Holzkohle – Rückfrage an den Spieler) | **8 Forschungs-Level** und **3 Beförderungen** |
 | 3 → 4 | Welle **120** | 300 Bronze, 200 Pökelfleisch, 100 Leinen | **4 Gebäude mit Energie** (Ochsen) und **100 haltbare Nahrung** (Pökelfleisch) im Vorrat |
 | 4 → 5 | Welle **200** | 500 Eisenbarren, 600 Brot, 60 Schwerter | **20 Soldaten** (davon 10 Schwertkämpfer) und **5 Träger** im Einsatz |
 | 5 → 6 | Welle **300** | 400 Stahl, 30 Pferde, 300 Quaderstein | **4 Teamjobs voll besetzt** und **10 Reiter** |
@@ -434,8 +434,8 @@ Meister nur mit passender Wurzel: Erzmagier und Hohepriester nur Sammler-Wurzeln
 ## 10. Forschung (Wissen)
 
 - Forschungen kosten Wissen **und Zeit**; Heureka halbiert die Zeit, das Heureka kommt immer aus einem **anderen** Baum. Boni je Forschung bzw. Level höchstens +10 % (große Sprünge +15 %). Forschung ist **Schlüssel** für Level 5 und Stufen (Hürden, `VERFLECHTUNG.md`).
-- **1 aktiv + 1 Warteschlange** [GEPLANT: Phase 4] (DE); die KI gibt in Epoche 9 einen dritten Platz. ~~3 Plätze~~ [VERALTET: Phase 4].
-- **Jede Forschung ist levelbar** [GEPLANT: Phase 4] (Vorratsgruben 1, 2, 3 …, Baumpflege 1, 2 …), Bonus je Level klein. ~~Forschung einmalig~~ [VERALTET: Phase 4].
+- **1 aktiv + 1 Warteschlange** [umgesetzt: Phase 4, 0.9.7] (DE); die KI gibt in Epoche 9 einen dritten Platz. ~~3 Plätze~~ [VERALTET: Phase 4].
+- **Jede Forschung ist levelbar** [umgesetzt: Phase 4, 0.9.7] (Vorratsgruben 1, 2, 3 …, Baumpflege 1, 2 …), Bonus je Level klein: bis Level 5, je Level +25 % des Grundbonus, Kosten ×1,8 und Zeit ×1,6 je Level. ~~Forschung einmalig~~ [VERALTET: Phase 4].
 - **Ab Epoche 6 kosten Forschungen Bücher** [GEPLANT: Phase 10].
 - Forschungen je Epoche (PK, ergänzt um die heutigen):
   - 1: Feuer machen, Werkzeugbau, Fallen (heute Fallenstellen), Vorratsgruben 1, Knotenkunde, Flechtwerk, Feuerhärtung
@@ -529,7 +529,7 @@ Meister nur mit passender Wurzel: Erzmagier und Hohepriester nur Sammler-Wurzeln
 ## 14. Wellen und Kampf
 
 - Wellen **starten nie von selbst** (außer mit eingeschalteter Wachglocke). Kampf **abstrakt simuliert** (Schaden je Sekunde von Türmen, Einheiten, Held gegen Leben/Rüstung über die Zeit). Sieg: Ruhm, Beute, Heureka-Fortschritt. Niederlage: ein Teil der Vorräte geht verloren, Bewohner werden verwundet.
-- **Wellenziele** [GEPLANT: Phase 4/7]: 1 → 2 Welle **20**, 2 → 3 **60**, 3 → 4 **120**, 4 → 5 **200**, 5 → 6 **300**, 6 → 7 **420**, 7 → 8 **560**, 8 → 9 **720**, 9 → 10 **900** (Startwerte). Die Wellenzahl läuft über alle Epochen durch. ~~Aufstieg in Epoche 2 bei Welle 25/50~~ [VERALTET: Phase 4].
+- **Wellenziele** [umgesetzt als Aufstiegsbedingung: Phase 4; Wellen-Aufbau: Phase 7]: 1 → 2 Welle **20**, 2 → 3 **60**, 3 → 4 **120**, 4 → 5 **200**, 5 → 6 **300**, 6 → 7 **420**, 7 → 8 **560**, 8 → 9 **720**, 9 → 10 **900** (Startwerte). Die Wellenzahl läuft über alle Epochen durch. ~~Aufstieg in Epoche 2 bei Welle 25/50~~ [VERALTET: Phase 4].
 - **Flacheres Wachstum** [GEPLANT: Phase 7]: Stärke = Grundwert der Epoche × g^(Wellen seit Epochenbeginn), mit g ≈ 1,03 (Startwert) und einem eigenen **Sprung je Epoche**; beide getrennt in `balance.ts`. ~~×1,15 je Welle~~ [VERALTET: Phase 7].
 - **Bosse:** alle 10 Wellen; die Welle des Wellenziels ist immer eine **Epochen-Boss-Welle** (ergänzt). Bosse der Epoche 10: Erzdämonen bzw. ein gefallener Erzengel.
 - **Gegner mit Klasse, Rüstung und Eigenschaften** [GEPLANT: Phase 7] (AS B.2): Klassen Fußvolk, Lanzenträger, Reiter, Fernkämpfer, Belagerung, Flieger. Rüstungsarten prozentual (Stoff, Leder, Kette, Platte, Holz, Stahl, Schild-Generator; magische Rüstungen in Epoche 10). Eigenschaften: Schild (4), feuerfest (5), getarnt (6), Regeneration (6), Schwarm (7), Zerfall (7), EMP-geschützt (9), Wiederbelebung, Illusion, Fluch, Beschwörung (10). Immun-Gegner nie allein. ~~Gegnertypen normal/schnell/gepanzert/fliegend~~ [VERALTET: Phase 7].

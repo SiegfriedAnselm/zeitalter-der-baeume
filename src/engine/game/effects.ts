@@ -19,9 +19,9 @@ export function forEachEffect(game: Game, fn: (e: Effect, tier: number, level: n
     const o = ch.options.find((x) => x.id === opt);
     if (o) for (const e of o.effects) fn(e, 1, 1, 'choice:' + ch.id);
   }
+  // Runde 3, Phase 4: Forschung wirkt nach ihrem Level (kleiner Bonus je weiterem Level)
   for (const id of Object.keys(game.state.research.done)) {
-    const r = game.researchById.get(id);
-    if (r) for (const e of r.effects) fn(e, 1, 1, 'research:' + id);
+    for (const e of game.researchEffects(id, game.researchLevel(id))) fn(e, 1, 1, 'research:' + id);
   }
   for (const [age, docId] of Object.entries(game.state.doctrines)) {
     const ageDef = game.content.ages.find((a) => a.n === Number(age));

@@ -17,6 +17,7 @@ export type Cond =
   | { jobLevel: Id; gte: number } // Runde 3, Phase 3: mindestens ein Bewohner mit diesem Level (1–5) im Beruf ('*' = irgendein Beruf)
   | { mainJobs: number } // Runde 3, Phase 3: mindestens so viele Bewohner mit Hauptberuf
   | { promotions: number } // Runde 3, Phase 3: mindestens so viele Beförderungen (Lebenszeit)
+  | { researchLevels: number } // Runde 3, Phase 4: Summe aller Forschungs-Level
   | { residents: number } // mindestens so viele Bewohner
   | { wave: number } // beste abgewehrte Welle mindestens
   | { atLeast: number; of: Cond[] } // mindestens n der Bedingungen
@@ -315,6 +316,8 @@ export interface NodeDef {
   ring?: number;
   /** Level 1 der Stufe I ist kostenlos. */
   firstFree?: boolean;
+  /** Runde 3, Phase 4: einmalige Gabe, wenn Level 1 fertig ist (z. B. Saatkörner fürs Feld). */
+  grant?: Record<Id, number>;
   /** Höchste Stufe (Standard: unendlich). */
   maxTier?: number;
   /** Höchstes Level je Stufe (Standard 5). */
@@ -419,16 +422,19 @@ export interface AgeDef {
   n: number;
   name: string;
   color: string;
-  /** Kosten für den Aufstieg in dieses Zeitalter. */
+  /**
+   * Runde 3, Phase 4 (UMBAU-PLAN 2.5): Aufstieg = Wellenziel + Tribut + Epochen-Meilenstein. `cost` ist der Tribut
+   * (typische Güter der Epoche davor, wird beim Aufstieg bezahlt).
+   */
   cost: Record<Id, number>;
-  /** Benötigte Gesamtlevel für den Aufstieg. */
-  levels: number;
+  /** Wellenziel: beste abgewehrte Welle mindestens. */
+  wave: number;
+  /** Epochen-Meilenstein: Mindestzahl im System, das die Epoche davor neu einführt (fehlt, solange es das System noch nicht gibt). */
+  milestone?: Cond[];
+  /** Bewohnerzahl, an der sich die Bewohnerkosten der Epoche davor ausrichten (Phase 2.6, keine Bedingung mehr). */
+  residents?: number;
   doctrines: DoctrineDef[];
   desc: string;
-  /** Forschungen, die vor dem Aufstieg abgeschlossen sein müssen. */
-  research?: Id[];
-  /** Weitere Bedingungen (Querschnitt: Gebäude, Bewohner, Wellen, Stufen …). */
-  require?: Cond[];
   /** Noch gesperrt (Inhalte kommen in einer späteren Phase): Ring sichtbar, Aufstieg nicht möglich. */
   locked?: boolean;
 }
@@ -449,6 +455,13 @@ export interface ResearchDef {
   /** Heureka: Ist die Bedingung erfüllt, halbiert sich die Forschungszeit. */
   eureka?: { cond: Cond; text: string };
   effects: Effect[];
+  /**
+   * Runde 3, Phase 4: Höchstlevel (fehlt = `balance.research.maxLevel`). Level 1 wirkt wie bisher (Freischaltung, Hürde),
+   * jedes weitere Level gibt einen kleinen Bonus: Stat-Effekte × (1 + `perLevel` × (L − 1)).
+   */
+  maxLevel?: number;
+  /** Bonus je weiterem Level, wenn die Forschung keine Stat-Effekte hat (sonst `balance.research.fallback`). */
+  perLevel?: Effect[];
 }
 
 export interface Balance {
@@ -491,6 +504,12 @@ export interface Balance {
   prestige: { minAge: number; realm: Id; resource: Id; ageBase: number; agePow: number; perWave: number; perLevels: number };
   /** Plätze in der Forschungs-Warteschlange. */
   researchQueue: number;
+  /**
+   * Runde 3, Phase 4: levelbare Forschung. Wissen ×costGrowth und Zeit ×timeGrowth je Level, alle Zeiten ×timeMult
+   * (Spieltest 0.8.0: länger), Stat-Effekte je weiterem Level +perLevel des Grundwerts; Forschungen ohne Stat-Effekt
+   * bekommen je weiterem Level `fallback` (z. B. +2 % Forschungstempo).
+   */
+  research: { maxLevel: number; costGrowth: number; timeGrowth: number; timeMult: number; perLevel: number; fallback: Effect[] };
   /** Stufenfaktor für Lager-Effekte (hält mit den Kosten Schritt). */
   storageTierFactor: number;
   /** Lager wachsen je Level um diesen Faktor (geometrisch, mindestens so steil wie die Levelkosten). */
@@ -531,8 +550,6 @@ export interface Balance {
    */
   recipeStock: number;
   recipeWearMin: number;
-  /** Abgewehrte Welle als Aufstiegs-Bedingung je Zeitalter (wird in den Zeitalter-Daten benutzt). */
-  ageWave: Record<number, number>;
   maxLevel: number;
   offlineHours: number;
   /** Stufe T braucht Zeitalter min(T, tierAgeCap). */
@@ -769,7 +786,8 @@ export interface GameState {
   /** Prestige: bleibt über „Neues Zeitalter der Menschheit“ hinweg erhalten. */
   legacy: { runs: number; bestAge: number; bestWave: number; earned: number };
   /** Forschung: erledigt (Zeitpunkt), Warteschlange, Fortschritt der ersten, Heureka-Momente. */
-  research: { done: Record<Id, number>; queue: Id[]; progress: number; eureka: Record<Id, number> };
+  /** Runde 3, Phase 4: `level` je Forschung (fehlt = 1, wenn `done`), `queue` höchstens 1 aktiv + 1 wartend. */
+  research: { done: Record<Id, number>; level: Record<Id, number>; queue: Id[]; progress: number; eureka: Record<Id, number> };
   /** Gilden: Bewohner (ab Spielstand 9). */
   residents: ResidentsState;
   /** Militär: ausgebildete Soldaten, Warteschlange, Nachschub (ab Spielstand 12). */
@@ -820,7 +838,7 @@ export interface WavesState {
 
 export type GameEvent =
   | { type: 'discover'; id: Id; kind: 'realm' | 'category' | 'node' | 'resource' | 'choice' | 'research'; name: string }
-  | { type: 'research'; id: Id; name: string }
+  | { type: 'research'; id: Id; name: string; level?: number }
   | { type: 'prestige'; gain: number; runs: number }
   | { type: 'eureka'; id: Id; name: string; text: string }
   | { type: 'choice'; id: Id; option: Id }

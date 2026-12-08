@@ -125,6 +125,7 @@ describe('Migration v18 → v19', () => {
     expect(h.isVisible('woodstore')).toBe(true);
     expect(h.node('woodstore').level).toBe(3);
     expect(h.isVisible('st_raw')).toBe(true);
-    expect(s.log[0].text).toContain('Lagerung');
+    // Runde 3, Phase 4: Der Hinweis der v22-Migration (Forschung) steht jetzt obenauf
+    expect(s.log.some((l: { text: string }) => l.text.includes('Lagerung'))).toBe(true);
   });
 });

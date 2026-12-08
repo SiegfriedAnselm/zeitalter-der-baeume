@@ -59,7 +59,15 @@ function GroupedList({ r }: { r: Record<Id, number> }) {
 /** Fähigkeiten des Helden (gekauft) – auslösbar nur hier, während eine Welle läuft (Spielerwunsch 0.9.3). */
 function Abilities() {
   const g = store.game;
-  const list = g.content.nodes.filter((n) => n.ability && (g.state.nodes[n.id]?.level ?? 0) > 0);
+  // Runde 3, Phase 4: Stufen sind eigene Knoten (2.8) – je Fähigkeit nur die höchste gebaute Stufe, sonst stand
+  // „Wirbelwind“ je Stufe einmal da
+  const built = g.content.nodes.filter((n) => n.ability && (g.state.nodes[n.id]?.level ?? 0) > 0);
+  const top = new Map<string, (typeof built)[number]>();
+  for (const n of built) {
+    const base = n.id.replace(/_t\d+$/, '');
+    if ((top.get(base)?.stage ?? 0) <= (n.stage ?? 1)) top.set(base, n);
+  }
+  const list = [...top.values()];
   if (!list.length) return null;
   const color = g.realmById.get('hero')?.color ?? '#c0504d';
   return (

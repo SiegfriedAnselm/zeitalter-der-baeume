@@ -146,6 +146,7 @@ export function condText(g: Game, c: Cond): { text: string; target: JumpTarget }
   }
   if ('mainJobs' in c) return { text: `${c.mainJobs} Bewohner mit Hauptberuf (Level ${g.balance.residents.mainLevel})`, target: { kind: 'residents' } };
   if ('promotions' in c) return { text: `${c.promotions} Beförderungen`, target: { kind: 'cat', id: 'g_tree' } };
+  if ('researchLevels' in c) return { text: `${c.researchLevels} Forschungs-Level`, target: { kind: 'realm', id: 'knowledge' } };
 
   return { text: '…', target: null };
 }

@@ -1351,6 +1351,126 @@ try {
     const q = await page.evaluate(() => (window as any).__store.game.state.build.queue.map((o: any) => o.id).join(','));
     console.log('Schlange nach Abbruch:', q);
   }
+  if (scenario === 'jungstein') {
+    // Runde 3, Phase 4: Jungsteinzeit – Produktionslinien im Baum, Rezept-Ampel, levelbare Forschung, Aufstieg mit drei Bedingungen
+    await page.evaluate(() => {
+      const s = (window as any).__store;
+      const g = s.game;
+      const D = g.res('trees').constructor;
+      g.state.flags.waveSeen = '1';
+      g.state.age = 2;
+      for (const n of g.content.nodes)
+        if ((n.stage ?? 1) === 1 && g.epochOf(n.id) <= 1 && !n.maxLevel && ['food', 'wood', 'stone', 'reed', 'lore', 'tools'].includes(n.category)) g.setStage(n.id, 1, 3);
+      for (const r of g.content.research) if (r.ring <= 1) { g.state.research.done[r.id] = 0; g.state.flags['research:' + r.id] = '1'; }
+      g.state.research.level = { firemaking: 2, toolmaking: 1, storagepits: 3 };
+      g.state.research.done.pottery = 0;
+      g.state.flags['research:pottery'] = '1';
+      // Jungsteinzeit: Feld, Brunnen, Steinofen, Gerberei, Pferch, Lehmgrube, Brennofen – die Köhlerei fehlt (Holzkohle rot)
+      for (const id of ['field', 'well', 'oven', 'tannery', 'claypit', 'brickkiln', 'forester', 'sawmill', 'quarry']) g.state.nodes[id] = { tier: 1, level: 2 };
+      g.state.stats['made:coal'] = new D(6);
+      g.state.stats['made:clay'] = new D(40);
+      g.state.stats['made:grain'] = new D(80);
+      g.state.stats['made:food'] = new D(500);
+      g.state.stats['made:fur'] = new D(60);
+      g.state.stats['made:knowledge'] = new D(80);
+      g.state.waves.best = 34;
+      g.setRes('grain', new D(30));
+      g.setRes('fur', new D(30));
+      g.setRes('knowledge', new D(400));
+      const rs = g.state.residents;
+      for (let i = 0; i < 8; i++) rs.list.push({ id: rs.nextId++, name: ['Ida', 'Bodo', 'Hagen', 'Alma', 'Emil', 'Rosa', 'Kuno', 'Thea'][i], female: i % 2 === 0, at: null, xp: {}, career: i < 4 ? [{ job: ['woodcutter', 'gatherer', 'hunter', 'gatherer'][i], t: 0 }] : [], origin: 'root' });
+      g.recompute();
+      g.checkDiscoveries(true);
+      g.simulate(90);
+      g.queueResearch('knots');
+      g.queueResearch('firemaking');
+      g.drainEvents();
+      s.toasts = [];
+      s.go({ level: 3, realm: 'resources', cat: 'food' });
+      s.emit();
+    });
+    await sleep(1200);
+    await shot('nahrung-linien');
+    await page.evaluate(() => (window as any).__store.go({ level: 3, realm: 'resources', cat: 'stone' }));
+    await sleep(1000);
+    await shot('stein-linien');
+    await page.evaluate(() => (window as any).__store.select({ kind: 'node', id: 'brickkiln' }));
+    await sleep(700);
+    await shot('ampel-brennofen');
+    const lights = await page.evaluate(() => [...document.querySelectorAll('.lightchip')].map((e) => e.className + ':' + e.textContent).join(' | '));
+    console.log('Ampel:', lights);
+    await clickText('Zum ersten fehlenden');
+    await sleep(800);
+    await shot('ampel-sprung');
+    console.log('Sprung zu:', await page.evaluate(() => { const s = (window as any).__store; return JSON.stringify(s.sel) + ' ' + JSON.stringify(s.route); }));
+    await page.evaluate(() => {
+      const s = (window as any).__store;
+      s.select(null);
+      s.go({ level: 3, realm: 'knowledge', cat: 'r_stone' });
+    });
+    await sleep(900);
+    await shot('forschung-level');
+    await page.evaluate(() => document.querySelector('.rcard.hired')?.scrollIntoView({ block: 'center' }));
+    await sleep(300);
+    await shot('forschung-level-karte');
+    await page.evaluate(() => (window as any).__store.select({ kind: 'village' }));
+    await sleep(800);
+    await page.evaluate(() => document.querySelector('.agereq')?.scrollIntoView({ block: 'start' }));
+    await sleep(300);
+    await shot('aufstieg-drei-bedingungen');
+    await page.evaluate(() => (window as any).__store.select({ kind: 'settings' }));
+    await sleep(600);
+    await shot('einstellungen-linien');
+    // Linien aus: Baum ohne Linien
+    await clickText('Ausblenden');
+    await page.evaluate(() => {
+      const s = (window as any).__store;
+      s.select(null);
+      s.go({ level: 3, realm: 'resources', cat: 'food' });
+    });
+    await sleep(900);
+    await shot('nahrung-ohne-linien');
+    console.log('Linien aus:', await page.evaluate(() => document.querySelectorAll('.tree .flow').length));
+    await page.evaluate(() => (window as any).__store.setSettings({ lines: true }));
+    // PERF=1: Leistung der Linien messen – CPU 4× gedrosselt (grob ein Mittelklasse-Handy), Bildrate über 5 s
+    // und Zeit für das Berechnen der Linien (g.flows), je mit und ohne Linien
+    if (process.env.PERF) {
+      const cdp = await page.createCDPSession();
+      await cdp.send('Emulation.setCPUThrottlingRate', { rate: 4 });
+      // als Text, damit tsx keine Hilfsfunktionen (__name) in den Browser-Code schreibt
+      const measure = () =>
+        page.evaluate(`new Promise((done) => {
+          const s = window.__store;
+          const t0 = performance.now();
+          for (let i = 0; i < 20; i++) s.game.flows('food');
+          const flowMs = (performance.now() - t0) / 20;
+          const frames = [];
+          let last = performance.now();
+          const end = last + 5000;
+          function f(now) {
+            frames.push(now - last);
+            last = now;
+            if (now < end) return requestAnimationFrame(f);
+            frames.sort((a, b) => a - b);
+            const avg = frames.reduce((a, b) => a + b, 0) / frames.length;
+            done((1000 / avg).toFixed(0) + ' fps, 95 % der Bilder ≤ ' + frames[Math.floor(frames.length * 0.95)].toFixed(0) + ' ms, Linien berechnen ' + flowMs.toFixed(2) + ' ms');
+          }
+          requestAnimationFrame(f);
+        })`);
+      for (const lines of [true, false]) {
+        await page.evaluate((l) => {
+          const s = (window as any).__store;
+          s.setSettings({ lines: l });
+          s.go({ level: 3, realm: 'resources', cat: 'food' });
+          s.emit();
+        }, lines);
+        await sleep(800);
+        console.log(`Leistung (CPU ×4) ${lines ? 'mit' : 'ohne'} Linien:`, await measure());
+      }
+      await cdp.send('Emulation.setCPUThrottlingRate', { rate: 1 });
+      await page.evaluate(() => (window as any).__store.setSettings({ lines: true }));
+    }
+  }
   if (scenario === 'berufe') {
     // Runde 3, Phase 3: Gilden mit Berufsbaum, Bewohner-Menü mit Filtern, Bewohnerkarte mit Beförderung, Arbeiter im Blatt
     await page.evaluate(() => {

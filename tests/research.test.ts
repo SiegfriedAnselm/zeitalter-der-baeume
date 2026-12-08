@@ -26,7 +26,9 @@ describe('Forschung', () => {
     g.state.res.knowledge = D(100);
     expect(g.queueResearch('writing')).toBe(true);
     expect(g.res('knowledge').toNumber()).toBe(100 - w.knowledge);
-    g.simulate(w.time - 30);
+    // Runde 3, Phase 4: alle Forschungszeiten × balance.research.timeMult (Spieltest 0.8.0: länger)
+    const T = w.time * content.balance.research.timeMult;
+    g.simulate(T - 30);
     expect(g.isResearched('writing')).toBe(false);
     g.simulate(31);
     expect(g.isResearched('writing')).toBe(true);
@@ -47,7 +49,7 @@ describe('Forschung', () => {
     const g = bronze();
     g.state.research.done.trapping = 0;
     g.recompute();
-    const t = content.research.find((r) => r.id === 'archery')!.time;
+    const t = content.research.find((r) => r.id === 'archery')!.time * content.balance.research.timeMult;
     expect(g.researchTime('archery')).toBe(t);
     g.state.stats.kills = D(100);
     g.checkDiscoveries(false);
@@ -58,33 +60,39 @@ describe('Forschung', () => {
 
   it('Warteschlange: begrenzt, Abbruch erstattet Wissen', () => {
     // Bogenschießen braucht seit der Verflechtung Fallenstellen (Urwissen)
+    // Runde 3, Phase 4: 1 aktive + 1 wartende Forschung (vorher 3 Plätze)
     const g = bronze();
     g.state.research.done.trapping = 0;
     g.recompute();
     g.state.res.knowledge = D(1000);
-    for (const id of ['writing', 'pottery', 'archery']) expect(g.queueResearch(id)).toBe(true);
-    expect(g.researchInfo('tanning').why).toBe('full');
+    for (const id of ['writing', 'pottery']) expect(g.queueResearch(id)).toBe(true);
+    expect(g.researchInfo('archery').why).toBe('full');
     const before = g.res('knowledge').toNumber();
     const pot = content.research.find((r) => r.id === 'pottery')!;
     expect(g.cancelResearch('pottery')).toBe(true);
     expect(g.res('knowledge').toNumber()).toBe(before + pot.knowledge);
-    const time = (id: string) => content.research.find((r) => r.id === id)!.time;
+    expect(g.queueResearch('archery')).toBe(true);
+    const time = (id: string) => content.research.find((r) => r.id === id)!.time * content.balance.research.timeMult;
     g.simulate(time('writing') + time('archery'));
     expect(g.isResearched('writing')).toBe(true);
     expect(g.isResearched('archery')).toBe(true);
   });
 
-  it('Zeitalter-Aufstieg braucht Forschung', () => {
+  // Runde 3, Phase 4 (UMBAU-PLAN 2.5): Der Aufstieg braucht keine bestimmte Forschung mehr („nicht alles erforschen
+  // nötig“); die Jungsteinzeit verlangt stattdessen Forschungs-Level als Meilenstein.
+  it('Zeitalter-Aufstieg: Forschung zählt über den Meilenstein (Forschungs-Level), keine Pflicht-Forschung', () => {
     const g = new Game(content);
-    // Runde 3: Bronzezeit (3) → Eisenzeit/Antike (4) braucht Metallurgie; Querschnitt: Kaserne L3, 20 Bewohner, Gilden
+    g.state.age = 2;
+    g.recompute();
+    const item = g.ageInfo().milestone.find((x) => x.kind === 'cond' && typeof x.cond === 'object' && 'researchLevels' in x.cond)!;
+    expect(item.ok).toBe(false);
+    for (const id of ['firemaking', 'toolmaking', 'knots', 'trapping']) g.state.research.done[id] = 0;
+    g.state.research.level = { firemaking: 3, toolmaking: 2, knots: 2, trapping: 1 };
+    expect(g.researchLevelSum()).toBe(8);
+    expect(g.ageInfo().milestone.find((x) => x.kind === 'cond' && typeof x.cond === 'object' && 'researchLevels' in x.cond)!.ok).toBe(true);
     g.state.age = 3;
     g.recompute();
-    const ai = g.ageInfo();
-    expect(ai.missingResearch).toEqual(['metallurgy']);
-    expect(ai.reqsOk).toBe(false);
-    g.state.age = 4;
-    g.recompute();
-    expect(g.ageInfo().missingResearch).toEqual(['philosophy', 'mechanics']);
+    expect(g.ageInfo().milestone).toEqual([]);
   });
 
   it('Forschungsstand übersteht Speichern', () => {

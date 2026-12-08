@@ -3,7 +3,7 @@
 // Antippen eines Knotens öffnet das Knoten-Blatt, die Mitte das Kategorie-Blatt (Bestände, Engpass, Tafeln).
 import { useEffect, useRef } from 'preact/hooks';
 import type { Id } from '../../engine/types';
-import { RadialTree, type RItem } from '../RadialTree';
+import { RadialTree, type RFlow, type RItem, type RPort } from '../RadialTree';
 import { useStore } from '../store';
 import { ResearchList, ResearchQueue } from '../research';
 import { resName } from '../describe';
@@ -98,6 +98,36 @@ export function CategoryView({ realm, cat }: { realm: Id; cat: Id }) {
   // Gezeichnet: Ringe bis eine Epoche über dem äußersten Knoten (dort wächst als Nächstes etwas), höchstens bis jetzt
   const rs = rings(g, Math.max(fit, Math.min(g.state.age, fit + 1), nextLocked === fit + 1 ? nextLocked : 0), fit);
   const t = arrange(items, rs.map((x) => x.n));
+  // Runde 3, Phase 4: Produktionslinien – im Baum zwischen Knoten, in andere Bäume als Anschluss am Rand
+  const lineFlows: RFlow[] = [];
+  const ports: RPort[] = [];
+  if (s.settings.lines !== false && c.layout === 'chain') {
+    const seenPort = new Set<string>();
+    const word = { run: 'läuft', idle: 'steht', missing: 'fehlt' } as const;
+    for (const f of g.flows(cat)) {
+      const inFrom = ids.has(f.from);
+      const inTo = ids.has(f.to);
+      const title = `${g.nodeName(f.from)} → ${g.nodeName(f.to)}: ${resName(g, f.res)} (${word[f.state]})`;
+      if (inFrom && inTo) {
+        const old = lineFlows.find((x) => x.from === f.from && x.to === f.to);
+        if (!old) lineFlows.push({ from: f.from, to: f.to, state: f.state, title });
+        else if (f.state === 'missing' || (f.state === 'run' && old.state === 'idle')) old.state = f.state;
+        continue;
+      }
+      const ext = inTo ? f.from : f.to;
+      const near = inTo ? f.to : f.from;
+      const key = ext + '|' + near;
+      if (seenPort.has(key) || ports.length >= 12 || !g.isVisible(ext)) continue;
+      seenPort.add(key);
+      const ed = g.nodeById.get(ext)!;
+      const er = g.realmById.get(g.catById.get(ed.category)!.realm)!;
+      ports.push({
+        id: ext, near, dir: inTo ? 'in' : 'out', state: f.state,
+        label: g.baseName(ext), icon: ed.icon ?? g.catById.get(ed.category)!.icon, color: er.color,
+        onTap: () => s.jump({ kind: 'node', id: ext }),
+      });
+    }
+  }
   const pendingChoice = (g.choicesOfCat.get(cat) ?? []).some((ch) => g.isVisible(ch.id) && !g.chosen(ch.id));
   const panel = categoryHasPanel(g, c);
   const tree = (
@@ -113,6 +143,8 @@ export function CategoryView({ realm, cat }: { realm: Id; cat: Id }) {
       zoomOnTap={false}
       selected={s.sel?.kind === 'node' ? s.sel.id : undefined}
       onItem={(id) => s.select({ kind: 'node', id })}
+      flows={lineFlows}
+      ports={ports}
     />
   );
   // Spielerwunsch 0.8.6: Die Wellen-Tafel steht in jeder Verteidigungs-Kategorie direkt über dem Baum (im Blatt

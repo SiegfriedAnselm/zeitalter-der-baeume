@@ -28,6 +28,28 @@ export interface RItem {
   buildWaiting?: boolean;
 }
 
+/** Runde 3, Phase 4: Produktionslinie zwischen zwei Knoten des Baums. */
+export interface RFlow {
+  from: string;
+  to: string;
+  state: 'run' | 'idle' | 'missing';
+  title?: string;
+}
+
+/** Runde 3, Phase 4: Anschluss an einen Knoten in einem anderen Baum (kleiner Kreis am Rand). */
+export interface RPort {
+  id: string;
+  /** Knoten in diesem Baum, an dem die Linie hängt. */
+  near: string;
+  label: string;
+  icon: string;
+  color: string;
+  /** in = liefert in diesen Baum, out = nimmt ab. */
+  dir: 'in' | 'out';
+  state: 'run' | 'idle' | 'missing';
+  onTap: () => void;
+}
+
 export interface RRing {
   n: number;
   name: string;
@@ -52,6 +74,9 @@ interface Props {
   /** Beim Antippen hineinzoomen (Ebene 1 und 2); auf Ebene 3 öffnet sich nur das Blatt. */
   zoomOnTap?: boolean;
   selected?: string;
+  /** Runde 3, Phase 4: Produktionslinien (wandernde Punkte, rot bei Mangel) und Anschlüsse an andere Bäume. */
+  flows?: RFlow[];
+  ports?: RPort[];
 }
 
 export const ringRadius = (k: number) => 200 + (k - 1) * 110;
@@ -67,7 +92,8 @@ export function RadialTree(p: Props) {
     const next = p.radii?.[k + 1];
     return next !== undefined && next - rad(k) >= 100 ? (rad(k) + next) / 2 : rad(k) + 50;
   };
-  const extent = edge(p.fitRing) + 42;
+  const portR = edge(p.fitRing) + 30;
+  const extent = edge(p.fitRing) + (p.ports?.length ? 80 : 42);
   const svgRef = useRef<SVGSVGElement>(null);
   const [view, setView] = useState<View>({ x: 0, y: 0, k: 1 });
   const [dragging, setDragging] = useState(false);
@@ -211,6 +237,55 @@ export function RadialTree(p: Props) {
             const b = pos(B);
             return <line key={`x${f}>${t}`} class="xlink" x1={a.x} y1={a.y} x2={b.x} y2={b.y} stroke={B.color} />;
           })}
+          {(p.flows ?? []).map((f) => {
+            const A = byId.get(f.from);
+            const B = byId.get(f.to);
+            if (!A || !B || A.tease || B.tease) return null;
+            const a = pos(A);
+            const b = pos(B);
+            // leicht gebogen, damit sie sich von den Speichen abheben
+            const mx = (a.x + b.x) / 2 - (b.y - a.y) * 0.12;
+            const my = (a.y + b.y) / 2 + (b.x - a.x) * 0.12;
+            return (
+              <path key={`f${f.from}>${f.to}`} class={'flow ' + f.state} d={`M${a.x} ${a.y} Q${mx} ${my} ${b.x} ${b.y}`}>
+                {f.title && <title>{f.title}</title>}
+              </path>
+            );
+          })}
+          {(() => {
+            // Anschlüsse an andere Bäume: je Knoten nebeneinander am äußeren Rand
+            const per = new Map<string, number>();
+            return (p.ports ?? []).map((pt) => {
+              const N = byId.get(pt.near);
+              if (!N || N.tease) return null;
+              const i = per.get(pt.near) ?? 0;
+              per.set(pt.near, i + 1);
+              const ang = ((N.angle + (i % 2 ? 1 : -1) * Math.ceil(i / 2) * 9) * Math.PI) / 180;
+              const q = { x: portR * Math.cos(ang), y: portR * Math.sin(ang) };
+              const a = pos(N);
+              const [x1, y1, x2, y2] = pt.dir === 'in' ? [q.x, q.y, a.x, a.y] : [a.x, a.y, q.x, q.y];
+              return (
+                <g key={'p' + pt.id + pt.near} class="port">
+                  <line class={'flow ' + pt.state} x1={x1} y1={y1} x2={x2} y2={y2} />
+                  <g
+                    transform={`translate(${q.x} ${q.y})`}
+                    role="button"
+                    tabIndex={0}
+                    aria-label={`${pt.dir === 'in' ? 'Kommt von' : 'Geht an'} ${pt.label} – hinspringen`}
+                    onClick={() => moved.current <= 8 && pt.onTap()}
+                    onKeyDown={key(pt.onTap) as any}
+                  >
+                    <circle r={26} fill="transparent" />
+                    <circle class="portdisc" r={18} stroke={pt.color} />
+                    <g transform="translate(-12 -12)" stroke={pt.color} fill="none" stroke-width={2} stroke-linecap="round" stroke-linejoin="round">
+                      <path d={iconPath(pt.icon)} />
+                    </g>
+                    <text class="portlabel" y={36} paint-order="stroke" stroke="var(--bg)" stroke-width={5}>{pt.label}</text>
+                  </g>
+                </g>
+              );
+            });
+          })()}
           {p.items.map((it) => {
             const a = it.parent && byId.get(it.parent) ? pos(byId.get(it.parent)!) : { x: 0, y: 0 };
             const b = pos(it);

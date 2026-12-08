@@ -12,6 +12,19 @@ export interface ChangelogEntry {
 
 export const changelog: ChangelogEntry[] = [
   {
+    version: '0.9.7',
+    date: '08.12.2026',
+    title: 'Jungsteinzeit, Forschung mit Leveln, neuer Aufstieg',
+    points: [
+      'Jungsteinzeit: Brunnen und Wasser, Feld mit Saatgut (10 Korn bleiben immer liegen), Steinofen (Fladenbrot), Pferch, Gerberei (Leder), Lehmgrube, Brennofen (Ziegel), Töpferei (Tongefäße) und Ahnenfeuer. Der Förster gießt jetzt mit Wasser.',
+      'Forschung: eine läuft, eine wartet. Jede Forschung lässt sich bis Level 5 weiter erforschen, jedes Level bringt etwas mehr und dauert länger.',
+      'Aufstieg nur noch über drei Bedingungen: Wellenziel, Tribut (wird beim Aufstieg bezahlt) und einen Meilenstein der Epoche. Die Wellen werden dafür langsamer stärker.',
+      'Zutaten-Ampel im Knoten-Blatt: grün vorhanden, gelb bekannt, rot fehlt. Ein Tipp springt zum ersten fehlenden Knoten.',
+      'Produktionslinien im Baum: wandernde Punkte, wenn eine Kette läuft, rot, wenn etwas fehlt; Anschlüsse am Rand führen in andere Bäume. In den Einstellungen ausblendbar.',
+      'Eine laufende Forschung aus dem alten Spielstand läuft weiter.',
+    ],
+  },
+  {
     version: '0.9.6',
     date: '07.12.2026',
     title: 'Bauzeiten und Bauarbeiter',

@@ -3,7 +3,7 @@ import { newArmy } from './army';
 import { newResidents } from './residents';
 import type { Content, GameState } from './types';
 
-export const SAVE_VERSION = 21;
+export const SAVE_VERSION = 22;
 
 /**
  * Spielstand-Schnitt: Stände vor dieser Version werden nicht migriert, sondern abgelehnt (`OldSaveError`). Runde 3,
@@ -52,7 +52,7 @@ export function newState(content: Content): GameState {
 }
 
 export function newResearch(): GameState['research'] {
-  return { done: {}, queue: [], progress: 0, eureka: {} };
+  return { done: {}, level: {}, queue: [], progress: 0, eureka: {} };
 }
 
 export function newWaves(): GameState['waves'] {

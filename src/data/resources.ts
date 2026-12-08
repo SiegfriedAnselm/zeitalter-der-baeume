@@ -27,6 +27,8 @@ export const resources: ResourceDef[] = [
   { id: 'bark', name: 'Rinde', icon: 'tree', color: '#7a5a3a', baseCap: 40, storage: 'wood' },
   { id: 'planks', name: 'Bretter', icon: 'plank', color: '#c08a4a', baseCap: 50, storage: 'wood' },
   { id: 'plates', name: 'Platten', icon: 'plate', color: '#d9a866', baseCap: 50, storage: 'wood' },
+  // Runde 3, Phase 4: Asche – Nebenprodukt von Köhlerei, Brennofen und Steinofen (Dünger, Lauge, Glasur)
+  { id: 'ash', name: 'Asche', icon: 'coal', color: '#9a9690', baseCap: 40, storage: 'wood' },
   // Schilf (Epoche 1)
   { id: 'reed', name: 'Schilf', icon: 'wheat', color: '#a8b45a', baseCap: 60, storage: 'reedshed', raw: true },
   { id: 'ropes', name: 'Seile', icon: 'resources', color: '#b89a64', baseCap: 40, storage: 'reedshed' },
@@ -48,6 +50,8 @@ export const resources: ResourceDef[] = [
   { id: 'huntspear', group: 'tools', item: true, name: 'Jagdspeer', icon: 'sword', color: '#a88b62', baseCap: 30, storage: 'toolshed' },
   { id: 'stoneaxe', group: 'tools', item: true, name: 'Steinaxt', icon: 'axe', color: '#9a8a72', baseCap: 30, storage: 'toolshed' },
   { id: 'diggingstick', group: 'tools', item: true, name: 'Grabstock', icon: 'sapling', color: '#9a6a3a', baseCap: 30, storage: 'toolshed' },
+  // Runde 3, Phase 4: Tongefäße aus der Töpferei (Wirtschaft › Töpferei) – Krüge und Vorratsgefäße
+  { id: 'pots', item: true, name: 'Tongefäße', icon: 'food', color: '#b86a3a', baseCap: 30, storage: 'toolshed' },
   { id: 'scraper', group: 'tools', item: true, name: 'Schaber', icon: 'stone', color: '#a39e93', baseCap: 30, storage: 'toolshed' },
   { id: 'chisel', group: 'tools', item: true, name: 'Bronzemeißel', icon: 'hammer', color: '#b08d3c', baseCap: 30, storage: 'toolshed' },
   { id: 'sickle', group: 'tools', item: true, name: 'Sichel', icon: 'wheat', color: '#c09a48', baseCap: 30, storage: 'toolshed' },
@@ -65,7 +69,12 @@ export const resources: ResourceDef[] = [
   { id: 'roastmeat', name: 'Gebratenes Fleisch', icon: 'fire', color: '#8a4a2a', baseCap: 30, storage: 'granary', pool: 'food', nutrition: 3, spoil: 2 },
   // Jungsteinzeit (Fischer, Feld) und Bronzezeit (Weide): eigene Sorten; Saatgut, Wasser und Verderb kommen in Phase 4/5
   { id: 'fish', name: 'Fisch', icon: 'fish', color: '#5a8aa8', baseCap: 40, storage: 'granary', raw: true, pool: 'food', nutrition: 2, spoil: 1 },
-  { id: 'grain', name: 'Getreide', icon: 'wheat', color: '#d8b84a', baseCap: 60, storage: 'granary', raw: true, pool: 'food', nutrition: 1, spoil: 3 },
+  // Runde 3, Phase 4: Getreide behält eine Saatgut-Rücklage (`reserve`), die nur das Feld selbst aussät
+  { id: 'grain', name: 'Getreide', icon: 'wheat', color: '#d8b84a', baseCap: 60, storage: 'granary', raw: true, pool: 'food', nutrition: 1, spoil: 3, reserve: 10 },
+  // Runde 3, Phase 4 (PK Epoche 2): Fladenbrot aus dem Steinofen
+  { id: 'flatbread', name: 'Fladenbrot', icon: 'food', color: '#d9a35a', baseCap: 40, storage: 'granary', pool: 'food', nutrition: 3, spoil: 2 },
+  // Wasser aus dem Brunnen (Feld, Förster, Lehmgrube, Gerberei, Steinofen, Pferch)
+  { id: 'water', name: 'Wasser', icon: 'wave', color: '#4a8ac8', baseCap: 60, storage: 'granary', raw: true },
   { id: 'dairy', name: 'Milch und Eier', icon: 'food', color: '#efe6cf', baseCap: 40, storage: 'granary', pool: 'food', nutrition: 1, spoil: 1 },
   // Tiere (Weide, ab Bronzezeit) – Wolle, Stoff, Federn und Leder kommen nur von Tieren
   { id: 'wool', name: 'Wolle', icon: 'sheep', color: '#e8e0cf', baseCap: 60, storage: 'barn', raw: true, reserve: 10 },
@@ -75,13 +84,16 @@ export const resources: ResourceDef[] = [
   // Stein
   { id: 'stone', name: 'Steine', icon: 'stone', color: '#8f8f8f', baseCap: 80, storage: 'stone', raw: true },
   { id: 'blocks', name: 'Quader', icon: 'wall', color: '#b0aca2', baseCap: 80, storage: 'stone' },
+  // Runde 3, Phase 4 (PK Epoche 2): Lehm aus der Lehmgrube, Ziegel aus dem Brennofen
+  { id: 'clay', name: 'Lehm', icon: 'stone', color: '#a8743a', baseCap: 60, storage: 'stone', raw: true },
+  { id: 'bricks', name: 'Ziegel', icon: 'wall', color: '#b4523a', baseCap: 60, storage: 'stone' },
   // Bronze
   { id: 'copper', name: 'Kupfer', icon: 'copper', color: '#c46a3a', baseCap: 100, storage: 'metal', raw: true },
   { id: 'tin', name: 'Zinn', icon: 'tin', color: '#a7b0b5', baseCap: 100, storage: 'metal', raw: true },
   { id: 'bronze', name: 'Bronze', icon: 'bronze', color: '#b08d3c', baseCap: 100, storage: 'metal' },
   // Eisen
   { id: 'ironOre', name: 'Eisenerz', icon: 'ore', color: '#8a5a4a', baseCap: 100, storage: 'metal', raw: true },
-  { id: 'coal', name: 'Kohle', icon: 'coal', color: '#555555', baseCap: 100, storage: 'metal' },
+  { id: 'coal', name: 'Holzkohle', icon: 'coal', color: '#555555', baseCap: 100, storage: 'metal' },
   { id: 'iron', name: 'Eisen', icon: 'iron', color: '#7d8a96', baseCap: 100, storage: 'metal' },
   // Gold
   { id: 'gold', name: 'Gold', icon: 'gold', color: '#e0b43a', baseCap: 100, storage: 'treasury', raw: true },

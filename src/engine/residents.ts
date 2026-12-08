@@ -221,12 +221,11 @@ export function residentCap(g: Game): number {
 
 /**
  * Runde 3, Phase 2.6: Bewohner-Marken je Epoche – die Bewohnerzahl, die der Aufstieg aus dieser Epoche verlangt
- * (Bedingung `residents` im Zeitalter n+1), sonst `balance.residents.marks`. Aufsteigend nach Epoche und Zahl.
+ * (Runde 3, Phase 4: Anker `residents` im Zeitalter n+1, keine Bedingung mehr), sonst `balance.residents.marks`. Aufsteigend nach Epoche und Zahl.
  */
 export function residentMarks(g: Game): Array<[number, number]> {
   const out = new Map<number, number>();
-  for (const a of g.content.ages)
-    for (const q of a.require ?? []) if (typeof q === 'object' && 'residents' in q) out.set(a.n - 1, q.residents);
+  for (const a of g.content.ages) if (a.residents) out.set(a.n - 1, a.residents);
   for (const [e, n] of Object.entries(g.balance.residents.marks)) if (!out.has(+e)) out.set(+e, n);
   const sorted = [...out.entries()].sort((a, b) => a[0] - b[0]);
   const res: Array<[number, number]> = [];

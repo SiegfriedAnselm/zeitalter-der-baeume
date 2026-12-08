@@ -27,13 +27,14 @@ function hire(g: Game, at: Id | null) {
 }
 
 describe('Bauzeiten (Platzhalter aus UMBAU-PLAN 2.8)', () => {
-  it('Level 5 je Epoche: 6 min … 30 Tage, Level 1 ein Zehntel, Level 2–4 geometrisch dazwischen', () => {
-    expect(B.l5Sec).toEqual([360, 900, 2700, 7200, 18000, 50400, 129600, 345600, 1036800, 2592000]);
+  // Runde 3, Phase 4: Urzeit 5,5 statt 6 min – sonst wartete der Bot vor dem Rathaus fast 2 min ohne Neuigkeit
+  it('Level 5 je Epoche: 5,5 min … 30 Tage, Level 1 ein Zehntel, Level 2–4 geometrisch dazwischen', () => {
+    expect(B.l5Sec).toEqual([330, 900, 2700, 7200, 18000, 50400, 129600, 345600, 1036800, 2592000]);
     const g = new Game(content);
     expect(g.epochOf('gatherer')).toBe(1);
     const t = [1, 2, 3, 4, 5].map((l) => g.buildTime('gatherer', l));
-    expect(t[4]).toBe(360);
-    expect(t[0]).toBe(36);
+    expect(t[4]).toBe(330);
+    expect(t[0]).toBe(33);
     for (let i = 1; i < 5; i++) expect(t[i] / t[i - 1]).toBeCloseTo(Math.pow(10, 1 / 4), 1);
     // Stufe II liegt in einer späteren Epoche und dauert länger
     expect(g.buildTime('gatherer_t2', 5)).toBeGreaterThan(t[4]);
@@ -63,7 +64,7 @@ describe('Bauschlange', () => {
     expect(g.drainEvents().some((e) => e.type === 'buildStart' && e.id === 'gatherer')).toBe(true);
     expect(g.buyInfo('gatherer').block?.kind).toBe('building');
     const left = g.buildLeft('gatherer');
-    expect(left).toBeCloseTo(36, 0); // ohne Bauarbeiter baut das Dorf mit Tempo 1
+    expect(left).toBeCloseTo(33, 0); // ohne Bauarbeiter baut das Dorf mit Tempo 1 (Runde 3, Phase 4: L1 33 s statt 36 s)
     g.simulate(left - 2);
     expect(g.node('gatherer').level).toBe(0);
     g.simulate(3);
@@ -226,7 +227,7 @@ describe('Spielstand v20 → v21 (Ladetest)', () => {
     delete raw.build;
     const s = deserialize(JSON.stringify(raw), content);
     expect(s.version).toBe(SAVE_VERSION);
-    expect(SAVE_VERSION).toBe(21);
+    expect(SAVE_VERSION).toBe(22); // Runde 3, Phase 4: v22 (Forschungs-Level)
     expect(s.build).toEqual({ queue: [] });
     expect(s.nodes.lumberjack.level).toBe(3);
     expect(s.nodes.gatherer.level).toBe(2);

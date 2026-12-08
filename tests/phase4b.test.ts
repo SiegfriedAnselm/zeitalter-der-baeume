@@ -292,10 +292,14 @@ describe('Phase 4b – Hürden, Querverbindungen, Aufstieg', () => {
     expect(g.pushesOn(target)[0]).toMatchObject({ src: 'forester' });
   });
 
-  it('Aufstieg in Epoche 2 verlangt die Querschnitts-Bedingungen aus Abschnitt 7', () => {
+  // Runde 3, Phase 4 (UMBAU-PLAN 2.5): Der Querschnitt aus VERFLECHTUNG.md 7 ist abgelöst – genau drei Bedingungen:
+  // Wellenziel, Tribut, Epochen-Meilenstein (Urzeit: 4 Bewohner mit Hauptberuf)
+  it('Aufstieg in Epoche 2 verlangt Wellenziel, Tribut und Meilenstein', () => {
     const g = new Game(content);
     const ai = g.ageInfo();
-    expect(ai.reqs.length).toBeGreaterThanOrEqual(4);
+    expect(ai.wave && ai.wave.kind === 'cond' && ai.wave.cond).toEqual({ wave: content.balance.ageWaveTargets[2] });
+    expect(Object.keys(ai.cost).length).toBeGreaterThanOrEqual(3);
+    expect(ai.milestone.map((x) => x.kind === 'cond' && x.cond)).toEqual([{ mainJobs: 4 }]);
     expect(ai.reqsOk).toBe(false);
     expect(ai.ok).toBe(false);
   });

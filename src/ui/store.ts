@@ -16,6 +16,8 @@ export interface Settings {
   speed: number;
   /** Zuletzt auf dem Startbildschirm gesehene Version (für „Neu“). */
   seenVersion?: string;
+  /** Runde 3, Phase 4: Produktionslinien im Baum zeigen (Standard an). */
+  lines?: boolean;
 }
 
 export interface Toast {

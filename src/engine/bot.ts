@@ -11,6 +11,8 @@ export interface BotReport {
   saving?: string[];
   milestones: Array<{ t: number; text: string }>;
   ages: Array<{ t: number; age: number; name: string }>;
+  /** Runde 3, Phase 4: je Epoche, wann Wellenziel, Tribut und Meilenstein zuerst erfüllt waren (Sekunden). */
+  ageConds: Record<number, { wave?: number; tribute?: number; milestone?: number }>;
   stalls: Array<{ from: number; length: number; next: string }>;
   timeline: Array<{ t: number; age: number; levels: number; res: string }>;
   final: { age: number; levels: number; buys: number; resources: Array<[string, string]>; bestWave: number };
@@ -33,6 +35,8 @@ export interface BotReport {
   residentLevels: Array<{ t: number; job: string; level: number }>;
   /** Arbeitsplatz-Sekunden gesamt und davon leer (Leerlauf durch fehlende Bewohner). */
   slotTime: { total: number; empty: number };
+  /** Runde 3, Phase 4: Versorgung je Gut und Epoche (Sekunden leer / voll / gesamt, Menge am Anfang/Ende der Epoche). */
+  supply: Record<string, Record<number, { total: number; empty: number; full: number; start: number; end: number }>>;
   /** Hürden: wie lange (s) jede Bedingung Käufe oder den Aufstieg blockiert hat (Text → Sekunden). */
   gateBlock: Record<string, number>;
   /** Echter Stillstand: Zeiträume, in denen gar nichts bezahlbar war (unabhängig vom Sparen des Bots), über 60 s. */
@@ -59,6 +63,8 @@ export interface BotOptions {
   thinkEvery?: number;
   /** Abstand der Zeitleisten-Einträge in Sekunden. */
   timelineEvery?: number;
+  /** Runde 3, Phase 4: Güter, deren Versorgung (leer/voll) je Epoche mitgezählt wird. */
+  supply?: string[];
   /** Prestige, sobald dieses Zeitalter erreicht ist. */
   prestigeAtAge?: number;
   /** Optional eigener Zug pro Denkschritt (z. B. Entscheidungen treffen, Wellen starten). */
@@ -99,7 +105,7 @@ export function runBot(content: Content, opt: BotOptions): BotReport {
   const g = opt.game ?? new Game(content);
   const step = opt.step ?? 1;
   const think = opt.thinkEvery ?? 5;
-  const report: BotReport = { milestones: [], ages: [], stalls: [], timeline: [], final: { age: 1, levels: 0, buys: 0, resources: [], bestWave: 0 }, firstMade: {}, buyLog: [], allStalls: [], ageRes: {}, residents: [], residentBuys: [], residentLevels: [], slotTime: { total: 0, empty: 0 }, gateBlock: {}, options: [], idle: [], builds: [], builders: [] };
+  const report: BotReport = { milestones: [], ages: [], stalls: [], timeline: [], final: { age: 1, levels: 0, buys: 0, resources: [], bestWave: 0 }, firstMade: {}, buyLog: [], allStalls: [], ageRes: {}, residents: [], residentBuys: [], residentLevels: [], slotTime: { total: 0, empty: 0 }, gateBlock: {}, options: [], idle: [], builds: [], builders: [], ageConds: {}, supply: {} };
   let lastAffordable = 0;
   let lastBuy = 0;
   let lastSaving: string[] = [];
@@ -117,6 +123,18 @@ export function runBot(content: Content, opt: BotOptions): BotReport {
       continue;
     }
     sinceThink = 0;
+    // Runde 3, Phase 4: Holz und Schilf in Epoche 1–2 – wie oft leer, wie oft voll
+    for (const res of opt.supply ?? ['logs', 'reed']) {
+      const per = (report.supply[res] ??= {});
+      const a = g.state.age;
+      const v = g.res(res).toNumber();
+      const cap = g.cap(res)?.toNumber();
+      const e = (per[a] ??= { total: 0, empty: 0, full: 0, start: v, end: v });
+      e.total += think;
+      if (v < 1) e.empty += think;
+      if (cap !== undefined && v >= cap * 0.98) e.full += think;
+      e.end = v;
+    }
     if (Math.floor(g.state.time / (opt.timelineEvery ?? 300)) !== Math.floor((g.state.time - think) / (opt.timelineEvery ?? 300))) {
       report.timeline.push({
         t: g.state.time,
@@ -180,6 +198,13 @@ export function runBot(content: Content, opt: BotOptions): BotReport {
     }
     // Zeitalter zuerst
     const ai = g.ageInfo();
+    // Runde 3, Phase 4: wann ist welche der drei Aufstiegs-Bedingungen zuerst erfüllt? (Sim: „welche zuletzt“)
+    if (ai.def && !ai.locked) {
+      const ac = (report.ageConds[ai.def.n] ??= {});
+      if (ai.waveOk && ac.wave === undefined) ac.wave = g.state.time;
+      if (ai.tributeOk && ac.tribute === undefined) ac.tribute = g.state.time;
+      if (ai.milestoneOk && ac.milestone === undefined) ac.milestone = g.state.time;
+    }
     if (ai.ok && ai.def) {
       g.ageUp(ai.def.doctrines[0]?.id ?? '');
       report.ages.push({ t: g.state.time, age: ai.def.n, name: ai.def.name });
@@ -190,8 +215,8 @@ export function runBot(content: Content, opt: BotOptions): BotReport {
       report.milestones.push({ t: g.state.time, text: `Prestige: +${gain} Vermächtnis (Durchgang ${g.state.legacy.runs + 1})` });
       report.ages.push({ t: g.state.time, age: g.state.age, name: `Neubeginn (Durchgang ${g.state.legacy.runs + 1})` });
     }
-    // Sobald Level, Forschung und Querschnitt reichen, bleiben die Aufstiegskosten im Lager liegen.
-    const ageReady = !!ai.def && ai.levelsOk && ai.reqsOk && ai.missingResearch.length === 0 && !ai.ok;
+    // Sobald Wellenziel und Meilenstein erfüllt sind, bleibt der Tribut im Lager liegen.
+    const ageReady = !!ai.def && ai.reqsOk && !ai.ok;
     const keep = ageReady ? ai.def!.cost : null;
     // Sparen fürs Zeitalter: nur noch Rohstoffe fehlen → nichts kaufen, was diese Rohstoffe kostet.
     const saving = ageReady ? new Set(ai.missing) : new Set<string>();
@@ -453,7 +478,7 @@ function managePauses(g: Game, content: Content, saving: Set<string>) {
   const missing = new Set(saving);
   if (wanted?.info.block?.kind === 'res') for (const r of wanted.info.block.missing) missing.add(r);
   const ai = g.ageInfo();
-  const ageMissing = new Set<string>(ai.def && ai.levelsOk && ai.reqsOk && !ai.missingResearch.length ? ai.missing : []);
+  const ageMissing = new Set<string>(ai.def && ai.reqsOk ? ai.missing : []);
   // Rohstoffe, die viele Käufe blockieren und leer sind, nicht weiter verarbeiten lassen (Auslastung 0 %).
   const blocking: Record<string, number> = {};
   for (const n of content.nodes) {
@@ -628,16 +653,18 @@ function doResearch(g: Game, saving: Set<string>, wanted: Set<string>) {
     need.add(id);
     for (const q of g.researchById.get(id)?.requires ?? []) add(q);
   };
-  for (const q of g.nextAge()?.research ?? []) add(q);
-  const ageNeed = new Set(need);
   for (const q of wanted) add(q);
   const open = g.content.research.filter((r) => g.researchInfo(r.id).ok && !rs.queue.includes(r.id));
-  // Zeitalter-Forschung zuerst, dann Hürden-Forschung (billigste zuerst), sonst die billigste überhaupt.
-  const byCost = (a: { knowledge: number }, b: { knowledge: number }) => a.knowledge - b.knowledge;
+  // Runde 3, Phase 4: Meilenstein „Forschungs-Level“ offen → das billigste Level (auch ein weiteres Level)
+  const ms = (g.nextAge()?.milestone ?? []).some((c) => typeof c === 'object' && 'researchLevels' in c && !g.check(c));
+  // Hürden-Forschung zuerst (billigste zuerst), sonst die billigste überhaupt; weitere Level erst, wenn Neues fehlt.
+  const cost = (r: { id: string }) => g.researchCost(r.id).toNumber();
+  const byCost = (a: { id: string }, b: { id: string }) => cost(a) - cost(b);
+  const fresh = open.filter((r) => !g.isResearched(r.id));
   const pick =
-    open.filter((r) => ageNeed.has(r.id)).sort(byCost)[0] ??
     open.filter((r) => need.has(r.id)).sort(byCost)[0] ??
-    (saving.has('knowledge') || need.size > 0 ? undefined : open.sort(byCost)[0]);
+    (ms ? open.sort(byCost)[0] : undefined) ??
+    (saving.has('knowledge') || need.size > 0 ? undefined : (fresh.length ? fresh : open).sort(byCost)[0]);
   if (pick) g.queueResearch(pick.id);
 }
 
@@ -681,7 +708,6 @@ function gateGoals(g: Game, ageReqs: ReqItem[], report: BotReport, dt: number): 
     else if ('residents' in c) goals.residents = Math.max(goals.residents, c.residents);
   };
   visit(ageReqs, true);
-  for (const q of g.nextAge()?.research ?? []) if (!g.isResearched(q)) take({ flag: 'research:' + q }, true);
   for (const n of g.content.nodes) {
     if (!g.isVisible(n.id) || g.isLegacy(n.id)) continue;
     const info = g.buyInfo(n.id);
@@ -698,6 +724,20 @@ function gateGoals(g: Game, ageReqs: ReqItem[], report: BotReport, dt: number): 
     // erst, wenn ein Gut der Gruppe zur Hälfte voll ist – vorher braucht niemand das Lager
     if (g.content.resources.some((r) => r.storage === st.group && g.cap(r.id) !== null && g.res(r.id).gte(g.cap(r.id)!.mul(0.5)))) goals.research.add(q);
   }
+  // Runde 3, Phase 4: Tribut-Güter ohne gebauten Hersteller – fehlt dem Hersteller (oder seiner Kategorie) eine
+  // Forschung zur Freischaltung, wird sie zum Ziel (z. B. „Töpfern“ für die Tongefäße)
+  const ai = g.ageInfo();
+  if (ai.def && !ai.locked)
+    for (const r of ai.missing) {
+      const makers = g.makersOf(r).filter((n) => (n.stage ?? 1) === 1);
+      if (makers.some((n) => g.isBuilt(n.id))) continue;
+      for (const n of makers) {
+        if (g.epochOf(n.id) > g.state.age) continue;
+        const q = (n.unlock && researchIn(n.unlock)) || researchIn(g.catById.get(n.category)?.unlock ?? true);
+        if (q && !g.isResearched(q)) goals.research.add(q);
+        else if (g.isVisible(n.id)) goals.nodes.add(n.id);
+      }
+    }
   // Knoten-Ziele, die selbst gesperrt sind, ziehen ihre eigenen Hürden nach
   for (let i = 0; i < 3; i++)
     for (const id of [...goals.nodes]) {

@@ -91,12 +91,13 @@ describe('Phase 4: Arbeitsplätze und Rechnung', () => {
     g.recompute();
     expect(slotsOf(g, 'forester')).toBe(1);
     expect(workInfo(g, 'forester').factor).toBeCloseTo(empty('forester'));
-    expect(g.machines.forester.max.toNumber() * 60).toBeCloseTo(10 * empty('forester'));
+    // Runde 3, Phase 4: Der Förster gießt Setzlinge – 5 Gänge/min zu je 2 Bäumen (vorher 10 Bäume/min als Abbau)
+    expect(g.machines.forester.max.toNumber() * 60).toBeCloseTo(5 * empty('forester'));
     const r = g.state.residents.list[0];
     expect(assign(g, r.id, 'forester')).toBe(true);
     g.recompute();
     expect(workInfo(g, 'forester').factor).toBeCloseTo(1);
-    expect(g.machines.forester.max.toNumber() * 60).toBeCloseTo(10);
+    expect(g.machines.forester.max.toNumber() * 60).toBeCloseTo(5);
     // Runde 3, Phase 2.8: Stufe II ist ein eigener Knoten, der Bewohner wandert mit
     g.setStage('forester', 2, 1);
     g.recompute();
@@ -109,7 +110,8 @@ describe('Phase 4: Arbeitsplätze und Rechnung', () => {
   it('leere Plätze: 15 % (z. B. Lagerfeuer, Werkplatz), Startberufe Jäger, Sammler, Holzfäller 50 %', () => {
     expect(b.unstaffed).toBe(0.15);
     // Runde 3, Phase 3: je Glied – dieselben Glieder wie früher über die Berufe Jäger, Sammler und Holzfäller
-    expect(b.unstaffedNodes).toEqual({ hunter: 0.5, gatherer: 0.5, lumberjack: 0.5, forester: 0.5, stonecollector: 0.5, reedcutter: 0.5 });
+    // Runde 3, Phase 4: dazu Brunnen und Lehmgrube (Wasser und Lehm dürfen ohne Bewohner nicht versiegen)
+    expect(b.unstaffedNodes).toEqual({ hunter: 0.5, gatherer: 0.5, lumberjack: 0.5, forester: 0.5, stonecollector: 0.5, reedcutter: 0.5, well: 0.5, claypit: 0.5 });
     const g = new Game(content);
     g.state.residents.auto = false;
     for (const id of ['campfire', 'workbench', 'hunter', 'gatherer', 'lumberjack']) g.state.nodes[id] = { tier: 1, level: 1 };
@@ -135,7 +137,7 @@ describe('Phase 4: Arbeitsplätze und Rechnung', () => {
     expect(w.jobMult).toBeCloseTo(1.45);
     expect(w.avgSkill).toBeCloseTo(skillOf(g, r, 'forester'));
     expect(w.avgSkill).toBeCloseTo(b.levelMult[4]);
-    expect(g.machines.forester.max.toNumber() * 60).toBeCloseTo(10 * 1.45 * w.avgSkill);
+    expect(g.machines.forester.max.toNumber() * 60).toBeCloseTo(5 * 1.45 * w.avgSkill);
   });
 
   it('nur so viele Bewohner wie Plätze; vom Spieler Eingeteilte versetzt die Automatik nicht', () => {

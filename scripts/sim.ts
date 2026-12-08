@@ -103,6 +103,20 @@ console.log(`  ${check(idle30 <= 180)} längster Stillstand (nichts bezahlbar) i
 console.log(`  ${check(idleLater <= 300)} längster Stillstand danach: ${fmtTime(idleLater)} (Ziel höchstens 5 min)`);
 
 // Ziele Phase 2: Tiere und Bronzezeit
+// Runde 3, Phase 4: Aufstieg – welche der drei Bedingungen war zuletzt erfüllt; Versorgung mit Holz und Schilf
+console.log('\nPhase 4 – Aufstieg und Versorgung:');
+for (const [n, c] of Object.entries(report.ageConds)) {
+  const parts = [['Wellenziel', c.wave], ['Tribut', c.tribute], ['Meilenstein', c.milestone]] as const;
+  const last = [...parts].filter((x) => x[1] !== undefined).sort((a, b) => b[1]! - a[1]!)[0];
+  console.log(`     Epoche ${n}: ${parts.map(([k, v]) => `${k} ${t(v)}`).join(', ')}${last && parts.every((x) => x[1] !== undefined) ? ` – zuletzt: ${last[0]}` : ''}`);
+}
+for (const [res, per] of Object.entries(report.supply)) {
+  for (const [a, e] of Object.entries(per)) {
+    if (Number(a) > 2 || !e.total) continue;
+    const pct = (x: number) => `${Math.round((x / e.total) * 100)} %`;
+    console.log(`     ${resName(res).padEnd(8)} Epoche ${a}: leer ${pct(e.empty)}, voll ${pct(e.full)} der Zeit, Bestand ${Math.round(e.start)} → ${Math.round(e.end)}`);
+  }
+}
 console.log('\nPhase 2 – Weide:');
 for (const r of ['wool', 'cloth', 'feathers', 'leather']) {
   const name = content.resources.find((x) => x.id === r)!.name;

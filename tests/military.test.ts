@@ -68,7 +68,9 @@ describe('Gebäude und Militär', () => {
     expect(defenders(g).some((d) => d.id === 'u:club')).toBe(true);
     expect(armyTotals(g).hp).toBeGreaterThan(0);
     // Runde 3, Phase 2: flachere Wellen (×1,08 je Welle, ×1,5 je Epoche) – Welle 17 ist etwa so stark wie früher Welle 12
-    const b = startBattle(g, 17);
+    // Runde 3, Phase 4: Wellen wachsen nur noch ×1,06 je Welle – Welle 28 ist die erste, die die Keulen noch gewinnen
+    // und an der sie Schaden nehmen (Welle 22 ist zu schwach, um die Truppen zu treffen)
+    const b = startBattle(g, 28);
     let r = null;
     while (!r) r = stepBattle(g, b, 0.1);
     expect(b.dmgBy['u:club']).toBeGreaterThan(0);

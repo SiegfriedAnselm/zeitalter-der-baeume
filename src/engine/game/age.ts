@@ -1,5 +1,6 @@
 // Epochen-Aufstieg: nächste Epoche, Bedingungen, Aufstieg mit Doktrin.
 // Teil der Klasse Game (../game.ts): Game reicht die Methoden hierher weiter (Runde 3, Phase 2.4).
+// Runde 3, Phase 4 (UMBAU-PLAN 2.5): genau drei Bedingungen – Wellenziel, Tribut, Epochen-Meilenstein.
 import { D, Decimal } from '../num';
 import type { AgeDef, Id } from '../types';
 
@@ -9,30 +10,42 @@ export function nextAge(game: Game): AgeDef | undefined {
   return game.content.ages.find((a) => a.n === game.state.age + 1);
 }
 
-export function ageInfo(game: Game): {
+export interface AgeInfo {
   def?: AgeDef;
   ok: boolean;
-  levelsOk: boolean;
+  /** Tribut: Güter, die fehlen. */
   missing: Id[];
-  missingResearch: Id[];
+  /** Tribut (wird beim Aufstieg bezahlt). */
   cost: Record<Id, Decimal>;
-  /** Weitere Bedingungen des Aufstiegs (Querschnitt). */
+  tributeOk: boolean;
+  /** Wellenziel als Benötigt-Eintrag (beste Welle / Ziel). */
+  wave?: ReqItem;
+  waveOk: boolean;
+  /** Epochen-Meilenstein (leer, solange die Epoche noch keinen hat). */
+  milestone: ReqItem[];
+  milestoneOk: boolean;
+  /** Welle und Meilenstein zusammen (Benötigt-Liste). */
   reqs: ReqItem[];
   reqsOk: boolean;
   /** Die nächste Epoche ist noch gesperrt („kommt später“). */
   locked?: boolean;
-} {
+}
+
+export function ageInfo(game: Game): AgeInfo {
   const def = game.nextAge();
-  if (!def) return { ok: false, levelsOk: false, missing: [], missingResearch: [], cost: {}, reqs: [], reqsOk: false };
-  if (def.locked) return { def, ok: false, locked: true, levelsOk: false, missing: [], missingResearch: [], cost: {}, reqs: [], reqsOk: false };
-  const missingResearch = (def.research ?? []).filter((r) => !game.isResearched(r));
+  const none: AgeInfo = { ok: false, missing: [], cost: {}, tributeOk: false, waveOk: false, milestone: [], milestoneOk: false, reqs: [], reqsOk: false };
+  if (!def) return none;
+  if (def.locked) return { ...none, def, locked: true };
   const cost: Record<Id, Decimal> = {};
   for (const [r, v] of Object.entries(def.cost)) cost[r] = D(v);
   const missing = Object.keys(cost).filter((r) => game.res(r).lt(cost[r]));
-  const levelsOk = game.totalLevels >= def.levels;
-  const reqs = (def.require ?? []).flatMap((c) => game.reqItems(c));
-  const reqsOk = reqs.every((x) => x.ok);
-  return { def, ok: levelsOk && reqsOk && missing.length === 0 && missingResearch.length === 0, levelsOk, missing, missingResearch, cost, reqs, reqsOk };
+  const wave = def.wave > 0 ? game.reqItems({ wave: def.wave })[0] : undefined;
+  const waveOk = !wave || wave.ok;
+  const milestone = (def.milestone ?? []).flatMap((c) => game.reqItems(c));
+  const milestoneOk = milestone.every((x) => x.ok);
+  const reqs = [...(wave ? [wave] : []), ...milestone];
+  const tributeOk = missing.length === 0;
+  return { def, ok: waveOk && milestoneOk && tributeOk, missing, cost, tributeOk, wave, waveOk, milestone, milestoneOk, reqs, reqsOk: waveOk && milestoneOk };
 }
 
 export function ageUp(game: Game, doctrine: Id): boolean {

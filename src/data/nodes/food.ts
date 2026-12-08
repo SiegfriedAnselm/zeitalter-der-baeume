@@ -36,14 +36,58 @@ export const foodNodes: NodeDef[] = [
     cost: { tiers: [{ logs: 30, food: 20 }, { bronze: 6, cloth: 5 }, { iron: 6, coins: 3 }] },
   },
   {
-    // Runde 3: Jungsteinzeit (Saatgut-Rücklage und Wasser kommen in Phase 4)
+    // Runde 3, Phase 4 (PK Epoche 2): Saatgut-Rücklage und Wasser. Ein Gang sät 1 Getreide mit 1 Wasser und erntet 3.
+    // Die Rücklage (10 Getreide, `reserve` in resources.ts) rührt nur das Feld an; zum Anlegen gibt es 10 Saatkörner.
     id: 'field', category: 'food', name: 'Feld', icon: 'wheat', hireLabel: 'Anlegen', ring: 2,
-    desc: 'Getreide wächst langsam, aber verlässlich.',
+    desc: 'Sät ein Korn mit einem Krug Wasser und erntet drei. Zehn Körner bleiben immer als Saatgut liegen – die isst niemand.',
     unlock: { stat: 'made:food', gte: 150 },
     hint: 'Wer sesshaft wird, könnte selbst etwas anbauen. (Jungsteinzeit)',
     discoverText: 'Die Sammler haben Körner gefunden, die man aussäen kann. Das erste Feld!',
-    effects: [{ type: 'produce', res: 'grain', perMin: 16 }],
+    grant: { grain: 10 },
+    // 6 Gänge/min = netto 12 Getreide und 6 Wasser je Minute
+    effects: [{ type: 'convert', input: { grain: 1, water: 1 }, output: { grain: 3 }, perMin: 6 }],
     cost: { tiers: [{ planks: 25, food: 30 }, { sickle: 6, leather: 4 }, { iron: 6, leather: 8, plow: 4 }] },
+  },
+  {
+    // Runde 3, Phase 4 (PK Epoche 2): Brunnen – Wasser für Feld, Förster, Lehmgrube, Gerberei, Steinofen und Pferch
+    id: 'well', category: 'food', name: 'Brunnen', icon: 'wave', hireLabel: 'Graben', ring: 2, after: 'field',
+    desc: 'Ein gemauerter Schacht bis zum Grundwasser: Wasser für Felder, Gerberei, Lehmgrube, Ofen und Förster. Schöpfen erledigt jeder nebenbei – der Brunnen braucht keinen eigenen Arbeiter.',
+    unlock: { any: [{ visible: 'field' }, { visible: 'forester' }] },
+    hint: 'Das Feld braucht Wasser. (Jungsteinzeit)',
+    discoverText: 'Wer gräbt, findet Wasser: ein Brunnen fürs Dorf.',
+    // Ohne Beruf (keine Arbeitskraft nötig): läuft immer mit voller Leistung, 20 Wasser je Minute auf Level 1
+    effects: [{ type: 'produce', res: 'water', perMin: 20 }],
+    cost: { tiers: [{ stone: 30, logs: 20 }, { bricks: 20, bronze: 4 }] },
+  },
+  {
+    // Runde 3, Phase 4 (PK Epoche 2): Steinofen – Fladenbrot (Nährwert 3) aus Getreide, Wasser und Holz; Asche fällt ab
+    id: 'oven', category: 'food', name: 'Steinofen', icon: 'fire', hireLabel: 'Bauen', ring: 2, after: 'field',
+    desc: 'Backt aus zwei Getreide, Wasser und einem Holz drei Fladenbrote. Fladenbrot macht satter als rohes Korn. Dabei fällt Asche ab.',
+    unlock: { stat: 'made:grain', gte: 40 },
+    hint: 'Körner allein sind karg. (Jungsteinzeit, Feld)',
+    discoverText: 'Flache Steine in der Glut: Der Steinofen backt Fladenbrot.',
+    effects: [{ type: 'convert', input: { grain: 2, water: 1, logs: 1 }, output: { flatbread: 3 }, byproducts: { ash: 1 }, perMin: 2 }],
+    cost: { tiers: [{ stone: 40, clay: 15 }, { bricks: 20, bronze: 4 }] },
+  },
+  {
+    // Runde 3, Phase 4 (docs/REZEPTE.md, ergänzt): Pferch mit Ziegen – Fleisch und Fell aus Getreide, entlastet den Jäger
+    id: 'pen', category: 'food', name: 'Pferch', icon: 'sheep', hireLabel: 'Bauen', ring: 2, after: 'hunter',
+    desc: 'Ziegen im Gatter: Mit zwei Getreide und Wasser gibt es ein Fleisch und ein Fell – ohne Jagd, ohne Wald.',
+    unlock: { stat: 'made:grain', gte: 60 },
+    hint: 'Man müsste die Tiere nicht jagen, wenn man sie halten könnte. (Jungsteinzeit, Feld)',
+    discoverText: 'Ein paar Ziegen lassen sich einpferchen: Fleisch und Fell ohne Jagd.',
+    effects: [{ type: 'convert', input: { grain: 2, water: 1 }, output: { meat: 1 }, byproducts: { fur: 1 }, perMin: 3 }],
+    cost: { tiers: [{ logs: 40, ropes: 8 }, { planks: 30, bronze: 5 }] },
+  },
+  {
+    // Runde 3, Phase 4 (PK Epoche 2): Gerberei – Fell zu Leder (Rohstoff → Rohstoff, bleibt bei den Rohstoffen)
+    id: 'tannery', category: 'food', name: 'Gerberei', icon: 'hide', hireLabel: 'Bauen', ring: 2, after: 'hunter',
+    desc: 'Gerbt zwei Felle mit Rinde und Wasser zu einem Leder. Leder brauchen Rüstmacher, Kaserne und später Schwert und Karren.',
+    unlock: { stat: 'made:fur', gte: 40 },
+    hint: 'Die Felle werden hart und brüchig. (Jungsteinzeit)',
+    discoverText: 'Rinde, Wasser und Geduld: Die Gerberei macht aus Fell Leder.',
+    effects: [{ type: 'convert', input: { fur: 2, bark: 1, water: 1 }, output: { leather: 1 }, perMin: 3 }],
+    cost: { tiers: [{ logs: 30, bark: 10, stone: 10 }, { bricks: 15, bronze: 4 }] },
   },
   {
     // Runde 3, Phase 2: in der Urzeit die Vorratsgrube (Forschung „Vorratsgruben“), später Speicher und Nahrungslager
@@ -56,7 +100,7 @@ export const foodNodes: NodeDef[] = [
     hint: 'Wohin mit den Vorräten? Erforsche „Vorratsgruben“.',
     discoverText: 'Eine Grube, mit Rinde ausgelegt: Hier halten sich Beeren und Fleisch länger.',
     effects: [{ type: 'storage', group: 'granary', amount: 40 }],
-    cost: { tiers: [{ logs: 20, stone: 10 }, { blocks: 6, plates: 6 }, { iron: 6, blocks: 10 }] },
+    cost: { tiers: [{ logs: 20, stone: 10 }, { blocks: 6, pots: 4 }, { iron: 6, blocks: 10 }] },
   },
 ];
 

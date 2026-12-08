@@ -89,14 +89,18 @@ describe('Kettenregeln (alle Ketten)', () => {
   });
 });
 
-/** Querschnitt für den Aufstieg in die Jungsteinzeit erfüllen (Runde 3: Welle, Rathaus L2, 5 Bewohner, je Urzeit-Kette ein Glied L3). */
+/**
+ * Bedingungen für den Aufstieg in die Jungsteinzeit erfüllen. Runde 3, Phase 4 (UMBAU-PLAN 2.5): Wellenziel und
+ * Meilenstein „4 Bewohner mit Hauptberuf“ (vorher Welle, Rathaus L2, 7 Bewohner, je Urzeit-Kette ein Glied L3).
+ */
 function meetAge2(g: Game) {
-  g.state.waves.best = content.balance.ageWave[2];
+  g.state.waves.best = content.balance.ageWaveTargets[2];
   g.state.nodes.b_townhall = { tier: 1, level: 2 };
   // Runde 3, Phase 2: Urzeit-Ketten sind Holz, Nahrung, Stein, Lagerfeuer und Werkplatz
   g.state.nodes.campfire = { tier: 1, level: 3 };
   g.state.nodes.workbench = { tier: 1, level: 3 };
   while (g.state.residents.list.length < 7) g.state.residents.list.push(newResident(g.state.residents, content)); // Runde 3, Phase 2: 7 Bewohner
+  for (const r of g.state.residents.list.slice(0, 4)) r.career = [{ job: 'woodcutter', t: 0 }];
   g.recompute();
 }
 
@@ -185,7 +189,7 @@ describe('Rohstoff-Ketten Zeitalter 1–3', () => {
     // Verflechtung: Der Aufstieg braucht einen Querschnitt (VERFLECHTUNG.md 7); Runde 3: in die Jungsteinzeit ohne Forschung
     expect(g.ageInfo().ok).toBe(false);
     expect(g.ageInfo().reqsOk).toBe(false);
-    expect(g.ageInfo().missingResearch).toEqual([]);
+    expect(g.ageInfo().tributeOk).toBe(true);
     meetAge2(g);
     expect(g.ageInfo().reqsOk).toBe(true);
     expect(g.ageInfo().ok).toBe(true);

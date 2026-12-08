@@ -112,6 +112,7 @@ import * as prestige from './game/prestige';
 import * as research from './game/research';
 import * as age from './game/age';
 import * as sources from './game/sources';
+import * as flowsMod from './game/flows';
 import * as build from './game/build';
 
 export class Game {
@@ -317,7 +318,8 @@ export class Game {
     const sorts = this.poolSorts.get(id);
     if (sorts) {
       let sum = ZERO;
-      for (const r of sorts) sum = sum.add((this.state.res[r.id] ?? ZERO).mul(r.nutrition ?? 1));
+      // Runde 3, Phase 4: eine Rücklage (Saatgut) zählt nicht zum Vorrat und wird nicht gegessen
+      for (const r of sorts) sum = sum.add((this.state.res[r.id] ?? ZERO).sub(r.reserve ?? 0).max(0).mul(r.nutrition ?? 1));
       return sum;
     }
     return this.state.res[id] ?? ZERO;
@@ -357,7 +359,7 @@ export class Game {
         if (left.lte(1e-9)) break;
         const nut = this.resById.get(sid)?.nutrition ?? 1;
         const have = this.state.res[sid] ?? ZERO;
-        const take = dmin(have, left.div(nut));
+        const take = dmin(have.sub(this.resById.get(sid)?.reserve ?? 0).max(0), left.div(nut));
         if (take.lte(0)) continue;
         this.state.res[sid] = have.sub(take);
         this.flowOut[sid] = (this.flowOut[sid] ?? ZERO).add(take);
@@ -772,6 +774,19 @@ export class Game {
   }
 
   /** Runde 3, Phase 3.5: Darf die Quelle genannt werden (sichtbar / nächste Epoche) oder nur „später“? */
+  /** Runde 3, Phase 4: Produktionslinien (Lieferant → Abnehmer) für die Linien im Baum. */
+  flows(cat?: Id) {
+    return flowsMod.flows(this, cat);
+  }
+
+  recipeIngredients(id: Id) {
+    return sources.recipeIngredients(this, id);
+  }
+
+  firstMissingIngredient(id: Id) {
+    return sources.firstMissingIngredient(this, id);
+  }
+
   sourceReach(s: sources.Source) {
     return sources.sourceReach(this, s);
   }
@@ -824,16 +839,32 @@ export class Game {
     return research.isResearched(this, id);
   }
 
-  researchTime(id: Id) {
-    return research.researchTime(this, id);
+  researchLevel(id: Id) {
+    return research.researchLevel(this, id);
+  }
+
+  researchMaxLevel(id: Id) {
+    return research.researchMaxLevel(this, id);
+  }
+
+  researchLevelSum() {
+    return research.researchLevelSum(this);
+  }
+
+  researchEffects(id: Id, level: number) {
+    return research.researchEffects(this, id, level);
+  }
+
+  researchTime(id: Id, level?: number) {
+    return research.researchTime(this, id, level);
   }
 
   researchSpeed() {
     return research.researchSpeed(this);
   }
 
-  researchCost(id: Id) {
-    return research.researchCost(this, id);
+  researchCost(id: Id, level?: number) {
+    return research.researchCost(this, id, level);
   }
 
   researchInfo(id: Id) {

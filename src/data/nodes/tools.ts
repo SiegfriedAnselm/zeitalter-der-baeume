@@ -31,6 +31,13 @@ export const toolNodes: NodeDef[] = [
     cost: { tiers: [{ logs: 25, stone: 15 }, { bronze: 6, planks: 30 }, { iron: 6, coins: 3 }] },
   },
   {
+    // Runde 3, Phase 4 (PK Epoche 2): Töpferei – Gefäße sind Herstellung und stehen deshalb in der Wirtschaft (Plan 2.8)
+    id: 'potworks', category: 'vessels', name: 'Töpferei', icon: 'food', hireLabel: 'Bauen', ring: 2,
+    desc: 'Dreht zwei Lehm auf der Scheibe und brennt sie mit einer Holzkohle zu einem Tongefäß. Gefäße brauchen Speicher, Brunnen und Heilerhütte.',
+    effects: [{ type: 'convert', input: { clay: 2, coal: 1 }, output: { pots: 1 }, perMin: 2 }],
+    cost: { tiers: [{ logs: 30, clay: 20 }, { bricks: 20, bronze: 5 }] },
+  },
+  {
     // Runde 3, Phase 2.9: im Dorf-Ast Lagerung, freigeschaltet durch die Forschung „Werkzeughaken“
     id: 'toolstore', category: 'st_goods', name: 'Werkzeugkammer', icon: 'warehouse', hireLabel: 'Bauen',
     desc: 'Haken und Regale: Jedes Werkzeug hat seinen Platz, dazu Felle und Knochen.',

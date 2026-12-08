@@ -51,7 +51,10 @@ export const balance: Balance = {
    * Wellen (Runde 3, Phase 2): getrennt Wachstum je Welle und Sprung je Epoche, flacher als die alten ×1,15 je Welle.
    * Gegnerklassen je Welle nach AS B.7: Epoche 1–2 eine, 3–4 zwei, ab 5 drei.
    */
-  waveGrowth: 1.1,
+  // Runde 3, Phase 4: 1,10 → 1,055, damit das Wellenziel 60 (Aufstieg in die Bronzezeit, Plan 2.4) erreichbar ist (Sim: mit
+  // 1,10 blieb der Bot bei Welle 39; mit 1,06 Welle 60 nach 3 h 20 – 4 h 06, mit 1,055 etwa gleichzeitig mit dem Tribut).
+  // Die Härte kommt aus neuen Gegnertypen (Phase 7).
+  waveGrowth: 1.055,
   waveAgeJump: 1.5,
   waveClasses: { 1: 1, 3: 2, 5: 3 },
   /** Nahrung pro Haus (Runde 3, Phase 2 vorbereitet, Plan 2.2): Verbrauch je Wohnhaus und Minute – noch 0 = aus. */
@@ -60,7 +63,17 @@ export const balance: Balance = {
   storageTierFactor: 16,
   /** Lager wachsen je Level ×2,6 – etwas steiler als die Levelkosten (×2,2 bzw. ×2,5), damit Level 5 ins Lager passt. */
   storageLevelMult: 2.6,
-  researchQueue: 3,
+  // Runde 3, Phase 4 (Plan 2.5): 1 aktive Forschung + 1 wartende (die KI der Epoche 9 bringt später einen dritten Platz)
+  researchQueue: 2,
+  /**
+   * Runde 3, Phase 4: levelbare Forschung. Level L kostet Wissen × 1,8^(L−1) und dauert Zeit × 1,6^(L−1); alle Zeiten ×2
+   * (Spieltest 0.8.0: Forschung zu schnell). Jedes weitere Level gibt +25 % des Grundwerts (+10 % → +12,5 % → +15 % …);
+   * Forschungen ohne Stat-Effekt geben je weiterem Level +2 % Forschungstempo.
+   */
+  research: {
+    maxLevel: 5, costGrowth: 1.8, timeGrowth: 1.6, timeMult: 2, perLevel: 0.25,
+    fallback: [{ type: 'stat', key: 'research%', amount: 0.02 }],
+  },
   /**
    * Vermächtnis-Punkte = ageBase × (Zeitalter − minAge + 1)^agePow + beste Welle × perWave + Level / perLevels
    * (abgerundet). Ab Zeitalter 4.
@@ -83,11 +96,6 @@ export const balance: Balance = {
   costPerChainStep: 1.8,
   /** Menge der Leiter-Güter (VERFLECHTUNG.md 4): aus „+L2“ 30 %, „+L4“ 40 %, „+L5“ 50 % des Durchschnitts der Grundkosten. */
   ladderShares: { 2: 0.3, 3: 0.35, 4: 0.4, 5: 0.5 },
-  /**
-   * Welle, die für den Aufstieg abgewehrt sein muss (Zeitalter → Welle). VERFLECHTUNG.md 7 nennt Welle 50 für die
-   * Bronzezeit; Phase 8 zurrt den Wert mit dem Wellen-Balancing fest.
-   */
-  ageWave: { 2: 10, 3: 25 },
   /** Verschleiß: Fehlt der Betriebsstoff, arbeitet das Glied mit 25 % Leistung (Runde 3, PK 0.3; vorher 50 %). */
   wearMissing: 0.25,
   /** Runde 3, Phase 2.5: Abklingzeit der Helden-Fähigkeiten = Datenwert × diesem Faktor (grob angehoben, Feinschliff Phase 9). */
@@ -102,7 +110,7 @@ export const balance: Balance = {
   bufferFillSec: 20,
   /** Nebenprodukte blockieren ab Epoche 4 (PK 0.4) – Datenfeld, die Blockade kommt in Phase 6. */
   byproductBlockAge: 4,
-  /** Wellenziele je Aufstieg in Epoche n (Plan 2.4) – ab Phase 4 Aufstiegs-Bedingung. */
+  /** Wellenziele je Aufstieg in Epoche n (Plan 2.4): seit Phase 4 eine der drei Aufstiegs-Bedingungen (ages.ts `wave`). */
   ageWaveTargets: { 2: 20, 3: 60, 4: 120, 5: 200, 6: 300, 7: 420, 8: 560, 9: 720, 10: 900 },
   /** Verschleiß-Abstand ×2 gegenüber VERFLECHTUNG.md 4: sonst fraßen die Glieder alle Werkzeuge der Bronzezeit (Sim). */
   wearPerMult: 2,
@@ -141,7 +149,7 @@ export const balance: Balance = {
     // Runde 3, Phase 2 (Plan 2.7): leere Plätze nur noch 15 % (statt 65 %), die Startberufe Jäger, Sammler und Holzfäller 50 %
     unstaffed: 0.15,
     // Runde 3, Phase 3: je Glied (früher je Beruf Jäger, Sammler, Holzfäller – dieselben Glieder wie vorher)
-    unstaffedNodes: { hunter: 0.5, gatherer: 0.5, lumberjack: 0.5, forester: 0.5, stonecollector: 0.5, reedcutter: 0.5 },
+    unstaffedNodes: { hunter: 0.5, gatherer: 0.5, lumberjack: 0.5, forester: 0.5, stonecollector: 0.5, reedcutter: 0.5, well: 0.5, claypit: 0.5 },
     // Runde 3, Phase 3: Bewohner-Level 1–5 je Tätigkeit (statt stetiger Kurve bis ×1,8). Arbeitsminuten für Level 2–5,
     // Leistung je Level. Level 4 = Hauptberuf (danach andere Tätigkeiten nur bis Level 3); fremde Berufe (nicht in der
     // eigenen Linie, kein Quereinstieg) nur Level 1 = Hilfskraft.
@@ -180,7 +188,7 @@ export const balance: Balance = {
    * von 1 (Urzeit) auf 5 (Epoche 10); ohne Bauarbeiter baut das Dorf auf einem Platz mit halbem Tempo.
    */
   build: {
-    l5Sec: [360, 900, 2700, 7200, 18000, 50400, 129600, 345600, 1036800, 2592000],
+    l5Sec: [330, 900, 2700, 7200, 18000, 50400, 129600, 345600, 1036800, 2592000],
     l1Share: 0.1,
     aboveGrowth: 1.15,
     realms: ['resources', 'economy', 'storage', 'buildings', 'defense', 'faith'],

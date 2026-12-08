@@ -296,7 +296,7 @@ Kein geändertes Spielverhalten. `src/engine/game.ts` in thematische Module unte
 - Offline-Regel (2.8): alle Zeitgeber voll, nur Produktion gebremst.
 - Sim und Bot: Ein laufender Bau zählt nicht als Stillstand; die Sim meldet die längste Bauzeit je Epoche.
 
-### Phase 4 – Jungsteinzeit (Epoche 2), Forschung und Aufstieg neu
+### Phase 4 – Jungsteinzeit (Epoche 2), Forschung und Aufstieg neu ✅ (0.9.7)
 - Inhalte nach PK Epoche 2: Feld mit Saatgut-Rücklage, Brunnen/Wasser, Steinbruch, Lehm, Förster (Setzlinge, Wald schrumpft nicht mehr), Köhlerei (Holzkohle + Asche), Gerberei (Leder), Töpferei (Tongefäß → Lager), Brennofen (Ziegel), Steinofen (Fladenbrot); dazu die umgezogenen Knoten aus 2.3 (Sägewerk, Steinmetz, Fischer, Seilerei). Berufe der Epoche 2 aus dem Berufsbaum.
 - **Forschung neu:** 1 aktiv + 1 Warteschlange (KI gibt in Epoche 9 einen dritten Platz); **jede Forschung ist levelbar** (z. B. Vorratsgruben 1, 2, 3 …, Baumpflege 1, 2 …), Bonus je Level klein.
 - **Aufstieg = Wellenziel + Tribut + Epochen-Meilenstein** (Abschnitt 2.5), nicht alles erforschen nötig. Die heutige Bedingungsliste wird zur Anzeige dieser drei Bedingungen. Epochen, deren System erst in einer späteren Phase kommt, bekommen ihren Meilenstein dann.

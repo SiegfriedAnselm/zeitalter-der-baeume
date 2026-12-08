@@ -92,9 +92,10 @@ export const research: ResearchDef[] = [
     effects: [{ type: 'stat', key: 'prod%:knowledge', amount: 0.1 }],
   },
   {
-    id: 'pottery', category: 'r_craft', ring: 2, name: 'Töpferei', icon: 'food', knowledge: 60, time: 900,
-    desc: 'Krüge und Vorratsgefäße: +10 % Platz im Nahrungslager. Schlüssel für Nahrungslager II und Sammler II.',
-    eureka: { cond: { node: 'granary', level: 3 }, text: 'Nahrungslager auf Level 3' },
+    // Runde 3, Phase 4: öffnet die Töpferei (Wirtschaft) – Gefäße sind ein Schlüssel der Jungsteinzeit
+    id: 'pottery', category: 'r_craft', ring: 2, name: 'Töpfern', icon: 'food', knowledge: 60, time: 900,
+    desc: 'Krüge und Vorratsgefäße: Die Töpferei öffnet sich (Wirtschaft), +10 % Platz im Nahrungslager. Schlüssel für Speicher und Sammler II.',
+    eureka: { cond: { stat: 'made:clay', gte: 20 }, text: '20 Lehm gestochen' },
     effects: [{ type: 'stat', key: 'storage%:granary', amount: 0.1 }],
   },
   {

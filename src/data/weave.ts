@@ -117,7 +117,17 @@ export const weaves: Record<Id, Weave> = {
   },
   granary: { ladder: { 2: ['bark'], 4: ['stone'], 5: ['blocks'] }, l5: R('storagepits'), t2: R('pottery'), t3: N('b_warehouse', 4) },
 
+  // Runde 3, Phase 4: neue Glieder der Jungsteinzeit (Abnehmer aus anderen Ästen, Werkzeug-Verschleiß nach PK)
+  well: { ladder: { 2: ['ropes'], 3: ['pots'], 4: ['planks'], 5: ['blocks'] }, l5: N('field', 4), t2: R('calendar') },
+  oven: { ladder: { 2: ['pots'], 3: ['bark'], 4: ['bricks'], 5: ['blocks'] }, l5: R('pottery'), t2: R('calendar'), wear: tool('stonehammer', 120, [], stone) },
+  pen: { ladder: { 2: ['planks'], 3: ['fibers'], 4: ['ropes'], 5: ['bricks'] }, l5: journeyman('herder'), t2: R('calendar') },
+  tannery: { ladder: { 2: ['stone'], 3: ['pots'], 4: ['planks'], 5: ['bricks'] }, l5: journeyman('tanner'), t2: R('tanning'), wear: tool('scraper', 60, [], { tier: 1, level: 3 }), push: { armorer: 0.03 } },
+
   // ---------------------------------------------------------------- Stein
+  claypit: { ladder: { 2: ['planks'], 3: ['bark'], 4: ['ropes'], 5: ['pots'] }, l5: journeyman('stonemason'), t2: R('masonry'), wear: tool('diggingstick', 100, [], { tier: 1, level: 3 }) },
+  brickkiln: { ladder: { 2: ['logs'], 3: ['planks'], 4: ['blocks'], 5: ['pots'] }, l5: R('stoneshaping'), t2: R('masonry'), push: { d_wall: 0.02 } },
+  potworks: { ladder: { 2: ['stone'], 3: ['bark'], 4: ['planks'], 5: ['bricks'] }, l5: journeyman('charcoaler'), t2: R('pottery'), push: { granary: 0.03 } },
+  ancestorfire: { ladder: { 2: ['fur'], 3: ['stone'], 4: ['pots'], 5: ['bricks'] }, l5: R('writing'), t2: R('writing'), push: { campfire: 0.03 } },
   stonecollector: {
     // Runde 3, Phase 2: Tragenetz aus Fasern, Fellbeutel
     ladder: { 2: ['fibers'], 3: ['fur'], 4: ['ropes'], 5: ['bark'] },
@@ -235,7 +245,7 @@ export const weaves: Record<Id, Weave> = {
   b_camp: { ladder: { 2: ['stone'], 4: ['blocks'], 5: ['plates'] }, l5: N('lumberjack', 5), t2: R('carpentry') },
   b_warehouse: { ladder: { 2: ['ropes'], 4: ['blocks'], 5: ['plates'] }, l5: all(N('woodstore', 4), N('stonestore', 4)), t2: R('masonry') },
   b_windmill: { ladder: { 2: ['cloth'], 4: ['ropes'], 5: ['blocks'] }, l5: N('field', 5), t2: R('alloys') },
-  b_hospital: { ladder: { 2: ['reed'], 4: ['cloth'], 5: ['leather'] }, l5: N('gatherer', 5), t2: R('herbalism') },
+  b_hospital: { ladder: { 2: ['pots'], 4: ['cloth'], 5: ['leather'] }, l5: N('gatherer', 5), t2: R('herbalism') },
   b_barracks: { ladder: { 2: ['fur'], 3: ['bonespear'], 4: ['ropes'], 5: ['bones'] }, l5: N('d_wall', 5), t2: R('tactics') },
   b_range: { ladder: { 2: ['ropes'], 3: ['bones'], 4: ['fibers'], 5: ['arrowheads'] }, l5: R('archery'), t2: R('tactics') },
   b_stable: { ladder: { 2: ['food'], 4: ['ropes'], 5: ['plow'] }, l5: R('husbandry') },

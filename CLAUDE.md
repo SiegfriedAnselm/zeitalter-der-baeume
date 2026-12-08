@@ -15,7 +15,7 @@ Handy-Incremental-Spiel nur aus radialen Skillbäumen, mit **10 Epochen** (1 Urz
   - `game/production.ts` Tick, Rezepte, Puffer, Verschleiß/Werkzeuge, Wald, Auslastung, Wird-gebraucht-für
   - `game/shop.ts` Kaufinfo, Kaufen, Knotennamen, Wahlen
   - `game/waves.ts` Wellen, Auto-Wellen, Prognose, Fähigkeiten · `game/research.ts` Forschung, Heureka
-  - `game/sources.ts` Herkunft je Rohstoff (`sourcesOf`), fehlende Kosten · `game/build.ts` Bauzeiten, Bauschlange, Bauarbeiter · `game/age.ts` Epochen-Aufstieg · `game/prestige.ts` Prestige/Vermächtnis · `game/machine.ts` `isMachine`
+  - `game/sources.ts` Herkunft je Rohstoff (`sourcesOf`), fehlende Kosten, Rezept-Ampel · `game/flows.ts` Produktionslinien (Lieferant → Abnehmer) · `game/build.ts` Bauzeiten, Bauschlange, Bauarbeiter · `game/age.ts` Epochen-Aufstieg · `game/prestige.ts` Prestige/Vermächtnis · `game/machine.ts` `isMachine`
 - `formulas.ts` Kosten-/Effektformeln · `recipes.ts` Rezepte aus Effekten · `combat.ts` Kampfsimulation, Held-/Einheitenwerte · `army.ts` Ausbildung, Miliz, Verluste · `residents.ts` Bewohner, Arbeitsplätze, Lernen
 - `state.ts` neuer Zustand, (De-)Serialisierung · `save.ts` Speichern, Laden, Offline, Export/Import · `rng.ts` Zufall mit Startwert · `num.ts` Decimal, Zahlenformat · `types.ts` alle Typen · `validate.ts` Inhaltsprüfung · `bot.ts` Bot für die Sim
 

@@ -33,11 +33,12 @@ export const woodNodes: NodeDef[] = [
   {
     // Runde 3, Phase 2: Jungsteinzeit (Beförderung aus Holzfäller L4 kommt mit Phase 3) – Antwort auf den schrumpfenden Wald
     id: 'forester', category: 'wood', name: 'Förster', icon: 'sapling', hireLabel: 'Einstellen', ring: 2, after: 'lumberjack',
-    desc: 'Pflanzt Bäume am Waldrand: Der Wald schrumpft nicht mehr, und jedes Level macht ihn größer.',
+    desc: 'Zieht Setzlinge und gießt sie: Aus einem Wasser werden zwei junge Bäume. Der Wald schrumpft nicht mehr, und jedes Level macht ihn größer.',
     hint: 'Der Wald wird kleiner … Jemand müsste nachpflanzen. (Jungsteinzeit)',
     discoverText: 'Ein Förster setzt die ersten Setzlinge: Der Wald wächst wieder.',
     effects: [
-      { type: 'produce', res: 'trees', perMin: 10 },
+      // Runde 3, Phase 4 (PK Epoche 2): Setzlinge brauchen Wasser (10 Bäume je Minute wie bisher, dafür 5 Wasser)
+      { type: 'convert', input: { water: 1 }, output: { trees: 2 }, perMin: 5 },
       { type: 'storage', group: 'forest', amount: 20 },
     ],
     cost: { tiers: [{ logs: 40, food: 30 }, { diggingstick: 4, plates: 4 }, { iron: 4 }] },
@@ -78,11 +79,11 @@ export const woodNodes: NodeDef[] = [
   {
     // Runde 3: Köhlerei in der Jungsteinzeit (PK: Holzkohle ist ab Epoche 2 der rote Faden); früher in der Eisen-Kette
     id: 'charcoal', category: 'wood', name: 'Köhlerei', icon: 'coal', hireLabel: 'Bauen', ring: 2, after: 'lumberjack',
-    desc: 'Verkohlt drei Holz langsam zu zwei Holzkohle.',
+    desc: 'Verkohlt drei Holz langsam zu zwei Holzkohle; dabei fällt Asche ab. Holzkohle brauchen Brennofen und Töpferei, später jede Schmelze.',
     unlock: { stat: 'made:planks', gte: 40 },
     hint: 'Holz, langsam unter Erde verbrannt … (Jungsteinzeit)',
     discoverText: 'Holz, langsam unter Erde verbrannt, wird zu Holzkohle – heiß genug für Pech und später für Metall.',
-    effects: [{ type: 'convert', input: { logs: 3 }, output: { coal: 2 }, perMin: 3 }],
+    effects: [{ type: 'convert', input: { logs: 3 }, output: { coal: 2 }, byproducts: { ash: 1 }, perMin: 3 }],
     cost: { tiers: [{ logs: 60, stoneaxe: 10 }, { iron: 15, coins: 8 }] },
   },
 ];

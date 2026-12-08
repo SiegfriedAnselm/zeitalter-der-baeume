@@ -395,7 +395,9 @@ export function runRecipe(game: Game, def: NodeDef, st: NodeState, r: RecipeDef,
   for (const [res, amt] of Object.entries(input)) {
     const have = inn[res] ?? 0;
     const cap = game.bufferCap(res, perSec * amt);
-    const avail = game.res(res).sub(game.resById.get(res)?.reserve ?? 0).toNumber();
+    // Runde 3, Phase 4: Die Rücklage (z. B. Saatgut) rührt nur ein Rezept an, das das Gut selbst wieder erzeugt (Feld)
+    const keep = r.output[res] !== undefined ? 0 : game.resById.get(res)?.reserve ?? 0;
+    const avail = game.res(res).sub(keep).toNumber();
     const pull = Math.min(Math.max(0, avail), Math.max(0, want * amt - have) + Math.max(0, cap - have) * fill);
     if (pull > 0) {
       game.subRes(res, D(pull));

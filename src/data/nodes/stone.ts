@@ -33,6 +33,26 @@ export const stoneNodes: NodeDef[] = [
     cost: { tiers: [{ stone: 30, planks: 12 }, { chisel: 6, bronze: 4 }, { iron: 6, coins: 3 }] },
   },
   {
+    // Runde 3, Phase 4 (PK Epoche 2): Lehmgrube – Wasser und Grabstock machen Lehm (Töpferei, Brennofen, Steinofen)
+    id: 'claypit', category: 'stone', name: 'Lehmgrube', icon: 'stone', hireLabel: 'Graben', ring: 2, after: 'quarry',
+    desc: 'Sticht Lehm am Bachufer und hält ihn mit Wasser geschmeidig: ein Wasser, zwei Lehm.',
+    unlock: { any: [{ visible: 'well' }, { stat: 'made:stone', gte: 300 }] },
+    hint: 'Am Bach klebt die Erde an den Füßen. (Jungsteinzeit)',
+    discoverText: 'Fetter Lehm am Bachufer – daraus lassen sich Gefäße und Ziegel machen.',
+    effects: [{ type: 'convert', input: { water: 1 }, output: { clay: 2 }, perMin: 5 }],
+    cost: { tiers: [{ logs: 25, stone: 15 }, { bronze: 4, planks: 20 }] },
+  },
+  {
+    // Runde 3, Phase 4 (PK Epoche 2): Brennofen – Ziegel aus Lehm und Holzkohle (Rohstoff → Rohstoff), Asche fällt ab
+    id: 'brickkiln', category: 'stone', name: 'Brennofen', icon: 'fire', hireLabel: 'Bauen', ring: 2, after: 'claypit',
+    desc: 'Brennt drei Lehm mit einer Holzkohle zu vier Ziegeln. Ziegel tragen Öfen, Wohnhäuser und später die Schmelze.',
+    unlock: { all: [{ stat: 'made:clay', gte: 20 }, { stat: 'made:coal', gte: 5 }] },
+    hint: 'Lehm, heiß genug gebrannt, wird hart wie Stein. (Lehm und Holzkohle)',
+    discoverText: 'Im Brennofen wird Lehm zu Ziegeln.',
+    effects: [{ type: 'convert', input: { clay: 3, coal: 1 }, output: { bricks: 4 }, byproducts: { ash: 1 }, perMin: 2 }],
+    cost: { tiers: [{ stone: 40, clay: 20 }, { blocks: 20, bronze: 5 }] },
+  },
+  {
     // Runde 3, Phase 2.9: im Dorf-Ast Lagerung, freigeschaltet durch die Forschung „Steinhaufen“
     id: 'stonestore', category: 'st_raw', name: 'Steinlager', icon: 'warehouse', hireLabel: 'Bauen',
     desc: 'Ein umzäunter Platz für Steine, Feuerstein und Quader.',

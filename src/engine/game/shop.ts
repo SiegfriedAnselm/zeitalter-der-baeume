@@ -80,6 +80,8 @@ export function finishLevel(game: Game, id: Id, tier: number, level: number, bui
   game.state.nodes[id] = { ...prev, tier, level };
   const def = game.nodeById.get(id)!;
   if (action === 'hire' && (def.stage ?? 1) > 1) supersede(game, id);
+  // Runde 3, Phase 4: einmalige Gabe beim ersten Level (Saatkörner fürs Feld)
+  if (action === 'hire' && def.grant) for (const [r, v] of Object.entries(def.grant)) game.gain(r, D(v));
   game.events.push({ type: 'level', id, tier, level });
   if (built) game.events.push({ type: 'built', id, tier, level });
   if (action === 'hire' && (def.stage ?? 1) > 1) game.log(`${game.nodeName(id)} löst die vorige Stufe ab.`, 'level');

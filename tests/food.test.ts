@@ -25,7 +25,9 @@ describe('Nahrung (Runde 3, Phase 2): Sorten mit Nährwert', () => {
       const n = content.nodes.find((x) => x.id === id)!;
       expect(n.category).toBe('food');
       const main = n.effects.filter((e) => e.type !== 'stat');
-      expect(main.every((e) => e.type === 'produce' && e.res === sort), id).toBe(true);
+      // Runde 3, Phase 4: Das Feld sät aus seiner Saatgut-Rücklage (Getreide + Wasser → Getreide) statt aus dem Nichts
+      if (id === 'field') expect(main.every((e) => e.type === 'convert' && Object.keys(e.output).join() === sort && e.input.grain === 1), id).toBe(true);
+      else expect(main.every((e) => e.type === 'produce' && e.res === sort), id).toBe(true);
       expect(content.resources.find((r) => r.id === sort)?.pool, sort).toBe('food');
     }
     // Nährwerte aus dem Plan: Fleisch 2, Beeren 1, gebratenes Fleisch 3
@@ -63,13 +65,17 @@ describe('Nahrung (Runde 3, Phase 2): Sorten mit Nährwert', () => {
 });
 
 describe('Weide (Phase 2): Tiere', () => {
+  // Runde 3, Phase 4 (PK Epoche 2): Leder macht jetzt auch die Gerberei aus Fell (Fell kommt vom Jäger und vom Pferch –
+  // also weiter nur von Tieren); Wolle, Stoff und Federn bleiben bei der Weide.
   it('Wolle, Stoff, Federn und Leder kommen nur von Tieren', () => {
     const g = new Game(content);
     for (const r of animalGoods) {
       const makers = g.makersOf(r);
       expect(makers.length).toBeGreaterThan(0);
-      expect(makers.every((n) => n.category === 'herding')).toBe(true);
+      const ok = (id: string) => g.nodeById.get(id)!.category === 'herding' || (r === 'leather' && g.nodeById.get(id)!.base === 'tannery');
+      expect(makers.every((n) => ok(n.id)), r).toBe(true);
     }
+    expect(g.makersOf('fur').map((n) => n.base ?? n.id)).toEqual(expect.arrayContaining(['hunter', 'pen']));
   });
 
   it('Jedes Tier-Gut hat Abnehmer (Verarbeitung, Level-Kosten oder Zeitalter)', () => {

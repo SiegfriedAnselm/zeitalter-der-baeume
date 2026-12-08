@@ -70,9 +70,9 @@ function raw(): Content {
       },
     ],
     ages: [
-      { n: 1, name: 'Z1', color: '#000', cost: {}, levels: 0, doctrines: [], desc: '' },
+      { n: 1, name: 'Z1', color: '#000', cost: {}, wave: 0, doctrines: [], desc: '' },
       {
-        n: 2, name: 'Z2', color: '#000', cost: { b: 10 }, levels: 3, desc: '',
+        n: 2, name: 'Z2', color: '#000', cost: { b: 10 }, wave: 0, desc: '', // Runde 3, Phase 4: Tribut statt Gesamtlevel
         doctrines: [{ id: 'd1', name: 'D1', desc: '', effects: [{ type: 'stat', key: 'prod%:*', amount: 1 }] }],
       },
     ],

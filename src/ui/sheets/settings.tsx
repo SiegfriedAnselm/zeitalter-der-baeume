@@ -26,6 +26,13 @@ export function SettingsSheet() {
         {opt(st.theme, 'dark', 'Dunkel', (v) => s.setSettings({ theme: v }))}
         {opt(st.theme, 'light', 'Hell', (v) => s.setSettings({ theme: v }))}
       </div>
+      {/* Runde 3, Phase 4: Produktionslinien im Baum ein- und ausblenden */}
+      <p style={{ margin: '12px 0 0' }}>Produktionslinien im Baum</p>
+      <div class="row" style={{ marginTop: 4 }}>
+        {opt(st.lines === false ? 'off' : 'on', 'on', 'Zeigen', () => s.setSettings({ lines: true }))}
+        {opt(st.lines === false ? 'off' : 'on', 'off', 'Ausblenden', () => s.setSettings({ lines: false }))}
+      </div>
+      <p class="mute small" style={{ margin: '2px 0 0' }}>Linien zwischen Lieferant und Abnehmer: wandernde Punkte, wenn die Kette läuft, rot, wenn etwas fehlt.</p>
       <p style={{ margin: '12px 0 0' }}>Zahlen</p>
       <div class="row" style={{ marginTop: 4 }}>
         {opt(st.numberFormat, 'short', '1,2 Mio', (v) => s.setSettings({ numberFormat: v }))}

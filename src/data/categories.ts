@@ -118,6 +118,13 @@ export const categories: CategoryDef[] = [
     hint: 'Mit Seilen lässt sich ein Stein an einen Stiel binden. Erforsche „Werkzeugbau“.',
     discoverText: 'Stein, Stiel und Seil: Der Werkplatz öffnet sich – Werkzeuge und Speer!',
   },
+  {
+    // Runde 3, Phase 4: Gefäße (Herstellung → Wirtschaft, Plan 2.8); später Glas
+    id: 'vessels', realm: 'economy', name: 'Töpferei', desc: 'Tongefäße, später Glas', icon: 'food', ring: 2, layout: 'chain',
+    unlock: { all: [{ flag: 'research:pottery' }, { stat: 'made:clay', gte: 10 }] },
+    hint: 'Aus Lehm ließen sich Gefäße formen. Erforsche „Töpfern“ (Wissen › Handwerk).',
+    discoverText: 'Lehm, Scheibe und Glut: Die Töpferei öffnet sich.',
+  },
   // Lagerung (Runde 3, Phase 2.9, UMBAU-PLAN 2.8): eigener Hauptast im Dorf; jedes Lager schaltet ein Punkt im
   // Forschungszweig Wissen › Lagerung frei
   { id: 'st_raw', realm: 'storage', name: 'Rohstofflager', desc: 'Holz, Stein, Schilf, Marmor, Lagerhaus', icon: 'warehouse', ring: 1, layout: 'list' },

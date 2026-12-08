@@ -20,6 +20,16 @@ export const loreNodes: NodeDef[] = [
     cost: { tiers: [{ flint: 2, logs: 20, stone: 15 }, { planks: 20, blocks: 6 }, { iron: 10, coins: 5 }] },
   },
   {
+    // Runde 3, Phase 4 (docs/REZEPTE.md, ergänzt): Ahnenfeuer des Schamanen – zweite Wissensquelle der Jungsteinzeit
+    id: 'ancestorfire', category: 'lore', name: 'Ahnenfeuer', icon: 'moon', hireLabel: 'Entzünden', ring: 2, after: 'campfire',
+    desc: 'Der Schamane verbrennt Knochen und Holz und erzählt von den Ahnen: ein Holz und ein Knochen werden zu zwei Wissen.',
+    unlock: { stat: 'made:knowledge', gte: 60 },
+    hint: 'Die Alten wissen mehr, als sie erzählen. (Jungsteinzeit)',
+    discoverText: 'Ein Feuer für die Ahnen: Der Schamane bringt neues Wissen.',
+    effects: [{ type: 'convert', input: { logs: 1, bones: 1 }, output: { knowledge: 2 }, perMin: 2 }],
+    cost: { tiers: [{ logs: 30, bones: 15 }, { bricks: 20, bronze: 5 }] },
+  },
+  {
     id: 'scribe', category: 'lore', name: 'Schreiber', icon: 'scroll', hireLabel: 'Einstellen',
     desc: 'Ritzt Wissen in Tontafeln. Verbraucht Nahrung, um bei Kräften zu bleiben.',
     ring: 3,

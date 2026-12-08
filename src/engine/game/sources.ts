@@ -109,3 +109,51 @@ export function missingCosts(game: Game, cost: Record<Id, Decimal>): MissingCost
   }
   return out;
 }
+
+/**
+ * Runde 3, Phase 4 (UMBAU-PLAN 4, „Überspringen und Nachholen“): Ampel je Zutat eines Rezepts.
+ * grün = vorhanden (im Lager oder eine Quelle läuft), gelb = Quelle bekannt (sichtbar/erforscht), aber nichts da und
+ * nichts läuft, rot = fehlt (Quelle noch gesperrt; `epoch` sagt, ab wann es sie gibt – auch eine frühere Epoche, wenn
+ * dort etwas übersprungen wurde).
+ */
+export type Light = 'green' | 'yellow' | 'red';
+
+export interface Ingredient {
+  res: Id;
+  amount: number;
+  light: Light;
+  /** Nächstliegende Quelle (Sprungziel). */
+  source?: Source;
+  /** Früheste Epoche einer Quelle (99 = keine). */
+  epoch: number;
+}
+
+export function ingredientLight(game: Game, res: Id): { light: Light; source?: Source; epoch: number } {
+  const list = sourcesOf(game, res).filter((s) => s.kind === 'make' || s.kind === 'byproduct' || s.kind === 'pool');
+  const epoch = list.length ? Math.min(...list.map((s) => s.epoch)) : 99;
+  const source = list[0];
+  if (game.res(res).gt(0) || list.some((s) => s.active)) return { light: 'green', source, epoch };
+  if (list.some((s) => s.visible)) return { light: 'yellow', source: list.find((s) => s.visible), epoch };
+  return { light: 'red', source, epoch };
+}
+
+/** Zutaten je Rezept eines Knotens (Stufe des Knotens) mit Ampel. */
+export function recipeIngredients(game: Game, id: Id): Ingredient[][] {
+  const def = game.nodeById.get(id);
+  if (!def) return [];
+  const tier = def.stage ?? 1;
+  const out: Ingredient[][] = [];
+  for (const e of def.effects) {
+    if (e.type !== 'convert') continue;
+    const input: Record<Id, number> = { ...e.input };
+    for (const [t, extra] of Object.entries(e.tierInputs ?? {})) if (Number(t) <= tier) Object.assign(input, extra);
+    out.push(Object.entries(input).map(([res, amount]) => ({ res, amount, ...ingredientLight(game, res) })));
+  }
+  return out;
+}
+
+/** Erste nicht-grüne Zutat (rot vor gelb) – Ziel für „zum ersten fehlenden Knoten“. */
+export function firstMissingIngredient(game: Game, id: Id): Ingredient | undefined {
+  const all = recipeIngredients(game, id).flat();
+  return all.find((x) => x.light === 'red' && x.source?.node) ?? all.find((x) => x.light === 'yellow' && x.source?.node);
+}

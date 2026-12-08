@@ -7,13 +7,13 @@ import type { BarGroupDef } from '../engine/types';
  * Reihenfolge = Reihenfolge in der Leiste.
  */
 export const barGroups: BarGroupDef[] = [
-  { id: 'wood', name: 'Holz', icon: 'log', color: '#9b6a3c', res: ['trees', 'logs', 'bark', 'planks', 'plates'] },
-  { id: 'food', name: 'Nahrung', icon: 'food', color: '#c9a227', res: ['food', 'fur', 'bones'] },
-  { id: 'stone', name: 'Stein', icon: 'stone', color: '#8b8f96', res: ['stone', 'flint', 'blocks', 'marble'] },
+  { id: 'wood', name: 'Holz', icon: 'log', color: '#9b6a3c', res: ['trees', 'logs', 'bark', 'planks', 'plates', 'ash'] },
+  { id: 'food', name: 'Nahrung', icon: 'food', color: '#c9a227', res: ['food', 'water', 'fur', 'bones'] },
+  { id: 'stone', name: 'Stein & Erden', icon: 'stone', color: '#8b8f96', res: ['stone', 'flint', 'blocks', 'clay', 'bricks', 'marble'] },
   { id: 'reed', name: 'Schilf', icon: 'wheat', color: '#7a9a4a', res: ['reed', 'fibers', 'ropes'] },
   {
     id: 'workshop', name: 'Werkstatt', icon: 'hammer', color: '#a88b62',
-    res: ['stonehammer', 'huntspear', 'stoneaxe', 'diggingstick', 'scraper', 'chisel', 'sickle', 'shears', 'bellows', 'saw', 'pickaxe', 'tongs', 'plow', 'bonespear', 'arrowheads', 'arrows', 'bows', 'armor', 'swords'],
+    res: ['stonehammer', 'huntspear', 'stoneaxe', 'diggingstick', 'scraper', 'chisel', 'sickle', 'shears', 'bellows', 'saw', 'pickaxe', 'tongs', 'plow', 'pots', 'bonespear', 'arrowheads', 'arrows', 'bows', 'armor', 'swords'],
   },
   { id: 'textile', name: 'Wolle & Leder', icon: 'cloth', color: '#b58fc4', res: ['wool', 'cloth', 'feathers', 'leather'] },
   { id: 'metal', name: 'Erze & Metall', icon: 'ore', color: '#c27a3a', res: ['copper', 'tin', 'bronze', 'ironOre', 'coal', 'iron', 'steel', 'gold', 'coins'] },

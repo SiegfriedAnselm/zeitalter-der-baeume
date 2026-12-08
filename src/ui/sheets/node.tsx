@@ -9,7 +9,7 @@ import { resName, wearFromText, wearText } from '../describe';
 import { store, useStore } from '../store';
 import { Pips, ReqList, effectSummary, statusText, workSec } from '../views';
 import { CostChips, etaText } from './cost';
-import { HelpBox, HelpButton, SourceChip, sourceLabels, useHelp } from '../help';
+import { HelpBox, HelpButton, RecipeLights, SourceChip, sourceLabels, useHelp } from '../help';
 import { jobName } from '../../engine/residents';
 import { BuildersBlock, NodeBuild, buildTimeText } from '../build';
 
@@ -70,6 +70,8 @@ export function NodeSheet({ id }: { id: Id }) {
       {help && <NodeHelp id={id} />}
       {/* Runde 3, Phase 3.6: im Bau – Balken, Restzeit, Abbrechen (oben, gut sichtbar) */}
       <NodeBuild id={id} />
+      {/* Runde 3, Phase 4: Rezept-Ampel (grün/gelb/rot je Zutat, Sprung zum ersten fehlenden Knoten) */}
+      {g.isVisible(id) && <RecipeLights id={id} />}
       <dl class="kv">
         {st.level > 0 && (
           <>

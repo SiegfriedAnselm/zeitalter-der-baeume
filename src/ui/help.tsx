@@ -3,7 +3,7 @@ import type { ComponentChildren } from 'preact';
 import { useState } from 'preact/hooks';
 import type { Game } from '../engine/game';
 import type { MissingCost, Source } from '../engine/game/sources';
-import { fmt, type Decimal } from '../engine/num';
+import { D, fmt, type Decimal } from '../engine/num';
 import type { Id } from '../engine/types';
 import { resName } from './describe';
 import { store } from './store';
@@ -201,5 +201,54 @@ export function MissingToggle({ cost }: { cost: Record<Id, Decimal> }) {
       </button>
       {open && <MissingList cost={cost} />}
     </>
+  );
+}
+
+/**
+ * Runde 3, Phase 4: Rezept-Ampel. Jede Zutat mit Status grün (vorhanden), gelb (bekannt, aber nichts da und nichts
+ * läuft), rot (fehlt, mit Epoche). Ein Tipp auf eine Zutat springt zu ihrer Quelle; „Zum ersten fehlenden“ springt zum
+ * ersten fehlenden Knoten – auch in früheren Epochen, wenn dort etwas übersprungen wurde.
+ */
+export function RecipeLights({ id }: { id: Id }) {
+  const g = store.game;
+  const recipes = g.recipeIngredients(id);
+  if (!recipes.length) return null;
+  const built = g.isBuilt(id);
+  const all = recipes.flat();
+  // Läuft schon und alles da: nichts zeigen (die Knotenkarte bleibt ruhig, Phase 2.6)
+  if (built && all.every((x) => x.light === 'green')) return null;
+  const first = g.firstMissingIngredient(id);
+  const word = { green: 'vorhanden', yellow: 'bekannt, nicht hergestellt', red: 'fehlt' } as const;
+  const chip = (x: (typeof all)[number]) => {
+    const l = x.source ? sourceLabel(g, x.source) : undefined;
+    const later = x.light === 'red' && x.epoch > g.state.age;
+    const title = `${resName(g, x.res)}: ${word[x.light]}${later ? ` (${ageName(g, x.epoch)})` : ''}`;
+    const go = x.source?.node && (x.light !== 'red' || x.epoch <= g.state.age) ? () => store.jump({ kind: 'node', id: jumpTarget(g, x.source!.node!) }) : l?.go;
+    return (
+      <button class={`lightchip ${x.light}`} aria-label={title} title={title} disabled={!go} onClick={() => go?.()}>
+        <i aria-hidden="true" />
+        {fmt(D(x.amount))} {resName(g, x.res)}
+        {later && <small> · {ageName(g, x.epoch)}</small>}
+      </button>
+    );
+  };
+  return (
+    <div class="lights">
+      <div class="lights-head">
+        <b>Zutaten</b>
+        <span class="mute small">grün da · gelb bekannt · rot fehlt</span>
+      </div>
+      {recipes.map((r, i) => (
+        <div class="lights-row" key={i}>
+          {recipes.length > 1 && <span class="mute small">{i + 1}.</span>}
+          {r.map(chip)}
+        </div>
+      ))}
+      {first?.source?.node && (
+        <button class="linkbtn small" onClick={() => store.jump({ kind: 'node', id: jumpTarget(g, first.source!.node!) })}>
+          Zum ersten fehlenden: {g.baseName(first.source.node)} ›
+        </button>
+      )}
+    </div>
   );
 }

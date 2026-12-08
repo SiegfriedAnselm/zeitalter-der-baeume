@@ -386,4 +386,25 @@ export function v19to20(s: any, content: Content): any {
   return { ...s, version: 20, residents: { ...(s.residents ?? {}), list }, nodes, discovered, viewed, log };
 }
 
-export const saveMigrations: Content['saveMigrations'] = { 6: v6to7, 8: v8to9, 9: v9to10, 10: v10to11, 11: v11to12, 13: v13to14, 15: v15to16, 18: v18to19, 19: v19to20 };
+/**
+ * v21 → v22 (Runde 3, Phase 4): Forschung ist levelbar – alles Erforschte steht auf Level 1. Die Warteschlange bleibt
+ * vollständig erhalten (auch ein dritter Eintrag aus der alten Schlange mit 3 Plätzen läuft noch zu Ende, nur neue
+ * Aufträge achten auf 1 + 1), der Fortschritt der laufenden Forschung bleibt. Ein schon angelegtes Feld bekommt seine
+ * Saatgut-Rücklage, sonst könnte es ohne Getreide nie wieder säen.
+ */
+function v21to22(s: any): any {
+  const rs = s.research ?? { done: {}, queue: [], progress: 0, eureka: {} };
+  const level: Record<string, number> = {};
+  for (const id of Object.keys(rs.done ?? {})) level[id] = 1;
+  const res = { ...(s.res ?? {}) };
+  if ((s.nodes?.field?.level ?? 0) > 0) {
+    const g = res.grain ? Number(res.grain.toString()) : 0;
+    if (!(g >= 10)) res.grain = D(10);
+  }
+  const t = s.time ?? 0;
+  const text = 'Neu: Forschung ist levelbar (1 aktiv + 1 wartend), der Aufstieg braucht Wellenziel, Tribut und Meilenstein. Die laufende Forschung läuft weiter.';
+  const had = Object.keys(rs.done ?? {}).length > 0 || (rs.queue ?? []).length > 0;
+  return { ...s, version: 22, res, research: { ...rs, level }, log: had ? [{ t, text, kind: 'info' }, ...(s.log ?? [])] : s.log ?? [] };
+}
+
+export const saveMigrations: Content['saveMigrations'] = { 6: v6to7, 8: v8to9, 9: v9to10, 10: v10to11, 11: v11to12, 13: v13to14, 15: v15to16, 18: v18to19, 19: v19to20, 21: v21to22 };

@@ -160,13 +160,9 @@ export function validateContent(c: Content): string[] {
   for (const [age, list] of Object.entries(c.balance.levelFill.perAge)) for (const r of weaponIn(list)) errors.push(`Waffe ${r} als Füllgut der Epoche ${age} (balance.levelFill)`);
 
   for (const a of c.ages) {
-    for (const q of a.research ?? []) {
-      const req = c.research.find((x) => x.id === q);
-      if (!req) errors.push(`Zeitalter ${a.n}: Forschung ${q} fehlt`);
-      else if (req.ring >= a.n) errors.push(`Zeitalter ${a.n}: Forschung ${q} ist erst in Zeitalter ${req.ring} möglich`);
-    }
     for (const r of Object.keys(a.cost)) if (!res.has(r)) errors.push(`Zeitalter ${a.n}: Rohstoff ${r} fehlt`);
-    for (const q of a.require ?? []) cond(`Zeitalter ${a.n}`, q);
+    // Runde 3, Phase 4: Meilenstein-Bedingungen prüfen wie jede andere Bedingung
+    for (const q of a.milestone ?? []) cond(`Zeitalter ${a.n}`, q);
     for (const d of a.doctrines) d.effects.forEach((e) => eff('Doktrin ' + d.id, e));
   }
   errors.push(...sourceErrors(c, 4));

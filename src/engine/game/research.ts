@@ -1,7 +1,9 @@
-// Forschung: Zeit, Kosten, Warteschlange, Heureka.
+// Forschung: Zeit, Kosten, Warteschlange, Heureka, Level.
 // Teil der Klasse Game (../game.ts): Game reicht die Methoden hierher weiter (Runde 3, Phase 2.4).
+// Runde 3, Phase 4 (UMBAU-PLAN 2.5): 1 aktive + 1 wartende Forschung; jede Forschung ist levelbar (kleiner Bonus je
+// Level, Kosten und Zeit wachsen). Die Warteschlange enthält Kennungen; ein Eintrag erforscht das nächste Level.
 import { D, Decimal } from '../num';
-import type { Id } from '../types';
+import type { Effect, Id } from '../types';
 
 import type { Game } from '../game';
 
@@ -9,30 +11,56 @@ export function isResearched(game: Game, id: Id): boolean {
   return game.state.research.done[id] !== undefined;
 }
 
-/** Forschungszeit in Sekunden (Heureka halbiert, Forschungstempo beschleunigt). */
-export function researchTime(game: Game, id: Id): number {
+/** Erforschtes Level (0 = noch nicht erforscht). */
+export function researchLevel(game: Game, id: Id): number {
+  const rs = game.state.research;
+  if (rs.done[id] === undefined) return 0;
+  return rs.level?.[id] ?? 1;
+}
+
+export function researchMaxLevel(game: Game, id: Id): number {
+  return game.researchById.get(id)?.maxLevel ?? game.balance.research.maxLevel;
+}
+
+/** Summe aller Forschungs-Level (Epochen-Meilenstein 2 → 3). */
+export function researchLevelSum(game: Game): number {
+  let n = 0;
+  for (const id of Object.keys(game.state.research.done)) n += researchLevel(game, id);
+  return n;
+}
+
+/** Level, das ein Eintrag in der Warteschlange (oder ein neuer Auftrag) erforscht. */
+export function researchTarget(game: Game, id: Id): number {
+  return researchLevel(game, id) + 1;
+}
+
+/** Forschungszeit in Sekunden für das nächste Level (Heureka halbiert Level 1, Forschungstempo beschleunigt). */
+export function researchTime(game: Game, id: Id, level = researchTarget(game, id)): number {
   const r = game.researchById.get(id)!;
-  const eureka = game.state.research.eureka[id] !== undefined ? 0.5 : 1;
-  return r.time * eureka;
+  const b = game.balance.research;
+  const eureka = level <= 1 && game.state.research.eureka[id] !== undefined ? 0.5 : 1;
+  return r.time * b.timeMult * Math.pow(b.timeGrowth, level - 1) * eureka;
 }
 
 export function researchSpeed(game: Game): number {
   return 1 + (game.stats['research%'] ?? 0);
 }
 
-export function researchCost(game: Game, id: Id): Decimal {
-  return D(game.researchById.get(id)!.knowledge).mul(game.costFactor()).ceil();
+export function researchCost(game: Game, id: Id, level = researchTarget(game, id)): Decimal {
+  const b = game.balance.research;
+  return D(game.researchById.get(id)!.knowledge).mul(Math.pow(b.costGrowth, level - 1)).mul(game.costFactor()).ceil();
 }
 
-export function researchInfo(game: Game, id: Id): { ok: boolean; why?: 'done' | 'queued' | 'hidden' | 'res' | 'full'; cost: Decimal } {
+export function researchInfo(game: Game, id: Id): { ok: boolean; why?: 'done' | 'queued' | 'hidden' | 'res' | 'full'; cost: Decimal; level: number } {
   const rs = game.state.research;
+  const level = researchTarget(game, id);
   const cost = game.researchCost(id);
-  if (rs.done[id] !== undefined) return { ok: false, why: 'done', cost };
-  if (rs.queue.includes(id)) return { ok: false, why: 'queued', cost };
-  if (!game.isVisible(id)) return { ok: false, why: 'hidden', cost };
-  if (rs.queue.length >= game.content.balance.researchQueue) return { ok: false, why: 'full', cost };
-  if (game.res('knowledge').lt(cost)) return { ok: false, why: 'res', cost };
-  return { ok: true, cost };
+  if (level > researchMaxLevel(game, id)) return { ok: false, why: 'done', cost, level };
+  if (rs.queue.includes(id)) return { ok: false, why: 'queued', cost, level };
+  if (!game.isVisible(id)) return { ok: false, why: 'hidden', cost, level };
+  if (rs.queue.length >= game.content.balance.researchQueue) return { ok: false, why: 'full', cost, level };
+  if (game.res('knowledge').lt(cost)) return { ok: false, why: 'res', cost, level };
+  return { ok: true, cost, level };
 }
 
 /** Forschung in die Warteschlange stellen (Wissen wird sofort bezahlt). */
@@ -55,6 +83,24 @@ export function cancelResearch(game: Game, id: Id): boolean {
   return true;
 }
 
+/**
+ * Wirkung einer Forschung auf Level L: Level 1 wie bisher; jedes weitere Level verstärkt die Stat-Effekte um
+ * `perLevel` des Grundwerts. Ohne Stat-Effekt gibt jedes weitere Level die eigenen `perLevel`-Effekte bzw. den
+ * Standard-Bonus (`balance.research.fallback`).
+ */
+export function researchEffects(game: Game, id: Id, level: number): Effect[] {
+  const r = game.researchById.get(id);
+  if (!r || level <= 0) return [];
+  if (level === 1) return r.effects;
+  const b = game.balance.research;
+  const hasStat = r.effects.some((e) => e.type === 'stat');
+  const k = 1 + b.perLevel * (level - 1);
+  const base = r.effects.map((e) => (e.type === 'stat' ? { ...e, amount: e.amount * k } : e));
+  if (hasStat && !r.perLevel) return base;
+  const extra = (r.perLevel ?? b.fallback).map((e) => (e.type === 'stat' ? { ...e, amount: e.amount * (level - 1) } : e));
+  return [...base, ...extra];
+}
+
 export function tickResearch(game: Game, dt: number) {
   const rs = game.state.research;
   let left = dt * game.researchSpeed();
@@ -68,11 +114,13 @@ export function tickResearch(game: Game, dt: number) {
     left -= need;
     rs.queue.shift();
     rs.progress = 0;
-    rs.done[id] = game.state.time;
+    const level = researchTarget(game, id);
+    if (rs.done[id] === undefined) rs.done[id] = game.state.time;
+    (rs.level ??= {})[id] = level;
     game.state.flags['research:' + id] = '1';
     const r = game.researchById.get(id)!;
-    game.events.push({ type: 'research', id, name: r.name });
-    game.log(`Erforscht: ${r.name}.`, 'level');
+    game.events.push({ type: 'research', id, name: r.name, level });
+    game.log(level > 1 ? `Erforscht: ${r.name} ${level}.` : `Erforscht: ${r.name}.`, 'level');
     game.recompute();
     game.checkDiscoveries(false);
   }

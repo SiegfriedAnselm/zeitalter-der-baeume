@@ -55,16 +55,31 @@ export function VillageSheet() {
         <>
           <h3 style={{ marginTop: 12, fontSize: 16 }}>Aufstieg in die {ai.def.name}</h3>
           <p class="mute small" style={{ margin: '4px 0' }}>{ai.def.desc}</p>
-          <p style={{ margin: '6px 0', color: ai.levelsOk ? 'var(--ok)' : 'var(--mute)' }}>
-            Level gesamt: {g.totalLevels} von {ai.def.levels}
-          </p>
-          {(ai.def.research ?? []).map((q) => (
-            <p style={{ margin: '6px 0', color: g.isResearched(q) ? 'var(--ok)' : 'var(--mute)' }}>
-              Forschung: {g.researchById.get(q)?.name} {g.isResearched(q) ? '✓' : '(Reich Wissen)'}
-            </p>
-          ))}
-          {ai.reqs.length > 0 && <ReqList items={ai.reqs} collapsible /> /* Runde 3, Phase 2.6: hinter einem Knopf */}
-          <CostChips cost={ai.cost} />
+          {/* Runde 3, Phase 4 (UMBAU-PLAN 2.5): genau drei Bedingungen – Wellenziel, Tribut, Epochen-Meilenstein */}
+          <ol class="agereq">
+            <li class={ai.waveOk ? 'ok' : 'no'}>
+              <span class="rq-mark" aria-hidden="true">{ai.waveOk ? '✓' : '✗'}</span>
+              <div>
+                <b>Wellenziel</b>
+                {ai.wave ? <ReqList items={[ai.wave]} /> : <p class="mute small">keins</p>}
+              </div>
+            </li>
+            <li class={ai.tributeOk ? 'ok' : 'no'}>
+              <span class="rq-mark" aria-hidden="true">{ai.tributeOk ? '✓' : '✗'}</span>
+              <div>
+                <b>Tribut</b> <span class="mute small">– wird beim Aufstieg bezahlt</span>
+                <CostChips cost={ai.cost} />
+              </div>
+            </li>
+            <li class={ai.milestoneOk ? 'ok' : 'no'}>
+              <span class="rq-mark" aria-hidden="true">{ai.milestoneOk ? '✓' : '✗'}</span>
+              <div>
+                <b>Meilenstein</b>
+                {ai.milestone.length ? <ReqList items={ai.milestone} /> : <p class="mute small">Für diese Epoche noch keiner – Welle und Tribut genügen.</p>}
+              </div>
+            </li>
+          </ol>
+          <p class="mute small">Nicht alles muss erforscht oder gebaut sein: Was fehlt, bleibt nach dem Aufstieg verfügbar.</p>
           {Object.entries(ai.cost)
             .filter(([r, v]) => g.cap(r) && v.gt(g.cap(r)!))
             .map(([r]) => {

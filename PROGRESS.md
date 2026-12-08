@@ -1162,6 +1162,71 @@ Siehe `ENTSCHEIDUNGEN.md`, Abschnitt „Runde 3, Phase 3.6“. Freie Wahl: wie v
 9. App schließen, einige Minuten warten: Sind Bauten fertig geworden, und nennt „Willkommen zurück“ sie?
 10. Ausbildung von Soldaten: dauert jetzt dreimal so lang – passt das?
 
+## Runde 3 – Phase 4: Jungsteinzeit, Forschung und Aufstieg neu ✅ (0.9.7, Spielstand v22)
+- **Jungsteinzeit-Inhalte:**
+  - Brunnen (Wasser) und Feld mit Saatgut: 1 Korn + 1 Wasser → 3 Korn, 10 Korn bleiben als Rücklage, das Feld bringt beim Bau 10 Korn mit.
+  - Steinofen (Fladenbrot + Asche), Pferch (Fleisch + Fell), Gerberei (Leder).
+  - Lehmgrube und Brennofen (Ziegel + Asche) bei den Rohstoffen („Stein & Erden“).
+  - Töpferei (Tongefäße) als neue Wirtschafts-Kategorie.
+  - Ahnenfeuer (Wissen aus Holz und Knochen).
+  - Der Förster gießt mit Wasser; die Köhlerei gibt Asche ab; „Kohle“ heißt „Holzkohle“.
+  - Alle neuen Gebäude haben Bauzeiten, Kostenleitern, Hürden (Stufe II braucht Kalender, Mauerbau, Gerben, Töpfern, Schrift) und einen Platz auf der 3D-Karte.
+- **Forschung neu:** 1 aktiv + 1 wartend. Jede Forschung ist bis Level 5 levelbar: +25 % des Grundbonus je Level, Kosten ×1,8 und Zeit ×1,6 je Level, alle Zeiten ×2.
+- **Aufstieg = Wellenziel + Tribut + Meilenstein.**
+  - E2: Welle 20, Tribut, 4 Hauptberufe.
+  - E3: Welle 60, Tribut, 8 Forschungs-Level und 3 Beförderungen.
+  - Das Dorf-Blatt zeigt die drei Bedingungen. Wellen wachsen nur noch ×1,055 je Welle.
+- **Rezept-Ampel** im Knoten-Blatt: Jede Zutat ist grün, gelb oder rot (mit Epoche). Ein Tipp springt zur Quelle; dazu gibt es einen Knopf „Zum ersten fehlenden“.
+- **Produktionslinien** im Ketten-Baum: Linien zwischen Lieferant und Abnehmer, mit wandernden Punkten, wenn beide laufen, rot gestrichelt bei Mangel.
+  - Linien in andere Bäume enden an Anschluss-Kreisen am Rand; ein Tipp springt hin.
+  - In den Einstellungen ausblendbar.
+- **Leistung der Linien** (Headless-Chrome, CPU 4× gedrosselt, Nahrungsbaum mit 7 gebauten Knoten und 13 Linien): 60 fps mit und ohne Linien, 95 % der Bilder ≤ 17 ms; das Berechnen der Linien dauert 1,6 ms. Ein echtes Handy ist noch zu prüfen (Punkt 4 unten).
+- **Nebenbei behoben:** In der Wellen-Tafel stand jede Helden-Fähigkeit einmal je Stufe (seit 2.8); jetzt erscheint je Fähigkeit nur die höchste Stufe.
+- **Spielstand v22:**
+  - Erforschtes wird Level 1, eine alte Warteschlange (auch mit 3 Einträgen) samt Fortschritt bleibt, ein Feld bekommt bei Bedarf 10 Korn.
+  - Ladetest in `tests/jungstein.test.ts` (12 Tests: Forschung, Migration, Saatgut, Brunnen, Aufstieg, Ampel, Linien).
+- **Sim/Bot:**
+  - Neuer Abschnitt „Phase 4 – Aufstieg und Versorgung“: welche Bedingung zuletzt erfüllt war, und Holz/Schilf leer/voll je Epoche.
+  - Der Bot levelt Forschung für den Meilenstein und sucht Erzeuger für Tribut-Güter.
+- **Sim (12 h) vorher → nachher:**
+
+  | Messwert | Vorher (0.9.6) | Nachher (0.9.7) |
+  |---|---|---|
+  | Jungsteinzeit erreicht | 52:46 | 1 h 10 (zuletzt erfüllt: Tribut; in einzelnen Läufen 55–70 min) |
+  | Bronzezeit erreicht | 3 h 13 | 3 h 39 (Wellenziel und Tribut fast gleichzeitig) |
+  | Längste Strecke ohne Neuigkeit (1. Stunde) | 1:46 | 1:44 |
+
+  Stillstand blieb 0.
+- **Versorgung Holz und Schilf:**
+  - Holz ist in E1 und E2 nie leer (voll 21 % bzw. 10 % der Zeit).
+  - Schilf ist in der Urzeit 14 % der Zeit leer, wird dort aber kaum gebraucht; in der Jungsteinzeit ist es nie leer (34 % voll).
+- **Geprüft:**
+  - Tests 329 grün, Typprüfung und Build grün.
+  - Rauchtests `jungstein` (hell und dunkel), `bauen` und `karte` ohne Konsolenfehler; die Fotos habe ich angesehen.
+  - Leistung: `PERF=1 npx tsx scripts/shots.ts <ordner> jungstein`.
+
+### Offen / bekannte Probleme (Phase 4)
+- Tribut-Werte weichen von den in SPIELDESIGN 4.1 bestätigten ab (siehe `ENTSCHEIDUNGEN.md`) – Rückfrage an den Spieler.
+- Bronzezeit beim Bot: Knochen (80 %) und Quader (79 %) fehlen oft; das Ahnenfeuer frisst Knochen. Gehört zum Balancing (Phase 10) oder zu einem zweiten Knochen-Lieferanten.
+- Die Bot-Zeiten schwanken stark zwischen Läufen (E2 55–70 min, Wellenziel 60 zwischen 3 h 20 und 4 h 06).
+- Ab Epoche 4 noch kein Meilenstein (kommt mit dem System der jeweiligen Phase).
+- Die Urzeit-Bauzeit Level 5 ist jetzt 5,5 min (vorher 6 min), damit „jede Minute etwas Neues“ nicht schlechter wird.
+
+### Neue Entscheidungen
+Siehe `ENTSCHEIDUNGEN.md`, Abschnitt „Runde 3, Phase 4“.
+
+### Bitte auf dem Handy testen (0.9.7)
+1. Alter Spielstand lädt; eine laufende Forschung läuft weiter.
+2. Forschung: Nur ein Platz wartet. Eine fertige Forschung lässt sich weiter leveln („Level 2“). Passen die längeren Zeiten?
+3. Dorf-Blatt: Stehen Wellenziel, Tribut und Meilenstein verständlich da? Lassen sich die Zeilen antippen?
+4. Nahrungs- und Stein-Baum mit Linien: Läuft das Wischen und Zoomen flüssig, und laufen die Punkte ruckelfrei?
+5. Linien in den Einstellungen ausblenden und wieder einblenden.
+6. Einen Anschluss-Kreis am Rand des Baums antippen: Springt er in den anderen Baum?
+7. Brennofen ohne Köhlerei öffnen: Holzkohle rot? Führt „Zum ersten fehlenden“ zur Köhlerei?
+8. Feld: Bleiben 10 Korn liegen, und läuft das Feld mit Wasser aus dem Brunnen an?
+9. Fühlt sich die Jungsteinzeit (Brunnen, Ofen, Lehm, Ziegel, Töpferei) gut an oder zu dicht?
+10. Sind Welle 20 und Welle 60 als Aufstiegsziele machbar?
+
 ## Offen / Ideen für später
 - Wellen: Der Bot hängt ohne Prestige lange um Welle 19 (2–5 h) und erreicht nach 20 h etwa Welle 59; der Gegnerschaden (×1,15/Welle) überholt die Mauer schnell. Spielbar, aber für echte Spieler beobachten.
 - Bronzezeit: Kupfer, Zinn, Federn und Wolle liegen oft (etwa 40–65 % der Zeit) am Lagerlimit.
