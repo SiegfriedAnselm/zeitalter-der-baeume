@@ -2,7 +2,7 @@ import { armyCap, armyUsed, soldierCost, train, trainBlock } from './army';
 import { Game } from './game';
 import { convertInput, wearOptions } from './formulas';
 import { fmt } from './num';
-import { assign, assignedTo, buyResident, fillableCap, isWounded, jobLevel, openSlots, promote, promotionsFor, residentBlock, residentCost, skillOf, slotsOf, storeNodesFor } from './residents';
+import { assign, assignedTo, buyResident, fillableCap, isWounded, jobLevel, mainJob, openSlots, promote, promotionsFor, residentBlock, residentCost, skillOf, slotsOf, storeNodesFor } from './residents';
 import type { Cond, Content, NodeDef } from './types';
 import type { ReqItem } from './game';
 
@@ -552,6 +552,13 @@ function managePauses(g: Game, content: Content, saving: Set<string>) {
   }
 }
 
+/** 0.9.12: Wie viele Hauptberufe fehlen noch für den nächsten Aufstieg (Meilenstein `mainJobs`)? */
+function mainJobsNeeded(g: Game): number {
+  const next = g.content.ages.find((a) => a.n === g.state.age + 1);
+  const want = Math.max(0, ...(next?.milestone ?? []).map((c) => (typeof c === 'object' && c && 'mainJobs' in c ? c.mainJobs : 0)));
+  return Math.max(0, want - g.state.residents.list.filter((r) => mainJob(r)).length);
+}
+
 /**
  * Ausbildung: je Denkschritt höchstens ein Soldat je Gebäude, nur aus Überschuss (Kosten ≤ 40 % des Vorrats, nichts
  * Gespartes). 'pro' bildet die stärkste verfügbare Einheit ausgerüstet aus, 'militia' die billigste einfach und füllt die
@@ -560,9 +567,13 @@ function managePauses(g: Game, content: Content, saving: Set<string>) {
 function manageArmy(g: Game, mode: 'pro' | 'militia', saving: Set<string>) {
   const geared = mode === 'pro';
   const mNode = g.content.combat.militia?.node;
-  if (mNode && g.isBuilt(mNode) && mode === 'pro' && g.load(mNode) !== 0) g.setLoad(mNode, 0);
+  // 0.9.12: Solange der nächste Aufstieg Hauptberufe verlangt, bleibt die Bürgerwehr auch bei 'militia' zu – wer dort
+  // steht, lernt keinen Startberuf, und das Lernen dauert jetzt Stunden
+  const closed = mode === 'pro' || mainJobsNeeded(g) > 0;
+  if (mNode && g.isBuilt(mNode) && closed && g.load(mNode) !== 0) g.setLoad(mNode, 0);
+  if (mNode && g.isBuilt(mNode) && !closed && g.load(mNode) === 0) g.setLoad(mNode, 1);
   // Miliz-Strategie: ein Viertel der Bewohner steht in der Bürgerwehr (die jüngsten, sie fehlen dafür in den Ketten)
-  if (mNode && g.isBuilt(mNode) && mode === 'militia') {
+  if (mNode && g.isBuilt(mNode) && !closed) {
     const list = g.state.residents.list;
     const target = Math.min(slotsOf(g, mNode), Math.floor(list.length * 0.25));
     let inM = assignedTo(g, mNode).length;

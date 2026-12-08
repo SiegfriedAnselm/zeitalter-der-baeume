@@ -12,6 +12,16 @@ export interface ChangelogEntry {
 
 export const changelog: ChangelogEntry[] = [
   {
+    version: '0.9.12',
+    date: '08.12.2026',
+    title: 'Bewohner lernen deutlich langsamer',
+    points: [
+      'Level 2 nach 30 Minuten Arbeit, Level 3 nach 75 Minuten, Hauptberuf (Level 4) nach 2,5 Stunden, Level 5 nach 5 Stunden.',
+      'Dein Spielstand bleibt fair: Jeder Bewohner behält sein Level und seinen Fortschritt darin.',
+      'Der Aufstieg in die Jungsteinzeit (4 Hauptberufe) dauert dadurch etwa 2 Stunden statt 1.',
+    ],
+  },
+  {
     version: '0.9.11',
     date: '08.12.2026',
     title: 'Bewohner lernen langsamer',

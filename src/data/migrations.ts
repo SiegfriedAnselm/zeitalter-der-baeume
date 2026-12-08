@@ -420,30 +420,42 @@ function v22to23(s: any): any {
 
 /** Arbeitsminuten für Level 2–5 bis Spielstand 24 (Runde 3, Phase 3 bis 0.9.10). */
 const OLD_LEVEL_MIN = [6, 16, 32, 80];
+/** Arbeitsminuten für Level 2–5 in Spielstand 25 (0.9.11). */
+const V25_LEVEL_MIN = [12, 35, 75, 180];
 
-/**
- * v24 → v25 (0.9.11): Bewohner lernen langsamer (`levelMin`). Erfahrung stückweise umrechnen, damit jeder sein Level
- * und den Fortschritt darin behält; über Level 5 hinaus zählt sie 1:1 weiter.
- */
-function v24to25(s: any, content: Content): any {
-  const neu = content.balance.residents.levelMin;
-  const conv = (m: number): number => {
-    let lo = 0;
-    let nlo = 0;
-    for (let i = 0; i < OLD_LEVEL_MIN.length; i++) {
-      const hi = OLD_LEVEL_MIN[i];
-      const nhi = neu[i] ?? hi;
-      if (m < hi) return nlo + ((m - lo) / (hi - lo)) * (nhi - nlo);
-      lo = hi;
-      nlo = nhi;
-    }
-    return nlo + (m - lo);
-  };
+/** Erfahrung stückweise von einer Lerntabelle auf eine andere umrechnen (gleiches Level, gleicher Fortschritt). */
+function convertXp(m: number, from: number[], to: number[]): number {
+  let lo = 0;
+  let nlo = 0;
+  for (let i = 0; i < from.length; i++) {
+    const hi = from[i];
+    const nhi = to[i] ?? hi;
+    if (m < hi) return nlo + ((m - lo) / (hi - lo)) * (nhi - nlo);
+    lo = hi;
+    nlo = nhi;
+  }
+  return nlo + (m - lo);
+}
+
+function rescaleXp(s: any, from: number[], to: number[], version: number): any {
   const list = (s.residents?.list ?? []).map((r: any) => ({
     ...r,
-    xp: Object.fromEntries(Object.entries((r.xp ?? {}) as Record<string, number>).map(([j, m]) => [j, conv(Number(m) || 0)])),
+    xp: Object.fromEntries(Object.entries((r.xp ?? {}) as Record<string, number>).map(([j, m]) => [j, convertXp(Number(m) || 0, from, to)])),
   }));
-  return { ...s, version: 25, residents: { ...(s.residents ?? {}), list } };
+  return { ...s, version, residents: { ...(s.residents ?? {}), list } };
+}
+
+/**
+ * v24 → v25 (0.9.11): Bewohner lernen langsamer. Erfahrung stückweise umrechnen, damit jeder sein Level und den
+ * Fortschritt darin behält; über Level 5 hinaus zählt sie 1:1 weiter.
+ */
+function v24to25(s: any): any {
+  return rescaleXp(s, OLD_LEVEL_MIN, V25_LEVEL_MIN, 25);
+}
+
+/** v25 → v26 (0.9.12, Spieler: Level 2 erst nach etwa einer Stunde): dieselbe Umrechnung auf die neue Tabelle. */
+function v25to26(s: any, content: Content): any {
+  return rescaleXp(s, V25_LEVEL_MIN, content.balance.residents.levelMin, 26);
 }
 
 /**
@@ -454,4 +466,4 @@ function v23to24(s: any): any {
   return { ...s, version: 24, residents: { ...rs, capBuys: rs.capBuys ?? { n: 0, caps: {} } } };
 }
 
-export const saveMigrations: Content['saveMigrations'] = { 6: v6to7, 8: v8to9, 9: v9to10, 10: v10to11, 11: v11to12, 13: v13to14, 15: v15to16, 18: v18to19, 19: v19to20, 21: v21to22, 22: v22to23, 23: v23to24, 24: v24to25 };
+export const saveMigrations: Content['saveMigrations'] = { 6: v6to7, 8: v8to9, 9: v9to10, 10: v10to11, 11: v11to12, 13: v13to14, 15: v15to16, 18: v18to19, 19: v19to20, 21: v21to22, 22: v22to23, 23: v23to24, 24: v24to25, 25: v25to26 };

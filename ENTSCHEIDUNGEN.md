@@ -662,3 +662,10 @@ Eigene Entscheidungen bei der Umsetzung:
 - **Lerntabelle** 6/16/32/80 → **12/35/75/180** Arbeitsminuten (≈ ×2,5 bis zum Hauptberuf, Level 5 ×2,25). Level 2 nicht mehr nach wenigen Minuten, der Hauptberuf ist ein Etappenziel von gut einer Stunde.
 - **Migration v24 → v25:** Erfahrung stückweise umgerechnet (alte Stufengrenzen → neue), damit niemand durch das Update Level, Hauptberuf oder Fortschritt verliert. Über Level 5 zählt sie 1:1. Die Migration v19 → v20 nutzt dafür die alte Tabelle fest (`OLD_LEVEL_MIN`), weil die Erfahrung dort noch in alten Minuten steht.
 - **Abgelöste Tests umgeschrieben:** v19 → v20 erwartet jetzt die umgerechnete Erfahrung (`berufe`), „Level 5“ in `phase4` aus der Tabelle statt fest 120 min, Versionsnummer v25.
+
+## 0.9.12 – Bewohner lernen noch langsamer (Spieler: „Level 2 eher nach einer Stunde“)
+- **Erst 1 h / 2,5 h / 5 h / 10 h versucht** (Spieler: Meilensteine bleiben, Balancing später): Urzeit 3 h 16, Bronzezeit 4 h 38, der Miliz-Bot stand bis zu 11 min still (Urzeit ab 2 h ausgekauft, Rinde und Fasern knapp) – Stillstand-Regel verletzt.
+- **Mittelweg vom Spieler gewählt:** **30 min / 75 min / 2,5 h / 5 h** (Level 2/3/4/5). Sim: erster Hauptberuf 1 h 48, Jungsteinzeit 1 h 53, Bronzezeit 2 h 59, kein Stillstand. Meilensteine unverändert.
+- **Migration v25 → v26:** dieselbe stückweise Umrechnung wie v24 → v25 (`convertXp`); die Tabelle von v25 steht fest in `migrations.ts`, damit spätere Änderungen an `balance.ts` alte Stände nicht verfälschen.
+- **Bot (Miliz-Strategie):** Solange der nächste Aufstieg noch Hauptberufe verlangt, bleibt die Bürgerwehr zu (wie bei 'pro'). Wer dort steht, lernt keinen Startberuf – der Miliz-Bot kam sonst erst nach 4 h 51 in die Jungsteinzeit.
+- **Abgelöste Tests umgeschrieben:** Level 5 im Berufstest aus der Tabelle statt fest 300/500 min (`berufe`), Lerntabelle in `bewohner`, Versionsnummer v26. Die Zeitgrenzen der Bot-Tests bleiben unverändert (4 h).

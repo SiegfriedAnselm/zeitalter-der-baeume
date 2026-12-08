@@ -106,38 +106,54 @@ describe('Bewohner zum Höchstpreis (0.9.10)', () => {
   });
 });
 
-// 0.9.11 (Spieler: „lernen viel zu schnell“): Hauptberuf erst nach 75 Arbeitsminuten; alte Stände behalten ihr Level
-describe('Bewohner lernen langsamer (0.9.11)', () => {
-  it('Level 2 nach 12, Hauptberuf (Level 4) nach 75, Level 5 nach 180 Arbeitsminuten', () => {
+// 0.9.11 (Spieler: „lernen viel zu schnell“) und 0.9.12 (noch langsamer, Mittelweg): Lerntabelle
+// 30 min / 75 min / 2,5 h / 5 h; alte Stände behalten ihr Level
+describe('Bewohner lernen langsam (0.9.12)', () => {
+  it('Level 2 nach 30 min, 3 nach 75 min, Hauptberuf (Level 4) nach 2,5 h, Level 5 nach 5 h Arbeit', () => {
     const g = new Game(content);
-    expect(content.balance.residents.levelMin).toEqual([12, 35, 75, 180]);
-    expect(xpLevel(g, 11.9)).toBe(1);
-    expect(xpLevel(g, 12)).toBe(2);
-    expect(xpLevel(g, 74)).toBe(3);
-    expect(xpLevel(g, 75)).toBe(4);
-    expect(xpLevel(g, 180)).toBe(5);
+    expect(content.balance.residents.levelMin).toEqual([30, 75, 150, 300]);
+    expect(xpLevel(g, 29.9)).toBe(1);
+    expect(xpLevel(g, 30)).toBe(2);
+    expect(xpLevel(g, 75)).toBe(3);
+    expect(xpLevel(g, 149)).toBe(3);
+    expect(xpLevel(g, 150)).toBe(4);
+    expect(xpLevel(g, 300)).toBe(5);
   });
 
-  it('Migration v24 → v25: Erfahrung umgerechnet, Level und Fortschritt bleiben', () => {
+  it('Migration v24 → v25 → v26: Erfahrung umgerechnet, Level und Fortschritt bleiben', () => {
     const g = new Game(content);
-    const r0 = g.state.residents.list[0];
-    // alte Minuten: 3 (L1, halb), 24 (L3, Hälfte zwischen 16 und 32), 32 (L4 genau), 100 (L5, 20 über 80)
+    // alte Minuten (bis v24: 6/16/32/80): 3 (L1, halb), 24 (L3, halb), 32 (L4 genau), 100 (L5, 20 darüber)
     const old: Record<string, number> = { gatherer: 3, hunter: 24, woodcutter: 32, militia: 100 };
     const raw = JSON.parse(serialize(g.state));
     raw.version = 24;
     raw.residents.list[0].xp = old;
     const s = deserialize(JSON.stringify(raw), content);
     expect(s.version).toBe(SAVE_VERSION);
+    const t = content.balance.residents.levelMin;
     const xp = s.residents.list[0].xp;
-    expect(xp.gatherer).toBeCloseTo(6);
-    expect(xp.hunter).toBeCloseTo(55);
-    expect(xp.woodcutter).toBeCloseTo(75);
-    expect(xp.militia).toBeCloseTo(200);
+    expect(xp.gatherer).toBeCloseTo(t[0] / 2);
+    expect(xp.hunter).toBeCloseTo((t[1] + t[2]) / 2);
+    expect(xp.woodcutter).toBeCloseTo(t[2]);
+    expect(xp.militia).toBeCloseTo(t[3] + 20);
     const h = new Game(content, s);
     const r = h.state.residents.list[0];
+    expect(jobLevel(h, r, 'gatherer')).toBe(1);
     expect(jobLevel(h, r, 'hunter')).toBe(3);
     expect(levelProgress(h, r, 'hunter')).toBeCloseTo(0.5);
     expect(xpLevel(h, xp.woodcutter)).toBe(4);
-    expect(r0.id).toBe(r.id);
+  });
+
+  it('Migration v25 → v26: Stand aus 0.9.11 (12/35/75/180) behält sein Level', () => {
+    const g = new Game(content);
+    const raw = JSON.parse(serialize(g.state));
+    raw.version = 25;
+    raw.residents.list[0].xp = { gatherer: 12, hunter: 55, woodcutter: 75 };
+    const s = deserialize(JSON.stringify(raw), content);
+    expect(s.version).toBe(SAVE_VERSION);
+    const t = content.balance.residents.levelMin;
+    const xp = s.residents.list[0].xp;
+    expect(xp.gatherer).toBeCloseTo(t[0]);
+    expect(xp.hunter).toBeCloseTo(t[1] + ((55 - 35) / 40) * (t[2] - t[1]));
+    expect(xp.woodcutter).toBeCloseTo(t[2]);
   });
 });

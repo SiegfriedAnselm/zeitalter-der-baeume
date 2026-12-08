@@ -106,8 +106,8 @@ describe('Bewohner-Level, Hauptberuf, kein Quereinstieg', () => {
     gainXp(g, r, 'forester', 300);
     expect(jobLevel(g, r, 'forester')).toBe(1);
     expect(r.xp.forester).toBe(minFor(2));
-    // Die Miliz steht außerhalb des Baums: frei bis Level 5
-    gainXp(g, r, 'militia', 300);
+    // Die Miliz steht außerhalb des Baums: frei bis Level 5 (0.9.12: Erfahrung aus der Tabelle statt fest 300 min)
+    gainXp(g, r, 'militia', minFor(5));
     expect(jobLevel(g, r, 'militia')).toBe(5);
   });
 });
@@ -150,7 +150,7 @@ describe('Beförderung', () => {
     expect(g.stat('promotions').toNumber()).toBe(1);
     expect(g.drainEvents().some((e) => e.type === 'promotion' && e.job === 'forester')).toBe(true);
     expect(promote(g, r.id, 'charcoaler')).toBe(false); // Holzfäller wurde schon befördert
-    gainXp(g, r, 'forester', 500);
+    gainXp(g, r, 'forester', minFor(5)); // 0.9.12: aus der Tabelle statt fest 500 min
     expect(jobLevel(g, r, 'forester')).toBe(5);
     expect(jobLevel(g, r, 'woodcutter')).toBe(4); // der alte Hauptberuf bleibt
     expect(g.check({ promotions: 1 })).toBe(true);

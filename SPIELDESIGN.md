@@ -273,7 +273,7 @@ Alle 10 Epochen vollständig in **`docs/REZEPTE.md`** (Rezept, Beruf, Energie, V
 
 ### 9.2 Erfahrung, Hauptberuf, Beförderung [umgesetzt: Phase 3, 0.9.4]
 - Jeder Bewohner sammelt Erfahrung in **jeder** Tätigkeit, die er ausübt (Level 1–5).
-- **Lerntempo** [0.9.11]: Level 2 / 3 / 4 / 5 nach 12 / 35 / 75 / 180 Arbeitsminuten (bei voller Auslastung; Lehrlinge, Lagerfeuer, Schreiber beschleunigen). ~~6 / 16 / 32 / 80~~ [VERALTET: 0.9.11, Spieler: „lernen viel zu schnell“].
+- **Lerntempo** [0.9.12]: Level 2 / 3 / 4 / 5 nach 30 min / 75 min / 2,5 h / 5 h Arbeit (bei voller Auslastung; Lehrlinge, Lagerfeuer, Schreiber beschleunigen). ~~6 / 16 / 32 / 80~~ [VERALTET: 0.9.11], ~~12 / 35 / 75 / 180 min~~ [VERALTET: 0.9.12, Spieler wollte es langsamer; 1 h / 10 h streckte die Urzeit auf 3 h mit Stillständen, daher der Mittelweg]. Meilensteine (4 Hauptberufe, 3 Beförderungen) bleiben – Balancing später.
 - Wer in einer Tätigkeit **Level 4** erreicht, hat damit seinen **Hauptberuf**; alle anderen Tätigkeiten gehen danach nur bis Level 3. Vorher ist er nicht festgelegt.
 - **Beförderung:** Ein höherer Beruf setzt **Level 4 im Vorberuf** voraus; der neue Beruf wird Hauptberuf.
 - **Freier Jobwechsel:** 3–5 Leute dürfen auf einen Rohstoff gesetzt werden; im fremden Job arbeiten sie langsamer als im spezialisierten.

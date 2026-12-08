@@ -1339,6 +1339,17 @@ Siehe `ENTSCHEIDUNGEN.md`, Abschnitt „Runde 3, Phase 5“.
 2. Fühlt sich das Lerntempo jetzt richtig an – Hauptberuf nach gut einer Stunde Arbeit?
 3. Ist die Jungsteinzeit (Meilenstein 4 Hauptberufe) dadurch zu zäh geworden?
 
+## 0.9.12: Bewohner lernen langsamer, Mittelweg ✅ (Spielstand v26)
+- Lerntabelle 12/35/75/180 → **30 min / 75 min / 2,5 h / 5 h**; Migration v25 → v26 rechnet die Erfahrung um. Der Versuch mit 1 h / 10 h brachte Stillstände bis 11 min (ENTSCHEIDUNGEN.md).
+- Bot: Bei der Miliz-Strategie bleibt die Bürgerwehr zu, solange Hauptberufe für den Aufstieg fehlen.
+- Sim 16 h: erster Hauptberuf 1 h 48, erste Beförderung 1 h 54; Jungsteinzeit 1 h 53 (zuletzt der Meilenstein), Bronzezeit 2 h 59; Stunde 1 ohne Neuigkeit höchstens 2:01; kein Stillstand; 972 Level, beste Welle 98; Eisenzeit weiter nie.
+- Tests 359 grün.
+
+### Bitte auf dem Handy testen (0.9.12)
+1. Alter Spielstand lädt; deine Bewohner haben dasselbe Level wie vorher.
+2. Passt das Lerntempo jetzt (Level 2 nach etwa 30 min, Hauptberuf nach etwa 2,5 h Arbeit)?
+3. Zieht sich die Urzeit (etwa 2 h bis zu 4 Hauptberufen) zu sehr?
+
 ## Offen / Ideen für später
 - Wellen: Der Bot hängt ohne Prestige lange um Welle 19 (2–5 h) und erreicht nach 20 h etwa Welle 59; der Gegnerschaden (×1,15/Welle) überholt die Mauer schnell. Spielbar, aber für echte Spieler beobachten.
 - Bronzezeit: Kupfer, Zinn, Federn und Wolle liegen oft (etwa 40–65 % der Zeit) am Lagerlimit.
