@@ -2,7 +2,7 @@ import { armyCap, armyUsed, soldierCost, train, trainBlock } from './army';
 import { Game } from './game';
 import { convertInput, wearOptions } from './formulas';
 import { fmt } from './num';
-import { assign, assignedTo, buyResident, fillableCap, isWounded, jobLevel, openSlots, promote, promotionsFor, residentBlock, residentCost, skillOf, slotsOf } from './residents';
+import { assign, assignedTo, buyResident, fillableCap, isWounded, jobLevel, openSlots, promote, promotionsFor, residentBlock, residentCost, skillOf, slotsOf, storeNodesFor } from './residents';
 import type { Cond, Content, NodeDef } from './types';
 import type { ReqItem } from './game';
 
@@ -302,6 +302,13 @@ export function runBot(content: Content, opt: BotOptions): BotReport {
         }
       }
       // Bewohner-Hürde: den knappsten Rohstoff des nächsten Bewohners herstellen lassen (Hersteller leveln)
+      // 0.9.10: Höchstpreis-Sperre – ein Lager der gedeckelten Güter ausbauen, wenn Arbeitsplätze leer sind
+      const sb = residentBlock(g);
+      if (sb?.kind === 'store' && openSlots(g).length > 0)
+        for (const r of sb.res) {
+          const store = storeNodesFor(g, r).find((n) => g.isBuilt(n.id)) ?? storeNodesFor(g, r)[0];
+          if (store) goals.nodes.add(g.stageNow(store.id).id);
+        }
       if (goals.residents > g.state.residents.list.length) {
         const rb = residentBlock(g);
         if (rb?.kind === 'res')

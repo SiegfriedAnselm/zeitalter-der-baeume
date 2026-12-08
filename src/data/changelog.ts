@@ -12,6 +12,16 @@ export interface ChangelogEntry {
 
 export const changelog: ChangelogEntry[] = [
   {
+    version: '0.9.10',
+    date: '08.12.2026',
+    title: 'Bewohner: Lager geben den Takt',
+    points: [
+      'Erreicht der Preis eines Bewohners 60 % deines Lagers, bleibt er dort stehen (Höchstpreis) – auch mehrere hintereinander kosten dann gleich viel.',
+      'Nach drei Bewohnern zum Höchstpreis musst du ein Lager ausbauen (ein Level oder eine Lager-Forschung), dann gibt es wieder drei.',
+      'Das Wohnhaus zeigt, wie viele noch gehen, und springt bei der Sperre direkt zum passenden Lager.',
+    ],
+  },
+  {
     version: '0.9.9',
     date: '08.12.2026',
     title: 'Bewohner günstiger',

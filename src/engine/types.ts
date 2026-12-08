@@ -684,6 +684,8 @@ export interface ResidentBalance {
   storeRefStageLag: number;
   /** Hotfix 0.9.9: Kein Gut des nächsten Bewohners kostet mehr als dieser Anteil der aktuellen (füllbaren) Lagergrenze. */
   capShare: number;
+  /** 0.9.10: So viele Bewohner zum Höchstpreis, dann muss erst ein Lager (eines der gedeckelten Güter) wachsen. */
+  capBuys: number;
   /** Bewohner-Marken für Epochen, deren Aufstieg keine Bewohnerzahl verlangt (Epoche → Bewohnerzahl). */
   marks: Record<number, number>;
   /** Arbeitsplätze eines Kettenglieds je Stufe. */
@@ -804,6 +806,11 @@ export interface ResidentsState {
   rng: number;
   /** Neue und freie Bewohner automatisch auf leere Arbeitsplätze setzen. */
   auto: boolean;
+  /**
+   * 0.9.10 (Spielstand 24): Käufe zum Höchstpreis (`capShare` des Lagers) seit dem letzten Lagerausbau und die
+   * Lagergrenzen beim ersten davon. Nach `capBuys` solchen Käufen muss eine dieser Grenzen wachsen.
+   */
+  capBuys: { n: number; caps: Record<Id, number> };
 }
 
 export interface LogEntry {

@@ -964,6 +964,44 @@ try {
     await sleep(900);
     await shot('reich-militaer');
   }
+  if (scenario === 'bewohner') {
+    // 0.9.10: Bewohner zum Höchstpreis – Zähler-Hinweis, dann Sperre mit Sprung zum Lager
+    const setup = async (n: number) =>
+      page.evaluate((n: number) => {
+        const s = (window as any).__store;
+        const g = s.game;
+        const D = g.res('trees').constructor;
+        g.state.age = 3;
+        for (const [k, v] of Object.entries({ forester: 3, lumberjack: 3, sawmill: 2, woodstore: 2, gatherer: 2, hunter: 2, granary: 2, stonecollector: 2, house: 20 }))
+          g.state.nodes[k] = { tier: 1, level: v };
+        g.state.stats['made:cloth'] = new D(1);
+        const rs = g.state.residents;
+        rs.list = Array.from({ length: 25 }, (_, i) => ({ id: i + 1, name: 'Bewohner ' + (i + 1), female: i % 2 === 0, at: null, xp: {} }));
+        rs.nextId = 26;
+        g.recompute();
+        for (const r of ['planks', 'cloth', 'berries', 'meat', 'logs']) if (g.cap(r)) g.setRes(r, g.cap(r));
+        const caps: Record<string, number> = {};
+        for (const r of ['food', 'planks', 'cloth']) caps[r] = 1e12; // Sperre bleibt, egal was die Lager gerade fassen
+        rs.capBuys = n >= 3 ? { n, caps } : { n, caps: {} };
+        g.checkDiscoveries(true);
+        g.drainEvents();
+        s.toasts = [];
+        s.go({ level: 3, realm: 'guilds', cat: 'g_house' });
+        s.select({ kind: 'residents' });
+      }, n);
+    const toBuy = () => page.evaluate(() => [...document.querySelectorAll('button')].find((b) => b.textContent?.includes('Bewohner aufnehmen'))?.scrollIntoView({ block: 'center' }));
+    await setup(1);
+    await sleep(900);
+    await toBuy();
+    await sleep(300);
+    await shot('bewohner-hoechstpreis');
+    await setup(3);
+    await sleep(900);
+    await toBuy();
+    await sleep(300);
+    await shot('bewohner-lager-ausbauen');
+  }
+
   if (scenario === 'urzeit') {
     // Runde 3, Phase 2: neuer Urzeit-Start – Nahrung aus Sorten, Wald bremst Jäger, Lagerfeuer und Werkplatz
     await page.evaluate(() => {

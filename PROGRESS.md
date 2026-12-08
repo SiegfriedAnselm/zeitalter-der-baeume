@@ -1317,6 +1317,18 @@ Siehe `ENTSCHEIDUNGEN.md`, Abschnitt „Runde 3, Phase 5“.
 4. Kann man den nächsten Bewohner immer irgendwann bezahlen, ohne das Lager auszubauen?
 5. Fühlt sich die Bronzezeit mit mehr Bewohnern flüssiger an?
 
+## 0.9.10: Bewohner – Lager geben den Takt ✅ (Spielstand v24)
+- Spieler-Idee als Mischform: Kurve und 60 %-Deckel bleiben; nach 3 Bewohnern zum Höchstpreis muss ein Lager der gedeckelten Güter wachsen (Level, Stufe oder Forschung). Ohne sichtbares Lager keine Sperre.
+- Wohnhaus/Bewohner-Liste: „Höchstpreis (60 % des Lagers): noch n Bewohner, dann muss ein Lager für … wachsen“; bei der Sperre Sprung-Zeilen zu den passenden Lagern (Fotos `bewohner`, hell und dunkel).
+- Migration v23 → v24 (leerer Zähler), Ladetest; 5 neue Tests (`bewohner.test.ts`), 356 grün.
+- Sim unverändert (1092 Level, Bronzezeit 2 h 26): Der Bot liegt in 8 h 74 min am Höchstpreis, baut aber laufend Lager – nie mehr als 1 Höchstpreis-Kauf in Folge, Sperre nie erreicht. Die Regel trifft nur, wer Lager lange nicht ausbaut.
+
+### Bitte auf dem Handy testen (0.9.10)
+1. Alter Spielstand lädt (v23 → v24).
+2. Wohnhaus › Alle Bewohner: Ist der Hinweis „Höchstpreis … noch n Bewohner“ verständlich?
+3. Nach drei Höchstpreis-Käufen: Führen die Sprung-Zeilen zum richtigen Lager, und ist der Kauf nach einem Level wieder frei?
+4. Fühlt sich der Takt „3 Bewohner, dann Lager“ gut an – oder nervt er?
+
 ## Offen / Ideen für später
 - Wellen: Der Bot hängt ohne Prestige lange um Welle 19 (2–5 h) und erreicht nach 20 h etwa Welle 59; der Gegnerschaden (×1,15/Welle) überholt die Mauer schnell. Spielbar, aber für echte Spieler beobachten.
 - Bronzezeit: Kupfer, Zinn, Federn und Wolle liegen oft (etwa 40–65 % der Zeit) am Lagerlimit.

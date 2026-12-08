@@ -19,7 +19,8 @@ import {
   promotionsFor,
   residentBlock,
   residentCap,
-  residentCost,
+  residentPrice,
+  storeNodesFor,
   skillOf,
   skillShare,
   slotsOf,
@@ -204,8 +205,12 @@ export function WorkerBadge({ id }: { id: Id }) {
 function BuyResident() {
   const s = useStore();
   const g = s.game;
-  const cost = residentCost(g);
+  const price = residentPrice(g);
+  const cost = price.cost;
   const block = residentBlock(g);
+  const cb = g.state.residents.capBuys;
+  // Käufe zum Höchstpreis, die schon zählen (nach einem Lagerausbau beginnt es neu)
+  const capLeft = cb.n > 0 && !Object.entries(cb.caps).some(([r, c]) => (g.cap(r)?.toNumber() ?? 0) > c) ? cb.n : 0;
   const costTxt = Object.entries(cost).map(([r, v]) => `${fmt(v)} ${resName(g, r)}`).join(', ') || 'gratis';
   return (
     <>
@@ -224,9 +229,34 @@ function BuyResident() {
         Bewohner aufnehmen <small>({costTxt})</small>
       </button>
       {block?.kind === 'cap' && <p class="hint">Kein Platz mehr – baue das Wohnhaus aus (jedes Level schafft mehr Platz: +5, +6, +7 …).</p>}
+      {/* 0.9.10: Höchstpreis – nach 3 Bewohnern zum Höchstpreis ein Lager ausbauen */}
+      {block?.kind === 'store' && <StoreHint res={block.res} />}
+      {!block && price.capped.length > 0 && (
+        <p class="hint">
+          Höchstpreis (60 % des Lagers): noch {Math.max(1, g.balance.residents.capBuys - capLeft)} Bewohner, dann muss ein Lager für {price.capped.map((r) => resName(g, r)).join(', ')} wachsen.
+        </p>
+      )}
       {/* Runde 3, Phase 3.5: was fehlt und woher – antippen springt zur Quelle */}
       {block?.kind === 'res' && <MissingList cost={cost} />}
     </>
+  );
+}
+
+/** 0.9.10: Welches Lager wachsen muss – antippen springt hin. */
+function StoreHint({ res }: { res: string[] }) {
+  const g = useStore().game;
+  const nodes = [...new Map(res.flatMap((r) => storeNodesFor(g, r)).map((n) => [n.id, n])).values()].slice(0, 3);
+  return (
+    <div class="missing">
+      <p class="hint">
+        Drei Bewohner zum Höchstpreis aufgenommen – baue zuerst ein Lager für {res.map((r) => resName(g, r)).join(', ')} aus (ein Level oder eine Forschung, die mehr Platz gibt).
+      </p>
+      {nodes.map((n) => (
+        <button class="missrow" key={n.id} onClick={() => store.jump({ kind: 'node', id: g.stageNow(n.id).id })}>
+          {g.nodeName(g.stageNow(n.id).id)} <span aria-hidden="true">›</span>
+        </button>
+      ))}
+    </div>
   );
 }
 

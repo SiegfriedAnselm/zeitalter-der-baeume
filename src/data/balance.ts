@@ -148,6 +148,8 @@ export const balance: Balance = {
     storeRefLevel: 1,
     storeRefStageLag: 1,
     capShare: 0.6,
+    // 0.9.10 (Spieler): höchstens 3 Bewohner zum Höchstpreis, dann ein Lager ausbauen
+    capBuys: 3,
     // Epochen ohne Bewohner-Bedingung im Aufstieg (ab E5): Marken bis über die höchste Bewohnergrenze hinaus
     marks: { 5: 60, 6: 78, 7: 100, 8: 128, 9: 158, 10: 190 },
     slotsPerTier: 1,

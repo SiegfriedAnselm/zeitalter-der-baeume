@@ -24,7 +24,7 @@ function romanSuffix(n: number): string {
 
 /** Bewohner-Zustand eines neuen Spiels: ein Bewohner, gratis, noch ohne Arbeitsplatz. */
 export function newResidents(content: Content, seed = content.balance.residents.seed): ResidentsState {
-  const rs: ResidentsState = { list: [], nextId: 1, rng: seed | 0, auto: true };
+  const rs: ResidentsState = { list: [], nextId: 1, rng: seed | 0, auto: true, capBuys: { n: 0, caps: {} } };
   rs.list.push(newResident(rs, content));
   return rs;
 }
@@ -335,18 +335,62 @@ function amountFor(g: Game, res: Id, base: number, from: number, anchor: Record<
  * auf die Marken ihrer Epochen zu (Runde 3, Phase 2.6). Zusatzgüter ab ihrer Schwelle, `made` erst nach dem ersten Stück.
  */
 export function residentCost(g: Game): Record<Id, Decimal> {
+  return residentPrice(g).cost;
+}
+
+/**
+ * Preis des nächsten Bewohners und die Güter, die auf dem Höchstpreis stehen (Hotfix 0.9.9: nie mehr als `capShare`
+ * des Lagers, das man jetzt füllen kann – der nächste Bewohner ist immer erreichbar).
+ */
+export function residentPrice(g: Game): { cost: Record<Id, Decimal>; capped: Id[] } {
   const n = g.state.residents.list.length;
-  if (n === 0) return {};
-  const out = residentCostAt(g, n + 1);
-  // Hotfix 0.9.9: nie mehr als `capShare` des Lagers, das man jetzt füllen kann – der nächste Bewohner ist immer erreichbar
+  if (n === 0) return { cost: {}, capped: [] };
+  const cost = residentCostAt(g, n + 1);
+  const capped: Id[] = [];
   const share = g.balance.residents.capShare;
-  for (const [r, v] of Object.entries(out)) {
+  for (const [r, v] of Object.entries(cost)) {
     const cap = fillableCap(g, r);
     if (!cap || cap.lte(0)) continue;
     const max = cap.mul(share).ceil();
-    if (v.gt(max)) out[r] = max;
+    if (v.gte(max)) {
+      cost[r] = max;
+      capped.push(r);
+    }
   }
-  return out;
+  return { cost, capped };
+}
+
+/**
+ * Lager-Knoten, die die Grenze eines Guts heben (Sammel-Vorrat: die Lagergruppe seiner Sorten), nur sichtbare und nicht
+ * ausgereizte – für die Höchstpreis-Sperre (Hinweis, Bot).
+ */
+export function storeNodesFor(g: Game, res: Id): NodeDef[] {
+  const grp = g.resById.get(res)?.storage ?? g.content.resources.find((x) => x.pool === res && x.storage)?.storage;
+  if (!grp) return [];
+  return g.content.nodes.filter(
+    (n) => g.isVisible(n.id) && g.buyInfo(n.id).block?.kind !== 'max' && n.effects.some((e) => (e.type === 'storage' && e.group === grp) || (e.type === 'stat' && e.key === 'storage%:' + grp)),
+  );
+}
+
+/** 0.9.10: Wurde seit dem ersten Höchstpreis-Kauf eines der damals gedeckelten Lager größer? */
+function capGrown(g: Game): boolean {
+  const caps = g.state.residents.capBuys.caps;
+  return Object.entries(caps).some(([r, c]) => (fillableCap(g, r)?.toNumber() ?? 0) > c);
+}
+
+/**
+ * 0.9.10: Höchstpreis-Sperre – nach `capBuys` Bewohnern zum Höchstpreis ohne Lagerausbau die gedeckelten Güter, deren
+ * Lager wachsen muss; sonst null.
+ */
+export function residentStoreBlock(g: Game): Id[] | null {
+  const cb = g.state.residents.capBuys;
+  if (cb.n < g.balance.residents.capBuys || capGrown(g)) return null;
+  const { capped } = residentPrice(g);
+  if (!capped.length) return null;
+  // Nur Güter, deren Lager man jetzt ausbauen kann – ohne sichtbares Lager (Forschung fehlt) gibt es keine Sperre,
+  // sonst säße das Dorf fest
+  const res = Object.keys(cb.caps).filter((r) => storeNodesFor(g, r).length > 0);
+  return res.length ? res : null;
 }
 
 /** Kosten des k-ten Bewohners (k ≥ 2), ohne die `made`-Prüfung für Tests und Anzeigen schon mit Stoff. */
@@ -363,10 +407,12 @@ export function residentCostAt(g: Game, k: number, ignoreMade = false): Record<I
   return out;
 }
 
-export type ResidentBlock = { kind: 'cap' } | { kind: 'res'; missing: Id[] } | null;
+export type ResidentBlock = { kind: 'cap' } | { kind: 'store'; res: Id[] } | { kind: 'res'; missing: Id[] } | null;
 
 export function residentBlock(g: Game): ResidentBlock {
   if (g.state.residents.list.length >= residentCap(g)) return { kind: 'cap' };
+  const store = residentStoreBlock(g);
+  if (store) return { kind: 'store', res: store };
   const missing = Object.entries(residentCost(g))
     .filter(([r, v]) => g.res(r).lt(v))
     .map(([r]) => r);
@@ -375,11 +421,17 @@ export function residentBlock(g: Game): ResidentBlock {
 
 export function buyResident(g: Game): Resident | null {
   if (residentBlock(g)) return null;
-  for (const [r, v] of Object.entries(residentCost(g))) {
+  const { cost, capped } = residentPrice(g);
+  for (const [r, v] of Object.entries(cost)) {
     g.spend(r, v);
     g.addStat('spent:' + r, v);
   }
   const rs = g.state.residents;
+  // 0.9.10: Höchstpreis-Käufe zählen; ein größeres Lager (oder ein Kauf unter dem Höchstpreis) beginnt neu
+  if (!capped.length) rs.capBuys = { n: 0, caps: {} };
+  else if (rs.capBuys.n === 0 || capGrown(g))
+    rs.capBuys = { n: 1, caps: Object.fromEntries(capped.map((x) => [x, fillableCap(g, x)?.toNumber() ?? 0])) };
+  else rs.capBuys = { ...rs.capBuys, n: rs.capBuys.n + 1 };
   const r = newResident(rs, g.content);
   rs.list.push(r);
   g.addStat('residents.bought', D(1));

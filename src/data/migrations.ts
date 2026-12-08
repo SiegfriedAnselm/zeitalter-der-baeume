@@ -85,7 +85,7 @@ function v8to9(s: any, content: Content): any {
   const b = content.balance.residents;
   const nodes: Record<string, any> = { ...(s.nodes ?? {}) };
   const seed = (Number(s.savedAt) || b.seed) ^ b.seed;
-  const rs: ResidentsState = { list: [], nextId: 1, rng: seed | 0, auto: true };
+  const rs: ResidentsState = { list: [], nextId: 1, rng: seed | 0, auto: true, capBuys: { n: 0, caps: {} } };
   for (const n of content.nodes) {
     const st = nodes[n.id];
     if (!n.job || !st || st.level <= 0) continue;
@@ -417,4 +417,12 @@ function v22to23(s: any): any {
   return { ...s, version: 23, energy: s.energy ?? {}, log: bronze ? [{ t, text, kind: 'info' }, ...(s.log ?? [])] : s.log ?? [] };
 }
 
-export const saveMigrations: Content['saveMigrations'] = { 6: v6to7, 8: v8to9, 9: v9to10, 10: v10to11, 11: v11to12, 13: v13to14, 15: v15to16, 18: v18to19, 19: v19to20, 21: v21to22, 22: v22to23 };
+/**
+ * v23 → v24 (0.9.10): Zähler für Bewohner zum Höchstpreis (leer – der nächste Höchstpreis-Kauf beginnt bei 1).
+ */
+function v23to24(s: any): any {
+  const rs = s.residents ?? {};
+  return { ...s, version: 24, residents: { ...rs, capBuys: rs.capBuys ?? { n: 0, caps: {} } } };
+}
+
+export const saveMigrations: Content['saveMigrations'] = { 6: v6to7, 8: v8to9, 9: v9to10, 10: v10to11, 11: v11to12, 13: v13to14, 15: v15to16, 18: v18to19, 19: v19to20, 21: v21to22, 22: v22to23, 23: v23to24 };

@@ -649,3 +649,11 @@ Eigene Entscheidungen bei der Umsetzung:
 - **Obergrenze** `capShare: 0.6`: der nächste Bewohner kostet je Gut höchstens 60 % des jetzt füllbaren Lagers – nie unerreichbar. Gilt nur für den Kaufpreis (`residentCost`), nicht für die Kurve (`residentCostAt`), damit größere Lager die Bewohner nicht teurer machen.
 - **Abgelöste Tests umgeschrieben** (`hotfix`): Marken 10/20/32/45 statt 7/8/20/35; „Aufstiegs-Bewohner ≥ 70 %“ prüft jetzt allgemein den Anker-Anteil je Epoche (vorher übersprang er Anteile < 70 %). Neu: Obergrenze, die ersten 20 höchstens 500 Nahrung.
 - Kein neuer Spielstand: Kosten werden nur berechnet.
+
+## 0.9.10 – Bewohner: Lager geben den Takt (Spieler-Idee, Mischform)
+- **Spieler-Idee:** Bewohner kosten dynamisch 60 % des Freigeschalteten, höchstens 3 zum gleichen Preis, dann Lager ausbauen. **Umgesetzt als Mischform** (vom Spieler bestätigt): Kurve bleibt (billiger Anfang), Deckel 60 % des füllbaren Lagers bleibt, neu der Takt „3 zum Höchstpreis, dann Lager“. Reine 60 % hätten schon Bewohner 2 auf ~400 Nahrung gehoben und Lagerbau bestraft.
+- **Höchstpreis-Kauf** = mindestens ein Gut liegt am Deckel. Ein Kauf unter dem Deckel setzt den Zähler zurück. Gespeichert: Zähler und die Grenzen der gedeckelten Güter beim ersten Höchstpreis-Kauf (`residents.capBuys`, Spielstand 24).
+- **„Lager ausgebaut“** = die füllbare Grenze eines dieser Güter ist größer als damals – egal ob durch Level, neue Stufe, Forschung oder Wahl. Einfacher und fairer als „ein bestimmtes Gebäude gelevelt“.
+- **Keine Sperre ohne ausbaubares Lager:** Ist für keines der gedeckelten Güter ein Lager sichtbar und nicht ausgereizt (Forschung fehlt noch), bleibt der Kauf frei – sonst säße das Dorf fest.
+- **Bot:** baut bei der Sperre ein Lager der gedeckelten Güter, wenn Arbeitsplätze leer sind.
+- **Abgelöste Tests umgeschrieben:** Versionsnummer v24 (`savecut`, `bauen`, `jungstein`, `bronze`).
