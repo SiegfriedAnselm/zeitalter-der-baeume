@@ -12,6 +12,16 @@ export interface ChangelogEntry {
 
 export const changelog: ChangelogEntry[] = [
   {
+    version: '0.9.11',
+    date: '08.12.2026',
+    title: 'Bewohner lernen langsamer',
+    points: [
+      'Bewohner brauchen etwa 2,5-mal so lange für ihre Level: Level 2 nach 12, Hauptberuf (Level 4) nach 75, Level 5 nach 180 Arbeitsminuten.',
+      'Dein Spielstand bleibt fair: Jeder Bewohner behält sein Level und seinen Fortschritt darin.',
+      'Lehrlinge (Gilde), Lagerfeuer und Schreiber beschleunigen das Lernen weiterhin.',
+    ],
+  },
+  {
     version: '0.9.10',
     date: '08.12.2026',
     title: 'Bewohner: Lager geben den Takt',

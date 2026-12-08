@@ -227,7 +227,7 @@ describe('Spielstand v20 → v21 (Ladetest)', () => {
     delete raw.build;
     const s = deserialize(JSON.stringify(raw), content);
     expect(s.version).toBe(SAVE_VERSION);
-    expect(SAVE_VERSION).toBe(24); // 0.9.10: v24 (Bewohner zum Höchstpreis)
+    expect(SAVE_VERSION).toBe(25); // 0.9.11: v25 (Bewohner lernen langsamer)
     expect(s.build).toEqual({ queue: [] });
     expect(s.nodes.lumberjack.level).toBe(3);
     expect(s.nodes.gatherer.level).toBe(2);

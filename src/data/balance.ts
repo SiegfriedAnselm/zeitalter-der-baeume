@@ -160,7 +160,9 @@ export const balance: Balance = {
     // Runde 3, Phase 3: Bewohner-Level 1–5 je Tätigkeit (statt stetiger Kurve bis ×1,8). Arbeitsminuten für Level 2–5,
     // Leistung je Level. Level 4 = Hauptberuf (danach andere Tätigkeiten nur bis Level 3); fremde Berufe (nicht in der
     // eigenen Linie, kein Quereinstieg) nur Level 1 = Hilfskraft.
-    levelMin: [6, 16, 32, 80],
+    // 0.9.11 (Spieler: „lernen viel zu schnell“): etwa ×2,5 – Hauptberuf nach 75 statt 32 Arbeitsminuten; alte
+    // Erfahrung wird beim Laden umgerechnet (gleiches Level, gleicher Fortschritt)
+    levelMin: [12, 35, 75, 180],
     levelMult: [1, 1.05, 1.13, 1.27, 1.5],
     mainLevel: 4,
     sideCap: 3,

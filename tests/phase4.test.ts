@@ -131,7 +131,7 @@ describe('Phase 4: Arbeitsplätze und Rechnung', () => {
     const r = g.state.residents.list[0];
     r.at = 'forester';
     r.career = [{ job: 'woodcutter', t: 0 }, { job: 'forester', from: 'woodcutter', t: 0 }];
-    r.xp.forester = 120; // zwei Stunden Erfahrung = Level 5
+    r.xp.forester = b.levelMin[3]; // 0.9.11: Erfahrung für Level 5 aus der Tabelle (vorher fest 120 = zwei Stunden)
     g.recompute();
     const w = workInfo(g, 'forester');
     expect(w.jobMult).toBeCloseTo(1.45);

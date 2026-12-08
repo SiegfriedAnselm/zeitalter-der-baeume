@@ -657,3 +657,8 @@ Eigene Entscheidungen bei der Umsetzung:
 - **Keine Sperre ohne ausbaubares Lager:** Ist für keines der gedeckelten Güter ein Lager sichtbar und nicht ausgereizt (Forschung fehlt noch), bleibt der Kauf frei – sonst säße das Dorf fest.
 - **Bot:** baut bei der Sperre ein Lager der gedeckelten Güter, wenn Arbeitsplätze leer sind.
 - **Abgelöste Tests umgeschrieben:** Versionsnummer v24 (`savecut`, `bauen`, `jungstein`, `bronze`).
+
+## 0.9.11 – Bewohner lernen langsamer (Spieler: „lernen viel zu schnell“)
+- **Lerntabelle** 6/16/32/80 → **12/35/75/180** Arbeitsminuten (≈ ×2,5 bis zum Hauptberuf, Level 5 ×2,25). Level 2 nicht mehr nach wenigen Minuten, der Hauptberuf ist ein Etappenziel von gut einer Stunde.
+- **Migration v24 → v25:** Erfahrung stückweise umgerechnet (alte Stufengrenzen → neue), damit niemand durch das Update Level, Hauptberuf oder Fortschritt verliert. Über Level 5 zählt sie 1:1. Die Migration v19 → v20 nutzt dafür die alte Tabelle fest (`OLD_LEVEL_MIN`), weil die Erfahrung dort noch in alten Minuten steht.
+- **Abgelöste Tests umgeschrieben:** v19 → v20 erwartet jetzt die umgerechnete Erfahrung (`berufe`), „Level 5“ in `phase4` aus der Tabelle statt fest 120 min, Versionsnummer v25.

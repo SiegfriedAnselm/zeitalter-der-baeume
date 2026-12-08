@@ -328,7 +328,8 @@ export function v19to20(s: any, content: Content): any {
     return [...set].sort((a, b) => (profs.get(a)?.epoch ?? 99) - (profs.get(b)?.epoch ?? 99))[0];
   };
   const b = content.balance.residents;
-  const levelOf = (m: number) => 1 + b.levelMin.filter((x) => m >= x - 1e-9).length;
+  // 0.9.11: feste Tabelle von damals – die Erfahrung ist hier noch in alten Minuten, v24 → v25 rechnet sie um
+  const levelOf = (m: number) => 1 + OLD_LEVEL_MIN.filter((x) => m >= x - 1e-9).length;
   const list = (s.residents?.list ?? []).map((r: any) => {
     const xp: Record<string, number> = {};
     for (const [j, m] of Object.entries((r.xp ?? {}) as Record<string, number>)) {
@@ -417,6 +418,34 @@ function v22to23(s: any): any {
   return { ...s, version: 23, energy: s.energy ?? {}, log: bronze ? [{ t, text, kind: 'info' }, ...(s.log ?? [])] : s.log ?? [] };
 }
 
+/** Arbeitsminuten für Level 2–5 bis Spielstand 24 (Runde 3, Phase 3 bis 0.9.10). */
+const OLD_LEVEL_MIN = [6, 16, 32, 80];
+
+/**
+ * v24 → v25 (0.9.11): Bewohner lernen langsamer (`levelMin`). Erfahrung stückweise umrechnen, damit jeder sein Level
+ * und den Fortschritt darin behält; über Level 5 hinaus zählt sie 1:1 weiter.
+ */
+function v24to25(s: any, content: Content): any {
+  const neu = content.balance.residents.levelMin;
+  const conv = (m: number): number => {
+    let lo = 0;
+    let nlo = 0;
+    for (let i = 0; i < OLD_LEVEL_MIN.length; i++) {
+      const hi = OLD_LEVEL_MIN[i];
+      const nhi = neu[i] ?? hi;
+      if (m < hi) return nlo + ((m - lo) / (hi - lo)) * (nhi - nlo);
+      lo = hi;
+      nlo = nhi;
+    }
+    return nlo + (m - lo);
+  };
+  const list = (s.residents?.list ?? []).map((r: any) => ({
+    ...r,
+    xp: Object.fromEntries(Object.entries((r.xp ?? {}) as Record<string, number>).map(([j, m]) => [j, conv(Number(m) || 0)])),
+  }));
+  return { ...s, version: 25, residents: { ...(s.residents ?? {}), list } };
+}
+
 /**
  * v23 → v24 (0.9.10): Zähler für Bewohner zum Höchstpreis (leer – der nächste Höchstpreis-Kauf beginnt bei 1).
  */
@@ -425,4 +454,4 @@ function v23to24(s: any): any {
   return { ...s, version: 24, residents: { ...rs, capBuys: rs.capBuys ?? { n: 0, caps: {} } } };
 }
 
-export const saveMigrations: Content['saveMigrations'] = { 6: v6to7, 8: v8to9, 9: v9to10, 10: v10to11, 11: v11to12, 13: v13to14, 15: v15to16, 18: v18to19, 19: v19to20, 21: v21to22, 22: v22to23, 23: v23to24 };
+export const saveMigrations: Content['saveMigrations'] = { 6: v6to7, 8: v8to9, 9: v9to10, 10: v10to11, 11: v11to12, 13: v13to14, 15: v15to16, 18: v18to19, 19: v19to20, 21: v21to22, 22: v22to23, 23: v23to24, 24: v24to25 };

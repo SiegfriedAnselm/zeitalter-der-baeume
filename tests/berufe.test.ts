@@ -240,9 +240,17 @@ describe('Spielstand v19 → v20 (Ladetest, kein Neustart)', () => {
     expect(s.version).toBe(SAVE_VERSION);
     const q = s.residents.list[0];
     // Fischer → Jäger, Werkzeugmacher → Holzfäller (größere Erfahrung zählt), Zimmermann am Sägewerk → Förster
-    expect(q.xp.hunter).toBe(50);
-    expect(q.xp.woodcutter).toBe(45);
-    expect(q.xp.forester).toBe(12);
+    // 0.9.11: v24 → v25 rechnet alte Minuten auf die neue Lerntabelle um (gleiches Level und gleicher Fortschritt)
+    const old = [0, 6, 16, 32, 80];
+    const neu = [0, ...content.balance.residents.levelMin];
+    const conv = (m: number) => {
+      const i = old.findIndex((x, k) => k > 0 && m < x);
+      if (i < 0) return neu[4] + (m - old[4]);
+      return neu[i - 1] + ((m - old[i - 1]) / (old[i] - old[i - 1])) * (neu[i] - neu[i - 1]);
+    };
+    expect(q.xp.hunter).toBeCloseTo(conv(50));
+    expect(q.xp.woodcutter).toBeCloseTo(conv(45));
+    expect(q.xp.forester).toBeCloseTo(conv(12));
     expect(q.xp.fisher).toBeUndefined();
     expect(q.origin).toBe('root');
     // Hauptberuf: der Startberuf mit der meisten Erfahrung ab Level 4 (Jäger); Steinmetz kommt aus dem Holzfäller,

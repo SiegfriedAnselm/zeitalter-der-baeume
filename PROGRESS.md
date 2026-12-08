@@ -1329,6 +1329,16 @@ Siehe `ENTSCHEIDUNGEN.md`, Abschnitt „Runde 3, Phase 5“.
 3. Nach drei Höchstpreis-Käufen: Führen die Sprung-Zeilen zum richtigen Lager, und ist der Kauf nach einem Level wieder frei?
 4. Fühlt sich der Takt „3 Bewohner, dann Lager“ gut an – oder nervt er?
 
+## 0.9.11: Bewohner lernen langsamer ✅ (Spielstand v25)
+- Lerntabelle 6/16/32/80 → 12/35/75/180 Arbeitsminuten; Migration v24 → v25 rechnet die Erfahrung um (Level und Fortschritt bleiben).
+- Sim 16 h: erster Hauptberuf 34 min → 1 h 1 min, erste Beförderung 1 h 8 min; Jungsteinzeit 1 h 7 (zuletzt jetzt der Meilenstein „4 Hauptberufe“), Bronzezeit 2 h 29 (vorher 2 h 26); Stunde 1 ohne Neuigkeit höchstens 2:40 (vorher 6:50); kein Stillstand; 1176 Level, beste Welle 118.
+- Tests 358 grün (2 neue, 2 abgelöste umgeschrieben).
+
+### Bitte auf dem Handy testen (0.9.11)
+1. Alter Spielstand lädt; deine Bewohner haben dasselbe Level wie vorher.
+2. Fühlt sich das Lerntempo jetzt richtig an – Hauptberuf nach gut einer Stunde Arbeit?
+3. Ist die Jungsteinzeit (Meilenstein 4 Hauptberufe) dadurch zu zäh geworden?
+
 ## Offen / Ideen für später
 - Wellen: Der Bot hängt ohne Prestige lange um Welle 19 (2–5 h) und erreicht nach 20 h etwa Welle 59; der Gegnerschaden (×1,15/Welle) überholt die Mauer schnell. Spielbar, aber für echte Spieler beobachten.
 - Bronzezeit: Kupfer, Zinn, Federn und Wolle liegen oft (etwa 40–65 % der Zeit) am Lagerlimit.
