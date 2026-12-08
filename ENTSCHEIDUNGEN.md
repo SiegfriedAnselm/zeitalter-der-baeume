@@ -641,3 +641,11 @@ Eigene Entscheidungen bei der Umsetzung:
 - **Bot:** verteilt Energie automatisch; verfolgt Meilensteine „Gebäude mit Energie“ und „n hergestellt“ und Tribut-Güter über die ganze Kette (Forschung, Zwischengut, „n X hergestellt“ als Freischaltung). Vergleichs-Bot ohne Ochsen-Verteilen in der Sim.
 - **Sim:** Versorgung (leer/voll) auch für Epoche 3 und für Bronze, Salz, Leinen; Engpässe für Jungsteinzeit und Bronzezeit getrennt; eigener Abschnitt Verderb/Energie mit E4-Bedingungen.
 - **Abgelöste Tests umgeschrieben:** Version v23 (`bauen`, `savecut`, `jungstein`), „ab E4 kein Meilenstein“ gilt jetzt ab E5 (`research`), Leder nicht mehr im E4-Tribut (`food`: jetzt Leinen/Pökelfleisch).
+
+## Hotfix 0.9.9 – Bewohner günstiger (Spieltest nach 0.9.8)
+- **Anlass:** 35 leere Arbeitsplätze; Bewohner 8 kostete 12 000 Nahrung, das echte Lager in der Bronzezeit fasste 7 000 – der Bot hing 10 h bei 7 Bewohnern (78 % der Arbeitsplatz-Zeit leer).
+- **Ursache:** Der Bezug „Lagergrenze der Epoche“ nahm jede Lagerstufe, die in der Epoche frei wird; Stufen wachsen ×20, echte Spieler haben sie lange nicht. Dazu lagen die Marken 7 und 8 direkt hintereinander.
+- **Bezug eine Stufe tiefer** (`storeRefStageLag: 1`), **Anteil** E1 50 %, E2 60 %, ab E3 35 % (statt 85 %), **Marken** 10/20/32/45 (ages.ts, nur noch Kostenanker) und ab E5 60/78/100/128/158/190.
+- **Obergrenze** `capShare: 0.6`: der nächste Bewohner kostet je Gut höchstens 60 % des jetzt füllbaren Lagers – nie unerreichbar. Gilt nur für den Kaufpreis (`residentCost`), nicht für die Kurve (`residentCostAt`), damit größere Lager die Bewohner nicht teurer machen.
+- **Abgelöste Tests umgeschrieben** (`hotfix`): Marken 10/20/32/45 statt 7/8/20/35; „Aufstiegs-Bewohner ≥ 70 %“ prüft jetzt allgemein den Anker-Anteil je Epoche (vorher übersprang er Anteile < 70 %). Neu: Obergrenze, die ersten 20 höchstens 500 Nahrung.
+- Kein neuer Spielstand: Kosten werden nur berechnet.

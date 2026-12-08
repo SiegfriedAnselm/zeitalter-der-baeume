@@ -13,7 +13,7 @@ const W = balance.ageWaveTargets;
 export const ages: AgeDef[] = [
   { n: 1, name: 'Urzeit', color: '#8a7a64', cost: {}, wave: 0, doctrines: [], desc: 'Holz, Nahrung, Steine, Schilf und die ersten Werkzeuge' },
   {
-    n: 2, name: 'Jungsteinzeit', color: '#6f8a4a', wave: W[2], residents: 7,
+    n: 2, name: 'Jungsteinzeit', color: '#6f8a4a', wave: W[2], residents: 10,
     // Tribut aus Urzeit-Gütern (Seil, Fell, Jagdspeer statt nur Holz/Nahrung/Stein)
     cost: { logs: 200, food: 200, stone: 80, ropes: 30, fur: 25, huntspear: 10 },
     // Meilenstein: Die Urzeit führt Bewohner und Berufe ein – 4 Bewohner mit Hauptberuf (Level 4 in einer Tätigkeit)
@@ -26,7 +26,7 @@ export const ages: AgeDef[] = [
     ],
   },
   {
-    n: 3, name: 'Bronzezeit', color: '#b0793a', wave: W[3], residents: 8,
+    n: 3, name: 'Bronzezeit', color: '#b0793a', wave: W[3], residents: 20,
     // Tribut aus Jungsteinzeit-Gütern (PK Epoche 2: Ziegel, Fladenbrot, Leder, Tongefäße, Holzkohle)
     cost: { planks: 60, blocks: 30, bricks: 40, flatbread: 40, leather: 15, pots: 10, coal: 30 },
     // Meilenstein: levelbare Forschung und der erste Beförderungsberuf (Förster, Köhler, Steinmetz …)
@@ -41,7 +41,7 @@ export const ages: AgeDef[] = [
   {
     // Runde 3, Phase 5: Tribut aus den neuen Ketten der Bronzezeit (Bronze, Bronzewerkzeug, Pökelfleisch, Leinen, Platten,
     // Stoff); Meilenstein: Energie für 4 Gebäude und 150 Nahrung konserviert (Pökelfleisch, Lebenszeit)
-    n: 4, name: 'Eisenzeit (Antike)', color: '#5b6470', wave: W[4], residents: 20,
+    n: 4, name: 'Eisenzeit (Antike)', color: '#5b6470', wave: W[4], residents: 32,
     cost: { bronze: 120, chisel: 15, sickle: 15, saltmeat: 60, linen: 40, plates: 30, cloth: 30 },
     milestone: [{ energized: 4 }, { stat: 'made:preserved', gte: 150 }],
     desc: 'Eisenerz, Eisen, Gold und Münzen, Marmor, Glaube & Kultur, erstes Wunder, Ballista.',
@@ -50,7 +50,7 @@ export const ages: AgeDef[] = [
   {
     // Bedingungen des alten Antike-Aufstiegs (die Antike ist jetzt Teil der Eisenzeit) und Kosten des Mittelalters
     // Meilenstein (Schwertkämpfer + Träger) kommt mit Phase 6
-    n: 5, name: 'Mittelalter', color: '#6b4f8a', wave: W[5], residents: 35,
+    n: 5, name: 'Mittelalter', color: '#6b4f8a', wave: W[5], residents: 45,
     cost: { marble: 400, coins: 500, faith: 300, knowledge: 6000 },
     desc: 'Stahl, Burgen, Ritter, Feuerturm, Windmühle.',
     doctrines: doctrines(5, 'Gilden', 'Kirche', 'Lehnswesen'),

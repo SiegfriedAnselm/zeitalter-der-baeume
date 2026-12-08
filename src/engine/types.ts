@@ -677,6 +677,13 @@ export interface ResidentBalance {
   extraCost: Array<{ from: number; cost: Record<Id, number>; made?: boolean; anchor?: Record<number, number> }>;
   /** Lagergrenze einer Epoche: jedes Lager auf der Stufe, die in dieser Epoche frei wird, auf diesem Level, mit der Lager-Forschung der Epoche. */
   storeRefLevel: number;
+  /**
+   * Hotfix 0.9.9 (Spieltest): Die Lager-Stufen wachsen je Stufe stark; der Bezug nimmt so viele Stufen weniger als in
+   * der Epoche frei werden (mindestens Stufe 1) – näher an dem, was Spieler wirklich gebaut haben.
+   */
+  storeRefStageLag: number;
+  /** Hotfix 0.9.9: Kein Gut des nächsten Bewohners kostet mehr als dieser Anteil der aktuellen (füllbaren) Lagergrenze. */
+  capShare: number;
   /** Bewohner-Marken für Epochen, deren Aufstieg keine Bewohnerzahl verlangt (Epoche → Bewohnerzahl). */
   marks: Record<number, number>;
   /** Arbeitsplätze eines Kettenglieds je Stufe. */

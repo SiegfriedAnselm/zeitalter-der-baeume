@@ -1303,6 +1303,20 @@ Siehe `ENTSCHEIDUNGEN.md`, Abschnitt „Runde 3, Phase 5“.
 9. Leiste oben: Bleibt sie trotz Salz, Ochsen, Leinen ruhig genug?
 10. Dorf-Blatt: Sind die drei Bedingungen für die Eisenzeit machbar? Vor allem Welle 120.
 
+## Hotfix 0.9.9: Bewohner günstiger ✅ (Spielstand bleibt v23)
+- Spieltest: 35 leere Arbeitsplätze, Bewohner kaum bezahlbar. Bewohner 8 kostete 12 000 Nahrung bei 7 000 Lager.
+- Bezug eine Lager-Stufe tiefer, kleinere Anteile, Marken 10/20/32/45, Obergrenze 60 % des jetzigen Lagers (ENTSCHEIDUNGEN.md).
+- Sim 16 h vorher → nachher: leere Arbeitsplatz-Zeit 78 % → 23 %; Bewohner nach 2 h 7 → 18, nach 8 h 7 → 36; Bronzezeit 3 h 36 → 2 h 26; Level gesamt 719 → 1092; beste Welle 79 → 99. Eisenzeit weiter nie (Wellenziel 120).
+- Tests 351 grün (2 neue, 2 abgelöste umgeschrieben).
+- Nebenwirkungen in der Sim (Bot kauft jetzt gierig Bewohner): längste Strecke ohne Neuigkeit in Stunde 1 6:50 (vorher 1:44; das Wissen für „Vorratsgruben“ kommt später), Jungsteinzeit kürzer (1 h 15) und dort knapp Quader 83 %, Rinde 82 %, Nahrung 71 %; Bronzezeit knapp Sichel 82 %, Bronzemeißel 71 % (Tongefäße nicht mehr). Kein Stillstand (nichts bezahlbar) über 0 s. Gehört ins Balancing (Phase 10).
+
+### Bitte auf dem Handy testen (0.9.9)
+1. Alter Spielstand lädt; der nächste Bewohner ist jetzt viel günstiger.
+2. Füllen sich die leeren Arbeitsplätze in angenehmem Tempo – oder ist es jetzt zu billig?
+3. Steigt der Preis spürbar, aber nicht abrupt?
+4. Kann man den nächsten Bewohner immer irgendwann bezahlen, ohne das Lager auszubauen?
+5. Fühlt sich die Bronzezeit mit mehr Bewohnern flüssiger an?
+
 ## Offen / Ideen für später
 - Wellen: Der Bot hängt ohne Prestige lange um Welle 19 (2–5 h) und erreicht nach 20 h etwa Welle 59; der Gegnerschaden (×1,15/Welle) überholt die Mauer schnell. Spielbar, aber für echte Spieler beobachten.
 - Bronzezeit: Kupfer, Zinn, Federn und Wolle liegen oft (etwa 40–65 % der Zeit) am Lagerlimit.

@@ -12,6 +12,16 @@ export interface ChangelogEntry {
 
 export const changelog: ChangelogEntry[] = [
   {
+    version: '0.9.9',
+    date: '08.12.2026',
+    title: 'Bewohner günstiger',
+    points: [
+      'Neue Bewohner kosten deutlich weniger: Die ersten 20 kosten höchstens etwa 450 Nahrung (vorher kostete der 8. schon über 12 000).',
+      'Kein Bewohner kostet mehr als 60 % von dem, was dein Lager gerade fassen kann – der nächste ist also immer erreichbar.',
+      'Die Kosten steigen gleichmäßiger: Marken bei 10, 20, 32 und 45 Bewohnern statt 7, 8, 20 und 35.',
+    ],
+  },
+  {
     version: '0.9.8',
     date: '08.12.2026',
     title: 'Bronzezeit: Verderb, Salz und Ochsen',

@@ -5,7 +5,7 @@ import { finishBattle, startBattle } from '../src/engine/combat';
 import { effectValue } from '../src/engine/formulas';
 import { Game } from '../src/engine/game';
 import { D } from '../src/engine/num';
-import { buyResident, epochCap, epochStores, residentBlock, residentCap, residentCost, residentCostAt, residentEpoch, residentMarks } from '../src/engine/residents';
+import { buyResident, epochCap, epochStores, fillableCap, residentBlock, residentCap, residentCost, residentCostAt, residentEpoch, residentMarks } from '../src/engine/residents';
 import { validateContent } from '../src/engine/validate';
 import { supersede } from '../src/engine/game/shop';
 import { OldSaveError, SAVE_VERSION, deserialize, parseRaw, runMigrations, serialize } from '../src/engine/state';
@@ -206,7 +206,8 @@ describe('Fähigkeiten nur während einer Welle', () => {
 
 // Runde 3, Phase 2.6 (Spieltest 0.8.0): Bewohnerkosten an den Lagern ausgerichtet
 describe('Bewohnerkosten an den Lagern', () => {
-  it('jeder Bewohner bis zur höchsten Grenze passt in die Lager seiner Epoche; der Aufstiegs-Bewohner kostet ≥ 70 % davon', () => {
+  // Hotfix 0.9.9: Anteil je Epoche aus balance (statt fest ≥ 70 %), Bezug eine Lager-Stufe tiefer
+  it('jeder Bewohner bis zur höchsten Grenze passt in die Lager seiner Epoche; der Marken-Bewohner kostet seinen Anker-Anteil', () => {
     const g = new Game(content);
     const marks = residentMarks(g);
     // Runde 3, Phase 3: Das Wohnhaus hat keine Obergrenze mehr – geprüft wird bis zur letzten Marke; das Wohnhaus muss
@@ -232,15 +233,46 @@ describe('Bewohnerkosten an den Lagern', () => {
         const x = b.extraCost.find((y) => r in y.cost);
         const anchor = x?.anchor ?? b.anchor;
         const share = anchor[e] ?? Object.entries(anchor).filter(([k]) => +k <= e).pop()?.[1] ?? Object.values(anchor)[0];
-        if (share < 0.7) continue; // Werkzeuge: bewusst kleiner Anker (ENTSCHEIDUNGEN.md)
-        expect(v.toNumber() / epochCap(g, e, r)!.toNumber(), `Aufstieg E${e} (Bewohner ${m}): ${r}`).toBeGreaterThanOrEqual(0.7);
+        if (x && m <= x.from) continue; // Zusatzgut beginnt genau hier mit seiner Grundmenge
+        expect(v.toNumber() / epochCap(g, e, r)!.toNumber(), `Marke E${e} (Bewohner ${m}): ${r}`).toBeGreaterThanOrEqual(share * 0.99);
       }
     }
   });
 
-  it('die Aufstiegszahlen aus ages.ts sind die Marken: 7 → E2, 8 → E3, 20 → E4, 35 → E5', () => {
+  // Hotfix 0.9.9 (Spieltest): Marken weiter auseinander – vorher 7 → 8 in einem Schritt (Bewohner 8 kostete 12 000 Nahrung)
+  it('die Bewohnerzahlen aus ages.ts sind die Marken: 10 (Ende E1), 20 (E2), 32 (E3), 45 (E4)', () => {
     const g = new Game(content);
-    expect(residentMarks(g).slice(0, 4)).toEqual([[1, 7], [2, 8], [3, 20], [4, 35]]);
+    expect(residentMarks(g).slice(0, 4)).toEqual([[1, 10], [2, 20], [3, 32], [4, 45]]);
+  });
+
+  it('Hotfix 0.9.9: der nächste Bewohner kostet nie mehr als capShare des jetzigen Lagers', () => {
+    const g = new Game(content);
+    const share = content.balance.residents.capShare;
+    g.state.age = 3;
+    for (let i = 1; i < 25; i++) g.state.residents.list.push({ ...g.state.residents.list[0], id: 100 + i, name: 'B' + i });
+    g.state.nodes.house = { tier: 1, level: 20 };
+    g.state.nodes.hunter = { tier: 1, level: 1 };
+    g.state.nodes.gatherer = { tier: 1, level: 1 };
+    g.state.nodes.lumberjack = { tier: 1, level: 1 };
+    g.state.stats['made:cloth'] = D(1);
+    g.recompute();
+    const raw = residentCostAt(g, 26);
+    const cost = residentCost(g);
+    let clamped = false;
+    for (const [r, v] of Object.entries(cost)) {
+      const cap = fillableCap(g, r);
+      if (cap && cap.gt(0)) expect(v.toNumber(), r).toBeLessThanOrEqual(Math.ceil(cap.toNumber() * share));
+      if (v.lt(raw[r])) clamped = true;
+    }
+    expect(clamped).toBe(true);
+    // volle Lager reichen also immer
+    for (const r of Object.keys(cost)) g.setRes(r, g.cap(r)!);
+    expect(residentBlock(g)).toBeNull();
+  });
+
+  it('Hotfix 0.9.9: die ersten 20 Bewohner kosten höchstens 500 Nahrung', () => {
+    const g = new Game(content);
+    for (let k = 2; k <= 20; k++) expect(residentCostAt(g, k, true).food.toNumber(), `Bewohner ${k}`).toBeLessThanOrEqual(500);
   });
 
   it('Ladetest: ein Stand mit 29 Bewohnern in E4 kann bei vollen Lagern wieder Bewohner kaufen', () => {

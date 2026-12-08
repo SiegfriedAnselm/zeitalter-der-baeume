@@ -134,7 +134,10 @@ export const balance: Balance = {
     // steigen die Kosten auf Marken zu: Der letzte Bewohner, den ein Aufstieg verlangt (ages.ts: 7, 8, 20, 35), kostet
     // `anchor` × die Lagergrenze seiner Epoche – man lässt die Lager fast volllaufen. Grundpreis: Bewohner 2 = 10 Nahrung.
     cost: { food: 10 },
-    anchor: { 1: 0.85, 2: 0.85, 3: 0.85, 4: 0.85, 5: 0.85, 6: 0.85, 7: 0.85, 8: 0.85, 9: 0.85, 10: 0.85 },
+    // Hotfix 0.9.9 (Spieltest: 35 leere Plätze, Bewohner 8 kostete 12 000 Nahrung bei 7 000 Lager): Bezug eine Lager-Stufe
+    // tiefer (`storeRefStageLag`), Anteil kleiner, Marken weiter auseinander (ages.ts: 10, 20, 32, 45) und nie mehr als
+    // `capShare` des jetzigen Lagers
+    anchor: { 1: 0.5, 2: 0.6, 3: 0.35, 4: 0.35, 5: 0.35, 6: 0.35, 7: 0.35, 8: 0.35, 9: 0.35, 10: 0.35 },
     // Ab dem 10. Bewohner ein Bett (Bretter), Stoff sobald es Stoff gibt, ab dem 30. Werkzeuge (Steinhammer) – je mit Anker.
     // Werkzeuge entstehen einzeln am Werkplatz (2/min): ihr Anker ist kleiner, sonst dauert das Volllaufen Tage.
     extraCost: [
@@ -143,8 +146,10 @@ export const balance: Balance = {
       { from: 30, cost: { stonehammer: 2 }, anchor: { 4: 0.05 } },
     ],
     storeRefLevel: 1,
+    storeRefStageLag: 1,
+    capShare: 0.6,
     // Epochen ohne Bewohner-Bedingung im Aufstieg (ab E5): Marken bis über die höchste Bewohnergrenze hinaus
-    marks: { 5: 50, 6: 70, 7: 95, 8: 125, 9: 155, 10: 190 },
+    marks: { 5: 60, 6: 78, 7: 100, 8: 128, 9: 158, 10: 190 },
     slotsPerTier: 1,
     // Runde 3, Phase 2 (Plan 2.7): leere Plätze nur noch 15 % (statt 65 %), die Startberufe Jäger, Sammler und Holzfäller 50 %
     unstaffed: 0.15,

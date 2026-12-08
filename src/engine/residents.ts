@@ -255,7 +255,7 @@ export function epochStores(g: Game, epoch: number): Game {
     // Runde 3, Phase 2.8: die höchste Stufe (eigener Knoten), die es in dieser Epoche schon gibt
     const stages = ref.stagesOf.get(n.id) ?? [n];
     const t = stages.filter((s) => ref.epochOf(s.id) <= epoch).length;
-    ref.setStage(n.id, t, Math.min(b.residents.storeRefLevel, n.maxLevel ?? b.maxLevel));
+    ref.setStage(n.id, Math.max(1, t - b.residents.storeRefStageLag), Math.min(b.residents.storeRefLevel, n.maxLevel ?? b.maxLevel));
   }
   for (const r of g.content.research) if (r.ring <= epoch) ref.state.research.done[r.id] = 1;
   ref.recompute();
@@ -337,7 +337,16 @@ function amountFor(g: Game, res: Id, base: number, from: number, anchor: Record<
 export function residentCost(g: Game): Record<Id, Decimal> {
   const n = g.state.residents.list.length;
   if (n === 0) return {};
-  return residentCostAt(g, n + 1);
+  const out = residentCostAt(g, n + 1);
+  // Hotfix 0.9.9: nie mehr als `capShare` des Lagers, das man jetzt füllen kann – der nächste Bewohner ist immer erreichbar
+  const share = g.balance.residents.capShare;
+  for (const [r, v] of Object.entries(out)) {
+    const cap = fillableCap(g, r);
+    if (!cap || cap.lte(0)) continue;
+    const max = cap.mul(share).ceil();
+    if (v.gt(max)) out[r] = max;
+  }
+  return out;
 }
 
 /** Kosten des k-ten Bewohners (k ≥ 2), ohne die `made`-Prüfung für Tests und Anzeigen schon mit Stoff. */
