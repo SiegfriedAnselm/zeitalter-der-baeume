@@ -36,6 +36,14 @@ export const economyNodes: NodeDef[] = [
     hint: 'Mit Rädern ginge es leichter. (Bronzezeit, Trampelpfade)',
     discoverText: 'Bronzebeschläge machen stabile Räder möglich: Ochsenkarren!',
     effects: [{ type: 'stat', key: 'x:delivery', amount: 0.15 }],
-    cost: { tiers: [{ bronze: 10, plates: 10 }, { iron: 8, coins: 4 }, { iron: 15, coins: 8 }] },
+    // Runde 3, Phase 5: Ochsen ziehen die Karren (sie fehlen dann als Energie)
+    cost: { tiers: [{ bronze: 10, plates: 10, oxen: 2 }, { iron: 8, coins: 4 }, { iron: 15, coins: 8 }] },
+  },
+  {
+    // Runde 3, Phase 5: Wirtschaft › Energie – verstärkt jeden eingesetzten Ochsen
+    id: 'yokes', category: 'energy', name: 'Joch und Geschirr', icon: 'horse', hireLabel: 'Bauen',
+    desc: 'Gepolsterte Joche und Lederzeug: Jeder eingesetzte Ochse bringt mehr (+10 % des Bonus je Level, z. B. Pflug +50 % → +55 %).',
+    effects: [{ type: 'stat', key: 'energy%:ox', amount: 0.1, growth: 1 }],
+    cost: { tiers: [{ leather: 15, ropes: 15, oxen: 1 }, { iron: 6, leather: 20 }] },
   },
 ];

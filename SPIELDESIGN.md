@@ -107,18 +107,18 @@ Ebene 3  Eine Kategorie als radialer Baum mit Epochenringen, z. B. Holz → Holz
 
 Ringe, Kosten-Epochen, Aufstiegs-Daten, Stufen-Sperren, Offline-Tabelle, Doktrinen, 3D-Karte und Sim werden in Phase 1 vollständig auf 10 umgestellt, auch wenn Inhalte fehlen; leere Epochen sind mit vorhandenen Inhalten spielbar, Epoche 10 ist bis Phase 13 gesperrt.
 
-### 4.1 Aufstieg: drei Bedingungen [umgesetzt: Phase 4, 0.9.7 – E2 und E3 mit Meilenstein, ab E4 kommt er mit der jeweiligen Phase]
+### 4.1 Aufstieg: drei Bedingungen [umgesetzt: Phase 4, 0.9.7 – E2 und E3; E4 mit Phase 5, 0.9.8; ab E5 kommt der Meilenstein mit der jeweiligen Phase]
 
 Jeder Aufstieg braucht **alle drei** (Plan 2.5):
 1. **Wellenziel** – eine bestimmte Welle überstehen (Abschnitt 14).
 2. **Tribut** – typische Güter der Epoche opfern (sie sind danach weg).
 3. **Epochen-Meilenstein** – eine Mindestzahl in dem System, das diese Epoche neu einführt.
 
-| Aufstieg | Wellenziel | Tribut (Startwerte, vom Spieler bestätigt, Phase 0b) | Epochen-Meilenstein |
+| Aufstieg | Wellenziel | Tribut (E2/E3 vom Spieler bestätigt in Phase 5, E4 Startwert aus Phase 5, ab E5 Startwerte aus Phase 0b) | Epochen-Meilenstein |
 |---|---|---|---|
-| 1 → 2 | Welle **20** | 150 Fleisch, 300 Holz, 20 Steinwerkzeuge (im Spiel seit 0.9.7: 200 Stämme, 200 Nahrung, 80 Steine, 30 Seile, 25 Felle, 10 Jagdspeere – Rückfrage an den Spieler) | **4 Bewohner mit Hauptberuf** (Level 4 in einer Tätigkeit) |
-| 2 → 3 | Welle **60** | 400 Getreide, 200 Ziegel, 60 Leder (im Spiel seit 0.9.7: 60 Bretter, 30 Quader, 40 Ziegel, 40 Fladenbrot, 15 Leder, 10 Tongefäße, 30 Holzkohle – Rückfrage an den Spieler) | **8 Forschungs-Level** und **3 Beförderungen** |
-| 3 → 4 | Welle **120** | 300 Bronze, 200 Pökelfleisch, 100 Leinen | **4 Gebäude mit Energie** (Ochsen) und **100 haltbare Nahrung** (Pökelfleisch) im Vorrat |
+| 1 → 2 | Welle **20** | **200 Stämme, 200 Nahrung, 80 Steine, 30 Seile, 25 Felle, 10 Jagdspeere** (bestätigt; ~~150 Fleisch, 300 Holz, 20 Steinwerkzeuge~~ [VERALTET: Phase 5]) | **4 Bewohner mit Hauptberuf** (Level 4 in einer Tätigkeit) |
+| 2 → 3 | Welle **60** | **60 Bretter, 30 Quader, 40 Ziegel, 40 Fladenbrot, 15 Leder, 10 Tongefäße, 30 Holzkohle** (bestätigt; ~~400 Getreide, 200 Ziegel, 60 Leder~~ [VERALTET: Phase 5]) | **8 Forschungs-Level** und **3 Beförderungen** |
+| 3 → 4 | Welle **120** | **120 Bronze, 15 Bronzemeißel, 15 Sicheln, 60 Pökelfleisch, 40 Leinen, 30 Platten, 30 Stoff** (umgesetzt 0.9.8; ~~300 Bronze, 200 Pökelfleisch, 100 Leinen~~) | **4 Gebäude mit Energie** (Ochsen) und **150 haltbare Nahrung konserviert** (hergestellt, nicht im Vorrat – sonst wäre es ein zweiter Tribut) |
 | 4 → 5 | Welle **200** | 500 Eisenbarren, 600 Brot, 60 Schwerter | **20 Soldaten** (davon 10 Schwertkämpfer) und **5 Träger** im Einsatz |
 | 5 → 6 | Welle **300** | 400 Stahl, 30 Pferde, 300 Quaderstein | **4 Teamjobs voll besetzt** und **10 Reiter** |
 | 6 → 7 | Welle **420** | 200 Bücher, 400 Schießpulver, 300 Glas | **25 Forschungs-Level mit Büchern** und **Aufklärung Stufe 5** |
@@ -183,18 +183,20 @@ Alle Freischaltbedingungen stehen in den Daten.
 - Auch **Waffen und Rüstungen** gehen nach jeder Welle zum Teil kaputt [GEPLANT: Phase 7].
 - Betriebsstoffe statt Werkzeug bleiben, wo sie passen (Jäger: Knochenspeer statt heute Pfeile [Phase 2], Fischer: Seile).
 
-### 6.5 Verderb und Konservierung [GEPLANT: Phase 5]
+### 6.5 Verderb und Konservierung [umgesetzt: Phase 5, 0.9.8 – Salz und Pökelfleisch; Räucherei usw. mit ihren Epochen]
 - Epoche 1–2: nichts verdirbt, nur das Lager ist begrenzt.
 - Ab Epoche 3 verdirbt Nahrung: Fleisch, Fisch, Beeren, Eier schnell; Brot, Fladenbrot, gebratenes Fleisch mittel; Getreide, Mehl langsam; Pökel- und Räucherfleisch kaum.
 - Gegenmittel nach Epoche: Salz → Pökelfleisch (3), Räucherei (4), Konserven (7), Kühlhaus mit Strom (8), Stasis-Rune (10).
 - Anzeige „verdirbt in …“ und Verderb-Verlust im Nahrungs-Blatt. **Verdorbenes zählt als Gut** (Rohstoff für Verfall in Epoche 10).
+- Umgesetzt als Halbwertszeit je Gut (`shelfMin`): Beeren, Fleisch, Fisch, Milch und Eier 30 min; Fladenbrot und gebratenes Fleisch 90 min; Getreide 6 h; Pökelfleisch ~50 h. Kornspeicher-Stufen (−4 % je Level, bis −50 %) und die Forschung Einsalzen (−10 %) bremsen. Was verdirbt, landet (bis zum Lager) als „Verdorbenes“ im Kornspeicher. Offline verdirbt es im selben Tempo wie die Produktion läuft.
 
-### 6.6 Energie [GEPLANT: Phase 5 (Gerüst), danach je Epoche]
+### 6.6 Energie [umgesetzt: Phase 5, 0.9.8 – Gerüst und Ochsen; Wasser, Wind, Dampf, Strom folgen]
 - Gebäude mit Energie-Anschluss laufen ohne Energie mit Grundtempo, mit Energie deutlich schneller. Energiequellen versorgen eine begrenzte Zahl Gebäude; **der Spieler verteilt**.
 - Muskelkraft (1–2) → **Ochsen** (3: Pflug +50 % Ernte, Göpel; fressen Getreide) → **Wasserrad** (4: nur auf begrenzten **Fluss-Knoten**, je Rad 2 Gebäude: Mühle, Blasebalg am Rennofen, Sägewerk) → **Windmühle** (5, schwankend 50–150 %), Hammerwerk → Pumpwerke (6) → **Dampf** (7: Kessel versorgt z. B. 4 Fabriken; fehlt Dampf, laufen alle anteilig langsamer) → **Strom** (8: Prioritäten; bei Mangel fallen zuerst Gebäude mit niedriger Priorität aus) → **Fusion, Solar, Akkus** (9) → **Mana** (10, nur magische Gebäude).
+- Umgesetzt als allgemeine Regel (`src/engine/game/energy.ts`, Inhalte in `src/data/energy.ts`): Energie-Art mit Einheiten (Bestand eines Guts, z. B. Ochsen, plus Kennzahl `energy:<art>` für Quellen-Knoten) und Unterhalt; Gebäude mit Anschluss (`NodeDef.energy`, Bonus je Art); der Spieler teilt Einheiten zu (Wirtschaft › Energie, oder im Knoten-Blatt). Mehr angeschlossene Gebäude als Einheiten oder fehlender Unterhalt → alle anteilig schwächer. Ochsen: Ochsenzucht (Getreide + Wasser → Ochse), je Ochse 1 Getreide/min; Anschluss Feld +50 %, Flachsfeld +50 %, Brunnen +40 %, Steinbruch +40 %, Lehmgrube +30 %; Joch und Geschirr / Forschung Joch und Pflug +10 % je Stufe.
 
 ### 6.7 Brennstoff als roter Faden (PK 0.2)
-Holz (1) → Holzkohle (2–5) → + Steinkohle (6) → Koks, Dampf (7) → Strom (8) → Solar/Fusion + Akkus (9) → Mana (10). Alte Brennstoffe verschwinden nicht: Ein Gebäude läuft mit dem alten Brennstoff weiter, bis es per Upgrade umgestellt wird. Holz bleibt bis zum Ende Baumaterial. [GEPLANT: Phase 5 ff.]
+Holz (1) → Holzkohle (2–5) → + Steinkohle (6) → Koks, Dampf (7) → Strom (8) → Solar/Fusion + Akkus (9) → Mana (10). Alte Brennstoffe verschwinden nicht: Ein Gebäude läuft mit dem alten Brennstoff weiter, bis es per Upgrade umgestellt wird. Holz bleibt bis zum Ende Baumaterial. [umgesetzt für Holz/Holzkohle: Phase 5, 0.9.8 – Schmelze und Saline verbrennen Holz oder (länger, +25 %) Holzkohle, Wahl „Brennstoff“ im Blatt; ab Epoche 6 weiter]
 
 ### 6.8 Logistik
 - **Bis Epoche 3:** wie heute. Lieferung startet bei 100 %, Logistik-Knoten (Tragekörbe, Ordentliches Stapeln, Trampelpfade, Ochsenkarren) steigern multiplikativ über 100 % hinaus, wirken auf alles aus den Abbauzonen.

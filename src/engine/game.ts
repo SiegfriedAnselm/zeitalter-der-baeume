@@ -114,6 +114,7 @@ import * as age from './game/age';
 import * as sources from './game/sources';
 import * as flowsMod from './game/flows';
 import * as build from './game/build';
+import * as energy from './game/energy';
 
 export class Game {
   readonly content: Content;
@@ -163,6 +164,9 @@ export class Game {
   /** intern (für die Module in game/) */ flowOut: Record<Id, Decimal> = {};
   /** intern (für die Module in game/) */ fullWarned = new Set<Id>();
   /** intern (für die Module in game/) */ learnRefreshedAt = 0;
+  /** intern: Runde 3, Phase 5 – gedeckter Anteil des Energie-Unterhalts je Art (zuletzt im Tick) und Merker für recompute. */
+  energyFed: Record<Id, number> = {};
+  /** intern */ energySeen: Record<Id, string> = {};
 
   constructor(content: Content, state?: GameState) {
     this.content = content;
@@ -596,6 +600,94 @@ export class Game {
 
   consumeWear(def: NodeDef, e: Effect, st: NodeState, amount: Decimal, m: MachineInfo) {
     return production.consumeWear(this, def, e, st, amount, m);
+  }
+
+  // ------------------------------------------------------------ Verderb (Runde 3, Phase 5)
+
+  /** Verderb je Sekunde als Anteil des Bestands (0 = verdirbt nicht). */
+  spoilRate(id: Id) {
+    return production.spoilRate(this, id);
+  }
+
+  spoilMult(id: Id) {
+    return production.spoilMult(this, id);
+  }
+
+  /** Verderb-Verlust je Minute bei aktuellem Bestand (über der Rücklage). */
+  spoilPerMin(id: Id): number {
+    const rate = this.spoilRate(id);
+    if (!rate) return 0;
+    const above = Math.max(0, (this.state.res[id]?.toNumber() ?? 0) - (this.resById.get(id)?.reserve ?? 0));
+    return above * (1 - Math.exp(-rate * 60));
+  }
+
+  /** Halbwertszeit in Sekunden (nach so langer Zeit ist die Hälfte verdorben) – oder 0. */
+  spoilHalfSec(id: Id): number {
+    const rate = this.spoilRate(id);
+    return rate ? Math.LN2 / rate : 0;
+  }
+
+  // ------------------------------------------------------------ Energie (Runde 3, Phase 5)
+
+  energyDef(kind: Id) {
+    return energy.energyDef(this, kind);
+  }
+
+  energyKinds() {
+    return energy.energyKinds(this);
+  }
+
+  energySupply(kind: Id) {
+    return energy.energySupply(this, kind);
+  }
+
+  energyUsers(kind: Id) {
+    return energy.energyUsers(this, kind);
+  }
+
+  energyHooks(kind: Id) {
+    return energy.energyHooks(this, kind);
+  }
+
+  energyRatio(kind: Id) {
+    return energy.energyRatio(this, kind);
+  }
+
+  energyBonus(id: Id, kind: Id) {
+    return energy.energyBonus(this, id, kind);
+  }
+
+  energyFactor(id: Id) {
+    return energy.energyFactor(this, id);
+  }
+
+  energizedCount(kind?: Id) {
+    return energy.energizedCount(this, kind);
+  }
+
+  energyFree(kind: Id) {
+    return energy.energyFree(this, kind);
+  }
+
+  energyUpkeep(kind: Id) {
+    return energy.energyUpkeep(this, kind);
+  }
+
+  /** Zugeteilte Energie-Art einer Linie (oder undefined). */
+  energyOf(id: Id): Id | undefined {
+    return this.state.energy?.[this.nodeById.get(id)?.base ?? id];
+  }
+
+  setEnergy(id: Id, kind: Id | undefined) {
+    const ok = energy.setEnergy(this, id, kind);
+    if (ok) this.recompute();
+    return ok;
+  }
+
+  autoEnergy(kind: Id) {
+    const n = energy.autoEnergy(this, kind);
+    if (n) this.recompute();
+    return n;
   }
 
   // ------------------------------------------------------------ Lebensraum (Runde 3, Phase 2)

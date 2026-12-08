@@ -12,6 +12,7 @@ import { CostChips, etaText } from './cost';
 import { HelpBox, HelpButton, RecipeLights, SourceChip, sourceLabels, useHelp } from '../help';
 import { jobName } from '../../engine/residents';
 import { BuildersBlock, NodeBuild, buildTimeText } from '../build';
+import { EnergyControl } from '../energy';
 
 export function NodeSheet({ id }: { id: Id }) {
   const s = useStore();
@@ -221,6 +222,8 @@ export function NodeSheet({ id }: { id: Id }) {
       {st.level > 0 && <TrainControl id={id} />}
       {st.level > 0 && <MilitiaControl id={id} />}
       {st.level > 0 && g.recipesOf(def).length > 1 && <RecipeControl id={id} />}
+      {/* Runde 3, Phase 5: Energie – „mit Ochse 150 %, ohne 100 %“ und Schalter */}
+      <EnergyControl id={id} />
       {st.level > 0 && <ToolControl id={id} />}
       {g.machines[id] && st.level > 0 && <LoadControl id={id} />}
     </>
@@ -306,10 +309,12 @@ function ToolControl({ id }: { id: Id }) {
   const opts = wearOptions(e.wear);
   const active = g.activeTool(id);
   const pick = (r: Id | undefined) => (g.setTool(id, r), s.emit());
+  // Runde 3, Phase 5: Brennstoff statt Werkzeug (Holz oder Holzkohle, PK 0.2)
+  const fuel = opts.every((o) => !g.resById.get(o.res)?.item);
   return (
     <div style={{ margin: '10px 0' }}>
       <p style={{ margin: '0 0 4px' }}>
-        Werkzeug <span class="mute small">– billig und oft ersetzen oder teuer, langlebig und schneller.</span>
+        {fuel ? 'Brennstoff' : 'Werkzeug'} <span class="mute small">{fuel ? '– Holz ist billig, Holzkohle hält länger und brennt heißer.' : '– billig und oft ersetzen oder teuer, langlebig und schneller.'}</span>
       </p>
       <div class="pick" role="radiogroup" aria-label="Werkzeug">
         <button role="radio" aria-checked={!st.tool} class={!st.tool ? 'on' : ''} onClick={() => pick(undefined)}>

@@ -26,7 +26,7 @@ export const balance: Balance = {
     perAge: {
       1: ['logs', 'stone', 'food', 'fibers', 'bark', 'fur', 'bones', 'ropes', 'stoneaxe', 'knowledge'],
       2: ['planks', 'blocks', 'coal', 'ropes', 'stoneaxe', 'food', 'knowledge'],
-      3: ['bronze', 'cloth', 'leather', 'plates', 'chisel', 'wool'],
+      3: ['bronze', 'cloth', 'leather', 'plates', 'chisel', 'wool', 'salt', 'linen'],
       4: ['iron', 'coins', 'marble', 'faith', 'saw', 'culture'],
       5: ['steel', 'marble', 'culture', 'coins', 'faith'],
       6: ['books', 'gunpowder', 'paper', 'steel', 'culture'],
@@ -198,4 +198,6 @@ export const balance: Balance = {
     levelSpeed: [1, 1.15, 1.3, 1.5, 1.8],
     queueExtra: 2,
   },
+  /** Runde 3, Phase 5 (SPIELDESIGN 6.5): Nahrung verdirbt ab der Bronzezeit; Verdorbenes wird zum Gut „Verdorbenes“. */
+  spoil: { fromAge: 3, into: 'spoiled' },
 };

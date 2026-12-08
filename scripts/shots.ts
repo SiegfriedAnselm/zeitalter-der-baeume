@@ -1471,6 +1471,110 @@ try {
       await page.evaluate(() => (window as any).__store.setSettings({ lines: true }));
     }
   }
+  if (scenario === 'bronze') {
+    // Runde 3, Phase 5: Bronzezeit – Verderb, Ochsen verteilen, Energie im Knoten-Blatt, Bronzekette, Aufstieg E4, Bogenschützen
+    await page.evaluate(() => {
+      const s = (window as any).__store;
+      const g = s.game;
+      const D = g.res('trees').constructor;
+      g.state.flags.waveSeen = '1';
+      g.state.age = 3;
+      for (const n of g.content.nodes)
+        if ((n.stage ?? 1) === 1 && g.epochOf(n.id) <= 2 && !n.maxLevel && ['food', 'wood', 'stone', 'reed', 'lore', 'tools', 'herding'].includes(n.category)) g.setStage(n.id, 1, 3);
+      for (const r of g.content.research) if (r.ring <= 3) { g.state.research.done[r.id] = 0; g.state.flags['research:' + r.id] = '1'; }
+      for (const id of ['field', 'well', 'quarry', 'claypit', 'flaxfield', 'linenweaver', 'saltworks', 'pickling', 'oxpasture', 'coppermine', 'tinmine', 'smelter', 'granary', 'u_sling', 'b_barracks', 'b_range', 'b_stable']) g.state.nodes[id] = { tier: 1, level: 2 };
+      g.state.stats['made:copper'] = new D(200);
+      g.state.stats['made:salt'] = new D(30);
+      g.state.stats['made:flax'] = new D(40);
+      g.state.stats['made:preserved'] = new D(64);
+      g.state.waves.best = 96;
+      for (const [r, v] of [['meat', 60], ['berries', 40], ['fish', 50], ['grain', 120], ['oxen', 3], ['salt', 12], ['saltmeat', 20], ['linen', 6], ['bronze', 14], ['copper', 30], ['tin', 10], ['flax', 20], ['knowledge', 300]] as const) g.setRes(r, new D(v));
+      g.recompute();
+      g.checkDiscoveries(true);
+      g.simulate(120);
+      g.setRes('grain', new D(150));
+      g.setEnergy('field', 'ox');
+      g.setEnergy('quarry', 'ox');
+      g.simulate(2);
+      g.recompute();
+      g.drainEvents();
+      s.toasts = [];
+      s.go({ level: 3, realm: 'economy', cat: 'energy' });
+      s.emit();
+    });
+    await sleep(1200);
+    await shot('energie-baum-leiste');
+    await clickText('Verteilen');
+    await sleep(800);
+    await shot('energie-verteilen');
+    await page.evaluate(() => document.querySelector('.en-list')?.scrollIntoView({ block: 'center' }));
+    await sleep(300);
+    await shot('energie-verteilen-liste');
+    const toggles = await page.evaluate(() => [...document.querySelectorAll('.en-toggle')].map((e) => { const r = e.getBoundingClientRect(); return `${Math.round(r.width)}×${Math.round(r.height)}`; }).join(' '));
+    console.log('Schalter (Breite×Höhe):', toggles);
+    // Daumen: Ochse vom Steinbruch abziehen, dann Automatik
+    await clickText('Ochse für Steinbruch abziehen');
+    await sleep(500);
+    await shot('energie-abgezogen');
+    await clickText('Automatisch verteilen');
+    await sleep(500);
+    await shot('energie-automatik');
+    console.log('Ochsen:', await page.evaluate(() => JSON.stringify((window as any).__store.game.state.energy)));
+    await page.evaluate(() => {
+      const s = (window as any).__store;
+      s.go({ level: 3, realm: 'resources', cat: 'food' });
+      s.select({ kind: 'node', id: s.game.stageNow('field').id });
+    });
+    await sleep(900);
+    await page.evaluate(() => document.querySelector('.en-node')?.scrollIntoView({ block: 'center' }));
+    await sleep(300);
+    await shot('feld-energie-blatt');
+    console.log('Energie im Blatt:', await page.evaluate(() => document.querySelector('.en-node')?.textContent));
+    await page.evaluate(() => (window as any).__store.select({ kind: 'res', id: 'food' }));
+    await sleep(800);
+    await shot('nahrung-verderb');
+    await page.evaluate(() => document.querySelector('.eatorder')?.scrollIntoView({ block: 'center' }));
+    await sleep(300);
+    await shot('nahrung-sorten-verderb');
+    await page.evaluate(() => (window as any).__store.select({ kind: 'res', id: 'meat' }));
+    await sleep(700);
+    await shot('fleisch-verderb');
+    await page.evaluate(() => {
+      const s = (window as any).__store;
+      s.select(null);
+      s.go({ level: 3, realm: 'resources', cat: 'bronze' });
+    });
+    await sleep(1000);
+    await shot('bronze-kette');
+    await page.evaluate(() => (window as any).__store.select({ kind: 'node', id: (window as any).__store.game.stageNow('smelter').id }));
+    await sleep(800);
+    await page.evaluate(() => document.querySelector('.pick')?.scrollIntoView({ block: 'center' }));
+    await sleep(300);
+    await shot('schmelze-brennstoff');
+    await page.evaluate(() => {
+      const s = (window as any).__store;
+      s.select(null);
+      s.go({ level: 3, realm: 'military', cat: 'm_ranged' });
+    });
+    await sleep(1000);
+    await shot('schuetzen-bogen-am-schleuderer');
+    await page.evaluate(() => (window as any).__store.go({ level: 3, realm: 'military', cat: 'm_cavalry' }));
+    await sleep(1000);
+    await shot('reiterei-spaeher');
+    await page.evaluate(() => (window as any).__store.select({ kind: 'village' }));
+    await sleep(800);
+    await page.evaluate(() => document.querySelector('.agereq')?.scrollIntoView({ block: 'start' }));
+    await sleep(300);
+    await shot('aufstieg-e4');
+    console.log('Aufstieg:', await page.evaluate(() => document.querySelector('.agereq')?.parentElement?.textContent?.slice(0, 600)));
+    await page.evaluate(() => {
+      const s = (window as any).__store;
+      s.select(null);
+      s.go({ level: 1 });
+    });
+    await sleep(900);
+    await shot('leiste-gruppen');
+  }
   if (scenario === 'berufe') {
     // Runde 3, Phase 3: Gilden mit Berufsbaum, Bewohner-Menü mit Filtern, Bewohnerkarte mit Beförderung, Arbeiter im Blatt
     await page.evaluate(() => {

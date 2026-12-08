@@ -19,17 +19,18 @@ export const bronzeNodes: NodeDef[] = [
   },
   {
     id: 'smelter', category: 'bronze', name: 'Schmelze', icon: 'fire', hireLabel: 'Bauen',
-    desc: 'Schmilzt drei Kupfer und ein Zinn zu zwei Bronze (24 s je Guss).',
+    desc: 'Schmilzt drei Kupfer und ein Zinn zu zwei Bronze (24 s je Guss); dabei bleibt Schlacke zurück. Das Feuer brennt mit Holz – oder heißer mit Holzkohle (Wahl im Blatt).',
     unlock: { stat: 'made:tin', gte: 5 },
     hint: 'Was passiert, wenn man Kupfer und Zinn zusammen schmilzt?',
     discoverText: 'Kupfer und Zinn zusammen geschmolzen: Bronze!',
-    effects: [{ type: 'convert', input: { copper: 3, tin: 1 }, output: { bronze: 2 }, perMin: 2.5 }],
+    // Runde 3, Phase 5: Schlacke als Nebenprodukt (verfällt bis zur Eisenzeit, PK 0.4)
+    effects: [{ type: 'convert', input: { copper: 3, tin: 1 }, output: { bronze: 2 }, byproducts: { slag: 1 }, perMin: 2.5 }],
     cost: { tiers: [{ blocks: 15, copper: 30 }, { iron: 8, coal: 8 }, { iron: 20, coins: 10 }] },
   },
   {
     // Runde 3, Phase 2.9: stellt Gegenstände her → Wirtschaft › Werkzeuge (Bronzezeit, Kettenschritt wie bisher hinter der Schmelze)
     id: 'foundry', category: 'tools', name: 'Gießerei', icon: 'anvil', hireLabel: 'Bauen', ring: 3, chainStep: 2, after: 'workbench',
-    desc: 'Gießt Bronzewerkzeuge, eines nach dem anderen: Meißel und Sichel (Bronze + Stiel), Schere (zwei Bronze), Blasebalg (Leder mit Bronzedüse).',
+    desc: 'Gießt Bronzewerkzeuge, eines nach dem anderen: Meißel und Sichel (Bronze + Stiel), Schere (zwei Bronze), Blasebalg (Leder mit Bronzedüse) und den Bronzespeer für die Truppen.',
     unlock: { stat: 'made:bronze', gte: 20 },
     hint: 'Aus Bronze lassen sich Formen gießen.',
     discoverText: 'Die ersten Bronzewerkzeuge! Damit wird alles leichter.',
@@ -38,6 +39,8 @@ export const bronzeNodes: NodeDef[] = [
       { type: 'convert', input: { bronze: 1, logs: 1 }, output: { sickle: 1 }, perMin: 2 },
       { type: 'convert', input: { bronze: 2 }, output: { shears: 1 }, perMin: 2 },
       { type: 'convert', input: { leather: 2, bronze: 1 }, output: { bellows: 1 }, perMin: 2 },
+      // Runde 3, Phase 5 (PK Epoche 3): Bronzespeer – Waffe für Speerträger, Späher und Kaserne III
+      { type: 'convert', input: { bronze: 1, logs: 2 }, output: { bronzespear: 1 }, perMin: 2 },
     ],
     cost: { tiers: [{ bronze: 25, blocks: 20 }, { iron: 8, coins: 4 }, { iron: 20, coins: 10 }] },
   },

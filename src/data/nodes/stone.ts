@@ -15,21 +15,25 @@ export const stoneNodes: NodeDef[] = [
   {
     // Runde 3: Jungsteinzeit
     id: 'quarry', category: 'stone', name: 'Steinbruch', icon: 'hammer', hireLabel: 'Anlegen', ring: 2,
-    desc: 'Bricht Steine direkt aus dem Fels.',
+    desc: 'Bricht Steine direkt aus dem Fels – ab und zu fällt dabei ein fertiger Quader ab.',
     unlock: { stat: 'made:stone', gte: 30 },
     hint: 'Am Hang liegt viel mehr Stein, als man aufsammeln kann.',
     discoverText: 'Am Hang wurde eine Felswand entdeckt. Ein Steinbruch lohnt sich.',
-    effects: [{ type: 'produce', res: 'stone', perMin: 12 }],
+    // Runde 3, Phase 5: Ein Ochse am Göpel zieht die Blöcke aus dem Bruch (+40 %)
+    energy: { ox: 0.4 },
+    // Runde 3, Phase 5: zweite Quader-Quelle neben dem Steinmetz (1 Quader je 12 Steine) – Quader fehlten 60–80 % der Zeit
+    effects: [{ type: 'produce', res: 'stone', perMin: 12, byproducts: { blocks: 1 / 12 } }],
     cost: { tiers: [{ planks: 25, food: 25 }, { chisel: 6, leather: 4 }, { iron: 6, coins: 3 }] },
   },
   {
     // Runde 3: Jungsteinzeit
     id: 'mason', category: 'stone', name: 'Steinmetz', icon: 'wall', hireLabel: 'Einstellen', ring: 2,
-    desc: 'Behaut drei Steine zu einem Quader. Quader braucht man für Mauern und große Bauten.',
+    desc: 'Behaut zwei Steine zu einem Quader. Quader braucht man für Mauern und große Bauten.',
     unlock: { stat: 'made:stone', gte: 80 },
     hint: 'Behauene Steine halten besser als lose.',
     discoverText: 'Ein Steinmetz bietet seine Dienste an.',
-    effects: [{ type: 'convert', input: { stone: 3 }, output: { blocks: 1 }, perMin: 3 }],
+    // Runde 3, Phase 5: 2 statt 3 Steine je Quader – Quader fehlten in Jungstein- und Bronzezeit 60–80 % der Zeit
+    effects: [{ type: 'convert', input: { stone: 2 }, output: { blocks: 1 }, perMin: 3 }],
     cost: { tiers: [{ stone: 30, planks: 12 }, { chisel: 6, bronze: 4 }, { iron: 6, coins: 3 }] },
   },
   {
@@ -39,6 +43,8 @@ export const stoneNodes: NodeDef[] = [
     unlock: { any: [{ visible: 'well' }, { stat: 'made:stone', gte: 300 }] },
     hint: 'Am Bach klebt die Erde an den Füßen. (Jungsteinzeit)',
     discoverText: 'Fetter Lehm am Bachufer – daraus lassen sich Gefäße und Ziegel machen.',
+    // Runde 3, Phase 5: Ein Ochse tritt den Lehm (+30 %)
+    energy: { ox: 0.3 },
     effects: [{ type: 'convert', input: { water: 1 }, output: { clay: 2 }, perMin: 5 }],
     cost: { tiers: [{ logs: 25, stone: 15 }, { bronze: 4, planks: 20 }] },
   },

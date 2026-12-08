@@ -28,6 +28,26 @@ export const reedNodes: NodeDef[] = [
     cost: { tiers: [{ reed: 12, logs: 10 }, { scraper: 5, cloth: 6 }, { iron: 6, coins: 3 }] },
   },
   {
+    // Runde 3, Phase 5 (PK Epoche 3): Flachsfeld – mit Ochsen vor dem Pflug +50 %
+    id: 'flaxfield', category: 'reed', name: 'Flachsfeld', icon: 'wheat', hireLabel: 'Anlegen', ring: 3, after: 'ropery',
+    desc: 'Blauer Flachs auf feuchtem Boden: acht Bündel je Minute. Mit einem Ochsen vor dem Pflug wächst mehr. Aus Flachs webt die Webstube Leinen.',
+    unlock: { all: [{ age: 3 }, { node: 'ropery' }] },
+    hint: 'Blaue Blüten am Ufer … (Bronzezeit)',
+    discoverText: 'Am feuchten Ufer blüht Flachs: Aus seinen Fasern wird Leinen.',
+    energy: { ox: 0.5 },
+    effects: [{ type: 'produce', res: 'flax', perMin: 8 }],
+    cost: { tiers: [{ planks: 30, ropes: 10, stone: 20 }, { blocks: 20, bronze: 6 }] },
+  },
+  {
+    id: 'linenweaver', category: 'reed', name: 'Webstube', icon: 'cloth', hireLabel: 'Bauen', ring: 3, after: 'flaxfield',
+    desc: 'Hechelt, spinnt und webt drei Bündel Flachs zu einem Leinen. Leinen spannt Bogensehnen, wickelt Verbände und trägt die Schrift.',
+    unlock: { all: [{ flag: 'research:loom' }, { stat: 'made:flax', gte: 10 }] },
+    hint: 'Flachs liegt bereit. Erforsche „Webstuhl“ (Wissen › Handwerk).',
+    discoverText: 'Der Webstuhl klappert: Aus Flachs wird Leinen.',
+    effects: [{ type: 'convert', input: { flax: 3 }, output: { linen: 1 }, perMin: 2 }],
+    cost: { tiers: [{ planks: 40, flax: 20, ropes: 10 }, { blocks: 20, bronze: 6 }] },
+  },
+  {
     // Runde 3, Phase 2.9: im Dorf-Ast Lagerung, freigeschaltet durch die Forschung „Trockenboden“
     id: 'reedstore', category: 'st_raw', name: 'Schilfschuppen', icon: 'warehouse', hireLabel: 'Bauen',
     desc: 'Ein luftiger Schuppen für Schilf, Fasern und Seile.',
@@ -68,11 +88,12 @@ export const armoryNodes: NodeDef[] = [
   },
   {
     id: 'bowyer', category: 'armory', name: 'Bogenbauer', icon: 'bow', hireLabel: 'Einstellen', ring: 3,
-    desc: 'Biegt zwei Bretter zu einem Bogen und spannt ein Seil als Sehne.',
+    desc: 'Biegt zwei Bretter zu einem Bogen und spannt ein Seil als Sehne. Ab Stufe II mit Leinen umwickelt – die Bögen halten länger.',
     unlock: { age: 3 },
     hint: 'Ab der Bronzezeit.',
     discoverText: 'Ein Bogenbauer zieht ins Dorf – Bretter und Seile werden zu Bögen.',
-    effects: [{ type: 'convert', input: { planks: 2, ropes: 1 }, output: { bows: 1 }, perMin: 2 }],
+    // Runde 3, Phase 5 (PK: Bogen = Holz + Seil + Leinen): Leinen ab Stufe II
+    effects: [{ type: 'convert', input: { planks: 2, ropes: 1 }, output: { bows: 1 }, perMin: 2, tierInputs: { 2: { linen: 1 } } }],
     cost: { tiers: [{ bronze: 6, ropes: 10, planks: 20 }, { iron: 6, ropes: 20 }, { iron: 15, coins: 6 }] },
   },
   {

@@ -1,5 +1,5 @@
 // Rohstoff-Blatt mit Nahrungssorten und Ess-Reihenfolge.
-import { D, fmt, fmtInt } from '../../engine/num';
+import { D, fmt, fmtInt, fmtTime } from '../../engine/num';
 import type { Id } from '../../engine/types';
 import { Icon } from '../icons';
 import { useStore } from '../store';
@@ -38,6 +38,12 @@ function PoolSorts({ id }: { id: Id }) {
               ) : (
                 <span style={{ width: 44 }} />
               )}
+              {/* Runde 3, Phase 5: Verderb je Sorte (eigene Zeile unter der Sorte) */}
+              {g.spoilHalfSec(r) > 0 && (
+                <span class="spoil small eat-spoil">
+                  verdirbt: Hälfte in {fmtTime(g.spoilHalfSec(r))}{g.spoilPerMin(r) >= 0.05 ? ` · −${fmt(D(g.spoilPerMin(r)))}/min` : ''}
+                </span>
+              )}
             </li>
           );
         })}
@@ -51,6 +57,41 @@ function PoolSorts({ id }: { id: Id }) {
           </>
         )}
       </p>
+    </>
+  );
+}
+
+/** Verderb im Rohstoff-Blatt: Haltbarkeit („verdirbt: Hälfte in 30 min“) und Verlust je Minute; beim Vorrat die Summe. */
+function SpoilRows({ id }: { id: Id }) {
+  const g = useStore().game;
+  const def = g.resById.get(id)!;
+  const from = g.balance.spoil?.fromAge ?? 99;
+  const fromName = g.content.ages.find((a) => a.n === from)?.name ?? `Epoche ${from}`;
+  if (g.isPool(id)) {
+    const sorts = g.eatOrder(id).filter((r) => g.isResourceKnown(r) && g.resById.get(r)?.shelfMin);
+    if (!sorts.length) return null;
+    if (g.state.age < from) return (<><dt>Verderb</dt><dd class="mute">verdirbt ab der {fromName}</dd></>);
+    const loss = sorts.reduce((s, r) => s + g.spoilPerMin(r) * (g.resById.get(r)?.nutrition ?? 1), 0);
+    const into = g.balance.spoil?.into;
+    return (
+      <>
+        <dt>Verderb</dt>
+        <dd class={loss >= 0.05 ? 'warn' : ''}>
+          −{fmt(D(loss))} {def.name}/min{into && g.isResourceKnown(into) ? ` (wird zu ${g.resById.get(into)!.name})` : ''}
+        </dd>
+      </>
+    );
+  }
+  if (!def.shelfMin) return null;
+  if (g.state.age < from) return (<><dt>Haltbarkeit</dt><dd class="mute">verdirbt ab der {fromName}</dd></>);
+  const half = g.spoilHalfSec(id);
+  const loss = g.spoilPerMin(id);
+  return (
+    <>
+      <dt>Haltbarkeit</dt>
+      <dd>verdirbt: Hälfte in {fmtTime(half)}{g.spoilMult(id) < 0.995 ? ` (Lager: −${Math.round((1 - g.spoilMult(id)) * 100)} % Verderb)` : ''}</dd>
+      <dt>Verderb</dt>
+      <dd class={loss >= 0.05 ? 'warn' : ''}>{loss < 0.005 ? '0' : '−' + fmt(D(loss))}/min</dd>
     </>
   );
 }
@@ -109,6 +150,8 @@ export function ResourceSheet({ id }: { id: Id }) {
             <dd title="Edelsteine kommen später">{def.sockets} (leer)</dd>
           </>
         ) : null}
+        {/* Runde 3, Phase 5: Verderb – „verdirbt in …“ und Verlust je Minute */}
+        <SpoilRows id={id} />
         {def.reserve ? (
           <>
             <dt>Reserve</dt>

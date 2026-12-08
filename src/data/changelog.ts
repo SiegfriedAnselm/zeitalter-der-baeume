@@ -12,6 +12,19 @@ export interface ChangelogEntry {
 
 export const changelog: ChangelogEntry[] = [
   {
+    version: '0.9.8',
+    date: '08.12.2026',
+    title: 'Bronzezeit: Verderb, Salz und Ochsen',
+    points: [
+      'Ab der Bronzezeit verdirbt Nahrung: Beeren, Fleisch und Fisch schnell, Fladenbrot langsamer, Getreide kaum. Das Nahrungs-Blatt zeigt je Sorte „verdirbt: Hälfte in …“ und den Verlust je Minute. Verdorbenes wird gesammelt.',
+      'Gegen den Verderb: Saline (Salz), Pökelei (Pökelfleisch hält tagelang), Kornspeicher-Stufen und die Forschung Einsalzen.',
+      'Ochsen als erste Energie: Ochsenzucht, dann unter Wirtschaft › Energie die Ochsen auf Feld, Flachsfeld, Brunnen, Steinbruch und Lehmgrube verteilen (+30 bis +55 %). Jeder Ochse frisst Getreide. Im Knoten-Blatt: „mit Ochse 155 %, ohne 100 %“.',
+      'Flachsfeld und Webstube (Leinen), Schlacke aus der Schmelze, Bronzespeer aus der Gießerei. Schmelze und Saline brennen mit Holz oder länger mit Holzkohle.',
+      'Aufstieg in die Eisenzeit: Welle 120, Tribut aus Bronze, Bronzewerkzeug, Pökelfleisch und Leinen, Meilenstein „4 Gebäude mit Energie“ und „150 haltbare Nahrung konserviert“.',
+      'Mehr Knochen (Gräten vom Fischer, Knochen von der Viehweide) und mehr Quader (Steinmetz braucht 2 statt 3 Steine, der Steinbruch liefert nebenbei Quader). Metall-Lager etwas größer.',
+    ],
+  },
+  {
     version: '0.9.7',
     date: '08.12.2026',
     title: 'Jungsteinzeit, Forschung mit Leveln, neuer Aufstieg',

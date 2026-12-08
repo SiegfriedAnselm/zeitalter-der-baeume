@@ -84,9 +84,12 @@ describe('Weide (Phase 2): Tiere', () => {
       const u = g.usedFor(r);
       expect(u.inputs.length + u.costs.length + u.ages.length, r).toBeGreaterThan(0);
     }
-    // Stoff und Leder braucht der Aufstieg in die Eisenzeit (Runde 3: Epoche 4)
+    // Stoff braucht der Aufstieg in die Eisenzeit (Runde 3: Epoche 4); Runde 3, Phase 5: statt Leder stehen jetzt Leinen und
+    // Pökelfleisch im Tribut (neue Ketten der Bronzezeit), Leder bleibt in vielen Level-Kosten
     expect(g.usedFor('cloth').ages).toContain(4);
-    expect(g.usedFor('leather').ages).toContain(4);
+    expect(g.usedFor('linen').ages).toContain(4);
+    expect(g.usedFor('saltmeat').ages).toContain(4);
+    expect(g.usedFor('leather').costs.length).toBeGreaterThan(5);
     // Federn für Pfeile (Phase 3: über den Pfeilmacher ab Stufe II); die Pfeile brauchen Bogenturm und Fernkämpfer
     expect(g.usedFor('feathers').inputs).toContain('fletcher');
     expect(g.usedFor('arrows').costs).toEqual(expect.arrayContaining(['tw_bow', 'b_range', 'u_archer']));

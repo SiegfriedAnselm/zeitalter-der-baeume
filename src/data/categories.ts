@@ -125,6 +125,14 @@ export const categories: CategoryDef[] = [
     hint: 'Aus Lehm ließen sich Gefäße formen. Erforsche „Töpfern“ (Wissen › Handwerk).',
     discoverText: 'Lehm, Scheibe und Glut: Die Töpferei öffnet sich.',
   },
+  {
+    // Runde 3, Phase 5 (SPIELDESIGN 5, 6.6): Energie – Ochsen verteilen; später Wasserrad, Wind, Dampf, Strom
+    id: 'energy', realm: 'economy', name: 'Energie', desc: 'Ochsen verteilen, später Wasser, Wind und Dampf', icon: 'bolt', ring: 3, layout: 'list', energy: 'ox',
+    unlock: { flag: 'research:yoke' },
+    tease: { age: 3 },
+    hint: 'Ein Ochse zieht mehr als zehn Leute. Erforsche „Joch und Pflug“ (Wissen › Handwerk).',
+    discoverText: 'Joch und Pflug: Ochsen können jetzt Felder pflügen und Göpel drehen. Die Energie öffnet sich.',
+  },
   // Lagerung (Runde 3, Phase 2.9, UMBAU-PLAN 2.8): eigener Hauptast im Dorf; jedes Lager schaltet ein Punkt im
   // Forschungszweig Wissen › Lagerung frei
   { id: 'st_raw', realm: 'storage', name: 'Rohstofflager', desc: 'Holz, Stein, Schilf, Marmor, Lagerhaus', icon: 'warehouse', ring: 1, layout: 'list' },

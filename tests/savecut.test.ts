@@ -28,11 +28,11 @@ describe('Spielstand-Schnitt (Runde 3, Phase 1)', () => {
   // Runde 3, Phase 2.9: v19 (Lagerung) wird von v18 migriert
   // Runde 3, Phase 3: v20 (Berufe und Berufslinien) wird von v19 migriert
   // Runde 3, Phase 3.6: v21 (Bauschlange) wird von v20 migriert
-  it('Schnitt bei Version 18, ab der wieder migriert wird (aktuell v22)', () => {
-    expect(SAVE_VERSION).toBe(22); // Runde 3, Phase 4: v22 (Forschungs-Level)
+  it('Schnitt bei Version 18, ab der wieder migriert wird (aktuell v23)', () => {
+    expect(SAVE_VERSION).toBe(23); // Runde 3, Phase 5: v23 (Energie)
     expect(SAVE_CUT_VERSION).toBe(18);
     const g = new Game(content);
-    expect(deserialize(serialize(g.state), content).version).toBe(22);
+    expect(deserialize(serialize(g.state), content).version).toBe(23);
   });
 
   it('ein Stand von 0.8.6 (v17) wird sauber abgelehnt, nichts stürzt ab, der Rohtext bleibt zum Sichern', () => {

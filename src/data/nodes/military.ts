@@ -73,7 +73,7 @@ export const buildingNodes: NodeDef[] = [
     discoverText: 'Eine Kaserne ist möglich – das Dorf bekommt eigene Krieger.',
     effects: barracksEffects('b_barracks', 4),
     // Runde 3, Phase 2: aus Urzeit-Gütern (Fell statt Leder). Phase 2.9: auch Stein; Stufe IV Eisen, Stufe V Stahl
-    cost: { tiers: [{ logs: 50, stone: 30, food: 40, fur: 10 }, { planks: 30, blocks: 10, ropes: 8 }, { bronze: 12, blocks: 20, armor: 10 }, { iron: 15, blocks: 30, armor: 15 }, { steel: 10, iron: 25, marble: 20 }] },
+    cost: { tiers: [{ logs: 50, stone: 30, food: 40, fur: 10 }, { planks: 30, blocks: 10, ropes: 8 }, { bronze: 12, blocks: 20, armor: 10, bronzespear: 8 }, { iron: 15, blocks: 30, armor: 15 }, { steel: 10, iron: 25, marble: 20 }] },
   },
   {
     id: 'b_range', category: 'b_military', name: 'Schießhaus', icon: 'bow', hireLabel: 'Bauen',
@@ -82,7 +82,7 @@ export const buildingNodes: NodeDef[] = [
     hint: 'Erst eine Kaserne.',
     effects: barracksEffects('b_range', 4),
     // Runde 3, Phase 2.9: Zielscheiben aus Holz und Seil, Spitzen zum Üben – auf jeder Stufe; ab Stufe IV Eisen, V Stahl
-    cost: { tiers: [{ logs: 60, arrowheads: 12, bones: 10, ropes: 8 }, { planks: 40, ropes: 12, arrowheads: 20, blocks: 10 }, { bronze: 15, ropes: 20, arrows: 20, bows: 6 }, { iron: 15, ropes: 30, arrows: 40, bows: 10 }, { steel: 10, iron: 25, arrows: 60 }] },
+    cost: { tiers: [{ logs: 60, arrowheads: 12, bones: 10, ropes: 8 }, { planks: 40, ropes: 12, arrowheads: 20, blocks: 10 }, { bronze: 15, ropes: 20, arrows: 20, bows: 6, linen: 8 }, { iron: 15, ropes: 30, arrows: 40, bows: 10 }, { steel: 10, iron: 25, arrows: 60 }] },
   },
   {
     id: 'b_stable', category: 'b_military', name: 'Stall', icon: 'horse', hireLabel: 'Bauen', ring: 3,
@@ -91,7 +91,8 @@ export const buildingNodes: NodeDef[] = [
     hint: 'Ab der Bronzezeit (Streitwagen), mit Kaserne.',
     effects: barracksEffects('b_stable', 3),
     // Runde 3, Phase 2.9: Stufe II mit Steinfundament, Stufe III Stahl
-    cost: { tiers: [{ planks: 80, bronze: 15, leather: 20 }, { iron: 40, blocks: 30, coins: 15 }, { steel: 15, iron: 60, coins: 40 }] },
+    // Runde 3, Phase 5: Lanzen (Bronzespeer) für die ersten Späher
+    cost: { tiers: [{ planks: 80, bronze: 15, leather: 20, bronzespear: 6 }, { iron: 40, blocks: 30, coins: 15 }, { steel: 15, iron: 60, coins: 40 }] },
   },
   {
     id: 'b_smithy', category: 'b_military', name: 'Schmiede', icon: 'anvil', hireLabel: 'Bauen', ring: 4,

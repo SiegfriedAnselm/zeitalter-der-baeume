@@ -65,6 +65,8 @@ export interface BotOptions {
   timelineEvery?: number;
   /** Runde 3, Phase 4: Güter, deren Versorgung (leer/voll) je Epoche mitgezählt wird. */
   supply?: string[];
+  /** Runde 3, Phase 5: Energie verteilen ('auto', Standard) oder nie ('off', Vergleichs-Bot). */
+  energy?: 'auto' | 'off';
   /** Prestige, sobald dieses Zeitalter erreicht ist. */
   prestigeAtAge?: number;
   /** Optional eigener Zug pro Denkschritt (z. B. Entscheidungen treffen, Wellen starten). */
@@ -124,7 +126,8 @@ export function runBot(content: Content, opt: BotOptions): BotReport {
     }
     sinceThink = 0;
     // Runde 3, Phase 4: Holz und Schilf in Epoche 1–2 – wie oft leer, wie oft voll
-    for (const res of opt.supply ?? ['logs', 'reed']) {
+    // Runde 3, Phase 5: dazu die neuen Güter der Bronzezeit (Bronze, Salz, Leinen)
+    for (const res of opt.supply ?? ['logs', 'reed', 'bronze', 'salt', 'linen']) {
       const per = (report.supply[res] ??= {});
       const a = g.state.age;
       const v = g.res(res).toNumber();
@@ -354,6 +357,8 @@ export function runBot(content: Content, opt: BotOptions): BotReport {
     // Militär: ausbilden bis zur Platzgrenze (Strategie je Bot)
     manageArmy(g, opt.army ?? 'pro', saving);
     managePromotions(g, opt.promote ?? 'need');
+    // Runde 3, Phase 5: Energie – freie Einheiten (Ochsen) automatisch verteilen
+    if (opt.energy !== 'off') for (const k of g.energyKinds()) g.autoEnergy(k.id);
     // Dann gierig kaufen
     for (let guard = 0; guard < 50; guard++) {
       const options = content.nodes
@@ -706,6 +711,17 @@ function gateGoals(g: Game, ageReqs: ReqItem[], report: BotReport, dt: number): 
     if ('flag' in c && c.flag.startsWith('research:')) goals.research.add(c.flag.slice(9));
     else if ('node' in c) goals.nodes.add(c.node);
     else if ('residents' in c) goals.residents = Math.max(goals.residents, c.residents);
+    // Runde 3, Phase 5: Meilenstein „Gebäude mit Energie“ → Hersteller der Energie-Einheiten (Ochsenzucht) bauen;
+    // „n hergestellt“ (z. B. haltbare Nahrung) → Hersteller des Guts bzw. eines Guts der Gruppe
+    else if ('energized' in c)
+      for (const e of g.content.energy ?? []) {
+        if (c.kind && c.kind !== e.id) continue;
+        if (e.res) wantMaker(g, e.res, goals);
+      }
+    else if ('stat' in c) {
+      const m = /^made:(.+)$/.exec(c.stat);
+      if (m) for (const r of g.content.resources.filter((x) => x.id === m[1] || x.group === m[1])) wantMaker(g, r.id, goals);
+    }
   };
   visit(ageReqs, true);
   for (const n of g.content.nodes) {
@@ -731,12 +747,8 @@ function gateGoals(g: Game, ageReqs: ReqItem[], report: BotReport, dt: number): 
     for (const r of ai.missing) {
       const makers = g.makersOf(r).filter((n) => (n.stage ?? 1) === 1);
       if (makers.some((n) => g.isBuilt(n.id))) continue;
-      for (const n of makers) {
-        if (g.epochOf(n.id) > g.state.age) continue;
-        const q = (n.unlock && researchIn(n.unlock)) || researchIn(g.catById.get(n.category)?.unlock ?? true);
-        if (q && !g.isResearched(q)) goals.research.add(q);
-        else if (g.isVisible(n.id)) goals.nodes.add(n.id);
-      }
+      // Runde 3, Phase 5: über wantMaker – folgt auch Zwischengütern und „n X hergestellt“ (Bronze → Zinn → Kupfer)
+      wantMaker(g, r, goals);
     }
   // Knoten-Ziele, die selbst gesperrt sind, ziehen ihre eigenen Hürden nach
   for (let i = 0; i < 3; i++)
@@ -747,7 +759,42 @@ function gateGoals(g: Game, ageReqs: ReqItem[], report: BotReport, dt: number): 
   return goals;
 }
 
+/**
+ * Runde 3, Phase 5: Hersteller eines Guts zum Ziel machen – ist keiner gebaut, die Forschung, die ihn (oder seine
+ * Kategorie) freischaltet, sonst den sichtbaren Hersteller selbst. Läuft schon einer, wird er gelevelt.
+ */
+function wantMaker(g: Game, r: string, goals: Goals, depth = 0) {
+  const makers = g.makersOf(r).filter((n) => (n.stage ?? 1) === 1 && g.epochOf(n.id) <= g.state.age);
+  const built = makers.filter((n) => g.isBuilt(n.id));
+  if (built.length) {
+    const cur = g.stageNow(built[0].id);
+    if (!['max', 'age', 'hidden'].includes(g.buyInfo(cur.id).block?.kind ?? '')) goals.nodes.add(cur.id);
+    return;
+  }
+  for (const n of makers) {
+    const q = (n.unlock && researchIn(n.unlock)) || researchIn(g.catById.get(n.category)?.unlock ?? true);
+    if (q && !g.isResearched(q)) goals.research.add(q);
+    else if (g.isVisible(n.id)) goals.nodes.add(n.id);
+    // Noch verborgen, weil erst „n X hergestellt“ sein muss (Schmelze braucht Zinn): Hersteller von X verfolgen
+    else if (n.unlock && depth < 3) for (const x of madeIn(n.unlock)) wantMaker(g, x, goals, depth + 1);
+    // Hersteller hängt an einem Zwischengut (Pökelei braucht Salz): dessen Hersteller ebenfalls
+    for (const e of n.effects)
+      if (e.type === 'convert' && depth < 3) for (const inp of Object.keys(e.input)) if (!g.makersOf(inp).some((x) => g.isBuilt(x.id))) wantMaker(g, inp, goals, depth + 1);
+  }
+}
+
 /** Erste Forschung in einer Bedingung (direkt oder in „alle“), sonst null. */
+/** Güter aus „n X hergestellt“-Bedingungen (direkt oder in „alle“). */
+function madeIn(c: Cond): string[] {
+  if (typeof c !== 'object') return [];
+  if ('stat' in c) {
+    const m = /^made:(.+)$/.exec(c.stat);
+    return m ? [m[1]] : [];
+  }
+  if ('all' in c) return c.all.flatMap(madeIn);
+  return [];
+}
+
 function researchIn(c: Cond): string | null {
   if (typeof c !== 'object') return null;
   if ('flag' in c) return c.flag.startsWith('research:') ? c.flag.slice(9) : null;

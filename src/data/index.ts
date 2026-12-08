@@ -21,6 +21,7 @@ import { faithNodes } from './nodes/faith';
 import { research } from './research';
 import { legacyChoices, legacyNodes } from './nodes/legacy';
 import { ages } from './ages';
+import { energy } from './energy';
 import { combat } from './combat';
 import { hospitalNode, names, withJobs } from './guilds';
 import { weave } from './weave';
@@ -55,6 +56,7 @@ export const content: Content = {
   research: fix(research),
   choices: fix([...heroChoices, ...defenseChoices, ...legacyChoices]),
   ages: fix(ages),
+  energy,
   combat: fix(combat),
   // Runde 3, Phase 2: Der Wald steht von Anfang an (voll: 40 + 360 Bäume); der Sammler ist der gratis Startberuf
   start: { nodes: { forest: { tier: 1, level: 1 } }, resources: { trees: 400 } },

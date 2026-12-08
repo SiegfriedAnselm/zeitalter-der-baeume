@@ -1,7 +1,7 @@
 import { professions } from './guilds';
 
 /** Runde 3, Phase 2.6: Namen der Güter-Gruppen (`ResourceDef.group`) in Bedingungen wie „5 Werkzeuge hergestellt“. */
-export const resGroupNames: Record<string, string> = { tools: 'Werkzeuge' };
+export const resGroupNames: Record<string, string> = { tools: 'Werkzeuge', preserved: 'haltbare Nahrung' };
 
 /** Anzeigetexte für Kennzahlen aus `stat`-Effekten. */
 export interface StatLabel {
@@ -76,6 +76,10 @@ export function statLabel(key: string, resName: (id: string) => string, groupNam
   if (kind === 'job%' && job) return { name: `Leistung ${job}`, fmt: 'pct' };
   if (kind === 'learn%' && job) return { name: `Lerntempo ${job}`, fmt: 'pct' };
   if (kind === 'storage%') return { name: `Lagerplatz ${groupName(id)}`, fmt: 'pct' };
+  // Runde 3, Phase 5: Verderb (negativ = hält länger) und Energie
+  if (kind === 'spoil%') return { name: id === '*' ? 'Verderb überall' : `Verderb ${groupName(id)}`, fmt: 'pct' };
+  if (kind === 'energy%') return { name: id === 'ox' ? 'Bonus je Ochse' : `Energie-Bonus ${id}`, fmt: 'pct' };
+  if (kind === 'energy') return { name: `Energie-Einheiten ${id}`, fmt: 'num' };
   const sr = /^start:(\w+)$/.exec(key);
   if (sr) return { name: `Start: ${resName(sr[1])}`, fmt: 'num' };
   const un = /^unit\.(\w+)\.(\w+%?)$/.exec(key);

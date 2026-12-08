@@ -13,6 +13,7 @@ import { arrange, nodeParents, shownParent } from './tree';
 import { categoryHasPanel } from '../sheets/category';
 import { ChoiceCard } from './hero';
 import { ProfessionTreeView } from './professions';
+import { EnergyStrip } from '../energy';
 
 export function CategoryView({ realm, cat }: { realm: Id; cat: Id }) {
   const s = useStore();
@@ -153,10 +154,13 @@ export function CategoryView({ realm, cat }: { realm: Id; cat: Id }) {
   // Knoten war die Wahl nur hinter der Mitte zu finden. Ohne Knoten bleibt die Wahl auch nach dem Wählen oben.
   const choices = (g.choicesOfCat.get(cat) ?? []).filter((ch) => g.isVisible(ch.id) && (!g.chosen(ch.id) || !shown.length));
   // Spielerwunsch 0.9.3: Die Wellen-Tafel nahm über dem Verteidigungs-Baum zu viel Platz – sie steht jetzt auf der Karte.
-  if (!choices.length) return tree;
+  // Runde 3, Phase 5: Energie – kurze Leiste über dem Baum, Antippen öffnet das Verteilen (Kategorie-Blatt)
+  const strip = c.energy && g.energyDef(c.energy) && g.state.age >= g.energyDef(c.energy)!.age;
+  if (!choices.length && !strip) return tree;
   return (
     <div class="catwrap">
       <div class="catwrap-top">
+        {strip && <EnergyStrip kind={c.energy!} onOpen={() => s.select({ kind: 'cat', id: cat })} />}
         {choices.map((ch) => <ChoiceCard key={ch.id} id={ch.id} color={r.color} />)}
       </div>
       <div class="catwrap-tree">{tree}</div>

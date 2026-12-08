@@ -18,6 +18,7 @@ export type Cond =
   | { mainJobs: number } // Runde 3, Phase 3: mindestens so viele Bewohner mit Hauptberuf
   | { promotions: number } // Runde 3, Phase 3: mindestens so viele Beförderungen (Lebenszeit)
   | { researchLevels: number } // Runde 3, Phase 4: Summe aller Forschungs-Level
+  | { energized: number; kind?: Id } // Runde 3, Phase 5: so viele Gebäude laufen mit Energie (einer Art oder irgendeiner)
   | { residents: number } // mindestens so viele Bewohner
   | { wave: number } // beste abgewehrte Welle mindestens
   | { atLeast: number; of: Cond[] } // mindestens n der Bedingungen
@@ -190,6 +191,11 @@ export interface ResourceDef {
   /** Verderb-Rang (1 = schnell, 2 = mittel, 3 = langsam …): bestimmt die voreingestellte Reihenfolge beim Essen. */
   spoil?: number;
   /**
+   * Runde 3, Phase 5: Haltbarkeit – nach so vielen Minuten ist die Hälfte des Lagerbestands verdorben (ab
+   * `Balance.spoil.fromAge`). Verdorbenes wird zum Gut `Balance.spoil.into`. Fehlt = verdirbt nicht.
+   */
+  shelfMin?: number;
+  /**
    * Sammel-Vorrat (z. B. „Nahrung“): hat keinen eigenen Bestand, sondern ist die Summe seiner Sorten × Nährwert.
    * `fallback`: Sorte, in die Erträge fließen, die nur „Nahrung“ nennen (z. B. Milch und Eier bis Phase 5).
    */
@@ -242,6 +248,8 @@ export interface CategoryDef {
   residents?: boolean;
   /** Runde 3, Phase 3: Berufsbaum – Ebene 3 zeigt die Berufe als radialen Baum statt Knoten. */
   professionTree?: boolean;
+  /** Runde 3, Phase 5: Energie – Ebene 3 zeigt zusätzlich das Verteilen dieser Energie-Art. */
+  energy?: Id;
 }
 
 /** Beruf (Gilden). Kettenglieder nennen ihren Beruf in `NodeDef.job`. */
@@ -379,6 +387,35 @@ export interface NodeDef {
   builders?: boolean;
   /** Runde 3, Phase 3.6: Bauzeit erzwingen (true) oder abschalten (false); fehlt = nach Reich/Kategorie (`balance.build`). */
   build?: boolean;
+  /**
+   * Runde 3, Phase 5: Energie-Anschluss – je Energie-Art der Bonus auf das Tempo (0,5 = +50 %), solange der Spieler dem
+   * Gebäude eine Einheit dieser Art zuteilt. Ohne Energie läuft es mit Grundtempo. Gilt für alle Stufen der Linie.
+   */
+  energy?: Record<Id, number>;
+}
+
+/**
+ * Runde 3, Phase 5 (PK 0.2a, SPIELDESIGN 6.6): Energie-Art – allgemeine Engine-Regel. Eine Art hat Einheiten (Ochsen,
+ * später Wasserräder, Windmühlen, Kessel …); jede Einheit treibt ein Gebäude mit Anschluss. Einheiten kommen aus dem
+ * Bestand eines Guts (`res`, z. B. Ochsen) und aus Kennzahlen `energy:<art>` (Quellen-Knoten). Eingesetzte Einheiten
+ * verbrauchen Unterhalt (`upkeep` je Einheit und Minute); fehlt er oder sind mehr Gebäude angeschlossen als Einheiten
+ * da, laufen alle angeschlossenen anteilig schwächer. Kennzahl `energy%:<art>` verstärkt den Bonus.
+ */
+export interface EnergyDef {
+  id: Id;
+  name: string;
+  /** Name einer Einheit (Einzahl/Mehrzahl), z. B. Ochse/Ochsen. */
+  unit: string;
+  units: string;
+  icon: string;
+  color: string;
+  desc: string;
+  /** Ab dieser Epoche (Anzeige und Verteilen). */
+  age: number;
+  /** Einheiten = Bestand dieses Guts (ganze Stück). */
+  res?: Id;
+  /** Unterhalt je eingesetzter Einheit und Minute. */
+  upkeep?: Record<Id, number>;
 }
 
 /** Aktive Fähigkeit: Die Stat-Effekte des Knotens wirken nur, solange sie aktiv ist. */
@@ -563,6 +600,11 @@ export interface Balance {
   army: ArmyBalance;
   /** Runde 3, Phase 3.6: Bauzeiten, Bauschlange, Bauarbeiter. */
   build: BuildBalance;
+  /**
+   * Runde 3, Phase 5: Verderb ab Epoche `fromAge`; Verdorbenes wird zum Gut `into` (1 : 1). Offline verdirbt es so
+   * gebremst wie die Produktion läuft.
+   */
+  spoil?: { fromAge: number; into: Id };
 }
 
 /** Runde 3, Phase 3.6 (UMBAU-PLAN 2.8): Bauzeiten und Bauarbeiter. Platzhalter bis Phase 13.6. */
@@ -693,6 +735,8 @@ export interface Content {
   choices: ChoiceDef[];
   research: ResearchDef[];
   ages: AgeDef[];
+  /** Runde 3, Phase 5: Energie-Arten (Ochsen; später Wasser, Wind, Dampf, Strom …). */
+  energy?: EnergyDef[];
   /** Rezepte aller Gebäude (fehlt = aus den Effekten der Knoten abgeleitet). */
   recipes?: RecipeDef[];
   balance: Balance;
@@ -794,6 +838,8 @@ export interface GameState {
   army: ArmyState;
   /** Runde 3, Phase 3.6 (Spielstand 21): Bauschlange – die ersten Aufträge (so viele wie Bauplätze) laufen. */
   build: { queue: BuildOrder[] };
+  /** Runde 3, Phase 5 (Spielstand 23): Energie – je Gebäude-Linie (Grundkennung) die zugeteilte Energie-Art. */
+  energy?: Record<Id, Id>;
   /** Nahrung (Runde 3, Phase 2): Reihenfolge beim Essen je Sammel-Vorrat (fehlt = zuerst, was am schnellsten verdirbt). */
   eatOrder?: Record<Id, Id[]>;
   log: LogEntry[];

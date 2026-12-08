@@ -11,6 +11,7 @@ import { ResearchList, ResearchQueue } from '../research';
 import { ChoiceCard, HeroPanel } from '../views/hero';
 import { ReqList } from '../views/common';
 import { HelpBox, HelpButton, useHelp } from '../help';
+import { EnergyPanel } from '../energy';
 
 export function isMachine(n: NodeDef) {
   return n.effects.some((e) => e.type === 'produce' || e.type === 'convert');
@@ -157,6 +158,7 @@ export function CategorySheet({ id }: { id: Id }) {
       {c.realm === 'hero' && g.chosen('heroClass') && <HeroPanel />}
       {c.residents && <HousePanel />}
       {c.job && <JobResidents job={c.job} />}
+      {c.energy && <EnergyPanel kind={c.energy} />}
       {research && (
         <>
           <ResearchQueue />
@@ -171,6 +173,6 @@ export function CategorySheet({ id }: { id: Id }) {
 }
 
 /** Hat das Kategorie-Blatt etwas zu zeigen? (Sonst tut die Mitte nichts Besonderes.) */
-export function categoryHasPanel(g: Game, c: { id: Id; realm: Id; residents?: boolean; job?: Id }): boolean {
-  return c.realm === 'hero' || !!c.residents || !!c.job || (g.researchOfCat.get(c.id) ?? []).length > 0 || (g.choicesOfCat.get(c.id) ?? []).length > 0;
+export function categoryHasPanel(g: Game, c: { id: Id; realm: Id; residents?: boolean; job?: Id; energy?: Id }): boolean {
+  return c.realm === 'hero' || !!c.energy || !!c.residents || !!c.job || (g.researchOfCat.get(c.id) ?? []).length > 0 || (g.choicesOfCat.get(c.id) ?? []).length > 0;
 }

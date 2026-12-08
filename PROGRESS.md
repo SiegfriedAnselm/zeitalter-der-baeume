@@ -1206,10 +1206,10 @@ Siehe `ENTSCHEIDUNGEN.md`, Abschnitt „Runde 3, Phase 3.6“. Freie Wahl: wie v
   - Leistung: `PERF=1 npx tsx scripts/shots.ts <ordner> jungstein`.
 
 ### Offen / bekannte Probleme (Phase 4)
-- Tribut-Werte weichen von den in SPIELDESIGN 4.1 bestätigten ab (siehe `ENTSCHEIDUNGEN.md`) – Rückfrage an den Spieler.
-- Bronzezeit beim Bot: Knochen (80 %) und Quader (79 %) fehlen oft; das Ahnenfeuer frisst Knochen. Gehört zum Balancing (Phase 10) oder zu einem zweiten Knochen-Lieferanten.
+- ~~Tribut-Werte weichen von den in SPIELDESIGN 4.1 bestätigten ab~~ – erledigt in Phase 5: Der Spieler hat die neuen Werte bestätigt.
+- ~~Bronzezeit beim Bot: Knochen (80 %) und Quader (79 %) fehlen oft~~ – Phase 5: Das war die Jungsteinzeit. Knochen fehlen nicht mehr, Quader nur noch etwa 60 % (zweite Quellen, Steinmetz günstiger).
 - Die Bot-Zeiten schwanken stark zwischen Läufen (E2 55–70 min, Wellenziel 60 zwischen 3 h 20 und 4 h 06).
-- Ab Epoche 4 noch kein Meilenstein (kommt mit dem System der jeweiligen Phase).
+- Ab Epoche 4 noch kein Meilenstein (kommt mit dem System der jeweiligen Phase) – Phase 5: E4 hat jetzt einen, ab E5 folgt er.
 - Die Urzeit-Bauzeit Level 5 ist jetzt 5,5 min (vorher 6 min), damit „jede Minute etwas Neues“ nicht schlechter wird.
 
 ### Neue Entscheidungen
@@ -1226,6 +1226,82 @@ Siehe `ENTSCHEIDUNGEN.md`, Abschnitt „Runde 3, Phase 4“.
 8. Feld: Bleiben 10 Korn liegen, und läuft das Feld mit Wasser aus dem Brunnen an?
 9. Fühlt sich die Jungsteinzeit (Brunnen, Ofen, Lehm, Ziegel, Töpferei) gut an oder zu dicht?
 10. Sind Welle 20 und Welle 60 als Aufstiegsziele machbar?
+
+## Runde 3 – Phase 5: Bronzezeit – Verderb und Energie ✅ (0.9.8, Spielstand v23)
+- **Verderb (ab Bronzezeit):**
+  - Jede Nahrungssorte hat eine Halbwertszeit: Beeren, Fleisch, Fisch, Milch und Eier 30 min; Fladenbrot und gebratenes Fleisch 90 min; Getreide 6 h; Pökelfleisch etwa 2 Tage.
+  - Kornspeicher-Stufen und die Forschung Einsalzen bremsen den Verderb.
+  - Das Verdorbene wird als eigenes Gut „Verdorbenes“ gesammelt (für Epoche 10).
+  - Nahrungs-Blatt: je Sorte „verdirbt: Hälfte in …“ und Verlust/min, oben die Summe. Rohstoff-Blatt: Haltbarkeit und Verderb.
+- **Leiste bleibt ruhig:** Salz und Verdorbenes stehen unter Nahrung; Ochsen, Flachs und Leinen unter „Tiere & Stoffe“; Schlacke unter Metall.
+- **Energie als allgemeine Regel** (`src/engine/game/energy.ts`, Inhalte `src/data/energy.ts`):
+  - Einheiten und Unterhalt je Art; Gebäude mit Anschluss bekommen einen Bonus.
+  - Bei Mangel an Einheiten oder Unterhalt laufen alle angeschlossenen Gebäude anteilig schwächer. Wasser, Wind, Dampf und Strom können dieselbe Regel nutzen.
+  - Erste Art: Ochsen aus der Ochsenzucht (Getreide + Wasser), je Ochse 1 Getreide/min.
+  - Anschluss: Feld und Flachsfeld +50 %, Brunnen und Steinbruch +40 %, Lehmgrube +30 %. Joch und Geschirr sowie Joch und Pflug geben +10 % je Stufe.
+- **Ochsen verteilen:**
+  - Wirtschaft › Energie: Leiste über dem Baum, Tafel mit einer Zeile je Gebäude und großem Schalter (76×48 px), dazu „Automatisch verteilen“.
+  - Im Knoten-Blatt: „Energie (Zugtiere): mit Ochse 155 %, ohne 100 %“ und ein breiter Schalter.
+- **Neue Ketten:**
+  - Saline (Salz) mit Brennstoff Holz oder Holzkohle (Wahl „Brennstoff“ im Blatt, ebenso an der Schmelze) und Pökelei (Fleisch + Salz + Tongefäß).
+  - Flachsfeld und Webstube (Leinen).
+  - Schlacke aus der Schmelze, Bronzespeer aus der Gießerei.
+  - Abnehmer für Leinen, Salz, Ochsen und Bronzespeer in Leitern und Stufen-Kosten; jedes neue Gut hat mindestens 3 Abnehmer.
+- **Einheiten:** Bogenschützen hängen am Schleuderer, der Späher beginnt die Reiterei (war seit 2.8 so, jetzt getestet und im Rauchtest).
+- **Aufstieg in die Eisenzeit:**
+  - Welle 120.
+  - Tribut: 120 Bronze, 15 Bronzemeißel, 15 Sicheln, 60 Pökelfleisch, 40 Leinen, 30 Platten, 30 Stoff.
+  - Meilenstein: 4 Gebäude mit Energie und 150 haltbare Nahrung konserviert.
+  - Tribute E2/E3 aus Phase 4 sind bestätigt und in SPIELDESIGN 4.1 eingetragen.
+- **Knochen und Quader:**
+  - Gräten vom Fischer, Knochen von der Viehweide.
+  - Steinmetz 2 statt 3 Steine je Quader; der Steinbruch liefert nebenbei Quader.
+  - Metall-Grundlager 150 statt 100; Saline 2 Wasser je Salz, 4 Gänge/min.
+- **Spielstand v23:** Energie-Zuteilung (leer bei alten Ständen). Ladetest und 20 weitere Tests in `tests/bronze.test.ts`.
+- **Bot/Sim:**
+  - Der Bot verteilt Ochsen und verfolgt Energie-, „hergestellt“- und Tribut-Ziele über die ganze Kette.
+  - Die Sim zeigt die E4-Bedingungen, Verderb, Energie, einen Vergleichs-Bot ohne Ochsen und die Versorgung mit Holz, Schilf, Bronze, Salz und Leinen auch in Epoche 3.
+  - Die Phase-4-Zeile „Bronzezeit“ war die Jungsteinzeit; jetzt stehen beide Epochen da.
+- **Sim (16 h) vorher → nachher** – „fehlt“ = fast leer und blockiert Käufe:
+
+  | Messwert | Vorher (0.9.7) | Nachher (0.9.8) |
+  |---|---|---|
+  | Jungsteinzeit: Knochen fehlt | 80 % | – (fast leer höchstens 23 %) |
+  | Jungsteinzeit: Quader fehlt | 79 % | 60 % |
+  | Bronzezeit: Quader fehlt | 60 % | – (fast leer 18 %) |
+  | Bronzezeit: Knochen fehlt | 49 % | – (fast leer 35–43 %) |
+  | Epoche 2 / 3 erreicht | 1 h 10 / 3 h 39 | 1 h 10 / 3 h 36 (E3 zuletzt: Wellenziel) |
+  | Epoche 4 | – (kein Meilenstein) | Meilenstein 8 h 24, Wellenziel und Tribut nie (Welle 79) |
+  | Holz / Schilf Bronzezeit | nie leer / nie leer | nie leer, voll 44 % / nie leer, voll 96 % |
+  | Bronze / Salz / Leinen Bronzezeit leer | Bronze 43 % | 36 % / 20 % / 12 % |
+  | Mit gegen ohne Ochsen (12 h) | – | 635 gegen 595 Level, E4-Meilenstein 8 h 24 gegen nie |
+
+  Stillstand blieb 0. Neuer Engpass: Tongefäße fehlen in der Bronzezeit 56 % (die Pökelei braucht je Gang eins).
+
+- **Geprüft:**
+  - Tests 349 grün, Typprüfung und Build grün, `npm run karte:doc`.
+  - Rauchtest `bronze` hell und dunkel (360 px) ohne Konsolenfehler, Fotos angesehen: Energie-Leiste, Verteilen, Abziehen, Automatik, Feld-Blatt, Nahrung mit Verderb, Fleisch, Bronzekette, Brennstoffwahl, Bogenschützen am Schleuderer, Reiterei, Aufstieg E4, Dorf.
+
+### Offen / bekannte Probleme (Phase 5)
+- **Epoche 4 erreicht der Bot in 16 h nicht.** Der Meilenstein ist nach etwa 9 h erfüllt. Die Wellen bleiben bei 79 hängen (Ziel 120, ab etwa 4 h kaum Fortschritt), und der Tribut scheitert an Bronze und Bronzewerkzeug: Bronze kommt beim Bot erst nach 5–8 h, die Gießerei kostet 81 Bronze. Die Bot-Läufe streuen hier stark. Rückfrage: Wellenziel E4 senken (z. B. 90) oder das Bronzezeit-Militär stärken?
+- Quader fehlen in der Jungsteinzeit weiter etwa 60 % der Zeit (vorher 79 %); Quader sind Leiter-Gut auf Level 4/5 fast aller Knoten. Weiter im Balancing (Phase 10).
+- In der Bronzezeit liegen viele Güter beim gierigen Bot am Lagerlimit (Schilf, Feuerstein, Leder, Flachs …); Tongefäße fehlen 56 % (Pökelei).
+- Viel Nahrung verdirbt beim Bot (Beeren, Fisch und Fleisch je über 10 000 in 16 h) – so gewollt, aber für echte Spieler beobachten.
+
+### Neue Entscheidungen
+Siehe `ENTSCHEIDUNGEN.md`, Abschnitt „Runde 3, Phase 5“.
+
+### Bitte auf dem Handy testen (0.9.8)
+1. Alter Spielstand (Bronzezeit) lädt, nichts fehlt; Wirtschaft › Energie ist da.
+2. Ochsenzucht bauen, dann unter Wirtschaft › Energie Ochsen mit dem Daumen ein- und ausschalten: Triffst du die Schalter gut?
+3. „Automatisch verteilen“: Landen die Ochsen dort, wo du sie erwartest?
+4. Feld-Blatt: Ist „mit Ochse 155 %, ohne 100 %“ verständlich?
+5. Nahrungs-Blatt: Sind „verdirbt: Hälfte in …“ und der Verlust je Minute verständlich, oder ist es zu viel Text?
+6. Fühlt sich der Verderb fair an? Oder verschwindet zu viel Nahrung?
+7. Saline und Pökelei: Läuft die Kette an, und hilft Pökelfleisch spürbar?
+8. Schmelze/Saline: Ist die Wahl „Brennstoff: Holz oder Holzkohle“ klar?
+9. Leiste oben: Bleibt sie trotz Salz, Ochsen, Leinen ruhig genug?
+10. Dorf-Blatt: Sind die drei Bedingungen für die Eisenzeit machbar? Vor allem Welle 120.
 
 ## Offen / Ideen für später
 - Wellen: Der Bot hängt ohne Prestige lange um Welle 19 (2–5 h) und erreicht nach 20 h etwa Welle 59; der Gegnerschaden (×1,15/Welle) überholt die Mauer schnell. Spielbar, aber für echte Spieler beobachten.

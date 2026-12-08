@@ -100,6 +100,8 @@ export function recompute(game: Game) {
     const pm = game.pushMult(def.id);
     let max = st ? effectValue(prod, st.tier, st.level, b).div(60) : ZERO;
     max = max.mul(game.prodMult(prod)).mul(work).mul(pm);
+    // Runde 3, Phase 5: Energie (Ochsen …) macht angeschlossene Gebäude schneller
+    if (st && def.energy) max = max.mul(game.energyFactor(def.id));
     const prev = game.machines[def.id];
     game.machines[def.id] = {
       max,

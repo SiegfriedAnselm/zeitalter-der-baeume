@@ -407,4 +407,14 @@ function v21to22(s: any): any {
   return { ...s, version: 22, res, research: { ...rs, level }, log: had ? [{ t, text, kind: 'info' }, ...(s.log ?? [])] : s.log ?? [] };
 }
 
-export const saveMigrations: Content['saveMigrations'] = { 6: v6to7, 8: v8to9, 9: v9to10, 10: v10to11, 11: v11to12, 13: v13to14, 15: v15to16, 18: v18to19, 19: v19to20, 21: v21to22 };
+/**
+ * v22 → v23 (Runde 3, Phase 5): Energie-Zuteilung (leer – Ochsen gibt es erst jetzt). Verderb braucht keinen Zustand.
+ */
+function v22to23(s: any): any {
+  const t = s.time ?? 0;
+  const text = 'Neu in der Bronzezeit: Nahrung verdirbt, Salz und Pökelfleisch halten sie frisch, Ochsen treiben Gebäude an (Wirtschaft › Energie).';
+  const bronze = (s.age ?? 1) >= 3;
+  return { ...s, version: 23, energy: s.energy ?? {}, log: bronze ? [{ t, text, kind: 'info' }, ...(s.log ?? [])] : s.log ?? [] };
+}
+
+export const saveMigrations: Content['saveMigrations'] = { 6: v6to7, 8: v8to9, 9: v9to10, 10: v10to11, 11: v11to12, 13: v13to14, 15: v15to16, 18: v18to19, 19: v19to20, 21: v21to22, 22: v22to23 };

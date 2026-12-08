@@ -3,7 +3,7 @@ import { newArmy } from './army';
 import { newResidents } from './residents';
 import type { Content, GameState } from './types';
 
-export const SAVE_VERSION = 22;
+export const SAVE_VERSION = 23;
 
 /**
  * Spielstand-Schnitt: Stände vor dieser Version werden nicht migriert, sondern abgelehnt (`OldSaveError`). Runde 3,
@@ -47,6 +47,7 @@ export function newState(content: Content): GameState {
     residents: newResidents(content),
     army: newArmy(),
     build: { queue: [] },
+    energy: {},
     log: [],
   };
 }

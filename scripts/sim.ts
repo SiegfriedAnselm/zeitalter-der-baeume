@@ -112,7 +112,7 @@ for (const [n, c] of Object.entries(report.ageConds)) {
 }
 for (const [res, per] of Object.entries(report.supply)) {
   for (const [a, e] of Object.entries(per)) {
-    if (Number(a) > 2 || !e.total) continue;
+    if (Number(a) > 3 || !e.total) continue;
     const pct = (x: number) => `${Math.round((x / e.total) * 100)} %`;
     console.log(`     ${resName(res).padEnd(8)} Epoche ${a}: leer ${pct(e.empty)}, voll ${pct(e.full)} der Zeit, Bestand ${Math.round(e.start)} → ${Math.round(e.end)}`);
   }
@@ -181,8 +181,9 @@ const after1h = report.options.filter((o) => o.t >= 3600);
 const few = after1h.filter((o) => o.affordable < 4).length;
 console.log(`  ${check(few === 0)} Zeitpunkte ab 1 h mit weniger als 4 sinnvollen Kaufoptionen: ${few} von ${after1h.length}`);
 
-const bronze = report.ageRes[2];
-if (bronze) {
+// ageRes[n] = Zeit IN Epoche n. Bis Phase 4 stand hier „Bronzezeit“ für ageRes[2] – das war die Jungsteinzeit.
+for (const [ageN, bronze] of [[2, report.ageRes[2]], [3, report.ageRes[3]]] as const) {
+  if (!bronze) continue;
   const name = (r: string) => content.resources.find((x) => x.id === r)?.name ?? r;
   const share = (v: number) => Math.round((v / bronze.time) * 100);
   // dauerhaft am Limit: mindestens 75 % der Zeit voll; dauerhaft fehlend: mindestens 50 % der Zeit fast leer UND blockiert Käufe
@@ -192,11 +193,35 @@ if (bronze) {
     .filter(([, v]) => share(v) >= 50)
     .sort((a, b) => b[1] - a[1]);
   const top = (o: Record<string, number>) => Object.entries(o).sort((a, b) => b[1] - a[1]).slice(0, 8).map(([r, v]) => `${name(r)} ${share(v)} %`).join(', ');
-  console.log(`  Bronzezeit (${fmtTime(bronze.time)}):`);
+  console.log(`  ${content.ages.find((x) => x.n === ageN)?.name} (${fmtTime(bronze.time)}):`);
   console.log(`  ${check(capped.length === 0)} dauerhaft am Lagerlimit (≥ 75 % der Zeit): ${capped.map(([r, v]) => `${name(r)} ${share(v)} %`).join(', ') || 'nichts'}`);
   console.log(`  ${check(lacking.length === 0)} dauerhaft fehlend (≥ 50 % fast leer und Käufe blockiert): ${lacking.map(([r, v]) => `${name(r)} ${share(v)} %`).join(', ') || 'nichts'}`);
   console.log(`    zur Info – Zeit am Limit: ${top(bronze.cap)}`);
   console.log(`    zur Info – Zeit fast leer: ${top(bronze.empty)}`);
+}
+
+// Runde 3, Phase 5: Bronzezeit – Verderb, Energie, Konservieren, Aufstieg E3→E4
+{
+  const g = report.game!;
+  console.log('\nRunde 3, Phase 5 – Verderb und Energie:');
+  const spoiled = Object.keys(g.state.stats).filter((k) => k.startsWith('spoiled:')).map((k) => [k.slice(8), g.stat(k).toNumber()] as const).sort((a, b) => b[1] - a[1]);
+  console.log(`     verdorben: ${spoiled.map(([r, v]) => `${resName(r)} ${Math.round(v)}`).join(', ') || 'nichts'} → ${resName('spoiled')} gesammelt ${Math.round(g.stat('made:spoiled').toNumber())}`);
+  console.log(`     konserviert (haltbare Nahrung hergestellt): ${Math.round(g.stat('made:preserved').toNumber())}, Pökelfleisch ${Math.round(g.stat('made:saltmeat').toNumber())}`);
+  for (const k of g.energyKinds()) {
+    console.log(`     Energie ${k.name}: ${g.energySupply(k.id)} ${k.units}, ${g.energizedCount(k.id)} Gebäude mit Energie (${g.energyUsers(k.id).map((n) => g.baseName(n)).join(', ') || '–'}), Versorgung ${Math.round(g.energyRatio(k.id) * 100)} %`);
+  }
+  const e4 = report.ageConds[4];
+  const first = (r: string) => report.firstMade[r];
+  for (const r of ['bronze', 'salt', 'saltmeat', 'oxen', 'flax', 'linen', 'bronzespear', 'spoiled'])
+    console.log(`  ${check(first(r) !== undefined)} erste ${resName(r)} nach ${t(first(r))}`);
+  const age4 = report.ages.find((a) => a.age === 4)?.t;
+  console.log(`  ${check(!!e4 && e4.wave !== undefined && e4.tribute !== undefined && e4.milestone !== undefined)} Epoche 4: Wellenziel ${t(e4?.wave)}, Tribut ${t(e4?.tribute)}, Meilenstein ${t(e4?.milestone)}, erreicht ${t(age4)}`);
+  if (!args.includes('--one')) {
+    const h = Math.min(hours, 12);
+    const off = runBot(content, { seconds: h * 3600, energy: 'off' });
+    const a = (r: typeof report, n: number) => r.ages.find((x) => x.age === n)?.t;
+    console.log(`  Zwei Bots (${h} h): mit Ochsen verteilen gegen ohne – Level ${[...report.timeline].reverse().find((x) => x.t <= h * 3600)?.levels ?? '–'} gegen ${off.final.levels}, Epoche 3 ${t(a(report, 3))} gegen ${t(a(off, 3))}, Meilenstein E4 ${t(report.ageConds[4]?.milestone)} gegen ${t(off.ageConds[4]?.milestone)}`);
+  }
 }
 
 // Stillstand über die ganze Simulation (UMBAU-PLAN 3: nach den ersten 30 min höchstens 5 min)

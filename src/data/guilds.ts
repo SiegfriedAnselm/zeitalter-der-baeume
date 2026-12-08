@@ -32,6 +32,8 @@ export const jobOfNode: Record<string, string> = {
   // Runde 3, Phase 4: neue Gebäude der Jungsteinzeit (Berufsbaum Epoche 2)
   well: 'farmer', oven: 'farmer', pen: 'herder', tannery: 'tanner', claypit: 'stonemason', brickkiln: 'charcoaler',
   potworks: 'charcoaler', ancestorfire: 'shaman',
+  // Runde 3, Phase 5: Bronzezeit
+  saltworks: 'saltboiler', pickling: 'saltboiler', oxpasture: 'oxherd', flaxfield: 'plowman', linenweaver: 'weaver',
   // Epoche 3
   platemill: 'woodworker', fletcher: 'woodworker', bowyer: 'woodworker',
   coppermine: 'miner', tinmine: 'miner', smelter: 'smelter', foundry: 'smelter',

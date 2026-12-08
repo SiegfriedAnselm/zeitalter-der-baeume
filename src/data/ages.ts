@@ -31,7 +31,7 @@ export const ages: AgeDef[] = [
     cost: { planks: 60, blocks: 30, bricks: 40, flatbread: 40, leather: 15, pots: 10, coal: 30 },
     // Meilenstein: levelbare Forschung und der erste Beförderungsberuf (Förster, Köhler, Steinmetz …)
     milestone: [{ researchLevels: 8 }, { promotions: 3 }],
-    desc: 'Kupfer, Zinn und Bronze, Weide, Schrift. Plattenwerk und Pfeile.',
+    desc: 'Kupfer, Zinn und Bronze, Weide mit Ochsen, Salz und Pökelfleisch, Flachs und Leinen, Schrift. Nahrung verdirbt, Ochsen treiben Gebäude an. Plattenwerk, Bogen und Pfeile.',
     doctrines: [
       { id: 'craft3', name: 'Zünfte', desc: '+20 % Produktion', effects: [{ type: 'stat', key: 'prod%:*', amount: 0.2 }] },
       { id: 'storage3', name: 'Vorratshaltung', desc: '+50 % Lagerplatz überall', effects: [{ type: 'stat', key: 'storage%:*', amount: 0.5 }] },
@@ -39,10 +39,11 @@ export const ages: AgeDef[] = [
     ],
   },
   {
-    // Eisenzeit und Antike sind eine Epoche: Bedingungen des alten Eisenzeit-Aufstiegs
-    // Meilenstein (Energie + Pökelfleisch) kommt mit Phase 5
+    // Runde 3, Phase 5: Tribut aus den neuen Ketten der Bronzezeit (Bronze, Bronzewerkzeug, Pökelfleisch, Leinen, Platten,
+    // Stoff); Meilenstein: Energie für 4 Gebäude und 150 Nahrung konserviert (Pökelfleisch, Lebenszeit)
     n: 4, name: 'Eisenzeit (Antike)', color: '#5b6470', wave: W[4], residents: 20,
-    cost: { bronze: 120, chisel: 20, sickle: 20, knowledge: 200, blocks: 60, cloth: 40, leather: 25 },
+    cost: { bronze: 120, chisel: 15, sickle: 15, saltmeat: 60, linen: 40, plates: 30, cloth: 30 },
+    milestone: [{ energized: 4 }, { stat: 'made:preserved', gte: 150 }],
     desc: 'Eisenerz, Eisen, Gold und Münzen, Marmor, Glaube & Kultur, erstes Wunder, Ballista.',
     doctrines: doctrines(4, 'Republik', 'Kult', 'Legion'),
   },

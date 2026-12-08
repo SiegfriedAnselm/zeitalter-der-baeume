@@ -90,7 +90,11 @@ describe('Forschung', () => {
     g.state.research.level = { firemaking: 3, toolmaking: 2, knots: 2, trapping: 1 };
     expect(g.researchLevelSum()).toBe(8);
     expect(g.ageInfo().milestone.find((x) => x.kind === 'cond' && typeof x.cond === 'object' && 'researchLevels' in x.cond)!.ok).toBe(true);
+    // Runde 3, Phase 5: auch der Aufstieg in Epoche 4 hat jetzt einen Meilenstein (Energie + haltbare Nahrung), ohne Forschung
     g.state.age = 3;
+    g.recompute();
+    expect(g.ageInfo().milestone.some((x) => x.kind === 'cond' && typeof x.cond === 'object' && 'researchLevels' in x.cond)).toBe(false);
+    g.state.age = 4;
     g.recompute();
     expect(g.ageInfo().milestone).toEqual([]);
   });

@@ -40,6 +40,8 @@ export const resources: ResourceDef[] = [
   { id: 'bones', name: 'Knochen', icon: 'bone', color: '#e6dcc4', baseCap: 60, storage: 'toolshed' },
   // Gegenstände (Waffenkammer, Lager: Zeughaus). Ausrüstung hat Sockel für Edelsteine (befüllt ab Phase 6).
   { id: 'bonespear', item: true, weapon: true, name: 'Knochenspeer', icon: 'sword', color: '#d8ccb0', baseCap: 20, storage: 'armory' },
+  // Runde 3, Phase 5: Bronzespeer aus der Gießerei – Speerträger, Späher, Kaserne III
+  { id: 'bronzespear', item: true, weapon: true, name: 'Bronzespeer', icon: 'sword', color: '#b08d3c', baseCap: 20, storage: 'armory' },
   { id: 'arrowheads', item: true, name: 'Pfeilspitzen', icon: 'target', color: '#9a9a9a', baseCap: 60, storage: 'armory' },
   { id: 'arrows', item: true, weapon: true, name: 'Pfeile', icon: 'bow', color: '#b07a4a', baseCap: 60, storage: 'armory' },
   { id: 'bows', item: true, weapon: true, name: 'Bögen', icon: 'bow', color: '#8a5a2a', baseCap: 30, storage: 'armory', sockets: 1 },
@@ -64,23 +66,36 @@ export const resources: ResourceDef[] = [
   // Nahrung als Mischform (Runde 3, Phase 2, Plan 2.2): „Nahrung“ ist der Vorrat = Summe der Sorten × Nährwert.
   // Kosten auf „Nahrung“ ziehen aus den Sorten (zuerst, was am schnellsten verdirbt; Verderb selbst kommt mit Phase 5).
   { id: 'food', name: 'Nahrung', icon: 'food', color: '#c9a227', poolOf: { fallback: 'berries' } },
-  { id: 'berries', name: 'Beeren', icon: 'berry', color: '#a33a5a', baseCap: 60, storage: 'granary', raw: true, pool: 'food', nutrition: 1, spoil: 1 },
-  { id: 'meat', name: 'Fleisch', icon: 'meat', color: '#b0503a', baseCap: 60, storage: 'granary', raw: true, pool: 'food', nutrition: 2, spoil: 1 },
-  { id: 'roastmeat', name: 'Gebratenes Fleisch', icon: 'fire', color: '#8a4a2a', baseCap: 30, storage: 'granary', pool: 'food', nutrition: 3, spoil: 2 },
+  // Runde 3, Phase 5: Haltbarkeit `shelfMin` = nach so vielen Minuten ist die Hälfte verdorben (ab der Bronzezeit,
+  // balance.spoil): schnell 30 min, mittel 90 min, langsam 6 h, kaum 50 h
+  { id: 'berries', name: 'Beeren', icon: 'berry', color: '#a33a5a', baseCap: 60, storage: 'granary', raw: true, pool: 'food', nutrition: 1, spoil: 1, shelfMin: 30 },
+  { id: 'meat', name: 'Fleisch', icon: 'meat', color: '#b0503a', baseCap: 60, storage: 'granary', raw: true, pool: 'food', nutrition: 2, spoil: 1, shelfMin: 30 },
+  { id: 'roastmeat', name: 'Gebratenes Fleisch', icon: 'fire', color: '#8a4a2a', baseCap: 30, storage: 'granary', pool: 'food', nutrition: 3, spoil: 2, shelfMin: 90 },
   // Jungsteinzeit (Fischer, Feld) und Bronzezeit (Weide): eigene Sorten; Saatgut, Wasser und Verderb kommen in Phase 4/5
-  { id: 'fish', name: 'Fisch', icon: 'fish', color: '#5a8aa8', baseCap: 40, storage: 'granary', raw: true, pool: 'food', nutrition: 2, spoil: 1 },
+  { id: 'fish', name: 'Fisch', icon: 'fish', color: '#5a8aa8', baseCap: 40, storage: 'granary', raw: true, pool: 'food', nutrition: 2, spoil: 1, shelfMin: 30 },
   // Runde 3, Phase 4: Getreide behält eine Saatgut-Rücklage (`reserve`), die nur das Feld selbst aussät
-  { id: 'grain', name: 'Getreide', icon: 'wheat', color: '#d8b84a', baseCap: 60, storage: 'granary', raw: true, pool: 'food', nutrition: 1, spoil: 3, reserve: 10 },
+  { id: 'grain', name: 'Getreide', icon: 'wheat', color: '#d8b84a', baseCap: 60, storage: 'granary', raw: true, pool: 'food', nutrition: 1, spoil: 3, reserve: 10, shelfMin: 360 },
   // Runde 3, Phase 4 (PK Epoche 2): Fladenbrot aus dem Steinofen
-  { id: 'flatbread', name: 'Fladenbrot', icon: 'food', color: '#d9a35a', baseCap: 40, storage: 'granary', pool: 'food', nutrition: 3, spoil: 2 },
+  { id: 'flatbread', name: 'Fladenbrot', icon: 'food', color: '#d9a35a', baseCap: 40, storage: 'granary', pool: 'food', nutrition: 3, spoil: 2, shelfMin: 90 },
+  // Runde 3, Phase 5 (PK Epoche 3): Pökelfleisch aus der Pökelei – hält sich fast ewig (Gruppe „preserved“ = haltbare Nahrung)
+  { id: 'saltmeat', name: 'Pökelfleisch', icon: 'meat', color: '#c2665a', baseCap: 40, storage: 'granary', pool: 'food', nutrition: 3, spoil: 5, shelfMin: 3000, group: 'preserved' },
+  // Salz aus der Salzsiederei (Pökelei, Gerberei II, Speicher III)
+  { id: 'salt', name: 'Salz', icon: 'stone', color: '#e8e6e0', baseCap: 40, storage: 'granary' },
+  // Verdorbenes: was verdirbt, landet hier (Grundlage für den Verfall in Epoche 10); kein „Lager voll“-Hinweis
+  { id: 'spoiled', name: 'Verdorbenes', icon: 'skull', color: '#7a7a4a', baseCap: 60, storage: 'granary', quietFull: true, source: 'Verderb: Nahrung, die zu lange liegt (ab der Bronzezeit)' },
   // Wasser aus dem Brunnen (Feld, Förster, Lehmgrube, Gerberei, Steinofen, Pferch)
   { id: 'water', name: 'Wasser', icon: 'wave', color: '#4a8ac8', baseCap: 60, storage: 'granary', raw: true },
-  { id: 'dairy', name: 'Milch und Eier', icon: 'food', color: '#efe6cf', baseCap: 40, storage: 'granary', pool: 'food', nutrition: 1, spoil: 1 },
+  { id: 'dairy', name: 'Milch und Eier', icon: 'food', color: '#efe6cf', baseCap: 40, storage: 'granary', pool: 'food', nutrition: 1, spoil: 1, shelfMin: 30 },
   // Tiere (Weide, ab Bronzezeit) – Wolle, Stoff, Federn und Leder kommen nur von Tieren
   { id: 'wool', name: 'Wolle', icon: 'sheep', color: '#e8e0cf', baseCap: 60, storage: 'barn', raw: true, reserve: 10 },
   { id: 'cloth', name: 'Stoff', icon: 'cloth', color: '#7a8fb0', baseCap: 60, storage: 'barn' },
   { id: 'feathers', name: 'Federn', icon: 'feather', color: '#d6d2c4', baseCap: 60, storage: 'barn', raw: true },
   { id: 'leather', name: 'Leder', icon: 'hide', color: '#8a5a32', baseCap: 60, storage: 'barn', raw: true },
+  // Runde 3, Phase 5: Ochsen (Ochsenzucht) – Energie für Feld, Flachsfeld, Brunnen, Steinbruch, Lehmgrube; fressen Getreide
+  { id: 'oxen', name: 'Ochsen', icon: 'horse', color: '#8a6a4a', baseCap: 6, storage: 'barn' },
+  // Flachs (Flachsfeld) → Leinen (Webstube): Bogensehnen, Verbände, Schreibtuch
+  { id: 'flax', name: 'Flachs', icon: 'wheat', color: '#9ab0c8', baseCap: 60, storage: 'barn', raw: true },
+  { id: 'linen', name: 'Leinen', icon: 'cloth', color: '#d8d2bc', baseCap: 40, storage: 'barn' },
   // Stein
   { id: 'stone', name: 'Steine', icon: 'stone', color: '#8f8f8f', baseCap: 80, storage: 'stone', raw: true },
   { id: 'blocks', name: 'Quader', icon: 'wall', color: '#b0aca2', baseCap: 80, storage: 'stone' },
@@ -88,9 +103,11 @@ export const resources: ResourceDef[] = [
   { id: 'clay', name: 'Lehm', icon: 'stone', color: '#a8743a', baseCap: 60, storage: 'stone', raw: true },
   { id: 'bricks', name: 'Ziegel', icon: 'wall', color: '#b4523a', baseCap: 60, storage: 'stone' },
   // Bronze
-  { id: 'copper', name: 'Kupfer', icon: 'copper', color: '#c46a3a', baseCap: 100, storage: 'metal', raw: true },
-  { id: 'tin', name: 'Zinn', icon: 'tin', color: '#a7b0b5', baseCap: 100, storage: 'metal', raw: true },
-  { id: 'bronze', name: 'Bronze', icon: 'bronze', color: '#b08d3c', baseCap: 100, storage: 'metal' },
+  { id: 'copper', name: 'Kupfer', icon: 'copper', color: '#c46a3a', baseCap: 150, storage: 'metal', raw: true },
+  { id: 'tin', name: 'Zinn', icon: 'tin', color: '#a7b0b5', baseCap: 150, storage: 'metal', raw: true },
+  { id: 'bronze', name: 'Bronze', icon: 'bronze', color: '#b08d3c', baseCap: 150, storage: 'metal' },
+  // Runde 3, Phase 5: Schlacke – Nebenprodukt der Schmelze; verfällt bis zur Eisenzeit (Straßen, PK 0.4)
+  { id: 'slag', name: 'Schlacke', icon: 'ore', color: '#5a5048', baseCap: 40, storage: 'metal', quietFull: true },
   // Eisen
   { id: 'ironOre', name: 'Eisenerz', icon: 'ore', color: '#8a5a4a', baseCap: 100, storage: 'metal', raw: true },
   { id: 'coal', name: 'Holzkohle', icon: 'coal', color: '#555555', baseCap: 100, storage: 'metal' },

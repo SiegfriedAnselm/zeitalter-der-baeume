@@ -227,7 +227,7 @@ describe('Spielstand v20 → v21 (Ladetest)', () => {
     delete raw.build;
     const s = deserialize(JSON.stringify(raw), content);
     expect(s.version).toBe(SAVE_VERSION);
-    expect(SAVE_VERSION).toBe(22); // Runde 3, Phase 4: v22 (Forschungs-Level)
+    expect(SAVE_VERSION).toBe(23); // Runde 3, Phase 5: v23 (Energie)
     expect(s.build).toEqual({ queue: [] });
     expect(s.nodes.lumberjack.level).toBe(3);
     expect(s.nodes.gatherer.level).toBe(2);

@@ -201,7 +201,8 @@ export const weaves: Record<Id, Weave> = {
   coppermine: { ladder: { 2: ['ropes'], 4: ['plates'], 5: ['food'] }, l1: R('orelore'), l5: all(R('mining'), N('tw_wood', 3)), t2: R('alloys'), wear: tool('stonehammer', 60, [['chisel', 180, 0.2], ['pickaxe', 360, 0.3]]) },
   tinmine: { ladder: { 2: ['ropes'], 4: ['leather'], 5: ['chisel'] }, l5: all(R('mining'), N('coppermine', 4)), t2: R('alloys'), wear: tool('stonehammer', 30, [['chisel', 90, 0.2], ['pickaxe', 180, 0.3]]) },
   // Brennholz: 1 Stamm je Guss (2 Bronze)
-  smelter: { ladder: { 2: ['leather'], 4: ['bellows'], 5: ['cloth'] }, l5: R('bronzecasting'), t2: all(R('alloys'), N('charcoal')), wear: { res: 'logs', per: 2, fromTier: 1 } },
+  // Runde 3, Phase 5 (PK 0.2 Brennstoff): Holz oder Holzkohle (hält dreimal so lange, +25 %) – Wahl im Blatt
+  smelter: { ladder: { 2: ['leather'], 4: ['bellows'], 5: ['cloth'] }, l5: R('bronzecasting'), t2: all(R('alloys'), N('charcoal')), wear: tool('logs', 2, [['coal', 6, 0.25]], { tier: 1 }) },
   foundry: { ladder: { 2: ['logs'], 4: ['leather'], 5: ['cloth'] }, l5: all(R('bronzecasting'), journeyman('smelter')), t2: R('alloys'), wear: tool('bellows', 30, [], stone), push: {} },
   metalstore: { ladder: { 2: ['ropes'], 4: ['plates'], 5: ['bronze'] }, l5: R('mining'), t2: N('b_warehouse', 3) },
 
@@ -212,11 +213,25 @@ export const weaves: Record<Id, Weave> = {
   cattle: { ladder: { 2: ['ropes'], 3: ['huntspear'], 4: ['blocks'], 5: ['scraper'] }, // Phase 2.5: Wildrinder mit Jagdspeeren einfangen
     l5: all(R('tanning'), N('field', 5)), t2: R('husbandry'), push: { field: 0.05, carts: 0.03 } },
   barn: { ladder: { 2: ['planks'], 4: ['ropes'], 5: ['blocks'] }, l5: R('loom'), t2: N('b_warehouse', 3) },
+  // Runde 3, Phase 5: Ochsenzucht (Energie), Salz und Pökelei (Verderb), Flachs und Leinen
+  oxpasture: { ladder: { 2: ['ropes'], 3: ['planks'], 4: ['leather'], 5: ['bronze'] }, l5: journeyman('oxherd'), t2: R('husbandry'), push: { field: 0.03 } },
+  saltworks: {
+    ladder: { 2: ['stone'], 3: ['pots'], 4: ['planks'], 5: ['bronze'] },
+    l5: journeyman('saltboiler'),
+    t2: R('salting'),
+    // Brennstoff (PK 0.2): Holz, oder Holzkohle – hält dreimal so lange und gibt +25 %
+    wear: tool('logs', 1, [['coal', 3, 0.25]], { tier: 1 }),
+  },
+  pickling: { ladder: { 2: ['planks'], 3: ['ropes'], 4: ['bricks'], 5: ['cloth'] }, l5: R('salting'), t2: R('salting'), push: { granary: 0.02 } },
+  flaxfield: { ladder: { 2: ['stone'], 3: ['ropes'], 4: ['planks'], 5: ['oxen'] }, l5: N('field', 4), t2: R('loom'), wear: tool('diggingstick', 100, [['sickle', 300, 0.2]]) },
+  linenweaver: { ladder: { 2: ['planks'], 3: ['ropes'], 4: ['bricks'], 5: ['shears'] }, l5: R('loom'), t2: R('husbandry'), push: { bowyer: 0.03 } },
+  yokes: { ladder: { 2: ['ropes'], 3: ['planks'], 4: ['bronze'], 5: ['cloth'] }, l5: R('yoke') },
 
   // ---------------------------------------------------------------- Gelehrsamkeit
   // Runde 3, Phase 2: Lagerfeuer – L2 braucht „Feuer machen“; Leiter aus Urzeit-Gütern
   campfire: { ladder: { 2: ['bark'], 3: ['bones'], 4: ['fibers'], 5: ['ropes'] }, l2: R('firemaking'), l5: N('b_townhall', 2), t2: R('writing'), t3: R('philosophy') },
-  scribe: { ladder: { 2: ['reed'], 4: ['cloth'], 5: ['leather'] }, l5: R('writing'), t2: R('mathematics') },
+  // Runde 3, Phase 5: Leinen als Schreibtuch (L4)
+  scribe: { ladder: { 2: ['reed'], 4: ['linen'], 5: ['leather'] }, l5: R('writing'), t2: R('mathematics') },
   library: { ladder: { 2: ['reed'], 4: ['cloth'], 5: ['leather'] }, l5: N('scribe', 4), t2: R('mathematics'), t3: R('philosophy') },
   // Bücher (L5) gibt es erst in der Renaissance – bis dahin Platten
   university: { ladder: { 2: ['blocks'], 4: ['cloth', 'leather'], 5: ['plates'] }, l5: R('philosophy'), t2: R('education') },
@@ -245,7 +260,8 @@ export const weaves: Record<Id, Weave> = {
   b_camp: { ladder: { 2: ['stone'], 4: ['blocks'], 5: ['plates'] }, l5: N('lumberjack', 5), t2: R('carpentry') },
   b_warehouse: { ladder: { 2: ['ropes'], 4: ['blocks'], 5: ['plates'] }, l5: all(N('woodstore', 4), N('stonestore', 4)), t2: R('masonry') },
   b_windmill: { ladder: { 2: ['cloth'], 4: ['ropes'], 5: ['blocks'] }, l5: N('field', 5), t2: R('alloys') },
-  b_hospital: { ladder: { 2: ['pots'], 4: ['cloth'], 5: ['leather'] }, l5: N('gatherer', 5), t2: R('herbalism') },
+  // Runde 3, Phase 5: Verbände aus Leinen (L4)
+  b_hospital: { ladder: { 2: ['pots'], 4: ['linen'], 5: ['leather'] }, l5: N('gatherer', 5), t2: R('herbalism') },
   b_barracks: { ladder: { 2: ['fur'], 3: ['bonespear'], 4: ['ropes'], 5: ['bones'] }, l5: N('d_wall', 5), t2: R('tactics') },
   b_range: { ladder: { 2: ['ropes'], 3: ['bones'], 4: ['fibers'], 5: ['arrowheads'] }, l5: R('archery'), t2: R('tactics') },
   b_stable: { ladder: { 2: ['food'], 4: ['ropes'], 5: ['plow'] }, l5: R('husbandry') },
@@ -257,9 +273,10 @@ export const weaves: Record<Id, Weave> = {
   // Drill der Einheiten: eigene Leiter aus ihrer Ausrüstung, Hürde ihr Gebäude, Stufe II über Taktik bzw. Bogenschießen
   u_club: { ladder: { 2: ['fur'], 4: ['bonespear'], 5: ['ropes'] }, l5: N('b_barracks', 3), t2: R('tactics'), push: { d_wall: 0.02 } },
   u_sling: { ladder: { 2: ['fibers'], 4: ['arrowheads'], 5: ['fur'] }, l5: N('b_range', 3), t2: R('archery') },
-  u_spear: { ladder: { 2: ['planks'], 4: ['armor'], 5: ['arrowheads'] }, l5: N('b_barracks', 4), t2: R('tactics') },
+  // Runde 3, Phase 5: Bronzespeer im Drill der Speerträger (L5) und der Späher (L5, Lanze)
+  u_spear: { ladder: { 2: ['planks'], 4: ['armor'], 5: ['bronzespear'] }, l5: N('b_barracks', 4), t2: R('tactics') },
   u_archer: { ladder: { 2: ['feathers'], 4: ['bows'], 5: ['arrows'] }, l5: N('bowyer', 3), t2: R('tactics'), push: { tw_bow: 0.02 } },
-  u_scout: { ladder: { 2: ['leather'], 4: ['ropes'], 5: ['swords'] }, l5: N('b_stable', 3), t2: R('husbandry') },
+  u_scout: { ladder: { 2: ['leather'], 4: ['ropes'], 5: ['bronzespear'] }, l5: N('b_stable', 3), t2: R('husbandry') },
 
   // ---------------------------------------------------------------- Verteidigung (nur vorhandene Knoten)
   d_wall: { ladder: { 2: ['stone'], 3: ['bark'], 4: ['fur'], 5: ['blocks'] }, l4: R('knots'), l5: R('firehardening'), t2: all(R('masonry'), N('mason', 4)) },

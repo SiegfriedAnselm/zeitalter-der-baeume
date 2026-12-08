@@ -217,8 +217,8 @@ Bis Phase 8 ist jeder Turmtyp ein Turm und belegt den nächsten Platz: tw_wood, 
 | s_nahrung_res1 | Reserve | Stadt | 216.1° | 30.2 m | 3.2 m | – | *Reserve* | Platzhalter |
 | s_well | Brunnen | Stadt | 188.2° | 36.9 m | 3.2 m | 2 | well | well |
 | s_oven | Steinofen | Stadt | 203° | 36.9 m | 3.2 m | 2 | oven | oven |
-| s_pickling | Pökelei | Stadt | 217.7° | 36.9 m | 3.2 m | 3 | *geplant:* pickling | Platzhalter |
-| s_saltworks | Salzsiederei | Stadt | 187° | 43.6 m | 3.2 m | 3 | *geplant:* saltworks | Platzhalter |
+| s_pickling | Pökelei | Stadt | 217.7° | 36.9 m | 3.2 m | 3 | pickling | granary |
+| s_saltworks | Salzsiederei | Stadt | 187° | 43.6 m | 3.2 m | 3 | saltworks | brickkiln |
 | s_mill | Mühle | Stadt | 197.6° | 43.6 m | 3.2 m | 4 | *geplant:* mill | Platzhalter |
 | s_bakery | Bäckerei | Stadt | 208.2° | 43.6 m | 3.2 m | 4 | *geplant:* bakery | Platzhalter |
 | s_brewery | Brauerei | Stadt | 218.8° | 43.6 m | 3.2 m | 6 | *geplant:* brewery | Platzhalter |
@@ -262,7 +262,7 @@ Bis Phase 8 ist jeder Turmtyp ein Turm und belegt den nächsten Platz: tw_wood, 
 | r_cattle | Viehweide | Ring | 247.5° | 68 m | 8 m | 3 | cattle | pasture |
 | r_chickens | Hühnerhof | Ring | 262° | 68 m | 8 m | 3 | chickens | Platzhalter |
 | r_shipyard | Werft | Ring | 254° | 79.4 m | 5.5 m | 6 | *geplant:* shipyard | Platzhalter |
-| r_oxen | Weide | Ring | 232° | 86 m | 8 m | 3 | *geplant:* oxpasture | Platzhalter |
+| r_oxen | Ochsenzucht (auch: Weide) | Ring | 232° | 86 m | 8 m | 3 | oxpasture | pasture |
 | f_wheel2 | Wasserrad | Ring | 265° | 89.6 m | 3 m | 4 | *geplant:* waterwheel | waterwheel |
 | f_wheel1 | Wasserrad | Ring | 258° | 90.8 m | 3 m | 4 | *geplant:* waterwheel | waterwheel |
 
@@ -274,7 +274,7 @@ Bis Phase 8 ist jeder Turmtyp ein Turm und belegt den nächsten Platz: tw_wood, 
 | s_decay | Verfallsgrube | Stadt | 306.1° | 30.2 m | 3.2 m | 10 | *geplant:* decaypit | Platzhalter |
 | s_ropery | Seilerei | Stadt | 277.3° | 36.9 m | 3.2 m | 2 | ropery | weaver |
 | s_weaver | Weberei | Stadt | 287.4° | 36.9 m | 3.2 m | 3 | weaver | weaver |
-| s_linen | Webstube | Stadt | 297.6° | 36.9 m | 3.2 m | 3 | *geplant:* linenweaver | Platzhalter |
+| s_linen | Webstube | Stadt | 297.6° | 36.9 m | 3.2 m | 3 | linenweaver | weaver |
 | s_textil_res2 | Reserve | Stadt | 307.7° | 36.9 m | 3.2 m | – | *Reserve* | Platzhalter |
 | s_fulling | Walkmühle | Stadt | 276.2° | 43.6 m | 3.2 m | 5 | *geplant:* fullingmill | Platzhalter |
 | s_dyeworks | Färberei | Stadt | 287.1° | 43.6 m | 3.2 m | 5 | *geplant:* dyeworks | Platzhalter |
@@ -285,7 +285,7 @@ Bis Phase 8 ist jeder Turmtyp ein Turm und belegt den nächsten Platz: tw_wood, 
 | s_pumpworks | Pumpwerk | Stadt | 298.2° | 50.3 m | 3.2 m | 6 | *geplant:* pumpworks | Platzhalter |
 | s_textil_res4 | Reserve | Stadt | 309.6° | 50.3 m | 3.2 m | – | *Reserve* | Platzhalter |
 | r_pasture | Schafhirte | Ring | 278° | 68 m | 8 m | 3 | shepherd | pasture |
-| r_flax | Flachsfeld | Ring | 292.5° | 68 m | 8 m | 3 | *geplant:* flaxfield | Platzhalter |
+| r_flax | Flachsfeld | Ring | 292.5° | 68 m | 8 m | 3 | flaxfield | field |
 | r_sheep | Schäferei | Ring | 307° | 68 m | 8 m | 5 | *geplant:* sheepfarm | Platzhalter |
 | r_reeds | Schilfsammler | Ring | 284° | 81.4 m | 5 m | 1 | reedcutter | reeds |
 | r_fish | Fischer | Ring | 296° | 84.2 m | 4 m | 2 | fisher | dock |
@@ -315,4 +315,4 @@ Bis Phase 8 ist jeder Turmtyp ein Turm und belegt den nächsten Platz: tw_wood, 
 | l_ley4 | Ley-Brunnen | Ring | 352° | 68 m | 8 m | 10 | *geplant:* leywell | Platzhalter |
 | s_windmill | Windmühle | Ring | 335° | 99 m | 4.5 m | 5 | b_windmill | windmill |
 
-Insgesamt 230 Plätze, davon 19 Reserve, 105 mit vorhandenem Knoten, 105 geplant.
+Insgesamt 230 Plätze, davon 19 Reserve, 110 mit vorhandenem Knoten, 100 geplant.

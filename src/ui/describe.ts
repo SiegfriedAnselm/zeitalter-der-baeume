@@ -92,10 +92,12 @@ export function condText(g: Game, c: Cond): { text: string; target: JumpTarget }
   if ('stat' in c) {
     const m = /^(made|spent|worn):(.+)$/.exec(c.stat);
     if (m) {
-      const verb = m[1] === 'made' ? (m[2] === 'trees' ? 'gepflanzt' : 'hergestellt') : m[1] === 'worn' ? 'verschlissen' : 'ausgegeben';
+      const verb = m[1] === 'made' ? (m[2] === 'trees' ? 'gepflanzt' : m[2] === 'preserved' ? 'konserviert' : 'hergestellt') : m[1] === 'worn' ? 'verschlissen' : 'ausgegeben';
       const isGroup = !g.resById.has(m[2]);
       const name = isGroup ? resGroupNames[m[2]] ?? m[2] : resName(g, m[2]);
-      return { text: `${fmt(D(c.gte))} ${name} ${verb}`, target: isGroup ? null : { kind: 'res', id: m[2] } };
+      // Runde 3, Phase 5: Gruppen springen zum ersten Gut der Gruppe (haltbare Nahrung → Pökelfleisch)
+      const first = isGroup ? g.content.resources.find((r) => r.group === m[2]) : undefined;
+      return { text: `${fmt(D(c.gte))} ${name} ${verb}`, target: isGroup ? (first && m[2] !== 'tools' ? { kind: 'res', id: first.id } : null) : { kind: 'res', id: m[2] } };
     }
     const k = /^kills:(.+)$/.exec(c.stat);
     if (k) return { text: `${fmt(D(c.gte))} Gegner (${k[1]}) besiegt`, target: null };
@@ -147,6 +149,11 @@ export function condText(g: Game, c: Cond): { text: string; target: JumpTarget }
   if ('mainJobs' in c) return { text: `${c.mainJobs} Bewohner mit Hauptberuf (Level ${g.balance.residents.mainLevel})`, target: { kind: 'residents' } };
   if ('promotions' in c) return { text: `${c.promotions} Beförderungen`, target: { kind: 'cat', id: 'g_tree' } };
   if ('researchLevels' in c) return { text: `${c.researchLevels} Forschungs-Level`, target: { kind: 'realm', id: 'knowledge' } };
+  if ('energized' in c) {
+    const k = c.kind ? g.energyDef(c.kind) : undefined;
+    const cat = g.content.categories.find((x) => x.energy && (!c.kind || x.energy === c.kind));
+    return { text: `${c.energized} Gebäude mit Energie${k ? ` (${k.units})` : ''}`, target: cat ? { kind: 'cat', id: cat.id } : null };
+  }
 
   return { text: '…', target: null };
 }

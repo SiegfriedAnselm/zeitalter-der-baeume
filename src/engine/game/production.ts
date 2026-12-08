@@ -7,6 +7,7 @@ import { recipeInput } from '../recipes';
 import { tickArmy } from '../army';
 import { autoAssign, tickResidents } from '../residents';
 import { tickBuild } from './build';
+import { tickEnergy } from './energy';
 
 import type { Game, Limit, UsedFor, MachineInfo, BufferSlot } from '../game';
 
@@ -42,6 +43,9 @@ export function tick(game: Game, dt: number) {
     // Runde 3, Phase 3.6: Offline nur die Produktion gebremst (prodScale), alle Zeitgeber laufen voll
     if (r) game.runRecipe(def, st, r, m, dt * game.prodScale);
   }
+  // Runde 3, Phase 5: Unterhalt der Energie (Ochsen fressen Getreide) und Verderb – offline gebremst wie die Produktion
+  tickEnergy(game, dt * game.prodScale);
+  tickSpoil(game, dt * game.prodScale);
   // Sammel-Vorrat: Fluss = Summe der Sorten × Nährwert (für Raten und die Leiste)
   for (const [pool, sorts] of game.poolSorts) {
     let inn = ZERO;
@@ -79,6 +83,55 @@ export function tick(game: Game, dt: number) {
   game.tickWaves(dt);
   clampToCaps(game);
   game.checkDiscoveries(false);
+}
+
+/** Verderb-Faktor eines Guts: 1 + Kennzahlen `spoil%:<gut>`, `spoil%:<lagergruppe>`, `spoil%:*` (nicht unter 0). */
+export function spoilMult(game: Game, id: Id): number {
+  const r = game.resById.get(id);
+  const s = game.stats;
+  return Math.max(0, 1 + (s['spoil%:' + id] ?? 0) + (r?.storage ? s['spoil%:' + r.storage] ?? 0 : 0) + (s['spoil%:*'] ?? 0));
+}
+
+/** Verderb je Sekunde als Anteil des Bestands (0 = verdirbt nicht oder noch nicht in dieser Epoche). */
+export function spoilRate(game: Game, id: Id): number {
+  const r = game.resById.get(id);
+  const sp = game.balance.spoil;
+  if (!r?.shelfMin || !sp || game.state.age < sp.fromAge) return 0;
+  return (Math.LN2 / (r.shelfMin * 60)) * spoilMult(game, id);
+}
+
+/**
+ * Runde 3, Phase 5: Verderb. Jedes Gut mit Haltbarkeit verliert je Sekunde einen festen Anteil seines Lagerbestands
+ * (über der Rücklage; Pufferinhalt verdirbt nicht). Verlorenes wird zum Gut „Verdorbenes“ (1 : 1, bis zu seiner
+ * Lagergrenze) und zählt als `spoiled:<gut>`.
+ */
+export function tickSpoil(game: Game, dt: number) {
+  const sp = game.balance.spoil;
+  if (!sp || dt <= 0 || game.state.age < sp.fromAge) return;
+  let lost = 0;
+  for (const r of game.content.resources) {
+    if (!r.shelfMin) continue;
+    const have = game.state.res[r.id];
+    if (!have) continue;
+    const above = have.sub(r.reserve ?? 0);
+    if (above.lte(0)) continue;
+    const rate = game.spoilRate(r.id);
+    if (rate <= 0) continue;
+    const loss = above.mul(1 - Math.exp(-rate * dt));
+    if (loss.lte(0)) continue;
+    game.subRes(r.id, loss);
+    game.addStat('spoiled:' + r.id, loss);
+    lost += loss.toNumber();
+  }
+  if (lost > 0) {
+    const sp2 = game.space(sp.into);
+    const add = sp2 ? Math.min(lost, sp2.toNumber()) : lost;
+    if (add > 0) {
+      game.state.res[sp.into] = game.res(sp.into).add(add);
+      game.flowIn[sp.into] = (game.flowIn[sp.into] ?? ZERO).add(add);
+      game.addStat('made:' + sp.into, D(add));
+    }
+  }
 }
 
 /**

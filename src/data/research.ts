@@ -126,6 +126,20 @@ export const research: ResearchDef[] = [
     effects: [{ type: 'stat', key: 'prod%:*', amount: 0.08 }],
   },
   {
+    // Runde 3, Phase 5: Verderb – Salzsiederei und Pökelei
+    id: 'salting', category: 'r_society', ring: 3, name: 'Einsalzen', icon: 'meat', knowledge: 150, time: 1500, requires: ['pottery'],
+    desc: 'Salz hält Fleisch frisch: −10 % Verderb im Nahrungslager. Öffnet Salzsiederei und Pökelei.',
+    eureka: { cond: { stat: 'spoiled:meat', gte: 30 }, text: '30 Fleisch verdorben' },
+    effects: [{ type: 'stat', key: 'spoil%:granary', amount: -0.1 }],
+  },
+  {
+    // Runde 3, Phase 5: Energie – Ochsenzucht und Wirtschaft › Energie
+    id: 'yoke', category: 'r_craft', ring: 3, name: 'Joch und Pflug', icon: 'horse', knowledge: 150, time: 1500, requires: ['wheel'],
+    desc: 'Ochsen ziehen Pflug und Göpel: Öffnet die Ochsenzucht und die Energie (Wirtschaft). +10 % Bonus je eingesetztem Ochsen.',
+    eureka: { cond: { node: 'cattle' }, text: 'Die erste Viehweide' },
+    effects: [{ type: 'stat', key: 'energy%:ox', amount: 0.1 }],
+  },
+  {
     id: 'calendar', category: 'r_society', ring: 3, name: 'Kalender', icon: 'sun', knowledge: 180, time: 1800, requires: ['writing'],
     desc: 'Säen zur rechten Zeit: +10 % Nahrung. Schlüssel für Nahrung Stufe II.',
     eureka: { cond: { node: 'field', level: 5 }, text: 'Feld auf Level 5' },
