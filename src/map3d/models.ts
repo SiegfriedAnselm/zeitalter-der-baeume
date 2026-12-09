@@ -12,17 +12,33 @@ export const C = {
   gold: 0xe0b03a, fire: 0xff8a2a, cloth: 0xc63d36, white: 0xf2efe8, black: 0x2a2826,
 };
 
+export type ColorPalette = typeof C;
+
 const mats = new Map<string, THREE.Material>();
+type MatFactory = (color: number, opts: { emissive?: number; transparent?: number }) => THREE.Material;
+let customMatFactory: MatFactory | null = null;
+
+/** Stil-Probe (Phase 6.5): tauscht Farbpalette und Material-Stil aus, ohne Modelle umzubauen. */
+export function setStyleAppearance(palette: ColorPalette, factory: MatFactory) {
+  Object.assign(C, palette);
+  WALL_LOOK.palisade.color = C.wood;
+  WALL_LOOK.stone.color = C.stone;
+  customMatFactory = factory;
+  mats.clear();
+}
+
 export function mat(color: number, opts: { emissive?: number; transparent?: number } = {}): THREE.Material {
   const key = `${color}-${opts.emissive ?? 0}-${opts.transparent ?? 1}`;
   let m = mats.get(key);
   if (!m) {
-    m = new THREE.MeshLambertMaterial({
-      color, flatShading: true,
-      emissive: opts.emissive ?? 0x000000,
-      transparent: opts.transparent !== undefined && opts.transparent < 1,
-      opacity: opts.transparent ?? 1,
-    });
+    m = customMatFactory
+      ? customMatFactory(color, opts)
+      : new THREE.MeshLambertMaterial({
+          color, flatShading: true,
+          emissive: opts.emissive ?? 0x000000,
+          transparent: opts.transparent !== undefined && opts.transparent < 1,
+          opacity: opts.transparent ?? 1,
+        });
     mats.set(key, m);
   }
   return m;

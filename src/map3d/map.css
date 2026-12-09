@@ -29,3 +29,36 @@ body.map-page { font: 15px/1.3 'Source Sans 3', system-ui, sans-serif; color: #f
 .map-go { display: grid; place-items: center; margin-top: 6px; padding: 0 14px; text-decoration: none; background: #e0a640; color: #1c1b19; border-color: #e0a640; }
 .map-empty { position: fixed; top: calc(env(safe-area-inset-top) + 70px); left: 12px; right: 12px; background: rgba(28,27,25,.85); border-radius: 12px; padding: 10px 14px; }
 .map-empty[hidden] { display: none; }
+
+/* Stil-Proben (Phase 6.5): Hellmodus-Oberfläche passend zum Pergament-Stil des Spiels */
+body.map-light { color: #201d18; }
+body.map-light .map-btn,
+body.map-light .map-bottom button,
+body.map-light .map-title,
+body.map-light .map-info,
+body.map-light .map-empty {
+  background: rgba(245, 242, 236, .86);
+  color: #201d18;
+  border-color: rgba(84, 70, 52, .24);
+}
+body.map-light .map-bottom button[aria-pressed='true'],
+body.map-light .map-go {
+  background: #c88722;
+  color: #fffdf7;
+  border-color: #b07418;
+}
+body.stil-atlas.map-dark .map-btn,
+body.stil-atlas.map-dark .map-bottom button,
+body.stil-atlas.map-dark .map-title {
+  border-color: rgba(212, 168, 75, .36);
+}
+body.stil-aquarell.map-light .map-btn,
+body.stil-aquarell.map-light .map-bottom button,
+body.stil-aquarell.map-light .map-title {
+  background: rgba(252, 249, 242, .84);
+  border-color: rgba(66, 128, 156, .24);
+}
+body.stil-aquarell.map-light .map-bottom button[aria-pressed='true'] {
+  background: #2f8aa3;
+  border-color: #267388;
+}

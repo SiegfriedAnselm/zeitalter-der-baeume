@@ -1,0 +1,369 @@
+// Zentraler Stil-Rahmen, Epochen-Materialien und Gebäude-Beschreibungen für die lokale KI-3D-Pipeline.
+// Alles an einer Stelle, damit Look, Licht, Perspektive und Epochen-Stil leicht anpassbar bleiben.
+// Nach Änderungen hier einfach `npx tsx scripts/ki-modelle/liste.ts` ausführen, um `gebaeude.json` zu aktualisieren.
+
+export interface StyleFrame {
+  /** Einheitlicher Vorspann für alle Prompts (Realismus, Asset-Typ). */
+  prefix: string;
+  /** Einheitlicher Nachspann (Perspektive, neutrales Licht ohne harte Schatten, grauer Studio-Grund). */
+  suffix: string;
+  /** Negativ-Prompt (wird von Modellen genutzt, die Negativ-Prompts unterstützen, z. B. SDXL). */
+  negative: string;
+}
+
+export interface EpochStyle {
+  name: string;
+  /** Material- und Baustil-Beschreibung auf Englisch für konsistente Bild-KI-Ergebnisse. */
+  materials: string;
+}
+
+export interface TierVariant {
+  stufe: 1 | 2 | 3;
+  zusatz: string;
+}
+
+/**
+ * Globaler Stil-Rahmen: gleiches diffuses Tageslicht (keine harten Schatten, damit Three.js-Sonne/Mond
+ * sauber beleuchten kann), gleiche 3/4-Vogelperspektive, freigestellt auf neutralem Grau (#d8d8d8).
+ */
+export const STYLE_FRAME: StyleFrame = {
+  prefix: 'Photorealistic 3D strategy game architectural asset of',
+  suffix:
+    'isolated single structure standing solidly on a thin flat circular ground skirt, three-quarter front elevated view at 30 degrees, centered with clean margin on all sides, soft even overcast daylight with no harsh cast shadows, plain solid light neutral gray background (#d8d8d8), realistic weathered PBR surfaces, authentic historical proportions, no cartoon exaggeration, crisp silhouettes',
+  negative:
+    'people, humans, animals walking, text, watermark, logo, border, frame, harsh shadows, night lighting, sky, clouds, trees outside base, surrounding village, multiple buildings, blurry, cartoon, stylized toy, plastic sheen, floating parts',
+};
+
+/** Epochengerechte Materialien für alle 10 Zeitalter (kein Fachwerk in Urzeit/Eisenzeit!). */
+export const EPOCH_STYLES: Record<number, EpochStyle> = {
+  1: {
+    name: 'Urzeit',
+    materials:
+      'Paleolithic primitive construction using rough-hewn logs, weathered animal hides, lashed plant-fiber ropes, uncut fieldstones, bone stakes, dried reeds, packed earth',
+  },
+  2: {
+    name: 'Jungsteinzeit',
+    materials:
+      'Neolithic early settlement construction using wattle-and-daub mud walls, thick reed thatch roofs, split timber posts, sun-dried clay bricks, rough fieldstone foundations',
+  },
+  3: {
+    name: 'Bronzezeit',
+    materials:
+      'Bronze Age architecture using dressed rough limestone blocks, heavy adze-hewn timber beams, ochre lime plaster, reed or early clay roof tiles, patinated bronze fittings, woven cloth awnings',
+  },
+  4: {
+    name: 'Eisenzeit (Antike)',
+    materials:
+      'Iron Age and Classical Antiquity architecture using mortared rubble stone and cut limestone masonry, earthy clay plaster, weathered terracotta roof tiles or heavy thatch, dark forged iron hardware, seasoned oak timbers',
+  },
+  5: {
+    name: 'Mittelalter',
+    materials:
+      'Medieval European architecture using cut ashlar stonework, steep slate or wooden shingle roofs, dark oak half-timbered upper stories, forged iron hinges, weathered mortar',
+  },
+  6: {
+    name: 'Renaissance',
+    materials:
+      'Renaissance architecture using fine red brickwork, carved sandstone and marble trim, tall leaded glass windows, patinated copper or clay tile roofs, ornate wooden gables',
+  },
+  7: {
+    name: 'Industrialisierung',
+    materials:
+      '19th-century Industrial Revolution architecture using soot-stained red factory brick, riveted dark cast-iron beams, corrugated steel roofing, tall brick smokestacks, stone and early concrete foundations',
+  },
+  8: {
+    name: 'Moderne',
+    materials:
+      '20th-century modern industrial and civic architecture using poured reinforced concrete, painted corrugated steel cladding, framed glass curtain walls, steel piping, weathered asphalt and concrete pads',
+  },
+  9: {
+    name: 'Zukunft',
+    materials:
+      'Near-future hard-sci-fi architecture using matte white ceramic composite panels, brushed dark titanium frames, angled photovoltaic solar glass, subtle cyan LED status strips, clean modular engineering',
+  },
+  10: {
+    name: 'Zeitalter der Magie und des Glaubens',
+    materials:
+      'High-fantasy realistic monumental architecture using carved dark basalt and pale marble stonework, inlaid burnished gold filigree, glowing arcane violet and warm amber crystal conduits, gothic pointed arches',
+  },
+};
+
+/**
+ * Optionale Stufen-Varianten für zentrale Gebäude, die im Spiel sichtbar in Stufe I / II / III wachsen.
+ * Standardmäßig nur als optionale Erweiterung in `gebaeude.json` enthalten (`--mit-stufen` im PC-Skript).
+ */
+export const DEFAULT_TIER_VARIANTS: TierVariant[] = [
+  { stufe: 1, zusatz: 'small humble tier 1 starter build, basic raw materials, compact footprint' },
+  { stufe: 2, zusatz: 'reinforced tier 2 expanded structure, sturdier masonry and timber framing, added work yard details' },
+  { stufe: 3, zusatz: 'impressive masterwork tier 3 complex, ornate roof detailing, rich storage crates and craftsmanship' },
+];
+
+/** Gebäude-IDs, für die `gebaeude.json` Stufen-Varianten (I/II/III) vorbereitet. */
+export const TIERED_BUILDING_IDS = new Set([
+  'hall',
+  'house',
+  'b_townhall',
+  'b_barracks',
+  'b_warehouse',
+  'sawmill',
+  'granary',
+  'bloomery',
+  'forge',
+  'mill',
+  'smelter',
+  'temple',
+  'library',
+]);
+
+/**
+ * Konkrete, realistische Objekt-Beschreibungen je Modell-ID (deckt alle 206 einzigartigen Plätze + 9 Türme ab).
+ * Fehlt ein künftiges Gebäude hier, erzeugt `liste.ts` automatisch einen sauberen Fallback aus Name + Sektor + Epoche.
+ */
+export const BUILDING_PROMPTS: Record<string, string> = {
+  // ── Kern ──────────────────────────────────────────────
+  hall: 'a prehistoric chieftain lodge and central gathering longhouse with sturdy timber ridgepole, animal hide entrance flaps, stone hearth ring and carved wooden totem posts',
+  scribe: 'a Bronze Age scribe house with thick mudbrick walls, shaded portico, clay tablet drying racks, reed baskets of scrolls and flat timber roof',
+  library: 'an ancient Bronze Age archive and library hall with plastered stone colonnade, terracotta tiled roof and shelves of clay tablets visible under a wide portico',
+  shrine: 'a classical Iron Age wayside stone shrine with fluted limestone columns, carved stone altar basin, bronze incense brazier and terracotta pediment roof',
+  temple: 'a grand Classical Antiquity marble and limestone temple with stepped stone podium, Doric columns, carved triangular pediment and terracotta roof tiles',
+  campfire: 'a prehistoric tribal stone-ringed campfire with stacked split firewood logs, charred stones, glowing ember pit, wooden cooking spit tripod and small leather supply pouches',
+  house: 'a small Paleolithic circular dwelling hut built from bent birch branches covered in stitched deer hides, weighted down with fieldstones and a smoke hole at the top',
+  b_townhall: 'a larger prehistoric clan council longhouse made of rough timber logs, woven reed walls, heavy animal-hide roof and a central stone-lined meeting porch',
+  ancestorfire: 'a Neolithic sacred ancestor fire mound surrounded by standing megalithic fieldstones, a deep stone-rimmed hearth, stacked ritual firewood and carved wooden stakes',
+  b_workshop: 'an Iron Age craftsman workshop with stone lower walls, clay-plastered timber frame, open front awning, wooden workbenches, hand tools, barrels and iron fittings',
+  university: 'a Classical Antiquity lyceum academy with a U-shaped limestone courtyard colonnade, red terracotta roofs, stone benches and scroll podiums',
+  priests: 'a Classical stone priestly residence and cloister house with plastered walls, small colonnaded porch, terracotta tiles and ceremonial stone urns',
+  pilgrims: 'a Classical stone-paved pilgrim shrine gate and covered stone rest pavilion with low limestone walls, votive niches and worn stone steps',
+  siegeworks: 'a medieval siege engineering workshop with massive timber framing, wooden crane hoist, heavy timber beams, coiled ropes and a partially assembled wooden catapult frame',
+  observatory: 'a Renaissance stone and brick astronomical observatory tower with a rotating patinated copper dome, slit opening, brass telescope tube and arched sandstone windows',
+  b_barracks: 'a prehistoric warrior long-hut fortified with sharpened timber stakes, heavy animal-hide roof, stone weapon racks with clubs and bone spears at the entrance',
+  b_range: 'a prehistoric archery and sling training shelter with a wooden lean-to roof, lashed reed target mats on wooden frames and bundles of flint stones and spears',
+  b_camp: 'a prehistoric war-camp compound with three hide tents around a central gravel yard, lashed wooden palisade corner posts and racks of primitive shields',
+  b_hospital: 'a Neolithic herbal healer hut with wattle-and-daub walls, thick reed thatch roof, wooden drying racks of medicinal herbs, clay mortar bowls and clean water jars',
+  b_warehouse: 'a sturdy Neolithic central storehouse built on short stone pilings with split-log walls, overhanging reed thatch roof, wooden ramp and woven grain baskets',
+  b_stable: 'a Bronze Age timber and stone horse stable with open wooden stalls, sloped reed-and-clay roof, hay troughs, wooden paddock fence and leather harnesses',
+  b_smithy: 'an Iron Age military war-smithy with heavy stone forge chimney, open timber shed over a brick hearth, iron anvil on an oak stump, quenching barrel and weapon racks',
+
+  // ── Stein & Baustoffe ─────────────────────────────────
+  stonestore: 'a primitive prehistoric stone stockpile enclosure made of low dry-stacked fieldstone walls, timber posts and sorted mounds of flint and river boulders',
+  marblestore: 'a Classical Antiquity marble storage yard with limestone retaining walls, timber A-frame lifting hoist and neatly stacked rough-cut white marble blocks',
+  mason: 'a Neolithic stonemason workshop with an open timber-posted thatch shed, heavy stone cutting table, wooden mallets, chisels and stacks of squared limestone blocks',
+  brickkiln: 'a Neolithic domed clay brick kiln made of mudbrick with an arched firing tunnel, smoke vent at the crown and neat rows of drying clay bricks beside it',
+  potworks: 'a Neolithic pottery workshop with a wattle-and-daub hut, outdoor clay beehive firing kiln, wooden potter wheel bench and stacked terracotta amphorae and bowls',
+  polisher: 'a Classical stone polishing hall with a tiled open timber pavilion, heavy stone grinding troughs, water cistern and smooth polished marble slabs',
+  limekiln: 'a medieval cylindrical stone lime kiln built into a stepped masonry base with iron-bound firing arch, upper loading ramp and white limestone heaps',
+  mortarmixer: 'a medieval masonry mortar-mixing yard with a circular stone mixing basin, timber stirring beam, covered lime shed and wooden buckets of sand and mortar',
+  glassworks: 'a Renaissance brick glasshouse with a tall central conical brick furnace chimney, glowing brick glory-hole arch, stacked firewood and cooling racks of glass vessels',
+  lensgrinder: 'a Renaissance optical lens-grinding workshop with arched leaded windows, stone facade, wooden precision grinding benches and brass frames visible by the entrance',
+  theater: 'a Classical Antiquity semicircular limestone amphitheater miniature with tiered stone seating rows, central circular orchestra floor and carved stone stage backdrop',
+  artists: 'a Classical sculptor atelier with a stone colonnaded studio, terracotta tile roof, timber crane jib and unfinished white marble statues and column capitals',
+  schools: 'a Classical public schoolhouse with rectangular plastered limestone walls, shaded columned portico, terracotta roof and carved stone entrance steps',
+  festivals: 'a Classical festive plaza pavilion with stone-paved circular terrace, four carved limestone pillars, draped woven cloth canopy and ceremonial bronze braziers',
+  runeworks: 'a mystical stone rune-carving workshop with dark carved basalt walls, glowing inlaid gold rune circles on the floor, floating crystal obelisk spire and gothic arches',
+  stonecollector: 'a prehistoric stone-gathering site with scattered fieldstone boulders, mossy flint outcrops, wicker carrying baskets and crude wooden digging levers',
+  quarry: 'a Neolithic open terraced limestone quarry pit with stepped raw rock faces, wooden ramp, timber tripod hoist and piles of rough quarried stone blocks',
+  claypit: 'a Neolithic excavated wet clay pit with stepped earthen banks, wooden plank walkways, wicker baskets filled with raw gray-ochre clay and wooden spades',
+  marblequarry: 'a Classical Antiquity stepped white marble quarry with cleanly cut gleaming marble cliff terraces, heavy timber shear-leg crane and cut marble monoliths',
+  sandpit: 'a futuristic automated silica sand extraction facility with stepped pale sand terraces, clean white composite hopper silos and compact electric conveyor boom',
+  gravelcrusher: 'a 19th-century industrial steam-powered stone crusher plant with dark riveted iron hopper, red brick engine house, heavy steel jaw-crusher chute and gravel piles',
+  w_pyramid: 'a monumental ancient stepped limestone pyramid wonder with crisp weathered sandstone blocks, grand entrance stairway, flanking stone obelisks and gilded capstone',
+  cementworks: 'an early industrial Portland cement works with a long inclined rotary steel kiln drum, red brick furnace tower, soot-stained smokestack and limestone silos',
+  mixingplant: 'an industrial concrete batching plant with riveted steel aggregate hoppers, corrugated iron chute tower, rotating mixing drum and stone foundation pad',
+  datacenter: 'a sleek futuristic hyper-scale data center building with matte white modular composite walls, dark louvered cooling arrays, rooftop solar fins and soft cyan status light strips',
+  ailab: 'a futuristic AI research institute with curved white ceramic-composite architecture, large tinted glass dome, cylindrical quantum server core and subtle cyan lighting',
+  ethicscouncil: 'a futuristic civic ethics council hall with balanced circular white stone-and-composite rotunda, clean vertical glass fins, symmetrical ramps and calm architectural lines',
+  refinery: 'a modern industrial oil refinery complex with vertical steel distillation fractionating columns, tangled silver pipe racks, spherical pressure tanks and concrete pad',
+
+  // ── Erz & Schmelze ────────────────────────────────────
+  metalstore: 'a Bronze Age metal ingot storehouse with thick stone walls, heavy timber double doors bound in bronze straps, tiled roof and stacked copper and bronze bars',
+  steelstore: 'a medieval fortified steel warehouse with cut ashlar stonework, iron-barred small windows, steep slate roof and stacked steel bars under a timber overhang',
+  leadsmelter: 'an Iron Age lead smelting house with a squat stone-and-clay shaft furnace, short smoke flue chimney, stacked grey lead pigs and charcoal baskets',
+  smelter: 'a Bronze Age ore smelting workshop with twin clay-lined stone furnaces, leather hand-bellows, stone chimney hood, charcoal piles and bronze crucibles',
+  foundry: 'a Bronze Age bronze foundry with an open stone-and-timber hall, central glowing hearth pit, clay casting molds, long tongs and stacked bronze ingots',
+  bellfoundry: 'a medieval stone bell foundry with a tall timber-framed casting hall, brick melting furnace chimney, wooden hoist gantry and a cast bronze church bell in the yard',
+  banesmith: 'an anti-magic forge citadel built from heavy dark iron-banded stone and cold-iron grates, massive rune-suppressing anvil yard and silver-salted stone pillars',
+  wiredrawing: 'a modern brick-and-concrete wire drawing factory hall with sawtooth skylight roof, steel spool racks of copper wire coils outside and industrial loading dock',
+  cableworks: 'a modern heavy electrical cable factory with corrugated steel industrial hall, giant wooden cable drums arranged on a concrete apron and overhead gantry crane',
+  crystalfarm: 'a magical arcane crystal cultivation conservatory with dark stone gothic ribs, tall glass-and-gold lattice dome and clusters of glowing violet mana crystals growing inside',
+  sanctum: 'a grand luminous gothic stone cathedral sanctum with twin carved limestone spires, rose window, flying buttresses and warm golden light glowing from tall lancet windows',
+  electroworks: 'a modern electrical machinery plant with reinforced concrete walls, large industrial steel-framed windows, rooftop transformer insulators and copper coil crates',
+  electronicsworks: 'a sleek late-modern electronics assembly plant with clean paneled steel facade, rooftop HVAC units, glass entrance lobby and orderly loading bays',
+  opticsworks: 'a futuristic precision photonics and optics laboratory with matte white curved composite shell, tinted skylight prism dome and clean high-tech airlock entrance',
+  batteryworks: 'a futuristic gigafactory battery manufacturing plant with white modular composite bays, blue-black rooftop solar arrays, cylindrical cooling silos and clean geometry',
+  coppermine: 'a Bronze Age copper mine entrance cut into a rocky hillside with heavy timber pit-props, wooden ore chute, woven ore baskets and greenish malachite copper ore heaps',
+  tinmine: 'a Bronze Age tin mine adit in rugged gray rock with timber tunnel framing, wooden windlass hoist, ore sorting trough and heaps of dark tin ore stones',
+  leadmine: 'an Iron Age hillside lead mine portal with sturdy mortared stone arch, timber shoring beams, iron-bound ore cart tracks and gray galena ore piles',
+  coalpit: 'a Renaissance coal mine headframe with heavy oak timber winding tower, pulley wheel, dark brick hoist house and mounds of black bituminous coal',
+  lithiummine: 'a futuristic clean lithium extraction facility with white modular brine-processing tanks, terraced pale evaporation basins and sleek titanium pipework',
+  manaspring: 'a magical natural mana spring nexus with a carved basalt stone basin, swirling luminous cyan-violet crystal formations and ancient golden runic boundary stones',
+  w_cathedral: 'a towering medieval Gothic cathedral wonder built of pale carved limestone with soaring twin bell towers, flying buttresses, pointed arches and intricate stained-glass rose window',
+  cokery: 'a 19th-century industrial coking plant with a battery of dark red brick coke ovens, tall brick chimney, iron quenching tower and piles of silvery-gray coke',
+  bessemer: 'a 19th-century Bessemer steel converter hall built of dark soot-stained brick and iron trusses with an iconic pear-shaped riveted iron tilting converter and heavy chimney',
+  rollingmill: 'a long 19th-century industrial brick and iron steel rolling mill with monitor clerestory roof, tall brick smokestack and stacked rolled steel rails on the yard',
+  powerplant: 'a modern thermal power station with massive concrete turbine hall, tall striped concrete smokestack, twin hyperbolic concrete cooling towers and electrical switchyard',
+  siliconworks: 'a futuristic ultra-clean silicon wafer fab with gleaming matte white composite cleanroom box, stainless steel external micro-filtration ducts and glass bridge',
+  chipfab: 'a futuristic semiconductor lithography megafab with sculpted white-and-dark-titanium cleanroom blocks, precision cooling towers and subtle cyan accent lines',
+
+  // ── Eisen, Gold & Maschinen ───────────────────────────
+  treasury: 'a Classical Antiquity fortified stone treasury vault with massive ashlar limestone blocks, bronze-studded heavy oak doors, stepped portico and terracotta tile roof',
+  toolstore: 'a prehistoric timber-and-hide tool storage shelter with sturdy forked log posts, woven reed roof and neat racks of flint axes, wooden hafts and stone hammers',
+  bloomery: 'an Iron Age clay-and-rubble-stone bloomery iron smelting furnace with a tapered conical clay chimney shaft, stone base plinth, wooden double leather bellows, dark charcoal pile, reddish iron ore heap and slag chunks under a rustic open timber lean-to roof',
+  forge: 'an Iron Age village blacksmith forge with rubble-stone walls, clay plaster, wide arched stone hearth chimney, open front porch, iron anvil on a massive oak block, wooden cooling trough and hanging tongs',
+  toolsmith: 'an Iron Age toolmaker smithy with mortared stone base, tiled roof, wooden workbench porch, stone grinding wheel on a wooden frame and racks of forged iron axes, sickles and chisels',
+  steelworks: 'a medieval master steel forge with robust cut stone walls, twin brick chimneys, timber-framed upper loft, water-trough quench tank and iron-strapped crates of steel bars',
+  mint: 'a Classical Antiquity civic mint house with refined limestone ashlar facade, iron-barred windows, terracotta roof, small smelting chimney and bronze coin chests at the portico',
+  blastfurnace: 'a Renaissance tall stone-and-brick blast furnace tower with massive battered masonry stack, wooden charging ramp bridge, waterwheel bellows shed and slag heap',
+  hammerworks: 'a medieval water-powered trip-hammer forge built of dark stone and heavy oak beams, featuring an external wooden waterwheel shaft, massive iron-headed tilt hammer and stone chimney',
+  cartwright: 'an Iron Age wainwright and cart-maker workshop with timber-and-clay walls, tiled roof, open carpentry bay, leaning wooden spoked wheels and a half-built wooden handcart',
+  roadworks: 'an Iron Age road-builders depot with a stone-and-timber tool shed, stacked flat paving flagstones, heaps of crushed gray slag gravel and wooden wheelbarrows',
+  conveyor: 'a 19th-century industrial transfer house with red brick machinery tower, elevated steel-truss inclined conveyor belt gallery and cast-iron hopper chute',
+  depotstore: 'a 19th-century industrial rail freight depot warehouse built of red brick with arched loading doors, overhanging corrugated iron canopy, wooden crates and steel barrels',
+  recycling: 'a futuristic automated material recycling center with clean white-and-slate modular sorting bays, compact enclosed shredder silos and sorted metal ingot pallets',
+  ironmine: 'an Iron Age hillside iron mine portal with heavy oak timber framing, rough stone retaining wall, iron-bound wooden ore cart on timber rails and rust-red iron ore piles',
+  goldpan: 'an Iron Age riverbank gold-panning camp with wooden sluice troughs on trestles, gravel washing boxes, reed shelter lean-to and stacked wooden gold pans',
+  goldmine: 'an Iron Age fortified hillside gold mine entrance with dressed limestone arch, sturdy timber beams, heavy wooden ore winch and quartz-gold ore piles',
+  w_dome: 'a magnificent Renaissance domed cathedral wonder inspired by Florence, featuring an octagonal terracotta ribbed dome, white-and-green marble cladding, lantern cupola and arched nave',
+  w_palace: 'a grand 19th-century neoclassical imperial palace wonder with symmetrical sandstone wings, grand pillared portico, mansard slate roofs, gilded ironwork and sweeping stone steps',
+  stud: 'a medieval horse stud farm with a stone-and-timber barn, steep shingled roof, wooden fenced training corral, hay loft overhang and stone watering trough',
+  leywell: 'a magical glowing Ley-Line wellhead monument with a circular carved marble-and-basalt fountain ring, levitating etched rune monoliths and a radiant violet arcane energy column',
+  steamengine: 'a 19th-century brick steam boiler house with a massive riveted horizontal black iron boiler, brass pressure gauges, tall red brick smokestack and coal bunker',
+  factory: 'a 19th-century multi-story red brick machine factory with tall arched grid windows, sawtooth roof skylights, iron fire escape and brick chimney stack',
+  locoworks: 'a 19th-century locomotive assembly roundhouse-style brick hall with massive arched timber-and-iron bay doors, overhead steel crane girder and short track stub',
+  engineworks: 'a modern automotive and diesel engine factory with reinforced concrete structure, ribbed steel siding, glass clerestory windows and crated metal engine blocks',
+  vehicleworks: 'a modern vehicle assembly plant with wide corrugated steel industrial hangar, bright glass office front, loading docks and rooftop ventilation ducts',
+  robotworks: 'a futuristic robotics fabrication plant with angular matte white composite hull, dark titanium framing, glazed robotic assembly bay and subtle cyan accent strips',
+  nanolab: 'a futuristic nanotechnology research dome with geodesic titanium-and-glass shell, clean white cylindrical lab pods and precision atmospheric filtration spires',
+
+  // ── Waffen & Pulver ───────────────────────────────────
+  armory_store: 'a prehistoric fortified weapon cache hut made of thick lashed logs, fieldstone base, animal-hide roof flap and racks of bone spears and flint clubs',
+  magazinestore: 'a Renaissance thick-walled vaulted stone and brick gunpowder magazine bunker with heavy iron-studded door, tiny barred vents and earth-bermed masonry base',
+  workbench: 'a prehistoric open-air flint-knapping and tool-making workspace with a flat stone anvil slab, wooden leaning canopy of hides and branches, flint flakes, bone tools and coiled fiber ropes',
+  tipmaker: 'a Neolithic arrowhead and flint-point workshop with a wattle-and-daub hut, thatched roof overhang, stone knapping bench and woven trays of sharp flint points',
+  bowyer: 'a Bronze Age bowyer workshop with plastered stone walls, shaded timber porch, wooden bow-tillering rack, curing yew staves and coiled sinew bowstrings',
+  armorer: 'a Neolithic leather-armor workshop with a timber-and-clay hut, reed thatch roof, wooden armor-stand rack holding stitched rawhide shields and leather vests',
+  weaponsmith: 'an Iron Age weaponsmith forge with heavy stone hearth, tiled timber roof, glowing forge recess, anvil stump and iron racks displaying forged iron swords and spearheads',
+  platery: 'a medieval armorer and plate-smithy with stone lower floor, half-timbered upper story, brick chimney, specialized dishing anvil and steel breastplate stands',
+  bowmaker: 'a medieval master longbow-maker workshop with dark timber framing, steep shingle roof, tall drying racks of yew bow staves and wooden shaving horse bench',
+  saltpeterworks: 'a Renaissance saltpeter boiling house with rough stone walls, brick evaporation vat furnace, wooden leaching barrels and tall timber-framed vent roof',
+  powdermill: 'a Renaissance stone-and-timber gunpowder mill with thick stone blast walls, lightweight wooden plank roof, wooden stamping pestles and sealed powder kegs',
+  cannonfoundry: 'a Renaissance heavy brick-and-stone cannon foundry with a towering brick reverberatory furnace chimney, heavy timber lifting gantry and newly cast bronze cannon barrels',
+  gunsmith: 'a Renaissance musket and gunsmith workshop with brick facade, sandstone window trim, small iron forge chimney and wooden racks of matchlock muskets',
+  fletcher: 'a Bronze Age fletcher arrow-making workshop with mudbrick walls, reed overhang, wooden feather-trimming bench and bundles of fletched bronze-tipped arrows in barrels',
+  sulfurpit: 'a Renaissance volcanic sulfur extraction pit with terraced yellowish-ochre rock ledges, wooden plank ramps, stone melting pots and stacked crates of bright yellow sulfur',
+  oilrig: 'a modern onshore steel oil pumpjack derrick on a weathered concrete pad with nodding horsehead beam, steel lattice tower, storage tank and utility pipes',
+  w_tower: 'a monumental modern architectural Tower of the Winds wonder combining sculpted reinforced concrete, sleek brushed steel spire, aerodynamic wind-turbine fins and glass observation ring',
+  w_hellgate: 'a colossal dark obsidian and basalt Hellgate wonder with jagged gothic archways, forged iron chains, glowing magma-orange runic fissures and burning dark braziers',
+  w_heavengate: 'a radiant monumental white marble and gold Heaven Gate wonder with soaring classical-gothic celestial arches, carved winged reliefs, gilded spire and warm golden light core',
+  armsfactory: 'a 19th-century brick rifle and arms manufactory with symmetrical arched factory windows, central clock gable, tall brick chimney and crated wooden munition boxes',
+  ammofactory: 'a 19th-century industrial munitions plant with heavy red brick blast-bay walls, corrugated iron roofs, copper lightning rods and stacked steel cartridge crates',
+  balloonhall: 'a 19th-century monumental arched iron-and-glass dirigible balloon hangar hall with massive ribbed steel vault, tall sliding hangar doors and brick side piers',
+  armorworks: 'a futuristic composite exo-armor factory with angled dark titanium and matte white armored plating, clean industrial bay doors and precision gantry lights',
+  droneworks: 'a futuristic autonomous drone manufacturing facility with sleek white modular hangar bays, rooftop hexagonal landing pad with cyan markings and clean composite walls',
+  rocketworks: 'a futuristic aerospace rocket assembly building with tall vertical white-and-titanium high-bay tower, reinforced blast doors and sleek telemetry antenna mast',
+
+  // ── Nahrung ───────────────────────────────────────────
+  granary: 'a prehistoric sunken earthen storage pit lined with fieldstones and woven reeds, topped by a conical thatched timber lid and surrounded by dried berry baskets',
+  coldstore: 'a modern insulated cold-storage warehouse with ribbed white-and-gray steel panels, heavy sealed refrigerator loading doors and rooftop industrial chiller fans',
+  well: 'a Neolithic circular fieldstone village well with mossy stone curb, forked timber upright posts, wooden crossbeam winch, coiled fiber rope and clay water jug',
+  oven: 'a Neolithic outdoor domed mud-and-stone bread oven on a sturdy fieldstone plinth with an arched baking mouth, small wooden thatch canopy and stacked firewood',
+  pickling: 'a Bronze Age meat-salting and pickling house with thick plastered stone walls, cool shaded timber porch, wooden brine vats, salt baskets and hanging cured meats',
+  saltworks: 'a Bronze Age salt-boiling house with a low stone hearth furnace, wide shallow terracotta brine evaporation pans, wooden smoke vent roof and woven baskets of white salt',
+  mill: 'an Iron Age and Classical stone-and-timber water-powered grain millhouse with mortared rubble-stone lower walls, warm weathered terracotta tile roof, wooden side undershot waterwheel with timber sluice chute, heavy round stone millstones and burlap grain sacks by the wooden door',
+  bakery: 'a Classical Antiquity stone village bakery with plastered walls, terracotta tile roof, protruding domed brick baking oven with stone chimney and wooden racks of round loaves',
+  brewery: 'a Renaissance brick-and-timber brewhouse with stepped gable facade, tall copper-hooded malt kiln vent, stacked oak beer barrels and wooden grain carts',
+  potashworks: 'an Iron Age potash boiling shed with rough fieldstone furnace, large iron leaching cauldrons, open timber gable roof and stacked hardwood ash barrels',
+  apothecary: 'a medieval stone-and-half-timbered apothecary shop with steep slate roof, small leaded bay window, herb drying bundles hanging under the eaves and stone mortar sign',
+  alchemylab: 'a magical alchemist tower laboratory built of carved stone and gilded brass with domed glass conservatory roof, bubbling arcane alembics and softly glowing crystal vials',
+  shadowcauldron: 'a dark magical ritual brew-house made of weathered black basalt arches surrounding a massive etched iron cauldron glowing with eerie dark violet mist',
+  smokehouse: 'an Iron Age tall timber-and-clay smokehouse cabin with stone fire-box base, slatted wooden gable roof vents for smoke, stacked alder firewood and wooden curing racks',
+  hunter: 'a prehistoric hunter camp clearing with a sturdy timber meat-drying rack, stretched animal pelts on wooden frames, bone spears leaning on a hide lean-to and stone fire pit',
+  gatherer: 'a prehistoric berry and fiber foraging clearing with lush wild berry shrubs, woven reed gathering baskets, drying bundles of plant fibers and a small stick-and-bark shelter',
+  field: 'a Neolithic cultivated grain plot bordered by low stacked fieldstones and wattle fencing, neat rows of golden-brown emmer wheat stalks and a wooden digging stick',
+  oatfield: 'a medieval fenced oat field plot with rustic split-rail oak fencing, dense golden oat stalks, tied grain sheaves and a small wooden field-gate',
+  herbgarden: 'a magical terraced apothecary herb garden framed by low carved marble walls, glowing luminous botanical beds, stone paths and a central crystal-topped sundial',
+  w_elevator: 'a breathtaking futuristic space-elevator anchor terminal wonder with a massive white-and-titanium hexagonal base citadel, four converging tension pylons and a sleek central carbon-tether launch spire',
+  cannery: 'a 19th-century brick food cannery factory with tall arched windows, corrugated steel roof monitor, brick steam chimney and stacked tin-plate packing crates',
+  chemfactory: 'a 19th-century industrial chemical works built of red brick with external cast-iron acid tanks, riveted pipes, timber-slatted cooling tower and tall brick smokestack',
+  chemworks: 'a modern industrial chemical processing plant with reinforced concrete control building, cylindrical steel reactor vessels, silver pipeline bridge and safety walkways',
+  pharmaworks: 'a modern pharmaceutical production facility with clean concrete-and-glass laboratory wings, rooftop stainless air-handling units and hygienic loading bays',
+  tireworks: 'a modern industrial rubber and tire factory with wide brick-and-steel manufacturing hall, vulcanizing steam vents and neatly stacked black rubber tires on pallets',
+  solarworks: 'a futuristic solar energy manufacturing plant and array with angled dark photovoltaic glass collectors, clean white composite inverter housing and brushed aluminum frames',
+  fusion: 'a futuristic compact tokamak fusion reactor facility with a sculpted white-and-titanium cylindrical containment dome, radial cryo-cooling fins and glowing cyan plasma core window',
+
+  // ── Vieh & Felder ─────────────────────────────────────
+  barn: 'a Bronze Age heavy timber and mudbrick storage barn with thick sloped reed roof, wide double wooden plank doors, hay stacks and woven grain baskets',
+  tankstore: 'a modern fuel and oil tank farm with three riveted silver-gray cylindrical steel storage tanks surrounded by a low concrete containment bund and steel access stairs',
+  tannery: 'a Neolithic leather tannery yard with sunken wooden-and-clay soaking vats, stretched animal hides lashed onto angled timber drying frames and a small thatched work hut',
+  lightchamber: 'a radiant divine sanctuary chamber built of white marble and inlaid gold filigree with tall arched luminous crystal windows and a gilded sun-crest roof spire',
+  academy: 'a grand magical arcane academy hall with tall gothic stone arches, slate spire roofs, gilded astronomical armillary sphere on the courtyard and glowing stained glass',
+  elderscouncil: 'an ancient wisdom council rotunda made of pale carved stone pillars, concentric stepped marble seating, carved wooden canopy and golden braided rune inlays',
+  ritualcircle: 'an ancient mystical stone ritual circle with seven carved basalt standing stones inlaid with glowing violet runes around a flat circular inscribed stone dais',
+  cleanstore: 'a futuristic airtight cleanroom storage depot with gleaming matte white modular composite vaults, sealed titanium airlock doors and subtle cyan status strips',
+  rocketfuel: 'a futuristic cryogenic rocket-propellant plant with gleaming spherical white-and-steel liquid oxygen tanks, insulated pipe manifolds and modular white control building',
+  hellmaw: 'a sinister demonic obsidian-and-iron sacrificial pit monument with jagged black basalt spikes curving inward around a smoldering crimson-violet fissure',
+  pen: 'a Neolithic circular livestock pen fenced with woven wattle branches and sturdy timber posts, containing a small thatched lean-to feeding shelter and wooden water trough',
+  cattle: 'a Bronze Age fenced cattle pasture compound with rough stone-and-timber fence, wooden hay feeder rack, small thatched herdsman shelter and packed earth gate',
+  chickens: 'a Bronze Age village poultry yard with a raised wattle-and-daub chicken coop, reed thatch roof, low woven twig enclosure and wooden grain trough',
+  shipyard: 'a Renaissance wooden riverside shipyard with heavy oak slipway cradles, tall timber lifting sheer-legs, plank-steaming shed and a partially built wooden ship hull frame',
+  oxpasture: 'a Bronze Age heavy-oxen paddock with stout oak timber fencing, stone watering basin, thatched ox-yoke shelter and bundles of golden fodder',
+  waterwheel: 'an Iron Age heavy oak wooden undershot waterwheel mounted in a sturdy mortared stone mill-race channel with iron axle bands, timber gear housing and sluice gate',
+
+  // ── Fasern, Stoffe & Fluss ────────────────────────────
+  reedstore: 'a prehistoric open-sided reed storage rack made of lashed timber poles, sloped reed-bundle roof and neatly stacked sheaves of dried riverbank reeds',
+  decaypit: 'a dark mystical necrotic composting and decay basin built of mossy cracked basalt walls, dark iron grates and eerie faint pale-green-violet alchemical vapors',
+  ropery: 'a Neolithic rope-making workshop with a long narrow timber-and-thatch open shed, wooden rope-twisting spindles, bundles of raw plant fibers and thick coiled ropes',
+  weaver: 'a Bronze Age weaver cottage with ochre-plastered stone walls, reed thatch roof, open porch displaying an upright wooden warp-weighted loom and rolls of woven wool cloth',
+  linenweaver: 'a Bronze Age linen weaving workshop with dressed stone walls, flat clay-and-timber roof, wooden flax-retting tubs and folded pale linen bolts on a wooden bench',
+  fullingmill: 'a medieval stone-and-timber fulling mill house with wooden side waterwheel, steep shingle roof, outdoor wooden cloth-stretching tenter frames and wool bales',
+  dyeworks: 'a medieval dyer workshop with stone ground floor, half-timbered upper loft, steaming copper dye vats under a timber shed and wooden drying racks draped with deep blue, crimson and ochre cloth',
+  parchmentworks: 'a medieval parchment maker workshop with stone walls, steep tiled roof, wooden lime-soaking tubs and upright timber frames stretching taut cream parchment skins',
+  monastery: 'a medieval stone abbey monastery with compact scriptorium cloister courtyard, arched stone arcade, steep red-tile roof, small bell gable and herb courtyard',
+  printer: 'a Renaissance master printing house with red brick walls, carved sandstone gable, tall leaded windows, wooden screw printing press visible in the doorway and stacked paper bales',
+  pumpworks: 'a Renaissance mine drainage pump house built of sturdy stone and timber beams with large external timber balance-beam lever, iron pump rods and tiled roof',
+  shepherd: 'a Bronze Age shepherd station with a low dry-stone fold wall, small timber-and-thatch shepherd hut, wooden shearing bench and stacked bundles of raw wool',
+  flaxfield: 'a Bronze Age cultivated flax field plot bordered by low earth-and-stone banks, dense slender blue-flowered flax stalks and tied sheaves drying on wooden racks',
+  sheepfarm: 'a medieval stone-and-timber sheep farmstead with steep shingled barn roof, sturdy wooden fenced fold yard, hay racks and wool-packing loft',
+  reedcutter: 'a prehistoric riverbank reed-harvesting camp with dense tall marsh reeds, lashed wooden walkway planks, flint sickles and tied reed bundles stacked on dry ground',
+  fisher: 'a Neolithic wooden riverside fishing dock with lashed timber pilings, woven reed fishing traps, draped fiber fishing nets on poles and a hollowed-out wooden dugout canoe',
+  dyegarden: 'a medieval terraced dye-plant botanical garden bordered by woven wattle beds filled with colorful madder, woad and weld blossoms plus a small wooden potting shed',
+
+  // ── Holz & Forst ──────────────────────────────────────
+  woodstore: 'a prehistoric stacked log yard with forked timber support frames, pitched bark-and-hide rain shelter roof and neat piles of rough felled tree trunks and bark',
+  charcoal: 'a Neolithic charcoal burner clearing with a dome-shaped earth-and-turf covered charcoal kiln mound, small smoking clay vents, stacked cut billet wood and woven charcoal baskets',
+  sawmill: 'a Neolithic timber-splitting and early sawmill workshop with heavy log trestles, open timber frame with thatched gable roof, stacked split planks and wood shavings',
+  platemill: 'a Bronze Age heavy timber-board workshop with dressed stone footings, stout timber beams, bronze-toothed frame saw rack and neatly stacked thick wooden structural plates',
+  glueworks: 'a Bronze Age bone-and-hide glue boiling shed with a low stone-and-clay hearth, large clay rendering pots, open reed-thatched timber canopy and stacked bone baskets',
+  carpentry: 'an Iron Age master carpentry workshop with stone base, clay-plastered walls, terracotta tile roof, open timber yard with heavy squared oak roof beams and sawhorses',
+  pitchworks: 'a medieval pine-tar and pitch kiln yard with a brick-and-clay tar-distilling oven, sloped stone collection trough, pine-stump piles and sealed wooden pitch barrels',
+  cooperage: 'a medieval cooper barrel-making workshop with stone-and-half-timbered walls, tiled roof, wooden steam-bending frame and neatly stacked oak staves and finished iron-hooped barrels',
+  papermill: 'a Renaissance stone-and-brick paper mill with wooden side waterwheel, steep tiled drying-loft roof with louvered wooden shutters and stacks of damp rag bales',
+  inkworks: 'a Renaissance ink-maker workshop with brick-and-sandstone facade, arched entrance, small copper boiling hearth outside and crates of dark ceramic ink bottles',
+  artifactsmith: 'a magical arcane artifact forge with carved basalt-and-marble pillars, floating golden ring above a luminous crystal anvil and ornate gothic stonework',
+  golemworks: 'a monumental magical golem-sculpting workshop with massive carved stone hall, heavy rune-etched wooden crane gantry and a towering half-finished stone-and-gold golem frame',
+  lumberjack: 'a prehistoric lumberjack clearing with freshly felled rough timber logs, massive tree stumps, lashed log A-frame skid, flint axes embedded in a chopping block and hide lean-to',
+  forester: 'a Neolithic forester lodge with a cozy wattle-and-daub timber hut, thick reed thatch roof, fenced wooden seedbed nursery trays of tiny green tree saplings and watering jars',
+  b_windmill: 'a medieval European wooden post-and-stone tower windmill with octagonal cut-stone base, shingled timber cap, four large wooden lattice sails with weathered canvas cloth and grain sacks by the wooden steps',
+
+  // ── Türme (Verteidigung, alle Epochen) ────────────────
+  tw_wood: 'a prehistoric defensive timber watchtower built from lashed rough logs, elevated wooden fighting platform with sharpened wooden palisade parapet and notched log ladder',
+  tw_bow: 'a Bronze Age timber-and-stone archery watchtower with square rough-stone base, timber upper gallery with wooden arrow-slit shutters and sloped reed-and-tile roof',
+  tw_ballista: 'an Iron Age Classical stone fortification tower built of mortared limestone blocks with a crenelated stone rooftop mounting a heavy wooden-and-iron torsion ballista',
+  tw_fire: 'a medieval stone fortification tower with iron-grated boiling pitch machicolations, stone battlements and a glowing wrought-iron fire brazier mounted on top',
+  tw_trebuchet: 'a medieval heavy fortified stone bastion platform mounting a massive oak timber counterweight trebuchet siege engine with stone counterweight box and sling arm',
+  tw_cannon: 'a Renaissance squat octagonal stone-and-brick artillery bastion tower with wide splayed embrasures and heavy cast-bronze cannon barrels protruding from the parapet',
+  tw_mortar: 'a 19th-century heavy brick-and-iron coastal artillery redoubt pit mounting a thick riveted dark iron siege mortar on a rotating cast-iron carriage',
+  tw_tesla: 'a modern steel-and-concrete high-voltage defense tower topped by stacked ceramic insulators, heavy copper induction coils and a brushed metallic spherical discharge dome',
+  tw_laser: 'a futuristic armored matte white and dark titanium automated defense turret tower with sleek rotating optical laser emitter housing and subtle cyan targeting light',
+};
+
+/** Baut aus dem zentralen Stil-Rahmen, der Epoche und der Objekt-Beschreibung den fertigen Prompt zusammen. */
+export function buildPrompt(epoche: number, objectDesc: string, tierZusatz?: string): string {
+  const epochStyle = EPOCH_STYLES[epoche] ?? EPOCH_STYLES[1];
+  const parts = [
+    `${STYLE_FRAME.prefix} ${objectDesc}`,
+    tierZusatz ? tierZusatz : '',
+    epochStyle.materials,
+    STYLE_FRAME.suffix,
+  ].filter(Boolean);
+  return parts.join(', ');
+}

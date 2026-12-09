@@ -10,8 +10,17 @@ import { store } from '../ui/store';
 import { mountWaves } from './waves';
 import {
   buildBridge, buildForest, buildLeyStone, buildRiver, buildSite, buildSlotModel, buildTower, buildWall, buildWallSite, buildWilds,
-  C, mat, type Anim,
+  C, mat, setStyleAppearance, type Anim,
 } from './models';
+import {
+  buildStyledForest, buildStyledGround, buildStyledRoads, buildStyledWilds, createStyleMaterialFactory,
+  getStylePalette, isLightMode, parseMapStyle, setupStyleAtmosphere, styleGroundY,
+} from './styles';
+import {
+  buildRealForest, buildRealGround, buildRealRoads, buildRealSlotModel, buildRealWall, buildRealWilds,
+  computeDaylight, createRealMaterialFactory, isRealStyle, loadRealAssets, parseRealOptions,
+  REAL_PALETTE, realGroundY, setupRealAtmosphere, type RealAssetBundle,
+} from './real';
 import { layoutFromGame, polar, type MapLayout } from './layout';
 import { nodeLink } from './link';
 import { mergeStatic } from './merge';
@@ -27,9 +36,36 @@ renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 1.05;
 
 const scene = new THREE.Scene();
-const SKY = 0xbcd3dc;
-scene.background = new THREE.Color(SKY);
-scene.fog = new THREE.Fog(SKY, 220, 420);
+// Schwache Handys (wenige Kerne oder wenig Speicher): kleinere Schattenkarte
+const weak = (navigator.hardwareConcurrency ?? 8) <= 4 || ((navigator as any).deviceMemory ?? 8) <= 3;
+const realMode = isRealStyle(location.search);
+const realOpts = realMode ? parseRealOptions(location.search, weak) : null;
+const realDaylight = realOpts ? computeDaylight(realOpts.hour) : null;
+let realAssets: RealAssetBundle | null = null;
+const activeStyle = realMode ? null : parseMapStyle(location.search);
+const lightMode = isLightMode();
+if (realMode && realOpts && realDaylight) {
+  if (realOpts.lowPower) renderer.setPixelRatio(1);
+  document.body.classList.add('stil-real', realDaylight.uiLight ? 'map-light' : 'map-dark');
+  setStyleAppearance(REAL_PALETTE, createRealMaterialFactory(realDaylight));
+  setupRealAtmosphere(realDaylight, scene, renderer, realOpts.lowPower);
+} else if (activeStyle) {
+  document.body.classList.add(`stil-${activeStyle}`, lightMode ? 'map-light' : 'map-dark');
+  setStyleAppearance(getStylePalette(activeStyle, lightMode), createStyleMaterialFactory(activeStyle, lightMode));
+  setupStyleAtmosphere(activeStyle, lightMode, scene, renderer, weak);
+} else {
+  const SKY = 0xbcd3dc;
+  scene.background = new THREE.Color(SKY);
+  scene.fog = new THREE.Fog(SKY, 220, 420);
+  scene.add(new THREE.HemisphereLight(0xfff4e0, 0x5a6b4a, 1.6));
+  const sun = new THREE.DirectionalLight(0xfff1d6, 2.4);
+  sun.position.set(-60, 110, 70);
+  sun.castShadow = true;
+  sun.shadow.mapSize.set(weak ? 1024 : 2048, weak ? 1024 : 2048);
+  Object.assign(sun.shadow.camera, { left: -120, right: 120, top: 120, bottom: -120, near: 10, far: 320 });
+  sun.shadow.bias = -0.0005;
+  scene.add(sun);
+}
 
 const camera = new THREE.PerspectiveCamera(42, 1, 0.5, 900);
 const controls = new MapControls(camera, canvas);
@@ -42,17 +78,6 @@ controls.minPolarAngle = Math.PI * 0.12;
 controls.screenSpacePanning = false;
 // Ein Finger verschiebt, zwei Finger zoomen und drehen – wie bei Kartenspielen üblich.
 controls.touches = { ONE: THREE.TOUCH.PAN, TWO: THREE.TOUCH.DOLLY_ROTATE };
-
-scene.add(new THREE.HemisphereLight(0xfff4e0, 0x5a6b4a, 1.6));
-const sun = new THREE.DirectionalLight(0xfff1d6, 2.4);
-sun.position.set(-60, 110, 70);
-sun.castShadow = true;
-// Schwache Handys (wenige Kerne oder wenig Speicher): kleinere Schattenkarte
-const weak = (navigator.hardwareConcurrency ?? 8) <= 4 || ((navigator as any).deviceMemory ?? 8) <= 3;
-sun.shadow.mapSize.set(weak ? 1024 : 2048, weak ? 1024 : 2048);
-Object.assign(sun.shadow.camera, { left: -120, right: 120, top: 120, bottom: -120, near: 10, far: 320 });
-sun.shadow.bias = -0.0005;
-scene.add(sun);
 
 // ── Boden: drei Ringe, Berge im Osten, Umland ──────
 const M = mapLandscape.mountains;
@@ -107,7 +132,9 @@ function buildGround() {
   return g;
 }
 const staticAnims: Anim[] = [];
-scene.add(buildGround());
+if (!realMode) {
+  scene.add(activeStyle ? buildStyledGround(activeStyle, lightMode, staticAnims) : buildGround());
+}
 
 /** Straßenachsen: Erdwege, ab Epoche 4 gepflastert, ab Epoche 7 mit Bahn; Brücken, wo sie den Fluss kreuzen. */
 function buildRoads(paved: boolean, rail: boolean): THREE.Group {
@@ -154,7 +181,11 @@ const avoid = (x: number, z: number) => {
   if (heightAt(x, z) > 14) return true;
   return Math.abs(angleOf(x, z) - 180) < 4;
 };
-scene.add(buildWilds(7, 114, 260, 900, avoid));
+if (!realMode) {
+  scene.add(activeStyle
+    ? buildStyledWilds(activeStyle, lightMode, 7, 114, 260, 900, avoid, (c) => mat(c))
+    : buildWilds(7, 114, 260, 900, avoid));
+}
 
 /** Mögliche Baumstandorte im Wald (fest, aus einem Startwert); Plätze, Straßen und Fluss bleiben frei. */
 const F = mapLandscape.forest;
@@ -210,15 +241,27 @@ function render(layout: MapLayout) {
   anims = [...staticAnims];
   pickables.length = 0;
   towerTops = [];
-  world.add(buildRoads(layout.land.paved, layout.land.rail));
-  world.add(buildForest(forestSpots, Math.max(F.minShare, layout.land.forest)));
+  const groundY = (x: number, z: number) => (realMode ? realGroundY(x, z) : activeStyle ? styleGroundY(activeStyle, x, z) : 0);
+  const useReal = Boolean(realMode && realAssets && realDaylight && realOpts);
+  world.add(useReal
+    ? buildRealRoads(realAssets!, realDaylight!, layout.land.paved, layout.land.rail, realOpts!.lowPower)
+    : activeStyle
+      ? buildStyledRoads(activeStyle, lightMode, layout.land.paved, layout.land.rail)
+      : buildRoads(layout.land.paved, layout.land.rail));
+  world.add(useReal
+    ? buildRealForest(realAssets!, forestSpots, Math.max(F.minShare, layout.land.forest), realOpts!.lowPower)
+    : activeStyle
+      ? buildStyledForest(activeStyle, lightMode, forestSpots, Math.max(F.minShare, layout.land.forest), (c) => mat(c))
+      : buildForest(forestSpots, Math.max(F.minShare, layout.land.forest)));
   for (const s of layout.slots) {
     if (s.status === 'hidden') continue;
     const p = polar(s.def.angle, s.def.radius);
     const obj = s.status === 'built'
-      ? buildSlotModel(s.def.model, s.def.size, s.tier, s.level, anims, sectorColor.get(s.def.sector), s.def.age)
+      ? (useReal && buildRealSlotModel(realAssets!, s.def.id, s.def.model, s.def.size, s.level, realDaylight!, anims))
+        || buildSlotModel(s.def.model, s.def.size, s.tier, s.level, anims, sectorColor.get(s.def.sector), s.def.age)
       : buildSite(s.def.size, anims);
-    obj.position.set(p.x, 0, p.z);
+    const y = s.def.model === 'waterwheel' && (activeStyle === 'diorama' || realMode) ? -0.35 : groundY(p.x, p.z);
+    obj.position.set(p.x, y, p.z);
     face(obj, s.def.angle, s.def.radius);
     world.add(obj);
     pick(p.x, p.z, s.def.size, 6, { slot: s });
@@ -229,13 +272,16 @@ function render(layout: MapLayout) {
       if (!def || layout.slots.find((x) => x.def.id === id)?.status !== 'hidden') continue;
       const stone = buildLeyStone(anims);
       const p = polar(def.angle, def.radius);
-      stone.position.set(p.x, 0, p.z);
+      stone.position.set(p.x, groundY(p.x, p.z), p.z);
       world.add(stone);
     }
   }
   for (const w of layout.walls) {
     if (w.status === 'hidden') continue;
-    const obj = w.status === 'built' ? buildWall(w.radius, w.material, w.level, w.details, anims) : buildWallSite(w.radius);
+    const obj = w.status === 'built'
+      ? (useReal ? buildRealWall(realAssets!, w.radius, w.material, w.level, realOpts!.lowPower) : buildWall(w.radius, w.material, w.level, w.details, anims))
+      : buildWallSite(w.radius);
+    obj.position.y = groundY(0, w.radius);
     world.add(obj);
     const gate = polar(180, w.radius); // das Tor ist antippbar
     pick(gate.x, gate.z, 3.4, 6, { wall: w });
@@ -244,10 +290,10 @@ function render(layout: MapLayout) {
     if (t.status === 'hidden') continue;
     const p = polar(t.angle, t.radius);
     const tower = t.status === 'built' ? buildTower(t.node, t.tier, t.level, anims) : buildSite(1.8, anims);
-    tower.position.set(p.x, 0, p.z);
+    tower.position.set(p.x, groundY(p.x, p.z), p.z);
     world.add(tower);
     pick(p.x, p.z, 1.9, 9, { tower: t });
-    if (t.status === 'built') towerTops.push({ pos: new THREE.Vector3(p.x, 6, p.z), ring: t.ring });
+    if (t.status === 'built') towerTops.push({ pos: new THREE.Vector3(p.x, 6 + groundY(p.x, p.z), p.z), ring: t.ring });
   }
   scene.add(world);
   world.traverse((o) => { const m = o as THREE.Mesh; if (m.isMesh) { m.castShadow = m.castShadow !== false; m.receiveShadow = true; } });
@@ -343,7 +389,19 @@ canvas.addEventListener('pointerup', (e) => {
 // Spielerwunsch 0.9.3: Der Store lädt den Stand (samt Migration) und lässt ihn auf der Karte weiterlaufen.
 const game: Game | null = store.hasSave ? store.game : null;
 $('#empty').hidden = !!game;
-render(layoutFromGame(game ?? new Game(content)));
+const initialLayout = layoutFromGame(game ?? new Game(content));
+let realReady: Promise<void> = Promise.resolve();
+if (realMode && realOpts && realDaylight) {
+  realReady = loadRealAssets(renderer, realDaylight, realOpts.lowPower).then((bundle) => {
+    realAssets = bundle;
+    scene.add(buildRealGround(bundle, realDaylight, staticAnims, realOpts.lowPower));
+    scene.add(buildRealWilds(bundle, 7, 114, 260, 900, avoid, realOpts.lowPower));
+    render(current ?? initialLayout);
+    if (import.meta.env?.DEV) (window as any).__map.realBytes = bundle.loadedBytes;
+  });
+} else {
+  render(initialLayout);
+}
 
 /** Von außen (Rückweg aus dem Skillbaum): Platz in den Blick nehmen und seine Infos zeigen. */
 function focusSlot(id: string) {
@@ -469,4 +527,10 @@ function screenOf(id: string) {
   const r = canvas.getBoundingClientRect();
   return { x: r.left + ((v.x + 1) / 2) * r.width, y: r.top + ((1 - v.y) / 2) * r.height };
 }
-if (import.meta.env?.DEV) (window as any).__map = { goTo, render, renderer, layoutFromGame, focusSlot, screenOf, Game, content };
+function setCamera(pos: [number, number, number], target: [number, number, number]) {
+  tween = null;
+  camera.position.set(pos[0], pos[1], pos[2]);
+  controls.target.set(target[0], target[1], target[2]);
+  controls.update();
+}
+if (import.meta.env?.DEV) (window as any).__map = { goTo, setCamera, render, renderer, layoutFromGame, focusSlot, screenOf, Game, content, ready: realReady, realBytes: 0 };

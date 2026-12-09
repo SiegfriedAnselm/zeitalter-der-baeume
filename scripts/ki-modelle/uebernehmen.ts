@@ -1,0 +1,347 @@
+// Übernimmt rohe KI-.glb-Modelle auf dem Mac ins Projekt:
+// richtet sie auf dem Boden (y = 0) mittig aus, reduziert Dreiecke auf das Handy-Budget,
+// komprimiert Geometrie (Meshopt) und Texturen (WebP max. 1024 px, optional KTX2) per gltf-transform
+// und gibt eine übersichtliche Tabelle (Größe & Dreiecke vorher/nachher) aus.
+//
+// Beispiele:
+//   npx tsx scripts/ki-modelle/uebernehmen.ts --quelle .tmp/ki-roh --ziel .tmp/ki-test
+//   npx tsx scripts/ki-modelle/uebernehmen.ts --quelle public/models/real/mill.glb --ziel .tmp/ki-test
+//   npx tsx scripts/ki-modelle/uebernehmen.ts --quelle .tmp/ki-roh --ziel public/models/ki --max-tex 1024
+
+import { execFileSync } from 'node:child_process';
+import { existsSync, mkdirSync, readdirSync, readFileSync, statSync } from 'node:fs';
+import { basename, extname, join, resolve } from 'node:path';
+import { Document, Logger, NodeIO, getBounds, type Scene } from '@gltf-transform/core';
+import { ALL_EXTENSIONS, EXTMeshoptCompression, EXTTextureWebP } from '@gltf-transform/extensions';
+import { dedup, meshopt, prune, simplify, textureCompress, weld } from '@gltf-transform/functions';
+import { MeshoptDecoder, MeshoptEncoder, MeshoptSimplifier } from 'meshoptimizer';
+import sharp from 'sharp';
+import type { GebaeudeListeDatei } from './liste';
+
+interface CliOptions {
+  quelle: string;
+  ziel: string;
+  dreiecke?: number;
+  maxTex: number;
+  textur: 'webp' | 'ktx2' | 'keine';
+  webpQualitaet: number;
+  boden: boolean;
+  ueberschreiben: boolean;
+}
+
+interface ModellErgebnis {
+  datei: string;
+  vorherKB: number;
+  nachherKB: number;
+  vorherTris: number;
+  nachherTris: number;
+  zielTris: number;
+  texturen: number;
+  status: string;
+}
+
+function parseArgs(argv: string[]): CliOptions {
+  const opts: CliOptions = {
+    quelle: '.tmp/ki-roh',
+    ziel: 'public/models/ki',
+    maxTex: 1024,
+    textur: 'webp',
+    webpQualitaet: 82,
+    boden: true,
+    ueberschreiben: false,
+  };
+
+  for (let i = 0; i < argv.length; i++) {
+    const a = argv[i];
+    const next = () => argv[++i];
+    if (a === '--quelle' || a === '-q') opts.quelle = next();
+    else if (a === '--ziel' || a === '-z') opts.ziel = next();
+    else if (a === '--dreiecke' || a === '-d') opts.dreiecke = Number(next());
+    else if (a === '--max-tex') opts.maxTex = Number(next());
+    else if (a === '--textur') opts.textur = next() as CliOptions['textur'];
+    else if (a === '--qualitaet') opts.webpQualitaet = Number(next());
+    else if (a === '--kein-boden') opts.boden = false;
+    else if (a === '--ueberschreiben') opts.ueberschreiben = true;
+    else if (a === '--hilfe' || a === '-h') {
+      console.log(
+        [
+          'Aufruf: npx tsx scripts/ki-modelle/uebernehmen.ts [Optionen]',
+          '  --quelle <pfad>      Ordner mit Roh-.glb oder einzelne .glb-Datei (Standard: .tmp/ki-roh)',
+          '  --ziel <ordner>      Zielordner (Standard: public/models/ki; zum Testen z. B. .tmp/ki-test)',
+          '  --dreiecke <zahl>    Feste Dreiecke-Obergrenze (sonst Wert aus gebaeude.json bzw. 10000)',
+          '  --max-tex <px>       Maximale Texturgröße in Pixeln (Standard: 1024)',
+          '  --textur <art>       webp (Standard) | ktx2 (braucht toktx) | keine',
+          '  --qualitaet <1-100>  WebP-Qualität (Standard: 82)',
+          '  --kein-boden         Modell nicht automatisch auf (0,0,0) zentrieren/erden',
+          '  --ueberschreiben     Vorhandene Zieldateien überschreiben',
+        ].join('\n'),
+      );
+      process.exit(0);
+    }
+  }
+  return opts;
+}
+
+function loadTriangleTargets(): Map<string, number> {
+  const map = new Map<string, number>();
+  const jsonPath = resolve(process.cwd(), 'scripts/ki-modelle/gebaeude.json');
+  if (!existsSync(jsonPath)) return map;
+  const parsed = JSON.parse(readFileSync(jsonPath, 'utf8')) as GebaeudeListeDatei;
+  for (const g of parsed.gebaeude) {
+    map.set(g.id.toLowerCase(), g.zielDreiecke);
+    for (const p of g.plaetze) map.set(p.toLowerCase(), g.zielDreiecke);
+  }
+  return map;
+}
+
+function countTriangles(doc: Document): number {
+  let tris = 0;
+  for (const mesh of doc.getRoot().listMeshes()) {
+    for (const prim of mesh.listPrimitives()) {
+      const idx = prim.getIndices();
+      if (idx) {
+        tris += Math.floor(idx.getCount() / 3);
+      } else {
+        const pos = prim.getAttribute('POSITION');
+        if (pos) tris += Math.floor(pos.getCount() / 3);
+      }
+    }
+  }
+  return tris;
+}
+
+/** Zentriert die Szene auf X=0, Z=0 und stellt die Unterkante sauber auf Y=0. */
+function centerAndGroundScene(doc: Document, scene: Scene): void {
+  const bounds = getBounds(scene);
+  if (!Number.isFinite(bounds.min[0]) || !Number.isFinite(bounds.max[0])) return;
+  const cx = (bounds.min[0] + bounds.max[0]) / 2;
+  const minY = bounds.min[1];
+  const cz = (bounds.min[2] + bounds.max[2]) / 2;
+  if (Math.abs(cx) < 1e-4 && Math.abs(minY) < 1e-4 && Math.abs(cz) < 1e-4) return;
+
+  const wrapper = doc.createNode('ground_root').setTranslation([-cx, -minY, -cz]);
+  const children = [...scene.listChildren()];
+  for (const child of children) {
+    scene.removeChild(child);
+    wrapper.addChild(child);
+  }
+  scene.addChild(wrapper);
+}
+
+function collectInputFiles(quelle: string): string[] {
+  const abs = resolve(process.cwd(), quelle);
+  if (!existsSync(abs)) {
+    throw new Error(`Quelle nicht gefunden: ${abs}`);
+  }
+  const st = statSync(abs);
+  if (st.isFile()) {
+    if (extname(abs).toLowerCase() !== '.glb') throw new Error(`Keine .glb-Datei: ${abs}`);
+    return [abs];
+  }
+  return readdirSync(abs)
+    .filter((f) => extname(f).toLowerCase() === '.glb')
+    .sort()
+    .map((f) => join(abs, f));
+}
+
+function compressKtx2WithCli(glbPath: string, maxTex: number): void {
+  // Prüfen, ob toktx installiert ist (Khronos KTX-Software)
+  try {
+    execFileSync('which', ['toktx'], { stdio: 'ignore' });
+  } catch {
+    throw new Error(
+      "Für '--textur ktx2' wird 'toktx' (Khronos KTX-Software) benötigt.\n" +
+        'Entweder KTX-Software installieren oder den Standard --textur webp nutzen (läuft sofort ohne Zusatzsoftware).',
+    );
+  }
+  // Nutzt das lokal installierte gltf-transform CLI für ETC1S/UASTC-KTX2
+  execFileSync(
+    'npx',
+    ['gltf-transform', 'etc1s', glbPath, glbPath, '--quality', '180', '--resize', `${maxTex}x${maxTex}`],
+    { stdio: 'inherit' },
+  );
+}
+
+async function processFile(
+  io: NodeIO,
+  srcPath: string,
+  zielDir: string,
+  opts: CliOptions,
+  targetMap: Map<string, number>,
+): Promise<ModellErgebnis> {
+  const fileName = basename(srcPath);
+  const slug = basename(srcPath, '.glb').replace(/_s[123]$/, '').toLowerCase();
+  const dstPath = join(zielDir, fileName);
+
+  const vorherKB = statSync(srcPath).size / 1024;
+  const zielTris = opts.dreiecke ?? targetMap.get(slug) ?? 10000;
+
+  if (!opts.ueberschreiben && existsSync(dstPath)) {
+    const existingDoc = await io.read(dstPath);
+    const nachherKB = statSync(dstPath).size / 1024;
+    const nachherTris = countTriangles(existingDoc);
+    return {
+      datei: fileName,
+      vorherKB,
+      nachherKB,
+      vorherTris: nachherTris,
+      nachherTris,
+      zielTris,
+      texturen: existingDoc.getRoot().listTextures().length,
+      status: 'ÜBERSPRUNGEN',
+    };
+  }
+
+  const doc = await io.read(srcPath);
+  doc.setLogger(new Logger(Logger.Verbosity.WARN));
+  const vorherTris = countTriangles(doc);
+
+  // 1. Auf den Boden stellen und zentrieren
+  if (opts.boden) {
+    const scene = doc.getRoot().getDefaultScene() ?? doc.getRoot().listScenes()[0];
+    if (scene) centerAndGroundScene(doc, scene);
+  }
+
+  // 2. Aufräumen & doppelte Vertices verschweißen
+  await doc.transform(dedup(), prune(), weld());
+
+  // 3. Dreiecke reduzieren, falls über Zielbudget
+  let curTris = countTriangles(doc);
+  if (curTris > zielTris) {
+    const ratio = Math.max(0.05, Math.min(0.99, zielTris / curTris));
+    await doc.transform(
+      simplify({
+        simplifier: MeshoptSimplifier,
+        ratio,
+        error: 0.01,
+        lockBorder: false,
+      }),
+    );
+    curTris = countTriangles(doc);
+    // Zweiter sanfter Durchgang, falls noch deutlich über Ziel
+    if (curTris > zielTris * 1.25) {
+      const ratio2 = Math.max(0.1, Math.min(0.95, zielTris / curTris));
+      await doc.transform(
+        simplify({
+          simplifier: MeshoptSimplifier,
+          ratio: ratio2,
+          error: 0.05,
+          lockBorder: false,
+        }),
+      );
+    }
+  }
+
+  // 4. Texturen verkleinern & komprimieren
+  const texCount = doc.getRoot().listTextures().length;
+  if (texCount > 0 && opts.textur === 'webp') {
+    doc.createExtension(EXTTextureWebP).setRequired(false);
+    await doc.transform(
+      textureCompress({
+        encoder: sharp,
+        targetFormat: 'webp',
+        resize: [opts.maxTex, opts.maxTex],
+        quality: opts.webpQualitaet,
+      }),
+    );
+  } else if (texCount > 0 && opts.textur === 'keine') {
+    await doc.transform(
+      textureCompress({
+        encoder: sharp,
+        resize: [opts.maxTex, opts.maxTex],
+      }),
+    );
+  }
+
+  // 5. Meshopt-Geometrie-Kompression (schnelle Dekodierung auf Handy-CPUs)
+  doc.createExtension(EXTMeshoptCompression).setRequired(true);
+  await doc.transform(
+    prune(),
+    meshopt({
+      encoder: MeshoptEncoder,
+      level: 'medium',
+    }),
+  );
+
+  await io.write(dstPath, doc);
+
+  if (texCount > 0 && opts.textur === 'ktx2') {
+    compressKtx2WithCli(dstPath, opts.maxTex);
+  }
+
+  const nachherKB = statSync(dstPath).size / 1024;
+  const nachherTris = countTriangles(doc);
+  let status = 'OK';
+  if (nachherKB > 500) status = 'GROSS (>500 KB)';
+  else if (nachherTris > zielTris * 1.35) status = `TRIS > ${zielTris}`;
+
+  return {
+    datei: fileName,
+    vorherKB,
+    nachherKB,
+    vorherTris,
+    nachherTris,
+    zielTris,
+    texturen: texCount,
+    status,
+  };
+}
+
+function printSummary(rows: ModellErgebnis[], zielDir: string, opts: CliOptions): void {
+  console.log(`\n=== Übersicht (${rows.length} Dateien → ${zielDir}, Meshopt + ${opts.textur.toUpperCase()} ≤ ${opts.maxTex}px) ===`);
+  const header = `${'Datei'.padEnd(22)} | ${'Vorher'.padStart(9)} | ${'Nachher'.padStart(9)} | ${'Gespart'.padStart(7)} | ${'Dreiecke'.padStart(19)} | ${'Tex'.padStart(3)} | Status`;
+  console.log(header);
+  console.log('-'.repeat(header.length));
+
+  let sumBefore = 0;
+  let sumAfter = 0;
+  for (const r of rows) {
+    sumBefore += r.vorherKB;
+    sumAfter += r.nachherKB;
+    const savedPct = r.vorherKB > 0 ? Math.round((1 - r.nachherKB / r.vorherKB) * 100) : 0;
+    const trisStr = `${r.vorherTris} → ${r.nachherTris}`;
+    console.log(
+      `${r.datei.padEnd(22)} | ${(r.vorherKB.toFixed(1) + ' KB').padStart(9)} | ${(r.nachherKB.toFixed(1) + ' KB').padStart(9)} | ${(savedPct + ' %').padStart(7)} | ${trisStr.padStart(19)} | ${String(r.texturen).padStart(3)} | ${r.status}`,
+    );
+  }
+
+  console.log('-'.repeat(header.length));
+  const totalSaved = sumBefore > 0 ? Math.round((1 - sumAfter / sumBefore) * 100) : 0;
+  console.log(
+    `${'GESAMT'.padEnd(22)} | ${(sumBefore.toFixed(1) + ' KB').padStart(9)} | ${(sumAfter.toFixed(1) + ' KB').padStart(9)} | ${(totalSaved + ' %').padStart(7)} |`,
+  );
+}
+
+async function main(): Promise<void> {
+  const opts = parseArgs(process.argv.slice(2));
+  const files = collectInputFiles(opts.quelle);
+  if (files.length === 0) {
+    console.log(`Keine .glb-Dateien in ${opts.quelle} gefunden.`);
+    return;
+  }
+
+  const zielDir = resolve(process.cwd(), opts.ziel);
+  mkdirSync(zielDir, { recursive: true });
+
+  await Promise.all([MeshoptDecoder.ready, MeshoptEncoder.ready, MeshoptSimplifier.ready]);
+
+  const io = new NodeIO()
+    .registerExtensions(ALL_EXTENSIONS)
+    .registerDependencies({
+      'meshopt.decoder': MeshoptDecoder,
+      'meshopt.encoder': MeshoptEncoder,
+    });
+
+  const targetMap = loadTriangleTargets();
+  const rows: ModellErgebnis[] = [];
+
+  for (const f of files) {
+    rows.push(await processFile(io, f, zielDir, opts, targetMap));
+  }
+  printSummary(rows, opts.ziel, opts);
+}
+
+main().catch((err) => {
+  console.error('Fehler beim Übernehmen:', err instanceof Error ? err.message : err);
+  process.exit(1);
+});
