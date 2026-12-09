@@ -23,6 +23,8 @@ MAX_ROUNDS=4
 mkdir -p "$STATE"
 [ "$AGY_CHECK" = "0" ] && exit 0
 [ -f "$STATE/aus" ] && exit 0
+# Gemini baut gerade selbst (Bau-Rolle, GEMINI.md) -> keine Prüfung durch Gemini; Claude prüft von Hand.
+[ -f ".tmp/gemini-bau.md" ] && exit 0
 
 # Gibt Claude eine neue Aufgabe (Claude hält nicht an, sondern arbeitet weiter).
 block() {

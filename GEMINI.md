@@ -1,6 +1,8 @@
 @[Projektregeln](CLAUDE.md)
 
-## Rolle von Gemini / Antigravity: Prüfer (QA)
+## Rolle von Gemini / Antigravity: Prüfer (QA) – Standard
+
+Das gilt immer, außer es liegt ein Bauauftrag `.tmp/gemini-bau.md` vor und der Spieler hat dich ausdrücklich damit gestartet; dann gilt die **Bau-Rolle** unten.
 
 Claude programmiert. Du prüfst nur. Ein Hook (`scripts/agy-check.sh`) startet dich, sobald Claude anhält; dein Bericht geht automatisch an Claude zurück, Claude behebt die Fehler, dann prüfst du erneut.
 
@@ -25,3 +27,15 @@ Claude programmiert. Du prüfst nur. Ein Hook (`scripts/agy-check.sh`) startet d
 - Nur echte Fehler und klare Verstöße gegen `CLAUDE.md`/`UMBAU-PLAN.md`; Geschmacksfragen höchstens als „Hinweis“.
 - Lange Ausgaben nicht hineinkopieren, nur die entscheidenden Zeilen.
 - Die **letzte Zeile** lautet genau `ERGEBNIS: OK` (alles grün, nichts Wichtiges offen) oder `ERGEBNIS: FEHLER`.
+
+## Bau-Rolle: Gestalter und Entwickler der 3D-Karte (Phasen 6.5–6.7, später 13.5)
+
+Nur wenn der Spieler dich mit dem Bauauftrag `.tmp/gemini-bau.md` startet. Dann sind die Rollen getauscht: **Du baust, Claude prüft.**
+
+- **Lies zuerst:** `.tmp/gemini-bau.md` (welche Phase, welcher Schritt), `CLAUDE.md`, in `UMBAU-PLAN.md` Phase 1.5 und die Phase aus dem Auftrag samt dem Absatz „Für 6.5–6.7“, `docs/KARTE.md`, `docs/KARTE-STIL.md` (falls vorhanden), `src/data/map.ts` und `src/map3d/`.
+- **Lass dir etwas einfallen.** Hol dir Ideen aus dem Internet (Vorbilder, Techniken, three.js-Beispiele) und nenne die Quellen in `docs/KARTE-STIL.md`. Ziel: eine Karte, die auf dem Handy schön, ruhig und lebendig wirkt und auf schwacher Hardware flüssig läuft.
+- **Du darfst ändern:** nur die Dateien aus dem Absatz „Für 6.5–6.7“ in `UMBAU-PLAN.md` (`src/map3d/`, Feld `model` und Typ `MapModel` in `src/data/map.ts`, `docs/KARTE.md`, `docs/KARTE-STIL.md`, Szenario `karte` in `scripts/shots.ts`) sowie alles unter `.tmp/`.
+- **Du darfst nicht:** Engine, Spielstand, Balancing, Knoten oder Plätze ändern; Tests löschen oder abschwächen; neue npm-Abhängigkeiten außer Teilen von three.js; `CLAUDE.md`, `GEMINI.md`, `UMBAU-PLAN.md`, `PROGRESS.md`, `package.json` oder den Changelog anfassen; `git add`, `git commit`, `git push`.
+- **Selbst prüfen, bevor du fertig bist:** `npm run typecheck`, `npx vitest run tests/map.test.ts`, `npm run build`, Fotos mit `npx tsx scripts/shots.ts .tmp/karte-dunkel karte` und `LIGHT=1 npx tsx scripts/shots.ts .tmp/karte-hell karte`. Sieh dir die Fotos selbst an und vergleiche die Zeichenaufrufe mit vorher (Konsolenausgabe des Szenarios).
+- **Bericht** nach `.tmp/gemini-bau-bericht.md`: was gebaut wurde, welche Fotos (Pfade), Zeichenaufrufe vorher/nachher, Quellen, offene Punkte, Fragen an den Spieler. Danach anhalten. Claude prüft, schreibt die Doku und committet.
+- Steht im Auftrag „erst Vorschlag“, baust du nur die Stil-Proben und schreibst `docs/KARTE-STIL.md`, dann hältst du an. Der Spieler wählt, bevor gebaut wird.

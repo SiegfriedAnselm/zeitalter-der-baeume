@@ -321,6 +321,27 @@ Kein geändertes Spielverhalten. `src/engine/game.ts` in thematische Module unte
 - Aufklärung erhält ihre ersten Stufen erst in Phase 9; bis dahin bleibt das heutige System.
 - Neue Einheiten und Stufen als neue Knoten an ihrem Vorgänger (2.8): Schwertkämpfer an den Speerträger, Reiter an den Späher.
 
+### Phase 6.5 – Karte: Stil und Grundlage (Gemini baut, Claude prüft; Spieler, 09.12.)
+Gemini schlägt den Look der 3D-Karte vor und baut die Grundlage, auf der später alle Gebäude stehen. Ablauf mit vertauschten Rollen: `GEMINI.md`, Abschnitt „Bau-Rolle“.
+1. **Vorschlag zuerst:** Gemini sucht Vorbilder im Internet (Aufbauspiele, Low-Poly-/Diorama-/Miniatur-Look, Handy-Spiele mit 3D-Karte, three.js-Beispiele zu Licht, Wasser, Boden) und schreibt `docs/KARTE-STIL.md`: 2–3 klar verschiedene Stil-Richtungen mit Palette, Licht, Stimmung, Vorbildern (Links), Aufwand und Leistung, dazu eine Empfehlung. Je Richtung eine **Stil-Probe** derselben Kartenstelle als Foto hell und dunkel (`.tmp/karte-stil/`). Der Spieler wählt; erst dann wird gebaut.
+2. **Grundlage im gewählten Stil:** Boden und Ringe, Fluss, Ufer, Wald (schrumpft weiter sichtbar), Berge, Straßenachsen, Himmel, Licht und Schatten, Nebel, Kamera (Start-Blick, Grenzen, Zoom). Eine gemeinsame Farb- und Material-Palette in `src/map3d/`, die alle Modelle nutzen.
+3. **Leistung:** flüssig auf einem schwachen Handy; bei voller Karte (Szenario `karte`, Foto `karte-alles`) höchstens 20 % mehr Zeichenaufrufe als vorher (214); der Sparmodus für schwache Geräte bleibt.
+4. Gebäude bleiben in dieser Phase, wie sie sind; nur die gemeinsame Palette darf sie umfärben.
+
+### Phase 6.6 – Karte: Gebäude Epoche 1–4 (Gemini baut, Claude prüft)
+1. **Neue Modelle im Stil aus 6.5** für jeden Platz in `src/data/map.ts` mit Knoten bis Epoche 4, auch für die bisherigen Platzhalter. Jedes Gebäude ist auf den ersten Blick erkennbar (Silhouette und ein typisches Detail: Rad, Esse, Schornstein, Rauch, Säcke …). Erst 3 Gebäude als Probe mit Fotos, dann der Rest.
+2. **Level und Stufe sichtbar** (Phase 1.5, Punkt 3): größer bzw. mehr Details je Level, anderes Material oder andere Form je Stufe; Baustelle für „freigeschaltet, nicht gebaut“.
+3. **Leben:** kleine, sparsame Bewegungen (Rauch, Wasserräder, Mühlenflügel, Feuerschein, Tiere auf Weiden).
+4. Türme und Mauern nur im Stil angleichen; Turmplätze, Reihenfolge und Mauer-Regeln bleiben (Ausbau in Phase 8).
+
+### Phase 6.7 – Karte: Bedienung und Stimmung (Gemini baut, Claude prüft)
+1. **Antippen:** sichtbare Auswahl (Umriss/Hervorhebung), kurzes Namensschild, dann Sprung zum Knoten wie bisher; Tippziele ≥ 44 px auch bei weitem Zoom.
+2. **Was läuft, sieht man:** Gebäude, die stehen (Engpass, Nebenprodukt voll, keine Arbeiter), zeigen ein kleines Zeichen; Träger und Karren fahren auf den Straßen, sobald Logistik läuft. Die Karte **liest** nur aus dem Spiel und ändert nichts daran.
+3. **Stimmung:** Tageszeit oder Wetter, wenn die Leistung es hergibt, abschaltbar.
+4. Fotos früher, mittlerer und später Spielstand; Leistung wie in 6.5.
+
+**Für 6.5–6.7 (und später 13.5):** Gemini ändert nur `src/map3d/`, das Feld `model` in `src/data/map.ts` und neue Namen im Typ `MapModel`, `docs/KARTE.md`, `docs/KARTE-STIL.md` und das Szenario `karte` in `scripts/shots.ts`. Nie: Engine, Spielstand, Balancing, Knoten, Plätze (IDs, Winkel, Radius, Größe), Versteck-Regeln, „Tipp springt zum Knoten“. Fremde Modelle oder Texturen nur mit freier Lizenz (CC0), Quelle in `docs/KARTE-STIL.md`, zusammen höchstens 2 MB. Wellen auf der Karte und der Ausbau der Türme bleiben bei Claude (Phase 8). Die Regel aus Phase 1.5 gilt weiter: Inhalts-Phasen setzen neue Gebäude auf ihre Plätze, ab 6.6 im Stil aus `docs/KARTE-STIL.md`.
+
 ### Phase 7 – Kampf: Schadensarten, Rüstungen, Konter
 - **Schadensarten** (AS B.1) und **Rüstungsarten als Tabelle** (AS B.2) in `src/data/combat.ts`, Schadensformel nach AS B.6 (Mindestschaden 1, Immunität = 0).
 - **Gegner** mit Klasse (Fußvolk, Lanzenträger, Reiter, Fernkämpfer, Belagerung, Flieger), Rüstungsart und Eigenschaften (Schild, feuerfest, getarnt, Regeneration, Schwarm, Zerfall …), freigeschaltet nach Epoche. Immun-Gegner nie allein.
@@ -384,7 +405,7 @@ Kein geändertes Spielverhalten. `src/engine/game.ts` in thematische Module unte
 - Aufklärung Stufe 10 (Seherkugel).
 - Neue Einheiten (Engel, Dämonen) und Stufen als neue Knoten an ihrem Vorgänger (2.8).
 
-### Phase 13.5 – Optik je Epoche
+### Phase 13.5 – Optik je Epoche (Gemini baut, Claude prüft; auf der Grundlage aus 6.5–6.7)
 - Gebäude und 3D-Karte (Boden, Wege, Häuser, Beleuchtung) sehen in jeder Epoche moderner aus, ein Aufstieg wie bei Age of Empires, die Zukunft sehr futuristisch.
 - Details vorher mit dem Spieler klären.
 
