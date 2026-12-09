@@ -321,26 +321,28 @@ Kein geändertes Spielverhalten. `src/engine/game.ts` in thematische Module unte
 - Aufklärung erhält ihre ersten Stufen erst in Phase 9; bis dahin bleibt das heutige System.
 - Neue Einheiten und Stufen als neue Knoten an ihrem Vorgänger (2.8): Schwertkämpfer an den Speerträger, Reiter an den Späher.
 
-### Phase 6.5 – Karte: Stil und Grundlage (Gemini baut, Claude prüft; Spieler, 09.12.)
-Gemini schlägt den Look der 3D-Karte vor und baut die Grundlage, auf der später alle Gebäude stehen. Ablauf mit vertauschten Rollen: `GEMINI.md`, Abschnitt „Bau-Rolle“.
-1. **Vorschlag zuerst:** Gemini sucht Vorbilder im Internet (Aufbauspiele, Low-Poly-/Diorama-/Miniatur-Look, Handy-Spiele mit 3D-Karte, three.js-Beispiele zu Licht, Wasser, Boden) und schreibt `docs/KARTE-STIL.md`: 2–3 klar verschiedene Stil-Richtungen mit Palette, Licht, Stimmung, Vorbildern (Links), Aufwand und Leistung, dazu eine Empfehlung. Je Richtung eine **Stil-Probe** derselben Kartenstelle als Foto hell und dunkel (`.tmp/karte-stil/`). Der Spieler wählt; erst dann wird gebaut.
-2. **Grundlage im gewählten Stil:** Boden und Ringe, Fluss, Ufer, Wald (schrumpft weiter sichtbar), Berge, Straßenachsen, Himmel, Licht und Schatten, Nebel, Kamera (Start-Blick, Grenzen, Zoom). Eine gemeinsame Farb- und Material-Palette in `src/map3d/`, die alle Modelle nutzen.
-3. **Leistung:** flüssig auf einem schwachen Handy; bei voller Karte (Szenario `karte`, Foto `karte-alles`) höchstens 20 % mehr Zeichenaufrufe als vorher (214); der Sparmodus für schwache Geräte bleibt.
-4. Gebäude bleiben in dieser Phase, wie sie sind; nur die gemeinsame Palette darf sie umfärben.
+### Phase 6.5 – Karte: realistische Grundlage, Tag und Nacht (Gemini baut, Claude prüft; Spieler, 09.12.)
+**Ziel des Spielers:** Am Ende ein **realistisches Bild** statt Würfeln und Dreiecken – für jedes Gebäude und jedes Objekt ein wirklich schönes 3D-Modell. Die Low-Poly-Proben A–C aus dem ersten Vorschlag (`docs/KARTE-STIL.md`) sind damit nur Zwischenstand; übernommen werden der Fluss-Fix und was zur realistischen Richtung passt.
+1. **Vorschlag zuerst:** Gemini recherchiert im Internet, wie ein realistischer Look im Browser auf dem Handy erreichbar ist (PBR-Materialien, Umgebungslicht/HDRI, Gelände mit Texturen, Wasser, Bäume, Schatten, Nebel) und **woher die Modelle kommen**: freie Quellen (z. B. Poly Haven, ambientCG, CC0-Pakete), KI-3D-Generatoren, Kauf-Pakete – je Quelle Lizenz, Kosten, Qualität, wie viel vom Bebauungsplan (alle 10 Epochen) sie abdeckt. Ergebnis in `docs/KARTE-STIL.md` (neuer Abschnitt „Realistisch“), dazu eine **Probe** derselben Kartenstelle mit echten Modellen und Texturen, Fotos bei Tag, Dämmerung und Nacht. Der Spieler entscheidet über Look und Modell-Quelle, erst dann wird gebaut.
+2. **Technik für echte Modelle:** glTF-Modelle laden (komprimiert, z. B. Draco/Meshopt, Texturen KTX2), Modelle je Epoche erst bei Bedarf nachladen und vom Offline-Speicher der App behalten; Detailstufen (LOD) und Instanzen für Bäume und Felder; Platzhalter, solange ein Modell fehlt. Jedes Gebäude bekommt seinen Modell-Eintrag in `src/data/map.ts`; Level und Stufe sieht man weiter am Modell (Phase 1.5).
+3. **Grundlage im gewählten Look:** Gelände mit Texturen, Fluss mit Wasser, Ufer, Wald (schrumpft weiter sichtbar), Berge, Straßen, Himmel, Licht und Schatten, Kamera.
+4. **Tag und Nacht nach der echten Uhrzeit:** Sonnenstand, Dämmerung und Nacht (Licht in Fenstern, Feuer, Laternen) folgen der Uhrzeit des Geräts. **Claude** ergänzt dazu in den Einstellungen bei „Darstellung“ die Wahl **„Nach Tageszeit“** (neuer Standard) neben Automatisch (System), Hell und Dunkel; sie gilt für Oberfläche und Karte (Sonnenauf- und -untergang grob nach Datum, ohne Standortabfrage).
+5. **Leistung:** flüssig auf einem schwachen Handy, mit Sparmodus (weniger Schatten, niedrigere Detailstufe, kleinere Texturen). Ladegröße: die Grundlage plus die Modelle einer Epoche zusammen höchstens etwa 15 MB, alles Weitere wird nachgeladen.
 
-### Phase 6.6 – Karte: Gebäude Epoche 1–4 (Gemini baut, Claude prüft)
-1. **Neue Modelle im Stil aus 6.5** für jeden Platz in `src/data/map.ts` mit Knoten bis Epoche 4, auch für die bisherigen Platzhalter. Jedes Gebäude ist auf den ersten Blick erkennbar (Silhouette und ein typisches Detail: Rad, Esse, Schornstein, Rauch, Säcke …). Erst 3 Gebäude als Probe mit Fotos, dann der Rest.
-2. **Level und Stufe sichtbar** (Phase 1.5, Punkt 3): größer bzw. mehr Details je Level, anderes Material oder andere Form je Stufe; Baustelle für „freigeschaltet, nicht gebaut“.
-3. **Leben:** kleine, sparsame Bewegungen (Rauch, Wasserräder, Mühlenflügel, Feuerschein, Tiere auf Weiden).
-4. Türme und Mauern nur im Stil angleichen; Turmplätze, Reihenfolge und Mauer-Regeln bleiben (Ausbau in Phase 8).
+### Phase 6.6 – Karte: Modelle Epoche 1–4 (Gemini baut, Claude prüft)
+1. **Ein schönes Modell je Gebäude und Objekt** mit Knoten bis Epoche 4 (auch die bisherigen Platzhalter), aus der in 6.5 gewählten Quelle, im einheitlichen Look. Erst 3 Gebäude als Probe mit Fotos, dann der Rest.
+2. **Level und Stufe sichtbar** (Phase 1.5, Punkt 3), Baustelle für „freigeschaltet, nicht gebaut“.
+3. **Leben:** Rauch, Wasserräder, Mühlenflügel, Feuerschein, Tiere auf Weiden; nachts Licht in den Fenstern.
+4. Türme und Mauern im neuen Look; Turmplätze, Reihenfolge und Mauer-Regeln bleiben (Ausbau in Phase 8).
+5. **Danach gilt für jede Inhalts-Phase (7–13):** neue Gebäude bekommen ihr Modell aus derselben Quelle; fehlt eines, steht bis dahin der Platzhalter und es kommt auf die Liste in `docs/KARTE.md`.
 
 ### Phase 6.7 – Karte: Bedienung und Stimmung (Gemini baut, Claude prüft)
 1. **Antippen:** sichtbare Auswahl (Umriss/Hervorhebung), kurzes Namensschild, dann Sprung zum Knoten wie bisher; Tippziele ≥ 44 px auch bei weitem Zoom.
 2. **Was läuft, sieht man:** Gebäude, die stehen (Engpass, Nebenprodukt voll, keine Arbeiter), zeigen ein kleines Zeichen; Träger und Karren fahren auf den Straßen, sobald Logistik läuft. Die Karte **liest** nur aus dem Spiel und ändert nichts daran.
-3. **Stimmung:** Tageszeit oder Wetter, wenn die Leistung es hergibt, abschaltbar.
-4. Fotos früher, mittlerer und später Spielstand; Leistung wie in 6.5.
+3. **Wetter** (Regen, Nebel, Schnee nach Jahreszeit), wenn die Leistung es hergibt, abschaltbar.
+4. Fotos früher, mittlerer und später Spielstand, Tag und Nacht; Leistung wie in 6.5.
 
-**Für 6.5–6.7 (und später 13.5):** Gemini ändert nur `src/map3d/`, das Feld `model` in `src/data/map.ts` und neue Namen im Typ `MapModel`, `docs/KARTE.md`, `docs/KARTE-STIL.md` und das Szenario `karte` in `scripts/shots.ts`. Nie: Engine, Spielstand, Balancing, Knoten, Plätze (IDs, Winkel, Radius, Größe), Versteck-Regeln, „Tipp springt zum Knoten“. Fremde Modelle oder Texturen nur mit freier Lizenz (CC0), Quelle in `docs/KARTE-STIL.md`, zusammen höchstens 2 MB. Wellen auf der Karte und der Ausbau der Türme bleiben bei Claude (Phase 8). Die Regel aus Phase 1.5 gilt weiter: Inhalts-Phasen setzen neue Gebäude auf ihre Plätze, ab 6.6 im Stil aus `docs/KARTE-STIL.md`.
+**Für 6.5–6.7 (und später 13.5):** Gemini ändert nur `src/map3d/`, Modell-Dateien unter `public/models/` (o. ä.), das Feld `model` in `src/data/map.ts` und den Typ `MapModel`, `docs/KARTE.md`, `docs/KARTE-STIL.md` und das Szenario `karte` in `scripts/shots.ts`; neue npm-Pakete nur für das Laden und Komprimieren von 3D-Modellen (z. B. Teile von three.js, gltf-transform) und nur mit Begründung im Bericht. Nie: Engine, Spielstand, Balancing, Knoten, Plätze (IDs, Winkel, Radius, Größe), Versteck-Regeln, „Tipp springt zum Knoten“, Einstellungen der Oberfläche (die macht Claude). **Lizenzen:** nur Modelle und Texturen, die das Spiel auch veröffentlicht (Web, später App) nutzen darf; Quelle und Lizenz je Datei in `docs/KARTE-STIL.md`. Kostenpflichtiges kauft nur der Spieler selbst. Wellen auf der Karte und der Ausbau der Türme bleiben bei Claude (Phase 8).
 
 ### Phase 7 – Kampf: Schadensarten, Rüstungen, Konter
 - **Schadensarten** (AS B.1) und **Rüstungsarten als Tabelle** (AS B.2) in `src/data/combat.ts`, Schadensformel nach AS B.6 (Mindestschaden 1, Immunität = 0).
@@ -405,7 +407,7 @@ Gemini schlägt den Look der 3D-Karte vor und baut die Grundlage, auf der späte
 - Aufklärung Stufe 10 (Seherkugel).
 - Neue Einheiten (Engel, Dämonen) und Stufen als neue Knoten an ihrem Vorgänger (2.8).
 
-### Phase 13.5 – Optik je Epoche (Gemini baut, Claude prüft; auf der Grundlage aus 6.5–6.7)
+### Phase 13.5 – Optik je Epoche (Gemini baut, Claude prüft; realistische Modelle auf der Grundlage aus 6.5–6.7)
 - Gebäude und 3D-Karte (Boden, Wege, Häuser, Beleuchtung) sehen in jeder Epoche moderner aus, ein Aufstieg wie bei Age of Empires, die Zukunft sehr futuristisch.
 - Details vorher mit dem Spieler klären.
 
