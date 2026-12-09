@@ -1,7 +1,7 @@
 import type { NodeDef } from '../../engine/types';
 
 /**
- * Lagerfeuer und Wissen: Lagerfeuer (Urzeit) → Schreiber → Bibliothek (Bronzezeit) → Universität (Eisenzeit/Antike).
+ * Lagerfeuer und Wissen: Lagerfeuer (Urzeit) → Schreiber → Bibliothek (Bronzezeit) → Lyzeum (Eisenzeit/Antike).
  * Runde 3, Phase 2: Das Lagerfeuer ist das Herz der Urzeit – es dreht Seile (der Engpass der Urzeit), brät Fleisch und
  * erzeugt Wissen, immer eines nach dem anderen.
  */
@@ -50,11 +50,12 @@ export const loreNodes: NodeDef[] = [
     cost: { tiers: [{ blocks: 40, plates: 20 }, { iron: 8, coins: 5 }, { iron: 20, coins: 12 }] },
   },
   {
-    id: 'university', category: 'lore', ring: 4, name: 'Universität', icon: 'crown', hireLabel: 'Gründen',
+    // Runde 3, Phase 6: heißt Lyzeum (der Name Universität ist für Epoche 9 frei); Kennung bleibt
+    id: 'university', category: 'lore', ring: 4, name: 'Lyzeum', icon: 'crown', hireLabel: 'Gründen',
     desc: 'Gelehrte forschen gemeinsam. Wandelt Münzen und Nahrung in viel Wissen.',
     unlock: { all: [{ age: 4 }, { node: 'library', level: 3 }] },
     hint: 'Wenn Gelehrte zusammenkämen … (Eisenzeit, Bibliothek Level 3)',
-    discoverText: 'Gelehrte schließen sich zusammen: die Universität.',
+    discoverText: 'Gelehrte schließen sich zusammen: das Lyzeum.',
     effects: [{ type: 'convert', input: { coins: 1, food: 3 }, output: { knowledge: 8 }, perMin: 3 }],
     cost: { tiers: [{ iron: 60, coins: 40 }, { iron: 60, coins: 40 }] },
   },

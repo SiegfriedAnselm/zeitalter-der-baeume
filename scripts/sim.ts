@@ -4,6 +4,7 @@ import { content } from '../src/data';
 import { noveltyGap, runBot } from '../src/engine/bot';
 import { Game } from '../src/engine/game';
 import { D, fmt, fmtTime } from '../src/engine/num';
+import { deserialize, serialize } from '../src/engine/state';
 import { residentMarks } from '../src/engine/residents';
 const resName = (r: string) => content.resources.find((x) => x.id === r)?.name ?? r;
 
@@ -112,7 +113,7 @@ for (const [n, c] of Object.entries(report.ageConds)) {
 }
 for (const [res, per] of Object.entries(report.supply)) {
   for (const [a, e] of Object.entries(per)) {
-    if (Number(a) > 3 || !e.total) continue;
+    if (Number(a) > 4 || !e.total) continue; // Runde 3, Phase 6: auch Epoche 4
     const pct = (x: number) => `${Math.round((x / e.total) * 100)} %`;
     console.log(`     ${resName(res).padEnd(8)} Epoche ${a}: leer ${pct(e.empty)}, voll ${pct(e.full)} der Zeit, Bestand ${Math.round(e.start)} → ${Math.round(e.end)}`);
   }
@@ -221,6 +222,46 @@ for (const [ageN, bronze] of [[2, report.ageRes[2]], [3, report.ageRes[3]]] as c
     const off = runBot(content, { seconds: h * 3600, energy: 'off' });
     const a = (r: typeof report, n: number) => r.ages.find((x) => x.age === n)?.t;
     console.log(`  Zwei Bots (${h} h): mit Ochsen verteilen gegen ohne – Level ${[...report.timeline].reverse().find((x) => x.t <= h * 3600)?.levels ?? '–'} gegen ${off.final.levels}, Epoche 3 ${t(a(report, 3))} gegen ${t(a(off, 3))}, Meilenstein E4 ${t(report.ageConds[4]?.milestone)} gegen ${t(off.ageConds[4]?.milestone)}`);
+  }
+}
+
+// Runde 3, Phase 6: Eisenzeit – Nebenprodukte, Wasserkraft, Logistik. Der 12-h-Lauf erreicht Epoche 4 meist nicht;
+// deshalb startet hier ein eigener Lauf vom Endstand des Haupt-Bots, auf Epoche 4 gesetzt (Wellenziel als erfüllt),
+// und zwei Bots vergleichen: „Wasser verteilen + ablassen“ gegen „ohne Energie-Automatik, nie ablassen“.
+{
+  const h6 = Math.min(arg('e4hours', 6), 24);
+  const startE4 = () => {
+    const st = deserialize(serialize(report.game!.state), content);
+    if (st.age < 4) st.age = 4;
+    return new Game(content, st);
+  };
+  const a = runBot(content, { seconds: h6 * 3600, game: startE4() });
+  const g = a.game!;
+  console.log(`\nRunde 3, Phase 6 – Eisenzeit (eigener Lauf ${h6} h ab Epoche 4):`);
+  const made = (r: string) => Math.round(g.stat('made:' + r).toNumber());
+  console.log(`     hergestellt: ${['pigIron', 'iron', 'nails', 'lead', 'leadpipe', 'flour', 'bread', 'smokedmeat', 'potash', 'cart', 'road', 'swords'].map((r) => `${resName(r)} ${made(r)}`).join(', ')}`);
+  console.log(`     abgelassen: ${['slag', 'chaff', 'ash'].map((r) => `${resName(r)} ${Math.round(g.stat('dumped:' + r).toNumber())}`).join(', ')}`);
+  const l = g.logi;
+  console.log(`     Logistik: ${l.carriers} Träger, ${l.carts} Karren, Straßen +${Math.round(l.roads * 100)} %, ${l.demand} Gebäude brauchen Träger → Lieferung ${Math.round(l.factor * 100)} %`);
+  console.log(`     Wasserkraft: ${g.energySupply('water')} Antriebe, ${g.energyUsers('water').map((n) => g.baseName(n)).join(', ') || '–'}`);
+  for (const r of ['logs', 'reed']) {
+    const e = a.supply[r]?.[4];
+    if (e?.total) console.log(`     ${resName(r).padEnd(8)} Epoche 4: leer ${Math.round((e.empty / e.total) * 100)} %, voll ${Math.round((e.full / e.total) * 100)} % der Zeit`);
+  }
+  const e5 = a.ageConds[5];
+  // nur Stillstand nach dem Start in Epoche 4 (der Lauf führt die Zeit des Haupt-Bots fort)
+  const t0 = report.game!.state.time;
+  const idleOf = (r: typeof report) => r.idle.filter((x) => x.from >= t0).reduce((m, x) => Math.max(m, x.length), 0);
+  console.log(`  ${check(made('iron') > 0 && made('bread') > 0)} Eisenbarren und Brot kommen an`);
+  console.log(`  ${check(idleOf(a) <= 300)} längster Stillstand in Epoche 4: ${fmtTime(idleOf(a))}`);
+  console.log(`     Epoche 5: Tribut ${t(e5?.tribute)}, Meilenstein ${t(e5?.milestone)}, erreicht ${t(a.ages.find((x) => x.age === 5)?.t)}; Truppen: ${Object.entries(g.state.army.units).map(([u, x]) => `${u} ${x.plain + x.geared}`).join(', ')}`);
+  if (!args.includes('--one')) {
+    const b = runBot(content, { seconds: h6 * 3600, game: startE4(), energy: 'off', dump: 'off' });
+    const gb = b.game!;
+    console.log(`  Zwei Bots (${h6} h ab Epoche 4): „Wasser verteilen + ablassen“ gegen „keine Energie-Automatik, nie ablassen“`);
+    console.log(`     verteilen: Level ${a.final.levels}, Eisenbarren ${made('iron')}, Brot ${made('bread')}, längster Stillstand ${fmtTime(idleOf(a))}`);
+    console.log(`     ohne:      Level ${b.final.levels}, Eisenbarren ${Math.round(gb.stat('made:iron').toNumber())}, Brot ${Math.round(gb.stat('made:bread').toNumber())}, längster Stillstand ${fmtTime(idleOf(b))}`);
+    console.log(`  ${check(idleOf(b) <= 300 && gb.stat('made:iron').gt(0))} beide Wege spielbar`);
   }
 }
 

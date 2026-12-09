@@ -69,7 +69,7 @@ export function EnergyPanel({ kind }: { kind: Id }) {
                 class={`en-toggle${on ? ' on' : ''}`}
                 role="switch"
                 aria-checked={on}
-                aria-label={`${def.unit} für ${g.baseName(n.id)} ${on ? 'abziehen' : 'einspannen'}`}
+                aria-label={`${def.unit} für ${g.baseName(n.id)} ${on ? 'abziehen' : (def.verbs?.[0] ?? 'einspannen')}`}
                 disabled={!on && !canOn}
                 onClick={() => (g.setEnergy(n.id, on ? undefined : kind), s.emit())}
               >
@@ -82,7 +82,7 @@ export function EnergyPanel({ kind }: { kind: Id }) {
       </ul>
       {!hooks.length && <p class="mute small">Noch kein Gebäude mit Anschluss sichtbar.</p>}
       {free < 1 && hooks.some((n) => g.isBuilt(n.id) && g.energyOf(n.id) !== kind) && (
-        <p class="hint">Kein freier {def.unit}. Mehr gibt es aus der Zucht – oder einen anderen abziehen.</p>
+        <p class="hint">Kein freier {def.unit}. {def.moreHint ?? ''} Oder ein anderes Gebäude abziehen.</p>
       )}
     </section>
   );
@@ -137,7 +137,7 @@ export function EnergyControl({ id }: { id: Id }) {
                 onClick={() => (g.setEnergy(id, on ? undefined : k!.id), s.emit())}
               >
                 <Icon name={k!.icon} />
-                <span>{on ? `${k!.unit} eingespannt – abziehen` : built ? `${k!.unit} einspannen (${free} frei)` : 'erst bauen'}</span>
+                <span>{on ? `${k!.unit} ${k!.verbs?.[1] ?? 'eingespannt'} – abziehen` : built ? `${k!.unit} ${k!.verbs?.[0] ?? 'einspannen'} (${free} frei)` : 'erst bauen'}</span>
               </button>
               <button
                 class="btn ghost en-more"
@@ -151,7 +151,11 @@ export function EnergyControl({ id }: { id: Id }) {
                 Alle ›
               </button>
             </div>
-            {!on && built && free < 1 && <p class="mute small" style={{ margin: '4px 0 0' }}>Kein freier {k!.unit} – unter Wirtschaft › Energie umverteilen oder mehr züchten.</p>}
+            {!on && built && free < 1 && (
+              <p class="mute small" style={{ margin: '4px 0 0' }}>
+                Kein freier {k!.unit} – unter Wirtschaft › {g.content.categories.find((c) => c.energy === k!.id)?.name ?? k!.name} umverteilen. {k!.moreHint ?? ''}
+              </p>
+            )}
           </div>
         );
       })}

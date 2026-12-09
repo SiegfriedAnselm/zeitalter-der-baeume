@@ -10,12 +10,14 @@ const animalGoods = ['wool', 'cloth', 'feathers', 'leather'];
 
 // Runde 3, Phase 2 (Plan 2.2): Nahrung ist wieder eine Mischform – Sorten mit Nährwert, „Nahrung“ ist ihr Vorrat.
 describe('Nahrung (Runde 3, Phase 2): Sorten mit Nährwert', () => {
-  it('Mehl, Brot, Mühle und Bäckerei gibt es (noch) nicht; Getreide ist eine Nahrungssorte', () => {
+  // Runde 3, Phase 6: Mehl, Brot, Mühle und Bäckerei kommen mit der Eisenzeit zurück – vorher gibt es sie nicht
+  it('Mehl, Brot, Mühle und Bäckerei erst ab der Eisenzeit (Epoche 4); Getreide ist eine Nahrungssorte', () => {
     const ids = content.resources.map((r) => r.id);
-    for (const r of ['flour', 'bread']) expect(ids).not.toContain(r);
-    expect(content.nodes.find((n) => n.id === 'mill' || n.id === 'bakery')).toBeUndefined();
-    const text = JSON.stringify([content.nodes, content.ages, content.research, content.categories]);
-    expect(text).not.toMatch(/"(flour|bread)"|prod%:(flour|bread)/);
+    for (const r of ['flour', 'bread']) expect(ids).toContain(r);
+    for (const id of ['mill', 'bakery']) expect(content.nodes.find((n) => n.id === id)?.ring, id).toBe(4);
+    const early = content.nodes.filter((n) => (n.ring ?? 1) < 4 && (content.categories.find((c) => c.id === n.category)?.ring ?? 1) < 4);
+    expect(JSON.stringify(early.map((n) => n.effects))).not.toMatch(/"(flour|bread)"|prod%:(flour|bread)/);
+    expect(content.resources.find((r) => r.id === 'bread')?.pool).toBe('food');
     expect(content.resources.find((r) => r.id === 'grain')?.pool).toBe('food');
   });
 

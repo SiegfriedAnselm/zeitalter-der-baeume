@@ -44,14 +44,16 @@ export const ages: AgeDef[] = [
     n: 4, name: 'Eisenzeit (Antike)', color: '#5b6470', wave: W[4], residents: 32,
     cost: { bronze: 120, chisel: 15, sickle: 15, saltmeat: 60, linen: 40, plates: 30, cloth: 30 },
     milestone: [{ energized: 4 }, { stat: 'made:preserved', gte: 150 }],
-    desc: 'Eisenerz, Eisen, Gold und Münzen, Marmor, Glaube & Kultur, erstes Wunder, Ballista.',
+    desc: 'Rennofen und Grobschmiede (Eisen, Nägel), Mühle und Bäckerei, Räucherei, Blei, Wasserräder, Träger mit Karren und Straßen. Nebenprodukte blockieren. Gold, Münzen, Marmor, Glaube & Kultur.',
     doctrines: doctrines(4, 'Republik', 'Kult', 'Legion'),
   },
   {
     // Bedingungen des alten Antike-Aufstiegs (die Antike ist jetzt Teil der Eisenzeit) und Kosten des Mittelalters
-    // Meilenstein (Schwertkämpfer + Träger) kommt mit Phase 6
+    // Runde 3, Phase 6: Tribut aus den Ketten der Eisenzeit, Meilenstein: ein Heer (20 Soldaten, davon 10 Schwertkämpfer)
+    // und 5 Träger im Einsatz (Logistik)
     n: 5, name: 'Mittelalter', color: '#6b4f8a', wave: W[5], residents: 45,
-    cost: { marble: 400, coins: 500, faith: 300, knowledge: 6000 },
+    cost: { iron: 150, nails: 150, bread: 50, smokedmeat: 60, leadpipe: 40, coins: 300, marble: 200, faith: 200 },
+    milestone: [{ soldiers: 20 }, { soldiers: 10, unit: 'sword' }, { carriers: 5 }],
     desc: 'Stahl, Burgen, Ritter, Feuerturm, Windmühle.',
     doctrines: doctrines(5, 'Gilden', 'Kirche', 'Lehnswesen'),
   },

@@ -466,4 +466,21 @@ function v23to24(s: any): any {
   return { ...s, version: 24, residents: { ...rs, capBuys: rs.capBuys ?? { n: 0, caps: {} } } };
 }
 
-export const saveMigrations: Content['saveMigrations'] = { 6: v6to7, 8: v8to9, 9: v9to10, 10: v10to11, 11: v11to12, 13: v13to14, 15: v15to16, 18: v18to19, 19: v19to20, 21: v21to22, 22: v22to23, 23: v23to24, 24: v24to25, 25: v25to26 };
+/**
+ * v26 → v27 (0.10.0, Runde 3 Phase 6): Der Rennofen macht jetzt Roheisen; Eisenbarren kommen aus der Grobschmiede.
+ * Wer schon einen Rennofen hat, bekommt die Grobschmiede auf Level 1 dazu, damit die Eisenkette nicht stehen bleibt.
+ * Neue Felder (Ablassen, Logistik) brauchen keine Umrechnung.
+ */
+function v26to27(s: any): any {
+  const nodes = { ...(s.nodes ?? {}) };
+  const notes: string[] = [];
+  const hasBloomery = Object.entries(nodes).some(([id, n]: [string, any]) => (id === 'bloomery' || id.startsWith('bloomery_t')) && (n?.level ?? 0) > 0);
+  if (hasBloomery && !((nodes.forge?.level ?? 0) > 0)) {
+    nodes.forge = { ...(nodes.forge ?? {}), tier: 1, level: 1 };
+    notes.push('Neu: Der Rennofen macht Roheisen und Schlacke. Die Grobschmiede (geschenkt) schmiedet daraus Eisenbarren.');
+  }
+  const t = s.time ?? 0;
+  return { ...s, version: 27, nodes, log: [...(s.log ?? []), ...notes.map((text) => ({ t, text, kind: 'info' }))] };
+}
+
+export const saveMigrations: Content['saveMigrations'] = { 6: v6to7, 8: v8to9, 9: v9to10, 10: v10to11, 11: v11to12, 13: v13to14, 15: v15to16, 18: v18to19, 19: v19to20, 21: v21to22, 22: v22to23, 23: v23to24, 24: v24to25, 25: v25to26, 26: v26to27 };

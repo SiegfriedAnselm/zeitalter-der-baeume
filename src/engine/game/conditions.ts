@@ -30,6 +30,8 @@ export function check(game: Game, c: Cond | undefined): boolean {
   if ('promotions' in c) return game.stat('promotions').gte(c.promotions);
   if ('researchLevels' in c) return game.researchLevelSum() >= c.researchLevels;
   if ('energized' in c) return game.energizedCount(c.kind) >= c.energized;
+  if ('soldiers' in c) return soldierCount(game, c.unit) >= c.soldiers;
+  if ('carriers' in c) return game.carriersAtWork() >= c.carriers;
   if ('residents' in c) return game.state.residents.list.length >= c.residents;
   if ('wave' in c) return game.state.waves.best >= c.wave;
   if ('atLeast' in c) return c.of.filter((x) => game.check(x)).length >= c.atLeast;
@@ -61,6 +63,8 @@ export function condProgress(game: Game, c: Cond | undefined): { cur: number; ne
   if ('promotions' in c) return { cur: game.stat('promotions').toNumber(), need: c.promotions, cond: c };
   if ('researchLevels' in c) return { cur: game.researchLevelSum(), need: c.researchLevels, cond: c };
   if ('energized' in c) return { cur: game.energizedCount(c.kind), need: c.energized, cond: c };
+  if ('soldiers' in c) return { cur: soldierCount(game, c.unit), need: c.soldiers, cond: c };
+  if ('carriers' in c) return { cur: game.carriersAtWork(), need: c.carriers, cond: c };
   if ('atLeast' in c) return { cur: c.of.filter((x) => game.check(x)).length, need: c.atLeast, cond: c };
   if ('node' in c) {
     const n = game.node(c.tier && c.tier > 1 ? stageId(c.node, c.tier) : c.node);
@@ -68,6 +72,13 @@ export function condProgress(game: Game, c: Cond | undefined): { cur: number; ne
     return { cur: Math.min(n.level, want), need: want, cond: c };
   }
   return null;
+}
+
+/** Runde 3, Phase 6: ausgebildete Soldaten einer Einheit (oder aller Einheiten). */
+export function soldierCount(game: Game, unit?: Id): number {
+  let n = 0;
+  for (const [id, t] of Object.entries(game.state.army.units)) if (!unit || id === unit) n += t.plain + t.geared;
+  return n;
 }
 
 /** Heureka-Ziel mit Bibliotheks-Bonus: Mengen-Ziele (Zähler, Bestand) sinken um `eureka%` (höchstens −50 %). */

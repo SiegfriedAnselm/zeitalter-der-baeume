@@ -39,6 +39,26 @@ export function armyUsed(g: Game, building: Id): number {
   return n;
 }
 
+/**
+ * Runde 3, Phase 6: Soldaten entlassen (Platz frei für eine stärkere Einheit, z. B. Speerträger → Schwertkämpfer).
+ * Einfache zuerst; bei ausgerüsteten kommt die Ausrüstung zurück ins Lager (soweit Platz). Nichts sonst wird erstattet.
+ */
+export function dismiss(g: Game, unit: Id, n = 1): number {
+  const t = g.state.army.units[unit];
+  const u = unitDef(g, unit);
+  if (!t || !u || n <= 0) return 0;
+  const plain = Math.min(t.plain, n);
+  t.plain -= plain;
+  const geared = Math.min(t.geared, n - plain);
+  t.geared -= geared;
+  if (geared && u.train) for (const [r, v] of Object.entries(u.train.gear)) g.gain(r, D(v * geared));
+  if (plain + geared) {
+    g.addStat('army.dismissed', D(plain + geared));
+    g.markDirty();
+  }
+  return plain + geared;
+}
+
 /** Kosten eines Soldaten (einfach oder ausgerüstet). */
 export function soldierCost(_g: Game, u: UnitDef, geared: boolean): Record<Id, Decimal> {
   const out: Record<Id, Decimal> = {};

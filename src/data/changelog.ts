@@ -12,6 +12,19 @@ export interface ChangelogEntry {
 
 export const changelog: ChangelogEntry[] = [
   {
+    version: '0.10.0',
+    date: '09.12.2026',
+    title: 'Eisenzeit: Nebenprodukte, Wasserkraft, Träger',
+    points: [
+      'Der Rennofen macht Roheisen und Schlacke; die neue Grobschmiede schmiedet Eisenbarren, Nägel und Bleirohr. Neu: Bleimine, Bleihütte, Mühle, Bäckerei, Räucherei, Siederei.',
+      'Ab der Eisenzeit blockieren Nebenprodukte: Ist die Schlacke voll, steht der Ofen. Baue Abnehmer (Wegebau, Siederei, Spreu als Ochsenfutter) oder lass ab – dann läuft er mit 75 %.',
+      'Wasserräder am Fluss treiben Mühle, Rennofen und Sägewerk an (Wirtschaft › Wasserkraft).',
+      'Träger: Neue Gebäude liefern ohne Träger nur 70 %. Wirtschaft › Fuhrwesen – Träger, Karren und Straßen bringen es auf 100 %.',
+      'Aufstieg ins Mittelalter: 20 Soldaten (10 Schwertkämpfer) und 5 Träger. Soldaten lassen sich jetzt entlassen, um Platz zu machen.',
+      'Neue Namen: Lyzeum, Volksbildung, Glaubenspunkte, Eisenbarren. Hattest du einen Rennofen, steht die Grobschmiede schon.',
+    ],
+  },
+  {
     version: '0.9.12',
     date: '08.12.2026',
     title: 'Bewohner lernen deutlich langsamer',

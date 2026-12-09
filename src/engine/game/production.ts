@@ -8,6 +8,7 @@ import { tickArmy } from '../army';
 import { autoAssign, tickResidents } from '../residents';
 import { tickBuild } from './build';
 import { tickEnergy } from './energy';
+import { tickLogistics } from './logistics';
 
 import type { Game, Limit, UsedFor, MachineInfo, BufferSlot } from '../game';
 
@@ -46,6 +47,8 @@ export function tick(game: Game, dt: number) {
   // Runde 3, Phase 5: Unterhalt der Energie (Ochsen fressen Getreide) und Verderb – offline gebremst wie die Produktion
   tickEnergy(game, dt * game.prodScale);
   tickSpoil(game, dt * game.prodScale);
+  // Runde 3, Phase 6: Karren verschleißen, Straßen verfallen (offline gebremst wie die Produktion)
+  tickLogistics(game, dt * game.prodScale);
   // Sammel-Vorrat: Fluss = Summe der Sorten × Nährwert (für Raten und die Leiste)
   for (const [pool, sorts] of game.poolSorts) {
     let inn = ZERO;
@@ -424,7 +427,8 @@ export function deliver(game: Game, res0: Id, v0: number, out: Record<Id, number
  * 2. Eingangspuffer aus dem Lager füllen (laufender Bedarf + langsames Auffüllen bis zur Puffergröße, nur über der Reserve).
  * 3. Arbeitsgänge = Leistung × Zeit × Auslastung × Verschleiß, begrenzt durch den knappsten Input im Puffer (ohne
  *    vollständige Inputs steht das Gebäude) und durch Platz in Lager + Ausgangspuffer des Hauptertrags.
- * 4. Inputs aus dem Puffer nehmen, Hauptertrag und Nebenprodukte abliefern (Nebenprodukte bis Phase 6 nur Zusatz).
+ * 4. Inputs aus dem Puffer nehmen, Hauptertrag und Nebenprodukte abliefern. Ab Epoche 4 begrenzt auch ein volles
+ *    Nebenprodukt (Runde 3, Phase 6); auf die Halde gekippt (`dump`) läuft es mit `dumpSpeed` und das Nebenprodukt verfällt.
  */
 export function runRecipe(game: Game, def: NodeDef, st: NodeState, r: RecipeDef, m: MachineInfo, dt: number) {
   const e = def.effects[r.effect];
@@ -438,7 +442,10 @@ export function runRecipe(game: Game, def: NodeDef, st: NodeState, r: RecipeDef,
     game.smooth(m, 0, dt);
     return;
   }
-  const perSec = m.max.toNumber() * load * game.habitatFactor(def);
+  // Runde 3, Phase 6: Nebenprodukte, die in dieser Epoche blockieren; auf die Halde gekippt laufen sie langsamer
+  const blocking = blockingByproducts(game, r);
+  const dump = !!st.dump && blocking.length > 0;
+  const perSec = m.max.toNumber() * load * game.habitatFactor(def) * (dump ? game.balance.dumpSpeed : 1);
   let want = perSec * dt;
   want *= game.wearFactor(def, e, st, D(want));
   let limit: Limit = 'ok';
@@ -477,6 +484,21 @@ export function runRecipe(game: Game, def: NodeDef, st: NodeState, r: RecipeDef,
       game.warnFull(res);
     }
   }
+  // Runde 3, Phase 6 (PK 0.4): Ab Epoche 4 steht das Gebäude, wenn ein Nebenprodukt weder ins Lager noch in den
+  // Ausgangspuffer passt – außer es wird auf die Halde gekippt
+  if (!dump)
+    for (const [res0, bp] of blocking) {
+      const [res, amt] = game.route(res0, bp.amount);
+      const sp = game.space(res);
+      if (!sp || !(amt > 0)) continue;
+      const possible = (sp.toNumber() + Math.max(0, game.bufferCap(res) - (out[res] ?? 0))) / amt;
+      if (possible < want * 0.999) {
+        want = possible;
+        limit = 'byproduct';
+        limitRes = res;
+        game.warnFull(res);
+      }
+    }
   if (!(want > 0)) want = 0;
   if (want > 0) {
     for (const [res, amt] of Object.entries(input)) {
@@ -491,7 +513,13 @@ export function runRecipe(game: Game, def: NodeDef, st: NodeState, r: RecipeDef,
         game.warnFull(m.buffering);
       }
     }
-    for (const [res, bp] of Object.entries(r.byproducts)) game.deliver(res, want * bp.amount, out);
+    for (const [res, bp] of Object.entries(r.byproducts)) {
+      if (dump && blocking.some(([b]) => b === res)) {
+        game.addStat('dumped:' + res, D(want * bp.amount));
+        continue;
+      }
+      game.deliver(res, want * bp.amount, out);
+    }
   }
   const done = D(want);
   game.consumeWear(def, e, st, done, m);
@@ -499,6 +527,26 @@ export function runRecipe(game: Game, def: NodeDef, st: NodeState, r: RecipeDef,
   m.limitRes = limitRes;
   game.smooth(m, want / dt, dt);
   game.advanceProgress(m, done, def);
+}
+
+/** Runde 3, Phase 6: Nebenprodukte eines Rezepts, die in der aktuellen Epoche das Gebäude blockieren können. */
+export function blockingByproducts(game: Game, r: RecipeDef): Array<[Id, RecipeDef['byproducts'][Id]]> {
+  const age = game.state.age;
+  return Object.entries(r.byproducts).filter(([, bp]) => bp.blockedFromAge !== undefined && age >= bp.blockedFromAge);
+}
+
+/** Runde 3, Phase 6: Kann dieses Gebäude ein Nebenprodukt auf die Halde kippen (blockiert eines in dieser Epoche)? */
+export function canDump(game: Game, id: Id): boolean {
+  return (game.recipesByNode.get(id) ?? []).some((r) => blockingByproducts(game, r).length > 0);
+}
+
+/** Runde 3, Phase 6: Halde an/aus. */
+export function setDump(game: Game, id: Id, on: boolean) {
+  const st = game.state.nodes[id];
+  if (!st) return;
+  if (on) st.dump = true;
+  else delete st.dump;
+  game.dirty = true;
 }
 
 export function advanceProgress(_game: Game, m: MachineInfo, amount: Decimal, _def: NodeDef) {

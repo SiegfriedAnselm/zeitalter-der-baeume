@@ -94,7 +94,11 @@ describe('Forschung', () => {
     g.state.age = 3;
     g.recompute();
     expect(g.ageInfo().milestone.some((x) => x.kind === 'cond' && typeof x.cond === 'object' && 'researchLevels' in x.cond)).toBe(false);
+    // Runde 3, Phase 6: Epoche 5 verlangt ein Heer und Träger (Soldaten, Schwertkämpfer, Träger) – ebenfalls ohne Forschung
     g.state.age = 4;
+    g.recompute();
+    expect(g.ageInfo().milestone.some((x) => x.kind === 'cond' && typeof x.cond === 'object' && 'researchLevels' in x.cond)).toBe(false);
+    g.state.age = 5;
     g.recompute();
     expect(g.ageInfo().milestone).toEqual([]);
   });

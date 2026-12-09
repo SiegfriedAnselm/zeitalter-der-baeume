@@ -154,6 +154,16 @@ export function condText(g: Game, c: Cond): { text: string; target: JumpTarget }
     const cat = g.content.categories.find((x) => x.energy && (!c.kind || x.energy === c.kind));
     return { text: `${c.energized} Gebäude mit Energie${k ? ` (${k.units})` : ''}`, target: cat ? { kind: 'cat', id: cat.id } : null };
   }
+  // Runde 3, Phase 6: Soldaten (einer Einheit) und Träger
+  if ('soldiers' in c) {
+    const u = c.unit ? g.content.combat.units.find((x) => x.id === c.unit) : undefined;
+    const node = u?.node ? g.nodeById.get(u.node) : undefined;
+    return { text: `${c.soldiers} ${u ? u.name : 'Soldaten in der Armee'}`, target: node ? { kind: 'cat', id: node.category } : { kind: 'realm', id: 'military' } };
+  }
+  if ('carriers' in c) {
+    const n = g.content.nodes.find((x) => x.carriers);
+    return { text: `${c.carriers} Träger im Einsatz`, target: n ? { kind: 'cat', id: n.category } : null };
+  }
 
   return { text: '…', target: null };
 }

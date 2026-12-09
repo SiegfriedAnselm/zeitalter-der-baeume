@@ -65,13 +65,32 @@ export const ironNodes: NodeDef[] = [
     cost: { tiers: [{ chisel: 30, blocks: 30 }, { iron: 20, coins: 10 }] },
   },
   {
+    // Runde 3, Phase 6 (PK Epoche 4): Der Rennofen liefert Roheisen (Luppe) und Schlacke. Die Schlacke blockiert ab der
+    // Eisenzeit, wenn sie niemand abnimmt (Wegebau) – oder man kippt sie auf die Halde. Ein Wasserrad am Blasebalg macht
+    // ihn schneller.
     id: 'bloomery', category: 'iron', name: 'Rennofen', icon: 'fire', hireLabel: 'Bauen',
-    desc: 'Schmilzt zwei Eisenerz mit einer Kohle zu einem Eisen.',
+    desc: 'Schmilzt zwei Eisenerz mit einer Holzkohle zu einem Roheisen; dabei fließt Schlacke ab. Roheisen schmiedet die Grobschmiede zu Eisenbarren.',
     unlock: { stat: 'made:ironOre', gte: 10 },
     hint: 'Erz und Holzkohle – fehlt nur der Ofen.',
-    discoverText: 'Der erste Rennofen glüht. Eisen!',
-    effects: [{ type: 'convert', input: { ironOre: 2, coal: 1 }, output: { iron: 1 }, perMin: 3 }],
+    discoverText: 'Der erste Rennofen glüht. Roheisen!',
+    energy: { water: 0.6 },
+    effects: [{ type: 'convert', input: { ironOre: 2, coal: 1 }, output: { pigIron: 1 }, byproducts: { slag: 1 }, perMin: 3 }],
     cost: { tiers: [{ blocks: 40, bellows: 10 }, { iron: 20, coins: 10 }] },
+  },
+  {
+    // Runde 3, Phase 6 (PK Epoche 4: „Schmiede“; heißt Grobschmiede, weil die Schmiede schon das Militärgebäude ist):
+    // Roheisen → Eisenbarren, Eisenbarren → Nägel, Blei → Bleirohre – eines nach dem anderen
+    id: 'forge', category: 'iron', name: 'Grobschmiede', icon: 'anvil', hireLabel: 'Bauen', after: 'bloomery',
+    desc: 'Schmiedet zwei Roheisen mit einer Holzkohle zu zwei Eisenbarren, schlägt aus einem Barren zehn Nägel und biegt Blei zu Rohren.',
+    unlock: { stat: 'made:pigIron', gte: 4 },
+    hint: 'Das Roheisen ist voller Schlacke – es muss ausgeschmiedet werden.',
+    discoverText: 'Hammer, Amboss, Glut: Die Grobschmiede macht aus Roheisen Eisenbarren und Nägel.',
+    effects: [
+      { type: 'convert', input: { pigIron: 2, coal: 1 }, output: { iron: 2 }, perMin: 1.25 },
+      { type: 'convert', input: { iron: 1 }, output: { nails: 10 }, perMin: 1.25 },
+      { type: 'convert', input: { lead: 1 }, output: { leadpipe: 2 }, perMin: 1.25 },
+    ],
+    cost: { tiers: [{ blocks: 40, bellows: 6, coal: 20 }, { iron: 30, coins: 10 }] },
   },
   {
     // Runde 3: Renaissance (PK: Gusseisen), Umbau in Phase 10
@@ -82,6 +101,25 @@ export const ironNodes: NodeDef[] = [
     discoverText: 'Baumeister schlagen einen Hochofen vor – mehr Eisen aus weniger Erz.',
     effects: [{ type: 'convert', input: { ironOre: 3, coal: 1 }, output: { iron: 2 }, perMin: 2 }],
     cost: { tiers: [{ iron: 50, blocks: 60 }, { iron: 40, coins: 20 }] },
+  },
+  {
+    // Runde 3, Phase 6 (PK Epoche 4): Blei – selten, für Rohre, Schleuderblei und Dächer
+    id: 'leadmine', category: 'iron', name: 'Bleimine', icon: 'ore', hireLabel: 'Graben', after: 'forge',
+    desc: 'Folgt einer schmalen Ader grauen Bleiglanzes. Wenig Erz, aber ohne Blei keine Rohre.',
+    unlock: { all: [{ age: 4 }, { node: 'forge' }] },
+    hint: 'Im Eisenberg glänzt noch ein anderes Erz. (Grobschmiede)',
+    discoverText: 'Bleiglanz im Berg: Die Bleimine öffnet sich.',
+    effects: [{ type: 'produce', res: 'leadOre', perMin: 3 }],
+    cost: { tiers: [{ chisel: 20, blocks: 30, ropes: 20 }, { iron: 20, coins: 10 }] },
+  },
+  {
+    id: 'leadsmelter', category: 'iron', name: 'Bleihütte', icon: 'fire', hireLabel: 'Bauen', after: 'leadmine',
+    desc: 'Schmilzt zwei Bleierz mit einer Holzkohle zu einem Blei. Auch hier bleibt Schlacke zurück.',
+    unlock: { stat: 'made:leadOre', gte: 6 },
+    hint: 'Bleierz schmilzt schon bei kleiner Glut. (Bleimine)',
+    discoverText: 'Silbrig fließt das Blei aus der Hütte.',
+    effects: [{ type: 'convert', input: { leadOre: 2, coal: 1 }, output: { lead: 1 }, byproducts: { slag: 1 }, perMin: 1.25 }],
+    cost: { tiers: [{ bricks: 40, coal: 20, bellows: 4 }, { iron: 25, coins: 10 }] },
   },
 ];
 

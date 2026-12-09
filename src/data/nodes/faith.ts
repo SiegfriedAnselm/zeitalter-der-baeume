@@ -6,13 +6,13 @@ export const faithNodes: NodeDef[] = [
   // ---------------------------------------------------------------- Glaube
   {
     id: 'shrine', category: 'f_faith', name: 'Schrein', icon: 'temple', hireLabel: 'Errichten',
-    desc: 'Opfergaben stärken den Glauben: 3 Nahrung → 1 Glaube.',
+    desc: 'Opfergaben stärken den Glauben: 3 Nahrung → 1 Glaubenspunkt.',
     effects: [{ type: 'convert', input: { food: 3 }, output: { faith: 1 }, perMin: 6 }],
     cost: bootstrap(4, 2),
   },
   {
     id: 'temple', category: 'f_faith', name: 'Tempel', icon: 'temple', hireLabel: 'Bauen',
-    desc: '+20 % Glaube je Level.',
+    desc: '+20 % Glaubenspunkte je Level.',
     unlock: { stat: 'made:faith', gte: 30 },
     hint: 'Der Schrein wird zu klein für so viel Glauben.',
     discoverText: 'Die Gläubigen wollen einen Tempel.',
@@ -21,7 +21,7 @@ export const faithNodes: NodeDef[] = [
   },
   {
     id: 'priests', category: 'f_faith', name: 'Priester', icon: 'scroll', hireLabel: 'Weihen',
-    desc: 'Predigen gegen Speisung und Münzen: 6 Nahrung + 1 Münze → 3 Glaube.',
+    desc: 'Predigen gegen Speisung und Münzen: 6 Nahrung + 1 Münze → 3 Glaubenspunkte.',
     unlock: { node: 'temple' },
     effects: [{ type: 'convert', input: { food: 6, coins: 1 }, output: { faith: 3 }, perMin: 4 }],
     cost: tiered(4, 1.5),
@@ -60,7 +60,8 @@ export const faithNodes: NodeDef[] = [
     cost: { tiers: [{ culture: 50 }, { culture: 120, steel: 10 }, { culture: 250, books: 10 }] },
   },
   {
-    id: 'schools', category: 'f_culture', name: 'Schulen', icon: 'book', hireLabel: 'Gründen',
+    // Runde 3, Phase 6: heißt Volksbildung („Schule“ kommt in Epoche 7); Kennung bleibt
+    id: 'schools', category: 'f_culture', name: 'Volksbildung', icon: 'book', hireLabel: 'Gründen',
     desc: '+10 % Forschungstempo je Level.',
     unlock: { node: 'festivals' },
     effects: [{ type: 'stat', key: 'research%', amount: 0.1, growth: 1 }],

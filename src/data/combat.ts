@@ -14,11 +14,12 @@ const trainTable: Record<string, NonNullable<UnitDef['train']>> = {
   spear: { sec: 30, cost: { food: 25, bonespear: 1 }, gear: { fur: 2, arrowheads: 3 } },
   archer: { sec: 30, cost: { food: 20, cloth: 2, arrows: 4 }, gear: { bows: 1, armor: 1 } },
   scout: { sec: 40, cost: { food: 40, cloth: 2, leather: 2 }, gear: { armor: 1, swords: 1 } },
-  sword: { sec: 40, cost: { food: 40, cloth: 4 }, gear: { swords: 1, armor: 2 } },
-  rider: { sec: 50, cost: { food: 60, cloth: 4, leather: 4 }, gear: { swords: 1, armor: 2 } },
-  pike: { sec: 50, cost: { food: 70, cloth: 6 }, gear: { swords: 1, armor: 3 } },
-  xbow: { sec: 50, cost: { food: 60, cloth: 6, arrows: 10 }, gear: { bows: 2, armor: 2 } },
-  knight: { sec: 70, cost: { food: 120, cloth: 8, leather: 6 }, gear: { swords: 2, armor: 4 } },
+  // Runde 3, Phase 6: ab der Eisenzeit essen Truppen Brot (Mühle → Bäckerei) als Marschverpflegung
+  sword: { sec: 40, cost: { food: 30, bread: 6, cloth: 4 }, gear: { swords: 1, armor: 2 } },
+  rider: { sec: 50, cost: { food: 45, bread: 8, cloth: 4, leather: 4 }, gear: { swords: 1, armor: 2 } },
+  pike: { sec: 50, cost: { food: 55, bread: 10, cloth: 6 }, gear: { swords: 1, armor: 3 } },
+  xbow: { sec: 50, cost: { food: 50, bread: 8, cloth: 6, arrows: 10 }, gear: { bows: 2, armor: 2 } },
+  knight: { sec: 70, cost: { food: 100, bread: 14, cloth: 8, leather: 6 }, gear: { swords: 2, armor: 4 } },
 };
 
 function training(u: UnitDef): NonNullable<UnitDef['train']> {

@@ -53,7 +53,7 @@ export function VillageSheet() {
         </>
       ) : ai.def ? (
         <>
-          <h3 style={{ marginTop: 12, fontSize: 16 }}>Aufstieg in die {ai.def.name}</h3>
+          <h3 style={{ marginTop: 12, fontSize: 16 }}>Aufstieg: Epoche {ai.def.n} – {ai.def.name}</h3>
           <p class="mute small" style={{ margin: '4px 0' }}>{ai.def.desc}</p>
           {/* Runde 3, Phase 4 (UMBAU-PLAN 2.5): genau drei Bedingungen – Wellenziel, Tribut, Epochen-Meilenstein */}
           <ol class="agereq">

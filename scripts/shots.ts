@@ -1613,6 +1613,81 @@ try {
     await sleep(900);
     await shot('leiste-gruppen');
   }
+  if (scenario === 'eisenzeit') {
+    // Runde 3, Phase 6: Eisenzeit – Rennofen blockiert (Schlacke voll), Ablassen, Wasserräder, Fuhrwesen, Aufstieg E5
+    await page.evaluate(() => {
+      const s = (window as any).__store;
+      const g = s.game;
+      const D = g.res('trees').constructor;
+      g.state.flags.waveSeen = '1';
+      g.state.age = 4;
+      for (const n of g.content.nodes)
+        if ((n.stage ?? 1) === 1 && g.epochOf(n.id) <= 3 && !n.maxLevel && ['food', 'wood', 'stone', 'reed', 'lore', 'tools', 'herding', 'bronze'].includes(n.category)) g.setStage(n.id, 1, 3);
+      for (const r of g.content.research) if (r.ring <= 4) { g.state.research.done[r.id] = 0; g.state.flags['research:' + r.id] = '1'; }
+      // Wegebau erst nach dem Simulieren – sonst nimmt er die Schlacke ab und der Rennofen steht nicht
+      for (const id of ['ironmine', 'bloomery', 'forge', 'mill', 'bakery', 'potashworks', 'porters', 'cartwright', 'waterwheel1', 'b_barracks', 'u_spear', 'u_sword']) g.setStage(id, 1, 2);
+      for (const [r, v] of [['ironOre', 200], ['coal', 200], ['grain', 200], ['pigIron', 20], ['nails', 60], ['cart', 2], ['road', 30], ['knowledge', 300]] as const) g.setRes(r, new D(v));
+      g.state.stats['made:ironOre'] = new D(200);
+      g.state.stats['made:pigIron'] = new D(200);
+      g.state.waves.best = 120;
+      g.state.army.units.sword = { plain: 4, geared: 2 };
+      const rs = g.state.residents;
+      while (rs.list.length < 10) rs.list.push({ id: rs.nextId++, name: ['Agnes', 'Bodo', 'Clara', 'Dietrich', 'Edda', 'Hagen', 'Ida', 'Kuno', 'Lene', 'Mats'][rs.list.length], female: rs.list.length % 2 === 0, at: null, xp: {} });
+      for (const r of rs.list.slice(6, 9)) { r.at = 'porters'; r.fixed = true; }
+      g.recompute();
+      g.setRes('slag', g.cap('slag'));
+      g.checkDiscoveries(true);
+      g.simulate(600);
+      g.setStage('roadworks', 1, 1);
+      g.state.nodes.roadworks.load = 0;
+      g.setEnergy('mill', 'water');
+      g.recompute();
+      g.drainEvents();
+      s.toasts = [];
+      s.go({ level: 3, realm: 'resources', cat: 'iron' });
+      s.emit();
+    });
+    await sleep(1200);
+    await shot('eisen-kette-schlacke');
+    console.log('Rennofen:', await page.evaluate(() => JSON.stringify({ limit: (window as any).__store.game.machines.bloomery?.limit, res: (window as any).__store.game.machines.bloomery?.limitRes })));
+    await page.evaluate(() => (window as any).__store.select({ kind: 'node', id: 'bloomery' }));
+    await sleep(800);
+    await shot('rennofen-blatt');
+    await page.evaluate(() => document.querySelector('[aria-label="Nebenprodukte"]')?.scrollIntoView({ block: 'center' }));
+    await sleep(300);
+    await shot('rennofen-ablassen');
+    const seg = await page.evaluate(() => [...document.querySelectorAll('[aria-label="Nebenprodukte"] button')].map((e) => { const r = e.getBoundingClientRect(); return `${Math.round(r.width)}×${Math.round(r.height)}`; }).join(' '));
+    console.log('Ablass-Knöpfe (Breite×Höhe):', seg);
+    await clickText('Ablassen');
+    await sleep(500);
+    await shot('rennofen-abgelassen');
+    await page.evaluate(() => (window as any).__store.select({ kind: 'node', id: 'forge' }));
+    await sleep(800);
+    await shot('grobschmiede-blatt');
+    await page.evaluate(() => {
+      const s = (window as any).__store;
+      s.select(null);
+      s.go({ level: 3, realm: 'economy', cat: 'transport' });
+    });
+    await sleep(1000);
+    await shot('fuhrwesen');
+    await page.evaluate(() => (window as any).__store.go({ level: 3, realm: 'economy', cat: 'waterpower' }));
+    await sleep(1000);
+    await shot('wasserkraft');
+    await page.evaluate(() => {
+      const s = (window as any).__store;
+      s.go({ level: 3, realm: 'resources', cat: 'food' });
+      s.select({ kind: 'node', id: s.game.stageNow('mill').id });
+    });
+    await sleep(900);
+    await shot('muehle-blatt');
+    await page.evaluate(() => (window as any).__store.select({ kind: 'village' }));
+    await sleep(800);
+    await page.evaluate(() => document.querySelector('.agereq')?.scrollIntoView({ block: 'start' }));
+    await sleep(300);
+    await shot('aufstieg-e5');
+    console.log('Aufstieg:', await page.evaluate(() => document.querySelector('.agereq')?.parentElement?.textContent?.slice(0, 600)));
+  }
   if (scenario === 'berufe') {
     // Runde 3, Phase 3: Gilden mit Berufsbaum, Bewohner-Menü mit Filtern, Bewohnerkarte mit Beförderung, Arbeiter im Blatt
     await page.evaluate(() => {

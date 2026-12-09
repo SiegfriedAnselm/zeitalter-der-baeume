@@ -65,6 +65,10 @@ export const statLabels: Record<string, StatLabel> = {
   'train%': { name: 'Ausbildungstempo', fmt: 'pct' },
   'militia%': { name: 'Kampfkraft der Miliz', fmt: 'pct' },
   'army.save%': { name: 'Gerettete Soldaten (Feldscher)', fmt: 'pct' },
+  // Runde 3, Phase 6: Logistik und Wasserkraft
+  'carry%': { name: 'Tragkraft der Träger', fmt: 'pct' },
+  'energy:water': { name: 'Antriebe (Wasserkraft)', fmt: 'num' },
+  'energy%:water': { name: 'Bonus je Wasserrad-Antrieb', fmt: 'pct' },
 };
 
 /** Fallback für prod%:<res> und storage%:<gruppe>. */

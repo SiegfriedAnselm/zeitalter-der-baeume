@@ -1,4 +1,4 @@
-import { armyCap, armyUsed, soldierCost, train, trainBlock } from './army';
+import { armyCap, armyUsed, dismiss, setRefill, soldierCost, train, trainBlock, troop } from './army';
 import { Game } from './game';
 import { convertInput, wearOptions } from './formulas';
 import { fmt } from './num';
@@ -67,6 +67,8 @@ export interface BotOptions {
   supply?: string[];
   /** Runde 3, Phase 5: Energie verteilen ('auto', Standard) oder nie ('off', Vergleichs-Bot). */
   energy?: 'auto' | 'off';
+  /** Runde 3, Phase 6: Nebenprodukte bei vollem Lager ablassen (Standard) oder nie (Gebäude steht, bis ein Abnehmer kommt). */
+  dump?: 'auto' | 'off';
   /** Prestige, sobald dieses Zeitalter erreicht ist. */
   prestigeAtAge?: number;
   /** Optional eigener Zug pro Denkschritt (z. B. Entscheidungen treffen, Wellen starten). */
@@ -108,8 +110,9 @@ export function runBot(content: Content, opt: BotOptions): BotReport {
   const step = opt.step ?? 1;
   const think = opt.thinkEvery ?? 5;
   const report: BotReport = { milestones: [], ages: [], stalls: [], timeline: [], final: { age: 1, levels: 0, buys: 0, resources: [], bestWave: 0 }, firstMade: {}, buyLog: [], allStalls: [], ageRes: {}, residents: [], residentBuys: [], residentLevels: [], slotTime: { total: 0, empty: 0 }, gateBlock: {}, options: [], idle: [], builds: [], builders: [], ageConds: {}, supply: {} };
-  let lastAffordable = 0;
-  let lastBuy = 0;
+  // Runde 3, Phase 6: fortgesetzter Spielstand (opt.game) – Lücken ab seiner Uhrzeit messen, nicht ab 0
+  let lastAffordable = g.state.time;
+  let lastBuy = g.state.time;
   let lastSaving: string[] = [];
   let buys = 0;
   let sinceThink = think;
@@ -366,13 +369,18 @@ export function runBot(content: Content, opt: BotOptions): BotReport {
     managePromotions(g, opt.promote ?? 'need');
     // Runde 3, Phase 5: Energie – freie Einheiten (Ochsen) automatisch verteilen
     if (opt.energy !== 'off') for (const k of g.energyKinds()) g.autoEnergy(k.id);
+    // Runde 3, Phase 6: steht ein Gebäude wegen eines vollen Nebenprodukts, lässt der Bot ab; ist wieder Platz, lagert er ein
+    if (opt.dump !== 'off') manageDump(g);
+    manageCarriers(g);
     // Dann gierig kaufen
     for (let guard = 0; guard < 50; guard++) {
       const options = content.nodes
         .filter((n) => g.isVisible(n.id) && !(opt.army !== 'militia' && n.id === content.combat.militia?.node))
         .map((n) => ({ n, info: g.buyInfo(n.id) }))
         // Runde 3, Phase 2: Wer einen gesparten Rohstoff herstellt (Holzfäller fürs Holz), darf ihn trotzdem kosten
-        .filter((x) => x.info.ok && (!Object.keys(x.info.cost).some((r) => saving.has(r)) || makesAny(x.n, saving)))
+        // Runde 3, Phase 6: … ebenso ein neues Kettenglied, das selbst Ziel ist (die Eisenmine für die Eisenbarren des
+        // Tributs kostet Meißel, die für genau diese Ziele gespart werden – sonst sperrt das Sparen sie aus)
+        .filter((x) => x.info.ok && (!Object.keys(x.info.cost).some((r) => saving.has(r)) || makesAny(x.n, saving) || (goalsNow.nodes.has(x.n.id) && x.info.action === 'hire' && (x.n.stage ?? 1) === 1 && isChainMachine(g, x.n))))
         // Bereits Gespartes für den Aufstieg nicht wieder ausgeben
         .filter((x) => !keep || Object.entries(x.info.cost).every(([r, v]) => keep[r] === undefined || g.res(r).sub(v).gte(keep[r])))
         // Neues (Level 0) und Hürden-Ziele sind attraktiver: öffnen Inhalte
@@ -503,6 +511,21 @@ function managePauses(g: Game, content: Content, saving: Set<string>) {
     .sort((a, b) => b[1] - a[1])
     .slice(0, 2)
     .forEach(([r]) => missing.add(r));
+  // Runde 3, Phase 6: Vorstufen fehlender Güter (Roheisen → Eisenbarren, Blei → Bleirohr) zählen mit – sonst pausiert
+  // der Bot den Rennofen, weil er Holzkohle frisst, und die Eisenbarren für den Aufstieg kommen nie.
+  const feeds = new Set<string>();
+  let frontier = new Set<string>([...missing, ...ageMissing]);
+  for (let depth = 0; depth < 2 && frontier.size; depth++) {
+    const next = new Set<string>();
+    for (const n of content.nodes) {
+      if (!g.isBuilt(n.id)) continue;
+      for (const e of n.effects) {
+        if (e.type !== 'convert' || !Object.keys(e.output).some((r) => frontier.has(r))) continue;
+        for (const r of Object.keys(convertInput(e, 1))) if (!feeds.has(r) && !missing.has(r)) (feeds.add(r), next.add(r));
+      }
+    }
+    frontier = next;
+  }
   for (const n of content.nodes) {
     const st = g.state.nodes[n.id];
     if (!st || st.level <= 0 || st.off) continue;
@@ -535,7 +558,7 @@ function managePauses(g: Game, content: Content, saving: Set<string>) {
     // ganzen Stein, den die halbe Jungsteinzeit braucht)
     const eatBlock = Math.max(0, ...Object.keys(convertInput(conv, st.tier)).filter((r) => missing.has(r)).map((r) => blocking[r] ?? 0));
     const makeBlock = Math.max(0, ...outs.map((r) => blocking[r] ?? 0));
-    const makesMissing = (outs.some((r) => missing.has(r) || (blocking[r] ?? 0) > 0) && makeBlock * 2 >= eatBlock) || outs.some((r) => ageMissing.has(r));
+    const makesMissing = (outs.some((r) => missing.has(r) || (blocking[r] ?? 0) > 0) && makeBlock * 2 >= eatBlock) || outs.some((r) => ageMissing.has(r) || feeds.has(r));
     // Aufstieg wartet nur noch auf Rohstoffe: Wer sie verbraucht, pausiert (z. B. Gießerei frisst die Bronze für Epoche 3).
     const eatsAge = Object.keys(convertInput(conv, st.tier)).some((r) => ageMissing.has(r)) && !outs.some((r) => ageMissing.has(r));
     // Phase 4c: Wer nur auf Vorrat herstellt (alle Erzeugnisse aller Rezepte mindestens halb voll) und dabei einen
@@ -564,6 +587,57 @@ function mainJobsNeeded(g: Game): number {
  * Gespartes). 'pro' bildet die stärkste verfügbare Einheit ausgerüstet aus, 'militia' die billigste einfach und füllt die
  * Bürgerwehr (Pause = leer bei 'pro').
  */
+/**
+ * Runde 3, Phase 6: Träger einteilen – so viele, wie die Gebäude brauchen (höchstens ein Fünftel der Bewohner), und
+ * mindestens so viele, wie der nächste Aufstieg verlangt. Die übrige Zuteilung kennt den Trägerdienst nicht als Kette.
+ */
+function manageCarriers(g: Game) {
+  const L = g.balance.logistics;
+  if (!L || g.state.age < L.fromAge) return;
+  const list = g.state.residents.list;
+  const next = g.content.ages.find((a) => a.n === g.state.age + 1);
+  let need = 0;
+  for (const c of next?.milestone ?? []) if (typeof c === 'object' && 'carriers' in c) need = Math.max(need, c.carriers);
+  const want = Math.max(need, Math.min(Math.ceil(g.logi.demand / L.perCarrier), Math.floor(list.length * 0.2)));
+  for (const n of g.content.nodes) {
+    if (!n.carriers || !g.isBuilt(n.id)) continue;
+    const slots = slotsOf(g, n.id);
+    let have = assignedTo(g, n.id).length;
+    const target = Math.min(slots, want);
+    for (let i = list.length - 1; i >= 0 && have < target; i--) {
+      const r = list[i];
+      if (r.at === n.id || r.fixed || isWounded(g, r)) continue;
+      assign(g, r.id, n.id, true);
+      have++;
+    }
+  }
+}
+
+function manageDump(g: Game) {
+  for (const [id, m] of Object.entries(g.machines)) {
+    if (!g.canDump(id)) continue;
+    const st = g.node(id);
+    if (m.limit === 'byproduct' && !st.dump) g.setDump(id, true);
+    else if (st.dump) {
+      const bps = (g.recipesByNode.get(id) ?? []).flatMap((r) => Object.keys(r.byproducts));
+      if (bps.every((r) => { const cap = g.cap(r); return !cap || g.res(r).lt(cap.mul(0.5)); })) g.setDump(id, false);
+    }
+  }
+}
+
+/** Runde 3, Phase 6: Wie viele Soldaten je Einheit fehlen dem nächsten Aufstieg noch (Meilenstein `soldiers` mit `unit`)? */
+function milestoneUnits(g: Game): Map<string, number> {
+  const out = new Map<string, number>();
+  const next = g.content.ages.find((a) => a.n === g.state.age + 1);
+  for (const c of next?.milestone ?? []) {
+    if (typeof c !== 'object' || !('soldiers' in c) || !c.unit) continue;
+    const have = (g.state.army.units[c.unit]?.plain ?? 0) + (g.state.army.units[c.unit]?.geared ?? 0);
+    const queued = g.state.army.queue.filter((o) => o.unit === c.unit).reduce((s, o) => s + o.n, 0);
+    if (have + queued < c.soldiers) out.set(c.unit, c.soldiers - have - queued);
+  }
+  return out;
+}
+
 function manageArmy(g: Game, mode: 'pro' | 'militia', saving: Set<string>) {
   const geared = mode === 'pro';
   const mNode = g.content.combat.militia?.node;
@@ -589,8 +663,35 @@ function manageArmy(g: Game, mode: 'pro' | 'militia', saving: Set<string>) {
     if (trainBlock(g, u.id, geared)?.kind === 'locked') continue;
     byBuilding.set(u.building, [...(byBuilding.get(u.building) ?? []), u]);
   }
+  // Runde 3, Phase 6: Verlangt der nächste Aufstieg n Soldaten einer Einheit (10 Schwertkämpfer), bildet das Gebäude nur
+  // noch diese aus – auch einfach statt ausgerüstet, und schon, wenn der Vorrat gerade reicht
+  const want = milestoneUnits(g);
   for (const [b, list] of byBuilding) {
-    if (armyUsed(g, b) >= armyCap(g, b)) continue;
+    const focus0 = list.some((u) => (want.get(u.id) ?? 0) > 0);
+    if (!focus0 && armyUsed(g, b) >= armyCap(g, b)) continue;
+    if (focus0 && armyUsed(g, b) >= armyCap(g, b)) {
+      for (const u of list) if ((want.get(u.id) ?? 0) <= 0 && g.state.army.refill[u.id]) setRefill(g, u.id, null);
+      // Gebäude voll (höchste Stufe der Epoche): den schwächsten Soldaten einer anderen Einheit entlassen – aber nur,
+      // wenn die Meilenstein-Einheit gleich bezahlbar ist, sonst stünde der Platz leer
+      const fu = list.find((u) => (want.get(u.id) ?? 0) > 0)!;
+      const can = [true, false].some((gear) => Object.entries(soldierCost(g, fu, gear)).every(([r, v]) => g.res(r).gte(v)));
+      const weakest = list.filter((u) => u.id !== fu.id && troop(g, u.id).plain + troop(g, u.id).geared > 0).sort((x, y) => x.ring - y.ring)[0];
+      if (!can || !weakest) continue;
+      dismiss(g, weakest.id, 1);
+    }
+    const focus = list.find((u) => (want.get(u.id) ?? 0) > 0);
+    // … und bestellt Gefallene anderer Einheiten nicht nach, damit frei werdende Plätze an die Meilenstein-Einheit gehen
+    if (focus) for (const u of list) if (u.id !== focus.id && g.state.army.refill[u.id]) setRefill(g, u.id, null);
+    if (focus) {
+      for (const gear of geared ? [true, false] : [false]) {
+        const cost = soldierCost(g, focus, gear);
+        if (Object.entries(cost).every(([r, v]) => g.res(r).gte(v)) && !trainBlock(g, focus.id, gear)) {
+          train(g, focus.id, gear, 1);
+          break;
+        }
+      }
+      continue;
+    }
     // pro: stärkste Einheit (höchster Ring); militia: billigste (niedrigster Ring)
     list.sort((x, y) => (geared ? y.ring - x.ring : x.ring - y.ring));
     for (const u of list) {
@@ -736,7 +837,21 @@ function gateGoals(g: Game, ageReqs: ReqItem[], report: BotReport, dt: number): 
         if (c.kind && c.kind !== e.id) continue;
         if (e.res) wantMaker(g, e.res, goals);
       }
-    else if ('stat' in c) {
+    // Runde 3, Phase 6: Meilenstein „n Soldaten“ → Einheit (bzw. ihren Knoten) freischalten; „n Träger“ → Trägerdienst
+    else if ('soldiers' in c) {
+      if (c.unit) goals.nodes.add(`u_${c.unit}`);
+      // Gebäude voll: nächste Stufe des Ausbildungsgebäudes bauen (mehr Plätze)
+      const u = g.content.combat.units.find((x) => x.id === c.unit);
+      const b = u?.building;
+      if (b && armyUsed(g, b) >= armyCap(g, b)) {
+        // laufende Stufe weiter ausbauen (Plätze wachsen je Level), danach die nächste Stufe
+        goals.nodes.add(g.stageNow(b).id);
+        const next = g.content.nodes.find((n) => (n.base ?? n.id) === b && !g.isBuilt(n.id) && g.isVisible(n.id));
+        if (next) goals.nodes.add(next.id);
+      }
+    } else if ('carriers' in c) {
+      for (const n of g.content.nodes) if (n.carriers && (n.stage ?? 1) === 1) goals.nodes.add(n.id);
+    } else if ('stat' in c) {
       const m = /^made:(.+)$/.exec(c.stat);
       if (m) for (const r of g.content.resources.filter((x) => x.id === m[1] || x.group === m[1])) wantMaker(g, r.id, goals);
     }

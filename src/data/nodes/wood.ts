@@ -50,6 +50,8 @@ export const woodNodes: NodeDef[] = [
     unlock: { stat: 'made:logs', gte: 10 },
     hint: 'Holz allein baut noch kein Haus. (Jungsteinzeit)',
     discoverText: 'Das Holz liegt bereit. Ein Sägewerk könnte daraus Bretter machen.',
+    // Runde 3, Phase 6: Ein Wasserrad treibt das Sägegatter (+50 %)
+    energy: { water: 0.5 },
     effects: [{ type: 'convert', input: { logs: 1 }, output: { planks: 2 }, perMin: 12 }],
     // Ab Level 2 zusätzlich Steine (Fundament, Schleifsteine) und Seile (Balken binden); ×1,8 als erstes Verarbeitungsglied
     cost: { tiers: [{ logs: 30 }, { stoneaxe: 6, blocks: 4 }, { iron: 6, coins: 3 }], second: { stone: 4, ropes: 1 } },
@@ -85,5 +87,16 @@ export const woodNodes: NodeDef[] = [
     discoverText: 'Holz, langsam unter Erde verbrannt, wird zu Holzkohle – heiß genug für Pech und später für Metall.',
     effects: [{ type: 'convert', input: { logs: 3 }, output: { coal: 2 }, byproducts: { ash: 1 }, perMin: 3 }],
     cost: { tiers: [{ logs: 60, stoneaxe: 10 }, { iron: 15, coins: 8 }] },
+  },
+  {
+    // Runde 3, Phase 6 (PK Epoche 4): Siederei – Asche aus Köhlerei, Brennofen, Steinofen und Bäckerei wird Pottasche
+    id: 'potashworks', category: 'wood', name: 'Siederei', icon: 'fire', hireLabel: 'Bauen', ring: 4, after: 'charcoal',
+    desc: 'Laugt drei Asche mit Wasser aus und siedet die Lauge zu einer Pottasche – für Schmiede, Bäckerei und Bleihütte. So wird die Asche aus Öfen und Meilern etwas wert.',
+    unlock: { all: [{ age: 4 }, { stat: 'made:ash', gte: 30 }] },
+    tease: { age: 4 },
+    hint: 'Die Asche türmt sich. Man könnte sie auslaugen … (Eisenzeit)',
+    discoverText: 'Aus Asche wird Lauge, aus Lauge Pottasche: Die Siederei.',
+    effects: [{ type: 'convert', input: { ash: 3, water: 1 }, output: { potash: 1 }, perMin: 2 }],
+    cost: { tiers: [{ bricks: 30, pots: 10, coal: 10 }, { iron: 10, coins: 6 }] },
   },
 ];

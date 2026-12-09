@@ -104,6 +104,9 @@ export function statusText(g: Game, id: Id): { cls: string; text: string } {
       const grp = g.content.storageGroups.find((x) => x.id === r?.storage);
       return { cls: 'output', text: grp ? `${grp.name} voll (${r!.name})` : `Lager voll: ${resName(g, m.limitRes!)}` };
     }
+    case 'byproduct':
+      // Runde 3, Phase 6: Nebenprodukte blockieren ab der Eisenzeit – abnehmen lassen oder ablassen
+      return { cls: 'output', text: `Nebenprodukt ${resName(g, m.limitRes!)} voll – steht` };
     case 'idle':
       return { cls: 'idle', text: 'bereit' };
     case 'stocked':
@@ -113,6 +116,8 @@ export function statusText(g: Game, id: Id): { cls: string; text: string } {
       if (m.worn) return { cls: 'input', text: `arbeitet stumpf (${Math.round(g.balance.wearMissing * 100)} %)` };
       // Runde 3: Lager voll, die Ware geht in den Ausgangspuffer – das Gebäude läuft noch, bis der Puffer voll ist
       if (m.buffering) return { cls: 'output', text: `Lager voll – Puffer füllt sich (${resName(g, m.buffering)})` };
+      if (st.dump && g.canDump(id)) return { cls: 'input', text: `lässt Nebenprodukte ab (${Math.round(g.balance.dumpSpeed * 100)} %)` };
+      if (g.needsCarriers(g.nodeById.get(id)!) && g.carryFactor(id) < 0.999) return { cls: 'input', text: `Lieferung ${Math.round(g.carryFactor(id) * 100)} %` };
       return { cls: 'ok', text: 'arbeitet' };
   }
 }

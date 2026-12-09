@@ -29,6 +29,8 @@ export const resources: ResourceDef[] = [
   { id: 'plates', name: 'Platten', icon: 'plate', color: '#d9a866', baseCap: 50, storage: 'wood' },
   // Runde 3, Phase 4: Asche – Nebenprodukt von Köhlerei, Brennofen und Steinofen (Dünger, Lauge, Glasur)
   { id: 'ash', name: 'Asche', icon: 'coal', color: '#9a9690', baseCap: 40, storage: 'wood' },
+  // Runde 3, Phase 6: Pottasche aus der Siederei (Asche + Wasser) – Gerberei, Glas, Seife
+  { id: 'potash', name: 'Pottasche', icon: 'coal', color: '#d8d0c0', baseCap: 40, storage: 'wood' },
   // Schilf (Epoche 1)
   { id: 'reed', name: 'Schilf', icon: 'wheat', color: '#a8b45a', baseCap: 60, storage: 'reedshed', raw: true },
   { id: 'ropes', name: 'Seile', icon: 'resources', color: '#b89a64', baseCap: 40, storage: 'reedshed' },
@@ -63,6 +65,8 @@ export const resources: ResourceDef[] = [
   { id: 'pickaxe', group: 'tools', item: true, name: 'Spitzhacke', icon: 'ore', color: '#6f7b86', baseCap: 30, storage: 'toolshed' },
   { id: 'tongs', group: 'tools', item: true, name: 'Zange & Amboss', icon: 'anvil', color: '#5f6a74', baseCap: 30, storage: 'toolshed' },
   { id: 'plow', group: 'tools', item: true, name: 'Pflug', icon: 'wheat', color: '#8a96a0', baseCap: 30, storage: 'toolshed' },
+  // Runde 3, Phase 6 (PK Epoche 4): Karren aus der Wagnerei – verdoppeln einen Träger, verschleißen im Einsatz
+  { id: 'cart', item: true, name: 'Karren', icon: 'gear', color: '#8a6a3a', baseCap: 20, storage: 'toolshed' },
   // Nahrung als Mischform (Runde 3, Phase 2, Plan 2.2): „Nahrung“ ist der Vorrat = Summe der Sorten × Nährwert.
   // Kosten auf „Nahrung“ ziehen aus den Sorten (zuerst, was am schnellsten verdirbt; Verderb selbst kommt mit Phase 5).
   { id: 'food', name: 'Nahrung', icon: 'food', color: '#c9a227', poolOf: { fallback: 'berries' } },
@@ -79,6 +83,12 @@ export const resources: ResourceDef[] = [
   { id: 'flatbread', name: 'Fladenbrot', icon: 'food', color: '#d9a35a', baseCap: 40, storage: 'granary', pool: 'food', nutrition: 3, spoil: 2, shelfMin: 90 },
   // Runde 3, Phase 5 (PK Epoche 3): Pökelfleisch aus der Pökelei – hält sich fast ewig (Gruppe „preserved“ = haltbare Nahrung)
   { id: 'saltmeat', name: 'Pökelfleisch', icon: 'meat', color: '#c2665a', baseCap: 40, storage: 'granary', pool: 'food', nutrition: 3, spoil: 5, shelfMin: 3000, group: 'preserved' },
+  // Runde 3, Phase 6 (PK Epoche 4): Mehl (Mühle, nicht essbar, hält lange), Brot (Bäckerei, Nährwert 4) und
+  // Räucherfleisch (Räucherei, haltbar wie Pökelfleisch); Spreu fällt beim Mahlen ab (Ochsenfutter, Einstreu)
+  { id: 'flour', name: 'Mehl', icon: 'wheat', color: '#ece2c6', baseCap: 60, storage: 'granary', shelfMin: 720 },
+  { id: 'bread', name: 'Brot', icon: 'food', color: '#c8893a', baseCap: 60, storage: 'granary', pool: 'food', nutrition: 4, spoil: 2, shelfMin: 120 },
+  { id: 'smokedmeat', name: 'Räucherfleisch', icon: 'meat', color: '#7a3a2a', baseCap: 40, storage: 'granary', pool: 'food', nutrition: 4, spoil: 5, shelfMin: 3000, group: 'preserved' },
+  { id: 'chaff', name: 'Spreu', icon: 'wheat', color: '#cdbf8a', baseCap: 60, storage: 'barn' },
   // Salz aus der Salzsiederei (Pökelei, Gerberei II, Speicher III)
   { id: 'salt', name: 'Salz', icon: 'stone', color: '#e8e6e0', baseCap: 40, storage: 'granary' },
   // Verdorbenes: was verdirbt, landet hier (Grundlage für den Verfall in Epoche 10); kein „Lager voll“-Hinweis
@@ -111,7 +121,16 @@ export const resources: ResourceDef[] = [
   // Eisen
   { id: 'ironOre', name: 'Eisenerz', icon: 'ore', color: '#8a5a4a', baseCap: 100, storage: 'metal', raw: true },
   { id: 'coal', name: 'Holzkohle', icon: 'coal', color: '#555555', baseCap: 100, storage: 'metal' },
-  { id: 'iron', name: 'Eisen', icon: 'iron', color: '#7d8a96', baseCap: 100, storage: 'metal' },
+  // Runde 3, Phase 6 (PK Epoche 4): Der Rennofen liefert Roheisen (mit Schlacke), die Grobschmiede schmiedet es zu
+  // Eisenbarren (Kennung `iron` bleibt), Nägeln und Bleirohren; Blei aus der Bleihütte
+  { id: 'pigIron', name: 'Roheisen', icon: 'ore', color: '#6a5a52', baseCap: 100, storage: 'metal' },
+  { id: 'iron', name: 'Eisenbarren', icon: 'iron', color: '#7d8a96', baseCap: 100, storage: 'metal' },
+  { id: 'nails', name: 'Nägel', icon: 'hammer', color: '#8a929a', baseCap: 200, storage: 'metal' },
+  { id: 'leadOre', name: 'Bleierz', icon: 'ore', color: '#6c7078', baseCap: 100, storage: 'metal', raw: true },
+  { id: 'lead', name: 'Blei', icon: 'iron', color: '#8a909c', baseCap: 100, storage: 'metal' },
+  { id: 'leadpipe', name: 'Bleirohre', icon: 'gear', color: '#9aa0aa', baseCap: 60, storage: 'metal' },
+  // Straßen (Wegebau: Schlacke + Steine) – kein Lager; erhöhen die Tragkraft der Träger und verfallen langsam
+  { id: 'road', name: 'Straßen', icon: 'gear', color: '#7a7064', source: 'Wegebau (Wirtschaft › Fuhrwesen): Schlacke und Steine' },
   // Gold
   { id: 'gold', name: 'Gold', icon: 'gold', color: '#e0b43a', baseCap: 100, storage: 'treasury', raw: true },
   { id: 'coins', name: 'Münzen', icon: 'coin', color: '#d4a017', baseCap: 200, storage: 'treasury' },
@@ -136,7 +155,8 @@ export const resources: ResourceDef[] = [
   { id: 'silicon', name: 'Silizium', icon: 'ore', color: '#6c7a89', baseCap: 500, storage: 'cleanroom' },
   { id: 'chips', name: 'Chips', icon: 'gear', color: '#3aa88a', baseCap: 500, storage: 'cleanroom' },
   // Glaube & Kultur (unbegrenzt)
-  { id: 'faith', name: 'Glaube', icon: 'temple', color: '#d9b44a' },
+  // Runde 3, Phase 6 (Plan 2.6): Glaube erzeugt Glaubenspunkte (Grundlage für die göttliche Magie in Epoche 10)
+  { id: 'faith', name: 'Glaubenspunkte', icon: 'temple', color: '#d9b44a' },
   { id: 'culture', name: 'Kultur', icon: 'star', color: '#c25b8a' },
   // Wissen (unbegrenzt)
   { id: 'knowledge', name: 'Wissen', icon: 'book', color: '#3a78c6' },

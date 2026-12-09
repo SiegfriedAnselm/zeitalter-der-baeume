@@ -226,6 +226,7 @@ export function NodeSheet({ id }: { id: Id }) {
       <EnergyControl id={id} />
       {st.level > 0 && <ToolControl id={id} />}
       {g.machines[id] && st.level > 0 && <LoadControl id={id} />}
+      {st.level > 0 && g.canDump(id) && <DumpControl id={id} />}
     </>
   );
 }
@@ -356,6 +357,32 @@ function LoadControl({ id }: { id: Id }) {
   );
 }
 
+/**
+ * Runde 3, Phase 6: Nebenprodukte blockieren ab der Eisenzeit. Ablassen verwirft sie – das Gebäude läuft weiter,
+ * aber langsamer (balance.dumpSpeed).
+ */
+function DumpControl({ id }: { id: Id }) {
+  const s = useStore();
+  const g = s.game;
+  const on = !!g.node(id).dump;
+  const pct = Math.round(g.balance.dumpSpeed * 100);
+  return (
+    <div style={{ margin: '10px 0' }}>
+      <p style={{ margin: '0 0 4px' }}>
+        Nebenprodukte <span class="mute small">– ist ihr Lager voll, steht das Gebäude. Ablassen verwirft sie, dann läuft es mit {pct} %.</span>
+      </p>
+      <div class="seg seg2" role="radiogroup" aria-label="Nebenprodukte">
+        <button role="radio" aria-checked={!on} class={!on ? 'on' : ''} onClick={() => (g.setDump(id, false), s.emit())}>
+          Einlagern
+        </button>
+        <button role="radio" aria-checked={on} class={on ? 'on' : ''} onClick={() => (g.setDump(id, true), s.emit())}>
+          Ablassen ({pct} %)
+        </button>
+      </div>
+    </div>
+  );
+}
+
 /** Verbrauch und Herstellung eines Kettenglieds pro Minute (tatsächlich) und Bearbeitungszeit. */
 function NodeFlows({ id }: { id: Id }) {
   const g = store.game;
@@ -364,7 +391,14 @@ function NodeFlows({ id }: { id: Id }) {
   if (!m) return null;
   const rows: Array<[string, string]> = [];
   // Runde 3, Phase 2.6 (Bild 3): nur das laufende Rezept, keine „0 …/min“-Zeilen – steht das Glied, sagt es der Zustand
-  if (m.actual * 60 < 0.005) return null;
+  // Runde 3, Phase 6: Lieferung steht auch da, wenn das Gebäude gerade steht
+  const carry = g.needsCarriers(def) ? (
+    <>
+      <dt>Lieferung</dt>
+      <dd>{Math.round(g.carryFactor(id) * 100)} % (Träger, Karren, Straßen)</dd>
+    </>
+  ) : null;
+  if (m.actual * 60 < 0.005) return carry;
   const multi = g.recipesOf(def).length > 1;
   def.effects.forEach((e, i) => {
     if (multi && e.type === 'convert' && i !== m.recipe) return;
@@ -373,10 +407,13 @@ function NodeFlows({ id }: { id: Id }) {
       rows.push(['Verbraucht', Object.entries(convertInput(e, g.node(id).tier)).map(([r, a]) => `${fmt(D(m.actual * 60 * a))} ${resName(g, r)}`).join(' + ') + '/min']);
       rows.push(['Liefert', Object.entries(e.output).map(([r, a]) => `${fmt(D(m.actual * 60 * a))} ${resName(g, r)}`).join(' + ') + '/min']);
     }
-    // Nebenprodukte (Runde 3): fester Anteil je Arbeitsgang, bis Phase 6 nur Zusatzertrag
-    if ((e.type === 'produce' || e.type === 'convert') && e.byproducts)
-      rows.push(['Nebenprodukt', Object.entries(e.byproducts).map(([r, a]) => `${fmt(D(m.actual * 60 * a))} ${resName(g, r)}`).join(' + ') + '/min']);
+    // Nebenprodukte (Runde 3): fester Anteil je Arbeitsgang; ab der Eisenzeit blockieren sie (Phase 6), abgelassen verfallen sie
+    if ((e.type === 'produce' || e.type === 'convert') && e.byproducts) {
+      const dumped = g.node(id).dump && g.canDump(id) ? ' (abgelassen)' : '';
+      rows.push(['Nebenprodukt', Object.entries(e.byproducts).map(([r, a]) => `${fmt(D(m.actual * 60 * a))} ${resName(g, r)}`).join(' + ') + '/min' + dumped]);
+    }
   });
+  // Runde 3, Phase 6: Logistik – ohne genug Träger kommt nur ein Teil der Ware an
   const ws = workSec(g, def);
   if (ws !== null) rows.push(['Bearbeitung', `${fmt(D(ws))} s je Stück (Auslastung 100 %)`]);
   return (
@@ -387,6 +424,7 @@ function NodeFlows({ id }: { id: Id }) {
           <dd>{v}</dd>
         </>
       ))}
+      {carry}
     </>
   );
 }

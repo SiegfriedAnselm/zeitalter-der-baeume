@@ -62,7 +62,9 @@ export const foodNodes: NodeDef[] = [
     // Runde 3, Phase 5: Ein Ochse am Göpel schöpft +40 %
     energy: { ox: 0.4 },
     effects: [{ type: 'produce', res: 'water', perMin: 20 }],
-    cost: { tiers: [{ stone: 30, logs: 20 }, { bricks: 20, bronze: 4 }] },
+    // Runde 3, Phase 6: Stufe III (Eisenzeit) ist die Wasserleitung aus Bleirohren
+    tierNames: ['Brunnen', 'Ziehbrunnen', 'Wasserleitung'],
+    cost: { tiers: [{ stone: 30, logs: 20 }, { bricks: 20, bronze: 4 }, { leadpipe: 10, blocks: 20 }] },
   },
   {
     // Runde 3, Phase 4 (PK Epoche 2): Steinofen – Fladenbrot (Nährwert 3) aus Getreide, Wasser und Holz; Asche fällt ab
@@ -116,6 +118,40 @@ export const foodNodes: NodeDef[] = [
     discoverText: 'Gepökeltes Fleisch hält den ganzen Winter: Die Pökelei.',
     effects: [{ type: 'convert', input: { meat: 2, salt: 1, pots: 1 }, output: { saltmeat: 2 }, perMin: 2 }],
     cost: { tiers: [{ planks: 40, pots: 10, salt: 10 }, { bricks: 30, bronze: 8 }] },
+  },
+  {
+    // Runde 3, Phase 6 (PK Epoche 4): Mühle – Getreide zu Mehl, Spreu fällt ab (blockiert ab der Eisenzeit: Ochsen
+    // fressen sie, sonst auf die Halde). Ein Wasserrad verdoppelt das Tempo, ein Ochse am Göpel +50 %.
+    id: 'mill', category: 'food', name: 'Mühle', icon: 'gear', hireLabel: 'Bauen', ring: 4, after: 'field',
+    desc: 'Mahlt drei Getreide zu zwei Mehl; die Spelzen bleiben als Spreu zurück. Mit Wasserrad doppelt so schnell, mit Ochse am Göpel +50 %. Spreu fressen die Ochsen statt Getreide.',
+    unlock: { all: [{ age: 4 }, { node: 'field', level: 3 }] },
+    tease: { age: 4 },
+    hint: 'Körner zwischen zwei Steinen … (Eisenzeit, Feld Level 3)',
+    discoverText: 'Ein Mahlstein dreht sich: Die Mühle macht Mehl.',
+    energy: { ox: 0.5, water: 1 },
+    effects: [{ type: 'convert', input: { grain: 3 }, output: { flour: 2 }, byproducts: { chaff: 1 }, perMin: 2 }],
+    cost: { tiers: [{ blocks: 40, planks: 40, ropes: 20 }, { iron: 15, nails: 40 }] },
+  },
+  {
+    // Runde 3, Phase 6 (PK Epoche 4): Bäckerei – Brot (Nährwert 4) für alle, Soldaten ab der Eisenzeit verlangen Brot
+    id: 'bakery', category: 'food', name: 'Bäckerei', icon: 'fire', hireLabel: 'Bauen', ring: 4, after: 'mill',
+    desc: 'Backt aus zwei Mehl, Wasser und einer Holzkohle vier Brote (Nährwert 4). Soldaten der Eisenzeit wollen Brot. Asche bleibt zurück.',
+    unlock: { stat: 'made:flour', gte: 10 },
+    hint: 'Aus Mehl und Wasser wird ein Teig … (Mühle)',
+    discoverText: 'Es duftet: Die Bäckerei backt das erste Brot.',
+    effects: [{ type: 'convert', input: { flour: 2, water: 1, coal: 1 }, output: { bread: 4 }, byproducts: { ash: 1 }, perMin: 1.5 }],
+    cost: { tiers: [{ bricks: 40, planks: 30, pots: 10 }, { iron: 15, coins: 8 }] },
+  },
+  {
+    // Runde 3, Phase 6 (PK Epoche 4): Räucherei – zweites Gegenmittel gegen den Verderb, ohne Tongefäß
+    id: 'smokehouse', category: 'food', name: 'Räucherei', icon: 'meat', hireLabel: 'Bauen', ring: 4, after: 'pickling',
+    desc: 'Hängt drei Fleisch mit Salz in den Rauch eines Holzfeuers: drei Räucherfleisch, das kaum verdirbt (Nährwert 4).',
+    unlock: { all: [{ age: 4 }, { stat: 'made:saltmeat', gte: 20 }] },
+    tease: { age: 4 },
+    hint: 'Rauch hält Fleisch noch länger als Salz. (Eisenzeit, Pökelei)',
+    discoverText: 'Schinken im Rauch: Die Räucherei.',
+    effects: [{ type: 'convert', input: { meat: 3, logs: 1, salt: 1 }, output: { smokedmeat: 3 }, perMin: 2 }],
+    cost: { tiers: [{ planks: 40, bricks: 20, salt: 15 }, { iron: 10, coins: 8 }] },
   },
   {
     // Runde 3, Phase 2: in der Urzeit die Vorratsgrube (Forschung „Vorratsgruben“), später Speicher und Nahrungslager

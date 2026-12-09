@@ -170,7 +170,7 @@ Alle Freischaltbedingungen stehen in den Daten.
 - Ist das Lager voll, füllt sich der Ausgangspuffer; ist auch er voll, **steht das Gebäude**. Ab Epoche 4 auch dann, wenn nur ein **Nebenprodukt** nicht abgenommen wird.
 - Pufferinhalt zählt nicht zum Lagerbestand und ist im Gebäude-Blatt sichtbar (zwei kleine Balken).
 
-### 6.3 Nebenprodukte [GEPLANT: Phase 1 (Zusatzertrag), Phase 6 (Blockade)]
+### 6.3 Nebenprodukte [umgesetzt: Phase 1 (Zusatzertrag), Phase 6, 0.10.0 (Blockade, Ablassen mit 75 %)]
 - Viele Rezepte erzeugen ein zweites Produkt (Fell, Knochen, Rinde, Asche, Teer, Schlacke, Spreu, Gas, Schrott, Verfall – PK 0.4).
 - **Epoche 1–3:** nur Zusatzertrag; nicht gebraucht = verfällt.
 - **Ab Epoche 4:** nicht abgenommen → Ausgangspuffer voll → Gebäude stoppt (Datenfeld „blockiert ab Epoche“). Verwertung: Straßen (Schlacke + Stein), Pottasche (Asche), Viehfutter (Spreu).
@@ -190,7 +190,7 @@ Alle Freischaltbedingungen stehen in den Daten.
 - Anzeige „verdirbt in …“ und Verderb-Verlust im Nahrungs-Blatt. **Verdorbenes zählt als Gut** (Rohstoff für Verfall in Epoche 10).
 - Umgesetzt als Halbwertszeit je Gut (`shelfMin`): Beeren, Fleisch, Fisch, Milch und Eier 30 min; Fladenbrot und gebratenes Fleisch 90 min; Getreide 6 h; Pökelfleisch ~50 h. Kornspeicher-Stufen (−4 % je Level, bis −50 %) und die Forschung Einsalzen (−10 %) bremsen. Was verdirbt, landet (bis zum Lager) als „Verdorbenes“ im Kornspeicher. Offline verdirbt es im selben Tempo wie die Produktion läuft.
 
-### 6.6 Energie [umgesetzt: Phase 5, 0.9.8 – Gerüst und Ochsen; Wasser, Wind, Dampf, Strom folgen]
+### 6.6 Energie [umgesetzt: Phase 5, 0.9.8 – Gerüst und Ochsen; Phase 6, 0.10.0 – Wasserrad (4 Fluss-Plätze, je 2 Antriebe); Wind, Dampf, Strom folgen]
 - Gebäude mit Energie-Anschluss laufen ohne Energie mit Grundtempo, mit Energie deutlich schneller. Energiequellen versorgen eine begrenzte Zahl Gebäude; **der Spieler verteilt**.
 - Muskelkraft (1–2) → **Ochsen** (3: Pflug +50 % Ernte, Göpel; fressen Getreide) → **Wasserrad** (4: nur auf begrenzten **Fluss-Knoten**, je Rad 2 Gebäude: Mühle, Blasebalg am Rennofen, Sägewerk) → **Windmühle** (5, schwankend 50–150 %), Hammerwerk → Pumpwerke (6) → **Dampf** (7: Kessel versorgt z. B. 4 Fabriken; fehlt Dampf, laufen alle anteilig langsamer) → **Strom** (8: Prioritäten; bei Mangel fallen zuerst Gebäude mit niedriger Priorität aus) → **Fusion, Solar, Akkus** (9) → **Mana** (10, nur magische Gebäude).
 - Umgesetzt als allgemeine Regel (`src/engine/game/energy.ts`, Inhalte in `src/data/energy.ts`): Energie-Art mit Einheiten (Bestand eines Guts, z. B. Ochsen, plus Kennzahl `energy:<art>` für Quellen-Knoten) und Unterhalt; Gebäude mit Anschluss (`NodeDef.energy`, Bonus je Art); der Spieler teilt Einheiten zu (Wirtschaft › Energie, oder im Knoten-Blatt). Mehr angeschlossene Gebäude als Einheiten oder fehlender Unterhalt → alle anteilig schwächer. Ochsen: Ochsenzucht (Getreide + Wasser → Ochse), je Ochse 1 Getreide/min; Anschluss Feld +50 %, Flachsfeld +50 %, Brunnen +40 %, Steinbruch +40 %, Lehmgrube +30 %; Joch und Geschirr / Forschung Joch und Pflug +10 % je Stufe.
@@ -200,7 +200,7 @@ Holz (1) → Holzkohle (2–5) → + Steinkohle (6) → Koks, Dampf (7) → Stro
 
 ### 6.8 Logistik
 - **Bis Epoche 3:** wie heute. Lieferung startet bei 100 %, Logistik-Knoten (Tragekörbe, Ordentliches Stapeln, Trampelpfade, Ochsenkarren) steigern multiplikativ über 100 % hinaus, wirken auf alles aus den Abbauzonen.
-- **Ab Epoche 4** [GEPLANT: Phase 6]: **Träger** (Bewohner-Tätigkeit, Forschung „Logistik 1“). Gebäude der Epoche 4 und später laufen **ohne Träger mit 70 %**, ältere bleiben bei 100 %. Karren verdoppeln einen Träger (verschleißen: Nägel, Leder), Straßen (Schlacke + Stein) machen schneller. Anzeige je Gebäude „Lieferung x %“. Später: Pferdewagen (5), Lagerhäuser als Zwischenpuffer (Logistik 2), Kanäle (6), Eisenbahn (7, Bahnhof ersetzt 10 Träger), LKW-Routen (8), Drohnen (9).
+- **Ab Epoche 4** [umgesetzt: Phase 6, 0.10.0 – Fuhrwesen mit Trägerdienst, Wagnerei, Wegebau]: **Träger** (Bewohner-Tätigkeit, Forschung „Logistik 1“). Gebäude der Epoche 4 und später laufen **ohne Träger mit 70 %**, ältere bleiben bei 100 %. Karren verdoppeln einen Träger (verschleißen: Nägel, Leder), Straßen (Schlacke + Stein) machen schneller. Anzeige je Gebäude „Lieferung x %“. Später: Pferdewagen (5), Lagerhäuser als Zwischenpuffer (Logistik 2), Kanäle (6), Eisenbahn (7, Bahnhof ersetzt 10 Träger), LKW-Routen (8), Drohnen (9).
 
 ### 6.9 Lager
 Lagergruppen je Gut (Holzlager, Nahrungslager/Vorratsgrube, Steinlager, Schilfschuppen, Werkzeugkammer, Zeughaus, Scheune, Metalllager, Schatzkammer …). Tongefäße erweitern ab Epoche 2 das Lager für Getreide und Wasser (Speicher Level 2). Forschung „Vorratsgruben 1, 2, 3 …“.

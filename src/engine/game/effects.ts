@@ -5,6 +5,7 @@ import { effectValue, intelActive } from '../formulas';
 import type { Effect, Id } from '../types';
 import { workInfo } from '../residents';
 
+import { computeLogistics } from './logistics';
 import type { Game } from '../game';
 
 /** Alle aktiven Effekte (Knoten, Wahlen, Doktrinen) durchlaufen. */
@@ -89,6 +90,8 @@ export function recompute(game: Game) {
     caps[pool] = sum;
   }
   game.caps = caps;
+  // Runde 3, Phase 6: Logistik (Träger) vor der Maschinenleistung – sie hängt an Kennzahlen und Bewohnern
+  game.logi = computeLogistics(game);
   // Maschinenleistung
   for (const def of game.content.nodes) {
     const st0 = game.state.nodes[def.id];
@@ -102,6 +105,8 @@ export function recompute(game: Game) {
     max = max.mul(game.prodMult(prod)).mul(work).mul(pm);
     // Runde 3, Phase 5: Energie (Ochsen …) macht angeschlossene Gebäude schneller
     if (st && def.energy) max = max.mul(game.energyFactor(def.id));
+    // Runde 3, Phase 6: Gebäude ab der Eisenzeit liefern ohne Träger nur 70 %
+    if (st) max = max.mul(game.carryFactor(def.id));
     const prev = game.machines[def.id];
     game.machines[def.id] = {
       max,

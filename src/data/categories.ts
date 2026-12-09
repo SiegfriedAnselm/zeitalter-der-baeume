@@ -133,6 +133,22 @@ export const categories: CategoryDef[] = [
     hint: 'Ein Ochse zieht mehr als zehn Leute. Erforsche „Joch und Pflug“ (Wissen › Handwerk).',
     discoverText: 'Joch und Pflug: Ochsen können jetzt Felder pflügen und Göpel drehen. Die Energie öffnet sich.',
   },
+  {
+    // Runde 3, Phase 6 (SPIELDESIGN 6.8): Träger, Karren, Straßen – Gebäude ab der Eisenzeit liefern ohne Träger 70 %
+    id: 'transport', realm: 'economy', name: 'Fuhrwesen', desc: 'Träger, Karren und Straßen', icon: 'resources', ring: 4, layout: 'list', transport: true,
+    unlock: { flag: 'research:logistics1' },
+    tease: { age: 4 },
+    hint: 'Die Wege werden länger, die Lasten schwerer. Erforsche „Logistik“ (Wissen › Gesellschaft).',
+    discoverText: 'Ohne Träger kommt die Ware der neuen Werkstätten nur zu 70 % im Lager an. Das Fuhrwesen öffnet sich.',
+  },
+  {
+    // Runde 3, Phase 6 (PK 0.2a): Wasserräder auf den vier Fluss-Plätzen, je Rad zwei Antriebe
+    id: 'waterpower', realm: 'economy', name: 'Wasserkraft', desc: 'Wasserräder am Fluss verteilen', icon: 'wave', ring: 4, layout: 'list', energy: 'water',
+    unlock: { flag: 'research:waterwheel' },
+    tease: { age: 4 },
+    hint: 'Der Fluss hat Kraft. Erforsche „Wasserrad“ (Wissen › Handwerk).',
+    discoverText: 'Ein Rad im Fluss dreht Mühlstein, Blasebalg oder Säge. Die Wasserkraft öffnet sich.',
+  },
   // Lagerung (Runde 3, Phase 2.9, UMBAU-PLAN 2.8): eigener Hauptast im Dorf; jedes Lager schaltet ein Punkt im
   // Forschungszweig Wissen › Lagerung frei
   { id: 'st_raw', realm: 'storage', name: 'Rohstofflager', desc: 'Holz, Stein, Schilf, Marmor, Lagerhaus', icon: 'warehouse', ring: 1, layout: 'list' },

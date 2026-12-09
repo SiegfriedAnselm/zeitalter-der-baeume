@@ -303,7 +303,15 @@ export function RadialTree(p: Props) {
           })}
           <g class="item center" role="button" tabIndex={0} aria-label={p.center.label} onClick={() => moved.current <= 8 && p.onCenter()} onKeyDown={key(p.onCenter) as any}>
             <circle class="disc" r={CENTER_R} style={{ fill: p.center.color }} />
-            <text class="label" y={p.center.sub ? -2 : 8}>{p.center.label}</text>
+            {/* Runde 3, Phase 6: lange Namen (WASSERKRAFT) in den Kreis stauchen – sonst ragen die Ränder hinaus */}
+            <text
+              class="label"
+              y={p.center.sub ? -2 : 8}
+              textLength={p.center.label.length * 15 > CENTER_R * 1.7 ? CENTER_R * 1.7 : undefined}
+              lengthAdjust={p.center.label.length * 15 > CENTER_R * 1.7 ? 'spacingAndGlyphs' : undefined}
+            >
+              {p.center.label}
+            </text>
             {p.center.sub && <text class="sub" y={22}>{p.center.sub}</text>}
             {p.center.badge && <circle class="badge pulse" cx={CENTER_R * 0.72} cy={-CENTER_R * 0.72} r={10} />}
           </g>

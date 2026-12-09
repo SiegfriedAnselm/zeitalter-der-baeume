@@ -110,6 +110,7 @@ function bottleneck(g: Game, chain: NodeDef[]): string | null {
       const grp = g.content.storageGroups.find((x) => x.id === r?.storage);
       return `Engpass: ${grp?.name ?? 'Lager'} voll (${r?.name}) – ${n.name} staut.`;
     }
+    if (m.limit === 'byproduct') return `Engpass: Nebenprodukt ${resName(g, m.limitRes!)} voll – ${n.name} steht. Abnehmer bauen oder ablassen.`;
   }
   return null;
 }

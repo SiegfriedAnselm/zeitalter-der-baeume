@@ -53,7 +53,7 @@ const tree: Record<number, Row[]> = {
     ['clothier', 'Tuchmacher', '', 'cloth', ['weaver'], 'Feines Tuch'],
     ['smoker', 'Räucherer', '', 'meat', ['saltboiler'], 'Räuchern und Haltbarmachen'],
     ['barber', 'Bader', '', 'heart', ['herbalist'], 'Badestube und Wundpflege'],
-    ['teacher', 'Lehrer', '', 'book', ['scribe'], 'Lehren, Universität, Theater'],
+    ['teacher', 'Lehrer', '', 'book', ['scribe'], 'Lehren, Lyzeum, Theater'],
   ],
   5: [
     ['carpenter', 'Zimmermann', 'Zimmerin', 'saw', ['wheelwright', 'millwright'], 'Dachstühle und Fachwerk'],

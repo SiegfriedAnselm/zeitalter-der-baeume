@@ -193,7 +193,7 @@ describe('Migration v22 → v23', () => {
     raw.version = 22;
     delete raw.energy;
     const s = deserialize(JSON.stringify(raw), content);
-    expect(s.version).toBe(26); // 0.9.12: die Kette läuft weiter bis v26
+    expect(s.version).toBe(27); // 0.10.0: die Kette läuft weiter bis v27
     expect(s.energy).toEqual({});
     const h = new Game(content, s);
     h.simulate(30);

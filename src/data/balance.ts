@@ -27,7 +27,8 @@ export const balance: Balance = {
       1: ['logs', 'stone', 'food', 'fibers', 'bark', 'fur', 'bones', 'ropes', 'stoneaxe', 'knowledge'],
       2: ['planks', 'blocks', 'coal', 'ropes', 'stoneaxe', 'food', 'knowledge'],
       3: ['bronze', 'cloth', 'leather', 'plates', 'chisel', 'wool', 'salt', 'linen'],
-      4: ['iron', 'coins', 'marble', 'faith', 'saw', 'culture'],
+      // Runde 3, Phase 6: Nägel und Brot (PK 0.6: Level 4 vieler Gebäude verlangt Brot)
+      4: ['iron', 'nails', 'bread', 'coins', 'marble', 'faith', 'saw', 'culture'],
       5: ['steel', 'marble', 'culture', 'coins', 'faith'],
       6: ['books', 'gunpowder', 'paper', 'steel', 'culture'],
       7: ['goods', 'steam', 'books', 'steel', 'gunpowder'],
@@ -108,8 +109,22 @@ export const balance: Balance = {
   bufferShare: 0.15,
   bufferUncappedSec: 10,
   bufferFillSec: 20,
-  /** Nebenprodukte blockieren ab Epoche 4 (PK 0.4) – Datenfeld, die Blockade kommt in Phase 6. */
+  /**
+   * Nebenprodukte blockieren ab Epoche 4 (PK 0.4, Runde 3, Phase 6): Rezepte der Eisenzeit und später stehen, wenn ihr
+   * Nebenprodukt nicht mehr ins Lager passt. Ältere Gebäude (Rinde, Asche der Köhlerei, Schlacke der Bronze) verfallen
+   * weiter. Wer das Nebenprodukt auf die Halde kippt, arbeitet mit 75 % (`dumpSpeed`).
+   */
   byproductBlockAge: 4,
+  dumpSpeed: 0.75,
+  /**
+   * Logistik (Runde 3, Phase 6, UMBAU-PLAN 2.4): Gebäude ab der Eisenzeit liefern ohne Träger 70 %. Ein Träger versorgt
+   * zwei Gebäude (× Fähigkeit), ein Karren verdoppelt einen Träger und hält eine Stunde im Einsatz. Je Straße +0,5 %
+   * Tragkraft, höchstens +50 %; Straßen verfallen um 0,5 % je Minute (Halbwertszeit gut 2 h).
+   */
+  logistics: {
+    fromAge: 4, without: 0.7, perCarrier: 2, cart: 'cart', cartLifeMin: 60,
+    road: 'road', roadPer: 0.005, roadCap: 0.5, roadDecayPerMin: 0.005,
+  },
   /** Wellenziele je Aufstieg in Epoche n (Plan 2.4): seit Phase 4 eine der drei Aufstiegs-Bedingungen (ages.ts `wave`). */
   ageWaveTargets: { 2: 20, 3: 60, 4: 120, 5: 200, 6: 300, 7: 420, 8: 560, 9: 720, 10: 900 },
   /** Verschleiß-Abstand ×2 gegenüber VERFLECHTUNG.md 4: sonst fraßen die Glieder alle Werkzeuge der Bronzezeit (Sim). */

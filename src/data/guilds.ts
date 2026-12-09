@@ -13,6 +13,8 @@ export const professions: ProfessionDef[] = [
   // Runde 3, Phase 3.6 (UMBAU-PLAN 2.8): Bauarbeiter im Rathaus – außerhalb des Baums (jeder lernt ihn bis Level 5),
   // lernt nur beim Bauen; wer Level 5 erreicht, lernt nichts anderes mehr
   { id: 'buildworker', name: 'Bauarbeiter', female: 'Bauarbeiterin', icon: 'hammer', ring: 1, desc: 'Baut und baut aus – jeder Bauarbeiter ist ein Bauplatz', exclusive: true },
+  // Runde 3, Phase 6 (UMBAU-PLAN 2.4): Träger – außerhalb des Baums, jeder kann tragen; Fähigkeit = Tragkraft
+  { id: 'porter', name: 'Träger', female: 'Trägerin', icon: 'resources', ring: 4, desc: 'Trägt die Ware der Eisenzeit-Gebäude ins Lager' },
 ];
 
 /**
@@ -42,6 +44,9 @@ export const jobOfNode: Record<string, string> = {
   ironmine: 'miner', goldpan: 'miner', goldmine: 'miner', bloomery: 'ironworker', mint: 'smith',
   toolsmith: 'smith', weaponsmith: 'smith', marblequarry: 'stonemason', polisher: 'stonemason',
   university: 'teacher', theater: 'teacher', artists: 'builder', shrine: 'priest', priests: 'priest',
+  // Runde 3, Phase 6: neue Gebäude der Eisenzeit (Berufsbaum Epoche 4); Träger außerhalb des Baums
+  forge: 'smith', leadmine: 'foreman', leadsmelter: 'ironworker', mill: 'miller', bakery: 'miller', smokehouse: 'smoker',
+  potashworks: 'smoker', cartwright: 'wheelwright', roadworks: 'builder', porters: 'porter',
   // Epoche 5–9
   steelworks: 'steelsmith', blastfurnace: 'steelsmith', coalpit: 'coalminer', papermill: 'papermaker',
   printer: 'printer', saltpeterworks: 'saltpeterman', powdermill: 'powdermaker',

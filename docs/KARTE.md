@@ -92,7 +92,7 @@ Bis Phase 8 ist jeder Turmtyp ein Turm und belegt den nächsten Platz: tw_wood, 
 | s_lens | Schleiferei | Stadt | 38.8° | 43.6 m | 3.2 m | 6 | *geplant:* lensgrinder | Platzhalter |
 | s_theater | Theater | Stadt | 5.4° | 50.3 m | 3.2 m | 4 | theater | Platzhalter |
 | s_artists | Bildhauer | Stadt | 13.9° | 50.3 m | 3.2 m | 4 | artists | Platzhalter |
-| s_schools | Schule | Stadt | 22.5° | 50.3 m | 3.2 m | 4 | schools | Platzhalter |
+| s_schools | Volksbildung | Stadt | 22.5° | 50.3 m | 3.2 m | 4 | schools | Platzhalter |
 | s_festivals | Festplatz | Stadt | 31.1° | 50.3 m | 3.2 m | 4 | festivals | Platzhalter |
 | s_runes | Runenwerkstatt | Stadt | 39.6° | 50.3 m | 3.2 m | 10 | *geplant:* runeworks | Platzhalter |
 | r_stones | Steinsammler | Ring | 8° | 68 m | 8 m | 1 | stonecollector | stonepile |
@@ -114,7 +114,7 @@ Bis Phase 8 ist jeder Turmtyp ein Turm und belegt den nächsten Platz: tw_wood, 
 |---|---|---|---|---|---|---|---|---|
 | s_metalstore | Metalllager | Stadt | 53.9° | 30.2 m | 3.2 m | 3 | metalstore | store |
 | s_steelstore | Stahllager | Stadt | 67.5° | 30.2 m | 3.2 m | 5 | steelstore | store |
-| s_erz_res1 | Reserve | Stadt | 81.1° | 30.2 m | 3.2 m | – | *Reserve* | Platzhalter |
+| s_erz_res1 | Bleihütte | Stadt | 81.1° | 30.2 m | 3.2 m | 4 | leadsmelter | smelter |
 | s_smelter | Schmelze | Stadt | 52.3° | 36.9 m | 3.2 m | 3 | smelter | smelter |
 | s_foundry | Gießerei | Stadt | 62.4° | 36.9 m | 3.2 m | 3 | foundry | smelter |
 | s_bellfoundry | Glockengießerei | Stadt | 72.6° | 36.9 m | 3.2 m | 5 | *geplant:* bellfoundry | Platzhalter |
@@ -130,7 +130,7 @@ Bis Phase 8 ist jeder Turmtyp ein Turm und belegt den nächsten Platz: tw_wood, 
 | s_erz_res3 | Reserve | Stadt | 84.6° | 50.3 m | 3.2 m | – | *Reserve* | Platzhalter |
 | r_copper | Kupfermine | Ring | 53° | 68 m | 8 m | 3 | coppermine | mine |
 | r_tin | Zinnmine | Ring | 67.5° | 68 m | 8 m | 3 | tinmine | mine |
-| r_lead | Bleimine | Ring | 82° | 68 m | 8 m | 4 | *geplant:* leadmine | mine |
+| r_lead | Bleimine | Ring | 82° | 68 m | 8 m | 4 | leadmine | mine |
 | r_coal | Kohlemine | Ring | 51.3° | 86 m | 8 m | 6 | coalpit | mine |
 | r_lithium | Lithiummine | Ring | 62.1° | 86 m | 8 m | 9 | *geplant:* lithiummine | Platzhalter |
 | r_mana | Manaquelle | Ring | 72.9° | 86 m | 8 m | 10 | *geplant:* manaspring | Platzhalter |
@@ -150,14 +150,14 @@ Bis Phase 8 ist jeder Turmtyp ein Turm und belegt den nächsten Platz: tw_wood, 
 | s_toolstore | Werkzeuglager | Stadt | 112.5° | 30.2 m | 3.2 m | 1 | toolstore | store |
 | s_eisen_res1 | Reserve | Stadt | 126.1° | 30.2 m | 3.2 m | – | *Reserve* | Platzhalter |
 | s_bloomery | Rennofen | Stadt | 97.3° | 36.9 m | 3.2 m | 4 | bloomery | smelter |
-| s_forge | Schmiede | Stadt | 107.4° | 36.9 m | 3.2 m | 4 | *geplant:* forge | Platzhalter |
+| s_forge | Schmiede | Stadt | 107.4° | 36.9 m | 3.2 m | 4 | forge | smithy |
 | s_toolsmith | Zeugschmiede | Stadt | 117.6° | 36.9 m | 3.2 m | 4 | toolsmith | Platzhalter |
 | s_steelworks | Stahlschmiede | Stadt | 127.7° | 36.9 m | 3.2 m | 5 | steelworks | Platzhalter |
 | s_mint | Münzprägung | Stadt | 96.2° | 43.6 m | 3.2 m | 4 | mint | mint |
 | s_blastfurnace | Hochofen | Stadt | 107.1° | 43.6 m | 3.2 m | 6 | blastfurnace | Platzhalter |
 | s_hammer | Hammerwerk (auch: Schmiede am Wasserrad) | Stadt | 117.9° | 43.6 m | 3.2 m | 5 | *geplant:* hammerworks | Platzhalter |
-| s_cartwright | Wagnerei | Stadt | 128.8° | 43.6 m | 3.2 m | 4 | *geplant:* cartwright | Platzhalter |
-| s_roads | Wegebau | Stadt | 95.4° | 50.3 m | 3.2 m | 4 | *geplant:* roadworks | Platzhalter |
+| s_cartwright | Wagnerei | Stadt | 128.8° | 43.6 m | 3.2 m | 4 | cartwright | workshop |
+| s_roads | Wegebau | Stadt | 95.4° | 50.3 m | 3.2 m | 4 | roadworks | stonepile |
 | s_conveyor | Förderband | Stadt | 103.9° | 50.3 m | 3.2 m | 7 | conveyor | Platzhalter |
 | s_depotstore | Depot | Stadt | 112.5° | 50.3 m | 3.2 m | 7 | depotstore | store |
 | s_scrap | Recyclinganlage | Stadt | 121.1° | 50.3 m | 3.2 m | 9 | *geplant:* recycling | Platzhalter |
@@ -219,14 +219,14 @@ Bis Phase 8 ist jeder Turmtyp ein Turm und belegt den nächsten Platz: tw_wood, 
 | s_oven | Steinofen | Stadt | 203° | 36.9 m | 3.2 m | 2 | oven | oven |
 | s_pickling | Pökelei | Stadt | 217.7° | 36.9 m | 3.2 m | 3 | pickling | granary |
 | s_saltworks | Salzsiederei | Stadt | 187° | 43.6 m | 3.2 m | 3 | saltworks | brickkiln |
-| s_mill | Mühle | Stadt | 197.6° | 43.6 m | 3.2 m | 4 | *geplant:* mill | Platzhalter |
-| s_bakery | Bäckerei | Stadt | 208.2° | 43.6 m | 3.2 m | 4 | *geplant:* bakery | Platzhalter |
+| s_mill | Mühle | Stadt | 197.6° | 43.6 m | 3.2 m | 4 | mill | windmill |
+| s_bakery | Bäckerei | Stadt | 208.2° | 43.6 m | 3.2 m | 4 | bakery | oven |
 | s_brewery | Brauerei | Stadt | 218.8° | 43.6 m | 3.2 m | 6 | *geplant:* brewery | Platzhalter |
-| s_potash | Siederei | Stadt | 186° | 50.3 m | 3.2 m | 4 | *geplant:* potashworks | Platzhalter |
+| s_potash | Siederei | Stadt | 186° | 50.3 m | 3.2 m | 4 | potashworks | charcoal |
 | s_apothecary | Apotheke | Stadt | 194.4° | 50.3 m | 3.2 m | 5 | *geplant:* apothecary | Platzhalter |
 | s_alchemy | Alchemistenlabor | Stadt | 202.8° | 50.3 m | 3.2 m | 10 | *geplant:* alchemylab | Platzhalter |
 | s_shadow | Schattenkessel | Stadt | 211.2° | 50.3 m | 3.2 m | 10 | *geplant:* shadowcauldron | Platzhalter |
-| s_smokehouse | Räucherei | Stadt | 219.6° | 50.3 m | 3.2 m | 4 | *geplant:* smokehouse | Platzhalter |
+| s_smokehouse | Räucherei | Stadt | 219.6° | 50.3 m | 3.2 m | 4 | smokehouse | oven |
 | r_hunt | Jagdgrund | Ring | 188.5° | 68 m | 8 m | 1 | hunter | hunt |
 | r_bushes | Sammelplatz | Ring | 202.8° | 68 m | 8 m | 1 | gatherer | bushes |
 | r_field | Feld | Ring | 217° | 68 m | 8 m | 2 | field | field |
@@ -263,8 +263,8 @@ Bis Phase 8 ist jeder Turmtyp ein Turm und belegt den nächsten Platz: tw_wood, 
 | r_chickens | Hühnerhof | Ring | 262° | 68 m | 8 m | 3 | chickens | Platzhalter |
 | r_shipyard | Werft | Ring | 254° | 79.4 m | 5.5 m | 6 | *geplant:* shipyard | Platzhalter |
 | r_oxen | Ochsenzucht (auch: Weide) | Ring | 232° | 86 m | 8 m | 3 | oxpasture | pasture |
-| f_wheel2 | Wasserrad | Ring | 265° | 89.6 m | 3 m | 4 | *geplant:* waterwheel | waterwheel |
-| f_wheel1 | Wasserrad | Ring | 258° | 90.8 m | 3 m | 4 | *geplant:* waterwheel | waterwheel |
+| f_wheel2 | Wasserrad | Ring | 265° | 89.6 m | 3 m | 4 | waterwheel2 | waterwheel |
+| f_wheel1 | Wasserrad | Ring | 258° | 90.8 m | 3 m | 4 | waterwheel1 | waterwheel |
 
 ### Fasern, Stoffe & Fluss (270–315°)
 | ID | Gebäude | Ring | Winkel | Radius | Größe | Epoche | Knoten | Modell |
@@ -290,8 +290,8 @@ Bis Phase 8 ist jeder Turmtyp ein Turm und belegt den nächsten Platz: tw_wood, 
 | r_reeds | Schilfsammler | Ring | 284° | 81.4 m | 5 m | 1 | reedcutter | reeds |
 | r_fish | Fischer | Ring | 296° | 84.2 m | 4 m | 2 | fisher | dock |
 | r_dyegarden | Färbergarten | Ring | 306° | 88.6 m | 6.5 m | 5 | *geplant:* dyegarden | Platzhalter |
-| f_wheel3 | Wasserrad | Ring | 278° | 90.5 m | 3 m | 4 | *geplant:* waterwheel | waterwheel |
-| f_wheel4 | Wasserrad | Ring | 290° | 92.7 m | 3 m | 4 | *geplant:* waterwheel | waterwheel |
+| f_wheel3 | Wasserrad | Ring | 278° | 90.5 m | 3 m | 4 | waterwheel3 | waterwheel |
+| f_wheel4 | Wasserrad | Ring | 290° | 92.7 m | 3 m | 4 | waterwheel4 | waterwheel |
 
 ### Holz & Forst (315–360°)
 | ID | Gebäude | Ring | Winkel | Radius | Größe | Epoche | Knoten | Modell |
@@ -315,4 +315,4 @@ Bis Phase 8 ist jeder Turmtyp ein Turm und belegt den nächsten Platz: tw_wood, 
 | l_ley4 | Ley-Brunnen | Ring | 352° | 68 m | 8 m | 10 | *geplant:* leywell | Platzhalter |
 | s_windmill | Windmühle | Ring | 335° | 99 m | 4.5 m | 5 | b_windmill | windmill |
 
-Insgesamt 230 Plätze, davon 19 Reserve, 110 mit vorhandenem Knoten, 100 geplant.
+Insgesamt 230 Plätze, davon 18 Reserve, 123 mit vorhandenem Knoten, 88 geplant.

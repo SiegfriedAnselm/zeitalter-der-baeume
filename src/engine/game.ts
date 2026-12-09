@@ -22,7 +22,8 @@ import { newState } from './state';
 import { newResidents } from './residents';
 
 /** `stocked`: Rezeptwahl-Automatik – alle Erzeugnisse liegen über dem Bedarf, das Glied wartet. */
-export type Limit = 'ok' | 'idle' | 'input' | 'output' | 'paused' | 'stocked';
+/** Runde 3, Phase 6: 'byproduct' = ein Nebenprodukt passt nicht mehr ins Lager (ab Epoche 4 blockiert es). */
+export type Limit = 'ok' | 'idle' | 'input' | 'output' | 'byproduct' | 'paused' | 'stocked';
 
 /** Ein Eintrag der „Benötigt“-Liste: eine einfache Bedingung oder eine Auswahl („eins davon“). */
 export type ReqItem =
@@ -115,6 +116,7 @@ import * as sources from './game/sources';
 import * as flowsMod from './game/flows';
 import * as build from './game/build';
 import * as energy from './game/energy';
+import * as logistics from './game/logistics';
 
 export class Game {
   readonly content: Content;
@@ -167,6 +169,9 @@ export class Game {
   /** intern: Runde 3, Phase 5 – gedeckter Anteil des Energie-Unterhalts je Art (zuletzt im Tick) und Merker für recompute. */
   energyFed: Record<Id, number> = {};
   /** intern */ energySeen: Record<Id, string> = {};
+  /** Runde 3, Phase 6: Stand der Logistik (Träger, Karren, Straßen), beim Neuberechnen erneuert. */
+  logi: logistics.LogisticsInfo = { demand: 0, carriers: 0, carts: 0, roads: 0, capacity: 0, coverage: 1, factor: 1 };
+  /** intern */ logiSeen = '';
 
   constructor(content: Content, state?: GameState) {
     this.content = content;
@@ -573,6 +578,31 @@ export class Game {
 
   setRecipe(id: Id, recipe: number | undefined) {
     return production.setRecipe(this, id, recipe);
+  }
+
+  /** Runde 3, Phase 6: Kann das Gebäude ein blockierendes Nebenprodukt auf die Halde kippen? */
+  canDump(id: Id) {
+    return production.canDump(this, id);
+  }
+
+  setDump(id: Id, on: boolean) {
+    production.setDump(this, id, on);
+    this.recompute();
+  }
+
+  // ------------------------------------------------------------ Logistik (Runde 3, Phase 6)
+
+  needsCarriers(def: NodeDef) {
+    return logistics.needsCarriers(this, def);
+  }
+
+  carryFactor(id: Id) {
+    return logistics.carryFactor(this, id);
+  }
+
+  /** Träger im Einsatz (Bewohner). */
+  carriersAtWork() {
+    return logistics.carriersAtWork(this).length;
   }
 
   mainEffect(def: NodeDef) {

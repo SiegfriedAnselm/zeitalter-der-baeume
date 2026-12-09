@@ -19,6 +19,8 @@ export type Cond =
   | { promotions: number } // Runde 3, Phase 3: mindestens so viele Beförderungen (Lebenszeit)
   | { researchLevels: number } // Runde 3, Phase 4: Summe aller Forschungs-Level
   | { energized: number; kind?: Id } // Runde 3, Phase 5: so viele Gebäude laufen mit Energie (einer Art oder irgendeiner)
+  | { soldiers: number; unit?: Id } // Runde 3, Phase 6: so viele ausgebildete Soldaten (einer Einheit oder insgesamt)
+  | { carriers: number } // Runde 3, Phase 6: so viele Träger im Einsatz (Logistik)
   | { residents: number } // mindestens so viele Bewohner
   | { wave: number } // beste abgewehrte Welle mindestens
   | { atLeast: number; of: Cond[] } // mindestens n der Bedingungen
@@ -84,7 +86,10 @@ export interface RecipeFields {
    * Weide. Bis zur Blockade nur Zusatzertrag: was nicht ins Lager passt, verfällt.
    */
   byproducts?: Record<Id, number>;
-  /** Ab dieser Epoche blockiert ein nicht abgenommenes Nebenprodukt das Gebäude (Datenfeld; die Blockade kommt in Phase 6). */
+  /**
+   * Ab dieser Epoche (Spiel-Epoche) blockiert ein nicht abgenommenes Nebenprodukt das Gebäude – auch bei Gebäuden älterer
+   * Epochen. Fehlt es, blockieren nur Rezepte ab `Balance.byproductBlockAge` (Runde 3, Phase 6).
+   */
   byproductsBlockFrom?: number;
   /** Energiebedarf (vorerst nur als Feld, Energie-System ab Phase 5). */
   energy?: number;
@@ -119,7 +124,7 @@ export type Effect =
 export interface Byproduct {
   /** Menge je Arbeitsgang. */
   amount: number;
-  /** Ab dieser Epoche blockiert es das Gebäude, wenn es nicht abgenommen wird (Phase 6); fehlt = nie. */
+  /** Ab dieser Spiel-Epoche blockiert es das Gebäude, wenn es nicht abgenommen wird (Runde 3, Phase 6); fehlt = nie. */
   blockedFromAge?: number;
 }
 
@@ -250,6 +255,8 @@ export interface CategoryDef {
   professionTree?: boolean;
   /** Runde 3, Phase 5: Energie – Ebene 3 zeigt zusätzlich das Verteilen dieser Energie-Art. */
   energy?: Id;
+  /** Runde 3, Phase 6: Logistik – Ebene 3 zeigt zusätzlich die Lieferung (Träger, Karren, Straßen). */
+  transport?: boolean;
 }
 
 /** Beruf (Gilden). Kettenglieder nennen ihren Beruf in `NodeDef.job`. */
@@ -392,6 +399,11 @@ export interface NodeDef {
    * Gebäude eine Einheit dieser Art zuteilt. Ohne Energie läuft es mit Grundtempo. Gilt für alle Stufen der Linie.
    */
   energy?: Record<Id, number>;
+  /**
+   * Runde 3, Phase 6 (Logistik): Die Arbeitsplätze dieses Knotens sind Träger – sie stellen nichts her, sondern bringen
+   * die Güter der Gebäude ab `Balance.logistics.fromAge` ins Lager (`game/logistics.ts`).
+   */
+  carriers?: boolean;
 }
 
 /**
@@ -410,12 +422,21 @@ export interface EnergyDef {
   icon: string;
   color: string;
   desc: string;
+  /** Runde 3, Phase 6: woher mehr Einheiten kommen (Hinweis „Kein freier …“), z. B. „Mehr gibt es aus der Zucht.“ */
+  moreHint?: string;
+  /** Wortwahl beim Zuteilen: [Tätigkeit, Zustand], Standard [„einspannen“, „eingespannt“] (Ochsen); Wasser: anschließen. */
+  verbs?: [string, string];
   /** Ab dieser Epoche (Anzeige und Verteilen). */
   age: number;
   /** Einheiten = Bestand dieses Guts (ganze Stück). */
   res?: Id;
   /** Unterhalt je eingesetzter Einheit und Minute. */
   upkeep?: Record<Id, number>;
+  /**
+   * Runde 3, Phase 6: Ersatzfutter – für ein Unterhalts-Gut zuerst dieses Gut nehmen (`per` Stück ersetzen 1 Stück),
+   * z. B. Spreu statt Getreide für die Ochsen. Fehlt es, wird das eigentliche Gut genommen.
+   */
+  upkeepAlt?: Record<Id, { res: Id; per: number }>;
 }
 
 /** Aktive Fähigkeit: Die Stat-Effekte des Knotens wirken nur, solange sie aktiv ist. */
@@ -572,8 +593,15 @@ export interface Balance {
   bufferUncappedSec: number;
   /** Zeitkonstante (s), mit der ein Eingangspuffer über den laufenden Bedarf hinaus aufgefüllt wird. */
   bufferFillSec: number;
-  /** Standard „Nebenprodukt blockiert ab Epoche“ (PK 0.4: ab Epoche 4); die Blockade selbst kommt in Phase 6. */
+  /**
+   * „Nebenprodukt blockiert ab Epoche“ (PK 0.4: ab Epoche 4, Runde 3, Phase 6): gilt für Rezepte dieser Epoche und später;
+   * ältere Gebäude nur mit `byproductsBlockFrom`.
+   */
   byproductBlockAge: number;
+  /** Runde 3, Phase 6: Leistung eines Gebäudes, das sein blockierendes Nebenprodukt auf die Halde kippt (`NodeState.dump`). */
+  dumpSpeed: number;
+  /** Runde 3, Phase 6: Logistik ab der Eisenzeit (Träger, Karren, Straßen; `game/logistics.ts`). */
+  logistics: LogisticsBalance;
   /**
    * Wellenziele je Aufstieg (Plan 2.4): Zielepoche → Welle (2: 20, 3: 60 … 10: 900). Werden ab Phase 4 Aufstiegs-
    * Bedingung (Welle + Tribut + Meilenstein); bis dahin nur hinterlegt.
@@ -605,6 +633,24 @@ export interface Balance {
    * gebremst wie die Produktion läuft.
    */
   spoil?: { fromAge: number; into: Id };
+}
+
+/**
+ * Runde 3, Phase 6 (UMBAU-PLAN 2.4, SPIELDESIGN 6.8): Gebäude ab Epoche `fromAge` brauchen Träger. Ohne Träger liefern
+ * sie `without` (70 %), voll versorgt 100 %. Ein Träger versorgt `perCarrier` Gebäude (× seiner Fähigkeit), ein Karren
+ * (`cart`) verdoppelt einen Träger und hält `cartLifeMin` Minuten im Einsatz. Straßen (`road`) erhöhen die Tragkraft um
+ * `roadPer` je Stück (höchstens `roadCap`) und verfallen mit `roadDecayPerMin` je Minute (Anteil des Bestands).
+ */
+export interface LogisticsBalance {
+  fromAge: number;
+  without: number;
+  perCarrier: number;
+  cart: Id;
+  cartLifeMin: number;
+  road: Id;
+  roadPer: number;
+  roadCap: number;
+  roadDecayPerMin: number;
 }
 
 /** Runde 3, Phase 3.6 (UMBAU-PLAN 2.8): Bauzeiten und Bauarbeiter. Platzhalter bis Phase 13.6. */
@@ -775,6 +821,11 @@ export interface NodeState {
   buf?: { in?: Record<Id, number>; out?: Record<Id, number> };
   /** Runde 3, Phase 2.8: abgelöst durch die nächste Stufe (eigener Knoten) – wirkt nicht mehr, zählt aber als gebaut. */
   off?: boolean;
+  /**
+   * Runde 3, Phase 6: Blockierende Nebenprodukte auf die Halde kippen statt einlagern – das Gebäude steht nie wegen eines
+   * vollen Nebenprodukts, arbeitet aber nur mit `Balance.dumpSpeed`.
+   */
+  dump?: boolean;
 }
 
 /** Ein Bewohner: eigene Erfahrung je Beruf (Arbeitsminuten), Arbeitsplatz (Kettenglied), Verwundung. */

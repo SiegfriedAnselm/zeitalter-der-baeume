@@ -108,11 +108,12 @@ export const armoryNodes: NodeDef[] = [
   },
   {
     id: 'weaponsmith', category: 'armory', name: 'Waffenschmied', icon: 'sword', hireLabel: 'Einstellen', ring: 4,
-    desc: 'Schmiedet aus zwei Eisen eine Klinge und setzt einen Holzgriff an.',
+    desc: 'Schmiedet aus zwei Eisenbarren eine Klinge, setzt einen Holzgriff an und wickelt ihn mit Leder.',
     unlock: { all: [{ age: 4 }, { stat: 'made:iron', gte: 10 }] },
     hint: 'Ab der Eisenzeit, wenn das erste Eisen geschmolzen ist.',
     discoverText: 'Ein Waffenschmied baut seine Esse auf – die ersten Schwerter!',
-    effects: [{ type: 'convert', input: { iron: 2, planks: 1 }, output: { swords: 1 }, perMin: 1 }],
+    // Runde 3, Phase 6 (PK Epoche 4): 2 Eisenbarren + 1 Leder + 1 Holz
+    effects: [{ type: 'convert', input: { iron: 2, leather: 1, logs: 1 }, output: { swords: 1 }, perMin: 1 }],
     cost: { tiers: [{ iron: 15, coal: 15, planks: 30 }, { iron: 30, coins: 10 }, { iron: 60, coins: 25 }] },
   },
   {

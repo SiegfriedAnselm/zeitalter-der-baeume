@@ -223,6 +223,11 @@ export const weaves: Record<Id, Weave> = {
     wear: tool('logs', 1, [['coal', 3, 0.25]], { tier: 1 }),
   },
   pickling: { ladder: { 2: ['planks'], 3: ['ropes'], 4: ['bricks'], 5: ['cloth'] }, l5: R('salting'), t2: R('salting'), push: { granary: 0.02 } },
+  // Runde 3, Phase 6 (Eisenzeit): Mühle (Spreu, Bleirohre), Bäckerei (Pottasche), Räucherei (Mehl), Siederei
+  mill: { ladder: { 2: ['stone'], 3: ['chaff'], 4: ['leadpipe'], 5: ['nails'] }, l5: R('waterwheel'), t2: R('ironplow'), push: { bakery: 0.03 } },
+  bakery: { ladder: { 2: ['blocks'], 3: ['salt'], 4: ['potash'], 5: ['coins'] }, l5: journeyman('miller'), t2: R('ironplow') },
+  smokehouse: { ladder: { 2: ['logs'], 3: ['flour'], 4: ['nails'], 5: ['bread'] }, l5: R('salting'), t2: R('ironplow'), push: { granary: 0.02 } },
+  potashworks: { ladder: { 2: ['stone'], 3: ['planks'], 4: ['leadpipe'], 5: ['coins'] }, l5: N('charcoal', 4), t2: R('blastfurnacebuild') },
   flaxfield: { ladder: { 2: ['stone'], 3: ['ropes'], 4: ['planks'], 5: ['oxen'] }, l5: N('field', 4), t2: R('loom'), wear: tool('diggingstick', 100, [['sickle', 300, 0.2]]) },
   linenweaver: { ladder: { 2: ['planks'], 3: ['ropes'], 4: ['bricks'], 5: ['shears'] }, l5: R('loom'), t2: R('husbandry'), push: { bowyer: 0.03 } },
   yokes: { ladder: { 2: ['ropes'], 3: ['planks'], 4: ['bronze'], 5: ['cloth'] }, l5: R('yoke') },
@@ -237,15 +242,20 @@ export const weaves: Record<Id, Weave> = {
   university: { ladder: { 2: ['blocks'], 4: ['cloth', 'leather'], 5: ['plates'] }, l5: R('philosophy'), t2: R('education') },
 
   // ---------------------------------------------------------------- Eisen
-  ironmine: { ladder: { 2: ['ropes'], 4: ['plates'], 5: ['food'] }, l5: all(R('ironworking'), N('d_wall', 3, 2)), t2: R('blastfurnacebuild'), wear: tool('chisel', 40, [['pickaxe', 150, 0.3]], { tier: 1 }) },
+  ironmine: { ladder: { 2: ['ropes'], 3: ['pigIron'], 4: ['leadpipe'], 5: ['food'] }, l5: all(R('ironworking'), N('d_wall', 3, 2)), t2: R('blastfurnacebuild'), wear: tool('chisel', 40, [['pickaxe', 150, 0.3]], { tier: 1 }) },
   charcoal: { ladder: { 2: ['stone'], 4: ['ropes'], 5: ['blocks'] }, l5: all(N('forester', 5), N('lumberjack', 1, 2)), t2: R('blastfurnacebuild'), push: { bloomery: 0.03 } },
   bloomery: { ladder: { 2: ['leather'], 4: ['coal'], 5: ['coins'] }, l5: R('ironworking'), t2: R('blastfurnacebuild'), wear: tool('bellows', 20, [], { tier: 1, level: 3 }) },
   blastfurnace: { ladder: { 2: ['leather'], 4: ['coins'], 5: ['tongs'] }, l5: all(R('engineering'), master('smelter')), t2: R('blastfurnacebuild'), push: { b_smithy: 0.03 } },
+  // Runde 3, Phase 6 (Eisenzeit): Grobschmiede, Bleimine, Bleihütte – Pottasche als Flussmittel, Karren für die Grube
+  forge: { ladder: { 2: ['bricks'], 3: ['tongs'], 4: ['potash'], 5: ['coins'] }, l5: all(R('ironworking'), journeyman('smith')), t2: R('blastfurnacebuild'), push: { toolsmith: 0.03 } },
+  leadmine: { ladder: { 2: ['ropes'], 3: ['leadpipe'], 4: ['cart'], 5: ['planks'] }, l5: N('ironmine', 4), t2: R('blastfurnacebuild'), wear: tool('chisel', 40, [['pickaxe', 150, 0.3]], { tier: 1 }) },
+  leadsmelter: { ladder: { 2: ['blocks'], 3: ['potash'], 4: ['pigIron'], 5: ['coins'] }, l5: R('ironworking'), t2: R('blastfurnacebuild') },
 
   // ---------------------------------------------------------------- Gold
   goldpan: { ladder: { 2: ['reed'], 4: ['cloth'], 5: ['planks'] }, l5: N('fisher', 5), t2: R('banking') },
-  goldmine: { ladder: { 2: ['ropes'], 4: ['plates'], 5: ['food'] }, l5: all(N('ironmine', 4), N('d_wall', 3, 2)), t2: R('banking'), wear: tool('chisel', 30, [['pickaxe', 120, 0.3]]) },
-  mint: { ladder: { 2: ['coal'], 4: ['tongs'], 5: ['blocks'] }, l5: all(R('currency'), journeyman('smith')), t2: R('banking') },
+  goldmine: { ladder: { 2: ['ropes'], 3: ['lead'], 4: ['plates'], 5: ['food'] }, l5: all(N('ironmine', 4), N('d_wall', 3, 2)), t2: R('banking'), wear: tool('chisel', 30, [['pickaxe', 120, 0.3]]) },
+  // Runde 3, Phase 6: Bleisiegel (L3)
+  mint: { ladder: { 2: ['coal'], 3: ['lead'], 4: ['tongs'], 5: ['blocks'] }, l5: all(R('currency'), journeyman('smith')), t2: R('banking') },
   treasury: { ladder: { 2: ['ropes'], 4: ['plates'], 5: ['coins'] }, l5: R('currency'), t2: N('b_warehouse', 5) },
 
   // ---------------------------------------------------------------- Logistik
@@ -254,6 +264,14 @@ export const weaves: Record<Id, Weave> = {
   stacking: { ladder: { 2: ['ropes'], 4: ['blocks'], 5: ['plates'] }, l5: R('storagepits'), t2: R('wheel') },
   paths: { ladder: { 2: ['logs'], 4: ['blocks'], 5: ['ropes'] }, l5: N('stonecollector', 5), t2: R('wheel') },
   carts: { ladder: { 2: ['leather'], 4: ['ropes'], 5: ['chisel'] }, l5: all(R('wheel'), N('cattle', 3)), t2: R('roads') },
+  // Runde 3, Phase 6: Fuhrwesen – Karren, Proviant (Mehl, Räucherfleisch), Spreu als Polster; Wasserräder
+  porters: { ladder: { 2: ['cart'], 3: ['flour'], 4: ['chaff'], 5: ['smokedmeat'] }, l5: R('roads'), t2: R('engineering') },
+  cartwright: { ladder: { 2: ['ropes'], 3: ['pigIron'], 4: ['chaff'], 5: ['coins'] }, l5: journeyman('wheelwright'), t2: R('engineering') },
+  roadworks: { ladder: { 2: ['logs'], 3: ['cart'], 4: ['nails'], 5: ['smokedmeat'] }, l5: R('mathematics'), t2: R('engineering') },
+  waterwheel1: { ladder: { 2: ['planks'], 3: ['blocks'], 4: ['leadpipe'], 5: ['coins'] } },
+  waterwheel2: { ladder: { 2: ['planks'], 3: ['blocks'], 4: ['leadpipe'], 5: ['coins'] } },
+  waterwheel3: { ladder: { 2: ['planks'], 3: ['blocks'], 4: ['leadpipe'], 5: ['coins'] }, l1: R('engineering') },
+  waterwheel4: { ladder: { 2: ['planks'], 3: ['blocks'], 4: ['leadpipe'], 5: ['coins'] }, l1: R('mechanics') },
 
   // ---------------------------------------------------------------- Gebäude
   b_townhall: { ladder: { 2: ['bark'], 3: ['fur'], 4: ['ropes'], 5: ['bones'] }, l5: all(R('glueboiling'), { residents: 10 }), t2: R('masonry') },

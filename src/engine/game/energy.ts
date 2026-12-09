@@ -2,7 +2,8 @@
 // Einheiten (Bestand eines Guts und/oder Kennzahl `energy:<art>`), der Spieler teilt sie Gebäuden mit Anschluss
 // (`NodeDef.energy`) zu. Eingesetzte Einheiten verbrauchen Unterhalt. Sind mehr Gebäude angeschlossen als Einheiten da
 // oder fehlt Unterhalt, laufen alle angeschlossenen anteilig schwächer (so funktionieren später auch Dampf und Strom).
-// Ochsen (Bronzezeit) sind die erste Art; Wasserrad (Phase 6), Wind (10) und Dampf/Strom (11) nutzen dieselbe Regel.
+// Ochsen (Bronzezeit) sind die erste Art, Wasserräder (Eisenzeit, Phase 6) die zweite; Wind (10) und Dampf/Strom (11)
+// nutzen dieselbe Regel.
 // Teil der Klasse Game (../game.ts).
 import { D, ZERO, dmin } from '../num';
 import type { EnergyDef, Id, NodeDef } from '../types';
@@ -130,9 +131,12 @@ export function autoEnergy(game: Game, kind: Id): number {
     over--;
     changes++;
   }
+  // Runde 3, Phase 6: Auch Gebäude, die eine schwächere Art haben (Mühle mit Ochse, Wasserrad frei), wechseln – die
+  // frei werdende Einheit verteilt der nächste Durchlauf ihrer Art. Größter Gewinn zuerst.
+  const gain = (id: Id) => energyBonus(game, id, kind) - (map[id] ? energyBonus(game, id, map[id]) : 0);
   const free = game.content.nodes
-    .filter((n) => (n.stage ?? 1) === 1 && n.energy?.[kind] !== undefined && !map[n.id] && activeStage(game, n.id))
-    .sort((a, b) => (b.energy![kind] ?? 0) - (a.energy![kind] ?? 0));
+    .filter((n) => (n.stage ?? 1) === 1 && n.energy?.[kind] !== undefined && map[n.id] !== kind && activeStage(game, n.id) && gain(n.id) > 1e-9)
+    .sort((a, b) => gain(b.id) - gain(a.id));
   for (const n of free) {
     if (energyFree(game, kind) < 1) break;
     if (setEnergy(game, n.id, kind)) changes++;
@@ -164,8 +168,20 @@ export function tickEnergy(game: Game, dt: number) {
     }
     let fed = 1;
     for (const [res, perMin] of Object.entries(def.upkeep)) {
-      const need = (used * perMin * dt) / 60;
+      let need = (used * perMin * dt) / 60;
       if (need <= 0) continue;
+      const full = need;
+      // Runde 3, Phase 6: Ersatzfutter zuerst (z. B. Spreu statt Getreide)
+      const alt = def.upkeepAlt?.[res];
+      if (alt && alt.per > 0) {
+        const altTake = dmin(game.res(alt.res), D(need * alt.per));
+        if (altTake.gt(ZERO)) {
+          game.subRes(alt.res, altTake);
+          game.addStat('upkeep:' + alt.res, altTake);
+          need -= altTake.toNumber() / alt.per;
+        }
+        if (need <= 1e-12) continue;
+      }
       const keep = game.resById.get(res)?.reserve ?? 0;
       const have = game.res(res).sub(keep).max(0);
       const take = dmin(have, D(need));
@@ -173,7 +189,7 @@ export function tickEnergy(game: Game, dt: number) {
         game.subRes(res, take);
         game.addStat('upkeep:' + res, take);
       }
-      fed = Math.min(fed, take.toNumber() / need);
+      fed = Math.min(fed, (full - need + take.toNumber()) / full);
     }
     game.energyFed[def.id] = fed;
     if (Math.abs(before - fed) > 0.01) game.dirty = true;

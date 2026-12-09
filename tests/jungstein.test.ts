@@ -49,7 +49,7 @@ describe('Migration v21 → v22', () => {
     delete raw.research.level;
     raw.res.grain = '0';
     const s = deserialize(JSON.stringify(raw), content);
-    expect(s.version).toBe(26); // 0.9.12: die Kette läuft weiter bis v26
+    expect(s.version).toBe(27); // 0.10.0: die Kette läuft weiter bis v27
     expect(s.research.queue).toEqual(['toolmaking', 'knots', 'pottery']);
     expect(s.research.progress).toBe(42);
     expect(s.research.level.firemaking).toBe(1);

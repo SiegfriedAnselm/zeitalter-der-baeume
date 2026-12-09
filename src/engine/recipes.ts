@@ -15,12 +15,19 @@ export function isMakeEffect(e: Effect): e is MakeEffect {
  */
 export function buildRecipes(nodes: NodeDef[], ageOf: (n: NodeDef) => number, blockAge?: number): RecipeDef[] {
   const out: RecipeDef[] = [];
+  const byId = new Map(nodes.map((n) => [n.id, n]));
   for (const n of nodes) {
+    // Epoche der Gebäude-Linie (Stufe I): Holzfäller IV bleibt ein Gebäude der Urzeit
+    const lineAge = ageOf(byId.get(n.base ?? n.id) ?? n);
     n.effects.forEach((e, i) => {
       if (!isMakeEffect(e)) return;
       const byproducts: Record<Id, Byproduct> = {};
+      // Runde 3, Phase 6: Nebenprodukte blockieren ab Epoche `blockAge` – nur bei Rezepten dieser Epoche und später
+      // (Epoche der Gebäude-Linie; ältere Gebäude bleiben bei „verfällt“, wie die Logistik ältere Gebäude bei 100 %
+      // lässt), außer das Rezept nennt selbst eine Epoche (`byproductsBlockFrom`).
+      const age = ageOf(n);
+      const blocked = e.byproductsBlockFrom ?? (blockAge !== undefined && lineAge >= blockAge ? blockAge : undefined);
       for (const [r, amount] of Object.entries(e.byproducts ?? {})) {
-        const blocked = e.byproductsBlockFrom ?? blockAge;
         byproducts[r] = blocked === undefined ? { amount } : { amount, blockedFromAge: blocked };
       }
       out.push({
@@ -32,7 +39,7 @@ export function buildRecipes(nodes: NodeDef[], ageOf: (n: NodeDef) => number, bl
         output: e.type === 'convert' ? e.output : { [e.res]: 1 },
         byproducts,
         cycleSec: e.perMin > 0 ? 60 / e.perMin : Infinity,
-        age: ageOf(n),
+        age,
         energy: e.energy ?? 0,
         ...(n.job ? { job: n.job } : {}),
       });

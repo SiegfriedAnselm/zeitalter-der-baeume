@@ -966,6 +966,7 @@ Siehe `ENTSCHEIDUNGEN.md`, Abschnitt „Runde 3, Phase 2.6 – Entrümpelung der
 - Tests 268 grün, Typecheck und Build grün; Sim unverändert (nur Oberfläche).
 
 ### Bekannte Probleme
+- Phase 6: Der Bot erreicht Epoche 5 in 60 h nicht – Wellenziel E5 (und schon E4 nach 31 h) zu hoch für ihn, und den Tribut (Eisenbarren, Nägel, Münzen) verbaut er laufend. Wellenziele gehören zu Phase 7 (Wellen-Aufbau neu).
 - In Epoche 9 sind die Bäume auf Ebene 2 groß (bis zu 8 belegte Ringe) – die Anfangsansicht zeigt alles, die Knoten sind dann klein; heranzoomen hilft.
 - Breitenschätzung der Beschriftung ist eine Faustregel (Cinzel); sehr lange Namen könnten knapp werden.
 - Sim wie 0.8.4: Stillstand in den ersten 30 min 4 min 15 s, erste Schwerter nie (unverändert, kein Teil dieser Phase).
@@ -1349,6 +1350,38 @@ Siehe `ENTSCHEIDUNGEN.md`, Abschnitt „Runde 3, Phase 5“.
 1. Alter Spielstand lädt; deine Bewohner haben dasselbe Level wie vorher.
 2. Passt das Lerntempo jetzt (Level 2 nach etwa 30 min, Hauptberuf nach etwa 2,5 h Arbeit)?
 3. Zieht sich die Urzeit (etwa 2 h bis zu 4 Hauptberufen) zu sehr?
+
+## Runde 3 – Phase 6: Eisenzeit/Antike – Nebenprodukte, Wasserkraft, Logistik ✅ (0.10.0, Spielstand v27)
+- **Neue Ketten (PK Epoche 4):** Rennofen macht jetzt **Roheisen + Schlacke**; **Grobschmiede** (Roheisen → Eisenbarren, Eisen → Nägel, Blei → Bleirohr; „Grobschmiede“, weil „Schmiede“ das Militärgebäude ist), **Bleimine** und **Bleihütte**, **Mühle** (Getreide → Mehl + Spreu), **Bäckerei** (Brot), **Räucherei** (Räucherfleisch), **Siederei** (Asche → Pottasche), **Wagnerei** (Karren), **Wegebau** (Schlacke + Stein → Straßen). Waffenschmied braucht Eisenbarren; Truppen ab Epoche 4 kosten Brot. Jedes neue Gut hat mindestens 3 Abnehmer.
+- **Nebenprodukte blockieren** ab Epoche 4 – nur bei Linien (Stufe I) aus Epoche 4 oder später (Holzfäller IV blockiert nicht wegen Rinde). Neuer Schalter **„Ablassen“** im Knoten-Blatt: das Gebäude läuft mit 75 %, das Nebenprodukt verfällt (`dumped:`). Status „Nebenprodukt X voll – steht“, Engpass-Hinweis in der Kette.
+- **Wasserkraft:** zweite Energie-Art auf der Engine aus Phase 5; Kategorie Wirtschaft › Wasserkraft mit **4 Wasserrädern** (Fluss-Plätze der Karte), je Rad 2 Antriebe; Anschluss Mühle (+100 %), Rennofen, Sägewerk. Ochsen fressen jetzt zuerst **Spreu** (2 Spreu = 1 Getreide). Energie-Automatik wechselt auf die stärkere Art, wenn eine Einheit frei ist.
+- **Logistik:** Wirtschaft › **Fuhrwesen** mit Trägerdienst (Bewohner als Träger), Wagnerei und Wegebau. Gebäude aus Linien ab Epoche 4 liefern ohne Träger 70 %, mit genug Trägern 100 %; Karren verdoppeln einen Träger (verschleißen), Straßen +0,5 % je Stück bis +50 % (verfallen langsam). Anzeige „Lieferung x %“ im Blatt, im Status und als Leiste im Fuhrwesen.
+- **Aufstieg ins Mittelalter:** Tribut Eisenbarren 150, Nägel 150, Brot 50, Räucherfleisch 60, Bleirohr 40, Münzen 300, Marmor 200, Glaubenspunkte 200; **Meilenstein 20 Soldaten, davon 10 Schwertkämpfer, und 5 Träger im Einsatz** (neue Bedingungen `soldiers`, `carriers`).
+- **Soldaten entlassen** („1 entlassen“ im Ausbildungs-Block): Platz frei für eine stärkere Einheit, Ausrüstung kommt zurück – sonst ist die in Epoche 4 voll ausgebaute Kaserne mit Speerträgern eine Sackgasse.
+- Umbenennungen: Universität → **Lyzeum** (der Name ist für Epoche 9 frei), Schulen → **Volksbildung**, Glaube → **Glaubenspunkte**, Eisen → **Eisenbarren**.
+- **3D-Karte:** Plätze von „geplant“ auf echte Knoten (Grobschmiede, Wagnerei, Wegebau, Mühle, Bäckerei, Siederei, Räucherei, Bleimine, Wasserräder 1–4), Reserveplatz `s_erz_res1` ist die Bleihütte; Modelle für alle neuen Plätze.
+- **Migration v26 → v27:** Wer schon einen Rennofen hat, bekommt die Grobschmiede auf Level 1 (sonst stünde die Eisenkette), Chronik-Eintrag.
+- **Bot/Sim:** Bot teilt Träger ein, lässt bei vollem Nebenprodukt ab, bildet die Meilenstein-Einheit gezielt aus (entlässt bei voller Kaserne), lässt Vorstufen fehlender Güter laufen, darf für ein neues Ziel-Kettenglied Gespartes ausgeben. `npm run sim` hat einen Abschnitt „Phase 6“ (eigener 6-h-Lauf ab Epoche 4, zwei Bots „verteilen + ablassen“ gegen „ohne“): Eisenbarren und Brot kommen an, kein Stillstand, beide Wege spielbar; Holz und Schilf gehen in Epoche 4 auf.
+- **Tests:** neu `tests/eisenzeit.test.ts` (17 Tests: Blockade, Ablassen, Abnehmer, Wasserkraft, Spreu, Logistik, Karren/Straßen, Meilenstein, Entlassen, Migration v27); abgelöste Tests umgeschrieben: Versionsnummer v27, „Mehl/Brot gibt es nicht“ → „erst ab Epoche 4“, Forschungstest (E5 hat jetzt einen Meilenstein).
+
+### Offen nach der Prüfung (Antigravity, 4 Runden – letzter Bericht `.tmp/agy-report.md`)
+Alle gemeldeten Fehler sind behoben und selbst nachgeprüft (376 Tests grün, Sim ohne Stillstand). Eine fünfte Prüfrunde gab es nicht mehr, deshalb nicht von Antigravity bestätigt:
+- Mittelkreis mit langen Namen (WASSERKRAFT, FUHRWESEN) wird jetzt gestaucht – auf den Fotos im Hellmodus noch nicht geprüft.
+- Knopf „1 entlassen“ (≥ 44 px) noch nicht auf Fotos geprüft.
+- Bot erreicht Epoche 5 in 60 h nicht: Meilenstein nach 1 d 13 h erfüllt, aber **Wellenziel E5** nie (wie schon E4, offenes Thema aus Phase 5) und den **Tribut** spart er nicht an, weil er Eisen, Nägel und Münzen laufend verbaut, solange die Welle fehlt.
+- „Jede Minute etwas Neues“ in Stunde 1: längste Lücke 2 min 24 s (vorbestehend, 0.9.12: 2 min 01–2 min 35).
+
+### Bitte auf dem Handy testen (0.10.0)
+1. Alten Spielstand laden: Ist die Grobschmiede da (wenn du einen Rennofen hattest), läuft die Eisenkette weiter (Roheisen → Eisenbarren)?
+2. Rennofen mit voller Schlacke: steht er mit „Nebenprodukt Schlacke voll – steht“? Hilft „Ablassen“ (läuft mit 75 %)?
+3. Wegebau, Siederei und Spreu-Futter: nehmen sie Schlacke, Asche und Spreu ab?
+4. Wirtschaft › Fuhrwesen: Bewohner als Träger einteilen – steigt „Lieferung x %“ von 70 % auf 100 %? Karren und Straßen sichtbar?
+5. Wirtschaft › Wasserkraft: Wasserrad bauen, Antrieb an die Mühle anschließen – Text und Tempo richtig?
+6. Mühle → Bäckerei → Brot: kommt Brot an und kosten Schwertkämpfer/Reiter Brot?
+7. Aufstieg ins Mittelalter im Dorf-Blatt: Tribut und Meilenstein (Soldaten, Schwertkämpfer, Träger) verständlich?
+8. Kaserne voll: „1 entlassen“ im Blatt einer Einheit – macht es Platz für Schwertkämpfer?
+9. Mittelkreis „WASSERKRAFT“/„FUHRWESEN“ hell und dunkel lesbar?
+10. Lyzeum, Volksbildung, Glaubenspunkte: neue Namen überall richtig?
 
 ## Offen / Ideen für später
 - Wellen: Der Bot hängt ohne Prestige lange um Welle 19 (2–5 h) und erreicht nach 20 h etwa Welle 59; der Gegnerschaden (×1,15/Welle) überholt die Mauer schnell. Spielbar, aber für echte Spieler beobachten.

@@ -1,5 +1,5 @@
 // Militär (Phase 5): Ausbildung im Blatt einer Einheit, Warteschlange, Nachschub; Miliz-Übersicht.
-import { armyCap, armyUsed, cancelOrder, militiaDef, militiaStats, setRefill, soldierCost, train, trainBlock, trainSec, troop, unitDef } from '../engine/army';
+import { armyCap, armyUsed, cancelOrder, dismiss, militiaDef, militiaStats, setRefill, soldierCost, train, trainBlock, trainSec, troop, unitDef } from '../engine/army';
 import { D, fmt, fmtTime } from '../engine/num';
 import { isWounded } from '../engine/residents';
 import type { Id } from '../engine/types';
@@ -55,7 +55,15 @@ export function TrainControl({ id }: { id: Id }) {
         Trupp <b>{t.plain + t.geared}</b> ({t.plain} einfach, {t.geared} ausgerüstet) · {bName}: {used} / {cap} Plätze
       </p>
       {block?.kind === 'locked' && <p class="hint">Erst Level 1 drillen, dann lassen sich Soldaten ausbilden.</p>}
-      {block?.kind === 'cap' && <p class="hint">{bName} ist voll – ein höheres Level bringt mehr Plätze.</p>}
+      {block?.kind === 'cap' && <p class="hint">{bName} ist voll – ein höheres Level bringt mehr Plätze, oder du entlässt Soldaten einer anderen Einheit.</p>}
+      {t.plain + t.geared > 0 && (
+        <div class="row" style={{ gap: 8, margin: '6px 0' }}>
+          <button class="btn" onClick={() => (dismiss(g, u.id, 1), s.emit())} aria-label={`1 ${u.name} entlassen`}>
+            1 entlassen
+          </button>
+          <span class="mute small">Macht einen Platz frei; Ausrüstung kommt zurück ins Lager.</span>
+        </div>
+      )}
       {block?.kind !== 'locked' && (
         <>
           {row(false)}

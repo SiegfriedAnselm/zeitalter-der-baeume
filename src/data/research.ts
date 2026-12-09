@@ -193,8 +193,8 @@ export const research: ResearchDef[] = [
   // ---------------------------------------------------------------- Eisenzeit
   {
     id: 'ironworking', category: 'r_craft', ring: 4, name: 'Eisenverhüttung', icon: 'iron', knowledge: 250, time: 2700, requires: ['metallurgy'],
-    desc: '+10 % Eisen. Schlüssel für Rennofen L5 und Eisenmine L5.',
-    eureka: { cond: { stat: 'made:iron', gte: 100 }, text: '100 Eisen geschmolzen' },
+    desc: '+10 % Eisenbarren. Schlüssel für Rennofen L5 und Eisenmine L5.',
+    eureka: { cond: { stat: 'made:pigIron', gte: 100 }, text: '100 Roheisen geschmolzen' },
     effects: [{ type: 'stat', key: 'prod%:iron', amount: 0.1 }],
   },
   {
@@ -234,8 +234,22 @@ export const research: ResearchDef[] = [
     effects: [{ type: 'stat', key: 'prod%:swords', amount: 0.1 }],
   },
   {
+    // Runde 3, Phase 6 (UMBAU-PLAN 2.4): Logistik 1 – Träger für die Gebäude der Eisenzeit
+    id: 'logistics1', category: 'r_society', ring: 4, name: 'Logistik', icon: 'resources', knowledge: 300, time: 2400, requires: ['wheel'],
+    desc: 'Wer trägt was wohin? Öffnet das Fuhrwesen (Wirtschaft) mit dem Trägerdienst. +10 % Tragkraft der Träger.',
+    eureka: { cond: { node: 'mill' }, text: 'Die erste Mühle' },
+    effects: [{ type: 'stat', key: 'carry%', amount: 0.1 }],
+  },
+  {
+    // Runde 3, Phase 6 (PK 0.2a): Wasserräder auf den Fluss-Plätzen
+    id: 'waterwheel', category: 'r_craft', ring: 4, name: 'Wasserrad', icon: 'wave', knowledge: 400, time: 3000, requires: ['wheel'],
+    desc: 'Der Fluss dreht ein Rad: Öffnet die Wasserkraft (Wirtschaft). Je Rad zwei Antriebe für Mühle, Blasebalg oder Säge. +10 % Wasserkraft.',
+    eureka: { cond: { stat: 'made:nails', gte: 40 }, text: '40 Nägel geschmiedet' },
+    effects: [{ type: 'stat', key: 'energy%:water', amount: 0.1 }],
+  },
+  {
     id: 'roads', category: 'r_craft', ring: 4, name: 'Straßenbau', icon: 'gear', knowledge: 450, time: 5400, requires: ['wheel', 'mathematics'],
-    desc: '+5 % Lieferung. Schlüssel für Logistik Stufe III.',
+    desc: '+5 % Lieferung. Öffnet den Wegebau (Fuhrwesen). Schlüssel für Logistik Stufe III.',
     eureka: { cond: { node: 'carts', level: 3 }, text: 'Ochsenkarren auf Level 3' },
     effects: [{ type: 'stat', key: 'x:delivery', amount: 0.05 }],
   },
@@ -261,7 +275,7 @@ export const research: ResearchDef[] = [
   {
     id: 'philosophy', category: 'r_science', ring: 4, name: 'Philosophie', icon: 'book', knowledge: 800, time: 900, requires: ['mathematics'],
     desc: 'Denken über das Denken: +10 % Forschungstempo. Nötig für die Antike.',
-    eureka: { cond: { node: 'university' }, text: 'Universität gegründet' },
+    eureka: { cond: { node: 'university' }, text: 'Lyzeum gegründet' },
     effects: [{ type: 'stat', key: 'research%', amount: 0.1 }],
   },
   {
