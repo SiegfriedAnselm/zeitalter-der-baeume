@@ -8,11 +8,13 @@
 .EXAMPLE
   .\scripts\ki-modelle\erzeugen.ps1 -Test
 .EXAMPLE
-  .\scripts\ki-modelle\erzeugen.ps1 -Nur campfire,bloomery,mill -Modus bilder -Varianten 3
+  .\scripts\ki-modelle\erzeugen.ps1 -Nur campfire,bloomery,bakery -Modus bilder -Varianten 3
 .EXAMPLE
-  .\scripts\ki-modelle\erzeugen.ps1 -Nur campfire,bloomery,mill -Modus 3d -Engine trellis2 -Profil clean
+  .\scripts\ki-modelle\erzeugen.ps1 -Nur campfire,bloomery,bakery -Modus 3d -Engine trellis2 -Profil clean
 .EXAMPLE
-  .\scripts\ki-modelle\erzeugen.ps1 -Nur campfire,bloomery,mill -Modus 3d -Engine spar3d
+  .\scripts\ki-modelle\erzeugen.ps1 -Nur campfire,bloomery,bakery -Modus 3d -Engine spar3d
+.EXAMPLE
+  .\scripts\ki-modelle\erzeugen.ps1 -Epoche 1-4 -Bauart fest -Modus bilder -Varianten 3
 #>
 
 param(
@@ -22,6 +24,8 @@ param(
     [string]$Kategorie = "",
     [ValidateSet("", "vorhanden", "geplant")]
     [string]$Status = "",
+    [ValidateSet("", "fest", "beweglich")]
+    [string]$Bauart = "",
     [ValidateSet("bilder", "3d", "beides")]
     [string]$Modus = "beides",
     [int]$Varianten = 3,
@@ -63,6 +67,7 @@ if ($Epoche) { $pyArgs += @("--epoche", $Epoche) }
 if ($Kette) { $pyArgs += @("--kette", $Kette) }
 if ($Kategorie) { $pyArgs += @("--kategorie", $Kategorie) }
 if ($Status) { $pyArgs += @("--status", $Status) }
+if ($Bauart) { $pyArgs += @("--bauart", $Bauart) }
 $pyArgs += @("--modus", $Modus, "--varianten", "$Varianten", "--seed", "$Seed", "--bild-modell", $BildModell, "--engine", $Engine)
 if ($MitStufen) { $pyArgs += "--mit-stufen" }
 if ($Ueberschreiben) { $pyArgs += "--ueberschreiben" }

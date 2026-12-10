@@ -15,9 +15,10 @@ und wandelt den ausgewählten Favoriten in ein texturiertes PBR-.glb-Modell um:
 
 Beispiele:
   python erzeugen.py --test
-  python erzeugen.py --nur campfire,bloomery,mill --modus bilder --varianten 3
-  python erzeugen.py --nur campfire,bloomery,mill --modus 3d --engine trellis2 --profil clean
-  python erzeugen.py --nur campfire,bloomery,mill --modus 3d --engine spar3d
+  python erzeugen.py --nur campfire,bloomery,bakery --modus bilder --varianten 3
+  python erzeugen.py --nur campfire,bloomery,bakery --modus 3d --engine trellis2 --profil clean
+  python erzeugen.py --nur campfire,bloomery,bakery --modus 3d --engine spar3d
+  python erzeugen.py --epoche 1-4 --bauart fest --modus bilder --varianten 3
 """
 
 from __future__ import annotations
@@ -133,6 +134,8 @@ def filter_buildings(data: dict[str, Any], args: argparse.Namespace) -> list[dic
         if cats is not None and str(entry.get("kategorie", "")).lower() not in cats:
             continue
         if args.status and str(entry.get("status", "")).lower() != args.status.lower():
+            continue
+        if args.bauart and str(entry.get("bauart", "fest")).lower() != args.bauart.lower():
             continue
         selected.append(entry)
 
@@ -644,11 +647,12 @@ def build_parser() -> argparse.ArgumentParser:
     )
     p.add_argument("--liste", type=Path, default=DEFAULT_LIST_PATH, help="Pfad zu gebaeude.json")
     p.add_argument("--ausgabe", type=Path, default=Path("./ki-ausgabe"), help="Ausgabeordner für Bilder & Roh-GLBs")
-    p.add_argument("--nur", type=str, default=None, help="Komma-Liste von Modell-IDs, Platz-IDs oder Namen (z. B. campfire,bloomery,mill)")
+    p.add_argument("--nur", type=str, default=None, help="Komma-Liste von Modell-IDs, Platz-IDs oder Namen (z. B. campfire,bloomery,bakery)")
     p.add_argument("--epoche", type=str, default=None, help="Epochen-Filter (z. B. 1 oder 1-4 oder 1,4)")
     p.add_argument("--kette", type=str, default=None, help="Sektor-Filter (z. B. kern,eisen,nahrung)")
     p.add_argument("--kategorie", type=str, default=None, help="Kategorie-Filter (gebaeude,zone,wunder,turm)")
     p.add_argument("--status", choices=["vorhanden", "geplant"], default=None, help="Nur vorhandene oder geplante Gebäude")
+    p.add_argument("--bauart", choices=["fest", "beweglich"], default=None, help="Nur feste oder bewegliche Gebäude (Grundkörper ohne bewegliches Teil)")
     p.add_argument("--mit-stufen", action="store_true", help="Auch optionale Stufen-Varianten (_s1/_s2/_s3) erzeugen")
     p.add_argument("--modus", choices=["bilder", "3d", "beides"], default="beides", help="Nur Bilder, nur 3D oder beides")
     p.add_argument("--varianten", type=int, default=3, help="Anzahl Bild-Vorschläge je Gebäude (Standard: 3)")
@@ -674,10 +678,16 @@ def main() -> int:
 
     if args.test:
         check_environment(args)
-        print(f"\ngebaeude.json geladen: {data.get('anzahl', len(data.get('gebaeude', [])))} Einträge insgesamt")
+        print(
+            f"\ngebaeude.json geladen: {data.get('anzahl', len(data.get('gebaeude', [])))} Einträge insgesamt "
+            f"({data.get('anzahlFest', '?')} fest, {data.get('anzahlBeweglich', '?')} beweglich)"
+        )
         print(f"Ausgewählt durch Filter: {len(items)} Einträge")
         for it in items[:15]:
-            print(f"  - {it['id']:18s} | E{it['epoche']:<2d} | {it['name']} ({it['ketteId']})")
+            bauart = it.get("bauart", "fest")
+            teil = it.get("beweglichesTeil", {}).get("teilName")
+            zusatz = f" → +{teil}" if teil else ""
+            print(f"  - {it['id']:18s} | E{it['epoche']:<2d} | {bauart:9s} | {it['name']} ({it['ketteId']}){zusatz}")
         if len(items) > 15:
             print(f"  … und {len(items) - 15} weitere")
         return 0

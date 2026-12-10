@@ -22,6 +22,193 @@ export interface TierVariant {
   zusatz: string;
 }
 
+export type Bauart = 'fest' | 'beweglich';
+
+export interface MovablePartInfo {
+  /** Wiederverwendbare Kennung des beweglichen Einzelteils (z. B. part_waterwheel). */
+  teilId: string;
+  /** Deutscher Name des beweglichen Teils. */
+  teilName: string;
+  /** Kurze Beschreibung der Bewegung in Three.js. */
+  bewegung: string;
+  /** Wo das bewegliche Teil am festen Grundkörper sitzt. */
+  anbau: string;
+  /** Empfohlene Herkunft des beweglichen Teils: sauber rund in Three.js-PBR oder separates KI-GLB. */
+  quelle: 'threejs-pbr' | 'ki-separat';
+}
+
+/**
+ * Alle Gebäude/Objekte mit einem echten beweglichen 3D-Bauteil (22 von 215).
+ * Ihre Grundkörper-Prompts in BUILDING_PROMPTS erzeugen bewusst nur den festen Teil
+ * OHNE das bewegliche Bauteil, damit Three.js Rad, Flügel, Geschütz o. Ä. sauber drehen kann.
+ * Alle übrigen 193 Objekte sind `fest` (reine Effekte wie Rauch/Flammen/Fensterlicht legt Three.js oben drauf).
+ */
+export const MOVABLE_BUILDINGS: Record<string, MovablePartInfo> = {
+  // ── Wasserräder (6 Gebäude teilen sich ein sauberes PBR-Wasserrad) ──
+  mill: {
+    teilId: 'part_waterwheel',
+    teilName: 'Wasserrad',
+    bewegung: 'Rotation um Seitenachse',
+    anbau: 'Seitenwand mit hölzerner Wasserzulauf-Rinne',
+    quelle: 'threejs-pbr',
+  },
+  waterwheel: {
+    teilId: 'part_waterwheel',
+    teilName: 'Wasserrad',
+    bewegung: 'Rotation im Mühlkanal',
+    anbau: 'Mittige Achslager im Steinkanal',
+    quelle: 'threejs-pbr',
+  },
+  hammerworks: {
+    teilId: 'part_waterwheel',
+    teilName: 'Wasserrad + Schwanzhammer',
+    bewegung: 'Rad-Rotation & Hammer-Schlag',
+    anbau: 'Seitenwand mit Antriebswelle',
+    quelle: 'threejs-pbr',
+  },
+  fullingmill: {
+    teilId: 'part_waterwheel',
+    teilName: 'Wasserrad',
+    bewegung: 'Rotation um Seitenachse',
+    anbau: 'Seitenwand mit Achsstumpf',
+    quelle: 'threejs-pbr',
+  },
+  blastfurnace: {
+    teilId: 'part_waterwheel',
+    teilName: 'Gebläse-Wasserrad',
+    bewegung: 'Rotation am Gebläse-Anbau',
+    anbau: 'Seitenwand des Gebläsehauses',
+    quelle: 'threejs-pbr',
+  },
+  papermill: {
+    teilId: 'part_waterwheel',
+    teilName: 'Wasserrad',
+    bewegung: 'Rotation um Seitenachse',
+    anbau: 'Seitenwand mit Achsstumpf',
+    quelle: 'threejs-pbr',
+  },
+
+  // ── Wind-Rotoren (2 Gebäude) ──
+  b_windmill: {
+    teilId: 'part_windmill_sails',
+    teilName: 'Windmühlenflügel',
+    bewegung: 'Rotation der Flügelwelle',
+    anbau: 'Vorderer Hauben-Achsstumpf',
+    quelle: 'threejs-pbr',
+  },
+  w_tower: {
+    teilId: 'part_wind_turbine',
+    teilName: 'Windturbinen-Rotor',
+    bewegung: 'Kontinuierliche Rotor-Drehung',
+    anbau: 'Oberer Naben-Ring',
+    quelle: 'threejs-pbr',
+  },
+
+  // ── Mechanische Industrie- & Werk-Teile (7 Gebäude) ──
+  observatory: {
+    teilId: 'part_observatory_dome',
+    teilName: 'Drehbare Sternwarten-Kuppel mit Fernrohr',
+    bewegung: 'Langsame 360°-Drehung (Y-Achse)',
+    anbau: 'Oberer Ringkranz des Turms',
+    quelle: 'threejs-pbr',
+  },
+  coalpit: {
+    teilId: 'part_pulley_wheel',
+    teilName: 'Förderturm-Seilscheibe',
+    bewegung: 'Rotation der Seilscheibe',
+    anbau: 'Oberes Förderturm-Achslager',
+    quelle: 'threejs-pbr',
+  },
+  pumpworks: {
+    teilId: 'part_pump_beam',
+    teilName: 'Balancier-Hebel & Pumpengestänge',
+    bewegung: 'Auf- und Ab-Wippen',
+    anbau: 'Oberes Mauerlager am Giebel',
+    quelle: 'threejs-pbr',
+  },
+  cementworks: {
+    teilId: 'part_rotary_kiln',
+    teilName: 'Drehrohrofen-Trommel',
+    bewegung: 'Rotation um Längsachse',
+    anbau: 'Gemauerte Stützpfeiler',
+    quelle: 'threejs-pbr',
+  },
+  mixingplant: {
+    teilId: 'part_mixer_drum',
+    teilName: 'Rotierende Mischtrommel',
+    bewegung: 'Rotation um Trommelachse',
+    anbau: 'Offenes Stahlgerüst',
+    quelle: 'threejs-pbr',
+  },
+  oilrig: {
+    teilId: 'part_pumpjack_beam',
+    teilName: 'Pferdekopf-Pumpenarm',
+    bewegung: 'Auf- und Ab-Wippen',
+    anbau: 'Zentrales Stahlgestell-Lager',
+    quelle: 'threejs-pbr',
+  },
+  w_elevator: {
+    teilId: 'part_elevator_climber',
+    teilName: 'Aufzugs-Kapsel (Climber) & Seil',
+    bewegung: 'Auf- und Abfahrt entlang des Seils',
+    anbau: 'Zentrale Startring-Führung',
+    quelle: 'threejs-pbr',
+  },
+
+  // ── Drehbare Turm-Geschütze (4 Türme) ──
+  tw_ballista: {
+    teilId: 'part_ballista',
+    teilName: 'Drehbare Balliste',
+    bewegung: 'Ausrichtung auf Ziel (Y-Achse)',
+    anbau: 'Dachplattform-Drehpodest',
+    quelle: 'ki-separat',
+  },
+  tw_trebuchet: {
+    teilId: 'part_trebuchet',
+    teilName: 'Trebuchet-Gestell & Wurfarm',
+    bewegung: 'Drehung & Wurfarm-Schwung',
+    anbau: 'Bastionsdach-Drehring',
+    quelle: 'ki-separat',
+  },
+  tw_mortar: {
+    teilId: 'part_mortar',
+    teilName: 'Drehbarer Mörser auf Lafette',
+    bewegung: 'Ausrichtung auf Ziel (Y-Achse)',
+    anbau: 'Mittlerer Geschützring der Redoute',
+    quelle: 'ki-separat',
+  },
+  tw_laser: {
+    teilId: 'part_laser_turret',
+    teilName: 'Drehbarer Laser-Kopf',
+    bewegung: 'Drehung & Ausrichtung auf Ziel',
+    anbau: 'Oberer Turm-Drehring',
+    quelle: 'ki-separat',
+  },
+
+  // ── Schwebende Magie-Elemente in Epoche 10 (3 Gebäude) ──
+  runeworks: {
+    teilId: 'part_floating_crystal',
+    teilName: 'Schwebender Kristall-Obelisk',
+    bewegung: 'Schweben & langsame Rotation',
+    anbau: 'Über dem Runenkreis im Hof',
+    quelle: 'threejs-pbr',
+  },
+  leywell: {
+    teilId: 'part_floating_monoliths',
+    teilName: 'Kreisende Runen-Monolithen',
+    bewegung: 'Umkreisen & Schweben über Brunnenbecken',
+    anbau: 'Ring über dem Brunnenbecken',
+    quelle: 'threejs-pbr',
+  },
+  artifactsmith: {
+    teilId: 'part_floating_ring',
+    teilName: 'Schwebender Goldring',
+    bewegung: 'Rotation & Schweben über Kristall-Amboss',
+    anbau: 'Über dem zentralen Kristall-Amboss',
+    quelle: 'threejs-pbr',
+  },
+};
+
 /**
  * Globaler Stil-Rahmen: gleiches diffuses Tageslicht (keine harten Schatten, damit Three.js-Sonne/Mond
  * sauber beleuchten kann), gleiche 3/4-Vogelperspektive, freigestellt auf neutralem Grau (#d8d8d8).
@@ -135,7 +322,7 @@ export const BUILDING_PROMPTS: Record<string, string> = {
   priests: 'a Classical stone priestly residence and cloister house with plastered walls, small colonnaded porch, terracotta tiles and ceremonial stone urns',
   pilgrims: 'a Classical stone-paved pilgrim shrine gate and covered stone rest pavilion with low limestone walls, votive niches and worn stone steps',
   siegeworks: 'a medieval siege engineering workshop with massive timber framing, wooden crane hoist, heavy timber beams, coiled ropes and a partially assembled wooden catapult frame',
-  observatory: 'a Renaissance stone and brick astronomical observatory tower with a rotating patinated copper dome, slit opening, brass telescope tube and arched sandstone windows',
+  observatory: 'a Renaissance cylindrical stone-and-brick astronomical observatory tower base with arched sandstone windows, carved stone cornice and a clean flat circular copper track ring on top ready for a separate rotating dome (no dome or telescope on top)',
   b_barracks: 'a prehistoric warrior long-hut fortified with sharpened timber stakes, heavy animal-hide roof, stone weapon racks with clubs and bone spears at the entrance',
   b_range: 'a prehistoric archery and sling training shelter with a wooden lean-to roof, lashed reed target mats on wooden frames and bundles of flint stones and spears',
   b_camp: 'a prehistoric war-camp compound with three hide tents around a central gravel yard, lashed wooden palisade corner posts and racks of primitive shields',
@@ -159,7 +346,7 @@ export const BUILDING_PROMPTS: Record<string, string> = {
   artists: 'a Classical sculptor atelier with a stone colonnaded studio, terracotta tile roof, timber crane jib and unfinished white marble statues and column capitals',
   schools: 'a Classical public schoolhouse with rectangular plastered limestone walls, shaded columned portico, terracotta roof and carved stone entrance steps',
   festivals: 'a Classical festive plaza pavilion with stone-paved circular terrace, four carved limestone pillars, draped woven cloth canopy and ceremonial bronze braziers',
-  runeworks: 'a mystical stone rune-carving workshop with dark carved basalt walls, glowing inlaid gold rune circles on the floor, floating crystal obelisk spire and gothic arches',
+  runeworks: 'a mystical stone rune-carving workshop with dark carved basalt walls, gothic arches and an open courtyard floor inlaid with a glowing gold rune circle pedestal (no floating crystal or levitating objects)',
   stonecollector: 'a prehistoric stone-gathering site with scattered fieldstone boulders, mossy flint outcrops, wicker carrying baskets and crude wooden digging levers',
   quarry: 'a Neolithic open terraced limestone quarry pit with stepped raw rock faces, wooden ramp, timber tripod hoist and piles of rough quarried stone blocks',
   claypit: 'a Neolithic excavated wet clay pit with stepped earthen banks, wooden plank walkways, wicker baskets filled with raw gray-ochre clay and wooden spades',
@@ -167,8 +354,8 @@ export const BUILDING_PROMPTS: Record<string, string> = {
   sandpit: 'a futuristic automated silica sand extraction facility with stepped pale sand terraces, clean white composite hopper silos and compact electric conveyor boom',
   gravelcrusher: 'a 19th-century industrial steam-powered stone crusher plant with dark riveted iron hopper, red brick engine house, heavy steel jaw-crusher chute and gravel piles',
   w_pyramid: 'a monumental ancient stepped limestone pyramid wonder with crisp weathered sandstone blocks, grand entrance stairway, flanking stone obelisks and gilded capstone',
-  cementworks: 'an early industrial Portland cement works with a long inclined rotary steel kiln drum, red brick furnace tower, soot-stained smokestack and limestone silos',
-  mixingplant: 'an industrial concrete batching plant with riveted steel aggregate hoppers, corrugated iron chute tower, rotating mixing drum and stone foundation pad',
+  cementworks: 'an early industrial Portland cement works with a red brick furnace tower, soot-stained brick smokestack, limestone silos and two low stepped concrete roller piers with an open gap between them (no rotary kiln drum mounted)',
+  mixingplant: 'an industrial concrete batching plant with riveted steel aggregate hoppers, corrugated iron chute tower, stone foundation pad and an open lower steel cradle frame ready for a separate mixing drum (no rotating drum mounted)',
   datacenter: 'a sleek futuristic hyper-scale data center building with matte white modular composite walls, dark louvered cooling arrays, rooftop solar fins and soft cyan status light strips',
   ailab: 'a futuristic AI research institute with curved white ceramic-composite architecture, large tinted glass dome, cylindrical quantum server core and subtle cyan lighting',
   ethicscouncil: 'a futuristic civic ethics council hall with balanced circular white stone-and-composite rotunda, clean vertical glass fins, symmetrical ramps and calm architectural lines',
@@ -193,7 +380,7 @@ export const BUILDING_PROMPTS: Record<string, string> = {
   coppermine: 'a Bronze Age copper mine entrance cut into a rocky hillside with heavy timber pit-props, wooden ore chute, woven ore baskets and greenish malachite copper ore heaps',
   tinmine: 'a Bronze Age tin mine adit in rugged gray rock with timber tunnel framing, wooden windlass hoist, ore sorting trough and heaps of dark tin ore stones',
   leadmine: 'an Iron Age hillside lead mine portal with sturdy mortared stone arch, timber shoring beams, iron-bound ore cart tracks and gray galena ore piles',
-  coalpit: 'a Renaissance coal mine headframe with heavy oak timber winding tower, pulley wheel, dark brick hoist house and mounds of black bituminous coal',
+  coalpit: 'a Renaissance coal mine headframe with heavy oak timber A-frame winding tower having an open top axle fork (no pulley wheel mounted), dark brick hoist house and mounds of black bituminous coal',
   lithiummine: 'a futuristic clean lithium extraction facility with white modular brine-processing tanks, terraced pale evaporation basins and sleek titanium pipework',
   manaspring: 'a magical natural mana spring nexus with a carved basalt stone basin, swirling luminous cyan-violet crystal formations and ancient golden runic boundary stones',
   w_cathedral: 'a towering medieval Gothic cathedral wonder built of pale carved limestone with soaring twin bell towers, flying buttresses, pointed arches and intricate stained-glass rose window',
@@ -212,8 +399,8 @@ export const BUILDING_PROMPTS: Record<string, string> = {
   toolsmith: 'an Iron Age toolmaker smithy with mortared stone base, tiled roof, wooden workbench porch, stone grinding wheel on a wooden frame and racks of forged iron axes, sickles and chisels',
   steelworks: 'a medieval master steel forge with robust cut stone walls, twin brick chimneys, timber-framed upper loft, water-trough quench tank and iron-strapped crates of steel bars',
   mint: 'a Classical Antiquity civic mint house with refined limestone ashlar facade, iron-barred windows, terracotta roof, small smelting chimney and bronze coin chests at the portico',
-  blastfurnace: 'a Renaissance tall stone-and-brick blast furnace tower with massive battered masonry stack, wooden charging ramp bridge, waterwheel bellows shed and slag heap',
-  hammerworks: 'a medieval water-powered trip-hammer forge built of dark stone and heavy oak beams, featuring an external wooden waterwheel shaft, massive iron-headed tilt hammer and stone chimney',
+  blastfurnace: 'a Renaissance tall stone-and-brick blast furnace tower with massive battered masonry stack, wooden charging ramp bridge, side timber bellows shed with a clean flat wall and iron axle socket (no waterwheel attached) and dark slag heap',
+  hammerworks: 'a medieval trip-hammer iron forge built of dark stone and heavy oak beams with a tall stone chimney, open timber work bay, heavy iron anvil block and a clean side stone wall with an iron axle bearing port (no external waterwheel attached)',
   cartwright: 'an Iron Age wainwright and cart-maker workshop with timber-and-clay walls, tiled roof, open carpentry bay, leaning wooden spoked wheels and a half-built wooden handcart',
   roadworks: 'an Iron Age road-builders depot with a stone-and-timber tool shed, stacked flat paving flagstones, heaps of crushed gray slag gravel and wooden wheelbarrows',
   conveyor: 'a 19th-century industrial transfer house with red brick machinery tower, elevated steel-truss inclined conveyor belt gallery and cast-iron hopper chute',
@@ -225,7 +412,7 @@ export const BUILDING_PROMPTS: Record<string, string> = {
   w_dome: 'a magnificent Renaissance domed cathedral wonder inspired by Florence, featuring an octagonal terracotta ribbed dome, white-and-green marble cladding, lantern cupola and arched nave',
   w_palace: 'a grand 19th-century neoclassical imperial palace wonder with symmetrical sandstone wings, grand pillared portico, mansard slate roofs, gilded ironwork and sweeping stone steps',
   stud: 'a medieval horse stud farm with a stone-and-timber barn, steep shingled roof, wooden fenced training corral, hay loft overhang and stone watering trough',
-  leywell: 'a magical glowing Ley-Line wellhead monument with a circular carved marble-and-basalt fountain ring, levitating etched rune monoliths and a radiant violet arcane energy column',
+  leywell: 'a magical Ley-Line wellhead monument with a circular carved marble-and-basalt fountain basin inlaid with gold runes and a sunken central arcane well socket (no levitating monoliths or floating energy beams)',
   steamengine: 'a 19th-century brick steam boiler house with a massive riveted horizontal black iron boiler, brass pressure gauges, tall red brick smokestack and coal bunker',
   factory: 'a 19th-century multi-story red brick machine factory with tall arched grid windows, sawtooth roof skylights, iron fire escape and brick chimney stack',
   locoworks: 'a 19th-century locomotive assembly roundhouse-style brick hall with massive arched timber-and-iron bay doors, overhead steel crane girder and short track stub',
@@ -250,8 +437,8 @@ export const BUILDING_PROMPTS: Record<string, string> = {
   gunsmith: 'a Renaissance musket and gunsmith workshop with brick facade, sandstone window trim, small iron forge chimney and wooden racks of matchlock muskets',
   fletcher: 'a Bronze Age fletcher arrow-making workshop with mudbrick walls, reed overhang, wooden feather-trimming bench and bundles of fletched bronze-tipped arrows in barrels',
   sulfurpit: 'a Renaissance volcanic sulfur extraction pit with terraced yellowish-ochre rock ledges, wooden plank ramps, stone melting pots and stacked crates of bright yellow sulfur',
-  oilrig: 'a modern onshore steel oil pumpjack derrick on a weathered concrete pad with nodding horsehead beam, steel lattice tower, storage tank and utility pipes',
-  w_tower: 'a monumental modern architectural Tower of the Winds wonder combining sculpted reinforced concrete, sleek brushed steel spire, aerodynamic wind-turbine fins and glass observation ring',
+  oilrig: 'a modern onshore steel oil pump base on a weathered concrete pad featuring a dark steel A-frame Samson post with an empty top pivot bearing (no nodding horsehead walking beam attached), cylindrical steel storage tank and utility pipes',
+  w_tower: 'a monumental modern architectural Tower of the Winds wonder combining sculpted reinforced concrete, sleek brushed steel spire, glass observation ring and a clean circular rotor hub mount at the upper crown (no spinning turbine blades attached)',
   w_hellgate: 'a colossal dark obsidian and basalt Hellgate wonder with jagged gothic archways, forged iron chains, glowing magma-orange runic fissures and burning dark braziers',
   w_heavengate: 'a radiant monumental white marble and gold Heaven Gate wonder with soaring classical-gothic celestial arches, carved winged reliefs, gilded spire and warm golden light core',
   armsfactory: 'a 19th-century brick rifle and arms manufactory with symmetrical arched factory windows, central clock gable, tall brick chimney and crated wooden munition boxes',
@@ -268,7 +455,7 @@ export const BUILDING_PROMPTS: Record<string, string> = {
   oven: 'a Neolithic outdoor domed mud-and-stone bread oven on a sturdy fieldstone plinth with an arched baking mouth, small wooden thatch canopy and stacked firewood',
   pickling: 'a Bronze Age meat-salting and pickling house with thick plastered stone walls, cool shaded timber porch, wooden brine vats, salt baskets and hanging cured meats',
   saltworks: 'a Bronze Age salt-boiling house with a low stone hearth furnace, wide shallow terracotta brine evaporation pans, wooden smoke vent roof and woven baskets of white salt',
-  mill: 'an Iron Age and Classical stone-and-timber water-powered grain millhouse with mortared rubble-stone lower walls, warm weathered terracotta tile roof, wooden side undershot waterwheel with timber sluice chute, heavy round stone millstones and burlap grain sacks by the wooden door',
+  mill: 'an Iron Age and Classical stone-and-timber grain millhouse with mortared rubble-stone lower walls, warm weathered terracotta tile roof, a clean flat side stone wall with a small protruding iron drive-axle hub and timber sluice chute (no waterwheel attached), heavy round stone millstones and burlap grain sacks by the wooden door',
   bakery: 'a Classical Antiquity stone village bakery with plastered walls, terracotta tile roof, protruding domed brick baking oven with stone chimney and wooden racks of round loaves',
   brewery: 'a Renaissance brick-and-timber brewhouse with stepped gable facade, tall copper-hooded malt kiln vent, stacked oak beer barrels and wooden grain carts',
   potashworks: 'an Iron Age potash boiling shed with rough fieldstone furnace, large iron leaching cauldrons, open timber gable roof and stacked hardwood ash barrels',
@@ -281,7 +468,7 @@ export const BUILDING_PROMPTS: Record<string, string> = {
   field: 'a Neolithic cultivated grain plot bordered by low stacked fieldstones and wattle fencing, neat rows of golden-brown emmer wheat stalks and a wooden digging stick',
   oatfield: 'a medieval fenced oat field plot with rustic split-rail oak fencing, dense golden oat stalks, tied grain sheaves and a small wooden field-gate',
   herbgarden: 'a magical terraced apothecary herb garden framed by low carved marble walls, glowing luminous botanical beds, stone paths and a central crystal-topped sundial',
-  w_elevator: 'a breathtaking futuristic space-elevator anchor terminal wonder with a massive white-and-titanium hexagonal base citadel, four converging tension pylons and a sleek central carbon-tether launch spire',
+  w_elevator: 'a breathtaking futuristic space-elevator anchor terminal wonder with a massive white-and-titanium hexagonal base citadel, four converging tension pylons and a sleek open central launch ring guide (no elevator pod or tether cable attached)',
   cannery: 'a 19th-century brick food cannery factory with tall arched windows, corrugated steel roof monitor, brick steam chimney and stacked tin-plate packing crates',
   chemfactory: 'a 19th-century industrial chemical works built of red brick with external cast-iron acid tanks, riveted pipes, timber-slatted cooling tower and tall brick smokestack',
   chemworks: 'a modern industrial chemical processing plant with reinforced concrete control building, cylindrical steel reactor vessels, silver pipeline bridge and safety walkways',
@@ -306,7 +493,7 @@ export const BUILDING_PROMPTS: Record<string, string> = {
   chickens: 'a Bronze Age village poultry yard with a raised wattle-and-daub chicken coop, reed thatch roof, low woven twig enclosure and wooden grain trough',
   shipyard: 'a Renaissance wooden riverside shipyard with heavy oak slipway cradles, tall timber lifting sheer-legs, plank-steaming shed and a partially built wooden ship hull frame',
   oxpasture: 'a Bronze Age heavy-oxen paddock with stout oak timber fencing, stone watering basin, thatched ox-yoke shelter and bundles of golden fodder',
-  waterwheel: 'an Iron Age heavy oak wooden undershot waterwheel mounted in a sturdy mortared stone mill-race channel with iron axle bands, timber gear housing and sluice gate',
+  waterwheel: 'an Iron Age mortared stone mill-race water channel and sturdy timber gear-house abutment with twin open wooden axle bearings and a wooden sluice gate, ready to hold a separate central waterwheel (empty open wheel channel with no wheel mounted)',
 
   // ── Fasern, Stoffe & Fluss ────────────────────────────
   reedstore: 'a prehistoric open-sided reed storage rack made of lashed timber poles, sloped reed-bundle roof and neatly stacked sheaves of dried riverbank reeds',
@@ -314,12 +501,12 @@ export const BUILDING_PROMPTS: Record<string, string> = {
   ropery: 'a Neolithic rope-making workshop with a long narrow timber-and-thatch open shed, wooden rope-twisting spindles, bundles of raw plant fibers and thick coiled ropes',
   weaver: 'a Bronze Age weaver cottage with ochre-plastered stone walls, reed thatch roof, open porch displaying an upright wooden warp-weighted loom and rolls of woven wool cloth',
   linenweaver: 'a Bronze Age linen weaving workshop with dressed stone walls, flat clay-and-timber roof, wooden flax-retting tubs and folded pale linen bolts on a wooden bench',
-  fullingmill: 'a medieval stone-and-timber fulling mill house with wooden side waterwheel, steep shingle roof, outdoor wooden cloth-stretching tenter frames and wool bales',
+  fullingmill: 'a medieval stone-and-timber fulling mill house with steep shingle roof, clean flat side stone wall with a small iron axle socket (no waterwheel attached), outdoor wooden cloth-stretching tenter frames and stacked wool bales',
   dyeworks: 'a medieval dyer workshop with stone ground floor, half-timbered upper loft, steaming copper dye vats under a timber shed and wooden drying racks draped with deep blue, crimson and ochre cloth',
   parchmentworks: 'a medieval parchment maker workshop with stone walls, steep tiled roof, wooden lime-soaking tubs and upright timber frames stretching taut cream parchment skins',
   monastery: 'a medieval stone abbey monastery with compact scriptorium cloister courtyard, arched stone arcade, steep red-tile roof, small bell gable and herb courtyard',
   printer: 'a Renaissance master printing house with red brick walls, carved sandstone gable, tall leaded windows, wooden screw printing press visible in the doorway and stacked paper bales',
-  pumpworks: 'a Renaissance mine drainage pump house built of sturdy stone and timber beams with large external timber balance-beam lever, iron pump rods and tiled roof',
+  pumpworks: 'a Renaissance mine drainage pump house built of sturdy stone and timber beams with a tall reinforced stone gable wall featuring an upper iron pivot saddle (no rocking balance beam or pump rods attached), stone shaft collar and tiled roof',
   shepherd: 'a Bronze Age shepherd station with a low dry-stone fold wall, small timber-and-thatch shepherd hut, wooden shearing bench and stacked bundles of raw wool',
   flaxfield: 'a Bronze Age cultivated flax field plot bordered by low earth-and-stone banks, dense slender blue-flowered flax stalks and tied sheaves drying on wooden racks',
   sheepfarm: 'a medieval stone-and-timber sheep farmstead with steep shingled barn roof, sturdy wooden fenced fold yard, hay racks and wool-packing loft',
@@ -336,24 +523,24 @@ export const BUILDING_PROMPTS: Record<string, string> = {
   carpentry: 'an Iron Age master carpentry workshop with stone base, clay-plastered walls, terracotta tile roof, open timber yard with heavy squared oak roof beams and sawhorses',
   pitchworks: 'a medieval pine-tar and pitch kiln yard with a brick-and-clay tar-distilling oven, sloped stone collection trough, pine-stump piles and sealed wooden pitch barrels',
   cooperage: 'a medieval cooper barrel-making workshop with stone-and-half-timbered walls, tiled roof, wooden steam-bending frame and neatly stacked oak staves and finished iron-hooped barrels',
-  papermill: 'a Renaissance stone-and-brick paper mill with wooden side waterwheel, steep tiled drying-loft roof with louvered wooden shutters and stacks of damp rag bales',
+  papermill: 'a Renaissance stone-and-brick paper mill house with steep tiled drying-loft roof with louvered wooden shutters, a clean flat side wall with an iron axle bearing socket (no waterwheel attached) and stacks of damp rag bales',
   inkworks: 'a Renaissance ink-maker workshop with brick-and-sandstone facade, arched entrance, small copper boiling hearth outside and crates of dark ceramic ink bottles',
-  artifactsmith: 'a magical arcane artifact forge with carved basalt-and-marble pillars, floating golden ring above a luminous crystal anvil and ornate gothic stonework',
+  artifactsmith: 'a magical arcane artifact forge with carved basalt-and-marble pillars, ornate gothic stonework and a solid central luminous crystal anvil mounted on a stepped stone dais (no floating rings or levitating objects)',
   golemworks: 'a monumental magical golem-sculpting workshop with massive carved stone hall, heavy rune-etched wooden crane gantry and a towering half-finished stone-and-gold golem frame',
   lumberjack: 'a prehistoric lumberjack clearing with freshly felled rough timber logs, massive tree stumps, lashed log A-frame skid, flint axes embedded in a chopping block and hide lean-to',
   forester: 'a Neolithic forester lodge with a cozy wattle-and-daub timber hut, thick reed thatch roof, fenced wooden seedbed nursery trays of tiny green tree saplings and watering jars',
-  b_windmill: 'a medieval European wooden post-and-stone tower windmill with octagonal cut-stone base, shingled timber cap, four large wooden lattice sails with weathered canvas cloth and grain sacks by the wooden steps',
+  b_windmill: 'a medieval European wooden post-and-stone tower windmill body with octagonal cut-stone base, shingled wooden tower cap featuring a clean front timber axle hub socket (no windmill sails or blades attached) and grain sacks by the wooden steps',
 
   // ── Türme (Verteidigung, alle Epochen) ────────────────
   tw_wood: 'a prehistoric defensive timber watchtower built from lashed rough logs, elevated wooden fighting platform with sharpened wooden palisade parapet and notched log ladder',
   tw_bow: 'a Bronze Age timber-and-stone archery watchtower with square rough-stone base, timber upper gallery with wooden arrow-slit shutters and sloped reed-and-tile roof',
-  tw_ballista: 'an Iron Age Classical stone fortification tower built of mortared limestone blocks with a crenelated stone rooftop mounting a heavy wooden-and-iron torsion ballista',
+  tw_ballista: 'an Iron Age Classical stone fortification watchtower built of mortared limestone blocks with a flat crenelated stone rooftop platform and a central circular timber turntable pedestal ready for a separate weapon mount (no ballista or siege weapon on top)',
   tw_fire: 'a medieval stone fortification tower with iron-grated boiling pitch machicolations, stone battlements and a glowing wrought-iron fire brazier mounted on top',
-  tw_trebuchet: 'a medieval heavy fortified stone bastion platform mounting a massive oak timber counterweight trebuchet siege engine with stone counterweight box and sling arm',
+  tw_trebuchet: 'a medieval heavy fortified square stone bastion tower with battered ashlar walls, stone battlements and a wide flat paved rooftop platform with a central heavy timber pivot ring (no trebuchet or catapult on top)',
   tw_cannon: 'a Renaissance squat octagonal stone-and-brick artillery bastion tower with wide splayed embrasures and heavy cast-bronze cannon barrels protruding from the parapet',
-  tw_mortar: 'a 19th-century heavy brick-and-iron coastal artillery redoubt pit mounting a thick riveted dark iron siege mortar on a rotating cast-iron carriage',
+  tw_mortar: 'a 19th-century heavy brick-and-iron coastal artillery redoubt pit with thick sloped brick parapet walls, ammunition niches and a flat central circular iron turret ring pedestal (no mortar or cannon mounted)',
   tw_tesla: 'a modern steel-and-concrete high-voltage defense tower topped by stacked ceramic insulators, heavy copper induction coils and a brushed metallic spherical discharge dome',
-  tw_laser: 'a futuristic armored matte white and dark titanium automated defense turret tower with sleek rotating optical laser emitter housing and subtle cyan targeting light',
+  tw_laser: 'a futuristic armored matte white and dark titanium automated defense tower pedestal with angled composite armor plates, subtle cyan power strips and a flat circular top turret collar ring (no rotating laser emitter head mounted)',
 };
 
 /** Baut aus dem zentralen Stil-Rahmen, der Epoche und der Objekt-Beschreibung den fertigen Prompt zusammen. */

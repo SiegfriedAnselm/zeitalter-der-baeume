@@ -262,23 +262,23 @@ Erwartete Ausgabe:
 
 ## 6. Erste Probe: Die 3 Test-Gebäude erzeugen
 
-Die ersten 3 Gebäude zum Testen von Qualität, Look und Workflow sind:
-1. **Lagerfeuer** (`campfire`, Epoche 1 – Urzeit)
-2. **Rennofen** (`bloomery`, Epoche 4 – Eisenzeit/Antike)
-3. **Mühle** (`mill`, Epoche 4 – Eisenzeit/Antike)
+Die ersten 3 **rein festen** Gebäude zum Testen von Qualität, Look und Workflow sind:
+1. **Lagerfeuer** (`campfire`, Epoche 1 – Urzeit, klein / offene Feuerstelle)
+2. **Rennofen** (`bloomery`, Epoche 4 – Eisenzeit/Antike, Werkstatt-Ofen)
+3. **Bäckerei** (`bakery`, Epoche 4 – Eisenzeit/Antike, vollwertiges Gebäude mit Dach & Kuppel-Backofen – ersetzt die frühere Probe `mill`, weil die Mühle ein separates bewegliches Wasserrad bekommt)
 
 ### Schritt 1: Erst nur die 3×3 Bild-Vorschläge erzeugen (~45 Sekunden, **kein Konto nötig!**)
 
 **In Windows PowerShell:**
 ```powershell
-.\scripts\ki-modelle\erzeugen.ps1 -Nur campfire,bloomery,mill -Modus bilder -Varianten 3
+.\scripts\ki-modelle\erzeugen.ps1 -Nur campfire,bloomery,bakery -Modus bilder -Varianten 3
 ```
 
 *(Oder direkt in WSL2 / Ubuntu:)*
 ```bash
 source ~/ki-3d/venv-bilder/bin/activate
 python /mnt/c/Projekte/zeitalter-der-baeume/scripts/ki-modelle/erzeugen.py \
-  --nur campfire,bloomery,mill \
+  --nur campfire,bloomery,bakery \
   --modus bilder \
   --varianten 3 \
   --ausgabe /mnt/c/ki-ausgabe
@@ -286,7 +286,7 @@ python /mnt/c/Projekte/zeitalter-der-baeume/scripts/ki-modelle/erzeugen.py \
 
 ### Schritt 2: Das beste Bild je Gebäude auswählen
 Öffne im Windows-Explorer den Ordner `C:\ki-ausgabe\bilder\`:
-- In jedem Unterordner (`campfire\`, `bloomery\`, `mill\`) liegen `v1.png`, `v2.png`, `v3.png` und ein Übersichtsbild **`auswahl.png`** (alle 3 nebeneinander).
+- In jedem Unterordner (`campfire\`, `bloomery\`, `bakery\`) liegen `v1.png`, `v2.png`, `v3.png` und ein Übersichtsbild **`auswahl.png`** (alle 3 nebeneinander).
 - Kopiere deinen Favoriten (z. B. `v2.png`) im selben Ordner nach **`favorit.png`**.
 - Gefällt keines der 3 Bilder? Starte den Befehl mit `-Varianten 6` oder ändere den Prompt in `gebaeude.json` / `stil.ts`.
 
@@ -294,14 +294,14 @@ python /mnt/c/Projekte/zeitalter-der-baeume/scripts/ki-modelle/erzeugen.py \
 
 **Mit Weg A (`conjure3d` / TRELLIS.2 unter WSL2 – Empfehlung):**
 ```powershell
-.\scripts\ki-modelle\erzeugen.ps1 -Nur campfire,bloomery,mill -Modus 3d -Engine trellis2 -Profil clean
+.\scripts\ki-modelle\erzeugen.ps1 -Nur campfire,bloomery,bakery -Modus 3d -Engine trellis2 -Profil clean
 ```
 
 *(Oder direkt in WSL2 / Ubuntu – für eine extra schnelle erste Form-Probe kannst du statt `--profil clean` auch `--profil draft` nehmen, ~40 s je Modell statt ~110 s:)*
 ```bash
 source ~/ki-3d/venv-bilder/bin/activate
 python /mnt/c/Projekte/zeitalter-der-baeume/scripts/ki-modelle/erzeugen.py \
-  --nur campfire,bloomery,mill \
+  --nur campfire,bloomery,bakery \
   --modus 3d \
   --engine trellis2 \
   --profil clean \
@@ -311,13 +311,13 @@ python /mnt/c/Projekte/zeitalter-der-baeume/scripts/ki-modelle/erzeugen.py \
 
 **Oder mit Weg B (`SPAR3D` nativ unter Windows PowerShell):**
 ```powershell
-.\scripts\ki-modelle\erzeugen.ps1 -Nur campfire,bloomery,mill -Modus 3d -Engine spar3d -Spar3dPfad C:\ki-3d\spar3d
+.\scripts\ki-modelle\erzeugen.ps1 -Nur campfire,bloomery,bakery -Modus 3d -Engine spar3d -Spar3dPfad C:\ki-3d\spar3d
 ```
 
 Danach liegen unter `C:\ki-ausgabe\modelle\`:
 - `campfire.glb`
 - `bloomery.glb`
-- `mill.glb`
+- `bakery.glb`
 - `manifest.json` (Protokoll: Engine, Profil, Lizenz, Vorlage, Zeitstempel)
 
 *(Tipp: Schau dir bei Weg A auch `C:\ki-ausgabe\freigestellt\<id>.png` an – dort siehst du das von BiRefNet freigestellte Bild. Die `.glb`-Dateien kannst du unter Windows direkt im **3D-Viewer** oder lokal im Browser unter [gltf-viewer.donmccurdy.com](https://gltf-viewer.donmccurdy.com/) ansehen!)*
@@ -332,11 +332,14 @@ Bereits erzeugte Bilder und `.glb`-Dateien werden **automatisch übersprungen** 
 # Nur alle Gebäude aus Epoche 1 (Urzeit) – erst Bilder:
 python erzeugen.py --epoche 1 --modus bilder --varianten 3
 
-# Alle schon im Spiel vorhandenen Gebäude aus Epoche 1 bis 4 in 3D umwandeln (TRELLIS.2 über conjure3d):
-python erzeugen.py --epoche 1-4 --status vorhanden --modus 3d --engine trellis2 --profil clean
+# Alle schon im Spiel vorhandenen festen Gebäude aus Epoche 1 bis 4 in 3D umwandeln (TRELLIS.2 über conjure3d):
+python erzeugen.py --epoche 1-4 --status vorhanden --bauart fest --modus 3d --engine trellis2 --profil clean
+
+# Nur die beweglichen Grundkörper (ohne Rad/Flügel/Geschütz) anzeigen oder erzeugen:
+python erzeugen.py --bauart beweglich --test
 
 # Schneller Form-Entwurf (~40 s/Objekt) mit --profil draft:
-python erzeugen.py --nur campfire,bloomery,mill --modus 3d --engine trellis2 --profil draft
+python erzeugen.py --nur campfire,bloomery,bakery --modus 3d --engine trellis2 --profil draft
 
 # Einen ganzen Sektor (z. B. Eisen, Gold & Maschinen):
 python erzeugen.py --kette eisen --modus beides
@@ -345,8 +348,57 @@ python erzeugen.py --kette eisen --modus beides
 python erzeugen.py --nur campfire --modus bilder --bild-modell flux2-klein
 
 # Vorhandene Dateien bewusst neu erzeugen:
-python erzeugen.py --nur mill --modus 3d --ueberschreiben
+python erzeugen.py --nur bakery --modus 3d --ueberschreiben
 ```
+
+---
+
+## 7b. Einteilung aller 215 Objekte: Fest (193) vs. Beweglich (22)
+
+KI-3D-Generatoren (`TRELLIS.2` / `SPAR3D`) liefern immer **ein einzelnes, verschmolzenes 3D-Mesh**. Damit sich Räder, Flügel, Pumpenarme, Turm-Geschütze oder schwebende Magie-Teile in Three.js sauber drehen und bewegen können, ist jedes der **215 Objekte** in `scripts/ki-modelle/stil.ts` und `scripts/ki-modelle/gebaeude.json` mit `bauart: "fest"` oder `bauart: "beweglich"` markiert:
+
+- **Feste Objekte (193):** Laufen 1:1 komplett als ein Stück durch die KI-Pipeline. Reine Licht- und Partikel-Effekte (Rauch aus Schornsteinen/Öfen, Flackerfeuer, leuchtende Fenster nachts) setzt Three.js direkt oben drauf – dafür muss das 3D-Modell nicht geteilt werden.
+- **Bewegliche Objekte (22):** Ihre Prompts in `stil.ts` erzeugen bewusst **nur den festen Grundkörper** (mit sauberer Wand, Achsstumpf oder Drehpodest, **ohne** angeklebtes Rad/Flügel/Geschütz). Das bewegliche Teil wird in Three.js separat eingehängt und animiert – 6 Gebäude teilen sich z. B. ein einziges sauberes PBR-Wasserrad (`part_waterwheel`).
+
+### Bewegliche Objekte (22 von 215)
+
+| Epoche | ID | Gebäude | Bewegliches Teil | Bewegung | Anbaupunkt | Teil-Quelle |
+|---|---|---|---|---|---|---|
+| E4 | `mill` | Mühle | Wasserrad (`part_waterwheel`) | Rotation um Seitenachse | Seitenwand mit hölzerner Wasserzulauf-Rinne | Three.js-PBR |
+| E4 | `tw_ballista` | Ballistenturm | Drehbare Balliste (`part_ballista`) | Ausrichtung auf Ziel (Y-Achse) | Dachplattform-Drehpodest | KI separat |
+| E4 | `waterwheel` | Wasserrad | Wasserrad (`part_waterwheel`) | Rotation im Mühlkanal | Mittige Achslager im Steinkanal | Three.js-PBR |
+| E5 | `hammerworks` | Hammerwerk | Wasserrad + Schwanzhammer (`part_waterwheel`) | Rad-Rotation & Hammer-Schlag | Seitenwand mit Antriebswelle | Three.js-PBR |
+| E5 | `b_windmill` | Windmühle | Windmühlenflügel (`part_windmill_sails`) | Rotation der Flügelwelle | Vorderer Hauben-Achsstumpf | Three.js-PBR |
+| E5 | `fullingmill` | Walkmühle | Wasserrad (`part_waterwheel`) | Rotation um Seitenachse | Seitenwand mit Achsstumpf | Three.js-PBR |
+| E5 | `tw_trebuchet` | Trebuchet-Turm | Trebuchet-Gestell & Wurfarm (`part_trebuchet`) | Drehung & Wurfarm-Schwung | Bastionsdach-Drehring | KI separat |
+| E6 | `blastfurnace` | Hochofen | Gebläse-Wasserrad (`part_waterwheel`) | Rotation am Gebläse-Anbau | Seitenwand des Gebläsehauses | Three.js-PBR |
+| E6 | `coalpit` | Kohlemine | Förderturm-Seilscheibe (`part_pulley_wheel`) | Rotation der Seilscheibe | Oberes Förderturm-Achslager | Three.js-PBR |
+| E6 | `papermill` | Papiermühle | Wasserrad (`part_waterwheel`) | Rotation um Seitenachse | Seitenwand mit Achsstumpf | Three.js-PBR |
+| E6 | `observatory` | Sternwarte | Drehbare Sternwarten-Kuppel mit Fernrohr (`part_observatory_dome`) | Langsame 360°-Drehung (Y-Achse) | Oberer Ringkranz des Turms | Three.js-PBR |
+| E6 | `pumpworks` | Pumpwerk | Balancier-Hebel & Pumpengestänge (`part_pump_beam`) | Auf- und Ab-Wippen | Oberes Mauerlager am Giebel | Three.js-PBR |
+| E7 | `cementworks` | Zementwerk | Drehrohrofen-Trommel (`part_rotary_kiln`) | Rotation um Längsachse | Gemauerte Stützpfeiler | Three.js-PBR |
+| E7 | `mixingplant` | Mischanlage | Rotierende Mischtrommel (`part_mixer_drum`) | Rotation um Trommelachse | Offenes Stahlgerüst | Three.js-PBR |
+| E7 | `tw_mortar` | Mörserturm | Drehbarer Mörser auf Lafette (`part_mortar`) | Ausrichtung auf Ziel (Y-Achse) | Mittlerer Geschützring der Redoute | KI separat |
+| E8 | `oilrig` | Ölpumpe | Pferdekopf-Pumpenarm (`part_pumpjack_beam`) | Auf- und Ab-Wippen | Zentrales Stahlgestell-Lager | Three.js-PBR |
+| E8 | `w_tower` | Turm der Winde (Wunder) | Windturbinen-Rotor (`part_wind_turbine`) | Kontinuierliche Rotor-Drehung | Oberer Naben-Ring | Three.js-PBR |
+| E9 | `w_elevator` | Weltraumlift (Wunder) | Aufzugs-Kapsel (Climber) & Seil (`part_elevator_climber`) | Auf- und Abfahrt entlang des Seils | Zentrale Startring-Führung | Three.js-PBR |
+| E9 | `tw_laser` | Laserturm | Drehbarer Laser-Kopf (`part_laser_turret`) | Drehung & Ausrichtung auf Ziel | Oberer Turm-Drehring | KI separat |
+| E10 | `artifactsmith` | Artefaktschmiede | Schwebender Goldring (`part_floating_ring`) | Rotation & Schweben über Kristall-Amboss | Über dem zentralen Kristall-Amboss | Three.js-PBR |
+| E10 | `runeworks` | Runenwerkstatt | Schwebender Kristall-Obelisk (`part_floating_crystal`) | Schweben & langsame Rotation | Über dem Runenkreis im Hof | Three.js-PBR |
+| E10 | `leywell` | Ley-Brunnen | Kreisende Runen-Monolithen (`part_floating_monoliths`) | Umkreisen & Schweben über Brunnenbecken | Ring über dem Brunnenbecken | Three.js-PBR |
+
+### Feste Objekte (193 von 215)
+
+- **Epoche 1 – Urzeit (20):** Werkzeuglager (`toolstore`), Holzfällerplatz (`lumberjack`), Holzlager (`woodstore`), Kaserne (`b_barracks`), Lager der Krieger (`b_camp`), Schießhaus (`b_range`), Rathaus (`b_townhall`), Lagerfeuer (`campfire`), Hauptgebäude (`hall`), Wohnhaus (`house`), Sammelplatz (`gatherer`), Vorratsgrube (`granary`), Jagdgrund (`hunter`), Steinsammler (`stonecollector`), Steinlager (`stonestore`), Schilfsammler (`reedcutter`), Schilflager (`reedstore`), Holzturm (`tw_wood`), Waffenkammer (`armory_store`), Werkplatz (`workbench`)
+- **Epoche 2 – Jungsteinzeit (20):** Köhlerei (`charcoal`), Förster (`forester`), Sägewerk (`sawmill`), Ahnenfeuer (`ancestorfire`), Heilerhütte (`b_hospital`), Lagerhaus (`b_warehouse`), Feld (`field`), Steinofen (`oven`), Brunnen (`well`), Brennofen (`brickkiln`), Lehmgrube (`claypit`), Steinmetz (`mason`), Töpferei (`potworks`), Steinbruch (`quarry`), Fischer (`fisher`), Seilerei (`ropery`), Pferch (`pen`), Gerberei (`tannery`), Rüstmacher (`armorer`), Spitzenmacher (`tipmaker`)
+- **Epoche 3 – Bronzezeit (23):** Kupfermine (`coppermine`), Gießerei (`foundry`), Metalllager (`metalstore`), Schmelze (`smelter`), Zinnmine (`tinmine`), Leimsiederei (`glueworks`), Plattenwerk (`platemill`), Stall (`b_stable`), Bibliothek (`library`), Schreiber (`scribe`), Pökelei (`pickling`), Salzsiederei (`saltworks`), Flachsfeld (`flaxfield`), Webstube (`linenweaver`), Schafhirte (`shepherd`), Weberei (`weaver`), Bogenturm (`tw_bow`), Scheune (`barn`), Viehweide (`cattle`), Hühnerhof (`chickens`), Ochsenzucht (`oxpasture`), Bogenbauer (`bowyer`), Pfeilmacher (`fletcher`)
+- **Epoche 4 – Eisenzeit (Antike) (32):** Rennofen (`bloomery`), Wagnerei (`cartwright`), Schmiede (`forge`), Goldmine (`goldmine`), Goldwäsche (`goldpan`), Eisenmine (`ironmine`), Münzprägung (`mint`), Wegebau (`roadworks`), Zeugschmiede (`toolsmith`), Schatzkammer (`treasury`), Bleimine (`leadmine`), Bleihütte (`leadsmelter`), Zimmerei (`carpentry`), Kriegsschmiede (`b_smithy`), Werkstatt (`b_workshop`), Pilgerweg (`pilgrims`), Priesterhaus (`priests`), Schrein (`shrine`), Tempel (`temple`), Lyzeum (`university`), Bäckerei (`bakery`), Siederei (`potashworks`), Räucherei (`smokehouse`), Bildhauer (`artists`), Festplatz (`festivals`), Marmorbruch (`marblequarry`), Marmorlager (`marblestore`), Steinschleiferei (`polisher`), Volksbildung (`schools`), Theater (`theater`), Pyramide (`w_pyramid`), Waffenschmiede (`weaponsmith`)
+- **Epoche 5 – Mittelalter (20):** Stahlschmiede (`steelworks`), Gestüt (`stud`), Glockengießerei (`bellfoundry`), Stahllager (`steelstore`), Kathedrale (Wunder) (`w_cathedral`), Böttcherei (`cooperage`), Pechsiederei (`pitchworks`), Belagerungswerkstatt (`siegeworks`), Apotheke (`apothecary`), Haferfeld (`oatfield`), Kalkofen (`limekiln`), Mörtelmischer (`mortarmixer`), Färbergarten (`dyegarden`), Färberei (`dyeworks`), Kloster mit Skriptorium (`monastery`), Pergamenterei (`parchmentworks`), Schäferei (`sheepfarm`), Feuerturm (`tw_fire`), Bogner (`bowmaker`), Plattnerei (`platery`)
+- **Epoche 6 – Renaissance (14):** Dom (Wunder) (`w_dome`), Tintenküche (`inkworks`), Brauerei (`brewery`), Glashütte (`glassworks`), Schleiferei (`lensgrinder`), Druckerei (`printer`), Kanonenturm (`tw_cannon`), Werft (`shipyard`), Kanonengießerei (`cannonfoundry`), Büchsenmacherei (`gunsmith`), Pulvermagazin (`magazinestore`), Pulvermühle (`powdermill`), Salpetersiederei (`saltpeterworks`), Schwefelgrube (`sulfurpit`)
+- **Epoche 7 – Industrialisierung (15):** Förderband (`conveyor`), Depot (`depotstore`), Maschinenbau (`factory`), Lokwerk (`locoworks`), Kessel (`steamengine`), Palast (Wunder) (`w_palace`), Bessemer-Werk (`bessemer`), Kokerei (`cokery`), Walzwerk (`rollingmill`), Konservenfabrik (`cannery`), Chemiefabrik (`chemfactory`), Steinbrecher (`gravelcrusher`), Munitionsfabrik (`ammofactory`), Waffenfabrik (`armsfactory`), Ballonhalle (`balloonhall`)
+- **Epoche 8 – Moderne (14):** Motorenwerk (`engineworks`), Fahrzeugwerk (`vehicleworks`), Kabelwerk (`cableworks`), Elektronikwerk (`electronicsworks`), Elektrowerk (`electroworks`), Kraftwerk (`powerplant`), Drahtzieherei (`wiredrawing`), Chemiewerk (`chemworks`), Kühlhaus (`coldstore`), Pharmawerk (`pharmaworks`), Reifenwerk (`tireworks`), Raffinerie (`refinery`), Teslaturm (`tw_tesla`), Tanklager (`tankstore`)
+- **Epoche 9 – Zukunft (19):** Nanolabor (`nanolab`), Recyclinganlage (`recycling`), Roboterwerk (`robotworks`), Akkufabrik (`batteryworks`), Chipfabrik (`chipfab`), Lithiummine (`lithiummine`), Optikwerk (`opticsworks`), Reinraum (`siliconworks`), Fusionsreaktor (`fusion`), Solarwerk (`solarworks`), KI-Labor (`ailab`), Rechenzentrum (`datacenter`), Ethikrat (`ethicscouncil`), Sandgrube (`sandpit`), Reinlager (`cleanstore`), Treibstoffwerk (`rocketfuel`), Rüstungswerk (`armorworks`), Drohnenwerk (`droneworks`), Raketenwerk (`rocketworks`)
+- **Epoche 10 – Zeitalter der Magie und des Glaubens (16):** Bannschmiede (`banesmith`), Kristallzüchterei (`crystalfarm`), Manaquelle (`manaspring`), Kathedrale (`sanctum`), Golemwerk (`golemworks`), Alchemistenlabor (`alchemylab`), Kräutergarten (`herbgarden`), Schattenkessel (`shadowcauldron`), Verfallsgrube (`decaypit`), Akademie (`academy`), Ältestenrat (`elderscouncil`), Höllenschlund (`hellmaw`), Lichtkammer (`lightchamber`), Ritualkreis (`ritualcircle`), Himmelspforte (Wunder) (`w_heavengate`), Höllentor (Wunder) (`w_hellgate`)
 
 ---
 

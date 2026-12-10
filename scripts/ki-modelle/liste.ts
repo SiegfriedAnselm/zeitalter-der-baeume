@@ -8,9 +8,12 @@ import {
   BUILDING_PROMPTS,
   DEFAULT_TIER_VARIANTS,
   EPOCH_STYLES,
+  MOVABLE_BUILDINGS,
   STYLE_FRAME,
   TIERED_BUILDING_IDS,
   buildPrompt,
+  type Bauart,
+  type MovablePartInfo,
 } from './stil';
 
 export interface GebaeudeStufe {
@@ -44,6 +47,10 @@ export interface GebaeudeEintrag {
   status: 'vorhanden' | 'geplant';
   /** Bisheriges prozedurales Modell in map.ts (falls gesetzt). */
   bisherigesModell?: string;
+  /** Ob das Objekt komplett statisch ist ('fest') oder ein separates bewegliches 3D-Teil braucht ('beweglich'). */
+  bauart: Bauart;
+  /** Angaben zum separaten beweglichen 3D-Bauteil (nur bei bauart === 'beweglich'). */
+  beweglichesTeil?: MovablePartInfo;
   /** Empfohlenes Dreiecke-Ziel nach Mac-Optimierung mit gltf-transform. */
   zielDreiecke: number;
   /** Fertiger englischer Bild-Prompt aus dem zentralen Stil-Rahmen. */
@@ -58,6 +65,8 @@ export interface GebaeudeListeDatei {
   stilRahmen: typeof STYLE_FRAME;
   epochenStile: typeof EPOCH_STYLES;
   anzahl: number;
+  anzahlFest: number;
+  anzahlBeweglich: number;
   gebaeude: GebaeudeEintrag[];
 }
 
@@ -140,6 +149,7 @@ function main(): void {
 
     const prompt = buildPrompt(epoche, desc ?? fallbackDesc(first.name, ketteName));
     const zielDreiecke = targetTriangles(kategorie, first.size, id);
+    const movable = MOVABLE_BUILDINGS[id];
     const entry: GebaeudeEintrag = {
       id,
       plaetze: slots.map((s) => s.id),
@@ -154,6 +164,8 @@ function main(): void {
       groesseMeter: first.size,
       status: first.node || first.id === 'k_hall' ? 'vorhanden' : 'geplant',
       ...(first.model ? { bisherigesModell: first.model } : {}),
+      bauart: movable ? 'beweglich' : 'fest',
+      ...(movable ? { beweglichesTeil: movable } : {}),
       zielDreiecke,
       prompt,
     };
@@ -174,6 +186,7 @@ function main(): void {
     const meta = TOWER_META[twId] ?? { name: twId, epoche: 1 };
     const desc = BUILDING_PROMPTS[twId];
     if (!desc) fallbackPrompts++;
+    const movable = MOVABLE_BUILDINGS[twId];
     eintraege.push({
       id: twId,
       plaetze: [twId],
@@ -186,6 +199,8 @@ function main(): void {
       kategorie: 'turm',
       groesseMeter: 1.8,
       status: 'vorhanden',
+      bauart: movable ? 'beweglich' : 'fest',
+      ...(movable ? { beweglichesTeil: movable } : {}),
       zielDreiecke: targetTriangles('turm', 1.8, twId),
       prompt: buildPrompt(meta.epoche, desc ?? fallbackDesc(meta.name, 'defense')),
     });
@@ -194,12 +209,17 @@ function main(): void {
   // Stabil sortieren: Epoche aufsteigend, dann Kategorie, dann ID
   eintraege.sort((a, b) => a.epoche - b.epoche || a.ketteId.localeCompare(b.ketteId) || a.id.localeCompare(b.id));
 
+  const anzahlBeweglich = eintraege.filter((e) => e.bauart === 'beweglich').length;
+  const anzahlFest = eintraege.length - anzahlBeweglich;
+
   const out: GebaeudeListeDatei = {
     erzeugtAm: new Date().toISOString(),
     quelle: 'src/data/map.ts + docs/KARTE.md + scripts/ki-modelle/stil.ts',
     stilRahmen: STYLE_FRAME,
     epochenStile: EPOCH_STYLES,
     anzahl: eintraege.length,
+    anzahlFest,
+    anzahlBeweglich,
     gebaeude: eintraege,
   };
 
@@ -211,7 +231,9 @@ function main(): void {
   const perEpoch = new Map<number, number>();
   for (const e of eintraege) perEpoch.set(e.epoche, (perEpoch.get(e.epoche) ?? 0) + 1);
 
-  console.log(`gebaeude.json geschrieben: ${eintraege.length} Einträge (${vorhanden} vorhanden, ${geplant} geplant)`);
+  console.log(
+    `gebaeude.json geschrieben: ${eintraege.length} Einträge (${vorhanden} vorhanden, ${geplant} geplant; ${anzahlFest} fest, ${anzahlBeweglich} beweglich)`,
+  );
   console.log(
     'Je Epoche:',
     [...perEpoch.entries()]
