@@ -1388,10 +1388,11 @@ Fertig:
 - Realistische Probe `?stil=real` (Licht, Boden, Fluss, Tag/Dämmerung/Nacht) mit Quaternius-Modellen (CC0, Quellen in `docs/KARTE-STIL.md`). Der Spieler mag die Richtung, die Häuser sind ihm aber zu verspielt.
 - Modelle per lokaler KI auf dem Windows-PC des Spielers (RTX 3090): Anleitung `docs/KI-MODELLE.md`, Skripte `scripts/ki-modelle/` (`liste.ts` → `gebaeude.json` mit 215 Gebäuden und Prompts aus einem Stil-Rahmen in `stil.ts`; `erzeugen.py`/`.ps1` auf dem PC; `uebernehmen.ts` verkleinert und komprimiert auf dem Mac mit gltf-transform).
 - Werkzeuge: Bild-Modell Z-Image-Turbo (Apache 2.0), Freistellen mit BiRefNet (MIT), 3D mit TRELLIS.2 über `memgrafter/conjure3d` unter WSL2 (uvrast statt nvdiffrast) oder SPAR3D (Stability Community License, Registrierung durch den Spieler). Ausgeschlossen: Hunyuan3D, nvdiffrast, nvdiffrec, RMBG-2.0.
+- Alle 215 Objekte in `fest` (193) und `beweglich` (22) eingeteilt (`MOVABLE_BUILDINGS` in `stil.ts`, Filter `--bauart`); bewegliche Teile (Wasserrad, Flügel, Geschütze …) setzt später Three.js ein.
 - Claude-Prüfung Runde 1: Weg A war nicht installierbar (`uvrast`-Ordner fehlte, angenommener Drop-in-Ersatz unbelegt) → Gemini stellte auf den erprobten conjure3d-Weg um. Runde 2: Aufrufe (`run.py --job/--profile`, `setup.sh env|weights`, `config.env`) gegen die Quellen geprüft, OK.
 
 Offen:
-- Spieler: Einrichtung auf dem PC und die 3 Probe-Gebäude (Lagerfeuer, Rennofen, Mühle), dann Entscheidung über den Look.
+- Spieler: Einrichtung auf dem PC und die 3 Probe-Gebäude (Lagerfeuer, Rennofen, Bäckerei; die Mühle bekommt ein eigenes bewegliches Wasserrad), dann Entscheidung über den Look.
 - Punkte 2–4 und 6 der Phase (Lade-Technik, Grundlage im Look, „Nach Tageszeit“ in den Einstellungen durch Claude, Leistung).
 
 ## Offen / Ideen für später
