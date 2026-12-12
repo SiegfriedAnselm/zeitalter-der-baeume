@@ -617,6 +617,8 @@ export interface Balance {
   recipeWearMin: number;
   maxLevel: number;
   offlineHours: number;
+  /** Runde 3, Phase 6.1: Offline-Nachrechnung (Schrittweiten in s, Entdeckungen alle `discoverSec` s). */
+  offlineCalc: { step: number; stepLate: number; minStep: number; battleStep: number; discoverSec: number; refreshSec: number };
   /** Stufe T braucht Zeitalter min(T, tierAgeCap). */
   tierAgeCap: number;
   saveIntervalSec: number;

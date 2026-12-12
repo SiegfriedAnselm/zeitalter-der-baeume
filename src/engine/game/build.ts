@@ -130,6 +130,21 @@ export function tickBuild(game: Game, dt: number): boolean {
   return true;
 }
 
+/**
+ * Runde 3, Phase 6.1: Sekunden bis zum nächsten fertigen Bau (Infinity = keiner läuft). Die Offline-Nachrechnung macht
+ * ihre großen Schritte nur bis hierher, damit kein Bau-Überschuss verloren geht und der nächste Auftrag pünktlich beginnt.
+ */
+export function nextBuildIn(game: Game): number {
+  const q = game.state.build.queue;
+  const slots = Math.max(1, builders(game).length);
+  let best = Infinity;
+  for (let i = 0; i < Math.min(slots, q.length); i++) {
+    const v = slotSpeed(game, i);
+    if (v > 0) best = Math.min(best, Math.max(0, q[i].total - q[i].done) / v);
+  }
+  return best;
+}
+
 /** Auftrag abbrechen: Die Kosten kommen vollständig zurück. */
 export function cancelBuild(game: Game, id: Id): boolean {
   const o = buildOrder(game, id);

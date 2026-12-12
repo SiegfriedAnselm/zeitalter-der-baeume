@@ -335,7 +335,7 @@ Kein geändertes Spielverhalten. `src/engine/game.ts` in thematische Module unte
 - Aufklärung erhält ihre ersten Stufen erst in Phase 9; bis dahin bleibt das heutige System.
 - Neue Einheiten und Stufen als neue Knoten an ihrem Vorgänger (2.8): Schwertkämpfer an den Speerträger, Reiter an den Späher.
 
-### Phase 6.1 – Hotfix: Speichern und Ladezeit (Spieltest 0.10.0)
+### Phase 6.1 – Hotfix: Speichern und Ladezeit (Spieltest 0.10.0) ✅ (0.10.1)
 - **Sofort speichern** nach jeder Handlung, die den Stand ändert (Kauf, Bauauftrag, Abbruch, Ausbildung, Beförderung, Wahl, Wellen-Start); zusätzlich bei `freeze`/`pagehide`/`visibilitychange`. Nachstellen, wie Gebautes verloren geht (z. B. im Rauchtest: kaufen, Seite sofort neu laden), und einen Ladetest dafür schreiben.
 - **Offline-Nachrechnung schneller:** Ziel ≤ 1 s für 8 h auf dem Handy (am Mac messen und mit Faktor 4 rechnen). Wege: größere Schritte, wo nichts passiert (bis zum nächsten Ereignis: Bau fertig, Lager voll, Lernstufe), Produktion in einem Stück statt Sekunde für Sekunde, teure Teile des Takts (Entdecken, Arbeitsplätze, Ketten) seltener. Das Ergebnis darf nur wenig vom heutigen abweichen (Test: gleicher Stand, alte und neue Rechnung, Abweichung je Rohstoff klein). Dasselbe für die Rückkehr aus dem Hintergrund (`catchUp`).
 - **Ladebildschirm** bei „Weiterspielen“ und bei der Rückkehr: „Dein Dorf hat x h weitergearbeitet …“ mit Fortschrittsbalken; die Rechnung läuft in Stücken, damit die Seite nicht einfriert.

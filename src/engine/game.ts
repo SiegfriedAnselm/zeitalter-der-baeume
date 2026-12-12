@@ -166,6 +166,17 @@ export class Game {
   /** intern (für die Module in game/) */ flowOut: Record<Id, Decimal> = {};
   /** intern (für die Module in game/) */ fullWarned = new Set<Id>();
   /** intern (für die Module in game/) */ learnRefreshedAt = 0;
+  /**
+   * Runde 3, Phase 6.1: Entdeckungen nur alle `discoverEvery` s Spielzeit prüfen (0 = jeden Takt). Die Offline-Nachrechnung
+   * setzt das hoch – die Prüfung ist der teuerste Teil des Takts und ändert an der Produktion nichts.
+   */
+  discoverEvery = 0;
+  /**
+   * Runde 3, Phase 6.1: Mindestabstand (s Spielzeit) für die teuren Auffrischungen im Takt – Bedarf der Rezept-Automatik
+   * (sonst 10 s) und Übernahme des Gelernten (sonst `learnRefreshSec`). 0 = normal; die Offline-Nachrechnung setzt ihn hoch.
+   */
+  refreshEvery = 0;
+  /** intern */ discoverAt = -Infinity;
   /** intern: Runde 3, Phase 5 – gedeckter Anteil des Energie-Unterhalts je Art (zuletzt im Tick) und Merker für recompute. */
   energyFed: Record<Id, number> = {};
   /** intern */ energySeen: Record<Id, string> = {};
@@ -756,8 +767,8 @@ export class Game {
     return production.deliver(this, res0, v0, out);
   }
 
-  runRecipe(def: NodeDef, st: NodeState, r: RecipeDef, m: MachineInfo, dt: number) {
-    return production.runRecipe(this, def, st, r, m, dt);
+  runRecipe(def: NodeDef, st: NodeState, r: RecipeDef, m: MachineInfo, dt: number, maxRuns?: number) {
+    return production.runRecipe(this, def, st, r, m, dt, maxRuns);
   }
 
   advanceProgress(m: MachineInfo, amount: Decimal, _def: NodeDef) {
@@ -840,6 +851,11 @@ export class Game {
   }
 
   /** Läuft gerade ein Bau? (Ein laufender Bau zählt nicht als Stillstand.) */
+  /** Runde 3, Phase 6.1: Sekunden bis zum nächsten fertigen Bau (Infinity = keiner). */
+  nextBuildIn() {
+    return build.nextBuildIn(this);
+  }
+
   isBuilding() {
     return this.state.build.queue.length > 0;
   }

@@ -9,7 +9,7 @@ import { store, useStore, type Route } from './store';
 import { CategoryView, RealmView, VillageView } from './views';
 import { EnemySheet, openWaves, WaveBar } from './waves';
 import { BuildBar, BuildSheet } from './build';
-import { TitleScreen } from './title';
+import { LoadingScreen, TitleScreen } from './title';
 import { ProfessionSheet } from './views/professions';
 import { goals } from '../data/goals';
 
@@ -320,6 +320,8 @@ function Main() {
 
 export function App() {
   const s = useStore();
+  // Runde 3, Phase 6.1: Ladebildschirm, solange die Abwesenheit nachgerechnet wird
+  if (s.loading) return <LoadingScreen />;
   if (s.screen === 'title') return <TitleScreen />;
   return (
     <>

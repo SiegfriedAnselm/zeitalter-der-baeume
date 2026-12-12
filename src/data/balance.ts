@@ -135,6 +135,12 @@ export const balance: Balance = {
   maxLevel: 5,
   /** Grenze für Offline-Zeit (über Knoten erweiterbar). */
   offlineHours: 8,
+  /**
+   * Runde 3, Phase 6.1: Offline-Nachrechnung in großen Schritten (s), nie über das Ende eines Baus hinweg (aber mindestens
+   * `minStep`); im Kampf kleine Schritte. Entdeckungen nur alle `discoverSec` s prüfen, Rezept-Bedarf und Gelerntes nur
+   * alle `refreshSec` s auffrischen. Ziel: 8 h in ≤ 1 s auf dem Handy (am Mac ≤ 0,25 s).
+   */
+  offlineCalc: { step: 10, stepLate: 30, minStep: 1, battleStep: 1, discoverSec: 600, refreshSec: 600 },
   tierAgeCap: 9,
   saveIntervalSec: 10,
   rateSmoothingSec: 3,

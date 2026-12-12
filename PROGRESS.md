@@ -1383,6 +1383,35 @@ Alle gemeldeten Fehler sind behoben und selbst nachgeprüft (376 Tests grün, Si
 9. Mittelkreis „WASSERKRAFT“/„FUHRWESEN“ hell und dunkel lesbar?
 10. Lyzeum, Volksbildung, Glaubenspunkte: neue Namen überall richtig?
 
+## Runde 3 – Phase 6.1: Hotfix Speichern und Ladezeit ✅ (0.10.1, Spielstand bleibt v27)
+- **Sofort speichern:** Jedes Antippen (`click`) und jede Auswahl (`change`) speichert gleich nach der Handlung (`store.saveSoon`, ein Speichern je Handlung) – Kauf, Bauauftrag, Abbruch, Ausbildung, Beförderung, Wahl, Wellen-Start. Dazu sofort nach den Ereignissen Bau fertig, Forschung, Aufstieg, Prestige, Wellenende, Beförderung, neuer Bewohner, Heureka, und bei `freeze` (neben `pagehide`/`visibilitychange`). **Nachgestellt:** kaufen und die Seite sofort neu laden – vorher war der Bauauftrag weg (gespeichert wurde nur alle 10 s), jetzt bleibt er (Test im Store und Browser-Prüfung durch Antigravity).
+- **Offline-Nachrechnung schneller** (`OfflineRun` in `save.ts`, Zahlen in `balance.offlineCalc`): Schritte 10 s in den ersten 2 h, danach 30 s, nie über das Ende eines Baus hinweg (`Game.nextBuildIn`), im Kampf 1 s; Entdeckungen und die teuren Auffrischungen (Rezept-Bedarf, Gelerntes) nur alle 600 s Spielzeit. Dazu: Energie löst nur noch bei Änderung der eingesetzten Einheiten eine Neuberechnung aus (vorher bei jedem neuen Ochsen – auch online), der Takt läuft nur über erzeugende Knoten, Rezeptlisten zwischengespeichert, die Rezept-Automatik stellt höchstens bis zum Bedarf her.
+- **Ladebildschirm** bei „Weiterspielen“ und bei der Rückkehr aus dem Hintergrund: „Dein Dorf hat x weitergearbeitet …“ mit Fortschrittsbalken; die Rechnung läuft in Stücken (30 ms je Bild), die Seite friert nicht ein. Kurze Abwesenheit (fertig in 40 ms) ohne Ladebildschirm. Während der Nachrechnung wird nie gespeichert (sonst doppelte Nachrechnung).
+- **Messwerte** (Mac, Bot-Stände; alt → neu):
+
+| Stand | 15 min | 1 h | 8 h |
+|---|---|---|---|
+| 2 h, Epoche 2 | 820 → 38 ms | 1226 → 64 ms | 9397 → 289 ms |
+| 10 h, Epoche 3 | 577 → 23 ms | 1001 → 80 ms | 8161 → 363 ms |
+| 25 h, Epoche 3 | 540 → 19 ms | 930 → 67 ms | 7390 → 316 ms |
+
+  In Chrome (Antigravity) 8 h ≈ 117 ms. Handy mit Faktor 4 geschätzt 0,5–1,4 s.
+- **Tests:** neu `tests/speichern.test.ts` (11 Tests: Ladetest Bauauftrag, Store speichert nach Antippen/Auswahl/Einfrieren/fertigem Bau, kein Speichern während der Nachrechnung, alte gegen neue Rechnung für 15 min/1 h/3 h/8 h, höchstens 1500 Takte für 8 h, kein Schritt über ein Bau-Ende). Prüfung Antigravity: OK in Runde 1 (387 Tests, Build, Sim unverändert, Fotos hell/dunkel).
+- **Neue Entscheidungen:** siehe `ENTSCHEIDUNGEN.md` (Schrittweiten, Toleranz, Speichern nach jedem Antippen).
+
+### Bekannt
+- Ziel „8 h in ≤ 1 s auf dem Handy“ knapp: am Mac 0,29–0,36 s (× 4 = 1,2–1,4 s), in Chrome deutlich schneller. Größere Schritte wären schneller, weichen aber stärker ab.
+- Zwischengüter mit Rezept-Automatik (Fasern beim Werkzeugmacher) weichen nach 8 h bis ~17 % ihres Lagers von der alten Rechnung ab; alle anderen Güter ≤ 5 %, die Summe ≤ 1 %.
+
+### Bitte auf dem Handy testen (0.10.1)
+1. Etwas mit Bauzeit kaufen und die App sofort schließen (wegwischen) – ist der Bau beim Öffnen noch in der Bauschlange?
+2. Bau abbrechen, Bewohner befördern, Truppen ausbilden, Welle starten – jeweils gleich danach schließen: bleibt alles erhalten?
+3. App einige Stunden liegen lassen, dann „Weiterspielen“: erscheint der Ladebildschirm mit Balken, und wie lange dauert er?
+4. App in den Hintergrund und nach einer Weile zurück: Ladebildschirm, dann „Willkommen zurück“ – ohne Ruckeln?
+5. Nach kurzer Pause (ein paar Minuten): kein Aufblitzen des Ladebildschirms?
+6. Stimmen die Gewinne in „Willkommen zurück“ ungefähr mit dem Gefühl von früher?
+7. Hell- und Dunkelmodus des Ladebildschirms lesbar?
+
 ## Runde 3 – Phase 6.5: Karte realistisch – Zwischenstand (Gemini baut, Claude prüft; noch keine neue Version)
 Fertig:
 - Realistische Probe `?stil=real` (Licht, Boden, Fluss, Tag/Dämmerung/Nacht) mit Quaternius-Modellen (CC0, Quellen in `docs/KARTE-STIL.md`). Der Spieler mag die Richtung, die Häuser sind ihm aber zu verspielt.

@@ -153,8 +153,9 @@ export function tickEnergy(game: Game, dt: number) {
   for (const def of game.content.energy ?? []) {
     const users = energyUsers(game, def.id).length;
     const supply = energySupply(game, def.id);
-    // Neue oder fehlende Einheiten ändern das Tempo der angeschlossenen Gebäude → neu berechnen
-    const seen = `${users}/${supply}`;
+    // Neue oder fehlende Einheiten ändern das Tempo der angeschlossenen Gebäude → neu berechnen. Runde 3, Phase 6.1:
+    // nur die eingesetzten zählen (Tempo hängt an min(Gebäude, Einheiten)) – eine wachsende Herde löst sonst jeden Takt aus
+    const seen = `${users}/${Math.min(users, supply)}`;
     if (game.energySeen[def.id] !== seen) {
       game.energySeen[def.id] = seen;
       game.dirty = true;

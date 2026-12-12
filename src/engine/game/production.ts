@@ -21,7 +21,8 @@ export function tick(game: Game, dt: number) {
   if (game.dirty) game.recompute();
   game.flowIn = {};
   game.flowOut = {};
-  for (const def of game.content.nodes) {
+  // Runde 3, Phase 6.1: nur Knoten mit Erzeugung (gleiche Reihenfolge wie die Inhalte) statt aller Knoten
+  for (const def of machineNodes(game)) {
     const m = game.machines[def.id];
     if (!m) continue;
     const st = game.state.nodes[def.id];
@@ -42,7 +43,14 @@ export function tick(game: Game, dt: number) {
     const list = game.recipesByNode.get(def.id) ?? [];
     const r = multi ? list.find((x) => x.effect === recipe) : list[0];
     // Runde 3, Phase 3.6: Offline nur die Produktion gebremst (prodScale), alle Zeitgeber laufen voll
-    if (r) game.runRecipe(def, st, r, m, dt * game.prodScale);
+    // Runde 3, Phase 6.1: Die Automatik stellt höchstens so viel her, wie bis zum Bedarf fehlt – sonst schießt ein großer
+    // Schritt (Offline-Nachrechnung) über das Ziel hinaus (bei 0,1-s-Takten praktisch ohne Wirkung)
+    let maxRuns: number | undefined;
+    if (r && multi && st.recipe === undefined) {
+      const out = mainOutput(def.effects[r.effect])!;
+      maxRuns = Math.max(0, game.stockNeed(out.res) - game.res(out.res).toNumber()) / out.amount;
+    }
+    if (r) game.runRecipe(def, st, r, m, dt * game.prodScale, maxRuns);
   }
   // Runde 3, Phase 5: Unterhalt der Energie (Ochsen fressen Getreide) und Verderb – offline gebremst wie die Produktion
   tickEnergy(game, dt * game.prodScale);
@@ -78,14 +86,26 @@ export function tick(game: Game, dt: number) {
   if (tickArmy(game, dt)) game.dirty = true;
   tickBuild(game, dt);
   // Lernen durch Tun: die Produktion übernimmt die neue Fähigkeit in festen Abständen
-  if (game.state.time - game.learnRefreshedAt >= game.balance.residents.learnRefreshSec) {
+  if (game.state.time - game.learnRefreshedAt >= Math.max(game.balance.residents.learnRefreshSec, game.refreshEvery)) {
     game.learnRefreshedAt = game.state.time;
     game.dirty = true;
   }
   game.tickResearch(dt);
   game.tickWaves(dt);
   clampToCaps(game);
-  game.checkDiscoveries(false);
+  const t = game.state.time;
+  if (game.discoverEvery <= 0 || t - game.discoverAt >= game.discoverEvery || t < game.discoverAt) {
+    game.discoverAt = t;
+    game.checkDiscoveries(false);
+  }
+}
+
+const machineDefs = new WeakMap<object, NodeDef[]>();
+/** Knoten mit Erzeugung (produce/convert), in der Reihenfolge der Inhalte – je Inhalt zwischengespeichert. */
+function machineNodes(game: Game): NodeDef[] {
+  let list = machineDefs.get(game.content);
+  if (!list) machineDefs.set(game.content, (list = game.content.nodes.filter((d) => d.effects.some((e) => e.type === 'produce' || e.type === 'convert'))));
+  return list;
 }
 
 /** Verderb-Faktor eines Guts: 1 + Kennzahlen `spoil%:<gut>`, `spoil%:<lagergruppe>`, `spoil%:*` (nicht unter 0). */
@@ -213,21 +233,33 @@ export function mainEffect(_game: Game, def: NodeDef): Effect | undefined {
 
 /** Indizes der Umwandlungen eines Knotens (mehr als eine = Rezeptwahl). */
 export function recipesOf(_game: Game, def: NodeDef): number[] {
-  const out: number[] = [];
-  def.effects.forEach((e, i) => e.type === 'convert' && out.push(i));
+  // Runde 3, Phase 6.1: je Knoten zwischengespeichert (Inhalte ändern sich nicht; im Takt sehr oft gefragt)
+  let out = recipeIdx.get(def);
+  if (!out) {
+    out = [];
+    def.effects.forEach((e, i) => e.type === 'convert' && out!.push(i));
+    recipeIdx.set(def, out);
+  }
   return out;
 }
+const recipeIdx = new WeakMap<NodeDef, number[]>();
+/** Erzeugnisse der Knoten mit mehreren Rezepten (je Inhalt zwischengespeichert). */
+const multiOuts = new WeakMap<object, Set<Id>>();
 
 /**
  * Bedarf eines Erzeugnisses der Rezeptwahl-Automatik: max(recipeStock, größte nächste Kosten sichtbarer Knoten) +
  * Verschleiß aller Glieder, die es gerade nutzen, für `recipeWearMin` Minuten. Alle 10 s neu berechnet.
  */
 export function stockNeed(game: Game, res: Id): number {
-  if (game.state.time - game.stockNeedAt >= 10 || game.state.time < game.stockNeedAt) {
+  if (game.state.time - game.stockNeedAt >= Math.max(10, game.refreshEvery) || game.state.time < game.stockNeedAt) {
     game.stockNeedAt = game.state.time;
-    const outs = new Set<Id>();
-    for (const def of game.content.nodes)
-      if (game.recipesOf(def).length > 1) for (const e of def.effects) if (e.type === 'convert') Object.keys(e.output).forEach((r) => outs.add(r));
+    let outs = multiOuts.get(game.content);
+    if (!outs) {
+      const set = new Set<Id>();
+      for (const def of game.content.nodes)
+        if (game.recipesOf(def).length > 1) for (const e of def.effects) if (e.type === 'convert') Object.keys(e.output).forEach((r) => set.add(r));
+      multiOuts.set(game.content, (outs = set));
+    }
     const need: Record<Id, number> = {};
     for (const r of outs) need[r] = game.balance.recipeStock;
     for (const def of game.content.nodes) {
@@ -430,7 +462,7 @@ export function deliver(game: Game, res0: Id, v0: number, out: Record<Id, number
  * 4. Inputs aus dem Puffer nehmen, Hauptertrag und Nebenprodukte abliefern. Ab Epoche 4 begrenzt auch ein volles
  *    Nebenprodukt (Runde 3, Phase 6); auf die Halde gekippt (`dump`) läuft es mit `dumpSpeed` und das Nebenprodukt verfällt.
  */
-export function runRecipe(game: Game, def: NodeDef, st: NodeState, r: RecipeDef, m: MachineInfo, dt: number) {
+export function runRecipe(game: Game, def: NodeDef, st: NodeState, r: RecipeDef, m: MachineInfo, dt: number, maxRuns?: number) {
   const e = def.effects[r.effect];
   const { inn, out } = game.bufOf(st);
   game.flushOut(out);
@@ -448,6 +480,7 @@ export function runRecipe(game: Game, def: NodeDef, st: NodeState, r: RecipeDef,
   const perSec = m.max.toNumber() * load * game.habitatFactor(def) * (dump ? game.balance.dumpSpeed : 1);
   let want = perSec * dt;
   want *= game.wearFactor(def, e, st, D(want));
+  if (maxRuns !== undefined && want > maxRuns) want = maxRuns;
   let limit: Limit = 'ok';
   let limitRes: Id | undefined;
   const input = recipeInput(r, st.tier);

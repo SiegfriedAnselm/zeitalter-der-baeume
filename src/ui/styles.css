@@ -675,3 +675,8 @@ ul.plain { list-style: none; padding: 0; margin: 6px 0; }
 .eat-spoil { flex-basis: 100%; margin: -8px 0 4px; }
 .en-toggle svg { width: 24px; height: 24px; flex: none; }
 .en-name, .en-name b, .en-name span { text-decoration: none; }
+/* Runde 3, Phase 6.1: Ladebildschirm (Offline-Nachrechnung) */
+.loading-text { margin: 10px 0 4px; font-size: 17px; }
+.loading-bar { width: 100%; max-width: 320px; height: 12px; border-radius: 6px; background: var(--panel); border: 1px solid var(--line); overflow: hidden; margin: 6px 0; }
+.loading-bar i { display: block; height: 100%; background: var(--c); border-radius: 6px; transition: width .15s linear; }
+@media (prefers-reduced-motion: reduce) { .loading-bar i { transition: none; } }

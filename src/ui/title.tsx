@@ -237,3 +237,31 @@ export function TitleScreen() {
     </div>
   );
 }
+
+/**
+ * Runde 3, Phase 6.1: Ladebildschirm, während die Abwesenheit nachgerechnet wird (Weiterspielen und Rückkehr aus dem
+ * Hintergrund). Die Rechnung läuft in Stücken, der Balken zeigt den Fortschritt.
+ */
+export function LoadingScreen() {
+  const s = useStore();
+  const l = s.loading;
+  if (!l) return null;
+  const pct = Math.round(l.progress * 100);
+  const ageDef = content.ages.find((a) => a.n === s.game.state.age);
+  return (
+    <div class="title-screen loading-screen" style={{ '--c': ageDef?.color ?? '#b9772a' } as any}>
+      <div class="title-inner">
+        <TitleArt age={s.game.state.age} />
+        <h1 class="title-name">Zeitalter der Bäume</h1>
+        <p class="loading-text">Dein Dorf hat {fmtTime(l.run.counted)} weitergearbeitet …</p>
+        <div class="loading-bar" role="progressbar" aria-label="Abwesenheit wird nachgerechnet" aria-valuemin={0} aria-valuemax={100} aria-valuenow={pct}>
+          <i style={{ width: `${pct}%` }} />
+        </div>
+        <p class="small mute">
+          {l.run.counted < l.run.seconds ? `Du warst ${fmtTime(l.run.seconds)} weg; angerechnet werden ${fmtTime(l.run.counted)}. ` : ''}
+          Wird nachgerechnet – {pct} %
+        </p>
+      </div>
+    </div>
+  );
+}

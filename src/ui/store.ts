@@ -2,7 +2,7 @@ import { useEffect, useReducer } from 'preact/hooks';
 import { content } from '../data';
 import { Game } from '../engine/game';
 import { D, fmt, setNumberFormat, type NumberFormat } from '../engine/num';
-import { applyOffline, exportText, loadSave, oldSaveText, OLD_SAVE_KEY, saveGame, SAVE_KEY, type OfflineSummary } from '../engine/save';
+import { exportText, loadSave, oldSaveText, OLD_SAVE_KEY, saveGame, SAVE_KEY, startOffline, type OfflineRun, type OfflineSummary } from '../engine/save';
 import { appVersion } from '../data/changelog';
 import type { GameEvent, Id } from '../engine/types';
 import { jobName, promotionsFor } from '../engine/residents';
@@ -59,8 +59,22 @@ function loadSettings(): Settings {
   }
 }
 
+/** Runde 3, Phase 6.1: laufende Offline-Nachrechnung (Ladebildschirm). */
+export interface Loading {
+  run: OfflineRun;
+  /** Anteil fertig (0–1), für den Balken. */
+  progress: number;
+  /** Beim Weiterspielen vom Startbildschirm (sonst Rückkehr aus dem Hintergrund). */
+  fromTitle: boolean;
+}
+
+/** Ereignisse, nach denen sofort gespeichert wird (sonst gingen sie bei einem Absturz bis zu 10 s verloren). */
+const SAVE_ON: ReadonlySet<GameEvent['type']> = new Set(['built', 'research', 'age', 'prestige', 'waveEnd', 'promotion', 'resident', 'eureka']);
+
 class Store {
   game: Game;
+  /** Runde 3, Phase 6.1: Offline-Nachrechnung läuft (Ladebildschirm); solange steht das Spiel und es wird nicht gespeichert. */
+  loading: Loading | null = null;
   /** Startbildschirm oder Spiel. Auf dem Startbildschirm steht die Zeit still. */
   /** Rohtext eines alten Spielstands (vor 0.7.0), der nicht mehr geladen werden kann – bis „Neu beginnen“. */
   oldSave: string | null = null;
@@ -87,6 +101,7 @@ class Store {
   private last = 0;
   private sinceSave = 0;
   private toastId = 0;
+  private saveQueued = false;
 
   constructor() {
     const { game: loaded, old } = ls ? loadSave(content, ls) : { game: null, old: null };
@@ -106,20 +121,65 @@ class Store {
       else this.catchUp();
     });
     window.addEventListener('pagehide', () => this.save());
+    // Runde 3, Phase 6.1: Handy-Browser frieren Hintergrund-Seiten ein und verwerfen sie später ohne pagehide
+    document.addEventListener('freeze', () => this.save());
+    // Runde 3, Phase 6.1: Jede Handlung (Tippen, Auswahl) speichert gleich danach – Kauf, Bauauftrag, Abbruch, Ausbildung,
+    // Beförderung, Wahl, Wellen-Start … gehen so nie mehr verloren, auch wenn die Seite sofort geschlossen wird.
+    // Läuft in der Einfang-Phase und speichert erst nach allen Handlern (saveSoon), auch wenn ein Handler die
+    // Weitergabe stoppt.
+    for (const type of ['click', 'change'] as const) window.addEventListener(type, () => this.saveSoon(), true);
   }
 
+  /**
+   * Runde 3, Phase 6.1: Nach längerer Abwesenheit im Hintergrund die Offline-Regeln anwenden – in Stücken mit
+   * Ladebildschirm, damit die Seite nicht einfriert.
+   */
   private catchUp() {
-    // Nach längerer Abwesenheit im Hintergrund: Offline-Regeln anwenden.
-    const summary = applyOffline(this.game);
+    if (this.loading) return;
+    this.beginOffline(false);
+  }
+
+  /**
+   * Offline-Nachrechnung beginnen. Kurze Abwesenheit wird gleich fertig gerechnet (kein Aufblitzen des Ladebildschirms),
+   * längere in Stücken von `chunkMs` je Bild, bis sie fertig ist; dann `done`.
+   */
+  private beginOffline(fromTitle: boolean) {
+    const run = startOffline(this.game);
+    if (!run) return this.offlineDone(null, fromTitle);
+    if (run.run(LOAD_FIRST_MS)) return this.offlineDone(run.finish(), fromTitle);
+    this.loading = { run, progress: run.progress, fromTitle };
+    this.emit();
+    const step = () => {
+      const l = this.loading;
+      if (!l || l.run !== run) return;
+      if (run.run(LOAD_CHUNK_MS)) {
+        this.loading = null;
+        this.offlineDone(run.finish(), fromTitle);
+        return;
+      }
+      l.progress = run.progress;
+      this.emit();
+      nextFrame(step);
+    };
+    nextFrame(step);
+  }
+
+  /** Offline-Nachrechnung fertig: Zusammenfassung zeigen, Spiel weiterlaufen lassen, sofort speichern. */
+  private offlineDone(summary: OfflineSummary | null, fromTitle: boolean) {
+    if (fromTitle) {
+      this.game.drainEvents();
+      this.enterGame();
+      this.ageReady = this.game.ageInfo().ok;
+    } else this.handleEvents();
     if (summary && (summary.gains.length || summary.built?.length)) this.sel = { kind: 'offline', summary };
     this.last = performance.now();
-    this.handleEvents();
+    this.save();
     this.emit();
   }
 
   private loop() {
     const now = performance.now();
-    if (this.screen !== 'game') {
+    if (this.screen !== 'game' || this.loading) {
       this.last = now;
       return;
     }
@@ -147,7 +207,10 @@ class Store {
   private ageReady = false;
 
   private handleEvents() {
-    for (const e of this.game.drainEvents()) this.onEvent(e);
+    for (const e of this.game.drainEvents()) {
+      this.onEvent(e);
+      if (SAVE_ON.has(e.type)) this.saveSoon();
+    }
     const ready = this.game.ageInfo().ok;
     if (ready && !this.ageReady) {
       const a = this.game.nextAge();
@@ -269,10 +332,21 @@ class Store {
 
   save() {
     // Auf dem Startbildschirm nicht speichern: sonst ginge die Offline-Zeit bis zum Weiterspielen verloren.
-    if (ls && this.screen === 'game') {
+    // Runde 3, Phase 6.1: auch nicht während der Offline-Nachrechnung – ein halb nachgerechneter Stand mit altem
+    // Zeitstempel würde beim nächsten Laden doppelt nachgerechnet.
+    this.saveQueued = false;
+    if (ls && this.screen === 'game' && !this.loading) {
       saveGame(this.game, ls);
+      this.sinceSave = 0;
       this.hasSave = true;
     }
+  }
+
+  /** Runde 3, Phase 6.1: gleich nach der laufenden Handlung speichern (mehrere Handlungen → ein Speichern). */
+  saveSoon() {
+    if (this.saveQueued || this.screen !== 'game') return;
+    this.saveQueued = true;
+    setTimeout(() => this.saveQueued && this.save(), 0);
   }
 
   private enterGame() {
@@ -286,18 +360,14 @@ class Store {
 
   /** Startbildschirm: gespeichertes Spiel fortsetzen, Offline-Fortschritt jetzt verrechnen. */
   continueGame() {
+    if (this.loading) return;
     this.sel = null;
-    const summary = applyOffline(this.game);
-    this.game.drainEvents();
-    this.enterGame();
-    if (summary && (summary.gains.length || summary.built?.length)) this.sel = { kind: 'offline', summary };
-    this.ageReady = this.game.ageInfo().ok;
-    this.save();
-    this.emit();
+    this.beginOffline(true);
   }
 
   /** Neues Spiel (überschreibt den gespeicherten Stand; ein alter Stand vor dem Schnitt wird erst jetzt verworfen). */
   reset() {
+    this.loading = null;
     ls?.removeItem(SAVE_KEY);
     ls?.removeItem(OLD_SAVE_KEY);
     this.oldSave = null;
@@ -311,6 +381,7 @@ class Store {
 
   /** Spielstand löschen und auf dem Startbildschirm bleiben. */
   deleteSave() {
+    this.loading = null;
     ls?.removeItem(SAVE_KEY);
     this.game = new Game(content);
     this.hasSave = false;
@@ -320,6 +391,7 @@ class Store {
 
   /** Geladenen Spielstand übernehmen (Import aus Text oder Datei) und spielen. */
   replaceGame(g: Game) {
+    this.loading = null;
     this.game = g;
     this.sel = null;
     this.enterGame();
@@ -437,6 +509,16 @@ class Store {
   emit() {
     for (const l of this.listeners) l();
   }
+}
+
+/** Runde 3, Phase 6.1: erstes Stück der Nachrechnung ohne Ladebildschirm, danach Stücke je Bild (ms). */
+const LOAD_FIRST_MS = 40;
+const LOAD_CHUNK_MS = 30;
+
+function nextFrame(fn: () => void) {
+  // Im Hintergrund laufen keine Bilder – dann mit setTimeout weiter
+  if (typeof requestAnimationFrame !== 'undefined' && typeof document !== 'undefined' && document.visibilityState === 'visible') requestAnimationFrame(() => fn());
+  else setTimeout(fn, 0);
 }
 
 export const store = new Store();

@@ -12,6 +12,16 @@ export interface ChangelogEntry {
 
 export const changelog: ChangelogEntry[] = [
   {
+    version: '0.10.1',
+    date: '12.12.2026',
+    title: 'Speichern sofort, Laden schneller',
+    points: [
+      'Jede Handlung wird sofort gespeichert – Käufe, Bauaufträge, Beförderungen und Ausbildungen gehen nicht mehr verloren, wenn du die App gleich danach schließt.',
+      'Die Zeit, in der du weg warst, wird viel schneller nachgerechnet (8 Stunden in etwa einer Sekunde statt in mehreren).',
+      'Neuer Ladebildschirm: „Dein Dorf hat … weitergearbeitet“ mit Fortschrittsbalken, statt dass die Seite stehen bleibt.',
+    ],
+  },
+  {
     version: '0.10.0',
     date: '09.12.2026',
     title: 'Eisenzeit: Nebenprodukte, Wasserkraft, Träger',
