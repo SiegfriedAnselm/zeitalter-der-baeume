@@ -160,6 +160,20 @@ Grundlage: `docs/spieltest-0.8.0/Game-Design-und-Entwicklungsnotizen.docx` und d
 - **Langhaus heißt Rathaus** (umgesetzt in Phase 2.5; die Kennung wurde mit Migration zu `b_townhall`).
 - **Spielstand:** einmaliger Neustart in Phase 2.8 erlaubt.
 
+### 2.9 Spieltest 0.10.0 (Spieler, 12.12.)
+Gespielt bis in die Eisenzeit. Umsetzung in den Phasen 6.1–6.3, das Bewohner-Balancing in Phase 14.
+- **Speichern:** Manchmal fehlen nach dem Neustart Gebäude, die vor dem Schließen gebaut wurden. Befund (Claude, 12.12.): Die Engine verrechnet die Bauschlange offline richtig (geprüft); gespeichert wird aber nur alle 10 s und beim Verlassen der Seite. Kauf, Bauauftrag, Beförderung usw. werden nicht sofort gespeichert.
+- **Ladezeit bei „Weiterspielen“:** Befund (Claude, 12.12.): Die Abwesenheit (bis 8 h) wird Schritt für Schritt nachgerechnet. Gemessen am Mac mit einem Bronzezeit-Stand: 15 min ≈ 0,6 s, 1 h ≈ 1 s, 8 h ≈ 8 s; auf dem Handy ein Mehrfaches, in späteren Epochen mehr. Der Spielstand selbst lädt in Millisekunden. Bis dahin gibt es keine Anzeige, dass etwas passiert.
+- **Wichtiges oben:** Ausbilden, Bauen, Upgraden usw. stehen in den Blättern ganz unten; man muss jedes Mal scrollen. Die Handlung (Kaufknopf, Ausbildung, Bau) gehört nach oben, Erklärungen darunter.
+- **Abgelöste Stufen ausgrauen:** Ist Förster II aktiv, wird Förster I im Baum ausgegraut (bleibt antippbar). Gilt für alle Stufen-Knoten, die ein Nachfolger abgelöst hat (`off`).
+- **„Gelagert in“** im ?-Fenster eines Rohstoffs, neben „Gebraucht für“ und „Woher?“.
+- **Bewohner schneller erreichen:** Nach einer Beförderung muss man heute zurück ins Dorf, „Alle Bewohner“, Filter „Beförderung“. Gewünscht: ein direkter Weg (z. B. Knopf/Zeichen in der oberen Leiste „x können befördert werden“, der die gefilterte Liste öffnet, und nach einer Beförderung der nächste Kandidat).
+- **Berufe leveln falsch:** Nicht alle Berufe sammeln Erfahrung, und die anderen sind viel zu schnell auf Level 5.
+- **Militär befördern statt entlassen:** Mit einer neuen Epoche kommen neue Einheiten; die alten sollen **befördert** werden können (Keulenkrieger → Speerträger …) statt entlassen, mit **Ausbildungszeit** (Vorbild Kingshot).
+- **Miliz:** Man sieht, wie viele verwundet sind, aber nicht **wer** und **wie lange** die Genesung dauert. Dazu **Beförderungen für die Miliz**; Erfahrung gibt es durch Mitkämpfen in Wellen.
+- **Bewohner zu knapp:** In der Eisenzeit 54 Bewohner bei 119 Arbeitsplätzen. Kommt ins Balancing (Phase 14); Phase 6.3 misst das Verhältnis je Epoche in der Sim und behebt es vorher nur, wenn es den Fortschritt blockiert.
+- **Phase 6.5 wartet** auf die DINOv3-Freischaltung (Hugging Face); bis dahin laufen 6.1–6.3.
+
 ## 3. Regeln für jede Phase
 
 ### Leitlinien für alle Inhalte
@@ -321,6 +335,25 @@ Kein geändertes Spielverhalten. `src/engine/game.ts` in thematische Module unte
 - Aufklärung erhält ihre ersten Stufen erst in Phase 9; bis dahin bleibt das heutige System.
 - Neue Einheiten und Stufen als neue Knoten an ihrem Vorgänger (2.8): Schwertkämpfer an den Speerträger, Reiter an den Späher.
 
+### Phase 6.1 – Hotfix: Speichern und Ladezeit (Spieltest 0.10.0)
+- **Sofort speichern** nach jeder Handlung, die den Stand ändert (Kauf, Bauauftrag, Abbruch, Ausbildung, Beförderung, Wahl, Wellen-Start); zusätzlich bei `freeze`/`pagehide`/`visibilitychange`. Nachstellen, wie Gebautes verloren geht (z. B. im Rauchtest: kaufen, Seite sofort neu laden), und einen Ladetest dafür schreiben.
+- **Offline-Nachrechnung schneller:** Ziel ≤ 1 s für 8 h auf dem Handy (am Mac messen und mit Faktor 4 rechnen). Wege: größere Schritte, wo nichts passiert (bis zum nächsten Ereignis: Bau fertig, Lager voll, Lernstufe), Produktion in einem Stück statt Sekunde für Sekunde, teure Teile des Takts (Entdecken, Arbeitsplätze, Ketten) seltener. Das Ergebnis darf nur wenig vom heutigen abweichen (Test: gleicher Stand, alte und neue Rechnung, Abweichung je Rohstoff klein). Dasselbe für die Rückkehr aus dem Hintergrund (`catchUp`).
+- **Ladebildschirm** bei „Weiterspielen“ und bei der Rückkehr: „Dein Dorf hat x h weitergearbeitet …“ mit Fortschrittsbalken; die Rechnung läuft in Stücken, damit die Seite nicht einfriert.
+- Messwerte vorher/nachher in `PROGRESS.md`.
+
+### Phase 6.2 – Bedienung (Spieltest 0.10.0)
+- **Handlung oben** in allen Blättern (Knoten, Militär-Ausbildung, Bau, Gebäude-Upgrade, Forschung, Bewohner): Kaufknopf bzw. Ausbilden/Bauen/Befördern direkt unter Name und Level, Erklärungen und Listen darunter. Auf 360 px ohne Scrollen erreichbar.
+- **Abgelöste Stufen ausgrauen** (2.9) in allen Bäumen; antippbar, Blatt zeigt „Abgelöst durch …“ mit Sprung.
+- **„Gelagert in“** im ?-Fenster jedes Rohstoffs (Lagergebäude mit Platz und Füllstand), mit Sprung.
+- **Bewohner schneller erreichen** (2.9): Zeichen „x befördern“ in der oberen Leiste, öffnet die gefilterte Liste; nach einer Beförderung direkt der nächste Kandidat.
+- **Verwundete einzeln:** Liste der Verwundeten (Miliz und Bewohner) mit Namen und Restzeit bis zur Genesung, in der Wellen-Tafel hinter „Details“ und im Miliz-Blatt.
+
+### Phase 6.3 – Beförderungen und Berufe (Spieltest 0.10.0)
+- **Einheiten befördern** (2.9): Truppen einer alten Stufe lassen sich in die Nachfolger-Einheit befördern (Keulenkrieger → Speerträger → Schwertkämpfer …), mit Ausbildungszeit wie beim Ausbilden (Bauzeiten-Logik), Kosten = Unterschied der Ausrüstung plus etwas Nahrung; Entlassen bleibt möglich. Bot nutzt es.
+- **Miliz-Ränge:** Erfahrung aus mitgekämpften Wellen, Ränge mit kleinen Kampfboni, Beförderung durch den Spieler (Ränge und Zahlen in `balance.ts`).
+- **Berufe:** prüfen, welche Berufe keine Erfahrung sammeln (Ursache finden, Test je Beruf), und das Lernen deutlich verlangsamen (Level 5 eher am Ende der Epoche, Zahlen in `balance.ts`, Spielstand-Umrechnung wie in 0.9.11/0.9.12).
+- **Bewohner zu Arbeitsplätzen** je Epoche in der Sim messen und in `PROGRESS.md` festhalten; nur bei Blockade gleich nachbessern, sonst Phase 14.
+
 ### Phase 6.5 – Karte: realistische Grundlage, Tag und Nacht (Gemini baut, Claude prüft; Spieler, 09.12.)
 **Ziel des Spielers:** Am Ende ein **realistisches Bild** statt Würfeln und Dreiecken – für jedes Gebäude und jedes Objekt ein wirklich schönes 3D-Modell. Die Low-Poly-Proben A–C aus dem ersten Vorschlag (`docs/KARTE-STIL.md`) sind damit nur Zwischenstand; übernommen werden der Fluss-Fix und was zur realistischen Richtung passt.
 1. **Vorschlag zuerst:** Gemini recherchiert im Internet, wie ein realistischer Look im Browser auf dem Handy erreichbar ist (PBR-Materialien, Umgebungslicht/HDRI, Gelände mit Texturen, Wasser, Bäume, Schatten, Nebel) und **woher die Modelle kommen**: freie Quellen (z. B. Poly Haven, ambientCG, CC0-Pakete), KI-3D-Generatoren, Kauf-Pakete – je Quelle Lizenz, Kosten, Qualität, wie viel vom Bebauungsplan (alle 10 Epochen) sie abdeckt. Ergebnis in `docs/KARTE-STIL.md` (neuer Abschnitt „Realistisch“), dazu eine **Probe** derselben Kartenstelle mit echten Modellen und Texturen, Fotos bei Tag, Dämmerung und Nacht. Der Spieler entscheidet über Look und Modell-Quelle, erst dann wird gebaut.
@@ -419,7 +452,7 @@ Kein geändertes Spielverhalten. `src/engine/game.ts` in thematische Module unte
 ### Phase 14 – Prestige, Keystones, lange Strecke
 - **Prestige neu** (DE): Prestige-Währung nach Gesamtfortschritt (Imperiumswert: Epochen, Wellen, Bewohner-Laufbahnen, Wunder, Güter-Vielfalt); nicht alles wird zurückgesetzt – im Vermächtnis-Baum wählbar, was bleibt (z. B. ein Ast, Startlevel, ein Wurzel-Bewohner). Held-Klasse, Turm-Spezialisierungen, Doktrinen danach neu wählbar.
 - Glaube & Kultur ist mit Phase 6 und 13 verknüpft; hier nur noch **Wunder als Endpunkte der Äste** prüfen. **Keystones mit Haken** als seltene, starke Knoten; `runModifiers` für spätere Herausforderungen.
-- **Balancing über alle 10 Epochen** mit `npm run sim`: keine langen Stillstände, keine dauerhaft vollen oder leeren Lager, zwei Bots, mit und ohne Prestige. Nach Epoche 10 Endlos-Modus (Leveln ohne Obergrenze). Dazu prüfen, ob der Bedarf an frühen Rohstoffen (Holz, Schilf) gegen die Versorgung aufgeht.
+- **Balancing über alle 10 Epochen** mit `npm run sim`: keine langen Stillstände, keine dauerhaft vollen oder leeren Lager, zwei Bots, mit und ohne Prestige. Nach Epoche 10 Endlos-Modus (Leveln ohne Obergrenze). Dazu prüfen, ob der Bedarf an frühen Rohstoffen (Holz, Schilf) gegen die Versorgung aufgeht. **Bewohner gegen Arbeitsplätze** je Epoche ausgleichen (Spieltest 0.10.0: Eisenzeit 54 Bewohner bei 119 Arbeitsplätzen; Messwerte aus Phase 6.3).
 
 ## 5. Danach (unverändert aus Runde 2, eigene Aufträge)
 - **Phase 15 – Aufgaben und Herausforderungen:** Nebenaufgaben je Epoche, Herausforderungen mit Einschränkung und Gefahren-Regler (baut auf `runModifiers`).
