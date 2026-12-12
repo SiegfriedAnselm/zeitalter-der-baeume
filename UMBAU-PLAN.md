@@ -346,6 +346,7 @@ Kein geändertes Spielverhalten. `src/engine/game.ts` in thematische Module unte
 - **Abgelöste Stufen ausgrauen** (2.9) in allen Bäumen; antippbar, Blatt zeigt „Abgelöst durch …“ mit Sprung.
 - **„Gelagert in“** im ?-Fenster jedes Rohstoffs (Lagergebäude mit Platz und Füllstand), mit Sprung.
 - **Bewohner schneller erreichen** (2.9): Zeichen „x befördern“ in der oberen Leiste, öffnet die gefilterte Liste; nach einer Beförderung direkt der nächste Kandidat.
+- **Einhandbedienung (Spieler, 12.12.):** Tippen auf die Mitte geht in jedem Baum **eine Ebene zurück** (Kategorie → Reich → Dorf, Berufe → Gilden-Reich); nur im Dorf öffnet die Mitte weiter das Dorf-Blatt. Was die Mitte heute öffnet – Kategorie-Übersicht (Vorräte, Engpass, Forschung, Held, Energie, Wohnhaus, Bewohner der Tätigkeit, Wahlen) und die Bewohnerliste der Berufe –, bekommt einen eigenen Knopf unten im Daumenbereich („Übersicht“ bzw. „Bewohner“), mit Punkt, wenn dort etwas wartet (offene Wahl, Forschung frei, Beförderung). Tipp-Hinweis beim ersten Mal.
 - **Verwundete einzeln:** Liste der Verwundeten (Miliz und Bewohner) mit Namen und Restzeit bis zur Genesung, in der Wellen-Tafel hinter „Details“ und im Miliz-Blatt.
 
 ### Phase 6.3 – Beförderungen und Berufe (Spieltest 0.10.0)
