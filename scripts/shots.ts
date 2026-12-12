@@ -533,6 +533,44 @@ try {
     await sleep(900);
     await shot('nebel-ringe');
   }
+  if (scenario === 'gebaeude') {
+    // Spielerwunsch 0.11.0: Gebäude-Übersicht und Hinweis „steht selbst“ (Grobschmiede ohne Roheisen, Zeugschmiede ohne Eisen)
+    await page.evaluate(() => {
+      const s = (window as any).__store;
+      const g = s.game;
+      const D = g.res('trees').constructor;
+      g.state.age = 4;
+      for (const [k, v] of Object.entries({ forester: 3, lumberjack: 2, sawmill: 1, woodstore: 1, ironmine: 1, bloomery: 1, forge: 1, charcoal: 1, toolsmith: 1 })) g.state.nodes[k] = { tier: 1, level: v };
+      g.state.stats['made:iron'] = new D(20);
+      g.state.stats['made:pigIron'] = new D(20);
+      g.state.stats['made:ironOre'] = new D(20);
+      g.state.res.iron = new D(0);
+      g.state.res.pigIron = new D(0);
+      g.state.res.coal = new D(30);
+      g.state.res.planks = new D(30);
+      g.state.discovered.toolsmith = 0;
+      g.recompute();
+      g.checkDiscoveries(true);
+      g.simulate(20);
+      g.state.res.iron = new D(0);
+      g.state.res.pigIron = new D(0);
+      g.simulate(2);
+      g.drainEvents();
+      s.toasts = [];
+      s.select({ kind: 'village' });
+    });
+    await sleep(700);
+    await shot('dorf-blatt-gebaeude-knopf');
+    await page.evaluate(() => (window as any).__store.select({ kind: 'buildings' }));
+    await sleep(500);
+    await shot('gebaeude-uebersicht');
+    await clickText('Steht');
+    await sleep(300);
+    await shot('gebaeude-steht');
+    await page.evaluate(() => (window as any).__store.select({ kind: 'node', id: 'toolsmith' }));
+    await sleep(500);
+    await shot('zeugschmiede-hinweis');
+  }
   if (scenario === 'animals') {
     // Phase 2: Nahrung (nur ein Rohstoff) und Weide (Tiere) in der Bronzezeit
     await page.evaluate(() => {

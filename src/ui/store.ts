@@ -49,6 +49,8 @@ export type Selection =
   | { kind: 'offline'; summary: OfflineSummary }
   /** Runde 3, Phase 3.6: Bauschlange */
   | { kind: 'build' }
+  /** Spielerwunsch 0.11.0: Gebäude-Übersicht (laufen/stehen) */
+  | { kind: 'buildings'; filter?: 'stop' }
   | null;
 
 const SETTINGS_KEY = 'zeitalter-der-baeume/settings';

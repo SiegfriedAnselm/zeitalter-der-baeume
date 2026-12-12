@@ -8,6 +8,7 @@ import { useStore } from '../store';
 import { ReqList } from '../views';
 import { CostChips } from './cost';
 import { HelpBox, HelpButton, useHelp } from '../help';
+import { builtMachines } from '../buildings';
 
 export function VillageSheet() {
   const s = useStore();
@@ -43,6 +44,12 @@ export function VillageSheet() {
       {g.isVisible('guilds') && (
         <button class="btn wide" style={{ marginTop: 8 }} onClick={() => s.select({ kind: 'residents' })}>
           Bewohner ({g.state.residents.list.length}) – Arbeit und Fähigkeiten
+        </button>
+      )}
+      {/* Spielerwunsch 0.11.0: Gebäude-Übersicht wie die Bewohner-Übersicht */}
+      {builtMachines(g).length > 0 && (
+        <button class="btn wide" style={{ marginTop: 8 }} onClick={() => s.select({ kind: 'buildings' })}>
+          Gebäude ({builtMachines(g).length}) – was läuft, was steht
         </button>
       )}
       {ai.def?.locked ? (

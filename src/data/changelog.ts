@@ -12,6 +12,16 @@ export interface ChangelogEntry {
 
 export const changelog: ChangelogEntry[] = [
   {
+    version: '0.11.1',
+    date: '12.12.2026',
+    title: 'Was läuft, was steht',
+    points: [
+      'Neu im Dorf: die Gebäude-Übersicht. Sie zeigt, welche Gebäude laufen, welche gedrosselt sind und welche stehen – mit Sprung zur fehlenden Zutat.',
+      'Fehlt dir ein Gut, sagt das Blatt jetzt ehrlich, ob ein anderes Gebäude es wirklich verbraucht oder selbst steht.',
+      'Die Grobschmiede wartet ohne Zutaten auf Roheisen statt auf Blei.',
+    ],
+  },
+  {
     version: '0.11.0',
     date: '12.12.2026',
     title: 'Kampf mit Köpfchen',

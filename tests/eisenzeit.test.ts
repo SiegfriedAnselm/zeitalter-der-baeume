@@ -180,6 +180,23 @@ describe('Logistik', () => {
   });
 });
 
+describe('Grobschmiede ohne Zutaten (Spielerwunsch 0.11.0)', () => {
+  it('wartet auf Roheisen, nicht auf Blei, solange es noch nie Blei gab', () => {
+    const g = ironAge({ forge: [1, 1] });
+    g.state.res.coal = D(30);
+    g.simulate(5);
+    expect(g.machines.forge.limit).toBe('input');
+    expect(g.machines.forge.limitRes).toBe('pigIron');
+  });
+
+  it('gibt es Blei schon, darf die Automatik das Bleirohr wählen', () => {
+    const g = ironAge({ forge: [1, 1] });
+    g.state.res.lead = D(10);
+    g.simulate(5);
+    expect(g.res('leadpipe').toNumber()).toBeGreaterThan(0);
+  });
+});
+
 describe('Aufstieg ins Mittelalter', () => {
   it('Meilenstein: 20 Soldaten, davon 10 Schwertkämpfer, und 5 Träger', () => {
     const g = ironAge();

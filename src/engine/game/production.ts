@@ -309,7 +309,10 @@ export function activeRecipe(game: Game, def: NodeDef): number {
       const c = game.cap(r);
       return !!c && c.gt(0) && game.res(r).gte(c.mul(0.95));
     });
-    const score = (ready ? 0 : 10) + fill + Math.min(1, strain) * 0.01 - (spills ? 0.5 : 0);
+    // Spielerwunsch 0.11.0: Kann kein Rezept laufen, wartet das Gebäude lieber auf eine Zutat, die es schon einmal gab
+    // (Grobschmiede: Roheisen statt Blei, solange es keine Bleihütte gibt) – sonst nennt der Status die falsche Zutat
+    const unknown = !ready && inputs.some(([r]) => !game.state.stats['made:' + r]?.gt(0) && game.res(r).lte(0));
+    const score = (ready ? 0 : 10) + (unknown ? 5 : 0) + fill + Math.min(1, strain) * 0.01 - (spills ? 0.5 : 0);
     if (score < bestScore) {
       bestScore = score;
       best = i;

@@ -10,6 +10,7 @@ import { store, useStore, type Route } from './store';
 import { CategoryView, RealmView, VillageView } from './views';
 import { EnemySheet, openWaves, WaveBar } from './waves';
 import { BuildBar, BuildSheet } from './build';
+import { BuildingsSheet } from './buildings';
 import { LoadingScreen, TitleScreen } from './title';
 import { ProfessionSheet } from './views/professions';
 import { goals } from '../data/goals';
@@ -298,6 +299,7 @@ function Sheet() {
   else if (sel.kind === 'residents') body = <ResidentsSheet key={sel.filter ?? 'all'} filter={sel.filter} />;
   else if (sel.kind === 'prof') body = <ProfessionSheet id={sel.id} />;
   else if (sel.kind === 'build') body = <BuildSheet />;
+  else if (sel.kind === 'buildings') body = <BuildingsSheet key={sel.filter ?? 'all'} filter={sel.filter} />;
   else body = <OfflineSheet summary={sel.summary} />;
   return (
     <>

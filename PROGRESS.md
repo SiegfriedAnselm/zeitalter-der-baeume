@@ -1505,6 +1505,24 @@ Offen:
 - Spieler: Einrichtung auf dem PC und die 3 Probe-Gebäude (Lagerfeuer, Rennofen, Bäckerei; die Mühle bekommt ein eigenes bewegliches Wasserrad), dann Entscheidung über den Look.
 - Punkte 2–4 und 6 der Phase (Lade-Technik, Grundlage im Look, „Nach Tageszeit“ in den Einstellungen durch Claude, Leistung).
 
+## Spielerwunsch nach 0.11.0: Gebäude-Übersicht, Verbraucher-Hinweis, Grafik-Liste ✅ (0.11.1, Spielstand bleibt v29)
+- **Verbraucher-Hinweis:** Fehlt beim Kauf ein Gut, nennt das Knoten-Blatt Abnehmer, die selbst stehen, als „würde es verbrauchen, steht aber selbst (wartet auf …)“ mit Sprung zur fehlenden Zutat; Gebäude mit mehreren Rezepten, deren laufendes Rezept das Gut nicht nimmt, als „verbraucht es nur abwechselnd“. Nur wer wirklich verbraucht, bekommt „auf 0 %“.
+- **Engine:** Kann ein Mehrfach-Rezept-Gebäude gar nicht laufen, wartet es lieber auf eine Zutat, die es schon einmal gab (Grobschmiede: Roheisen statt Blei).
+- **Gebäude-Übersicht:** Dorf-Blatt → „Gebäude – was läuft, was steht“ (`src/ui/buildings.tsx`); Filter Steht/Eingeschränkt/Läuft/Kein Bedarf/Pausiert, „Steht“ = unter 2 % Leistung, Sprung „Woher kommt X?“, Auslastungsregler.
+- **Grafik-Liste:** `docs/GRAFIK-LISTE.md` aus den Spieldaten (`npm run grafik:doc`): 557 Einträge – Gebäude, Türme, Mauern, bewegliche Teile, Held, Armee, Miliz, Gegner je Epoche, Bosse, Berufe, Tiere, Fahrzeuge.
+- Auslastungsregler überall 44 px hoch (vorher 40), Links in Hinweisen 44 px.
+- Geprüft von Antigravity (Runde 2 OK): Tests 436 grün, Build, Sim unverändert, Fotos 360 px hell/dunkel (Szenario `gebaeude`).
+- **Offen:** Figuren, Tiere und Fahrzeuge fehlen noch in der KI-Kette (`gebaeude.json`); Tiere und Fahrzeuge stehen von Hand im Skript.
+
+### Bitte auf dem Handy testen (0.11.1)
+1. Dorf antippen → „Gebäude – was läuft, was steht“ öffnen.
+2. Filter „Steht“: Stimmen die Gründe („wartet auf …“)? Führt „Woher kommt …?“ zum richtigen Rohstoff?
+3. Auslastungsregler in der Liste antippen – ändert sich die Auslastung?
+4. Ein Gebäude in der Liste antippen → Knoten-Blatt öffnet sich.
+5. Zeugschmiede leveln ohne Eisen: Sagt der Hinweis, dass die Grobschmiede selbst steht bzw. nur abwechselnd verbraucht?
+6. Grobschmiede ohne Roheisen: Status „wartet auf Roheisen“ (nicht Blei).
+7. Auslastungsregler auf den Kategorie-Karten: passt die etwas größere Höhe?
+
 ## Offen / Ideen für später
 - Wellen: Der Bot hängt ohne Prestige lange um Welle 19 (2–5 h) und erreicht nach 20 h etwa Welle 59; der Gegnerschaden (×1,15/Welle) überholt die Mauer schnell. Spielbar, aber für echte Spieler beobachten.
 - Bronzezeit: Kupfer, Zinn, Federn und Wolle liegen oft (etwa 40–65 % der Zeit) am Lagerlimit.

@@ -13,6 +13,7 @@ import { HelpBox, HelpButton, RecipeLights, SourceChip, sourceLabels, useHelp } 
 import { jobName } from '../../engine/residents';
 import { BuildersBlock, NodeBuild, buildTimeText } from '../build';
 import { EnergyControl } from '../energy';
+import { isStalled } from '../buildings';
 
 export function NodeSheet({ id }: { id: Id }) {
   const s = useStore();
@@ -141,12 +142,37 @@ export function NodeSheet({ id }: { id: Id }) {
           )}
           {info.block?.kind === 'res' &&
             info.block.missing.map((r) =>
-              g.consumersOf(r).filter((c) => c.id !== id).map((c) => (
-                <p class="hint">
-                  {resName(g, r)}: Wird gerade verbraucht von {c.name}.{' '}
-                  <button class="linkbtn" onClick={() => (g.setLoad(c.id, 0), s.emit())}>{c.name} auf 0 %</button>
-                </p>
-              )),
+              g.consumersOf(r).filter((c) => c.id !== id).map((c) => {
+                // Spielerwunsch 0.11.0: Ein Abnehmer, der selbst steht, verbraucht gerade nichts – das sagen statt „verbraucht“
+                const cm = g.machines[c.id];
+                // Mehrere Rezepte: Das laufende Rezept nimmt das Gut gar nicht (Grobschmiede macht gerade Eisenbarren)
+                const ce = cm?.recipe !== undefined ? c.effects[cm.recipe] : undefined;
+                if (ce?.type === 'convert' && convertInput(ce, g.node(c.id).tier)[r] === undefined && !isStalled(g, c.id)) {
+                  const made = mainOutput(ce);
+                  return (
+                    <p class="hint">
+                      {resName(g, r)}: {c.name} verbraucht es nur abwechselnd{made ? ` – stellt gerade ${resName(g, made.res)} her` : ''}.
+                    </p>
+                  );
+                }
+                if (cm && isStalled(g, c.id)) {
+                  const why = statusText(g, c.id).text;
+                  return (
+                    <p class="hint">
+                      {resName(g, r)}: {c.name} würde es verbrauchen, steht aber selbst ({why}).{' '}
+                      {cm.limit === 'input' && cm.limitRes && (
+                        <button class="linkbtn" onClick={() => s.select({ kind: 'res', id: cm.limitRes! })}>{resName(g, cm.limitRes)} ›</button>
+                      )}
+                    </p>
+                  );
+                }
+                return (
+                  <p class="hint">
+                    {resName(g, r)}: Wird gerade verbraucht von {c.name}.{' '}
+                    <button class="linkbtn" onClick={() => (g.setLoad(c.id, 0), s.emit())}>{c.name} auf 0 %</button>
+                  </p>
+                );
+              }),
             )}
         </>
       )}
