@@ -86,7 +86,7 @@ export const buildingNodes: NodeDef[] = [
   },
   {
     id: 'b_stable', category: 'b_military', name: 'Stall', icon: 'horse', hireLabel: 'Bauen', ring: 3,
-    desc: 'Pferde für Späher und Reiter. Jedes Level: Platz für 3 weitere Reiter, schnellere Ausbildung, +5 % Angriff der Reiterei.',
+    desc: 'Pferde für Streitwagen und Reiter. Jedes Level: Platz für 3 weitere Reiter, schnellere Ausbildung, +5 % Angriff der Reiterei.',
     unlock: { all: [{ age: 3 }, { node: 'b_barracks' }] },
     hint: 'Ab der Bronzezeit (Streitwagen), mit Kaserne.',
     effects: barracksEffects('b_stable', 3),

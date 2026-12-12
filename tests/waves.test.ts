@@ -101,11 +101,13 @@ describe('Verteidigung und Wellen', () => {
 
   it('Fliegende Gegner ab Bronzezeit; Nahkampf-Held trifft sie nicht, Holzturm schon', () => {
     const g = ready();
-    expect(planWave(g, 8).some((e) => e.flying)).toBe(false);
+    // Runde 3, Phase 7: je Welle nur eine Auswahl der Arten (reihum) – geprüft über mehrere Wellen statt nur Welle 8
+    const anyFlying = (from: number, to: number) => Array.from({ length: to - from + 1 }, (_, i) => from + i).some((w) => planWave(g, w).some((e) => e.flying));
+    expect(anyFlying(1, 20)).toBe(false);
     g.state.age = 2;
-    expect(planWave(g, 8).some((e) => e.flying)).toBe(false); // Runde 3: Flieger erst ab der Bronzezeit = Epoche 3
+    expect(anyFlying(20, 60)).toBe(false); // Runde 3: Flieger erst ab der Bronzezeit = Epoche 3
     g.state.age = 3;
-    expect(planWave(g, 8).some((e) => e.flying)).toBe(true);
+    expect(anyFlying(60, 66)).toBe(true);
     g.choose('heroClass', 'melee');
     g.state.nodes.tw_wood = { tier: 1, level: 1 };
     g.recompute();

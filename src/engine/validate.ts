@@ -166,6 +166,47 @@ export function validateContent(c: Content): string[] {
     for (const d of a.doctrines) d.effects.forEach((e) => eff('Doktrin ' + d.id, e));
   }
   errors.push(...sourceErrors(c, 4));
+  // Runde 3, Phase 7: Kampf-Verweise (Schadensarten, Rüstungen, Klassen, Eigenschaften)
+  const cb = c.combat;
+  if (cb?.dmgTypes) {
+    const dmg = (where: string, d: string | undefined) => {
+      if (d && !cb.dmgTypes[d]) errors.push(`${where}: Schadensart ${d} fehlt`);
+    };
+    const cls = (where: string, k: string | undefined) => {
+      if (k && !cb.classes[k]) errors.push(`${where}: Klasse ${k} fehlt`);
+    };
+    for (const [id, a] of Object.entries(cb.armors)) for (const d of Object.keys(a.vs)) dmg(`Rüstung ${id}`, d);
+    for (const [k, m] of Object.entries(cb.bonus)) {
+      cls('Bonus', k);
+      for (const t of Object.keys(m)) cls(`Bonus ${k}`, t);
+    }
+    for (const [id, t] of Object.entries(cb.traits)) for (const d of [...(t.immune ?? []), ...(t.shieldPass ?? [])]) dmg(`Eigenschaft ${id}`, d);
+    for (const t of cb.towers) {
+      dmg(`Turm ${t.id}`, t.dmg);
+      dmg(`Turm ${t.id}`, t.auraDmg);
+      for (const k of Object.keys(t.bonus ?? {})) cls(`Turm ${t.id}`, k);
+    }
+    for (const u of cb.units) {
+      dmg(`Einheit ${u.id}`, u.dmg);
+      cls(`Einheit ${u.id}`, u.cls);
+    }
+    if (cb.militia) {
+      dmg('Miliz', cb.militia.dmg);
+      cls('Miliz', cb.militia.cls);
+    }
+    dmg('Held', cb.hero.dmgMelee);
+    dmg('Held', cb.hero.dmgRanged);
+    dmg('Fallen', cb.waves.trapDmg);
+    for (const e of cb.enemies) {
+      cls(`Gegner ${e.id}`, e.cls);
+      for (const a of Array.isArray(e.armor) ? e.armor : [e.armor]) if (!cb.armors[a]) errors.push(`Gegner ${e.id}: Rüstung ${a} fehlt`);
+      for (const t of e.traits ?? []) if (!cb.traits[t]) errors.push(`Gegner ${e.id}: Eigenschaft ${t} fehlt`);
+    }
+    for (const t of cb.waves.trials.list) {
+      cls(`Prüfung ${t.name}`, t.cls);
+      if (t.trait && !cb.traits[t.trait]) errors.push(`Prüfung ${t.name}: Eigenschaft ${t.trait} fehlt`);
+    }
+  }
   return errors;
 }
 

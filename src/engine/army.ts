@@ -373,3 +373,69 @@ export function applyLosses(g: Game, lossFrac: number, fought: boolean): ArmyLos
   g.markDirty();
   return out;
 }
+
+// ------------------------------------------------------------ Verschleiß und Feldküche (Runde 3, Phase 7)
+
+/** Soldaten insgesamt (ohne Miliz – die Bewohner essen zu Hause). */
+export function soldierCount(g: Game): number {
+  return Object.values(g.state.army.units).reduce((n, t) => n + t.plain + t.geared, 0);
+}
+
+/**
+ * Feldküche (Plan 2.2, PK Anhang B): Soldaten essen nur während einer Welle, `battleFood` je Soldat und Minute aus dem
+ * Nahrungsvorrat. Reicht er nicht, kämpfen sie hungrig (schwächer). Liefert die gegessene Menge.
+ */
+export function feedArmy(g: Game, dt: number): { eaten: number; hungry: boolean } {
+  const n = soldierCount(g);
+  const per = g.balance.army.battleFood ?? 0;
+  if (n <= 0 || per <= 0) return { eaten: 0, hungry: false };
+  const need = (n * per * dt) / 60;
+  const have = g.res('food').toNumber();
+  const eaten = Math.min(have, need);
+  if (eaten > 0) g.spend('food', D(eaten));
+  return { eaten, hungry: have < need };
+}
+
+export interface GearWear {
+  /** Ersetzte Ausrüstung (Gut → Menge). */
+  worn: Record<Id, number>;
+  /** Soldaten, deren Ausrüstung kaputtging und für die nichts im Lager lag (kämpfen jetzt einfach). */
+  unequipped: number;
+}
+
+/**
+ * Verschleiß im Militär (PK 0.3): Nach jeder Welle geht bei `gearWear` der ausgerüsteten Soldaten (nach einer Niederlage
+ * × `gearWearLose`) die Ausrüstung kaputt. Ersatz wird sofort aus dem Lager genommen; fehlt er, wird der Soldat einfach.
+ * Waffen gehen nur an Truppen (UMBAU-PLAN 2.8) – hier werden sie verbraucht.
+ */
+export function wearGear(g: Game, won: boolean): GearWear {
+  const b = g.balance.army;
+  const out: GearWear = { worn: {}, unequipped: 0 };
+  const share = (b.gearWear ?? 0) * (won ? 1 : b.gearWearLose ?? 1);
+  if (share <= 0) return out;
+  for (const [id, t] of Object.entries(g.state.army.units)) {
+    const u = unitDef(g, id);
+    if (!u?.train || t.geared <= 0) continue;
+    const x = t.geared * share + (t.cw ?? 0);
+    const n = Math.min(t.geared, Math.floor(x));
+    t.cw = x - Math.floor(x);
+    for (let k = 0; k < n; k++) {
+      const gear = Object.entries(u.train.gear);
+      if (gear.every(([r, v]) => g.res(r).gte(v))) {
+        for (const [r, v] of gear) {
+          g.spend(r, D(v));
+          g.addStat('spent:' + r, D(v));
+          out.worn[r] = (out.worn[r] ?? 0) + v;
+        }
+      } else {
+        t.geared--;
+        t.plain++;
+        out.unequipped++;
+      }
+    }
+  }
+  const used = Object.entries(out.worn).map(([r, v]) => `${Math.round(v)} ${g.resById.get(r)?.name ?? r}`);
+  if (used.length) g.log(`Verschleiß nach der Welle: ${used.join(', ')} ersetzt.`, 'info');
+  if (out.unequipped) g.log(`${out.unequipped} Soldaten ohne Ersatz-Ausrüstung – sie kämpfen ab jetzt einfach.`, 'warn');
+  return out;
+}

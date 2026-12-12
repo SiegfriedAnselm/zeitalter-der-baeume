@@ -227,7 +227,7 @@ describe('Spielstand v20 → v21 (Ladetest)', () => {
     delete raw.build;
     const s = deserialize(JSON.stringify(raw), content);
     expect(s.version).toBe(SAVE_VERSION);
-    expect(SAVE_VERSION).toBe(28); // 0.10.3: v28 (Lernen langsamer, Beförderungen)
+    expect(SAVE_VERSION).toBe(29); // 0.11.0: v29 (Kampf mit Schadensarten und Rüstungen)
     expect(s.build).toEqual({ queue: [] });
     expect(s.nodes.lumberjack.level).toBe(3);
     expect(s.nodes.gatherer.level).toBe(2);
@@ -245,7 +245,10 @@ describe('Bot und Sim', () => {
   it('ein laufender Bau zählt nicht als Stillstand; die Sim kennt alle Bauaufträge', () => {
     const r = runBot(content, { seconds: 20 * 60 });
     expect(r.builds.length).toBeGreaterThan(5);
-    expect(r.builds.filter((b) => b.end !== undefined).every((b) => b.end! - b.start >= b.total - 2)).toBe(true);
+    // Phase 7: Bauarbeiter-Level und Gilde machen schneller (levelSpeed bis ×1,8, Gilde +15 % je Level) – ein Bau
+    // darf also kürzer dauern als seine Grundzeit, aber nie sofort fertig sein
+    const fastest = Math.max(...content.balance.build.levelSpeed) * 2;
+    expect(r.builds.filter((b) => b.end !== undefined).every((b) => b.end! - b.start >= b.total / fastest - 2)).toBe(true);
     expect(r.idle.filter((x) => x.from < 1200).every((x) => x.length <= 180)).toBe(true);
   });
 });

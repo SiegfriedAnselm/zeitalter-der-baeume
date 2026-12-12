@@ -6,11 +6,13 @@ import { exportText, loadSave, oldSaveText, OLD_SAVE_KEY, saveGame, SAVE_KEY, st
 import { appVersion } from '../data/changelog';
 import type { GameEvent, Id } from '../engine/types';
 import { jobName, promotionsFor, rankName } from '../engine/residents';
+import { isDaytime } from './daylight';
 
 export type Route = { level: 1 } | { level: 2; realm: Id } | { level: 3; realm: Id; cat: Id };
 
 export interface Settings {
-  theme: 'auto' | 'light' | 'dark';
+  /** Runde 3, Phase 7: 'time' = nach Tageszeit (hell zwischen Sonnenauf- und -untergang, Standard für neue Spieler). */
+  theme: 'time' | 'auto' | 'light' | 'dark';
   numberFormat: NumberFormat;
   dev: boolean;
   speed: number;
@@ -53,7 +55,7 @@ const SETTINGS_KEY = 'zeitalter-der-baeume/settings';
 const ls: Storage | null = typeof localStorage !== 'undefined' ? localStorage : null;
 
 function loadSettings(): Settings {
-  const def: Settings = { theme: 'auto', numberFormat: 'short', dev: false, speed: 1 };
+  const def: Settings = { theme: 'time', numberFormat: 'short', dev: false, speed: 1 };
   try {
     return { ...def, ...JSON.parse(ls?.getItem(SETTINGS_KEY) ?? '{}') };
   } catch {
@@ -498,11 +500,16 @@ class Store {
     this.emit();
   }
 
+  private dayTimer: ReturnType<typeof setInterval> | null = null;
+
   private applySettings() {
     if (typeof document !== 'undefined') {
       const t = this.settings.theme;
       if (t === 'auto') delete document.documentElement.dataset.theme;
+      else if (t === 'time') document.documentElement.dataset.theme = isDaytime(new Date()) ? 'light' : 'dark';
       else document.documentElement.dataset.theme = t;
+      // Nach Tageszeit: jede Minute nachsehen, ob die Sonne auf- oder untergegangen ist
+      if (t === 'time' && !this.dayTimer) this.dayTimer = setInterval(() => this.settings.theme === 'time' && this.applySettings(), 60000);
     }
     setNumberFormat(this.settings.numberFormat);
   }

@@ -105,7 +105,7 @@ export function TrainControl({ id }: { id: Id }) {
           </div>
         </>
       )}
-      <p class="mute small" style={{ margin: '6px 0 0' }}>Soldaten kosten einmalig, keinen Unterhalt, können aber fallen.</p>
+      <p class="mute small" style={{ margin: '6px 0 0' }}>Soldaten kosten einmalig und können fallen. Während einer Welle essen sie (Feldküche), danach wird verschlissene Ausrüstung aus dem Lager ersetzt.</p>
     </div>
   );
 }
@@ -210,6 +210,8 @@ export function UnitHead({ id }: { id: Id }) {
       <span class="mute small">
         Trupp <b>{us.size}</b>{queued ? ` (+${queued} in Ausbildung)` : ''} · {g.nodeById.get(u.building)?.name} {armyUsed(g, u.building)} / {armyCap(g, u.building)} Plätze · Angriff <b>{fmt(D(us.atk))}</b> · Verteidigung <b>{fmt(D(us.def))}</b> · Leben <b>{fmt(D(us.hp))}</b> · Tempo <b>{fmt(D(us.speed))}</b>
         {u.range ? ` · ${u.range} m` : ''}{u.antiAir ? ' · trifft Fliegende' : ''}
+        {/* Runde 3, Phase 7: Klasse und Schadensart (AS B.3) – was sie gut kontert, lernt der Spieler im Kampfbericht */}
+        {` · ${g.content.combat.classes[u.cls] ?? u.cls} · ${g.content.combat.dmgTypes[u.dmg]?.name ?? u.dmg}`}
       </span>
     </div>
   );

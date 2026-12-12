@@ -411,7 +411,7 @@ export const research: ResearchDef[] = [
   {
     id: 'robotics', category: 'r_craft', ring: 9, name: 'Robotik', icon: 'military', knowledge: 6e6, time: 2.2e4, requires: ['computers'],
     desc: '+10 % Produktion überall.',
-    eureka: { cond: { node: 'u_mech' }, text: 'Kampfroboter gebaut' },
+    eureka: { cond: { node: 'u_mech' }, text: 'Mechs gebaut' },
     effects: [{ type: 'stat', key: 'prod%:*', amount: 0.1 }],
   },
   // ---------------------------------------------------------------- Lagerung (Runde 3, Phase 2.9, UMBAU-PLAN 2.8)

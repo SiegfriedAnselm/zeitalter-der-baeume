@@ -1,4 +1,4 @@
-import { defenders, isBossWave, ownStrength, scoutReport, wallMaxHp, type KnownEnemy, type KnownWave } from '../engine/combat';
+import { defenders, growthAt, isBossWave, ownStrength, scoutReport, wallMaxHp, type KnownEnemy, type KnownWave, type WaveResult } from '../engine/combat';
 import { fmt, fmtTime, D } from '../engine/num';
 import type { Id } from '../engine/types';
 import { resName } from './describe';
@@ -117,7 +117,17 @@ export function WavePanel() {
         <div class="wrow"><span>Mauer</span><Bar value={b.wallHp} max={b.wallMax} cls="wall" /><span class="num">{fmt(D(b.wallHp))}</span></div>
         <div class="wrow"><span>Held</span><Bar value={b.heroHp} max={b.heroMax} cls="hero" /><span class="num">{b.heroDown ? 'verwundet' : fmt(D(b.heroHp))}</span></div>
         {(b.armyMax ?? 0) > 0 && <div class="wrow"><span>Truppen</span><Bar value={b.armyHp ?? 0} max={b.armyMax!} cls="army" /><span class="num">{fmt(D(b.armyHp ?? 0))}</span></div>}
+        {/* Runde 3, Phase 7 (Spieltest 0.8.0): doppeltes Tempo oder sofort auswerten */}
+        <div class="wp-actions">
+          <button class={'btn ghost' + (w.speed === 2 ? ' on' : '')} aria-pressed={w.speed === 2} onClick={() => { g.setWaveSpeed(w.speed === 2 ? 1 : 2); s.emit(); }}>
+            <Icon name="bolt" /> Tempo ×{w.speed === 2 ? 2 : 1}
+          </button>
+          <button class="btn ghost" onClick={() => { g.resolveWave(); s.emit(); }}>
+            Sofort auswerten
+          </button>
+        </div>
         <Abilities />
+        {b.trial && <p class="warn small">Prüfung: {b.trial}</p>}
         {b.log.length > 1 && <p class="mute small">{b.log[0]}</p>}
       </div>
     );
@@ -175,6 +185,7 @@ export function WavePanel() {
             : `Welle ${last.wave} verloren – ${loss} % aller Vorräte geplündert`}
         </p>
       )}
+      {last?.trial && <p class="small mute">Es war eine Prüfung: {last.trial}.</p>}
       {last && (
         <p class={'small wp-losses ' + (lossText ? 'warn' : 'mute')}>
           {lossText ? `Verluste: ${lossText}` : 'Keine eigenen Verluste.'}
@@ -194,6 +205,7 @@ export function WavePanel() {
               </>
             ))}
           </dl>
+          {last && <BattleReport r={last} />}
           {last && (deadSum > 0 || hurt.length > 0 || (last.saved ?? 0) > 0) && (
             <>
               <h4 class="foe-title">Eigene Verluste in Welle {last.wave}</h4>
@@ -236,6 +248,55 @@ export function WavePanel() {
         </div>
       )}
     </div>
+  );
+}
+
+/**
+ * Runde 3, Phase 7: Kampfbericht nach der Welle – Schaden je Schadensart und was an Rüstung, Schild oder Immunität
+ * abprallte (die einzige Stelle, an der der Spieler etwas über Konter erfährt, AS), dazu Verschleiß und Feldküche.
+ */
+function BattleReport({ r }: { r: WaveResult }) {
+  const g = store.game;
+  const types = g.content.combat.dmgTypes;
+  const ids = [...new Set([...Object.keys(r.dealt ?? {}), ...Object.keys(r.blocked ?? {})])].filter((id) => (r.dealt?.[id] ?? 0) + (r.blocked?.[id] ?? 0) >= 0.5);
+  const worn = Object.entries(r.worn ?? {}).filter(([, v]) => v > 0);
+  if (!ids.length && !worn.length && !r.unequipped && !r.eaten && !r.hungry) return null;
+  return (
+    <>
+      {ids.length > 0 && (
+        <>
+          <h4 class="foe-title">Kampfbericht Welle {r.wave}</h4>
+          <dl class="kv wp-report">
+            {ids.map((id) => {
+              const dealt = r.dealt?.[id] ?? 0;
+              const blocked = r.blocked?.[id] ?? 0;
+              const share = dealt + blocked > 0 ? Math.round((blocked / (dealt + blocked)) * 100) : 0;
+              return (
+                <>
+                  <dt>{types[id]?.name ?? id}</dt>
+                  <dd>
+                    {fmt(D(dealt))} Schaden{share > 0 ? <span class={share >= 50 ? ' bad' : ' mute'}> · {share} % abgeprallt</span> : ''}
+                  </dd>
+                </>
+              );
+            })}
+          </dl>
+        </>
+      )}
+      {(worn.length > 0 || (r.unequipped ?? 0) > 0 || (r.eaten ?? 0) > 0 || r.hungry) && (
+        <dl class="kv wp-loot">
+          {worn.length > 0 && (<><dt>Verschleiß</dt><dd>{resList(Object.fromEntries(worn))} ersetzt</dd></>)}
+          {(r.unequipped ?? 0) > 0 && (<><dt>Ohne Ersatz</dt><dd class="warn">{r.unequipped} Soldaten kämpfen jetzt ohne Ausrüstung</dd></>)}
+          {(r.eaten ?? 0) > 0 && !r.hungry && (<><dt>Feldküche</dt><dd>{fmt(D(r.eaten!))} Nahrung</dd></>)}
+          {r.hungry && (
+            <>
+              <dt>Feldküche</dt>
+              <dd class="warn">{(r.eaten ?? 0) > 0 ? `${fmt(D(r.eaten!))} Nahrung – reichte nicht` : 'Keine Nahrung'}, die Soldaten kämpften hungrig (−{Math.round((1 - g.balance.army.hungryAtk) * 100)} % Angriff)</dd>
+            </>
+          )}
+        </dl>
+      )}
+    </>
   );
 }
 
@@ -286,10 +347,6 @@ export function WaveBar() {
   );
 }
 
-function pct(v: number) {
-  return `${Math.round(v * 100)} %`;
-}
-
 /** „???“ mit Hinweis, welcher Aufklärungs-Knoten dieses Wissen freischaltet (antippbar). */
 function Locked({ info }: { info: Id }) {
   const s = useStore();
@@ -318,6 +375,9 @@ function val(v: number | undefined, f: (x: number) => string) {
 }
 
 function EnemyTable({ groups }: { groups: KnownEnemy[] }) {
+  const c = store.game.content.combat;
+  // Runde 3, Phase 7: Rüstungsart, Klasse und Eigenschaften als Namen – keine Konter-Hinweise (AS: der Spieler lernt)
+  const traitText = (t: Id[]) => (t.length ? t.map((x) => c.traits[x]?.name ?? x).join(', ') : '–');
   return (
     <div class="foes">
       {groups.map((e) => (
@@ -330,8 +390,9 @@ function EnemyTable({ groups }: { groups: KnownEnemy[] }) {
             <dt>Leben</dt><dd>{val(e.hp, (x) => fmt(D(x)))}</dd>
             <dt>Schaden</dt><dd>{val(e.dmg, (x) => `${fmt(D(x))}/s`)}</dd>
             <dt>Tempo</dt><dd>{val(e.speed, (x) => `${fmt(D(x))} m/s`)}</dd>
-            <dt>Rüstung</dt><dd>{val(e.armor, (x) => (x > 0 ? pct(x) : '–'))}</dd>
-            <dt>Fliegend</dt><dd>{e.flying === undefined ? '???' : e.flying ? 'ja' : 'nein'}</dd>
+            <dt>Rüstung</dt><dd>{e.armor === undefined ? '???' : c.armors[e.armor]?.name ?? e.armor}</dd>
+            <dt>Klasse</dt><dd class="wide">{e.cls === undefined ? '???' : c.classes[e.cls] ?? e.cls}</dd>
+            <dt>Eigenschaften</dt><dd class="wide">{e.traits === undefined ? '???' : traitText(e.traits)}</dd>
           </dl>
         </div>
       ))}
@@ -374,7 +435,7 @@ export function EnemySheet() {
         <button class="x" aria-label="Schließen" onClick={() => s.select(null)}>×</button>
       </div>
       <p class="small mute">
-        Je Welle werden Leben und Schaden aller Gegner ×{g.balance.waveGrowth.toLocaleString('de-DE')} stärker (+{Math.round((g.balance.waveGrowth - 1) * 100)} %),
+        Je Welle werden Leben und Schaden aller Gegner ×{growthAt(g, g.state.age).toLocaleString('de-DE')} stärker (+{(Math.round((growthAt(g, g.state.age) - 1) * 1000) / 10).toLocaleString('de-DE')} %),
         mit jeder neuen Epoche einmal ×{g.balance.waveAgeJump.toLocaleString('de-DE')}. Dazu kommt etwa jede {Math.round(1 / cfg.countPerWave)}. Welle ein Gegner mehr (höchstens {cfg.maxCount}).
         Alle {cfg.bossEvery} Wellen kommt ein Boss.
       </p>

@@ -59,7 +59,11 @@ const speed = async (v: number) => {
 };
 
 await page.goto('http://localhost:5199/');
-await page.evaluate(() => localStorage.clear());
+await page.evaluate(() => {
+  localStorage.clear();
+  // Phase 7: Standard ist „Nach Tageszeit“ – Fotos folgen hell/dunkel über LIGHT (System-Einstellung)
+  localStorage.setItem('zeitalter-der-baeume/settings', JSON.stringify({ theme: 'auto' }));
+});
 await page.reload();
 await sleep(900);
 await shot('start-neu');
@@ -274,6 +278,60 @@ try {
     await sleep(400);
     await shot('leiste-holz-offen');
   }
+  // Runde 3, Phase 7: Kampf mit Schadensarten – Tempo-Knöpfe, Kampfbericht, Gegner mit Klasse/Rüstung/Eigenschaften
+  if (scenario === 'kampf') {
+    await page.evaluate(() => {
+      const s = (window as any).__store;
+      const g = s.game;
+      const D = g.res('trees').constructor;
+      g.state.stats['made:logs'] = new D(80);
+      g.state.age = 4;
+      g.state.waves.next = 135;
+      g.state.waves.best = 134;
+      for (const n of g.content.nodes) if (n.category === 'def_scout') g.state.nodes[n.id] = { tier: 1, level: 3 };
+      g.state.nodes.d_wall = { tier: 1, level: 3 };
+      g.state.nodes.tw_wood = { tier: 1, level: 3 };
+      g.state.nodes.tw_bow = { tier: 1, level: 3 };
+      g.state.army.units.sword = { plain: 4, geared: 6 };
+      g.state.army.units.spear = { plain: 8, geared: 0 };
+      g.setRes('food', new D(500));
+      g.recompute();
+      g.simulate(1);
+      s.emit();
+    });
+    await page.evaluate(() => (window as any).__store.save());
+    await clickText('Wellen öffnen');
+    await sleep(2500);
+    await page.evaluate(() => { const s = (window as any).__store; s.game.startWave(); s.game.simulate(8); s.emit(); });
+    await sleep(600);
+    await shot('kampf-laeuft');
+    await clickText('Tempo ×1');
+    await sleep(300);
+    await shot('kampf-tempo2');
+    await clickText('Sofort auswerten');
+    await sleep(600);
+    await shot('kampf-ausgewertet');
+    await clickText('Details');
+    await sleep(400);
+    await page.evaluate(() => document.querySelector('.wp-report')?.scrollIntoView({ block: 'center' }));
+    await sleep(300);
+    await shot('kampfbericht');
+    await page.evaluate(() => (window as any).__store.select({ kind: 'enemies' }));
+    await sleep(500);
+    await shot('gegner-eigenschaften');
+    await page.evaluate(() => (window as any).__store.save());
+    await page.goto('http://localhost:5199/index.html');
+    await sleep(1500);
+    await clickText('Weiterspielen');
+    await sleep(800);
+    await page.evaluate(() => (window as any).__store.select({ kind: 'settings' }));
+    await sleep(500);
+    await shot('einstellungen-darstellung');
+    await clickText('Nach Tageszeit');
+    await sleep(400);
+    await shot('einstellungen-tageszeit');
+  }
+
   if (scenario === 'military') {
     await page.evaluate(() => {
       const s = (window as any).__store;

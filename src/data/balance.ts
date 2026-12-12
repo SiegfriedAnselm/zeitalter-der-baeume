@@ -57,6 +57,10 @@ export const balance: Balance = {
   // Die Härte kommt aus neuen Gegnertypen (Phase 7).
   waveGrowth: 1.055,
   waveAgeJump: 1.5,
+  // Runde 3, Phase 7 (SPIELDESIGN 14): ab Epoche 4 flacher – je Epoche mehr Wellen bis zum Ziel (E4: 80, E5: 100 …),
+  // die Härte kommt aus neuen Gegnerarten, Rüstungen und Eigenschaften. Bronzezeit 1,045: die Kettenrüstung der
+  // Bronzekrieger halbiert Stich – mit 1,055 kam die Eisenzeit 3 h später (Sim 21 h statt 18 h)
+  waveGrowthAge: { 3: 1.045, 4: 1.035, 6: 1.03 },
   waveClasses: { 1: 1, 3: 2, 5: 3 },
   /** Nahrung pro Haus (Runde 3, Phase 2 vorbereitet, Plan 2.2): Verbrauch je Wohnhaus und Minute – noch 0 = aus. */
   foodPerHouse: 0,
@@ -228,6 +232,12 @@ export const balance: Balance = {
     refillEvery: 10,
     // Runde 3, Phase 3.6: Ausbildung dauert länger (Keulenkrieger 20 s → 60 s)
     trainMult: 3,
+    // Runde 3, Phase 7 (PK 0.3, Plan 2.2): nach jeder Welle verschleißt die Ausrüstung von 5 % der Ausgerüsteten
+    // (Niederlage ×3); Feldküche 1 Nahrung je Soldat und Minute während einer Welle, hungrig −30 % Angriff
+    gearWear: 0.05,
+    gearWearLose: 3,
+    battleFood: 1,
+    hungryAtk: 0.7,
   },
   /**
    * Runde 3, Phase 3.6 (UMBAU-PLAN 2.8): Bauzeiten. Platzhalter für Level 5 je Epoche aus dem Plan (E1 6 min … E10

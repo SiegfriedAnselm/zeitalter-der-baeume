@@ -564,6 +564,16 @@ export class Game {
     return waves.startWave(this);
   }
 
+  /** Runde 3, Phase 7: laufende Welle sofort zu Ende rechnen. */
+  resolveWave() {
+    return waves.resolveWave(this);
+  }
+
+  /** Runde 3, Phase 7: Kampftempo ×1 oder ×2. */
+  setWaveSpeed(speed: number) {
+    return waves.setWaveSpeed(this, speed);
+  }
+
   endBattle(won: boolean) {
     return waves.endBattle(this, won);
   }

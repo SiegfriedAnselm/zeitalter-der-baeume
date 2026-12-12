@@ -1463,6 +1463,36 @@ Alle gemeldeten Fehler sind behoben und selbst nachgeprüft (376 Tests grün, Si
 8. Fühlt sich Level 5 jetzt eher wie das Ende der Epoche an?
 9. Hell- und Dunkelmodus der neuen Knöpfe lesbar?
 
+## Runde 3 – Phase 7: Kampf – Schadensarten, Rüstungen, Konter ✅ (0.11.0, Spielstand v29)
+- **Schadensarten und Rüstungen (AS B.1/B.2/B.6):** Stich, Hieb, Wucht, Feuer, Explosion, Elektro, Energie gegen keine/Leder/Kette/Platte/Holz/Stahl/Schild-Generator als Prozent-Tabelle in `src/data/combat.ts`; Durchschlag hebt den Faktor, Mindestschaden je Sekunde, Immunität = 0. Türme, Einheiten, Miliz und Held haben eine Schadensart (Held: Hieb nah, Stich fern).
+- **Klassen und Konter (AS B.3):** Fußvolk, Lanzenträger, Reiter, Fernkämpfer, Belagerung, Flieger; Bonus-Tabelle (Lanze +150 % gegen Reiter, Reiter +100 % gegen Fernkampf/Belagerung …). Holzturm = Speerstellung (+100 % gegen Reiter), Balliste/Trebuchet gegen Belagerung. Feindliche Fernkämpfer bleiben 15 m vor der Mauer stehen, Nahkämpfer laufen hin.
+- **Gegner je Epoche:** jede Epoche neue Arten (Wolfsrudel, Speerkrieger, Streitwagen, Schildwall, Ramme, Ritter, Feuerfeste, Getarnte, Heiler, Schwarm, Zerfall, Ballon, Panzer, Bomber, Mech, Schilddrohne) und Rüstung je Epoche; Eigenschaften Schild, feuerfest, getarnt, Regeneration, Schwarm, Zerfall, EMP. Immun/getarnt nie allein (≥ 1/3 gewöhnlich). **Prüfungen** ab Epoche 6 jede 5. Welle.
+- **Wellenstärke** = Grundwert der Epoche × g^(Wellen seit Epochenbeginn); E1–2 g = 1,055 wie bisher, Bronzezeit 1,045, ab E4 1,035, ab E6 1,03 (`waveGrowthAge`).
+- **Verschleiß und Feldküche:** 5 % der Ausgerüsteten verlieren je Welle die Ausrüstung (×3 nach Niederlage), Ersatz automatisch aus dem Lager; 1 Nahrung je Soldat und Minute nur während Wellen, hungrig −30 % Angriff (auch in der Prognose).
+- **Wellen-Tafel:** Tempo ×1/×2 und „Sofort auswerten“ (Fähigkeiten laufen in Kampfzeit ab), Kampfbericht unter „Details“ (Schaden je Art, % abgeprallt, Verschleiß, Feldküche), Gegnerkarten mit Klasse/Rüstung/Eigenschaften.
+- **„Nach Tageszeit“** (aus 6.5 vorgezogen): hell zwischen Sonnenauf- und -untergang (50° N), Standard für neue Spieler (`src/ui/daylight.ts`).
+- **Umbenannt:** Späher → Streitwagen, Schützen → Scharfschützen, Scharfschützen → MG-Schützen, Soldaten → Sturmtruppe, Drohnenpiloten → Kampfdrohnen, Kampfroboter → Mechs.
+- **Sim (40 h, ein Bot):** E2 1 h 48 (vorher 2 h 0), E3 2 h 56 (2 h 54), E4 18 h 17 (18 h 7); Stillstand erste 30 min 1:15, danach 0 s; längste Lücke ohne Neuigkeit 1:49 (vorher 2:24). Zwei-Bot-Prüfungen grün.
+- **Tests:** neu `tests/kampf.test.ts` (26), `tests/tageszeit.test.ts` (2); umgeschrieben: Flieger-Test (`waves`), Bauzeit (`bauen`), Versionsnummern v29. Antigravity: Runde 1 drei Fehler (Hunger im Bericht, Fähigkeiten bei Tempo ×2/Sofort, Prognose ohne Feldküche) – behoben, Runde 2 OK.
+- **Neue Entscheidungen:** siehe `ENTSCHEIDUNGEN.md` (Phase 7).
+
+### Bekannt
+- Gegner treffen Mauer, Held und Armee pauschal (kein Konter in Gegenrichtung); Schaden an einzelnen Gebäuden und der Wachturm mit Fernrohr kommen mit Phase 8.
+- Feldküche nimmt beliebige Nahrung; Brot/Konserven je Einheit erst mit den späteren Ketten.
+- Der Bot kennt Konter nicht gezielt (kauft wie bisher); Eisenzeit-Wellenziel 200 erreicht er in 40 h weiter nicht (beste Welle ~130).
+- Kartenstil-Probe (`src/map3d/styles.ts`) kennt „Nach Tageszeit“ noch nicht → Phase 6.5.
+
+### Bitte auf dem Handy testen (0.11.0)
+1. Welle starten: „Tempo ×2“ und „Sofort auswerten“ – fühlt sich das gut an, stimmt das Ergebnis?
+2. Nach der Welle „Details“: Ist der Kampfbericht (Schaden je Art, % abgeprallt) verständlich? Lernst du daraus, was gegen wen hilft?
+3. Gegner-Blatt („Was die Aufklärung weiß“): Klasse, Rüstung, Eigenschaften gut lesbar?
+4. Bronzezeit: Merkst du, dass Kettenrüstung Pfeile abprallen lässt und Schwerter besser wirken?
+5. Reiter/Streitwagen gegen Speerträger bzw. Holzturm – wirkt das Dreieck spürbar?
+6. Ausrüstung: Wird nach Wellen ersetzt, und wird die Waffenkammer jetzt gebraucht?
+7. Feldküche: Nahrung sinkt nur während der Welle; ohne Nahrung meldet der Bericht Hunger?
+8. Einstellungen › „Nach Tageszeit“: wechselt abends auf dunkel, morgens auf hell?
+9. Alter Spielstand mitten in einer Welle: Hinweis im Protokoll, sonst alles da?
+
 ## Runde 3 – Phase 6.5: Karte realistisch – Zwischenstand (Gemini baut, Claude prüft; noch keine neue Version)
 Fertig:
 - Realistische Probe `?stil=real` (Licht, Boden, Fluss, Tag/Dämmerung/Nacht) mit Quaternius-Modellen (CC0, Quellen in `docs/KARTE-STIL.md`). Der Spieler mag die Richtung, die Häuser sind ihm aber zu verspielt.

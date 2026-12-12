@@ -12,6 +12,19 @@ export interface ChangelogEntry {
 
 export const changelog: ChangelogEntry[] = [
   {
+    version: '0.11.0',
+    date: '12.12.2026',
+    title: 'Kampf mit Köpfchen',
+    points: [
+      'Schadensarten und Rüstungen: Stich, Hieb, Wucht, später Feuer, Explosion, Elektro und Energie wirken unterschiedlich gegen Leder, Kette, Platte, Holz und Stahl.',
+      'Gegner haben jetzt eine Klasse (Fußvolk, Lanzenträger, Reiter, Fernkämpfer, Belagerung, Flieger) und später Eigenschaften wie Schild, feuerfest, getarnt oder Schwarm. Jede Epoche bringt neue Gegner.',
+      'Konter: Speerträger gegen Reiter, Reiter gegen Schützen, Schützen gegen Fußvolk. Was wirkt, verrät nur der Kampfbericht unter „Details“.',
+      'Ausrüstung verschleißt nach jeder Welle und wird aus dem Lager ersetzt. Soldaten essen während einer Welle.',
+      'Wellen: Tempo ×2 und „Sofort auswerten“. Ab der Eisenzeit wachsen die Wellen langsamer.',
+      'Neue Darstellung „Nach Tageszeit“: tagsüber hell, abends dunkel.',
+    ],
+  },
+  {
     version: '0.10.3',
     date: '12.12.2026',
     title: 'Befördern und Berufe',

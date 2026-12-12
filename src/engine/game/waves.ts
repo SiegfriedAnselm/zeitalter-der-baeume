@@ -3,7 +3,7 @@
 import { D } from '../num';
 import type { Id } from '../types';
 import { deserialize, serialize } from '../state';
-import { applyLosses } from '../army';
+import { applyLosses, feedArmy, wearGear } from '../army';
 import { estimateWave, finishBattle, startBattle, stepBattle } from '../combat';
 import { woundResidents } from '../residents';
 
@@ -20,19 +20,62 @@ export function tickWaves(game: Game, dt: number) {
     game.markDirty();
   }
   if (w.battle) {
-    let left = dt;
-    while (left > 1e-9 && w.battle) {
-      const step = Math.min(0.1, left);
-      left -= step;
-      const r = stepBattle(game, w.battle, step);
-      if (r) game.endBattle(r === 'win');
-    }
+    // Runde 3, Phase 7 (Spieltest 0.8.0): doppeltes Tempo – die Welle läuft doppelt so schnell, das Dorf nicht
+    runBattle(game, dt * (w.speed === 2 ? 2 : 1), dt);
     return;
   }
   // Wellen starten nie von selbst – nur die selbst eingeschaltete Automatik (Wachglocke) startet sie.
   if (w.auto && game.canAutoWave() && t >= w.restUntil) {
     game.startWave();
   }
+}
+
+/**
+ * Kampf um `dt` Kampfsekunden weiterrechnen, während `real` Spielsekunden vergehen (Feldküche je Schritt).
+ * Läuft der Kampf schneller als die Spielzeit (Tempo ×2, Sofort auswerten), laufen aktive Fähigkeiten in
+ * Kampfzeit ab – sonst wirkte eine 8-s-Fähigkeit 16 s bzw. die ganze Welle (Prüfung Phase 7).
+ */
+function runBattle(game: Game, dt: number, real = dt) {
+  const w = game.state.waves;
+  const extra = dt > 0 ? Math.max(0, 1 - real / dt) : 0;
+  let left = dt;
+  while (left > 1e-9 && w.battle) {
+    const step = Math.min(0.1, left);
+    left -= step;
+    if (extra > 0) {
+      let ended = false;
+      for (const a of Object.values(game.state.abilities)) {
+        if (a.until <= game.state.time) continue;
+        a.until -= step * extra;
+        if (a.until <= game.state.time) ended = true;
+      }
+      if (ended) game.recompute();
+    }
+    const fed = feedArmy(game, step);
+    w.battle.eaten = (w.battle.eaten ?? 0) + fed.eaten;
+    if (fed.hungry && !w.battle.hungry) w.battle.log.unshift('Die Feldküche ist leer – die Soldaten kämpfen hungrig.');
+    w.battle.hungry = fed.hungry;
+    if (fed.hungry) w.battle.starved = true;
+    const r = stepBattle(game, w.battle, step);
+    if (r) game.endBattle(r === 'win');
+  }
+}
+
+/**
+ * Runde 3, Phase 7 (Spieltest 0.8.0): Sofort auswerten – die laufende Welle wird ohne Zuschauen zu Ende gerechnet
+ * (gleiche Regeln, Fähigkeiten wirken nur, solange sie schon laufen).
+ */
+export function resolveWave(game: Game): boolean {
+  const w = game.state.waves;
+  if (!w.battle) return false;
+  runBattle(game, game.content.combat.waves.maxSec + 1, 0);
+  return true;
+}
+
+/** Kampftempo ×1 oder ×2. */
+export function setWaveSpeed(game: Game, speed: number) {
+  game.state.waves.speed = speed === 2 ? 2 : 1;
+  game.markDirty();
 }
 
 export function setAutoWaves(game: Game, on: boolean) {
@@ -57,6 +100,8 @@ export function endBattle(game: Game, won: boolean) {
   const result = finishBattle(game, b, won);
   w.battle = null;
   w.last = result;
+  // Fähigkeiten gibt es nur während einer Welle – mit ihrem Ende enden sie (auch nach „Sofort auswerten“)
+  for (const a of Object.values(game.state.abilities)) a.until = Math.min(a.until, game.state.time);
   w.restUntil = game.state.time + game.content.combat.waves.restSec;
   // Gilden: Wellen-Schaden verwundet Bewohner (sie sterben nicht, fallen aber eine Zeit aus)
   const rb = game.balance.residents;
@@ -70,6 +115,11 @@ export function endBattle(game: Game, won: boolean) {
   result.fallen = losses?.dead ?? {};
   result.saved = losses?.saved ?? 0;
   result.wounded = [...hurt.map((r) => r.name), ...(losses?.woundedNames ?? [])];
+  // Runde 3, Phase 7 (PK 0.3): Ausrüstung verschleißt, Ersatz aus dem Lager; Feldküche ins Ergebnis
+  const wear = wearGear(game, won);
+  result.worn = wear.worn;
+  result.unequipped = wear.unequipped;
+  result.eaten = b.eaten ?? 0;
   if (won) {
     w.best = Math.max(w.best, b.wave);
     w.next = b.wave + 1;
@@ -99,7 +149,11 @@ export function predictWave(game: Game, wave = game.state.waves.next): WavePredi
   const clone = new (game.constructor as typeof Game)(game.content, deserialize(serialize(copy), game.content));
   const b = startBattle(clone, wave);
   let r: 'win' | 'lose' | null = null;
-  while (!r) r = stepBattle(clone, b, 0.2);
+  // Runde 3, Phase 7: Feldküche auch im Probelauf – hungrige Soldaten schlagen schwächer zu
+  while (!r) {
+    b.hungry = feedArmy(clone, 0.2).hungry;
+    r = stepBattle(clone, b, 0.2);
+  }
   const value: WavePrediction = { won: r === 'win', wallLeft: b.wallHp / b.wallMax, killed: b.killed, total: b.total, t: b.t };
   game.predictCache = { key, value };
   return value;

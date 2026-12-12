@@ -100,7 +100,12 @@ export function condText(g: Game, c: Cond): { text: string; target: JumpTarget }
       return { text: `${fmt(D(c.gte))} ${name} ${verb}`, target: isGroup ? (first && m[2] !== 'tools' ? { kind: 'res', id: first.id } : null) : { kind: 'res', id: m[2] } };
     }
     const k = /^kills:(.+)$/.exec(c.stat);
-    if (k) return { text: `${fmt(D(c.gte))} Gegner (${k[1]}) besiegt`, target: null };
+    if (k) {
+      // Runde 3, Phase 7: Name der Gegnerart in der aktuellen Epoche statt der Kennung
+      const e = g.content.combat.enemies.find((x) => x.id === k[1]);
+      const name = e ? e.names[Math.min(g.state.age, e.names.length) - 1] : k[1];
+      return { text: `${fmt(D(c.gte))} Gegner (${name}) besiegt`, target: null };
+    }
     return { text: `${fmt(D(c.gte))} ${statNames[c.stat] ?? c.stat}`, target: null };
   }
   if ('res' in c) return { text: `${fmt(D(c.gte))} ${resName(g, c.res)} auf Lager`, target: { kind: 'res', id: c.res } };

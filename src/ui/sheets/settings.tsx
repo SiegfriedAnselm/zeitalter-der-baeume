@@ -22,11 +22,13 @@ export function SettingsSheet() {
       </div>
       <p style={{ margin: '12px 0 0' }}>Darstellung</p>
       <div class="row" style={{ marginTop: 4 }}>
+        {opt(st.theme, 'time', 'Nach Tageszeit', (v) => s.setSettings({ theme: v }))}
         {opt(st.theme, 'auto', 'Automatisch', (v) => s.setSettings({ theme: v }))}
         {opt(st.theme, 'dark', 'Dunkel', (v) => s.setSettings({ theme: v }))}
         {opt(st.theme, 'light', 'Hell', (v) => s.setSettings({ theme: v }))}
       </div>
       {/* Runde 3, Phase 4: Produktionslinien im Baum ein- und ausblenden */}
+      {st.theme === 'time' && <p class="mute small" style={{ margin: '2px 0 0' }}>Hell zwischen Sonnenauf- und -untergang (grob nach Datum), sonst dunkel.</p>}
       <p style={{ margin: '12px 0 0' }}>Produktionslinien im Baum</p>
       <div class="row" style={{ marginTop: 4 }}>
         {opt(st.lines === false ? 'off' : 'on', 'on', 'Zeigen', () => s.setSettings({ lines: true }))}

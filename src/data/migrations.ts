@@ -494,4 +494,17 @@ function v27to28(s: any, content: Content): any {
   return rescaleXp(s, V26_LEVEL_MIN, content.balance.residents.levelMin, 28);
 }
 
-export const saveMigrations: Content['saveMigrations'] = { 6: v6to7, 8: v8to9, 9: v9to10, 10: v10to11, 11: v11to12, 13: v13to14, 15: v15to16, 18: v18to19, 19: v19to20, 21: v21to22, 22: v22to23, 23: v23to24, 24: v24to25, 25: v25to26, 26: v26to27, 27: v27to28 };
+/**
+ * v28 → v29 (0.11.0, Runde 3 Phase 7): Gegner haben jetzt Klasse, Rüstungsart und Eigenschaften statt einer Rüstungszahl.
+ * Eine gerade laufende Welle passt nicht mehr dazu und wird abgebrochen – sie zählt weder als Sieg noch als Niederlage,
+ * die Welle bleibt dieselbe und kann sofort neu gestartet werden. Kampftempo und Kampfbericht sind neue, optionale Felder.
+ */
+function v28to29(s: any): any {
+  const w = s.waves ?? {};
+  if (!w.battle) return { ...s, version: 29 };
+  const t = s.time ?? 0;
+  const note = { t, text: `Neue Kampfregeln: Die laufende Welle ${w.battle.wave} wurde abgebrochen und kann sofort neu starten.`, kind: 'info' };
+  return { ...s, version: 29, waves: { ...w, battle: null, restUntil: 0 }, log: [...(s.log ?? []), note] };
+}
+
+export const saveMigrations: Content['saveMigrations'] = { 6: v6to7, 8: v8to9, 9: v9to10, 10: v10to11, 11: v11to12, 13: v13to14, 15: v15to16, 18: v18to19, 19: v19to20, 21: v21to22, 22: v22to23, 23: v23to24, 24: v24to25, 25: v25to26, 26: v26to27, 27: v27to28, 28: v28to29 };

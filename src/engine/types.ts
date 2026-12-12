@@ -560,6 +560,11 @@ export interface Balance {
    */
   waveGrowth: number;
   waveAgeJump: number;
+  /**
+   * Runde 3, Phase 7 (SPIELDESIGN 14): Wachstum je Welle ab einer Epoche (überschreibt `waveGrowth`). Die Stärke ist
+   * Grundwert der Epoche × Wachstum^(Wellen seit Epochenbeginn); Epochenbeginn = Wellenziel des Aufstiegs dorthin.
+   */
+  waveGrowthAge?: Record<number, number>;
   waveClasses: Record<number, number>;
   /** Nahrung pro Haus (Plan 2.2, vorbereitet): laufender Verbrauch je Wohnhaus-Level und Minute; 0 = aus. */
   foodPerHouse: number;
@@ -718,6 +723,15 @@ export interface ArmyBalance {
   refillEvery: number;
   /** Runde 3, Phase 3.6: Faktor auf alle Ausbildungszeiten (fehlt = 1). */
   trainMult?: number;
+  /**
+   * Runde 3, Phase 7 (PK 0.3): Nach jeder Welle geht bei diesem Anteil der ausgerüsteten Soldaten die Ausrüstung
+   * kaputt (nach einer Niederlage × `gearWearLose`). Ersatz kommt sofort aus dem Lager, sonst kämpfen sie einfach weiter.
+   */
+  gearWear: number;
+  gearWearLose: number;
+  /** Feldküche (Plan 2.2): Nahrung je Soldat und Minute, nur während einer Welle; ohne Nahrung × `hungryAtk` Angriff. */
+  battleFood: number;
+  hungryAtk: number;
 }
 
 export interface ResidentBalance {
@@ -935,6 +949,8 @@ export interface Troop {
   geared: number;
   cp?: number;
   cg?: number;
+  /** Runde 3, Phase 7: Bruchteil-Übertrag beim Verschleiß der Ausrüstung. */
+  cw?: number;
 }
 
 /** Ein Ausbildungsauftrag: `n` Soldaten, `left` = Restzeit des ersten in Sekunden. */
@@ -966,6 +982,8 @@ export interface WavesState {
   auto: boolean;
   battle: import('./combat').BattleState | null;
   last: import('./combat').WaveResult | null;
+  /** Runde 3, Phase 7 (Spieltest 0.8.0): Kampftempo ×1 oder ×2 (fehlt = 1). */
+  speed?: number;
 }
 
 export type GameEvent =

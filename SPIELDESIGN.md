@@ -180,7 +180,7 @@ Alle Freischaltbedingungen stehen in den Daten.
 - Werkzeuge haben Haltbarkeit; jeder Arbeitsplatz verbraucht z. B. 1 Werkzeug je 50 Zyklen. Werkzeugstufen: Steinwerkzeug → Bronzewerkzeug → Eisenwerkzeug → Stahlwerkzeug → Maschinenteile.
 - Zwölf Werkzeuge als einzelne Güter (Runde 2, Phase 4c): Steinhammer, Steinaxt, Grabstock, Schaber (Urzeit, Werkplatz) · Bronzemeißel, Sichel, Schere, Blasebalg (Bronzezeit, Gießerei) · Säge, Spitzhacke, Zange & Amboss, Pflug (Eisenzeit, Zeugschmiede). Werkzeugwahl je Glied (billig oder besser: hält 3× so lange, +20–40 %), Automatik = bestes vorhandenes.
 - **Ohne Werkzeug 25 % Tempo** (PK 0.3). Das Spiel bleibt nie ganz stehen.
-- Auch **Waffen und Rüstungen** gehen nach jeder Welle zum Teil kaputt [GEPLANT: Phase 7].
+- Auch **Waffen und Rüstungen** gehen nach jeder Welle zum Teil kaputt [umgesetzt: Phase 7, 0.11.0 – 5 % der Ausgerüsteten je Welle, Ersatz automatisch aus dem Lager].
 - Betriebsstoffe statt Werkzeug bleiben, wo sie passen (Jäger: Knochenspeer statt heute Pfeile [Phase 2], Fischer: Seile).
 
 ### 6.5 Verderb und Konservierung [umgesetzt: Phase 5, 0.9.8 – Salz und Pökelfleisch; Räucherei usw. mit ihren Epochen]
@@ -472,8 +472,8 @@ Meister nur mit passender Wurzel: Erzmagier und Hohepriester nur Sammler-Wurzeln
 
 - **Ausbildung dauert länger** [umgesetzt: Phase 3.6, 0.9.6]: alle Ausbildungszeiten ×3 (Keulenkrieger 60 s), Platzhalter bis Phase 13.6.
 - **Ausbildung** (Runde 2, Phase 5): Soldaten werden bestellt und je Gebäude einer nach dem anderen ausgebildet (Warteschlange, Plätze je Gebäude-Level, Abbrechen erstattet). Einheiten-Knoten „Drillen“ (Level 1 = Ausbildung frei, +10 % je Level). Einfach oder ausgerüstet (Gegenstände aus der Waffenkammer). Soldaten können fallen; Nachschub automatisch oder von Hand; Heilerhütte/Feldscher rettet einen Teil. Miliz siehe 9.1. **Befördern** [umgesetzt: Phase 6.3, 0.10.3]: Soldaten einer alten Einheit werden zur nächsten Einheit ihrer Linie befördert (Keulenkrieger → Speerträger → Schwertkämpfer …), mit Ausbildungszeit der neuen Einheit, Kosten = Unterschied der Ausrüstung + halbe Nahrung; Entlassen bleibt möglich.
-- **Kein Unterhalt außer Nahrung während Wellen** (Abschnitt 7) [GEPLANT: Phase 7] und **Verschleiß der Ausrüstung** nach jeder Welle [GEPLANT: Phase 7]. Laufender Bedarf nach PK Anhang B (Krieger: Fleisch; Bogenschütze: Brot, Bögen; Schwertkämpfer: Brot, Schwert, Lederrüstung; Ritter: Brot, Hafer, Pferd, Schwert, Kettenhemd; Musketier: Brot, Muskete, Schießpulver; Infanterie: Konserven, Gewehr, Patronen; Mechanisiert: Diesel, Ersatzteile, Konserven; Drohnen/Roboter: Akkus, Chips; Magie siehe 18).
-- **Konter-Dreieck** [GEPLANT: Phase 7] (AS B.3): Lanzenträger > Reiter > Fernkämpfer > Lanzenträger; Fußvolk > Lanzenträger; Belagerung > Türme/Gebäude/dichte Formationen. Bonusschaden: Lanzenträger gegen Reiter +150 %, Reiter gegen Fernkämpfer/Belagerung +100 %, Fernkämpfer gegen Lanzenträger und Fußvolk ohne Schild +50 %, Fußvolk gegen Lanzenträger +50 %, Plänkler gegen Fernkämpfer +100 % (und −50 % Fernkampfschaden), Belagerung gegen Gebäude/Belagerung +200 %. Konter-Einheiten sind **billig, aber einseitig**.
+- **Kein Unterhalt außer Nahrung während Wellen** (Abschnitt 7) [umgesetzt: Phase 7, 0.11.0 – Feldküche 1 Nahrung je Soldat und Minute, hungrig −30 % Angriff] und **Verschleiß der Ausrüstung** nach jeder Welle [umgesetzt: Phase 7, 0.11.0]. Laufender Bedarf nach PK Anhang B (Krieger: Fleisch; Bogenschütze: Brot, Bögen; Schwertkämpfer: Brot, Schwert, Lederrüstung; Ritter: Brot, Hafer, Pferd, Schwert, Kettenhemd; Musketier: Brot, Muskete, Schießpulver; Infanterie: Konserven, Gewehr, Patronen; Mechanisiert: Diesel, Ersatzteile, Konserven; Drohnen/Roboter: Akkus, Chips; Magie siehe 18).
+- **Konter-Dreieck** [umgesetzt: Phase 7, 0.11.0; Plänkler und Schaden an Gebäuden mit Phase 8/10] (AS B.3): Lanzenträger > Reiter > Fernkämpfer > Lanzenträger; Fußvolk > Lanzenträger; Belagerung > Türme/Gebäude/dichte Formationen. Bonusschaden: Lanzenträger gegen Reiter +150 %, Reiter gegen Fernkämpfer/Belagerung +100 %, Fernkämpfer gegen Lanzenträger und Fußvolk ohne Schild +50 %, Fußvolk gegen Lanzenträger +50 %, Plänkler gegen Fernkämpfer +100 % (und −50 % Fernkampfschaden), Belagerung gegen Gebäude/Belagerung +200 %. Konter-Einheiten sind **billig, aber einseitig**.
 - **Einheiten je Epoche** (AS B.3):
 
   | Ep. | Fußvolk | Lanzenträger | Reiter | Fernkämpfer | Belagerung |
@@ -534,9 +534,9 @@ Meister nur mit passender Wurzel: Erzmagier und Hohepriester nur Sammler-Wurzeln
 
 - Wellen **starten nie von selbst** (außer mit eingeschalteter Wachglocke). Kampf **abstrakt simuliert** (Schaden je Sekunde von Türmen, Einheiten, Held gegen Leben/Rüstung über die Zeit). Sieg: Ruhm, Beute, Heureka-Fortschritt. Niederlage: ein Teil der Vorräte geht verloren, Bewohner werden verwundet.
 - **Wellenziele** [umgesetzt als Aufstiegsbedingung: Phase 4; Wellen-Aufbau: Phase 7]: 1 → 2 Welle **20**, 2 → 3 **60**, 3 → 4 **120**, 4 → 5 **200**, 5 → 6 **300**, 6 → 7 **420**, 7 → 8 **560**, 8 → 9 **720**, 9 → 10 **900** (Startwerte). Die Wellenzahl läuft über alle Epochen durch. ~~Aufstieg in Epoche 2 bei Welle 25/50~~ [VERALTET: Phase 4].
-- **Flacheres Wachstum** [GEPLANT: Phase 7]: Stärke = Grundwert der Epoche × g^(Wellen seit Epochenbeginn), mit g ≈ 1,03 (Startwert) und einem eigenen **Sprung je Epoche**; beide getrennt in `balance.ts`. ~~×1,15 je Welle~~ [VERALTET: Phase 7].
+- **Flacheres Wachstum** [umgesetzt: Phase 7, 0.11.0 – Epoche 1–2 g = 1,055 wie bisher, Bronzezeit 1,045, ab Epoche 4 1,035, ab Epoche 6 1,03 (`waveGrowthAge`)]: Stärke = Grundwert der Epoche × g^(Wellen seit Epochenbeginn), mit g ≈ 1,03 (Startwert) und einem eigenen **Sprung je Epoche**; beide getrennt in `balance.ts`. ~~×1,15 je Welle~~ [VERALTET: Phase 7].
 - **Bosse:** alle 10 Wellen; die Welle des Wellenziels ist immer eine **Epochen-Boss-Welle** (ergänzt). Bosse der Epoche 10: Erzdämonen bzw. ein gefallener Erzengel.
-- **Gegner mit Klasse, Rüstung und Eigenschaften** [GEPLANT: Phase 7] (AS B.2): Klassen Fußvolk, Lanzenträger, Reiter, Fernkämpfer, Belagerung, Flieger. Rüstungsarten prozentual (Stoff, Leder, Kette, Platte, Holz, Stahl, Schild-Generator; magische Rüstungen in Epoche 10). Eigenschaften: Schild (4), feuerfest (5), getarnt (6), Regeneration (6), Schwarm (7), Zerfall (7), EMP-geschützt (9), Wiederbelebung, Illusion, Fluch, Beschwörung (10). Immun-Gegner nie allein. ~~Gegnertypen normal/schnell/gepanzert/fliegend~~ [VERALTET: Phase 7].
+- **Gegner mit Klasse, Rüstung und Eigenschaften** [umgesetzt: Phase 7, 0.11.0 – bis Epoche 9; Magie mit Phase 13] (AS B.2): Klassen Fußvolk, Lanzenträger, Reiter, Fernkämpfer, Belagerung, Flieger. Rüstungsarten prozentual (Stoff, Leder, Kette, Platte, Holz, Stahl, Schild-Generator; magische Rüstungen in Epoche 10). Eigenschaften: Schild (4), feuerfest (5), getarnt (6), Regeneration (6), Schwarm (7), Zerfall (7), EMP-geschützt (9), Wiederbelebung, Illusion, Fluch, Beschwörung (10). Immun-Gegner nie allein. ~~Gegnertypen normal/schnell/gepanzert/fliegend~~ [VERALTET: Phase 7].
 - **Schadensarten** (AS B.1): Stich (1), Wucht (3), Hieb (4), Feuer (5), Explosion (6), Elektro (8), Energie (9), göttliche Magie, satanische Magie, Anti-Magie (10). **Formel** (AS B.6): Basisschaden × Rüstungsfaktor × (1 + Bonus gegen Klasse) × Spezialisierungsfaktor, mindestens 1; Immunität = 0.
 - **Mindestens ein neuer Gegnertyp je Epoche**, in Epoche 10 **mindestens 10**; jede Welle nutzt nur eine **Auswahl** (Startwerte, AS B.7):
 
@@ -555,7 +555,9 @@ Meister nur mit passender Wurzel: Erzmagier und Hohepriester nur Sammler-Wurzeln
 
 - **Prüfungen:** Ab Epoche 6 ist jede fünfte Welle eine „Prüfung“, die gezielt eine Lücke testet.
 - **Verderbnis-Kopplung** (Epoche 10): Je mehr satanische Magie der Spieler nutzt, desto mehr Dämonen in den Wellen.
-- Konter-Hinweise sind **nicht** sichtbar (der Spieler soll lernen); nur der Kampfbericht nach der Welle zeigt Schaden je Schadensart und was abgeprallt ist [GEPLANT: Phase 7].
+- Konter-Hinweise sind **nicht** sichtbar (der Spieler soll lernen); nur der Kampfbericht nach der Welle zeigt Schaden je Schadensart und was abgeprallt ist [umgesetzt: Phase 7, 0.11.0 – Wellen-Tafel › Details › Kampfbericht].
+- **Kampftempo** [umgesetzt: Phase 7, 0.11.0] (Spieltest 0.8.0): laufende Welle ×2 oder „Sofort auswerten“.
+- **Prüfungen** [umgesetzt: Phase 7, 0.11.0]: Luftangriff, Unsichtbare, Reitersturm, Belagerung, Schwarm (60 % der Plätze).
 
 ---
 
@@ -824,9 +826,9 @@ Grundregel: heute Ring 1 (Steinzeit) → Urzeit **oder** Jungsteinzeit nach Plan
 | m_militia | Bürgerwehr | 2 | **1** | mit der Kaserne |
 | u_club (+ _atk/_def/_hp/_speed) | Keulenkrieger | 2 | **1** | Krieger (Keule) |
 | u_sling | Schleuderer | 2 | **1** | Steinschleuderer |
-| u_spear | Speerträger | 3 | **2** | Lanzenträger; Urzeit-Variante Knochenspeer-Krieger neu [Phase 7] |
+| u_spear | Speerträger | 3 | **2** | Lanzenträger; ~~Urzeit-Variante Knochenspeer-Krieger neu~~ – die Speerstellung des Holzturms übernimmt die Rolle (Phase 7) |
 | u_archer | Bogenschützen | 3 | 3 | – |
-| u_scout | Späher | 3 | 3 | wird **Streitwagen** (Reiter-Klasse) [Phase 7] |
+| u_scout | Späher | 3 | 3 | heißt **Streitwagen** (Reiter-Klasse) [umgesetzt: Phase 7] |
 | u_sword | Schwertkämpfer | 4 | 4 | – |
 | u_rider | Reiter | 4 | 4 | leichte Reiter |
 | u_pike, u_xbow, u_knight | Pikenier, Armbrust, Ritter | 5 | 5 | – |
@@ -836,7 +838,7 @@ Grundregel: heute Ring 1 (Steinzeit) → Urzeit **oder** Jungsteinzeit nach Plan
 | u_soldier | Soldaten | 8 | 8 | wird **Sturmtruppe** |
 | u_sniper | Scharfschützen | 8 | 8 | wird **MG-Schütze** |
 | u_tank | Panzer | 8 | 8 | – |
-| u_exo, u_drone, u_mech | Exo-Soldaten, Drohnenpiloten, Kampfroboter | 9 | 9 | Drohnenpiloten → Lasergewehr bzw. Kampfdrohnen, Kampfroboter → Mech [Phase 7] |
+| u_exo, u_drone, u_mech | Exo-Soldaten, Drohnenpiloten, Kampfroboter | 9 | 9 | Drohnenpiloten → **Kampfdrohnen** (Belagerung), Kampfroboter → **Mechs** [umgesetzt: Phase 7]; dazu Schützen → Scharfschützen, Scharfschützen → MG-Schützen, Soldaten → Sturmtruppe |
 
 **Glaube & Kultur, Vermächtnis**
 
