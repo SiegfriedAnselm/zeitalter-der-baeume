@@ -298,6 +298,12 @@ export class Game {
     return this.content.nodes.find((n) => n.after === id && n.category === def.category && n.maxTier === 1 && (n.stage ?? 1) === 1)?.id;
   }
 
+  /** Runde 3, Phase 6.2: Von welcher Stufe wurde dieser Knoten abgelöst (`off`)? Sonst undefined. */
+  supersededBy(id: Id): Id | undefined {
+    if (!this.state.nodes[id]?.off) return undefined;
+    return this.content.nodes.find((n) => n.after === id && (n.stage ?? 1) > 1 && this.isBuilt(n.id))?.id ?? this.nextStage.get(id);
+  }
+
   stageNow(id: Id): NodeDef {
     const def = this.nodeById.get(id)!;
     const list = this.stagesOf.get(def.base ?? id) ?? [def];
@@ -497,6 +503,11 @@ export class Game {
 
   pushMult(id: Id) {
     return effects.pushMult(this, id);
+  }
+
+  /** Runde 3, Phase 6.2: Lagergebäude und Platz für einen Rohstoff („Gelagert in“). */
+  storedIn(res: Id) {
+    return effects.storedIn(this, res);
   }
 
   pushesOn(id: Id) {

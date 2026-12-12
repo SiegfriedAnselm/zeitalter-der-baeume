@@ -2,6 +2,7 @@
 import { armyCap, armyUsed, cancelOrder, dismiss, militiaDef, militiaStats, setRefill, soldierCost, train, trainBlock, trainSec, troop, unitDef } from '../engine/army';
 import { D, fmt, fmtTime } from '../engine/num';
 import { isWounded } from '../engine/residents';
+import { WoundedList } from './wounded';
 import type { Id } from '../engine/types';
 import { CostChips } from './sheets';
 import { store, useStore } from './store';
@@ -48,22 +49,15 @@ export function TrainControl({ id }: { id: Id }) {
   const setR = (m: 'plain' | 'geared' | null) => (setRefill(g, u.id, m), s.emit());
   return (
     <div class="train" style={{ margin: '10px 0' }}>
+      {/* Runde 3, Phase 6.2: Ausbilden zuerst, Erklärungen darunter */}
       <p style={{ margin: '0 0 4px' }}>
-        Ausbildung <span class="mute small">– Soldaten kosten einmalig, keinen Unterhalt, können aber fallen.</span>
-      </p>
-      <p class="small" style={{ margin: '0 0 6px' }}>
-        Trupp <b>{t.plain + t.geared}</b> ({t.plain} einfach, {t.geared} ausgerüstet) · {bName}: {used} / {cap} Plätze
+        <b>Ausbildung</b>{' '}
+        <span class="small">
+          · Trupp <b>{t.plain + t.geared}</b> ({t.plain} einfach, {t.geared} ausgerüstet) · {bName}: {used} / {cap} Plätze
+        </span>
       </p>
       {block?.kind === 'locked' && <p class="hint">Erst Level 1 drillen, dann lassen sich Soldaten ausbilden.</p>}
       {block?.kind === 'cap' && <p class="hint">{bName} ist voll – ein höheres Level bringt mehr Plätze, oder du entlässt Soldaten einer anderen Einheit.</p>}
-      {t.plain + t.geared > 0 && (
-        <div class="row" style={{ gap: 8, margin: '6px 0' }}>
-          <button class="btn" onClick={() => (dismiss(g, u.id, 1), s.emit())} aria-label={`1 ${u.name} entlassen`}>
-            1 entlassen
-          </button>
-          <span class="mute small">Macht einen Platz frei; Ausrüstung kommt zurück ins Lager.</span>
-        </div>
-      )}
       {block?.kind !== 'locked' && (
         <>
           {row(false)}
@@ -88,6 +82,14 @@ export function TrainControl({ id }: { id: Id }) {
           })}
         </div>
       )}
+      {t.plain + t.geared > 0 && (
+        <div class="row" style={{ gap: 8, margin: '6px 0' }}>
+          <button class="btn" onClick={() => (dismiss(g, u.id, 1), s.emit())} aria-label={`1 ${u.name} entlassen`}>
+            1 entlassen
+          </button>
+          <span class="mute small">Macht einen Platz frei; Ausrüstung kommt zurück ins Lager.</span>
+        </div>
+      )}
       {block?.kind !== 'locked' && (
         <>
           <p style={{ margin: '8px 0 4px' }}>
@@ -102,6 +104,7 @@ export function TrainControl({ id }: { id: Id }) {
           </div>
         </>
       )}
+      <p class="mute small" style={{ margin: '6px 0 0' }}>Soldaten kosten einmalig, keinen Unterhalt, können aber fallen.</p>
     </div>
   );
 }
@@ -129,6 +132,7 @@ export function MilitiaControl({ id }: { id: Id }) {
           </>
         )}
       </p>
+      {wounded > 0 && <WoundedList at={id} />}
       <p class="mute small" style={{ margin: '4px 0 0' }}>
         Wer hier eingeteilt ist, arbeitet nicht in einer Kette. {dead > 0 ? `Bisher gefallene Berufssoldaten: ${fmt(D(dead))}.` : ''}
       </p>

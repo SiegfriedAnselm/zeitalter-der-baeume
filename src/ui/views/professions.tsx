@@ -103,6 +103,13 @@ export function ProfessionSheet({ id }: { id: Id }) {
         <p class="mute small">Ein Beruf der nächsten Epoche ({age?.name}). Mehr erfährst du nach dem Aufstieg.</p>
       ) : (
         <>
+          {/* Runde 3, Phase 6.2: Handlung oben – wer jetzt befördert werden kann */}
+          {can.length > 0 && (
+            <>
+              <h4 style={{ margin: '4px 0' }}>Kann befördert werden</h4>
+              <div class="stack tight">{can.map((x) => <ResidentRow r={x} />)}</div>
+            </>
+          )}
           <p class="small" style={{ margin: '4px 0 8px' }}>{p.desc}</p>
           <dl class="kv">
             <dt>Entsteht aus</dt>
@@ -120,12 +127,6 @@ export function ProfessionSheet({ id }: { id: Id }) {
                 : 'noch keine – kommt mit späteren Inhalten'}
             </dd>
           </dl>
-          {can.length > 0 && (
-            <>
-              <h4 style={{ margin: '12px 0 4px' }}>Kann befördert werden</h4>
-              <div class="stack tight">{can.map((x) => <ResidentRow r={x} />)}</div>
-            </>
-          )}
           <h4 style={{ margin: '12px 0 4px' }}>Haben den Beruf <span class="mute small">{have.length}</span></h4>
           {have.length ? (
             <div class="stack tight">{have.map((x) => <ResidentRow r={x} job={id} />)}</div>

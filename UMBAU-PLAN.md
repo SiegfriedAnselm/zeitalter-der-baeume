@@ -341,7 +341,7 @@ Kein geändertes Spielverhalten. `src/engine/game.ts` in thematische Module unte
 - **Ladebildschirm** bei „Weiterspielen“ und bei der Rückkehr: „Dein Dorf hat x h weitergearbeitet …“ mit Fortschrittsbalken; die Rechnung läuft in Stücken, damit die Seite nicht einfriert.
 - Messwerte vorher/nachher in `PROGRESS.md`.
 
-### Phase 6.2 – Bedienung (Spieltest 0.10.0)
+### Phase 6.2 – Bedienung (Spieltest 0.10.0) ✅ (0.10.2)
 - **Handlung oben** in allen Blättern (Knoten, Militär-Ausbildung, Bau, Gebäude-Upgrade, Forschung, Bewohner): Kaufknopf bzw. Ausbilden/Bauen/Befördern direkt unter Name und Level, Erklärungen und Listen darunter. Auf 360 px ohne Scrollen erreichbar.
 - **Abgelöste Stufen ausgrauen** (2.9) in allen Bäumen; antippbar, Blatt zeigt „Abgelöst durch …“ mit Sprung.
 - **„Gelagert in“** im ?-Fenster jedes Rohstoffs (Lagergebäude mit Platz und Füllstand), mit Sprung.

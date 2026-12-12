@@ -121,6 +121,39 @@ export function recompute(game: Game) {
 }
 
 /** Faktor aus Querverbindungen für einen Knoten (1 = keine). */
+/** Runde 3, Phase 6.2: ein Lagergebäude für einen Rohstoff – wie viel Platz es gibt (0, solange nicht gebaut oder abgelöst). */
+export interface StoreSlot {
+  id: Id;
+  amount: Decimal;
+  active: boolean;
+}
+
+/**
+ * Runde 3, Phase 6.2: „Gelagert in“ – Grundplatz, Lagergebäude (mit Platz je Gebäude) und Lager-Bonus in % für einen
+ * Rohstoff. null = ohne Lagergrenze (oder ein Vorrat wie Nahrung: der lagert in seinen Sorten).
+ */
+export function storedIn(game: Game, res: Id): { base: number; slots: StoreSlot[]; bonus: number } | null {
+  const def = game.resById.get(res);
+  if (!def) return null;
+  if (def.baseCap === undefined || game.poolSorts.has(res)) return null;
+  const groups = new Set(def.storage ? [def.storage] : []);
+  const slots: StoreSlot[] = [];
+  for (const n of game.content.nodes) {
+    let amount = ZERO;
+    let has = false;
+    const st = game.state.nodes[n.id];
+    const active = !!st && st.level > 0 && !st.off;
+    for (const e of n.effects) {
+      if (e.type !== 'storage' || !groups.has(e.group)) continue;
+      has = true;
+      if (active) amount = amount.add(effectValue(e, st!.tier, st!.level, game.balance).mul(pushMult(game, n.id)));
+    }
+    if (has) slots.push({ id: n.id, amount: amount.floor(), active });
+  }
+  const bonus = def.storage ? (game.stats['storage%:' + def.storage] ?? 0) + (game.stats['storage%:*'] ?? 0) : 0;
+  return { base: def.baseCap, slots, bonus };
+}
+
 export function pushMult(game: Game, id: Id): number {
   return 1 + (game.push['node%:' + id] ?? 0);
 }

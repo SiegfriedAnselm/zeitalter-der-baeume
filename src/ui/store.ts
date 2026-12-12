@@ -40,7 +40,7 @@ export type Selection =
   | { kind: 'settings' }
   | { kind: 'enemies' }
   | { kind: 'resident'; id: number }
-  | { kind: 'residents' }
+  | { kind: 'residents'; filter?: 'promote' | 'idle' }
   | { kind: 'prof'; id: Id }
   | { kind: 'offline'; summary: OfflineSummary }
   /** Runde 3, Phase 3.6: Bauschlange */

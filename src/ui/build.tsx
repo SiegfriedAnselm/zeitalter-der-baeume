@@ -76,10 +76,6 @@ export function BuildSheet() {
         <h3>Bauschlange</h3>
         <button class="x" aria-label="Schließen" onClick={() => s.select(null)}>×</button>
       </div>
-      <p class="mute small">
-        {g.buildSlots()} {g.buildSlots() === 1 ? 'Bauplatz' : 'Bauplätze'} · höchstens {g.queueCap()} Aufträge. Bezahlt wird beim Auftrag, das Level
-        kommt, wenn der Bau fertig ist. Abbrechen gibt alles zurück.
-      </p>
       {q.length ? (
         <ul class="plain">
           {q.map((o, i) => (
@@ -89,6 +85,11 @@ export function BuildSheet() {
       ) : (
         <p class="mute">Gerade wird nichts gebaut.</p>
       )}
+      {/* Runde 3, Phase 6.2: Aufträge oben, Erklärung darunter */}
+      <p class="mute small">
+        {g.buildSlots()} {g.buildSlots() === 1 ? 'Bauplatz' : 'Bauplätze'} · höchstens {g.queueCap()} Aufträge. Bezahlt wird beim Auftrag, das Level
+        kommt, wenn der Bau fertig ist. Abbrechen gibt alles zurück.
+      </p>
       <BuildersBlock />
     </>
   );

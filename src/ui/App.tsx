@@ -3,6 +3,7 @@ import { fmt, fmtInt, D } from '../engine/num';
 import { wearOptions } from '../engine/formulas';
 import { Icon } from './icons';
 import { ResidentSheet, ResidentsSheet } from './guilds';
+import { promotable } from '../engine/residents';
 import { CategorySheet, NodeSheet, OfflineSheet, ResourceSheet, SettingsSheet, VillageSheet } from './sheets';
 import { mapLink } from '../map3d/link';
 import { store, useStore, type Route } from './store';
@@ -122,7 +123,9 @@ function ResourceBar() {
 function crumbsOf(s: typeof store): Array<{ label: string; route: Route }> {
   const g = s.game;
   const r = s.route;
-  const out: Array<{ label: string; route: Route }> = [{ label: 'Dorf', route: { level: 1 } }];
+  // Runde 3, Phase 6.2: auf Ebene 3 ohne „Dorf“ – sonst passt die Zeile mit „↑ n“ und „← Karte“ nicht auf 360 px
+  // (Zurück führt über das Reich ins Dorf, rechts öffnet das Haus das Dorf-Blatt)
+  const out: Array<{ label: string; route: Route }> = r.level === 3 ? [] : [{ label: 'Dorf', route: { level: 1 } }];
   if (r.level !== 1) out.push({ label: g.realmById.get(r.realm)!.name, route: { level: 2, realm: r.realm } });
   if (r.level === 3) out.push({ label: g.catById.get(r.cat)!.name, route: r });
   return out;
@@ -147,6 +150,7 @@ function Crumbs() {
         </>
       ))}
       <span class="spacer" />
+      <PromoteChip />
       {s.mapSlot && (
         <button
           class="chip mapback"
@@ -158,21 +162,39 @@ function Crumbs() {
           ← Karte
         </button>
       )}
-      <button
-        class="iconbtn"
-        aria-label="Karte"
-        onClick={() => {
-          // Erst speichern: Die Karte liest den Spielstand aus dem Speicher.
-          s.save();
-          location.href = mapLink(s.mapSlot);
-        }}
-      >
-        <Icon name="map" />
-      </button>
+      {/* Runde 3, Phase 6.2: „← Karte“ öffnet dasselbe – dann kein zweiter Karten-Knopf */}
+      {!s.mapSlot && (
+        <button
+          class="iconbtn"
+          aria-label="Karte"
+          onClick={() => {
+            // Erst speichern: Die Karte liest den Spielstand aus dem Speicher.
+            s.save();
+            location.href = mapLink(s.mapSlot);
+          }}
+        >
+          <Icon name="map" />
+        </button>
+      )}
       <button class="iconbtn" aria-label="Dorf und Chronik" onClick={() => s.select({ kind: 'village' })}>
         <Icon name="village" />
       </button>
     </nav>
+  );
+}
+
+/**
+ * Runde 3, Phase 6.2 (Spieltest 0.10.0): „x befördern“ oben – öffnet die Bewohnerliste mit dem Filter „Beförderung
+ * möglich“. Nur da, wenn jemand befördert werden kann.
+ */
+function PromoteChip() {
+  const s = useStore();
+  const n = promotable(s.game).length;
+  if (!n) return null;
+  return (
+    <button class="chip promochip" aria-label={`${n} Bewohner ${n === 1 ? 'kann' : 'können'} befördert werden – Liste öffnen`} onClick={() => s.select({ kind: 'residents', filter: 'promote' })}>
+      ↑ {n}
+    </button>
   );
 }
 
@@ -268,7 +290,7 @@ function Sheet() {
   else if (sel.kind === 'res') body = <ResourceSheet id={sel.id} />;
   else if (sel.kind === 'enemies') body = <EnemySheet />;
   else if (sel.kind === 'resident') body = <ResidentSheet id={sel.id} />;
-  else if (sel.kind === 'residents') body = <ResidentsSheet />;
+  else if (sel.kind === 'residents') body = <ResidentsSheet key={sel.filter ?? 'all'} filter={sel.filter} />;
   else if (sel.kind === 'prof') body = <ProfessionSheet id={sel.id} />;
   else if (sel.kind === 'build') body = <BuildSheet />;
   else body = <OfflineSheet summary={sel.summary} />;

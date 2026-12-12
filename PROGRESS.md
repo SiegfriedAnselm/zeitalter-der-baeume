@@ -1412,6 +1412,30 @@ Alle gemeldeten Fehler sind behoben und selbst nachgeprüft (376 Tests grün, Si
 6. Stimmen die Gewinne in „Willkommen zurück“ ungefähr mit dem Gefühl von früher?
 7. Hell- und Dunkelmodus des Ladebildschirms lesbar?
 
+## Runde 3 – Phase 6.2: Bedienung (Spieltest 0.10.0) ✅ (0.10.2, Spielstand bleibt v27)
+- **Handlung oben:** Knoten-Blatt mit „Level n: Wirkung“, Kosten und Kaufknopf direkt unter Name und Level, danach Sperr-Hinweise, Ausbildung/Miliz, Beschreibung und Werte; die ?-Hilfe klappt direkt unter dem Kopf auf. Ausbildung: +1/+5 zuerst. Bewohnerkarte: Befördern ganz oben; Bewohnerliste: „Bewohner aufnehmen“ vor der Liste; Berufs-Blatt: „Kann befördert werden“ oben; Bauschlange: Aufträge vor der Erklärung. Auf 360 px ohne Scrollen erreichbar (Antigravity nachgemessen).
+- **Abgelöste Stufen** im Baum grau mit „abgelöst“ (antippbar, kein Bereit-Pfeil); im Blatt „Abgelöst durch …“ mit Sprung, ohne Kaufknopf und ohne Regler (`Game.supersededBy`).
+- **„Gelagert in“** im ?-Fenster jedes Rohstoffs: Füllstand mit Balken, Grundplatz, Lagergebäude mit Platz (Sprung), Bonus, noch nicht gebaute Lager; bei Nahrung die Sorten (`Game.storedIn`).
+- **Bewohner schneller:** Zeichen „↑ n“ oben in der Pfad-Zeile öffnet die Liste mit Filter „Beförderung möglich“; nach einer Beförderung öffnet sich direkt der nächste Kandidat, dazu „Weiter mit …“ auf jeder Bewohnerkarte (`promotable`). Pfad-Zeile: auf Ebene 3 ohne „Dorf“, bei „← Karte“ kein zweiter Karten-Knopf.
+- **Verwundete einzeln** mit Name, Ort und „gesund in …“ im Miliz-Blatt und in der Wellen-Tafel unter „Details“ (`woundedList`, `src/ui/wounded.tsx`).
+- `.usechip` (antippbare Chips) überall 44 px hoch.
+- **Tests:** neu `tests/bedienung.test.ts` (5). Prüfung Antigravity: OK in Runde 4 (392 Tests, Build, Sim unverändert, Fotos 360 px hell/dunkel); Runden 1–3 fanden Überlauf der Pfad-Zeile, Hilfe außer Sicht, Regler bei abgelösten Stufen, 40-px-Chips – behoben.
+- **Neue Entscheidungen:** siehe `ENTSCHEIDUNGEN.md` (Reihenfolge im Blatt, abgelöste Stufe, Vorrat → Sorten, nächster Kandidat, Pfad-Zeile). Der Spieler hat „↑ n“ bestätigt.
+
+### Bekannt
+- Mit „↑ n“ (und „← Karte“) wird ein kurzer Titel wie „Holz“ in der Pfad-Zeile leicht zu „Ho…“ gekürzt, obwohl der Reich-Name daneben noch Platz abgeben könnte (`flex-shrink` 4 : 1; stärkeres Verhältnis wäre besser).
+- `.crumb` ist weiter nur 40 px hoch (aus früheren Phasen).
+
+### Bitte auf dem Handy testen (0.10.2)
+1. Ein Gebäude-Blatt öffnen: Kaufknopf ohne Scrollen sichtbar, darüber „Level n: …“?
+2. Eine Einheit öffnen: +1/+5 zum Ausbilden gleich oben?
+3. Förster II bauen: Förster I im Baum grau, antippen → „Abgelöst durch Förster II“ springt hin?
+4. Holz antippen, dann ?: „Gelagert in“ mit Füllstand und Holzlager, Sprung zum Lager?
+5. Wenn jemand befördert werden kann: grünes „↑ n“ oben, antippen → gefilterte Liste; nach dem Befördern gleich der nächste?
+6. Nach einer verlorenen Welle: Wellen → Details zeigt die Verwundeten mit Restzeit; ebenso das Miliz-Blatt?
+7. Pfad-Zeile oben nach dem Sprung von der Karte: alle Knöpfe erreichbar?
+8. Hell- und Dunkelmodus der neuen Teile lesbar?
+
 ## Runde 3 – Phase 6.5: Karte realistisch – Zwischenstand (Gemini baut, Claude prüft; noch keine neue Version)
 Fertig:
 - Realistische Probe `?stil=real` (Licht, Boden, Fluss, Tag/Dämmerung/Nacht) mit Quaternius-Modellen (CC0, Quellen in `docs/KARTE-STIL.md`). Der Spieler mag die Richtung, die Häuser sind ihm aber zu verspielt.

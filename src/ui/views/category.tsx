@@ -78,7 +78,7 @@ export function CategoryView({ realm, cat }: { realm: Id; cat: Id }) {
     return {
       id: n.id,
       label: st.level > 0 ? g.nodeName(n.id) : g.baseName(n.id),
-      sub: !vis ? undefined : order ? `${running ? 'baut' : 'wartet'} L${order.level} · ${fmtTime(g.buildLeft(n.id))}` : waits ? `fehlt: ${resName(g, m.limitRes!)}` : st.level > 0 ? `Level ${st.level} / ${maxL}` : 'nicht gebaut',
+      sub: !vis ? undefined : st.off ? 'abgelöst' : order ? `${running ? 'baut' : 'wartet'} L${order.level} · ${fmtTime(g.buildLeft(n.id))}` : waits ? `fehlt: ${resName(g, m.limitRes!)}` : st.level > 0 ? `Level ${st.level} / ${maxL}` : 'nicht gebaut',
       build: order ? order.done / order.total : undefined,
       buildWaiting: order ? !running : undefined,
       warn: waits,
@@ -89,8 +89,9 @@ export function CategoryView({ realm, cat }: { realm: Id; cat: Id }) {
       tease: !vis,
       badge: vis && [n, ...members(n)].some((m) => g.isVisible(m.id) && !g.state.viewed[m.id]),
       progress: vis && st.level > 0 ? st.level / maxL : undefined,
-      ready: vis && [n, ...members(n)].some((m) => g.isVisible(m.id) && g.buyInfo(m.id).ok),
+      ready: vis && !st.off && [n, ...members(n)].some((m) => g.isVisible(m.id) && g.buyInfo(m.id).ok),
       owned: st.level > 0,
+      retired: vis && !!st.off,
       parent: shownParent(tl, n.id, ids),
     };
   });

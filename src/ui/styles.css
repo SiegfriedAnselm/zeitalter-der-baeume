@@ -92,7 +92,9 @@ button:focus-visible, [role='button']:focus-visible { outline: 3px solid var(--f
 .crumbs .spacer { flex: 1; }
 .crumbs { overflow: hidden; }
 .crumbs > .crumb { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 0 1 auto; }
-.crumbs > .crumb[aria-current='page'] { flex-shrink: 0; max-width: 55%; }
+/* Runde 3, Phase 6.2: die aktuelle Ebene schrumpft zuletzt, damit Karte/Dorf (und „↑ n“) nie aus der Zeile fallen */
+.crumbs > .crumb { flex-shrink: 4; min-width: 44px; padding: 4px 8px; }
+.crumbs > .crumb[aria-current='page'] { flex-shrink: 1; min-width: 3em; max-width: 55%; }
 .crumbs > .iconbtn { flex: none; }
 .iconbtn {
   flex: none; min-width: 44px; min-height: 44px; border-radius: 50%; border: 1px solid var(--line);
@@ -136,6 +138,10 @@ main { flex: 1; position: relative; overflow: hidden; }
 .tree .item .sub { font: 600 14px 'Source Sans 3', sans-serif; text-anchor: middle; fill: var(--mute); }
 .tree .item.tease .disc { stroke: var(--line); stroke-dasharray: 5 6; fill: var(--panel); }
 .tree .item.tease .label { fill: var(--mute); }
+/* Runde 3, Phase 6.2: abgelöste Stufe (Förster I neben Förster II) – grau, bleibt antippbar */
+.tree .item.retired { opacity: .5; filter: grayscale(1); }
+.tree .item.retired .label, .tree .item.retired .sub { fill: var(--mute); }
+.tree .spoke.retired { opacity: .35; }
 /* Runde 3, Phase 3.6: Baufortschritt über dem Knoten */
 .tree .buildbar .bb-bg { fill: var(--panel2); stroke: var(--line); stroke-width: 1.5; }
 .tree .buildbar.waiting .bb-fill { opacity: .35; }
@@ -442,7 +448,7 @@ main { flex: 1; position: relative; overflow: hidden; }
 .rq-mark { font-weight: 700; text-align: center; }
 .rq-link { background: none; border: 0; padding: 6px 0; min-height: 36px; text-align: left; color: inherit; text-decoration: underline; text-underline-offset: 3px; }
 .usechips { display: flex; flex-wrap: wrap; gap: 6px; }
-.usechip { border: 1px solid var(--line); background: var(--panel2); border-radius: 99px; padding: 6px 12px; min-height: 40px; font-size: 15px; }
+.usechip { border: 1px solid var(--line); background: var(--panel2); border-radius: 99px; padding: 6px 12px; min-height: 44px; font-size: 15px; }
 .usechip.dim { color: var(--mute); border-style: dashed; display: inline-flex; align-items: center; }
 
 /* Startbildschirm */
@@ -680,3 +686,11 @@ ul.plain { list-style: none; padding: 0; margin: 6px 0; }
 .loading-bar { width: 100%; max-width: 320px; height: 12px; border-radius: 6px; background: var(--panel); border: 1px solid var(--line); overflow: hidden; margin: 6px 0; }
 .loading-bar i { display: block; height: 100%; background: var(--c); border-radius: 6px; transition: width .15s linear; }
 @media (prefers-reduced-motion: reduce) { .loading-bar i { transition: none; } }
+
+/* Runde 3, Phase 6.2: Handlung oben, Verwundete, Beförderungs-Zeichen */
+.nextfx { margin: 10px 0 2px; }
+.retired-note { margin-top: 8px; }
+.wounded { margin: 4px 0; }
+.wounded li { gap: 8px; align-items: center; margin-top: 0; }
+.wounded .wname { min-height: 44px; display: inline-flex; align-items: center; }
+.promochip { min-height: 44px; min-width: 44px; justify-content: center; margin-right: 4px; white-space: nowrap; background: #5f8a3a; color: #fff; border: none; font-weight: 600; flex: none; }

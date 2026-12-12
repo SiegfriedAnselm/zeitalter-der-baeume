@@ -17,6 +17,7 @@ import {
   profession,
   promote,
   promotionsFor,
+  promotable,
   residentBlock,
   residentCap,
   residentPrice,
@@ -355,11 +356,11 @@ export function JobResidents({ job }: { job: Id }) {
 type Filter = 'all' | 'promote' | 'idle' | Id;
 
 /** Bewohner-Menü: alle auf einen Blick, mit Arbeitsplatz-Zähler und Filtern (Linie, Beförderung, ohne Arbeit). */
-export function ResidentsSheet() {
+export function ResidentsSheet({ filter: start }: { filter?: Filter } = {}) {
   const s = useStore();
   const g = s.game;
   const list = g.state.residents.list;
-  const [filter, setFilter] = useState<Filter>('all');
+  const [filter, setFilter] = useState<Filter>(start ?? 'all');
   const roots = g.content.professions.filter((p) => p.root);
   const canPromote = (r: Resident) => promotionsFor(g, r).length > 0;
   const shown = list.filter((r) =>
@@ -380,6 +381,8 @@ export function ResidentsSheet() {
         </div>
         <button class="x" aria-label="Schließen" onClick={() => s.select(null)}>×</button>
       </div>
+      {/* Runde 3, Phase 6.2: Handlung oben – aufnehmen vor der Liste */}
+      <BuyResident />
       <JobCounter />
       <div class="filterchips" role="group" aria-label="Filter">
         {chips.filter(([id, , n]) => id === 'all' || n > 0).map(([id, label, n]) => (
@@ -393,7 +396,6 @@ export function ResidentsSheet() {
         {shown.map((r) => <ResidentRow r={r} />)}
         {!shown.length && <p class="mute small">Niemand passt zu diesem Filter.</p>}
       </div>
-      <BuyResident />
       <AutoToggle />
     </>
   );
@@ -455,6 +457,45 @@ export function ResidentSheet({ id }: { id: number }) {
         </div>
         <button class="x" aria-label="Schließen" onClick={() => s.select(null)}>×</button>
       </div>
+      {/* Runde 3, Phase 6.2: Befördern oben, direkt unter dem Namen */}
+      {opts.length > 0 && (
+        <div class="promo card">
+          <b>Kann befördert werden</b>
+          {opts.map((o) => (
+            <button
+              class="btn wide color"
+              style={{ '--c': '#5f8a3a', marginTop: 4 } as any}
+              onClick={() => {
+                if (promote(g, r.id, o.job)) {
+                  navigator.vibrate?.(30);
+                  s.save();
+                  // Runde 3, Phase 6.2: gleich weiter zum nächsten Kandidaten (in Listenreihenfolge nach diesem)
+                  const cands = promotable(g);
+                  const nxt = cands.find((c) => c.id > r.id) ?? cands[0];
+                  if (nxt) s.select({ kind: 'resident', id: nxt.id });
+                  else s.emit();
+                }
+              }}
+            >
+              Befördern zu {jobName(g.content, o.job, r.female)} <small>(aus {jobName(g.content, o.from, r.female)} Level {jobLevel(g, r, o.from)})</small>
+            </button>
+          ))}
+          <p class="mute small" style={{ margin: '6px 0 0' }}>
+            Der neue Beruf wird Hauptberuf (Level 1). Jede Verzweigung ist eine Wahl: aus einem Beruf nur einmal.
+          </p>
+        </div>
+      )}
+      {(() => {
+        const others = promotable(g).filter((x) => x.id !== r.id);
+        if (!others.length) return null;
+        const nxt = others.find((x) => x.id > r.id) ?? others[0];
+        return (
+          <p class="small promo-next">
+            {others.length === 1 ? 'Noch 1 Bewohner kann' : `Noch ${others.length} Bewohner können`} befördert werden.{' '}
+            <button class="linkbtn" style={{ minHeight: 44 }} onClick={() => s.select({ kind: 'resident', id: nxt.id })}>Weiter mit {nxt.name} ›</button>
+          </p>
+        );
+      })()}
       <dl class="kv">
         <dt>Herkunft</dt>
         <dd>{ORIGIN[r.origin ?? 'root']}{rootOf(r) ? ` · Linie ${jobName(g.content, rootOf(r)!, r.female)}` : ''}</dd>
@@ -469,29 +510,6 @@ export function ResidentSheet({ id }: { id: number }) {
         <dt>Arbeit</dt>
         <dd>{whereText(r, false)}</dd>
       </dl>
-      {opts.length > 0 && (
-        <div class="promo card">
-          <b>Kann befördert werden</b>
-          <p class="mute small" style={{ margin: '2px 0 6px' }}>
-            Der neue Beruf wird Hauptberuf (Level 1). Jede Verzweigung ist eine Wahl: aus einem Beruf nur einmal.
-          </p>
-          {opts.map((o) => (
-            <button
-              class="btn wide color"
-              style={{ '--c': '#5f8a3a', marginTop: 4 } as any}
-              onClick={() => {
-                if (promote(g, r.id, o.job)) {
-                  navigator.vibrate?.(30);
-                  s.save();
-                  s.emit();
-                }
-              }}
-            >
-              Befördern zu {jobName(g.content, o.job, r.female)} <small>(aus {jobName(g.content, o.from, r.female)} Level {jobLevel(g, r, o.from)})</small>
-            </button>
-          ))}
-        </div>
-      )}
       {!opts.length && next.length > 0 && (
         <p class="mute small">
           Nächste Schritte:{' '}

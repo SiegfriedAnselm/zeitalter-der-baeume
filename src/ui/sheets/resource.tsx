@@ -96,6 +96,68 @@ function SpoilRows({ id }: { id: Id }) {
   );
 }
 
+/**
+ * Runde 3, Phase 6.2 (Spieltest 0.10.0): „Gelagert in“ – Lagergebäude mit ihrem Platz und der Füllstand, jedes
+ * antippbar (Sprung zum Knoten). Beim Vorrat (Nahrung) die Sorten, die je ein eigenes Lager haben.
+ */
+function StoredIn({ id }: { id: Id }) {
+  const s = useStore();
+  const g = s.game;
+  const cap = g.cap(id);
+  if (g.isPool(id)) {
+    const sorts = g.eatOrder(id).filter((r) => g.isResourceKnown(r));
+    return (
+      <>
+        <p class="hl">Gelagert in</p>
+        <p class="mute small">Jede Sorte hat ihr eigenes Lager:</p>
+        <div class="usechips">
+          {sorts.map((r) => (
+            <button class="usechip" onClick={() => s.select({ kind: 'res', id: r })}>{g.resById.get(r)!.name}</button>
+          ))}
+        </div>
+      </>
+    );
+  }
+  const info = g.storedIn(id);
+  if (!info || !cap) return null;
+  const fill = cap.gt(0) ? Math.min(100, Math.round(g.res(id).div(cap).toNumber() * 100)) : 0;
+  const built = info.slots.filter((x) => x.active && x.amount.gt(0));
+  const later = info.slots.filter((x) => !x.active && g.isVisible(x.id) && !g.supersededBy(x.id));
+  return (
+    <>
+      <p class="hl">Gelagert in</p>
+      <p class="small" style={{ margin: '0 0 4px' }}>
+        Füllstand {fmtInt(g.res(id))} / {fmtInt(cap)} ({fill} %)
+      </p>
+      <div class="bufbar" role="meter" aria-label={`Füllstand ${resLabel(g, id)}`} aria-valuemin={0} aria-valuemax={100} aria-valuenow={fill}>
+        <span style={{ width: `${fill}%` }} />
+      </div>
+      <div class="usechips" style={{ marginTop: 6 }}>
+        <span class="usechip dim">Grundplatz {fmtInt(D(info.base))}</span>
+        {built.map((x) => (
+          <button class="usechip" onClick={() => s.jump({ kind: 'node', id: x.id })}>
+            {g.nodeName(x.id)} +{fmtInt(x.amount)}
+          </button>
+        ))}
+        {info.bonus > 0.0005 && <span class="usechip dim">Bonus +{Math.round(info.bonus * 100)} %</span>}
+      </div>
+      {later.length > 0 && (
+        <>
+          <p class="mute small" style={{ margin: '6px 0 2px' }}>Mehr Platz bringen:</p>
+          <div class="usechips">
+            {later.map((x) => (
+              <button class="usechip" onClick={() => s.jump({ kind: 'node', id: x.id })}>{g.baseName(x.id)}</button>
+            ))}
+          </div>
+        </>
+      )}
+      {!built.length && !later.length && <p class="mute small">Noch kein Lagergebäude bekannt.</p>}
+    </>
+  );
+}
+
+const resLabel = (g: ReturnType<typeof useStore>['game'], id: Id) => g.resById.get(id)?.name ?? id;
+
 export function ResourceSheet({ id }: { id: Id }) {
   const s = useStore();
   const g = s.game;
@@ -132,6 +194,7 @@ export function ResourceSheet({ id }: { id: Id }) {
           <p class="hl">Woher bekommt man {def.name}?</p>
           <SourceList res={id} />
           {g.isPool(id) && <p class="mute small">Kosten in {def.name} werden aus den Sorten bezahlt.</p>}
+          <StoredIn id={id} />
         </HelpBox>
       )}
       <dl class="kv">

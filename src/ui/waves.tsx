@@ -4,6 +4,8 @@ import type { Id } from '../engine/types';
 import { resName } from './describe';
 import { useState } from 'preact/hooks';
 import { unitDef } from '../engine/army';
+import { woundedList } from '../engine/residents';
+import { WoundedList } from './wounded';
 import { Icon } from './icons';
 import { store, useStore } from './store';
 import { wavesLink } from '../map3d/link';
@@ -216,6 +218,12 @@ export function WavePanel() {
                 )}
               </dl>
               {hurt.length > 0 && <p class="small mute">Verwundete fallen eine Weile aus und arbeiten danach wieder.</p>}
+            </>
+          )}
+          {woundedList(g).length > 0 && (
+            <>
+              <h4 class="foe-title">Verwundet – noch nicht genesen</h4>
+              <WoundedList link={false} />
             </>
           )}
           {last && hasList && (

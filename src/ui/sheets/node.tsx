@@ -67,14 +67,98 @@ export function NodeSheet({ id }: { id: Id }) {
           <button class="x" aria-label="Schließen" onClick={() => s.select(null)}>×</button>
         </div>
       </div>
-      <p class="mute" style={{ margin: '8px 0 0' }}>{def.desc}</p>
+      {/* Runde 3, Phase 6.2: Hilfe direkt unter dem ?-Knopf (zu ist sie 0 px hoch und verschiebt nichts) */}
       {help && <NodeHelp id={id} />}
       {/* Runde 3, Phase 3.6: im Bau – Balken, Restzeit, Abbrechen (oben, gut sichtbar) */}
       <NodeBuild id={id} />
+      {/* Runde 3, Phase 6.2: abgelöste Stufe – grau im Baum, hier der Sprung zum Nachfolger */}
+      {st.off && (() => {
+        const by = g.supersededBy(id);
+        return (
+          <p class="hint retired-note">
+            Abgelöst durch{' '}
+            {by ? (
+              <button class="linkbtn" style={{ minHeight: 44 }} onClick={() => s.jump({ kind: 'node', id: by })}>{g.nodeName(by)}</button>
+            ) : 'die nächste Stufe'}
+            {' '}– diese Stufe wirkt nicht mehr.
+          </p>
+        );
+      })()}
+      {!st.off && (
+        <>
+      {info.block?.kind === 'max' ? (
+        (() => {
+          // Runde 3, Phase 2.9: statt „Höchste Stufe erreicht“ der Nachfolger (nächste Stufe bzw. nächste Einheit)
+          const next = g.successor(id);
+          if (!next) return <p class="mute">Höchste Stufe erreicht.</p>;
+          const known = g.isVisible(next);
+          return (
+            <p class="mute">
+              Weiter mit{' '}
+              <button class="linkbtn" style={{ minHeight: 44 }} onClick={() => (known ? s.jump({ kind: 'node', id: next }) : s.select({ kind: 'node', id: next }))}>
+                {known ? g.nodeName(next) : '???'}
+              </button>
+              {!known && g.nodeById.get(next)?.hint ? ` – ${g.nodeById.get(next)!.hint}` : ''}
+            </p>
+          );
+        })()
+      ) : (
+        <>
+          {/* Runde 3, Phase 3.6: im Bau – Balken, Restzeit, Abbrechen statt Kaufknopf */}
+          {info.action !== 'none' && info.block?.kind !== 'building' && (
+            <p class="small up nextfx">
+              <b>{info.action === 'tier' ? `Stufe ${g.nodeName(id, info.nextTier).split(' ').pop()}` : `Level ${info.nextLevel}`}:</b>{' '}
+              {effectSummary(g, id, info.nextTier, info.nextLevel, true)}
+            </p>
+          )}
+          {info.block?.kind !== 'building' && <CostChips key={id} cost={info.cost} />}
+          {info.block?.kind !== 'building' && (
+            <button class="btn wide color" style={{ '--c': realm.color } as any} disabled={!info.ok} onClick={() => s.buy(id)}>
+              {label}
+              {buildTimeText(g, id, info.nextLevel) && <small class="btn-sub"> · {buildTimeText(g, id, info.nextLevel)}</small>}
+            </button>
+          )}
+          {info.gates && info.gates.length > 0 && (
+            <>
+              {info.block?.kind === 'gate' && (
+                <p class="hint">
+                  {info.action === 'tier' ? 'Die nächste Stufe' : `Level ${info.nextLevel}`} ist gesperrt, bis das erfüllt ist:
+                </p>
+              )}
+              <ReqList items={info.gates} />
+            </>
+          )}
+          {info.block?.kind === 'age' && <p class="hint">Nächste Stufe ab {nextAge?.name ?? `Zeitalter ${info.block.age}`}.</p>}
+          {info.block?.kind === 'cap' && (
+            <p class="hint">Das Lager ist zu klein für diese Kosten – baue zuerst mehr Lagerplatz.</p>
+          )}
+          {eta && <p class="mute small">Bezahlbar in etwa {eta}.</p>}
+          {info.block?.kind === 'queue' && (
+            <p class="hint">
+              Die Bauschlange ist voll ({g.queueCap()} Aufträge).{' '}
+              <button class="linkbtn" onClick={() => s.select({ kind: 'build' })}>Bauschlange ›</button> Mehr Bauplätze: Bauarbeiter im Rathaus.
+            </p>
+          )}
+          {info.block?.kind === 'res' &&
+            info.block.missing.map((r) =>
+              g.consumersOf(r).filter((c) => c.id !== id).map((c) => (
+                <p class="hint">
+                  {resName(g, r)}: Wird gerade verbraucht von {c.name}.{' '}
+                  <button class="linkbtn" onClick={() => (g.setLoad(c.id, 0), s.emit())}>{c.name} auf 0 %</button>
+                </p>
+              )),
+            )}
+        </>
+      )}
+        </>
+      )}
+      {st.level > 0 && <TrainControl id={id} />}
+      {st.level > 0 && <MilitiaControl id={id} />}
+      <p class="mute" style={{ margin: '8px 0 0' }}>{def.desc}</p>
       {/* Runde 3, Phase 4: Rezept-Ampel (grün/gelb/rot je Zutat, Sprung zum ersten fehlenden Knoten) */}
       {g.isVisible(id) && <RecipeLights id={id} />}
       <dl class="kv">
-        {st.level > 0 && (
+        {st.level > 0 && !st.off && (
           <>
             <dt>Jetzt</dt>
             <dd>{effectSummary(g, id, st.tier, st.level, true)}</dd>
@@ -131,12 +215,6 @@ export function NodeSheet({ id }: { id: Id }) {
             </>
           );
         })()}
-        {info.action !== 'none' && (
-          <>
-            <dt>{info.action === 'tier' ? `Stufe ${g.nodeName(id, info.nextTier).split(' ').pop()}` : `Level ${info.nextLevel}`}</dt>
-            <dd class="up">{effectSummary(g, id, info.nextTier, info.nextLevel, true)}</dd>
-          </>
-        )}
       </dl>
       {def.effects.some((e) => e.type === 'intel') && (
         <ul class="intel" aria-label="Aufklärung">
@@ -151,64 +229,9 @@ export function NodeSheet({ id }: { id: Id }) {
           })}
         </ul>
       )}
-      {info.block?.kind === 'max' ? (
-        (() => {
-          // Runde 3, Phase 2.9: statt „Höchste Stufe erreicht“ der Nachfolger (nächste Stufe bzw. nächste Einheit)
-          const next = g.successor(id);
-          if (!next) return <p class="mute">Höchste Stufe erreicht.</p>;
-          const known = g.isVisible(next);
-          return (
-            <p class="mute">
-              Weiter mit{' '}
-              <button class="linkbtn" style={{ minHeight: 44 }} onClick={() => (known ? s.jump({ kind: 'node', id: next }) : s.select({ kind: 'node', id: next }))}>
-                {known ? g.nodeName(next) : '???'}
-              </button>
-              {!known && g.nodeById.get(next)?.hint ? ` – ${g.nodeById.get(next)!.hint}` : ''}
-            </p>
-          );
-        })()
-      ) : (
+      {/* Runde 3, Phase 6.2: abgelöste Stufe – keine Arbeiter, Energie, Werkzeug, Auslastung (alles wandert zum Nachfolger) */}
+      {!st.off && (
         <>
-          {/* Runde 3, Phase 3.6: im Bau – Balken, Restzeit, Abbrechen statt Kaufknopf */}
-          {info.block?.kind !== 'building' && <CostChips key={id} cost={info.cost} />}
-          {info.gates && info.gates.length > 0 && (
-            <>
-              {info.block?.kind === 'gate' && (
-                <p class="hint">
-                  {info.action === 'tier' ? 'Die nächste Stufe' : `Level ${info.nextLevel}`} ist gesperrt, bis das erfüllt ist:
-                </p>
-              )}
-              <ReqList items={info.gates} />
-            </>
-          )}
-          {info.block?.kind === 'age' && <p class="hint">Nächste Stufe ab {nextAge?.name ?? `Zeitalter ${info.block.age}`}.</p>}
-          {info.block?.kind === 'cap' && (
-            <p class="hint">Das Lager ist zu klein für diese Kosten – baue zuerst mehr Lagerplatz.</p>
-          )}
-          {eta && <p class="mute small">Bezahlbar in etwa {eta}.</p>}
-          {info.block?.kind === 'queue' && (
-            <p class="hint">
-              Die Bauschlange ist voll ({g.queueCap()} Aufträge).{' '}
-              <button class="linkbtn" onClick={() => s.select({ kind: 'build' })}>Bauschlange ›</button> Mehr Bauplätze: Bauarbeiter im Rathaus.
-            </p>
-          )}
-          {info.block?.kind === 'res' &&
-            info.block.missing.map((r) =>
-              g.consumersOf(r).filter((c) => c.id !== id).map((c) => (
-                <p class="hint">
-                  {resName(g, r)}: Wird gerade verbraucht von {c.name}.{' '}
-                  <button class="linkbtn" onClick={() => (g.setLoad(c.id, 0), s.emit())}>{c.name} auf 0 %</button>
-                </p>
-              )),
-            )}
-          {info.block?.kind !== 'building' && (
-            <button class="btn wide color" style={{ '--c': realm.color } as any} disabled={!info.ok} onClick={() => s.buy(id)}>
-              {label}
-              {buildTimeText(g, id, info.nextLevel) && <small class="btn-sub"> · {buildTimeText(g, id, info.nextLevel)}</small>}
-            </button>
-          )}
-        </>
-      )}
       {def.builders && st.level > 0 && <BuildersBlock />}
       <WorkersBlock key={id} id={id} />
       {/* Spielerwunsch 0.9.3: Im Helden-Ast wird nur gelevelt, ausgelöst wird in der Wellen-Tafel */}
@@ -219,14 +242,14 @@ export function NodeSheet({ id }: { id: Id }) {
         return u && g.isVisible(id) ? <UnitHead id={u.id} /> : null;
       })()}
       <GroupMembers id={id} color={realm.color} />
-      {st.level > 0 && <TrainControl id={id} />}
-      {st.level > 0 && <MilitiaControl id={id} />}
       {st.level > 0 && g.recipesOf(def).length > 1 && <RecipeControl id={id} />}
       {/* Runde 3, Phase 5: Energie – „mit Ochse 150 %, ohne 100 %“ und Schalter */}
       <EnergyControl id={id} />
       {st.level > 0 && <ToolControl id={id} />}
       {g.machines[id] && st.level > 0 && <LoadControl id={id} />}
       {st.level > 0 && g.canDump(id) && <DumpControl id={id} />}
+        </>
+      )}
     </>
   );
 }

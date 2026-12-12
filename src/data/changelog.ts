@@ -12,6 +12,18 @@ export interface ChangelogEntry {
 
 export const changelog: ChangelogEntry[] = [
   {
+    version: '0.10.2',
+    date: '12.12.2026',
+    title: 'Wichtiges oben',
+    points: [
+      'Kaufen, Ausbilden und Befördern stehen in den Blättern ganz oben – kein Scrollen mehr bis zum Knopf.',
+      'Abgelöste Stufen (Förster I neben Förster II) sind im Baum grau und verweisen auf ihren Nachfolger.',
+      'Im ?-Fenster jedes Rohstoffs: „Gelagert in“ – welche Lager wie viel Platz geben, mit Sprung dorthin.',
+      'Oben zeigt „↑ n“, wie viele Bewohner befördert werden können; nach einer Beförderung kommt gleich der nächste.',
+      'Verwundete einzeln mit Restzeit bis zur Genesung – im Miliz-Blatt und in den Wellen-Details.',
+    ],
+  },
+  {
     version: '0.10.1',
     date: '12.12.2026',
     title: 'Speichern sofort, Laden schneller',

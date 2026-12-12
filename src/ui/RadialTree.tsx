@@ -22,6 +22,8 @@ export interface RItem {
   warn?: boolean;
   /** Gebaut/gekauft (volle Scheibe), sonst nur Umriss. */
   owned?: boolean;
+  /** Runde 3, Phase 6.2: von der nächsten Stufe abgelöst – ausgegraut, bleibt antippbar. */
+  retired?: boolean;
   /** Runde 3, Phase 3.6: Baufortschritt 0..1 (Balken über der Scheibe); fehlt = kein Bau. */
   build?: number;
   /** Runde 3, Phase 3.6: wartet in der Bauschlange (Balken gestrichelt). */
@@ -292,7 +294,7 @@ export function RadialTree(p: Props) {
             return (
               <line
                 key={'l' + it.id}
-                class={'spoke' + (it.tease ? ' tease' : '')}
+                class={'spoke' + (it.tease ? ' tease' : '') + (it.retired ? ' retired' : '')}
                 x1={a.x}
                 y1={a.y}
                 x2={b.x}
@@ -322,7 +324,7 @@ export function RadialTree(p: Props) {
             return (
               <g
                 key={it.id}
-                class={'item' + (it.tease ? ' tease' : '') + (it.owned === false ? ' unowned' : '') + (p.selected === it.id ? ' sel' : '')}
+                class={'item' + (it.tease ? ' tease' : '') + (it.owned === false ? ' unowned' : '') + (it.retired ? ' retired' : '') + (p.selected === it.id ? ' sel' : '')}
                 transform={`translate(${q.x} ${q.y})`}
                 role="button"
                 tabIndex={it.tease && p.zoomOnTap !== false ? -1 : 0}

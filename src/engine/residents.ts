@@ -154,6 +154,19 @@ export function isWounded(g: Game, r: Resident): boolean {
   return r.woundedUntil !== undefined && r.woundedUntil > g.state.time;
 }
 
+/** Runde 3, Phase 6.2: Bewohner, die gerade befördert werden können (für das Zeichen oben und „nächster Kandidat“). */
+export function promotable(g: Game): Resident[] {
+  return g.state.residents.list.filter((r) => promotionsFor(g, r).length > 0);
+}
+
+/** Runde 3, Phase 6.2: Verwundete mit Restzeit bis zur Genesung (s), kürzeste zuerst; optional nur an einem Arbeitsplatz. */
+export function woundedList(g: Game, at?: Id): Array<{ r: Resident; left: number }> {
+  return g.state.residents.list
+    .filter((r) => isWounded(g, r) && (at === undefined || r.at === at))
+    .map((r) => ({ r, left: r.woundedUntil! - g.state.time }))
+    .sort((a, b) => a.left - b.left);
+}
+
 /** Arbeitsplätze eines Kettenglieds (0 ohne Beruf oder solange nicht gebaut). */
 export function slotsOf(g: Game, id: Id): number {
   const def = g.nodeById.get(id);
