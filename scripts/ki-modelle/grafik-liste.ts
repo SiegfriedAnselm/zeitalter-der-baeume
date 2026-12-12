@@ -5,7 +5,7 @@
 import { writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { content } from '../../src/data';
-import { mapSlots, mapTowerNodes, wallMaterials } from '../../src/data/map';
+import { mapLandscape, mapSlots, mapTowerNodes, wallMaterials } from '../../src/data/map';
 import { MOVABLE_BUILDINGS } from './stil';
 
 const AGE = ['', 'Urzeit', 'Jungsteinzeit', 'Bronzezeit', 'Eisenzeit', 'Mittelalter', 'Renaissance', 'Industrialisierung', 'Moderne', 'Zukunft', 'Magie & Glaube'];
@@ -31,7 +31,7 @@ const summaryAt = out.length;
 const slots = mapSlots.filter((s) => !s.reserve);
 out.push('## 1. Gebäude, Zonen und Wunder (Kartenplätze)');
 out.push('');
-out.push('Je Platz ein 3D-Modell. Wasserräder teilen sich ein Modell. „beweglich“ = ohne das bewegliche Teil bauen (siehe Abschnitt 3).');
+out.push('Je Platz ein 3D-Modell. Wasserräder teilen sich ein Modell. „beweglich“ = ohne das bewegliche Teil bauen (siehe Abschnitt 4).');
 out.push('');
 for (let a = 1; a <= 10; a++) {
   const list = slots.filter((s) => s.age === a);
@@ -50,6 +50,7 @@ counts.push(['Gebäude, Zonen, Wunder (Kartenplätze)', slots.length]);
 // Gebäude im Spiel ohne Kartenplatz (Stufen-Knoten `_t2` usw. zählen zum Grundgebäude)
 const onMap = new Set(slots.map((s) => s.node ?? s.planned));
 for (const s of slots) if (s.node) onMap.add(s.node.replace(/\d+$/, ''));
+onMap.add(mapLandscape.forest.node); // Wald = Landschaft (Abschnitt 2)
 const buildRealms = new Set(['resources', 'economy', 'military', 'defense', 'faith', 'village']);
 const missing = content.nodes.filter((n) => {
   const realm = content.categories.find((c) => c.id === n.category)?.realm ?? '';
@@ -68,8 +69,28 @@ if (missing.length) {
   counts.push(['Knoten ohne Kartenplatz (prüfen)', missing.length]);
 }
 
+// ---------------------------------------------------------------- 1b. Landschaft (kein Bauplatz, aber eigene Modelle)
+const L = mapLandscape;
+const land: Array<[string, string, string]> = [
+  [`Wald (Knoten „${nodeName(L.forest.node)}“)`, `bis ${L.forest.maxTrees} Bäume im Sektor Holz, dichter oder lichter je nach Vorrat „Bäume“`, 'Baum-Modelle (2–3 Arten, als Instanzen), Baumstumpf, Setzling (Förster)'],
+  ['Wilde Bäume', 'verstreut rund um das Dorf', 'dieselben Baum-Modelle, dunkler'],
+  ['Fluss', 'im Westen, mit Ufer für Schilf, Fischer und Wasserräder', 'Wasser-Material, Ufer, Schilfbüschel'],
+  ['Brücke', 'wo Straßen den Fluss kreuzen', `Holzbrücke; ab Epoche ${L.roads.pavedFrom} Stein`],
+  ['Berge und Hänge', 'hinter den Minen im Osten', 'Felsen, Hangkulisse'],
+  ['Straßen', 'auf den Sektorgrenzen, breite Torstraße im Süden', `Erdweg; gepflastert ab Epoche ${L.roads.pavedFrom}, Bahngleise ab Epoche ${L.roads.railFrom}`],
+  ['Ley-Steine', `${L.ley.slots.length} Ley-Knoten, erst ab Epoche ${L.ley.from}`, 'leuchtender Stein (Magie)'],
+];
+out.push('## 2. Landschaft');
+out.push('');
+out.push('Kein Bauplatz, aber auf der Karte sichtbar – braucht eigenes Design. Quelle: `mapLandscape` in `src/data/map.ts`.');
+out.push('');
+head(['Was', 'Wo', 'Modelle']);
+for (const [a, b, c] of land) row([a, b, c]);
+out.push('');
+counts.push(['Landschaft', land.length]);
+
 // ---------------------------------------------------------------- 2. Türme und Mauern
-out.push('## 2. Türme und Mauern');
+out.push('## 3. Türme und Mauern');
 out.push('');
 head(['Name', 'Kennung', 'Schadensart']);
 for (const id of mapTowerNodes) {
@@ -88,7 +109,7 @@ for (const [b, p] of Object.entries(MOVABLE_BUILDINGS)) {
   e.an.push(b);
   parts.set(p.teilId, e);
 }
-out.push('## 3. Bewegliche Teile (eigene Modelle, Three.js dreht sie)');
+out.push('## 4. Bewegliche Teile (eigene Modelle, Three.js dreht sie)');
 out.push('');
 head(['Teil', 'Kennung', 'Herkunft', 'an']);
 for (const [id, p] of parts) row([p.name, id, p.quelle === 'threejs-pbr' ? 'Three.js (Code)' : 'KI-Modell', p.an.join(', ')]);
@@ -96,7 +117,7 @@ out.push('');
 counts.push(['Bewegliche Teile', parts.size]);
 
 // ---------------------------------------------------------------- 4. Held
-out.push('## 4. Held');
+out.push('## 5. Held');
 out.push('');
 out.push('Eine Figur je Klasse. Vorschlag: Ausrüstung wächst mit der Epoche (bis zu 10 Varianten je Klasse).');
 out.push('');
@@ -108,7 +129,7 @@ counts.push(['Held (Klassen)', hc?.options.length ?? 0]);
 
 // ---------------------------------------------------------------- 5. Armee
 const bld = (id: string) => content.nodes.find((n) => n.id === id)?.name ?? id;
-out.push('## 5. Armee-Einheiten');
+out.push('## 6. Armee-Einheiten');
 out.push('');
 head(['Einheit', 'Kennung', 'Epoche', 'Gebäude', 'Klasse', 'Schadensart']);
 for (const u of [...content.combat.units].sort((a, b) => a.ring - b.ring)) {
@@ -122,7 +143,7 @@ out.push('');
 counts.push(['Miliz-Ränge', ranks.length]);
 
 // ---------------------------------------------------------------- 6. Gegner
-out.push('## 6. Gegner');
+out.push('## 7. Gegner');
 out.push('');
 out.push('Gegner-Arten ziehen mit jeder Epoche unter neuem Namen und neuem Aussehen mit. Jede Zeile ist eine eigene Figur. Heißt ein Gegner wie eine eigene Einheit (z. B. Bogenschützen, Ritter), kann er deren Modell in Feindfarben nutzen.');
 out.push('');
@@ -155,7 +176,7 @@ out.push('');
 counts.push(['Bosse', w.bossNames.length]);
 
 // ---------------------------------------------------------------- 7. Bewohner
-out.push('## 7. Bewohner (Berufe, männlich und weiblich)');
+out.push('## 8. Bewohner (Berufe, männlich und weiblich)');
 out.push('');
 out.push('Bewohner laufen im Dorf herum und haben eine Bewohnerkarte. Mindestens: ein Grundkörper je Epoche (Kleidung) × männlich/weiblich; der Beruf zeigt sich am Werkzeug.');
 out.push('');
@@ -183,9 +204,9 @@ const animals: Array<[string, string, number, string]> = [
   ['Ochsen (auch eingespannt am Pflug/Göpel)', 'Ochsenzucht, Energie', 3, 'vorhanden'],
   ['Pferde', 'Stall, Streitwagen, Reiter, Ritter', 3, 'vorhanden'],
 ];
-out.push('## 8. Tiere');
+out.push('## 9. Tiere');
 out.push('');
-out.push('Gegner-Tiere (Wolfsrudel, Krähen, Höhlenbär …) stehen in Abschnitt 6.');
+out.push('Gegner-Tiere (Wolfsrudel, Krähen, Höhlenbär …) stehen in Abschnitt 7.');
 out.push('');
 head(['Tier', 'Wo', 'ab Epoche', 'Status']);
 for (const [a, b, c, d] of animals) row([a, b, ageName(c), d]);
@@ -200,7 +221,7 @@ const vehicles: Array<[string, string, number, string]> = [
   ['LKW', 'Logistik', 8, 'geplant'],
   ['Panzer, Mechs, Kampfdrohnen', 'Armee (Werkstatt, Schießhaus)', 8, 'vorhanden'],
 ];
-out.push('## 9. Fahrzeuge');
+out.push('## 10. Fahrzeuge');
 out.push('');
 head(['Fahrzeug', 'Wo', 'ab Epoche', 'Status']);
 for (const [a, b, c, d] of vehicles) row([a, b, ageName(c), d]);

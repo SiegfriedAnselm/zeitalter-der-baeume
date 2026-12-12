@@ -1509,7 +1509,7 @@ Offen:
 - **Verbraucher-Hinweis:** Fehlt beim Kauf ein Gut, nennt das Knoten-Blatt Abnehmer, die selbst stehen, als „würde es verbrauchen, steht aber selbst (wartet auf …)“ mit Sprung zur fehlenden Zutat; Gebäude mit mehreren Rezepten, deren laufendes Rezept das Gut nicht nimmt, als „verbraucht es nur abwechselnd“. Nur wer wirklich verbraucht, bekommt „auf 0 %“.
 - **Engine:** Kann ein Mehrfach-Rezept-Gebäude gar nicht laufen, wartet es lieber auf eine Zutat, die es schon einmal gab (Grobschmiede: Roheisen statt Blei).
 - **Gebäude-Übersicht:** Dorf-Blatt → „Gebäude – was läuft, was steht“ (`src/ui/buildings.tsx`); Filter Steht/Eingeschränkt/Läuft/Kein Bedarf/Pausiert, „Steht“ = unter 2 % Leistung, Sprung „Woher kommt X?“, Auslastungsregler.
-- **Grafik-Liste:** `docs/GRAFIK-LISTE.md` aus den Spieldaten (`npm run grafik:doc`): 557 Einträge – Gebäude, Türme, Mauern, bewegliche Teile, Held, Armee, Miliz, Gegner je Epoche, Bosse, Berufe, Tiere, Fahrzeuge.
+- **Grafik-Liste:** `docs/GRAFIK-LISTE.md` aus den Spieldaten (`npm run grafik:doc`): 563 Einträge – Gebäude, Landschaft (Wald, Fluss, Berge, Straßen, Ley-Steine), Türme, Mauern, bewegliche Teile, Held, Armee, Miliz, Gegner je Epoche, Bosse, Berufe, Tiere, Fahrzeuge.
 - Auslastungsregler überall 44 px hoch (vorher 40), Links in Hinweisen 44 px.
 - Geprüft von Antigravity (Runde 2 OK): Tests 436 grün, Build, Sim unverändert, Fotos 360 px hell/dunkel (Szenario `gebaeude`).
 - **Offen:** Figuren, Tiere und Fahrzeuge fehlen noch in der KI-Kette (`gebaeude.json`); Tiere und Fahrzeuge stehen von Hand im Skript.

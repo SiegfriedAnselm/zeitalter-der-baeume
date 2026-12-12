@@ -9,7 +9,7 @@ Gebäude laufen über die KI-Kette auf dem PC (`docs/KI-MODELLE.md`, `scripts/ki
 | Gruppe | Anzahl |
 |---|---|
 | Gebäude, Zonen, Wunder (Kartenplätze) | 212 |
-| Knoten ohne Kartenplatz (prüfen) | 1 |
+| Landschaft | 7 |
 | Türme | 9 |
 | Mauer-Materialien | 10 |
 | Bewegliche Teile | 17 |
@@ -22,11 +22,11 @@ Gebäude laufen über die KI-Kette auf dem PC (`docs/KI-MODELLE.md`, `scripts/ki
 | Berufe (Werkzeug/Kleidung) | 130 |
 | Tiere | 8 |
 | Fahrzeuge | 6 |
-| **Gesamt** | **557** |
+| **Gesamt** | **563** |
 
 ## 1. Gebäude, Zonen und Wunder (Kartenplätze)
 
-Je Platz ein 3D-Modell. Wasserräder teilen sich ein Modell. „beweglich“ = ohne das bewegliche Teil bauen (siehe Abschnitt 3).
+Je Platz ein 3D-Modell. Wasserräder teilen sich ein Modell. „beweglich“ = ohne das bewegliche Teil bauen (siehe Abschnitt 4).
 
 ### Epoche 1 Urzeit (19)
 
@@ -290,15 +290,21 @@ Je Platz ein 3D-Modell. Wasserräder teilen sich ein Modell. „beweglich“ = o
 | Kräutergarten | herbgarden | geplant | fest |
 | Ley-Brunnen | leywell | geplant | beweglich (Kreisende Runen-Monolithen) |
 
-### Im Spiel, aber noch ohne Kartenplatz
+## 2. Landschaft
 
-Herstellende Knoten, die auf der Karte (`src/data/map.ts`) keinen eigenen Platz haben – prüfen, ob sie ein Modell brauchen.
+Kein Bauplatz, aber auf der Karte sichtbar – braucht eigenes Design. Quelle: `mapLandscape` in `src/data/map.ts`.
 
-| Name | Kennung | Kategorie |
+| Was | Wo | Modelle |
 |---|---|---|
-| Wald | forest | Holz |
+| Wald (Knoten „Wald“) | bis 260 Bäume im Sektor Holz, dichter oder lichter je nach Vorrat „Bäume“ | Baum-Modelle (2–3 Arten, als Instanzen), Baumstumpf, Setzling (Förster) |
+| Wilde Bäume | verstreut rund um das Dorf | dieselben Baum-Modelle, dunkler |
+| Fluss | im Westen, mit Ufer für Schilf, Fischer und Wasserräder | Wasser-Material, Ufer, Schilfbüschel |
+| Brücke | wo Straßen den Fluss kreuzen | Holzbrücke; ab Epoche 4 Stein |
+| Berge und Hänge | hinter den Minen im Osten | Felsen, Hangkulisse |
+| Straßen | auf den Sektorgrenzen, breite Torstraße im Süden | Erdweg; gepflastert ab Epoche 4, Bahngleise ab Epoche 7 |
+| Ley-Steine | 4 Ley-Knoten, erst ab Epoche 10 | leuchtender Stein (Magie) |
 
-## 2. Türme und Mauern
+## 3. Türme und Mauern
 
 | Name | Kennung | Schadensart |
 |---|---|---|
@@ -314,7 +320,7 @@ Herstellende Knoten, die auf der Karte (`src/data/map.ts`) keinen eigenen Platz 
 
 Mauer-Materialien je Stufe (je ein Mauerstück + Tor): palisade, earth, stone, castle, fortress, bastion, star, bunker, forcefield, ward.
 
-## 3. Bewegliche Teile (eigene Modelle, Three.js dreht sie)
+## 4. Bewegliche Teile (eigene Modelle, Three.js dreht sie)
 
 | Teil | Kennung | Herkunft | an |
 |---|---|---|---|
@@ -336,7 +342,7 @@ Mauer-Materialien je Stufe (je ein Mauerstück + Tor): palisade, earth, stone, c
 | Kreisende Runen-Monolithen | part_floating_monoliths | Three.js (Code) | leywell |
 | Schwebender Goldring | part_floating_ring | Three.js (Code) | artifactsmith |
 
-## 4. Held
+## 5. Held
 
 Eine Figur je Klasse. Vorschlag: Ausrüstung wächst mit der Epoche (bis zu 10 Varianten je Klasse).
 
@@ -345,7 +351,7 @@ Eine Figur je Klasse. Vorschlag: Ausrüstung wächst mit der Epoche (bis zu 10 V
 | Held Nahkampf | Nahkampf, Hieb |
 | Held Fernkampf | Fernkampf, Stich |
 
-## 5. Armee-Einheiten
+## 6. Armee-Einheiten
 
 | Einheit | Kennung | Epoche | Gebäude | Klasse | Schadensart |
 |---|---|---|---|---|---|
@@ -374,7 +380,7 @@ Eine Figur je Klasse. Vorschlag: Ausrüstung wächst mit der Epoche (bis zu 10 V
 
 **Miliz (Bürgerwehr):** Bewohner mit einfacher Bewaffnung, je Epoche besser ausgerüstet. Ränge (Abzeichen/Kleidung unterscheiden): Rekrut/Rekrutin, Wache, Veteran/Veteranin, Feldwebel/Feldwebelin, Hauptmann/Hauptfrau.
 
-## 6. Gegner
+## 7. Gegner
 
 Gegner-Arten ziehen mit jeder Epoche unter neuem Namen und neuem Aussehen mit. Jede Zeile ist eine eigene Figur. Heißt ein Gegner wie eine eigene Einheit (z. B. Bogenschützen, Ritter), kann er deren Modell in Feindfarben nutzen.
 
@@ -501,7 +507,7 @@ Gegner-Arten ziehen mit jeder Epoche unter neuem Namen und neuem Aussehen mit. J
 | 9 Zukunft | Titan |
 | 10 Magie & Glaube | Erzdämon |
 
-## 7. Bewohner (Berufe, männlich und weiblich)
+## 8. Bewohner (Berufe, männlich und weiblich)
 
 Bewohner laufen im Dorf herum und haben eine Bewohnerkarte. Mindestens: ein Grundkörper je Epoche (Kleidung) × männlich/weiblich; der Beruf zeigt sich am Werkzeug.
 
@@ -521,9 +527,9 @@ Bewohner laufen im Dorf herum und haben eine Bewohnerkarte. Mindestens: ein Grun
 
 Dazu **Träger** (Trägerdienst, ab Eisenzeit) als sichtbare Bewohner auf den Wegen.
 
-## 8. Tiere
+## 9. Tiere
 
-Gegner-Tiere (Wolfsrudel, Krähen, Höhlenbär …) stehen in Abschnitt 6.
+Gegner-Tiere (Wolfsrudel, Krähen, Höhlenbär …) stehen in Abschnitt 7.
 
 | Tier | Wo | ab Epoche | Status |
 |---|---|---|---|
@@ -536,7 +542,7 @@ Gegner-Tiere (Wolfsrudel, Krähen, Höhlenbär …) stehen in Abschnitt 6.
 | Ochsen (auch eingespannt am Pflug/Göpel) | Ochsenzucht, Energie | 3 Bronzezeit | vorhanden |
 | Pferde | Stall, Streitwagen, Reiter, Ritter | 3 Bronzezeit | vorhanden |
 
-## 9. Fahrzeuge
+## 10. Fahrzeuge
 
 | Fahrzeug | Wo | ab Epoche | Status |
 |---|---|---|---|
