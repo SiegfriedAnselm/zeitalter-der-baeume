@@ -7,9 +7,20 @@
 # Ablauf und Regeln: CLAUDE.md (Abschnitt 3) und GEMINI.md.
 #
 # Schalter: AGY_CHECK=0 schaltet die Prüfung ab; .tmp/agy/aus ebenso.
+# Nur die Sitzung, die den Prüfauftrag (.tmp/agy-auftrag.md) geschrieben hat, löst
+# die Prüfung aus; andere Claude-Sitzungen im selben Ordner nicht.
+# Sichtbar: Mitteilung bei Start und Ende, Stand in .tmp/agy/status
+# (live ansehen: scripts/agy-status.sh).
 
 export PATH="$HOME/.local/bin:/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:$PATH"
-cat >/dev/null # Hook-Eingabe (JSON) wird nicht gebraucht
+INPUT="$(cat)" # Hook-Eingabe (JSON): daraus der Pfad zum Gesprächsverlauf
+TRANSCRIPT="$(printf '%s' "$INPUT" | jq -r '.transcript_path // empty' 2>/dev/null)"
+
+# Mitteilung oben rechts (macOS) und Stand-Datei.
+notify() {
+  osascript -e "display notification \"$2\" with title \"Antigravity\" subtitle \"$1\" sound name \"Glass\"" >/dev/null 2>&1
+}
+status() { printf '%s  %s\n' "$(date '+%H:%M:%S')" "$1" >>"$STATE/status"; }
 
 ROOT="$(git rev-parse --show-toplevel 2>/dev/null)" || exit 0
 cd "$ROOT" || exit 0
@@ -25,6 +36,10 @@ mkdir -p "$STATE"
 [ -f "$STATE/aus" ] && exit 0
 # Gemini baut gerade selbst (Bau-Rolle, GEMINI.md) -> keine Prüfung durch Gemini; Claude prüft von Hand.
 [ -f ".tmp/gemini-bau.md" ] && exit 0
+# Nur die Sitzung, die den Prüfauftrag geschrieben hat (Write/Edit oder Umleitung in der Shell).
+if [ -n "$TRANSCRIPT" ] && [ -f "$TRANSCRIPT" ]; then
+  grep -qiE '"file_path":"[^"]*agy-auftrag\.md"|>[[:space:]]*[^[:space:]"]*agy-auftrag\.md' "$TRANSCRIPT" || exit 0
+fi
 
 # Gibt Claude eine neue Aufgabe (Claude hält nicht an, sondern arbeitet weiter).
 block() {
@@ -66,13 +81,18 @@ extra=""
 [ -f "$TASK" ] && extra=" Claudes Hinweise zu dieser Runde stehen in $TASK."
 
 rm -f "$REPORT"
+status "Runde $rounds von $MAX_ROUNDS gestartet (bis zu 25 min). Bitte in dieser Claude-Sitzung nichts schreiben."
+notify "Prüfung läuft" "Runde $rounds von $MAX_ROUNDS – bitte nichts in die Claude-Sitzung schreiben, bis der Bericht da ist."
 "$AGY" -p "Prüfrunde $rounds von $MAX_ROUNDS. Lies zuerst GEMINI.md im Projektordner und befolge die Rolle dort genau.$extra Prüfe den aktuellen, noch nicht committeten Stand und schreibe deinen Bericht nach $REPORT. Die letzte Zeile muss genau 'ERGEBNIS: OK' oder 'ERGEBNIS: FEHLER' lauten." \
   --print-timeout 25m --dangerously-skip-permissions >"$STATE/agy-stdout.log" 2>"$STATE/agy-stderr.log"
 agy_exit=$?
+status "Antigravity beendet (Exit-Code $agy_exit)."
 
 # Ergebnis steht auf der letzten nicht-leeren Zeile des Berichts (ohne \r).
 result="$(awk 'NF { last = $0 } END { print last }' "$REPORT" 2>/dev/null | tr -d '\r')"
 if ! printf '%s\n' "$result" | grep -qE '^ERGEBNIS: (OK|FEHLER)[[:space:]]*$'; then
+  status "Kein gültiger Bericht."
+  notify "Prüfung ohne Bericht" "Antigravity hat keinen Bericht abgelegt (Exit-Code $agy_exit)."
   block "Automatische Prüfung: Antigravity (agy, Exit-Code $agy_exit) hat keinen gültigen Bericht in $REPORT abgelegt. Nicht committen; sag dem Spieler kurz Bescheid. Letzte Zeilen aus $STATE/agy-stderr.log:
 $(tail -n 20 "$STATE/agy-stderr.log" 2>/dev/null)"
 fi
@@ -82,6 +102,8 @@ if [ "$(fingerprint)" != "$fp" ]; then
   note=$'\n\nAchtung: Während der Prüfung haben sich Dateien geändert, obwohl Antigravity nichts ändern soll. Sieh dir `git status` und `git diff` an, bevor du weitermachst.'
 fi
 report="$(cat "$REPORT")"
+status "$result"
+notify "Prüfung fertig" "$result – Claude macht jetzt weiter."
 
 if printf '%s\n' "$result" | grep -qE '^ERGEBNIS: OK[[:space:]]*$'; then
   block "Automatische Prüfung durch Antigravity: alles grün.$note
