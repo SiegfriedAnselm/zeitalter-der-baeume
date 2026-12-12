@@ -5,7 +5,7 @@ import { D, fmt, setNumberFormat, type NumberFormat } from '../engine/num';
 import { exportText, loadSave, oldSaveText, OLD_SAVE_KEY, saveGame, SAVE_KEY, startOffline, type OfflineRun, type OfflineSummary } from '../engine/save';
 import { appVersion } from '../data/changelog';
 import type { GameEvent, Id } from '../engine/types';
-import { jobName, promotionsFor } from '../engine/residents';
+import { jobName, promotionsFor, rankName } from '../engine/residents';
 
 export type Route = { level: 1 } | { level: 2; realm: Id } | { level: 3; realm: Id; cat: Id };
 
@@ -18,6 +18,8 @@ export interface Settings {
   seenVersion?: string;
   /** Runde 3, Phase 4: Produktionslinien im Baum zeigen (Standard an). */
   lines?: boolean;
+  /** Runde 3, Phase 6.3: Tipp „Mitte = zurück, Übersicht unten“ schon gesehen. */
+  centerTip?: boolean;
 }
 
 export interface Toast {
@@ -69,7 +71,7 @@ export interface Loading {
 }
 
 /** Ereignisse, nach denen sofort gespeichert wird (sonst gingen sie bei einem Absturz bis zu 10 s verloren). */
-const SAVE_ON: ReadonlySet<GameEvent['type']> = new Set(['built', 'research', 'age', 'prestige', 'waveEnd', 'promotion', 'resident', 'eureka']);
+const SAVE_ON: ReadonlySet<GameEvent['type']> = new Set(['built', 'research', 'age', 'prestige', 'waveEnd', 'promotion', 'resident', 'eureka', 'rank', 'unitPromoted']);
 
 class Store {
   game: Game;
@@ -307,6 +309,10 @@ class Store {
     } else if (e.type === 'promotion') {
       const r = g.state.residents.list.find((x) => x.id === e.id);
       if (r) this.toast(`${r.name} wird ${jobName(g.content, e.job, r.female)}`, 'Neuer Hauptberuf, Level 1', '#5f8a3a', undefined, { kind: 'resident', id: r.id });
+    } else if (e.type === 'rank' && e.ready) {
+      // Runde 3, Phase 6.3: Milizionär hat genug Wellen für den nächsten Rang
+      const r = g.state.residents.list.find((x) => x.id === e.id);
+      if (r) this.toast(`${r.name} kann ${rankName(g, e.rank, r.female)} werden`, 'Miliz-Rang – antippen zum Befördern', '#5f8a3a', undefined, { kind: 'resident', id: r.id });
     }
   }
 

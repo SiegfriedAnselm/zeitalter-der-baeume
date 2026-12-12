@@ -1,7 +1,8 @@
 // Runde 3, Phase 3: Berufsbaum im Gilden-Reich – radialer Baum mit Epochenringen (Anordnung aus Phase 2.7).
 // Startberufe in Ring 1, jeder Beruf an seinem ersten Vorberuf; weitere Vorberufe (Wege treffen sich) als dünne Linie.
 import type { Game } from '../../engine/game';
-import { hasWorkplace, jobLevel, profession, promotionsFor } from '../../engine/residents';
+import { hasWorkplace, jobLevel, profession, promotable, promotionsFor } from '../../engine/residents';
+import { centerTip } from './common';
 import type { Id, ProfessionDef } from '../../engine/types';
 import { RadialTree, type RItem } from '../RadialTree';
 import { ResidentRow } from '../guilds';
@@ -54,8 +55,11 @@ export function ProfessionTreeView() {
   return (
     <RadialTree
       ariaLabel="Berufsbaum"
-      center={{ label: 'Berufe', sub: 'Bewohner', color: r.color }}
-      onCenter={() => s.select({ kind: 'residents' })}
+      // Runde 3, Phase 6.3 (Einhandbedienung): Mitte zurück ins Gilden-Reich, Bewohner über den Knopf unten
+      center={{ label: 'Berufe', sub: `‹ ${r.name}`, color: r.color }}
+      onCenter={() => (s.settings.centerTip || s.setSettings({ centerTip: true }), s.go({ level: 2, realm: r.id }))}
+      action={{ label: 'Bewohner', aria: 'Alle Bewohner', dot: promotable(g).length > 0, onClick: () => s.select({ kind: 'residents' }) }}
+      tip={centerTip(s, 'Die Bewohner')}
       items={t.items}
       radii={t.radii}
       links={links}

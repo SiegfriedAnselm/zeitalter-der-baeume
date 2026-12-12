@@ -1134,17 +1134,13 @@ try {
       await go({ level: 2, realm }, `e${age}-reich-${realm}`);
       await go({ level: 3, realm, cat }, `e${age}-kategorie-${cat}`);
     }
-    // Knoten antippen → Knoten-Blatt, Mitte → Kategorie-Blatt
+    // Knoten antippen → Knoten-Blatt, Knopf „Übersicht“ unten → Kategorie-Blatt (Runde 3, Phase 6.3: die Mitte geht zurück)
     await page.evaluate(() => (window as any).__store.select({ kind: 'node', id: 'u_spear' }));
     await sleep(500);
     await shot('blatt-einheit');
     await page.evaluate(() => (window as any).__store.select(null));
     await go({ level: 3, realm: 'defense', cat: 'def_walls' }, 'verteidigung-baum');
-    await page.evaluate(() => {
-      const el = document.querySelector('.tree .center') as SVGGElement;
-      const r = el.getBoundingClientRect();
-      el.dispatchEvent(new MouseEvent('click', { bubbles: true, clientX: r.x + r.width / 2, clientY: r.y + r.height / 2 }));
-    });
+    await page.evaluate(() => (document.querySelector('.tree .treebtn') as HTMLButtonElement).click());
     await sleep(600);
     await shot('blatt-kategorie-mauern');
     // Leistung wie auf dem Handy (CPU ×4 gedrosselt): größter Baum (Gilden in Epoche 9) und Fußtruppen, 30 Neuzeichnungen
@@ -1687,6 +1683,72 @@ try {
     await sleep(300);
     await shot('aufstieg-e5');
     console.log('Aufstieg:', await page.evaluate(() => document.querySelector('.agereq')?.parentElement?.textContent?.slice(0, 600)));
+  }
+  if (scenario === 'befoerdern') {
+    // Runde 3, Phase 6.3: Einhandbedienung (Mitte zurück, Übersicht/Bewohner unten), Truppen befördern, Miliz-Ränge
+    await page.evaluate(() => {
+      const s = (window as any).__store;
+      const g = s.game;
+      const D = g.res('trees').constructor;
+      s.setSettings({ centerTip: false });
+      g.state.flags.waveSeen = '1';
+      g.state.age = 4;
+      for (const n of g.content.nodes)
+        if ((n.stage ?? 1) === 1 && g.epochOf(n.id) <= 3 && !n.maxLevel && ['food', 'wood', 'stone', 'reed', 'lore', 'tools'].includes(n.category)) g.setStage(n.id, 1, 3);
+      for (const id of ['b_barracks', 'u_club', 'u_spear', 'u_sword', 'm_militia', 'b_hospital']) g.setStage(id, 1, 3);
+      g.state.army.units.club = { plain: 4, geared: 2 };
+      g.state.army.units.spear = { plain: 3, geared: 1 };
+      for (const [r, v] of [['food', 3000], ['bread', 100], ['cloth', 60], ['swords', 10], ['armor', 10], ['bonespear', 20], ['fur', 30], ['arrowheads', 40]] as const) g.setRes(r, new D(v));
+      const rs = g.state.residents;
+      while (rs.list.length < 8) rs.list.push({ id: rs.nextId++, name: ['Agnes', 'Bodo', 'Clara', 'Dietrich', 'Edda', 'Hagen', 'Ida', 'Kuno'][rs.list.length], female: rs.list.length % 2 === 0, at: null, xp: {} });
+      rs.auto = false;
+      rs.list.slice(4, 8).forEach((r: any, i: number) => { r.at = 'm_militia'; r.fixed = true; r.battles = [9, 4, 1, 16][i]; r.mrank = [1, 0, 0, 2][i]; });
+      g.recompute();
+      g.checkDiscoveries(true);
+      g.drainEvents();
+      s.toasts = [];
+      s.go({ level: 3, realm: 'resources', cat: 'wood' });
+      s.emit();
+    });
+    await sleep(1200);
+    await shot('kategorie-tipp');
+    const btn = await page.evaluate(() => { const b = document.querySelector('.tree .treebtn')!.getBoundingClientRect(); return `${Math.round(b.x)},${Math.round(b.y)} ${Math.round(b.width)}×${Math.round(b.height)}`; });
+    console.log('Übersicht-Knopf (x,y Breite×Höhe):', btn);
+    await page.evaluate(() => (document.querySelector('.tree .treebtn') as HTMLButtonElement).click());
+    await sleep(700);
+    await shot('kategorie-uebersicht');
+    await page.evaluate(() => (window as any).__store.select(null));
+    await sleep(300);
+    await page.evaluate(() => {
+      const el = document.querySelector('.tree .center') as SVGGElement;
+      const r = el.getBoundingClientRect();
+      el.dispatchEvent(new MouseEvent('click', { bubbles: true, clientX: r.x + r.width / 2, clientY: r.y + r.height / 2 }));
+    });
+    await sleep(900);
+    console.log('Nach Mitte:', await page.evaluate(() => JSON.stringify((window as any).__store.route)));
+    await shot('mitte-zurueck-reich');
+    await page.evaluate(() => (window as any).__store.go({ level: 3, realm: 'guilds', cat: 'g_tree' }));
+    await sleep(1000);
+    await shot('berufsbaum-bewohner-knopf');
+    await page.evaluate(() => (window as any).__store.select({ kind: 'node', id: 'u_club' }));
+    await sleep(900);
+    await page.evaluate(() => document.querySelector('.promo-units')?.scrollIntoView({ block: 'center' }));
+    await sleep(300);
+    await shot('einheit-befoerdern');
+    await page.evaluate(() => { const b = [...document.querySelectorAll('.promo-units button')] as HTMLButtonElement[]; b.find((x) => x.getAttribute('aria-label')?.includes('befördern') && !x.disabled)?.click(); });
+    await sleep(600);
+    await page.evaluate(() => document.querySelector('.trainq')?.scrollIntoView({ block: 'center' }));
+    await sleep(300);
+    await shot('einheit-befoerdert-schlange');
+    console.log('Schlange:', await page.evaluate(() => JSON.stringify((window as any).__store.game.state.army.queue)));
+    await page.evaluate(() => (window as any).__store.select({ kind: 'node', id: 'm_militia' }));
+    await sleep(900);
+    await page.evaluate(() => [...document.querySelectorAll('b')].find((e) => e.textContent === 'Ränge')?.scrollIntoView({ block: 'center' }));
+    await sleep(300);
+    await shot('miliz-raenge');
+    await page.evaluate(() => (window as any).__store.select({ kind: 'resident', id: (window as any).__store.game.state.residents.list[4].id }));
+    await sleep(800);
+    await shot('bewohner-miliz-rang');
   }
   if (scenario === 'berufe') {
     // Runde 3, Phase 3: Gilden mit Berufsbaum, Bewohner-Menü mit Filtern, Bewohnerkarte mit Beförderung, Arbeiter im Blatt

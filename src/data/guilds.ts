@@ -1,5 +1,8 @@
 import type { CategoryDef, Cond, NodeDef, ProfessionDef } from '../engine/types';
+import { stageId } from '../engine/formulas';
+import { balance } from './balance';
 import { tiered } from './costs';
+import { jobAtEpoch } from './stages';
 
 import { treeProfessions } from './professions';
 
@@ -55,7 +58,38 @@ export const jobOfNode: Record<string, string> = {
   m_militia: 'militia',
   // Runde 3, Phase 3.6: Bauplätze im Rathaus
   b_townhall: 'buildworker',
+  // Runde 3, Phase 6.3 (Spieltest 0.10.0: „nicht alle Berufe sammeln Erfahrung“): Berufe ohne Tätigkeit sperrten ganze
+  // Linien (Erzähler → Schreiber, Töpfer → Baumeister, Wahrsager → Orakelpriester …). Tätigkeiten nach SPIELDESIGN 9.5
+  // und REZEPTE.md: Heiler in der Heilerhütte, Sattler bei Joch und Geschirr, Mühlenbauer an den Wasserrädern.
+  b_hospital: 'healer', yokes: 'saddler',
+  waterwheel1: 'millwright', waterwheel2: 'millwright', waterwheel3: 'millwright', waterwheel4: 'millwright',
 };
+
+/**
+ * Runde 3, Phase 6.3: Beruf ab einer Epoche – die Stufen-Knoten dieser Epoche gehören dem neuen Beruf (wer dort schon
+ * arbeitet, ist Hilfskraft, bis er befördert wird). Nach REZEPTE.md „Köhler (E3 Töpfer)“, „Sammler (E2 Erzähler)“.
+ */
+export const jobFromAge: Record<string, Record<number, string>> = {
+  campfire: { 2: 'storyteller' },
+  b_hospital: { 3: 'herbalist', 4: 'barber' },
+  potworks: { 3: 'potter' }, brickkiln: { 3: 'potter' },
+  ancestorfire: { 3: 'seer' },
+  carts: { 4: 'carter' },
+  cattle: { 4: 'breeder' }, shepherd: { 4: 'breeder' },
+  weaver: { 4: 'clothier' },
+};
+
+/** Stufen eines Knotens mit ihrer Epoche und ihrem Beruf (Stufe I = Grundberuf, danach nach `jobFrom`). */
+function stagesWithJob(n: NodeDef, ring: number): Array<{ id: string; ring: number; job: string | undefined }> {
+  const count = Math.max(1, Math.min(n.maxTier ?? Infinity, balance.tierAgeCap - ring + 1));
+  const out: Array<{ id: string; ring: number; job: string | undefined }> = [];
+  for (let T = 1; T <= count; T++) {
+    const r = Math.min(ring + T - 1, balance.tierAgeCap);
+    out.push({ id: stageId(n.id, T), ring: r, job: jobAtEpoch(n, r) });
+  }
+  return out;
+}
+
 
 /** Namen der Bewohner (zufällig über den gespeicherten Zufallsgenerator). */
 export const names = {
@@ -141,23 +175,39 @@ export function withJobs(
   // Verflechtung: Gildenlevel 2 ist Hürde für Stufe II jedes Glieds dieses Berufs (VERFLECHTUNG.md 4, Gilden)
   const jobbed = nodes.map((n): NodeDef => {
     const job = jobOfNode[n.id];
-    if (!job) return n;
+    // Runde 3, Phase 6.3: Knoten ohne Grundberuf, deren spätere Stufen einen Beruf haben (Ochsenkarren → Fuhrmann)
+    if (!job) return jobFromAge[n.id] ? { ...n, jobFrom: jobFromAge[n.id] } : n;
+    // Gildenlevel 2 des Grundberufs bleibt Hürde für Stufe II, auch wenn Stufe II einem neuen Beruf gehört (dessen
+    // Gilde gründet sich erst mit dieser Stufe)
     const guild: Cond = { node: 'guild_' + job, level: 2 };
     const t2 = n.gates?.tier?.[2];
-    return { ...n, job, gates: { ...n.gates, tier: { ...n.gates?.tier, 2: t2 ? { all: [t2, guild] } : guild } } };
+    const jobFrom = jobFromAge[n.id];
+    return { ...n, job, ...(jobFrom ? { jobFrom } : {}), gates: { ...n.gates, tier: { ...n.gates?.tier, 2: t2 ? { all: [t2, guild] } : guild } } };
   });
-  const ringOf = (n: NodeDef) => n.ring ?? categories.find((c) => c.id === n.category)?.ring ?? 1;
+  const ringOf = (n: NodeDef) => Math.max(n.ring ?? 0, categories.find((c) => c.id === n.category)?.ring ?? 1);
+  // Arbeitsplätze je Beruf: Stufen-Knoten mit Epoche (Stufen mit eigenem Beruf zählen bei diesem)
+  const places = new Map<string, Array<{ id: string; ring: number; name: string }>>();
+  for (const n of jobbed) {
+    if (!n.job && !n.jobFrom) continue;
+    const seen = new Set<string>();
+    for (const s of stagesWithJob(n, ringOf(n))) {
+      if (!s.job || seen.has(s.job)) continue;
+      seen.add(s.job);
+      places.set(s.job, [...(places.get(s.job) ?? []), { id: s.id, ring: s.ring, name: n.name }]);
+    }
+  }
   const profs = professions.map((p) => {
-    const used = jobbed.filter((n) => n.job === p.id);
-    return { ...p, ring: Math.min(p.ring, ...used.map(ringOf)) };
+    const used = places.get(p.id) ?? [];
+    return { ...p, ring: Math.min(p.ring, ...used.map((u) => u.ring)) };
   });
   const cats: CategoryDef[] = [houseCategory, professionTreeCategory];
   const guildNodes: NodeDef[] = [houseNode];
   for (const p of profs) {
-    const used = jobbed.filter((n) => n.job === p.id);
-    if (!used.length) continue; // nur Daten (z. B. Miliz, Mathematiker) – Gilde kommt mit dem ersten Glied
+    const used = places.get(p.id) ?? [];
+    if (!used.length) continue; // nur Daten (z. B. Mathematiker) – Gilde kommt mit dem ersten Glied
     const first = used[0];
     const cat = 'gj_' + p.id;
+    // die erste Stufe je Knoten mit diesem Beruf: gebaut = Gilde gründet sich
     const anyBuilt: Cond = { any: used.map((n) => ({ node: n.id })) };
     cats.push({
       id: cat, realm: 'guilds', name: p.name, desc: p.desc, icon: p.icon, ring: p.ring, layout: 'list', job: p.id,
@@ -175,9 +225,10 @@ export function withJobs(
       },
       {
         id: `talent_${p.id}_learn`, category: cat, name: 'Lehrlinge', icon: 'book',
-        desc: `Erfahrene zeigen es den Neuen: Bewohner lernen als ${p.name} schneller (+25 % je Level).`,
+        desc: `Erfahrene zeigen es den Neuen: Bewohner lernen als ${p.name} bis zum Hauptberuf (Level 4) schneller (+25 % je Level). Meister wird man aus eigener Arbeit.`,
         unlock: { node: guild, level: 2 },
         hint: `Gilde auf Level 2.`,
+        // Runde 3, Phase 6.3: wirkt nur bis Level 4 (learnRate) – Level 5 sonst wieder in wenigen Stunden
         effects: [{ type: 'stat', key: 'learn%:' + p.id, amount: 0.25, growth: 1 }],
         cost: tiered(p.ring, 0.6),
       },

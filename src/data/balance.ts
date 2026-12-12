@@ -184,7 +184,10 @@ export const balance: Balance = {
     // 0.9.11 (Spieler: „lernen viel zu schnell“): 12/35/75/180. 0.9.12 (Spieler: langsamer; Mittelweg, weil 1 h/10 h die
     // Urzeit auf 3 h streckte und Stillstände brachte): 30 min / 75 min / 2,5 h / 5 h Arbeit. Alte Erfahrung wird beim
     // Laden umgerechnet (gleiches Level, gleicher Fortschritt).
-    levelMin: [30, 75, 150, 300],
+    // Runde 3, Phase 6.3 (Spieltest 0.10.0: „viel zu schnell auf Level 5“): Level 5 eher am Ende der Epoche – 10 h statt
+    // 5 h. Level 2–4 bleiben: Aufstiege verlangen Hauptberufe (Level 4); mit 2 h 50 kam die Jungsteinzeit 30 min später
+    // und der Miliz-Bot stand bis zu 7 min still.
+    levelMin: [30, 75, 150, 600],
     levelMult: [1, 1.05, 1.13, 1.27, 1.5],
     mainLevel: 4,
     sideCap: 3,
@@ -209,6 +212,19 @@ export const balance: Balance = {
     gearDeath: 0.6,
     saveCap: 0.5,
     militiaXpPerWave: 3,
+    // Runde 3, Phase 6.3 (Spieltest 0.10.0): Ränge der Miliz – Erfahrung aus mitgekämpften Wellen, der Spieler befördert.
+    // Kleine Boni (+5 … +25 % Angriff und Leben), damit die Bürgerwehr Berufssoldaten nicht überholt.
+    militiaRanks: [
+      { name: 'Rekrut', female: 'Rekrutin', battles: 0, bonus: 0 },
+      { name: 'Wache', female: 'Wache', battles: 3, bonus: 0.05, cost: { food: 30 } },
+      { name: 'Veteran', female: 'Veteranin', battles: 8, bonus: 0.1, cost: { food: 80 } },
+      { name: 'Feldwebel', female: 'Feldwebelin', battles: 15, bonus: 0.17, cost: { food: 200 } },
+      { name: 'Hauptmann', female: 'Hauptfrau', battles: 25, bonus: 0.25, cost: { food: 500 } },
+    ],
+    // Runde 3, Phase 6.3: Truppen befördern (Keulenkrieger → Speerträger …) – so lange wie die Ausbildung der neuen
+    // Einheit, Kosten = Unterschied der Ausrüstung + die Hälfte ihrer Nahrung
+    promoteTime: 1,
+    promoteFood: 0.5,
     refillEvery: 10,
     // Runde 3, Phase 3.6: Ausbildung dauert länger (Keulenkrieger 20 s → 60 s)
     trainMult: 3,

@@ -109,15 +109,17 @@ describe('Bewohner zum Höchstpreis (0.9.10)', () => {
 // 0.9.11 (Spieler: „lernen viel zu schnell“) und 0.9.12 (noch langsamer, Mittelweg): Lerntabelle
 // 30 min / 75 min / 2,5 h / 5 h; alte Stände behalten ihr Level
 describe('Bewohner lernen langsam (0.9.12)', () => {
-  it('Level 2 nach 30 min, 3 nach 75 min, Hauptberuf (Level 4) nach 2,5 h, Level 5 nach 5 h Arbeit', () => {
+  // Runde 3, Phase 6.3 (Spieltest 0.10.0: „viel zu schnell auf Level 5“): Level 5 erst nach 10 h statt 5 h
+  it('Level 2 nach 30 min, 3 nach 75 min, Hauptberuf (Level 4) nach 2,5 h, Level 5 nach 10 h Arbeit', () => {
     const g = new Game(content);
-    expect(content.balance.residents.levelMin).toEqual([30, 75, 150, 300]);
+    expect(content.balance.residents.levelMin).toEqual([30, 75, 150, 600]);
     expect(xpLevel(g, 29.9)).toBe(1);
     expect(xpLevel(g, 30)).toBe(2);
     expect(xpLevel(g, 75)).toBe(3);
     expect(xpLevel(g, 149)).toBe(3);
     expect(xpLevel(g, 150)).toBe(4);
-    expect(xpLevel(g, 300)).toBe(5);
+    expect(xpLevel(g, 599)).toBe(4);
+    expect(xpLevel(g, 600)).toBe(5);
   });
 
   it('Migration v24 → v25 → v26: Erfahrung umgerechnet, Level und Fortschritt bleiben', () => {

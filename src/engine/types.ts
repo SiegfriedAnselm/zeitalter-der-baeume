@@ -358,6 +358,11 @@ export interface NodeDef {
   group?: Id;
   /** Beruf der Arbeitsplätze dieses Kettenglieds (Gilden). Glieder mit Beruf brauchen zugewiesene Bewohner. */
   job?: Id;
+  /**
+   * Runde 3, Phase 6.3: Beruf ab einer Epoche (Epoche → Beruf), z. B. Töpferei ab der Bronzezeit beim Töpfer statt beim
+   * Köhler. Gilt für die Stufen-Knoten dieser Epoche und später (`splitStages` setzt dort `job`).
+   */
+  jobFrom?: Record<number, Id>;
   /** Arbeitsplätze je Level (× Stufe) statt `slotsPerTier` je Stufe – z. B. die Miliz. */
   slotsPerLevel?: number;
   /**
@@ -701,6 +706,14 @@ export interface ArmyBalance {
   saveCap: number;
   /** Miliz: Minuten Kampferfahrung je mitgekämpfter Welle. */
   militiaXpPerWave: number;
+  /**
+   * Runde 3, Phase 6.3: Miliz-Ränge – ab `battles` mitgekämpften Wellen kann der Spieler befördern (Kosten `cost`),
+   * `bonus` = Kampfkraft (Angriff und Leben) des Milizionärs. Index 0 = Anfangsrang.
+   */
+  militiaRanks?: Array<{ name: string; female: string; battles: number; bonus: number; cost?: Record<Id, number> }>;
+  /** Runde 3, Phase 6.3: Truppen befördern – Zeit als Anteil der Ausbildung der neuen Einheit, Nahrung als Anteil ihrer Kosten. */
+  promoteTime?: number;
+  promoteFood?: number;
   /** Nachschub: alle so viele Sekunden gefallene Soldaten nachbestellen, sobald bezahlbar. */
   refillEvery: number;
   /** Runde 3, Phase 3.6: Faktor auf alle Ausbildungszeiten (fehlt = 1). */
@@ -850,6 +863,10 @@ export interface Resident {
   career?: Array<{ job: Id; from?: Id; t: number }>;
   /** Herkunft: Wurzel (Start in Epoche 1–6), später Setzling (Schule) und Pfropfreis (Universität). */
   origin?: 'root' | 'seedling' | 'graft';
+  /** Runde 3, Phase 6.3 (Spielstand 28): Wellen, in denen der Bewohner in der Miliz mitgekämpft hat. */
+  battles?: number;
+  /** Runde 3, Phase 6.3: Miliz-Rang (Index in `balance.army.militiaRanks`, fehlt = 0). */
+  mrank?: number;
 }
 
 export interface ResidentsState {
@@ -926,6 +943,8 @@ export interface TrainOrder {
   geared: boolean;
   n: number;
   left: number;
+  /** Runde 3, Phase 6.3 (Spielstand 28): Beförderung – die Soldaten kommen aus dieser Einheit (Abbruch: zurück dorthin). */
+  from?: Id;
 }
 
 export interface ArmyState {
@@ -968,4 +987,8 @@ export type GameEvent =
   | { type: 'message'; text: string }
   | { type: 'resident'; id: number }
   | { type: 'residentLevel'; id: number; job: Id; level: number }
-  | { type: 'promotion'; id: number; job: Id; from: Id };
+  | { type: 'promotion'; id: number; job: Id; from: Id }
+  /** Runde 3, Phase 6.3: Milizionär kann einen Rang aufsteigen (`ready`) bzw. ist aufgestiegen. */
+  | { type: 'rank'; id: number; rank: number; ready: boolean }
+  /** Runde 3, Phase 6.3: Truppen befördert (fertig ausgebildet in der neuen Einheit). */
+  | { type: 'unitPromoted'; unit: Id; from: Id; n: number };

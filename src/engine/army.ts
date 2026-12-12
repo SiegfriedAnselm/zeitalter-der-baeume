@@ -4,7 +4,7 @@
 import type { MilitiaDef, UnitDef } from './combat';
 import type { Game } from './game';
 import { D, type Decimal } from './num';
-import { gainXp, isWounded, skillOf, woundResidents } from './residents';
+import { canRankUp, gainXp, isWounded, rankBonus, skillOf, woundResidents } from './residents';
 import type { ArmyState, Id, Resident, Troop } from './types';
 
 export function newArmy(): ArmyState {
@@ -98,7 +98,7 @@ export function train(g: Game, unit: Id, geared: boolean, n = 1): boolean {
   }
   const q = g.state.army.queue;
   const last = q[q.length - 1];
-  if (last && last.unit === unit && last.geared === geared) last.n += n;
+  if (last && last.unit === unit && last.geared === geared && !last.from) last.n += n;
   else q.push({ unit, geared, n, left: trainSec(g, u, geared) });
   g.markDirty();
   return true;
@@ -109,8 +109,98 @@ export function cancelOrder(g: Game, index: number): boolean {
   const o = g.state.army.queue[index];
   const u = o && unitDef(g, o.unit);
   if (!o || !u) return false;
-  for (const [r, v] of Object.entries(soldierCost(g, u, o.geared))) g.gain(r, v.mul(o.n));
+  // Runde 3, Phase 6.3: Beförderung abbrechen – Kosten zurück, die Soldaten zurück in ihre alte Einheit
+  const from = o.from ? unitDef(g, o.from) : undefined;
+  const cost = from ? promoteCost(g, from, u, o.geared) : soldierCost(g, u, o.geared);
+  for (const [r, v] of Object.entries(cost)) g.gain(r, v.mul(o.n));
+  if (from) {
+    const t = (g.state.army.units[from.id] ??= { plain: 0, geared: 0 });
+    if (o.geared) t.geared += o.n;
+    else t.plain += o.n;
+  }
   g.state.army.queue.splice(index, 1);
+  g.markDirty();
+  return true;
+}
+
+// ------------------------------------------------------------ Befördern (Runde 3, Phase 6.3)
+
+/**
+ * Nachfolger einer Einheit: dieselbe Linie (dasselbe Gebäude), die nächste Epoche – Keulenkrieger → Speerträger →
+ * Schwertkämpfer, Schleuderer → Bogenschützen … (UMBAU-PLAN 2.8).
+ */
+export function successor(g: Game, unit: Id): UnitDef | undefined {
+  const u = unitDef(g, unit);
+  if (!u) return undefined;
+  return g.content.combat.units.filter((x) => x.building === u.building && x.ring > u.ring).sort((a, b) => a.ring - b.ring)[0];
+}
+
+/** Vorgänger einer Einheit (dieselbe Linie, die Epoche davor). */
+export function predecessor(g: Game, unit: Id): UnitDef | undefined {
+  const u = unitDef(g, unit);
+  if (!u) return undefined;
+  return g.content.combat.units.filter((x) => x.building === u.building && x.ring < u.ring).sort((a, b) => b.ring - a.ring)[0];
+}
+
+/**
+ * Kosten, einen Soldaten zu befördern: Unterschied der Ausrüstung (alles außer Nahrung, was die neue Einheit mehr
+ * braucht; ausgerüstete Soldaten samt Ausrüstung) plus `promoteFood` × die Nahrung der neuen Einheit.
+ */
+export function promoteCost(g: Game, from: UnitDef, to: UnitDef, geared: boolean): Record<Id, Decimal> {
+  const a = soldierCost(g, from, geared);
+  const b = soldierCost(g, to, geared);
+  const out: Record<Id, Decimal> = {};
+  for (const [r, v] of Object.entries(b)) {
+    if (r === 'food') continue;
+    const d = v.sub(a[r] ?? D(0));
+    if (d.gt(0)) out[r] = d;
+  }
+  const food = b.food;
+  if (food) out.food = D(Math.ceil(food.toNumber() * (g.balance.army.promoteFood ?? 0.5)));
+  return out;
+}
+
+/** Dauer einer Beförderung je Soldat (s): wie die Ausbildung der neuen Einheit × `promoteTime`. */
+export function promoteSec(g: Game, to: UnitDef, geared: boolean): number {
+  return trainSec(g, to, geared) * (g.balance.army.promoteTime ?? 1);
+}
+
+export type PromoteBlock = { kind: 'none' } | { kind: 'locked'; to: UnitDef } | { kind: 'troops'; have: number } | { kind: 'res'; missing: Id[] } | null;
+
+/** Warum `n` Soldaten (einfach oder ausgerüstet) gerade nicht befördert werden können (null = geht). */
+export function promoteBlock(g: Game, unit: Id, geared: boolean, n = 1): PromoteBlock {
+  const from = unitDef(g, unit);
+  const to = successor(g, unit);
+  if (!from || !to?.train) return { kind: 'none' };
+  if (!g.isBuilt(to.building) || (to.node && g.node(to.node).level < 1) || g.state.age < to.ring) return { kind: 'locked', to };
+  const t = troop(g, unit);
+  const have = geared ? t.geared : t.plain;
+  if (have < n) return { kind: 'troops', have };
+  const missing = Object.entries(promoteCost(g, from, to, geared)).filter(([r, v]) => g.res(r).lt(v.mul(n))).map(([r]) => r);
+  return missing.length ? { kind: 'res', missing } : null;
+}
+
+/**
+ * `n` Soldaten in die Nachfolger-Einheit befördern: Kosten sofort, die Soldaten verlassen ihren Trupp und kommen nach
+ * der Ausbildungszeit in der neuen Einheit an (gleiche Ausbildungs-Schlange, Platz im Gebäude bleibt belegt).
+ */
+export function promoteUnits(g: Game, unit: Id, geared: boolean, n = 1): boolean {
+  if (n < 1 || promoteBlock(g, unit, geared, n)) return false;
+  const from = unitDef(g, unit)!;
+  const to = successor(g, unit)!;
+  for (const [r, v] of Object.entries(promoteCost(g, from, to, geared))) {
+    const all = v.mul(n);
+    g.spend(r, all);
+    g.addStat('spent:' + r, all);
+  }
+  const t = g.state.army.units[unit];
+  if (geared) t.geared -= n;
+  else t.plain -= n;
+  const q = g.state.army.queue;
+  const last = q[q.length - 1];
+  if (last && last.unit === to.id && last.geared === geared && last.from === unit) last.n += n;
+  else q.push({ unit: to.id, geared, n, left: promoteSec(g, to, geared), from: unit });
+  g.log(`${n} ${from.name} ${n === 1 ? 'wird' : 'werden'} zu ${to.name} befördert.`, 'info');
   g.markDirty();
   return true;
 }
@@ -149,9 +239,14 @@ export function tickArmy(g: Game, dt: number): boolean {
       if (o.geared) t.geared++;
       else t.plain++;
       o.n--;
-      g.addStat('trained', D(1));
-      g.addStat('trained:' + o.unit, D(1));
-      o.left = trainSec(g, u, o.geared);
+      if (o.from) {
+        g.addStat('army.promoted', D(1));
+        g.events.push({ type: 'unitPromoted', unit: o.unit, from: o.from, n: 1 });
+      } else {
+        g.addStat('trained', D(1));
+        g.addStat('trained:' + o.unit, D(1));
+      }
+      o.left = o.from ? promoteSec(g, u, o.geared) : trainSec(g, u, o.geared);
       done = true;
     }
     if (o.n <= 0) a.queue.splice(i--, 1);
@@ -200,7 +295,8 @@ export function militiaStats(g: Game): MilitiaStats {
   const members = militiaMembers(g);
   if (!m || !members.length) return { count: 0, atk: 0, def: 0, hp: 0, speed: 0, dps: 0, skill: 1 };
   const age = Math.pow(m.ageGrowth, Math.max(0, g.state.age - (m.ageFrom ?? 2)));
-  const skill = members.reduce((s, r) => s + skillOf(g, r, m.job), 0) / members.length;
+  // Runde 3, Phase 6.3: Rang-Bonus (Angriff und Leben) je Milizionär
+  const skill = members.reduce((s, r) => s + skillOf(g, r, m.job) * (1 + rankBonus(g, r)), 0) / members.length;
   const power = (1 + st(g, 'power%')) * (1 + st(g, 'army%'));
   const own = 1 + st(g, 'militia%');
   const atk = m.atk * age * skill * own * power * (1 + st(g, 'army.atk%'));
@@ -233,7 +329,14 @@ export function applyLosses(g: Game, lossFrac: number, fought: boolean): ArmyLos
   // Miliz: Kampferfahrung für alle, die dabei waren
   const m = militiaDef(g);
   const members = militiaMembers(g);
-  if (m && fought) for (const r of members) gainXp(g, r, m.job, b.militiaXpPerWave);
+  if (m && fought)
+    for (const r of members) {
+      gainXp(g, r, m.job, b.militiaXpPerWave);
+      // Runde 3, Phase 6.3: mitgekämpfte Wellen zählen für die Ränge; Meldung, sobald ein Rang möglich wird
+      const could = canRankUp(g, r);
+      r.battles = (r.battles ?? 0) + 1;
+      if (!could && canRankUp(g, r)) g.events.push({ type: 'rank', id: r.id, rank: (r.mrank ?? 0) + 1, ready: true });
+    }
   if (f <= 0) return out;
   for (const [id, t] of Object.entries(a.units)) {
     const lossP = t.plain * f * b.deathShare + (t.cp ?? 0);

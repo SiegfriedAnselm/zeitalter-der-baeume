@@ -1,23 +1,30 @@
 // Gilden: Bewohner, Arbeitsplätze, Bewohnerkarte und Bewohner-Menü.
 import { MissingList } from './help';
+import { CostChips } from './sheets/cost';
 import { useState } from 'preact/hooks';
 import { D, fmt, fmtInt } from '../engine/num';
 import {
   assign,
   assignedTo,
   buyResident,
+  canRankUp,
   emptyRate,
   hasWorkplace,
   isWounded,
   jobCap,
   jobLevel,
   jobName,
+  learnStop,
   levelProgress,
   mainJob,
+  nextRank,
   profession,
   promote,
   promotionsFor,
   promotable,
+  rankName,
+  rankUp,
+  rankUpMissing,
   residentBlock,
   residentCap,
   residentPrice,
@@ -362,7 +369,8 @@ export function ResidentsSheet({ filter: start }: { filter?: Filter } = {}) {
   const list = g.state.residents.list;
   const [filter, setFilter] = useState<Filter>(start ?? 'all');
   const roots = g.content.professions.filter((p) => p.root);
-  const canPromote = (r: Resident) => promotionsFor(g, r).length > 0;
+  // Runde 3, Phase 6.3: auch Milizionäre, die einen Rang aufsteigen können
+  const canPromote = (r: Resident) => promotionsFor(g, r).length > 0 || canRankUp(g, r);
   const shown = list.filter((r) =>
     filter === 'all' ? true : filter === 'promote' ? canPromote(r) : filter === 'idle' ? r.at === null : rootOf(r) === filter,
   );
@@ -401,6 +409,17 @@ export function ResidentsSheet({ filter: start }: { filter?: Filter } = {}) {
   );
 }
 
+/** Runde 3, Phase 6.3: was ein Bewohner an seinem Platz gerade lernt (oder warum nicht). */
+const LEARN_STOP: Record<string, string> = {
+  none: 'lernt gerade',
+  cap: 'lernt hier nicht weiter (Grenze)',
+  max: 'ausgelernt',
+  locked: 'lernt nichts mehr (fertiger Bauarbeiter)',
+  wounded: 'verwundet – lernt nicht',
+  idle: 'Gebäude steht – lernt nicht',
+  build: 'lernt nur beim Bauen',
+};
+
 const ORIGIN: Record<string, string> = { root: 'Wurzel', seedling: 'Setzling', graft: 'Pfropfreis' };
 
 /** Eine Berufszeile auf der Bewohnerkarte: Level als Zahl, Balken zum nächsten Level, Grenze und Meister. */
@@ -424,7 +443,7 @@ function JobLine({ r, job }: { r: Resident; job: Id }) {
       <b>{r.female ? p.female : p.name}{main ? ' · Hauptberuf' : ''}</b>
       <span class="num lvl">Level {lvl}{master ? ' ★' : ''}</span>
       <SkillBar share={lvl >= cap ? 1 : levelProgress(g, r, job)} label={`${p.name}: Level ${lvl}, ${note}`} />
-      <small class="mute">{note} · Leistung {times(skillOf(g, r, job))}{cur ? ' · lernt gerade' : ''}</small>
+      <small class="mute">{note} · Leistung {times(skillOf(g, r, job))}{cur ? ` · ${LEARN_STOP[learnStop(g, r) ?? 'none']}` : ''}</small>
     </div>
   );
 }
@@ -485,6 +504,34 @@ export function ResidentSheet({ id }: { id: number }) {
           </p>
         </div>
       )}
+      {canRankUp(g, r) && (() => {
+        // Runde 3, Phase 6.3: Miliz-Rang
+        const k = nextRank(g, r)!;
+        const missing = rankUpMissing(g, r);
+        return (
+          <div class="promo card">
+            <b>Miliz: kann {rankName(g, k.rank, r.female)} werden</b>
+            <span class="mute small"> · {r.battles ?? 0} Wellen mitgekämpft, +{Math.round(k.bonus * 100)} % Angriff und Leben</span>
+            {k.cost && <CostChips cost={Object.fromEntries(Object.entries(k.cost).map(([res, v]) => [res, D(v)]))} />}
+            <button
+              class="btn wide color"
+              style={{ '--c': '#5f8a3a', marginTop: 4 } as any}
+              disabled={missing.length > 0}
+              onClick={() => {
+                if (rankUp(g, r.id)) {
+                  navigator.vibrate?.(30);
+                  const cands = promotable(g);
+                  const nxt = cands.find((c) => c.id > r.id) ?? cands[0];
+                  if (nxt) s.select({ kind: 'resident', id: nxt.id });
+                  else s.emit();
+                }
+              }}
+            >
+              Befördern zu {rankName(g, k.rank, r.female)}
+            </button>
+          </div>
+        );
+      })()}
       {(() => {
         const others = promotable(g).filter((x) => x.id !== r.id);
         if (!others.length) return null;

@@ -8,7 +8,7 @@ import { useStore } from '../store';
 import { ResearchList, ResearchQueue } from '../research';
 import { resName } from '../describe';
 import { fmtTime } from '../../engine/num';
-import { rings } from './common';
+import { centerTip, rings } from './common';
 import { arrange, nodeParents, shownParent } from './tree';
 import { categoryHasPanel } from '../sheets/category';
 import { ChoiceCard } from './hero';
@@ -132,12 +132,18 @@ export function CategoryView({ realm, cat }: { realm: Id; cat: Id }) {
     }
   }
   const pendingChoice = (g.choicesOfCat.get(cat) ?? []).some((ch) => g.isVisible(ch.id) && !g.chosen(ch.id));
+  // Runde 3, Phase 6.3: Punkt am Übersicht-Knopf – offene Wahl oder eine Forschung dieser Kategorie ist startbar
+  const researchFree = research.some((x) => g.isVisible(x.id) && g.researchInfo(x.id).ok);
   const panel = categoryHasPanel(g, c);
+  const overview = panel && realm !== 'defense' ? 'Übersicht' : 'Vorräte';
   const tree = (
     <RadialTree
       ariaLabel={`Kategorie ${c.name}`}
-      center={{ label: c.name, sub: panel && realm !== 'defense' ? 'Übersicht' : 'Vorräte', color: r.color, badge: pendingChoice }}
-      onCenter={() => s.select({ kind: 'cat', id: cat })}
+      // Runde 3, Phase 6.3 (Einhandbedienung): Die Mitte geht eine Ebene zurück, die Übersicht hat einen Knopf unten
+      center={{ label: c.name, sub: `‹ ${r.name}`, color: r.color }}
+      onCenter={() => (s.settings.centerTip || s.setSettings({ centerTip: true }), s.go({ level: 2, realm }))}
+      action={{ label: overview, aria: `${overview} ${c.name}`, dot: pendingChoice || researchFree, onClick: () => s.select({ kind: 'cat', id: cat }) }}
+      tip={centerTip(s, overview)}
       items={t.items}
       radii={t.radii}
       links={tl.links.filter(([a, b]) => ids.has(a) && ids.has(b))}

@@ -263,6 +263,15 @@ for (const [ageN, bronze] of [[2, report.ageRes[2]], [3, report.ageRes[3]]] as c
     console.log(`     ohne:      Level ${b.final.levels}, Eisenbarren ${Math.round(gb.stat('made:iron').toNumber())}, Brot ${Math.round(gb.stat('made:bread').toNumber())}, längster Stillstand ${fmtTime(idleOf(b))}`);
     console.log(`  ${check(idleOf(b) <= 300 && gb.stat('made:iron').gt(0))} beide Wege spielbar`);
   }
+  // Runde 3, Phase 6.3: Bewohner gegen Arbeitsplätze je Epoche (Haupt-Lauf für Epoche 1–3, eigener Lauf für Epoche 4)
+  console.log('\nRunde 3, Phase 6.3 – Bewohner zu Arbeitsplätzen je Epoche (Schnitt über die Epoche · Endstand):');
+  const rows: typeof report.slotsByAge = { ...report.slotsByAge, ...Object.fromEntries(Object.entries(a.slotsByAge).filter(([k]) => Number(k) >= 4)) };
+  for (const [age, x] of Object.entries(rows)) {
+    const avg = (v: number) => Math.round(v / x.samples);
+    console.log(`     Epoche ${age}: ${avg(x.residents)} Bewohner / ${avg(x.slots)} Plätze (besetzt ${avg(x.filled)}, ${Math.round((x.filled / Math.max(1, x.slots)) * 100)} %) · Ende ${x.last.residents} / ${x.last.slots}`);
+  }
+  // Truppen befördern und Miliz-Ränge (Bot nutzt beides)
+  console.log(`     Beförderungen Truppen: ${Math.round(g.stat('army.promoted').toNumber())} (Epoche 4), entlassen ${Math.round(g.stat('army.dismissed').toNumber())}`);
 }
 
 // Stillstand über die ganze Simulation (UMBAU-PLAN 3: nach den ersten 30 min höchstens 5 min)
@@ -315,6 +324,10 @@ for (const [ageN, bronze] of [[2, report.ageRes[2]], [3, report.ageRes[3]]] as c
     for (const [label, r] of [['Berufssoldaten', pro], ['Miliz + billig ', mil]] as const) {
       console.log(`     ${label}: Epoche 2 ${t(a(r, 2))}, Epoche 3 ${t(a(r, 3))}, Level ${r.final.levels}, beste Welle ${r.final.bestWave}, längster Stillstand ${fmtTime(idleOf(r))}`);
       console.log(`        ${armyLine(r)}`);
+      // Runde 3, Phase 6.3: Miliz-Ränge und Truppen-Beförderungen
+      const gr = r.game!;
+      const ranks = gr.state.residents.list.filter((x) => (x.mrank ?? 0) > 0).length;
+      console.log(`        Miliz-Ränge vergeben ${Math.round(gr.stat('militia.ranks').toNumber())} (${ranks} Bewohner mit Rang, meiste Wellen ${Math.max(0, ...gr.state.residents.list.map((x) => x.battles ?? 0))}), Truppen befördert ${Math.round(gr.stat('army.promoted').toNumber())}`);
     }
     const ok = (r: typeof report) => a(r, 2) !== undefined && idleOf(r) <= 300 && r.final.bestWave >= 10;
     console.log(`  ${check(ok(pro) && ok(mil))} beide Wege spielbar (Epoche 2 erreicht, Stillstand höchstens 5 min, mindestens Welle 10)`);

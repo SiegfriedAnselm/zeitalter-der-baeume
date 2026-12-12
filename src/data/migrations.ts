@@ -422,6 +422,8 @@ function v22to23(s: any): any {
 const OLD_LEVEL_MIN = [6, 16, 32, 80];
 /** Arbeitsminuten für Level 2–5 in Spielstand 25 (0.9.11). */
 const V25_LEVEL_MIN = [12, 35, 75, 180];
+/** Arbeitsminuten für Level 2–5 in Spielstand 26 und 27 (0.9.12 bis 0.10.2). */
+const V26_LEVEL_MIN = [30, 75, 150, 300];
 
 /** Erfahrung stückweise von einer Lerntabelle auf eine andere umrechnen (gleiches Level, gleicher Fortschritt). */
 function convertXp(m: number, from: number[], to: number[]): number {
@@ -454,8 +456,9 @@ function v24to25(s: any): any {
 }
 
 /** v25 → v26 (0.9.12, Spieler: Level 2 erst nach etwa einer Stunde): dieselbe Umrechnung auf die neue Tabelle. */
-function v25to26(s: any, content: Content): any {
-  return rescaleXp(s, V25_LEVEL_MIN, content.balance.residents.levelMin, 26);
+function v25to26(s: any): any {
+  // Runde 3, Phase 6.3: Ziel fest (die Tabelle in balance.ts hat sich mit v28 wieder geändert)
+  return rescaleXp(s, V25_LEVEL_MIN, V26_LEVEL_MIN, 26);
 }
 
 /**
@@ -483,4 +486,12 @@ function v26to27(s: any): any {
   return { ...s, version: 27, nodes, log: [...(s.log ?? []), ...notes.map((text) => ({ t, text, kind: 'info' }))] };
 }
 
-export const saveMigrations: Content['saveMigrations'] = { 6: v6to7, 8: v8to9, 9: v9to10, 10: v10to11, 11: v11to12, 13: v13to14, 15: v15to16, 18: v18to19, 19: v19to20, 21: v21to22, 22: v22to23, 23: v23to24, 24: v24to25, 25: v25to26, 26: v26to27 };
+/**
+ * v27 → v28 (0.10.3, Runde 3 Phase 6.3): Bewohner lernen langsamer (Level 5 nach 10 h statt 5 h) – Erfahrung stückweise
+ * umrechnen wie in v25/v26. Neue Felder (Miliz-Rang, Kampfzahl, Beförderung in der Ausbildungs-Schlange) sind optional.
+ */
+function v27to28(s: any, content: Content): any {
+  return rescaleXp(s, V26_LEVEL_MIN, content.balance.residents.levelMin, 28);
+}
+
+export const saveMigrations: Content['saveMigrations'] = { 6: v6to7, 8: v8to9, 9: v9to10, 10: v10to11, 11: v11to12, 13: v13to14, 15: v15to16, 18: v18to19, 19: v19to20, 21: v21to22, 22: v22to23, 23: v23to24, 24: v24to25, 25: v25to26, 26: v26to27, 27: v27to28 };

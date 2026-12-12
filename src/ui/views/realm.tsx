@@ -54,7 +54,7 @@ export function RealmView({ realm }: { realm: Id }) {
   return (
     <RadialTree
       ariaLabel={`Reich ${r.name}`}
-      center={{ label: r.name, sub: r.desc.split(',')[0], color: r.color }}
+      center={{ label: r.name, sub: '‹ Dorf', color: r.color }}
       onCenter={() => s.go({ level: 1 })}
       items={t.items}
       radii={t.radii}

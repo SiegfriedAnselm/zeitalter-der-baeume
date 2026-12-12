@@ -1,7 +1,7 @@
 // Militär (Phase 5): Ausbildung im Blatt einer Einheit, Warteschlange, Nachschub; Miliz-Übersicht.
-import { armyCap, armyUsed, cancelOrder, dismiss, militiaDef, militiaStats, setRefill, soldierCost, train, trainBlock, trainSec, troop, unitDef } from '../engine/army';
+import { armyCap, armyUsed, cancelOrder, dismiss, militiaDef, militiaStats, promoteBlock, promoteCost, promoteSec, promoteUnits, setRefill, soldierCost, successor, train, trainBlock, trainSec, troop, unitDef } from '../engine/army';
 import { D, fmt, fmtTime } from '../engine/num';
-import { isWounded } from '../engine/residents';
+import { canRankUp, isWounded, militiaRank, nextRank, rankBonus, rankName, rankUp, rankUpMissing } from '../engine/residents';
 import { WoundedList } from './wounded';
 import type { Id } from '../engine/types';
 import { CostChips } from './sheets';
@@ -57,7 +57,7 @@ export function TrainControl({ id }: { id: Id }) {
         </span>
       </p>
       {block?.kind === 'locked' && <p class="hint">Erst Level 1 drillen, dann lassen sich Soldaten ausbilden.</p>}
-      {block?.kind === 'cap' && <p class="hint">{bName} ist voll – ein höheres Level bringt mehr Plätze, oder du entlässt Soldaten einer anderen Einheit.</p>}
+      {block?.kind === 'cap' && <p class="hint">{bName} ist voll – ein höheres Level bringt mehr Plätze, oder du beförderst bzw. entlässt Soldaten einer älteren Einheit.</p>}
       {block?.kind !== 'locked' && (
         <>
           {row(false)}
@@ -69,12 +69,12 @@ export function TrainControl({ id }: { id: Id }) {
           <p class="mute small" style={{ margin: '6px 0 2px' }}>Warteschlange {bName} (einer nach dem anderen)</p>
           {queue.map(({ o, i }, k) => {
             const ud = unitDef(g, o.unit)!;
-            const total = trainSec(g, ud, o.geared);
+            const total = o.from ? promoteSec(g, ud, o.geared) : trainSec(g, ud, o.geared);
             const p = k === 0 ? Math.max(0, Math.min(1, 1 - o.left / total)) : 0;
             return (
               <div class="trainorder">
                 <span class="qbar" style={{ '--p': `${Math.round(p * 100)}%` } as any}>
-                  {o.n} × {ud.name} {o.geared ? '(ausgerüstet)' : ''}{k === 0 ? ` · noch ${fmtTime(o.left)}` : ''}
+                  {o.n} × {ud.name} {o.geared ? '(ausgerüstet)' : ''}{o.from ? ` · Beförderung aus ${unitDef(g, o.from)?.name ?? o.from}` : ''}{k === 0 ? ` · noch ${fmtTime(o.left)}` : ''}
                 </span>
                 <button class="linkbtn" onClick={() => (cancelOrder(g, i), s.emit())}>Abbrechen</button>
               </div>
@@ -82,6 +82,7 @@ export function TrainControl({ id }: { id: Id }) {
           })}
         </div>
       )}
+      <PromoteRows id={u.id} />
       {t.plain + t.geared > 0 && (
         <div class="row" style={{ gap: 8, margin: '6px 0' }}>
           <button class="btn" onClick={() => (dismiss(g, u.id, 1), s.emit())} aria-label={`1 ${u.name} entlassen`}>
@@ -105,6 +106,62 @@ export function TrainControl({ id }: { id: Id }) {
         </>
       )}
       <p class="mute small" style={{ margin: '6px 0 0' }}>Soldaten kosten einmalig, keinen Unterhalt, können aber fallen.</p>
+    </div>
+  );
+}
+
+/**
+ * Runde 3, Phase 6.3: Soldaten in die Nachfolger-Einheit befördern (Keulenkrieger → Speerträger …) – mit Ausbildungszeit,
+ * Kosten = Unterschied der Ausrüstung plus etwas Nahrung. Steht im Blatt der alten Einheit.
+ */
+function PromoteRows({ id }: { id: Id }) {
+  const s = useStore();
+  const g = s.game;
+  const u = unitDef(g, id);
+  const to = successor(g, id);
+  const t = troop(g, id);
+  if (!u || !to || t.plain + t.geared === 0) return null;
+  const locked = promoteBlock(g, id, t.geared > 0, 1)?.kind === 'locked';
+  if (locked) {
+    return (
+      <p class="mute small" style={{ margin: '6px 0' }}>
+        Befördern zu <b>{g.nodeName(to.node ?? to.id)}</b> geht, sobald {to.name} gedrillt {g.state.age < to.ring ? `sind (Epoche ${to.ring})` : 'sind (Level 1)'}.
+      </p>
+    );
+  }
+  const row = (geared: boolean) => {
+    const have = geared ? t.geared : t.plain;
+    if (!have) return null;
+    const one = !promoteBlock(g, id, geared, 1);
+    let all = have;
+    while (all > 1 && promoteBlock(g, id, geared, all)) all--;
+    const canAll = all > 1 && !promoteBlock(g, id, geared, all);
+    const go = (n: number) => {
+      if (promoteUnits(g, id, geared, n)) navigator.vibrate?.(30);
+      s.emit();
+    };
+    return (
+      <div class="trainrow">
+        <div>
+          <b>{geared ? 'Ausgerüstete' : 'Einfache'} ({have})</b>
+          <span class="mute small"> · {fmtTime(promoteSec(g, to, geared))} je Soldat</span>
+          <CostChips cost={promoteCost(g, u, to, geared)} />
+        </div>
+        <div class="trainbtns">
+          <button class="btn" disabled={!one} onClick={() => go(1)} aria-label={`1 ${u.name} befördern`}>+1</button>
+          <button class="btn" disabled={!canAll} onClick={() => go(all)} aria-label={`${all} ${u.name} befördern`}>{canAll ? `+${all}` : 'alle'}</button>
+        </div>
+      </div>
+    );
+  };
+  return (
+    <div class="promo-units" style={{ margin: '8px 0' }}>
+      <p style={{ margin: '0 0 2px' }}>
+        <b>Befördern zu {to.name}</b>{' '}
+        <span class="mute small">– statt entlassen: Platz und Erfahrung bleiben, nur die bessere Ausrüstung kostet.</span>
+      </p>
+      {row(false)}
+      {row(true)}
     </div>
   );
 }
@@ -133,6 +190,7 @@ export function MilitiaControl({ id }: { id: Id }) {
         )}
       </p>
       {wounded > 0 && <WoundedList at={id} />}
+      <MilitiaRanks id={id} />
       <p class="mute small" style={{ margin: '4px 0 0' }}>
         Wer hier eingeteilt ist, arbeitet nicht in einer Kette. {dead > 0 ? `Bisher gefallene Berufssoldaten: ${fmt(D(dead))}.` : ''}
       </p>
@@ -153,6 +211,58 @@ export function UnitHead({ id }: { id: Id }) {
         Trupp <b>{us.size}</b>{queued ? ` (+${queued} in Ausbildung)` : ''} · {g.nodeById.get(u.building)?.name} {armyUsed(g, u.building)} / {armyCap(g, u.building)} Plätze · Angriff <b>{fmt(D(us.atk))}</b> · Verteidigung <b>{fmt(D(us.def))}</b> · Leben <b>{fmt(D(us.hp))}</b> · Tempo <b>{fmt(D(us.speed))}</b>
         {u.range ? ` · ${u.range} m` : ''}{u.antiAir ? ' · trifft Fliegende' : ''}
       </span>
+    </div>
+  );
+}
+
+/**
+ * Runde 3, Phase 6.3: Ränge der Miliz – je Milizionär Rang und mitgekämpfte Wellen, Befördern durch den Spieler.
+ * Befördern lässt sich, wer genug Wellen mitgekämpft hat (Ränge und Boni in `balance.army.militiaRanks`).
+ */
+function MilitiaRanks({ id }: { id: Id }) {
+  const s = useStore();
+  const g = s.game;
+  const ranks = g.balance.army.militiaRanks ?? [];
+  const all = g.state.residents.list.filter((r) => r.at === id);
+  if (!ranks.length || !all.length) return null;
+  const sorted = [...all].sort((a, b) => Number(canRankUp(g, b)) - Number(canRankUp(g, a)) || (b.mrank ?? 0) - (a.mrank ?? 0) || (b.battles ?? 0) - (a.battles ?? 0));
+  return (
+    <div class="stack tight" style={{ margin: '8px 0' }}>
+      <p style={{ margin: 0 }}>
+        <b>Ränge</b>{' '}
+        <span class="mute small">– Erfahrung aus mitgekämpften Wellen; {ranks.slice(1).map((k) => `${k.name} ab ${k.battles} (+${Math.round(k.bonus * 100)} %)`).join(', ')}.</span>
+      </p>
+      {sorted.map((r) => {
+        const k = nextRank(g, r);
+        const ready = canRankUp(g, r);
+        const missing = ready ? rankUpMissing(g, r) : [];
+        return (
+          <div class="trainrow">
+            <div>
+              <b>{r.name}</b>
+              <span class="mute small">
+                {' '}· {rankName(g, militiaRank(g, r), r.female)}{rankBonus(g, r) ? ` (+${Math.round(rankBonus(g, r) * 100)} %)` : ''} · {r.battles ?? 0} {(r.battles ?? 0) === 1 ? 'Welle' : 'Wellen'}
+                {k && !ready ? ` · ${rankName(g, k.rank, r.female)} ab ${k.battles}` : ''}
+                {isWounded(g, r) ? ' · verwundet' : ''}
+              </span>
+              {ready && k?.cost && <CostChips cost={Object.fromEntries(Object.entries(k.cost).map(([res, v]) => [res, D(v)]))} />}
+            </div>
+            {ready && k && (
+              <div class="trainbtns">
+                <button
+                  class="btn color"
+                  style={{ '--c': '#5f8a3a' } as any}
+                  disabled={missing.length > 0}
+                  onClick={() => (rankUp(g, r.id) && navigator.vibrate?.(30), s.emit())}
+                  aria-label={`${r.name} zu ${rankName(g, k.rank, r.female)} befördern`}
+                >
+                  {rankName(g, k.rank, r.female)}
+                </button>
+              </div>
+            )}
+          </div>
+        );
+      })}
     </div>
   );
 }

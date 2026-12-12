@@ -1,8 +1,8 @@
-import { armyCap, armyUsed, dismiss, setRefill, soldierCost, train, trainBlock, troop } from './army';
+import { armyCap, armyUsed, dismiss, promoteBlock, promoteCost, promoteUnits, setRefill, soldierCost, successor, train, trainBlock, troop, troopSize } from './army';
 import { Game } from './game';
 import { convertInput, wearOptions } from './formulas';
 import { fmt } from './num';
-import { assign, assignedTo, buyResident, fillableCap, isWounded, jobLevel, mainJob, openSlots, promote, promotionsFor, residentBlock, residentCost, skillOf, slotsOf, storeNodesFor } from './residents';
+import { assign, assignedTo, buyResident, canRankUp, nextRank, rankUp, fillableCap, isWounded, jobLevel, mainJob, openSlots, promote, promotionsFor, residentBlock, residentCost, skillOf, slotsOf, storeNodesFor } from './residents';
 import type { Cond, Content, NodeDef } from './types';
 import type { ReqItem } from './game';
 
@@ -35,6 +35,11 @@ export interface BotReport {
   residentLevels: Array<{ t: number; job: string; level: number }>;
   /** Arbeitsplatz-Sekunden gesamt und davon leer (Leerlauf durch fehlende Bewohner). */
   slotTime: { total: number; empty: number };
+  /**
+   * Runde 3, Phase 6.3: Bewohner gegen Arbeitsplätze je Epoche (Spieltest 0.10.0: Eisenzeit 54 Bewohner bei 119 Plätzen).
+   * Summen über die Denkschritte: Bewohner, alle Plätze gebauter Glieder (auch auf 0 %), besetzte Plätze; dazu der Endstand.
+   */
+  slotsByAge: Record<number, { samples: number; residents: number; slots: number; filled: number; last: { residents: number; slots: number; filled: number } }>;
   /** Runde 3, Phase 4: Versorgung je Gut und Epoche (Sekunden leer / voll / gesamt, Menge am Anfang/Ende der Epoche). */
   supply: Record<string, Record<number, { total: number; empty: number; full: number; start: number; end: number }>>;
   /** Hürden: wie lange (s) jede Bedingung Käufe oder den Aufstieg blockiert hat (Text → Sekunden). */
@@ -109,7 +114,7 @@ export function runBot(content: Content, opt: BotOptions): BotReport {
   const g = opt.game ?? new Game(content);
   const step = opt.step ?? 1;
   const think = opt.thinkEvery ?? 5;
-  const report: BotReport = { milestones: [], ages: [], stalls: [], timeline: [], final: { age: 1, levels: 0, buys: 0, resources: [], bestWave: 0 }, firstMade: {}, buyLog: [], allStalls: [], ageRes: {}, residents: [], residentBuys: [], residentLevels: [], slotTime: { total: 0, empty: 0 }, gateBlock: {}, options: [], idle: [], builds: [], builders: [], ageConds: {}, supply: {} };
+  const report: BotReport = { milestones: [], ages: [], stalls: [], timeline: [], final: { age: 1, levels: 0, buys: 0, resources: [], bestWave: 0 }, firstMade: {}, buyLog: [], allStalls: [], ageRes: {}, residents: [], residentBuys: [], residentLevels: [], slotTime: { total: 0, empty: 0 }, slotsByAge: {}, gateBlock: {}, options: [], idle: [], builds: [], builders: [], ageConds: {}, supply: {} };
   // Runde 3, Phase 6: fortgesetzter Spielstand (opt.game) – Lücken ab seiner Uhrzeit messen, nicht ab 0
   let lastAffordable = g.state.time;
   let lastBuy = g.state.time;
@@ -177,6 +182,24 @@ export function runBot(content: Content, opt: BotOptions): BotReport {
       }
       report.slotTime.total += total * think;
       report.slotTime.empty += empty * think;
+      // Runde 3, Phase 6.3: alle Plätze (auch Glieder auf 0 %) gegen alle Bewohner, je Epoche
+      if (Math.floor(g.state.time / 60) !== Math.floor((g.state.time - think) / 60)) {
+        let slots = 0;
+        let filled = 0;
+        for (const n of g.activeNodes) {
+          const s = slotsOf(g, n.id);
+          if (!s) continue;
+          slots += s;
+          filled += Math.min(s, assignedTo(g, n.id).length);
+        }
+        const residents = g.state.residents.list.length;
+        const a = (report.slotsByAge[g.state.age] ??= { samples: 0, residents: 0, slots: 0, filled: 0, last: { residents, slots, filled } });
+        a.samples++;
+        a.residents += residents;
+        a.slots += slots;
+        a.filled += filled;
+        a.last = { residents, slots, filled };
+      }
       if (Math.floor(g.state.time / 600) !== Math.floor((g.state.time - think) / 600))
         report.builders.push({ t: g.state.time, n: g.builders().length, slots: g.buildSlots() });
       if (Math.floor(g.state.time / 600) !== Math.floor((g.state.time - think) / 600))
@@ -658,6 +681,11 @@ function manageArmy(g: Game, mode: 'pro' | 'militia', saving: Set<string>) {
       inM++;
     }
   }
+  // Runde 3, Phase 6.3: Milizionäre befördern, sobald ein Rang möglich und die Nahrung übrig ist
+  for (const r of g.state.residents.list) {
+    const k = canRankUp(g, r) ? nextRank(g, r) : undefined;
+    if (k && Object.entries(k.cost ?? {}).every(([res, v]) => !saving.has(res) && g.res(res).mul(0.4).gte(v))) rankUp(g, r.id);
+  }
   const byBuilding = new Map<string, typeof g.content.combat.units>();
   for (const u of g.content.combat.units) {
     if (trainBlock(g, u.id, geared)?.kind === 'locked') continue;
@@ -667,6 +695,24 @@ function manageArmy(g: Game, mode: 'pro' | 'militia', saving: Set<string>) {
   // noch diese aus – auch einfach statt ausgerüstet, und schon, wenn der Vorrat gerade reicht
   const want = milestoneUnits(g);
   for (const [b, list] of byBuilding) {
+    // Runde 3, Phase 6.3: Gebäude voll → den schwächsten Soldaten befördern, wenn die neue Einheit gleich bezahlbar ist
+    // (beim Meilenstein nur, wenn die Beförderung genau zur gesuchten Einheit führt)
+    if (armyUsed(g, b) >= armyCap(g, b)) {
+      const goal = list.find((u) => (want.get(u.id) ?? 0) > 0);
+      const old = [...list].sort((x, y) => x.ring - y.ring).filter((u) => troopSize(g, u.id) > 0 && successor(g, u.id) && (!goal || successor(g, u.id)!.id === goal.id));
+      let done = false;
+      for (const u of old) {
+        for (const gear of [true, false]) {
+          if (promoteBlock(g, u.id, gear, 1)) continue;
+          const cost = promoteCost(g, u, successor(g, u.id)!, gear);
+          if (!goal && !Object.entries(cost).every(([r, v]) => !saving.has(r) && g.res(r).mul(0.4).gte(v))) continue;
+          done = promoteUnits(g, u.id, gear, 1);
+          if (done) break;
+        }
+        if (done) break;
+      }
+      if (done) continue;
+    }
     const focus0 = list.some((u) => (want.get(u.id) ?? 0) > 0);
     if (!focus0 && armyUsed(g, b) >= armyCap(g, b)) continue;
     if (focus0 && armyUsed(g, b) >= armyCap(g, b)) {

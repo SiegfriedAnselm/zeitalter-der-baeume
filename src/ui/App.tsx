@@ -281,6 +281,11 @@ function Sheet() {
   const sel = s.sel;
   const ref = useRef<HTMLElement | null>(null);
   useSheetHeight(ref, !!sel);
+  // Runde 3, Phase 6.3: neues Blatt beginnt oben (sonst blieb z. B. die Bewohnerkarte nach dem Miliz-Blatt weggescrollt)
+  const selKey = sel ? `${sel.kind}:${'id' in sel ? sel.id : ''}:${'filter' in sel ? sel.filter ?? '' : ''}` : '';
+  useEffect(() => {
+    if (ref.current) ref.current.scrollTop = 0;
+  }, [selKey]);
   if (!sel) return null;
   let body;
   if (sel.kind === 'node') body = <NodeSheet id={sel.id} />;

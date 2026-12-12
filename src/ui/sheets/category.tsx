@@ -147,8 +147,8 @@ export function CategorySheet({ id }: { id: Id }) {
       {help && (
         <HelpBox>
           <p>
-            <b>{c.name}</b> ist ein Ast im Reich <b>{r.name}</b> ({r.desc}). In der Mitte des Baums stehen Bestände und
-            Tafeln, außen die Knoten – je Epoche ein Ring.
+            <b>{c.name}</b> ist ein Ast im Reich <b>{r.name}</b> ({r.desc}). Bestände und Tafeln öffnet der Knopf unten
+            links, außen stehen die Knoten – je Epoche ein Ring. Die Mitte führt zurück ins Reich.
           </p>
           <p class="hl">Freigeschaltet durch</p>
           {reqs.length ? <ReqList items={reqs} /> : <p class="mute small">Von Anfang an da.</p>}

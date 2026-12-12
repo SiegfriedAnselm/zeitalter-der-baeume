@@ -12,6 +12,18 @@ export interface ChangelogEntry {
 
 export const changelog: ChangelogEntry[] = [
   {
+    version: '0.10.3',
+    date: '12.12.2026',
+    title: 'Befördern und Berufe',
+    points: [
+      'Einhändig: Die Mitte eines Baums führt jetzt eine Ebene zurück. Übersicht und Bewohner öffnest du mit dem Knopf unten links (mit Punkt, wenn dort etwas wartet).',
+      'Alte Truppen lassen sich befördern statt entlassen – Keulenkrieger zu Speerträgern, Speerträger zu Schwertkämpfern … mit Ausbildungszeit.',
+      'Die Miliz sammelt Erfahrung in Wellen und steigt in Rängen auf (Wache, Veteran, Feldwebel, Hauptmann) – du beförderst selbst.',
+      'Berufe repariert: Erzähler, Heiler, Töpfer, Wahrsager, Sattler, Mühlenbauer und weitere haben jetzt eine Tätigkeit – Schreiber, Baumeister und Orakelpriester sind wieder erreichbar.',
+      'Level 5 (Meister) braucht jetzt 10 statt 5 Stunden Arbeit; die Lehrlinge helfen nur bis zum Hauptberuf. Dein Fortschritt wird umgerechnet.',
+    ],
+  },
+  {
     version: '0.10.2',
     date: '12.12.2026',
     title: 'Wichtiges oben',

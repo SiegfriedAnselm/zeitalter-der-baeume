@@ -348,7 +348,7 @@ Kein geändertes Spielverhalten. `src/engine/game.ts` in thematische Module unte
 - **Bewohner schneller erreichen** (2.9): Zeichen „x befördern“ in der oberen Leiste, öffnet die gefilterte Liste; nach einer Beförderung direkt der nächste Kandidat.
 - **Verwundete einzeln:** Liste der Verwundeten (Miliz und Bewohner) mit Namen und Restzeit bis zur Genesung, in der Wellen-Tafel hinter „Details“ und im Miliz-Blatt.
 
-### Phase 6.3 – Beförderungen und Berufe (Spieltest 0.10.0)
+### Phase 6.3 – Beförderungen und Berufe (Spieltest 0.10.0) ✅ (0.10.3)
 - **Einhandbedienung (Spieler, 12.12., Nachtrag zu 6.2 – kam nach deren Abschluss):** Tippen auf die Mitte geht in jedem Baum **eine Ebene zurück** (Kategorie → Reich → Dorf, Berufe → Gilden-Reich); nur im Dorf öffnet die Mitte weiter das Dorf-Blatt. Was die Mitte heute öffnet – Kategorie-Übersicht (Vorräte, Engpass, Forschung, Held, Energie, Wohnhaus, Bewohner der Tätigkeit, Wahlen) und die Bewohnerliste der Berufe –, bekommt einen eigenen Knopf unten im Daumenbereich („Übersicht“ bzw. „Bewohner“), mit Punkt, wenn dort etwas wartet (offene Wahl, Forschung frei, Beförderung). Tipp-Hinweis beim ersten Mal.
 - **Einheiten befördern** (2.9): Truppen einer alten Stufe lassen sich in die Nachfolger-Einheit befördern (Keulenkrieger → Speerträger → Schwertkämpfer …), mit Ausbildungszeit wie beim Ausbilden (Bauzeiten-Logik), Kosten = Unterschied der Ausrüstung plus etwas Nahrung; Entlassen bleibt möglich. Bot nutzt es.
 - **Miliz-Ränge:** Erfahrung aus mitgekämpften Wellen, Ränge mit kleinen Kampfboni, Beförderung durch den Spieler (Ränge und Zahlen in `balance.ts`).

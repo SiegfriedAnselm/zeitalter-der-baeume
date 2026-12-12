@@ -156,7 +156,66 @@ export function isWounded(g: Game, r: Resident): boolean {
 
 /** Runde 3, Phase 6.2: Bewohner, die gerade befördert werden können (für das Zeichen oben und „nächster Kandidat“). */
 export function promotable(g: Game): Resident[] {
-  return g.state.residents.list.filter((r) => promotionsFor(g, r).length > 0);
+  // Runde 3, Phase 6.3: dazu Milizionäre, die einen Rang aufsteigen können
+  return g.state.residents.list.filter((r) => promotionsFor(g, r).length > 0 || canRankUp(g, r));
+}
+
+// ------------------------------------------------------------ Miliz-Ränge (Runde 3, Phase 6.3)
+
+function ranks(g: Game) {
+  return g.balance.army.militiaRanks ?? [];
+}
+
+/** Miliz-Rang eines Bewohners (0 = Anfangsrang). */
+export function militiaRank(g: Game, r: Resident): number {
+  return Math.min(r.mrank ?? 0, Math.max(0, ranks(g).length - 1));
+}
+
+/** Name eines Miliz-Rangs (passend zum Geschlecht). */
+export function rankName(g: Game, rank: number, female: boolean): string {
+  const k = ranks(g)[rank];
+  return k ? (female ? k.female : k.name) : '';
+}
+
+/** Kampfbonus des Rangs (z. B. 0,1 = +10 % Angriff und Leben). */
+export function rankBonus(g: Game, r: Resident): number {
+  return ranks(g)[militiaRank(g, r)]?.bonus ?? 0;
+}
+
+/** Nächster Rang mit Bedingung, oder undefined auf dem höchsten Rang. */
+export function nextRank(g: Game, r: Resident) {
+  const i = militiaRank(g, r) + 1;
+  const k = ranks(g)[i];
+  return k ? { rank: i, ...k } : undefined;
+}
+
+/** Kann der Bewohner einen Miliz-Rang aufsteigen (genug Wellen mitgekämpft)? Kosten prüft `rankUp`. */
+export function canRankUp(g: Game, r: Resident): boolean {
+  const k = nextRank(g, r);
+  return !!k && (r.battles ?? 0) >= k.battles;
+}
+
+/** Fehlende Güter für den nächsten Rang (leer = bezahlbar). */
+export function rankUpMissing(g: Game, r: Resident): Id[] {
+  const k = nextRank(g, r);
+  return Object.entries(k?.cost ?? {}).filter(([res, v]) => g.res(res).lt(v)).map(([res]) => res);
+}
+
+/** Milizionär befördern: kostet die Güter des Rangs. Liefert false, wenn es (noch) nicht geht. */
+export function rankUp(g: Game, rid: number): boolean {
+  const r = g.state.residents.list.find((x) => x.id === rid);
+  if (!r || !canRankUp(g, r) || rankUpMissing(g, r).length) return false;
+  const k = nextRank(g, r)!;
+  for (const [res, v] of Object.entries(k.cost ?? {})) {
+    g.spend(res, D(v));
+    g.addStat('spent:' + res, D(v));
+  }
+  r.mrank = k.rank;
+  g.addStat('militia.ranks', D(1));
+  g.log(`${r.name} ist jetzt ${r.female ? k.female : k.name} der Bürgerwehr.`, 'level');
+  g.events.push({ type: 'rank', id: r.id, rank: k.rank, ready: false });
+  g.markDirty();
+  return true;
 }
 
 /** Runde 3, Phase 6.2: Verwundete mit Restzeit bis zur Genesung (s), kürzeste zuerst; optional nur an einem Arbeitsplatz. */
@@ -570,6 +629,17 @@ function mainJobMoves(g: Game): number {
   return moved;
 }
 
+/**
+ * Lerntempo (Arbeitsminuten je Minute) eines Bewohners in einem Beruf: Grundtempo des Berufs × (1 + Lern-Boni).
+ * Runde 3, Phase 6.3: Das Gilden-Talent „Lehrlinge“ (`learn%:<Beruf>`) hilft nur bis zum Hauptberuf (Level 4) – Level 5
+ * (Meister) kommt aus eigener Arbeit, sonst wäre er wieder nach wenigen Stunden erreicht.
+ */
+export function learnRate(g: Game, r: Resident, job: Id): number {
+  const base = profession(g.content, job)?.learn ?? 1;
+  const apprentice = jobLevel(g, r, job) < g.balance.residents.mainLevel ? (g.stats['learn%:' + job] ?? 0) : 0;
+  return base * (1 + apprentice + (g.stats['learn%:*'] ?? 0));
+}
+
 /** Lernen durch Tun und Heilung. Liefert true, wenn sich die Leistung ändert (neu berechnen). */
 export function tickResidents(g: Game, dt: number): boolean {
   let changed = false;
@@ -590,9 +660,7 @@ export function tickResidents(g: Game, dt: number): boolean {
     const load = g.load(r.at);
     if (load <= 0) continue;
     const job = def.job;
-    const base = profession(g.content, job)?.learn ?? 1;
-    const learn = base * (1 + (g.stats['learn%:' + job] ?? 0) + (g.stats['learn%:*'] ?? 0));
-    if (gainXp(g, r, job, (dt / 60) * load * learn)) changed = true;
+    if (gainXp(g, r, job, (dt / 60) * load * learnRate(g, r, job))) changed = true;
   }
   return changed;
 }
@@ -623,6 +691,30 @@ export function gainXp(g: Game, r: Resident, job: Id, minutes: number): boolean 
   }
   g.events.push({ type: 'residentLevel', id: r.id, job, level: after });
   return true;
+}
+
+/**
+ * Runde 3, Phase 6.3 (Spieltest 0.10.0: „nicht alle Berufe sammeln Erfahrung“): Warum ein Bewohner an seinem Arbeitsplatz
+ * gerade nichts lernt – null = er lernt. 'cap' Grenze des Berufs (Hilfskraft/Nebenberuf), 'max' Level 5, 'locked' fertiger
+ * Bauarbeiter, 'wounded', 'idle' (Gebäude aus/abgelöst/0 %), 'build' Bauarbeiter ohne Bauauftrag.
+ */
+export type LearnStop = 'cap' | 'max' | 'locked' | 'wounded' | 'idle' | 'build' | null;
+export function learnStop(g: Game, r: Resident): LearnStop {
+  if (r.at === null) return 'idle';
+  const def = g.nodeById.get(r.at);
+  const st = g.state.nodes[r.at];
+  if (!def?.job || !st || st.level <= 0 || st.off || g.load(r.at) <= 0) return 'idle';
+  if (isWounded(g, r)) return 'wounded';
+  const lock = lockedBy(g, r);
+  if (lock && lock !== def.job) return 'locked';
+  const b = g.balance.residents;
+  const cap = jobCap(g, r, def.job);
+  const xp = r.xp[def.job] ?? 0;
+  if (cap > b.levelMin.length) {
+    if (xp >= b.levelMin[b.levelMin.length - 1] - 1e-9 && jobCap(g, r, def.job) === b.levelMin.length + 1) return 'max';
+  } else if (xp >= b.levelMin[cap - 1] - 1e-9) return 'cap';
+  if (def.builders && !g.state.build.queue.length) return 'build';
+  return null;
 }
 
 /** Runde 3, Phase 3.6: exklusiver Beruf (Bauarbeiter) auf dem höchsten Level – dann lernt der Bewohner nichts anderes mehr. */

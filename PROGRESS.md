@@ -1436,6 +1436,33 @@ Alle gemeldeten Fehler sind behoben und selbst nachgeprüft (376 Tests grün, Si
 7. Pfad-Zeile oben nach dem Sprung von der Karte: alle Knöpfe erreichbar?
 8. Hell- und Dunkelmodus der neuen Teile lesbar?
 
+## Runde 3 – Phase 6.3: Beförderungen und Berufe (Spieltest 0.10.0) ✅ (0.10.3, Spielstand v28)
+- **Einhandbedienung:** Die Mitte geht in jedem Baum eine Ebene zurück (Kategorie → Reich, Berufsbaum → Gilden-Reich, Reich → Dorf; im Dorf weiter das Dorf-Blatt). Übersicht/Vorräte bzw. „Bewohner“ (Berufsbaum) sind ein Knopf unten links (48 px) mit Punkt bei offener Wahl, startbarer Forschung bzw. Beförderung; einmaliger Tipp. Toasts stehen jetzt über dem Knopf; ein neues Blatt beginnt immer oben.
+- **Einheiten befördern:** Im Blatt der alten Einheit „Befördern zu …“ (+1 / alle), zur nächsten Einheit derselben Linie (Keulenkrieger → Speerträger → Schwertkämpfer …), Zeit wie die Ausbildung der neuen Einheit, Kosten = Unterschied der Ausrüstung + halbe Nahrung; Abbruch gibt alles zurück; Entlassen bleibt. Der Bot befördert bei voller Kaserne.
+- **Miliz-Ränge:** Rekrut → Wache (3 Wellen) → Veteran (8) → Feldwebel (15) → Hauptmann (25), +5 … +25 % Angriff und Leben, Befördern gegen Nahrung im Miliz-Blatt („Ränge“) und auf der Bewohnerkarte; zählt beim „↑ n“ mit, Toast sobald möglich.
+- **Berufe – Ursache gefunden:** 11 Berufe der Epochen 2–4 hatten keine Tätigkeit (Heiler, Erzähler, Töpfer, Sattler, Wahrsager, Kräuterkundiger, Mühlenbauer, Fuhrmann, Viehzüchter, Tuchmacher, Bader). Damit waren auch Schreiber, Baumeister, Orakelpriester … unerreichbar, wer dort arbeitete, blieb ewig Hilfskraft Level 1. Jetzt hat jeder Beruf bis Epoche 4 eine Tätigkeit (teils ab einer Stufe, `jobFrom`). Die Bewohnerkarte sagt, warum jemand nicht lernt (Grenze, Gebäude steht, nur beim Bauen …).
+- **Lernen langsamer:** Level 5 nach 10 h statt 5 h Arbeit; Lehrlinge helfen nur bis Level 4. Level 2–4 unverändert (sonst kam die Jungsteinzeit 20–30 min später). Migration v27 → v28 rechnet die Erfahrung um.
+- **Bewohner zu Arbeitsplätzen (Sim, Schnitt · Ende der Epoche):** E1 8 / 8 · 9 / 9 · E2 16 / 24 · 24 / 27 · E3 31 / 52 · 41 / 71 · E4 43 / 92 · 43 / 98 (besetzt 90 / 64 / 61 / 46 %). Bestätigt den Spieltest (Eisenzeit ~ halb besetzt), blockiert aber nichts (kein Stillstand) → Ausgleich in Phase 14.
+- **Sim:** Stillstand erste 30 min 1:15, danach 0 s; Berufssoldaten-Bot E2 2 h 0, E3 2 h 54, 36 Beförderungen; Miliz-Bot E2 1 h 49, E3 2 h 40, 4 Ränge, 155 Beförderungen.
+- **Tests:** neu `tests/befoerdern.test.ts` (14: Tätigkeit und Erreichbarkeit je Beruf, Erfahrung je Beruf, Lernen, Migration v28, Befördern, Abbruch, Bot, Ränge). Abgelöst/umgeschrieben: Versionsnummer v28, Lerntabelle in `bewohner`. Prüfung Antigravity: OK in Runde 2 (Runde 1: Knopf-Kontrast, Toasts über dem Knopf, Blatt nicht oben – behoben).
+- **Neue Entscheidungen:** siehe `ENTSCHEIDUNGEN.md` (Phase 6.3).
+
+### Bekannt
+- Heilerhütte, Joch und Geschirr, Wasserräder, Ochsenkarren: Besetzung bringt nur Lernen/Beförderung, keine Wirkung (Phase 14).
+- Punkt am Übersicht-Knopf von Gilden-Kategorien zeigt keine Beförderungen (dafür „↑ n“ und der Bewohner-Knopf).
+- „Jede Minute etwas Neues“: längste Lücke 2 min 24 s (vorbestehend).
+
+### Bitte auf dem Handy testen (0.10.3)
+1. Kategorie öffnen, Mitte antippen: landest du im Reich? Ist der Knopf „Übersicht“/„Vorräte“ unten links gut mit dem Daumen erreichbar?
+2. Erscheint der Tipp einmal und verschwindet er danach?
+3. Berufsbaum: Mitte → Gilden, Knopf „Bewohner“ mit Punkt, wenn jemand befördert werden kann?
+4. Kaserne voll: Keulenkrieger/Speerträger öffnen – „Befördern zu …“ verständlich, Kosten und Zeit fair?
+5. Bürgerwehr nach ein paar Wellen: Liste „Ränge“, Befördern zur Wache klappt, ↑ n zählt sie mit?
+6. Alter Spielstand: Level der Bewohner gleich geblieben? Wer auf Level 5 war, bleibt Level 5?
+7. Erreichst du jetzt Erzähler/Schreiber, Töpfer/Baumeister, Wahrsager/Orakelpriester per Beförderung?
+8. Fühlt sich Level 5 jetzt eher wie das Ende der Epoche an?
+9. Hell- und Dunkelmodus der neuen Knöpfe lesbar?
+
 ## Runde 3 – Phase 6.5: Karte realistisch – Zwischenstand (Gemini baut, Claude prüft; noch keine neue Version)
 Fertig:
 - Realistische Probe `?stil=real` (Licht, Boden, Fluss, Tag/Dämmerung/Nacht) mit Quaternius-Modellen (CC0, Quellen in `docs/KARTE-STIL.md`). Der Spieler mag die Richtung, die Häuser sind ihm aber zu verspielt.

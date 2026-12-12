@@ -79,6 +79,13 @@ interface Props {
   /** Runde 3, Phase 4: Produktionslinien (wandernde Punkte, rot bei Mangel) und Anschlüsse an andere Bäume. */
   flows?: RFlow[];
   ports?: RPort[];
+  /**
+   * Runde 3, Phase 6.3 (Einhandbedienung): Knopf unten links im Daumenbereich – öffnet, was früher die Mitte öffnete
+   * (Übersicht, Bewohner). `dot` = dort wartet etwas.
+   */
+  action?: { label: string; aria?: string; dot?: boolean; onClick: () => void };
+  /** Runde 3, Phase 6.3: einmaliger Tipp über dem Knopf (antippen schließt ihn). */
+  tip?: { text: string; onClose: () => void };
 }
 
 export const ringRadius = (k: number) => 200 + (k - 1) * 110;
@@ -381,7 +388,19 @@ export function RadialTree(p: Props) {
         <button class="iconbtn" aria-label="Herauszoomen" onClick={() => setView((v) => ({ ...v, k: Math.max(0.45, v.k / 1.3), x: v.x / 1.3, y: v.y / 1.3 }))}>−</button>
         <button class="iconbtn" aria-label="Ansicht zurücksetzen" onClick={() => setView({ x: 0, y: 0, k: 1 })}>⟲</button>
       </div>
-      {p.hint && <div class="hint">{p.hint}</div>}
+      {p.hint && !p.action && <div class="hint">{p.hint}</div>}
+      {p.action && (
+        <div class="treeact">
+          {p.tip && (
+            <button class="treetip" onClick={p.tip.onClose} aria-label={`${p.tip.text} – Tipp schließen`}>
+              {p.tip.text} <span aria-hidden="true">×</span>
+            </button>
+          )}
+          <button class={'btn treebtn' + (p.action.dot ? ' dot' : '')} aria-label={p.action.aria ?? p.action.label} onClick={p.action.onClick}>
+            {p.action.label}
+          </button>
+        </div>
+      )}
     </div>
   );
 }

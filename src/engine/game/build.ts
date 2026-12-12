@@ -4,7 +4,7 @@
 // Die ersten Aufträge (so viele wie Bauplätze) laufen gleichzeitig. Jeder Bauarbeiter im Rathaus ist ein Bauplatz und
 // baut nach seinem Level schneller; ohne Bauarbeiter baut das Dorf selbst auf einem Platz mit halbem Tempo.
 import type { BuildOrder, Id, Resident } from '../types';
-import { assignedTo, autoAssign, gainXp, isWounded, jobLevel, profession } from '../residents';
+import { assignedTo, autoAssign, gainXp, isWounded, jobLevel, learnRate } from '../residents';
 import type { Game } from '../game';
 
 /** Hat dieser Knoten Bauzeit? (Gebäude-Reiche, außer Sofort-Kategorien und Fähigkeiten; `NodeDef.build` überstimmt.) */
@@ -118,9 +118,7 @@ export function tickBuild(game: Game, dt: number): boolean {
     q[i].done += dt * slotSpeed(game, i);
     const r = crew[i];
     if (r && job) {
-      const p = profession(game.content, job);
-      const learn = (p?.learn ?? 1) * (1 + (game.stats['learn%:' + job] ?? 0) + (game.stats['learn%:*'] ?? 0));
-      if (gainXp(game, r, job, (dt / 60) * learn)) game.dirty = true;
+      if (gainXp(game, r, job, (dt / 60) * learnRate(game, r, job))) game.dirty = true;
     }
     if (q[i].done >= q[i].total - 1e-9) done.push(q[i]);
   }

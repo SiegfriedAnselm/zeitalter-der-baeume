@@ -18,6 +18,13 @@ export function stageCount(n: NodeDef, ring: number, b: Balance): number {
   return Math.max(1, Math.min(n.maxTier ?? Infinity, b.tierAgeCap - ring + 1));
 }
 
+/** Beruf eines Knotens in einer Epoche: `jobFrom` überschreibt den Grundberuf ab seiner Epoche. */
+export function jobAtEpoch(n: NodeDef, epoch: number): Id | undefined {
+  let job = n.job;
+  for (const [e, j] of Object.entries(n.jobFrom ?? {}).sort((a, c) => Number(a[0]) - Number(c[0]))) if (Number(e) <= epoch) job = j;
+  return job;
+}
+
 export function splitStages(nodes: NodeDef[], categories: CategoryDef[], b: Balance): { nodes: NodeDef[]; count: Map<Id, number> } {
   const catRing = new Map(categories.map((c) => [c.id, c.ring]));
   const out: NodeDef[] = [];
@@ -39,6 +46,8 @@ export function splitStages(nodes: NodeDef[], categories: CategoryDef[], b: Bala
         stage: T,
         base: n.id,
         ring: stageRing(ring, T, b),
+        // Runde 3, Phase 6.3: Beruf ab einer Epoche (z. B. Töpferei ab der Bronzezeit beim Töpfer)
+        ...(n.jobFrom ? { job: jobAtEpoch(n, stageRing(ring, T, b)) } : {}),
         after: prev,
         firstFree: false,
         unlock: { node: prev, level: maxL },

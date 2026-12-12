@@ -227,3 +227,9 @@ export function ReqList({ items, collapsible = false }: { items: ReqItem[]; coll
     </div>
   );
 }
+
+/** Runde 3, Phase 6.3: einmaliger Tipp zur Einhandbedienung (bis er geschlossen oder die Mitte benutzt wird). */
+export function centerTip(s: typeof store, what: string) {
+  if (s.settings.centerTip) return undefined;
+  return { text: `Neu: Die Mitte führt jetzt zurück. ${what} öffnest du hier unten.`, onClose: () => s.setSettings({ centerTip: true }) };
+}
