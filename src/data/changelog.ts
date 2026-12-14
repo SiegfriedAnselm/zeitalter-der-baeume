@@ -12,6 +12,20 @@ export interface ChangelogEntry {
 
 export const changelog: ChangelogEntry[] = [
   {
+    version: '0.12.0',
+    date: '14.12.2026',
+    title: 'Festung und Türme',
+    points: [
+      'Die Verteidigung ist jetzt eine Festung mit drei Reihen: Kern, Stadt und Ring (Tabs oben). Jeder Turm steht auf einem eigenen Platz und wird einzeln gebaut und gelevelt.',
+      '19 Turmtypen von der Palisade mit Speerstellung bis zum Drohnenhangar, dazu Unterstützungstürme (Steinturm, Wachturm, Rüstungsbrecher, Frost, Radar). Ein Turm nimmt automatisch den stärksten Typ – oder du legst ihn fest.',
+      'Ab Level 3 spezialisierst du jeden Turm einzeln, bezahlt mit Gütern aus deinen Ketten.',
+      'Türme brauchen Munition (Stämme, Steine, Pfeile …) für jede Welle. Fehlt sie, schießen sie nur halb so stark.',
+      'Ab der Bronzezeit kommen Wellen von allen Seiten. Mauern, Türme und – nach Niederlagen – Gebäude werden beschädigt und arbeiten schwächer, bis du sie reparierst.',
+      'Auf der Karte laufen die Gegner jetzt so, wie der Kampf wirklich verläuft, und aus ihrer Richtung.',
+      'Alte Türme stehen nach dem Laden auf den Plätzen im Kern.',
+    ],
+  },
+  {
     version: '0.11.1',
     date: '12.12.2026',
     title: 'Was läuft, was steht',

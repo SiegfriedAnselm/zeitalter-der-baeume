@@ -312,13 +312,15 @@ export const mapSlots: MapSlotDef[] = [
 ];
 
 // ── Mauern ─────────────────────────────────────────
-export interface MapWallDef { id: string; ring: MapRingId; radius: number; node?: string; planned?: string; age: number }
+/** `materials`: Baustoff je Stufe, wenn die Mauer nicht mit der Palisade beginnt (fehlt = `wallMaterials`). */
+export interface MapWallDef { id: string; ring: MapRingId; radius: number; node?: string; planned?: string; age: number; materials?: WallMaterial[] }
 
 /** Mauer 1 (innen) um den Kern, Mauer 2 um die Stadt, Mauer 3 um den Ring. Tor immer im Süden. */
 export const mapWalls: MapWallDef[] = [
   { id: 'w_inner', ring: 'kern', radius: 25, node: 'd_wall', age: 1 },
-  { id: 'w_middle', ring: 'stadt', radius: 56, planned: 'd_wall2', age: 4 },
-  { id: 'w_outer', ring: 'ring', radius: 106, planned: 'd_wall3', age: 6 },
+  // Runde 3, Phase 8: mittlere Mauer ab der Bronzezeit (als Palisade, wenn alle 8 inneren Türme stehen), äußere ab Epoche 6
+  { id: 'w_middle', ring: 'stadt', radius: 56, node: 'd_wall2', age: 3, materials: ['palisade', 'stone', 'castle', 'fortress', 'bastion', 'bunker', 'forcefield'] },
+  { id: 'w_outer', ring: 'ring', radius: 106, node: 'd_wall3', age: 6, materials: ['fortress', 'star', 'bunker', 'forcefield'] },
 ];
 
 export type WallMaterial = 'palisade' | 'earth' | 'stone' | 'castle' | 'fortress' | 'bastion' | 'star' | 'bunker' | 'forcefield' | 'ward';
@@ -326,8 +328,8 @@ export type WallMaterial = 'palisade' | 'earth' | 'stone' | 'castle' | 'fortress
 /** Baustoff einer Mauer je Stufe (Stufe n = Epoche n, wie die Stufennamen der Mauer). */
 export const wallMaterials: WallMaterial[] = ['palisade', 'earth', 'stone', 'castle', 'fortress', 'bastion', 'star', 'bunker', 'forcefield', 'ward'];
 
-export function wallMaterial(tier: number): WallMaterial {
-  return wallMaterials[Math.max(0, Math.min(wallMaterials.length - 1, tier - 1))];
+export function wallMaterial(tier: number, list: WallMaterial[] = wallMaterials): WallMaterial {
+  return list[Math.max(0, Math.min(list.length - 1, tier - 1))];
 }
 
 /** Ausbauten der Mauer, die man am Modell sieht (Knoten → Detail). */
@@ -344,10 +346,14 @@ export const mapTowerRows: MapTowerRowDef[] = [
 ];
 
 /**
- * Bis Phase 8 jeden Turm einzeln macht, ist jeder Turmtyp genau ein Turm: Er belegt den nächsten freien Turmplatz
- * in dieser Reihenfolge (innen 1–8, dann Mitte 1–12, dann außen). Reihenfolge nach Epoche des Turmtyps.
+ * Runde 3, Phase 8: Jeder Turm ist ein eigener Knoten – Platz `t_<ring>_<n>` wird vom Knoten `tp_<ring>_<n>` bebaut
+ * (Typ und Spezialisierung im Spielstand). Bis Phase 8 belegten die Turmtypen die Plätze der Reihe nach; diese alte
+ * Reihenfolge braucht nur noch die Spielstand-Migration v29 → v30.
  */
 export const mapTowerNodes = ['tw_wood', 'tw_bow', 'tw_ballista', 'tw_fire', 'tw_trebuchet', 'tw_cannon', 'tw_mortar', 'tw_tesla', 'tw_laser'];
+
+/** Knoten, der den Turmplatz `t_<ring>_<n>` bebaut. */
+export const towerSlotNode = (ring: MapRingId, n: number): string => `tp_${ring}_${n}`;
 
 /**
  * Bau-Reihenfolge der Türme einer Reihe: zuerst die Wellen-Seite (Süden), dann gegenüber, dann die Seiten,

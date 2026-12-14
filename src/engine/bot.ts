@@ -97,6 +97,10 @@ export interface BotOptions {
    * besetzt sind; 'line' bleibt möglichst bei der ersten Verzweigung (älteste Linie zuerst).
    */
   promote?: 'need' | 'line';
+  /**
+   * Runde 3, Phase 8: Welche Spezialisierung der Bot je Turm kauft (Index in der Liste des Typs; zwei Bots, zwei Wege).
+   */
+  fortSpec?: number;
 }
 
 /** Bewertung: wie „teuer“ ist ein Kauf gemessen am aktuellen Bestand? Kleiner = eher kaufen. */
@@ -385,6 +389,8 @@ export function runBot(content: Content, opt: BotOptions): BotReport {
       const pref = c.options.find((o) => o.id === 'damage') ?? c.options[0];
       g.choose(c.id, pref.id);
     }
+    // Runde 3, Phase 8: Festung – Schäden ab 20 % reparieren, Spezialisierungen kaufen
+    manageFort(g, opt.fortSpec ?? 0, saving);
     // Kluger Spieler: Verarbeiter pausieren, die Rohstoffe für das nächste Ziel auffressen
     managePauses(g, content, saving);
     // Militär: ausbilden bis zur Platzgrenze (Strategie je Bot)
@@ -798,6 +804,23 @@ function managePromotions(g: Game, mode: 'need' | 'line') {
 
 /** Nach einer Niederlage: dieselbe Welle erst wieder, wenn das Dorf spürbar stärker ist (Runde 3, Phase 2). */
 const lostAt = new WeakMap<Game, { wave: number; levels: number }>();
+
+/** Runde 3, Phase 8: Reparaturen ab 20 % Schaden (stärkster zuerst), dann je Turmplatz die gewählte Spezialisierung. */
+function manageFort(g: Game, pick: number, saving: Set<string>) {
+  for (const d of g.damaged()) {
+    if (d.dmg < 0.2) break;
+    const info = g.repairInfo(d.id);
+    if (info?.ok) g.repair(d.id);
+  }
+  for (const n of g.slotNodes()) {
+    if (g.node(n.id).level < 3 || g.slotSpec(n.id) || g.state.fort.slots[n.id]?.spec) continue;
+    const specs = (g.slotType(n.id)?.specs ?? []).filter((x) => x.minLevel <= g.node(n.id).level);
+    const want = specs[Math.min(pick, specs.length - 1)];
+    if (!want) continue;
+    const info = g.specInfo(n.id, want.id);
+    if (info.ok && !Object.keys(info.cost).some((r) => saving.has(r))) g.buySpec(n.id, want.id);
+  }
+}
 
 function playWaves(g: Game) {
   const w = g.state.waves;

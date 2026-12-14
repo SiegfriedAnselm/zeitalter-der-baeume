@@ -24,7 +24,9 @@ export const goals: GoalDef[] = [
   { text: 'Erforsche „Feuer machen“ im Reich Wissen.', done: { flag: 'research:firemaking' }, cat: 'r_stone' },
   { text: 'Drehe am Lagerfeuer 3 Seile.', done: { stat: 'made:ropes', gte: 3 }, progress: { stat: 'made:ropes', gte: 3 }, cat: 'lore' },
   { text: 'Ein Held für das Dorf: Wähle im Reich Held seine Klasse.', done: { flag: 'choice:heroClass' }, cat: 'hero_class' },
-  { text: 'Plünderer warten am Waldrand. Errichte zuerst eine Palisade.', done: { node: 'd_wall' }, cat: 'def_walls' },
+  { text: 'Plünderer warten am Waldrand. Errichte zuerst eine Palisade.', done: { node: 'd_wall' }, cat: 'def_kern' },
+  // Runde 3, Phase 8: Türme stehen einzeln auf Turmplätzen – Turm 1 steht auf der Seite, aus der die Wellen kommen
+  { text: 'Baue Turm 1 im Kern – er steht im Süden, wo die Plünderer kommen.', done: { node: 'tp_kern_1' }, cat: 'def_kern' },
   { text: 'Stelle einen Steinsammler ein.', done: { node: 'stonecollector' }, cat: 'stone' },
   { text: 'Erforsche „Werkzeugbau“ und baue den Werkplatz.', done: { node: 'workbench' }, cat: 'tools' },
   { text: 'Tippe oben auf „Wellen“, starte die Welle, wenn du bereit bist, und wehre drei Wellen ab.', done: { stat: 'waves.won', gte: 3 }, progress: { stat: 'waves.won', gte: 3 }, waves: true },

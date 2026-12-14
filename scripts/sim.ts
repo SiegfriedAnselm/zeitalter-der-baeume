@@ -256,7 +256,7 @@ for (const [ageN, bronze] of [[2, report.ageRes[2]], [3, report.ageRes[3]]] as c
   console.log(`  ${check(idleOf(a) <= 300)} längster Stillstand in Epoche 4: ${fmtTime(idleOf(a))}`);
   console.log(`     Epoche 5: Tribut ${t(e5?.tribute)}, Meilenstein ${t(e5?.milestone)}, erreicht ${t(a.ages.find((x) => x.age === 5)?.t)}; Truppen: ${Object.entries(g.state.army.units).map(([u, x]) => `${u} ${x.plain + x.geared}`).join(', ')}`);
   if (!args.includes('--one')) {
-    const b = runBot(content, { seconds: h6 * 3600, game: startE4(), energy: 'off', dump: 'off' });
+    const b = runBot(content, { seconds: h6 * 3600, game: startE4(), energy: 'off', dump: 'off', fortSpec: 1 });
     const gb = b.game!;
     console.log(`  Zwei Bots (${h6} h ab Epoche 4): „Wasser verteilen + ablassen“ gegen „keine Energie-Automatik, nie ablassen“`);
     console.log(`     verteilen: Level ${a.final.levels}, Eisenbarren ${made('iron')}, Brot ${made('bread')}, längster Stillstand ${fmtTime(idleOf(a))}`);
@@ -272,6 +272,21 @@ for (const [ageN, bronze] of [[2, report.ageRes[2]], [3, report.ageRes[3]]] as c
   }
   // Truppen befördern und Miliz-Ränge (Bot nutzt beides)
   console.log(`     Beförderungen Truppen: ${Math.round(g.stat('army.promoted').toNumber())} (Epoche 4), entlassen ${Math.round(g.stat('army.dismissed').toNumber())}`);
+  // Runde 3, Phase 8: Festung – Turmplätze, Typen, Spezialisierungen, Munition, Schäden und Reparaturen
+  console.log('\nRunde 3, Phase 8 – Festung (Haupt-Lauf · Lauf ab Epoche 4):');
+  for (const [name, gg] of [['Haupt-Lauf', report.game!], ['ab Epoche 4', g]] as const) {
+    const slots = gg.slotNodes().filter((n) => gg.isBuilt(n.id));
+    const types: Record<string, number> = {};
+    for (const n of slots) {
+      const k = (gg.slotType(n.id)?.name ?? '?') + (gg.slotSpec(n.id) ? ` (${gg.slotSpec(n.id)!.name})` : '');
+      types[k] = (types[k] ?? 0) + 1;
+    }
+    const ammo = Object.entries(gg.state.stats).filter(([k]) => k.startsWith('ammo:')).map(([k, v]) => `${resName(k.slice(5))} ${Math.round(v.toNumber())}`);
+    const n = (k: string) => Math.round(gg.stat(k).toNumber());
+    console.log(`     ${name}: ${slots.length} Turmplätze gebaut (${Object.entries(types).map(([k, v]) => `${v}× ${k}`).join(', ') || '–'})`);
+    console.log(`        Munition verbraucht: ${ammo.join(', ') || '–'} · Schäden ${n('fort.damaged')}, Reparaturen ${n('fort.repairs')}, Spezialisierungen ${n('fort.specs')}, jetzt beschädigt ${gg.damaged().length}`);
+    console.log(`        Mauern: ${gg.fortWalls().map((w) => `${gg.nodeName(w.node)} ${Math.round(w.hp)}/${Math.round(w.max)}`).join(', ')}`);
+  }
 }
 
 // Stillstand über die ganze Simulation (UMBAU-PLAN 3: nach den ersten 30 min höchstens 5 min)

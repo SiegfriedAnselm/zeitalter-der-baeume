@@ -712,3 +712,19 @@ ul.plain { list-style: none; padding: 0; margin: 6px 0; }
 .wounded li { gap: 8px; align-items: center; margin-top: 0; }
 .wounded .wname { min-height: 44px; display: inline-flex; align-items: center; }
 .promochip { min-height: 44px; min-width: 44px; justify-content: center; margin-right: 4px; white-space: nowrap; background: #5f8a3a; color: #fff; border: none; font-weight: 600; flex: none; }
+
+/* Runde 3, Phase 8: Festung – Reihen-Tabs, Turmplatz, Reparatur */
+.forttabs { display: flex; gap: 6px; margin: 0 0 6px; }
+.forttab { flex: 1; min-height: 44px; border-radius: 10px; border: 1px solid var(--line); background: var(--panel2); color: var(--ink); font: inherit; font-weight: 600; }
+.forttab small { font-weight: 400; color: var(--mute); font-size: 12px; }
+.forttab.on { border-color: var(--c, var(--focus)); background: color-mix(in srgb, var(--c, var(--focus)) 22%, var(--panel2)); }
+.forttab:disabled { opacity: .55; }
+.slotblock { margin-top: 10px; }
+.slottypes { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0 6px; }
+.slottypes .btn { min-height: 44px; }
+.slottypes .btn.on { border-color: var(--c); background: color-mix(in srgb, var(--c) 22%, var(--panel2)); color: var(--ink); }
+.slotblock .option { position: relative; }
+.slotblock .option .tagline { position: static; order: -1; }
+.slotblock .option.dim { opacity: .6; }
+.slotblock .options { margin-bottom: 8px; }
+.repairblock { margin: 8px 0; }

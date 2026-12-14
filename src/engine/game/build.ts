@@ -6,6 +6,7 @@
 import type { BuildOrder, Id, Resident } from '../types';
 import { assignedTo, autoAssign, gainXp, isWounded, jobLevel, learnRate } from '../residents';
 import type { Game } from '../game';
+import { repaired } from './fort';
 
 /** Hat dieser Knoten Bauzeit? (Gebäude-Reiche, außer Sofort-Kategorien und Fähigkeiten; `NodeDef.build` überstimmt.) */
 export function hasBuildTime(game: Game, id: Id): boolean {
@@ -124,8 +125,17 @@ export function tickBuild(game: Game, dt: number): boolean {
   }
   if (!done.length) return false;
   game.state.build.queue = q.filter((o) => !done.includes(o));
-  for (const o of done) game.finishLevel(o.id, o.tier, o.level, true);
+  for (const o of done) finishOrder(game, o);
   return true;
+}
+
+/** Fertiger Auftrag: Level heben – oder (Runde 3, Phase 8) die Reparatur abschließen. */
+function finishOrder(game: Game, o: BuildOrder) {
+  if (o.repair) repaired(game, o.id);
+  else game.finishLevel(o.id, o.tier, o.level, true);
+  // Nach einem fertigen Bau ändern sich die nächsten Kosten: Bedarf der Rezept-Automatik sofort neu berechnen
+  // (die Offline-Nachrechnung frischt ihn sonst nur alle 10 min auf und stellt zu lange das Falsche her)
+  game.stockNeedAt = Infinity;
 }
 
 /**
@@ -149,7 +159,7 @@ export function cancelBuild(game: Game, id: Id): boolean {
   if (!o) return false;
   game.state.build.queue = game.state.build.queue.filter((x) => x !== o);
   for (const [r, v] of Object.entries(o.cost)) game.gain(r, v);
-  game.log(`Bau abgebrochen: ${game.nodeName(id)} Level ${o.level} – die Kosten kommen zurück.`, 'info');
+  game.log(`${o.repair ? 'Reparatur' : 'Bau'} abgebrochen: ${game.nodeName(id)}${o.repair ? '' : ` Level ${o.level}`} – die Kosten kommen zurück.`, 'info');
   game.markDirty();
   return true;
 }
@@ -159,7 +169,7 @@ export function finishBuilds(game: Game): number {
   let n = 0;
   for (let guard = 0; guard < 1000 && game.state.build.queue.length; guard++) {
     const o = game.state.build.queue.shift()!;
-    game.finishLevel(o.id, o.tier, o.level, true);
+    finishOrder(game, o);
     n++;
   }
   return n;

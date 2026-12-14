@@ -257,6 +257,8 @@ export interface CategoryDef {
   energy?: Id;
   /** Runde 3, Phase 6: Logistik – Ebene 3 zeigt zusätzlich die Lieferung (Träger, Karren, Straßen). */
   transport?: boolean;
+  /** Runde 3, Phase 8: Reihe der Festung (kern/stadt/ring) – Ebene 3 zeigt die Tabs Kern, Stadt, Ring. */
+  fortRow?: Id;
 }
 
 /** Beruf (Gilden). Kettenglieder nennen ihren Beruf in `NodeDef.job`. */
@@ -399,6 +401,13 @@ export interface NodeDef {
   builders?: boolean;
   /** Runde 3, Phase 3.6: Bauzeit erzwingen (true) oder abschalten (false); fehlt = nach Reich/Kategorie (`balance.build`). */
   build?: boolean;
+  /**
+   * Runde 3, Phase 8: Der Knoten ist ein Turmplatz (Reihe kern/stadt/ring, Nummer ab 1 in Bau-Reihenfolge). Typ und
+   * Spezialisierung stehen im Spielstand (`fort.slots`), die Stärke je Level im Effekt `slot.<id>`.
+   */
+  towerSlot?: { row: Id; index: number };
+  /** Runde 3, Phase 8: Mauer der Festung (Reihe kern/stadt/ring); ihr Leben kommt aus dem Stat `wallKey`. */
+  fortWall?: { row: Id };
   /**
    * Runde 3, Phase 5: Energie-Anschluss – je Energie-Art der Bonus auf das Tempo (0,5 = +50 %), solange der Spieler dem
    * Gebäude eine Einheit dieser Art zuteilt. Ohne Energie läuft es mit Grundtempo. Gilt für alle Stufen der Linie.
@@ -640,6 +649,8 @@ export interface Balance {
   army: ArmyBalance;
   /** Runde 3, Phase 3.6: Bauzeiten, Bauschlange, Bauarbeiter. */
   build: BuildBalance;
+  /** Runde 3, Phase 8: Festung – Schaden, Reparatur, Munition, Abdeckung der Türme je Richtung. */
+  fort: FortBalance;
   /**
    * Runde 3, Phase 5: Verderb ab Epoche `fromAge`; Verdorbenes wird zum Gut `into` (1 : 1). Offline verdirbt es so
    * gebremst wie die Produktion läuft.
@@ -695,6 +706,47 @@ export interface BuildOrder {
   total: number;
   done: number;
   cost: Record<Id, Decimal>;
+  /** Runde 3, Phase 8: Reparatur statt Ausbau – fertig setzt den Schaden auf 0 (Level bleibt). */
+  repair?: boolean;
+}
+
+/** Runde 3, Phase 8 (SPIELDESIGN 13): Festung – alle Zahlen zu Schaden, Reparatur, Munition und Richtungen. */
+export interface FortBalance {
+  /** Reparatur kostet diesen Anteil der Kosten des aktuellen Levels (× Schaden) … */
+  repairShare: number;
+  /** … und braucht diesen Anteil der Bauzeit des aktuellen Levels (× Schaden). */
+  repairTime: number;
+  /** Mauer: Anteil des im Kampf verlorenen Lebens, der als Schaden bleibt; höchstens `wallMaxDmg`. */
+  wallKeep: number;
+  wallMaxDmg: number;
+  /** Zwischen den Wellen bessert die Ausbesserung (Stat `wall.repair`) so viel × je Sekunde aus. */
+  restRepair: number;
+  /** Türme: Schaden nach einer Niederlage bzw. je verlorenem Mauer-Anteil nach einem Sieg (× Abdeckung der Seite). */
+  towerLoss: number;
+  towerWin: number;
+  /** Niederlage: so viele Gebäude (Grundwert + je Epoche) nehmen `plunderDmg` Schaden; ungeschützte zählen ×`openWeight`. */
+  plunder: number;
+  plunderPerAge: number;
+  plunderDmg: number;
+  openWeight: number;
+  /** Ohne Munition schießt ein Turm mit diesem Anteil seines Schadens. */
+  noAmmo: number;
+  /** Abdeckung: Faktor auf den Schaden eines Turms je Winkelabstand zur Angriffsrichtung ([bis Grad, Faktor], aufsteigend). */
+  cover: Array<[number, number]>;
+  /** Bis zu dieser Epoche kommen die Wellen nur von `side`, danach von allen `sides`. */
+  oneSideUntil: number;
+  side: number;
+  sides: number[];
+}
+
+/** Runde 3, Phase 8 (Spielstand 30): Festung – Typ und Spezialisierung je Turmplatz, Schaden je Knoten. */
+export interface FortState {
+  /** Turmplatz → gewählter Typ (fehlt = automatisch der stärkste) und gekaufte Spezialisierung (Option des Typs). */
+  slots: Record<Id, { type?: Id; spec?: Id }>;
+  /** Schaden je Knoten (Grundkennung bei Stufen): 0 = heil, 1 = zerstört. */
+  dmg: Record<Id, number>;
+  /** Zufall für Plünderungen (mulberry32). */
+  rng: number;
 }
 
 export interface ArmyBalance {
@@ -940,6 +992,8 @@ export interface GameState {
   energy?: Record<Id, Id>;
   /** Nahrung (Runde 3, Phase 2): Reihenfolge beim Essen je Sammel-Vorrat (fehlt = zuerst, was am schnellsten verdirbt). */
   eatOrder?: Record<Id, Id[]>;
+  /** Runde 3, Phase 8 (Spielstand 30): Festung (Turmplätze, Schaden). */
+  fort: FortState;
   log: LogEntry[];
 }
 

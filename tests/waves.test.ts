@@ -109,24 +109,31 @@ describe('Verteidigung und Wellen', () => {
     g.state.age = 3;
     expect(anyFlying(60, 66)).toBe(true);
     g.choose('heroClass', 'melee');
+    // Runde 3, Phase 8: der Holzturm steht auf einem Turmplatz
     g.state.nodes.tw_wood = { tier: 1, level: 1 };
+    g.state.nodes.d_wall = { tier: 1, level: 1 };
+    g.state.nodes.tp_kern_1 = { tier: 1, level: 1 };
     g.recompute();
     const d = defenders(g);
     expect(d.find((x) => x.id === 'hero')!.antiAir).toBe(false);
-    expect(d.find((x) => x.id === 'wood')!.antiAir).toBe(true);
+    expect(d.find((x) => x.id === 'tp_kern_1')!.antiAir).toBe(true);
   });
 
-  it('Turm-Spezialisierung erscheint ab Level 2 und wirkt', () => {
+  // Runde 3, Phase 8 (AS B.5): Die Spezialisierung je Turmtyp (Wahl ab Level 2) ist abgelöst durch die Spezialisierung
+  // je einzelnem Turm ab Level 3 – gleiche Aussage: erscheint erst ab einem Level und wirkt.
+  it('Turm-Spezialisierung erscheint ab Level 3 und wirkt', () => {
     const g = ready();
-    g.state.nodes.tw_wood = { tier: 1, level: 1 };
+    g.state.nodes.d_wall = { tier: 1, level: 1 };
+    g.state.nodes.tp_kern_1 = { tier: 1, level: 2 };
+    g.state.res.logs = D(1000);
+    g.state.res.ropes = D(1000);
     g.recompute();
-    expect(g.isVisible('spec_wood')).toBe(false);
-    g.state.nodes.tw_wood = { tier: 1, level: 2 };
+    expect(g.specInfo('tp_kern_1', 'double').block).toBe('level');
+    g.state.nodes.tp_kern_1 = { tier: 1, level: 3 };
     g.recompute();
-    g.checkDiscoveries(true);
-    const before = defenders(g).find((x) => x.id === 'wood')!.dps;
-    expect(g.choose('spec_wood', 'damage')).toBe(true);
-    expect(defenders(g).find((x) => x.id === 'wood')!.dps).toBeCloseTo(before * 1.6);
+    const before = defenders(g).find((x) => x.id === 'tp_kern_1')!.targets;
+    expect(g.buySpec('tp_kern_1', 'double')).toBe(true);
+    expect(defenders(g).find((x) => x.id === 'tp_kern_1')!.targets).toBe(before + 1);
   });
 
   it('Wachglocke schaltet Auto-Wellen frei', () => {

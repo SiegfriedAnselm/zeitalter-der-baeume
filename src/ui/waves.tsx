@@ -10,6 +10,7 @@ import { Icon } from './icons';
 import { store, useStore } from './store';
 import { wavesLink } from '../map3d/link';
 import { AbilityButton } from './views/hero';
+import { DamageReport } from './fort';
 
 function Bar({ value, max, cls }: { value: number; max: number; cls: string }) {
   const p = Math.max(0, Math.min(1, max > 0 ? value / max : 0));
@@ -177,7 +178,11 @@ export function WavePanel() {
       </div>
       <Abilities />
       {/* Runde 3, Phase 2.6 (Spieltest Bild 17/18): auf den ersten Blick nur Mauer-Leben und das letzte Ergebnis */}
-      <p class="small wp-wall">Mauer <b>{fmt(D(wallMaxHp(g)))}</b> Leben</p>
+      <p class="small wp-wall">
+        Mauer <b>{fmt(D(wallMaxHp(g)))}</b> Leben
+        {/* Runde 3, Phase 8: mehrere Mauern = Schichten, von außen nach innen */}
+        {g.fortWalls().length > 1 && <span class="mute"> ({g.fortWalls().map((w) => `${g.content.combat.fort.rows.find((r) => r.id === w.row)?.name}: ${fmt(D(w.hp))}`).join(' · ')})</span>}
+      </p>
       {last && (
         <p class={'small wp-last ' + (last.won ? 'ok' : 'bad')}>
           {last.won
@@ -189,6 +194,13 @@ export function WavePanel() {
       {last && (
         <p class={'small wp-losses ' + (lossText ? 'warn' : 'mute')}>
           {lossText ? `Verluste: ${lossText}` : 'Keine eigenen Verluste.'}
+        </p>
+      )}
+      {/* Runde 3, Phase 8: Schäden auf einen Blick, die Liste mit Sprung steht in den Details */}
+      {g.damaged().length > 0 && (
+        <p class="small warn wp-damage">
+          {g.damaged().length} {g.damaged().length === 1 ? 'Bauwerk beschädigt' : 'Bauwerke beschädigt'} – antippen in den Details, dort reparieren
+          {last?.ammoShort ? ' · Munition fehlte' : ''}
         </p>
       )}
       <button class="btn ghost wp-more" aria-expanded={details} onClick={() => setDetails(!details)}>
@@ -260,7 +272,7 @@ function BattleReport({ r }: { r: WaveResult }) {
   const types = g.content.combat.dmgTypes;
   const ids = [...new Set([...Object.keys(r.dealt ?? {}), ...Object.keys(r.blocked ?? {})])].filter((id) => (r.dealt?.[id] ?? 0) + (r.blocked?.[id] ?? 0) >= 0.5);
   const worn = Object.entries(r.worn ?? {}).filter(([, v]) => v > 0);
-  if (!ids.length && !worn.length && !r.unequipped && !r.eaten && !r.hungry) return null;
+  if (!ids.length && !worn.length && !r.unequipped && !r.eaten && !r.hungry && !r.damaged?.length && !r.ammoShort) return null;
   return (
     <>
       {ids.length > 0 && (
@@ -296,6 +308,8 @@ function BattleReport({ r }: { r: WaveResult }) {
           )}
         </dl>
       )}
+      {/* Runde 3, Phase 8: Schäden an Mauern, Türmen und Gebäuden, fehlende Munition */}
+      <DamageReport damaged={r.damaged} ammoShort={r.ammoShort} />
     </>
   );
 }

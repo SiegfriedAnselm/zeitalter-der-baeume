@@ -6,6 +6,7 @@ import { deserialize, serialize } from '../state';
 import { applyLosses, feedArmy, wearGear } from '../army';
 import { estimateWave, finishBattle, startBattle, stepBattle } from '../combat';
 import { woundResidents } from '../residents';
+import { afterBattle, tickFort } from './fort';
 
 import type { Game, WavePrediction } from '../game';
 
@@ -24,6 +25,8 @@ export function tickWaves(game: Game, dt: number) {
     runBattle(game, dt * (w.speed === 2 ? 2 : 1), dt);
     return;
   }
+  // Runde 3, Phase 8: zwischen den Wellen bessert die Ausbesserung die Mauern aus
+  tickFort(game, dt);
   // Wellen starten nie von selbst – nur die selbst eingeschaltete Automatik (Wachglocke) startet sie.
   if (w.auto && game.canAutoWave() && t >= w.restUntil) {
     game.startWave();
@@ -120,6 +123,9 @@ export function endBattle(game: Game, won: boolean) {
   result.worn = wear.worn;
   result.unequipped = wear.unequipped;
   result.eaten = b.eaten ?? 0;
+  // Runde 3, Phase 8: Schaden an Mauern, Türmen und Gebäuden; fehlende Munition ins Ergebnis
+  result.damaged = afterBattle(game, b, won);
+  if (b.ammoShort) result.ammoShort = b.ammoShort;
   if (won) {
     w.best = Math.max(w.best, b.wave);
     w.next = b.wave + 1;
@@ -143,7 +149,10 @@ export function predictWave(game: Game, wave = game.state.waves.next): WavePredi
   const army = Object.values(game.state.army.units).reduce((n, t) => n + t.plain * 1 + t.geared * 1000, 0);
   const militia = game.state.residents.list.filter((r) => r.at === game.content.combat.militia?.node && !(r.woundedUntil! > game.state.time)).length;
   // Runde 3, Phase 2: höchstens 30 s alt – Munition, Ausrüstung und Verwundete ändern sich auch ohne neue Level
-  const key = `${wave}|${game.totalLevels}|${game.state.age}|${Object.keys(game.state.flags).length}|${army}|${militia}|${Math.floor(game.state.time / 30)}`;
+  // Runde 3, Phase 8: Turmtypen, Spezialisierungen und Schäden ändern die Prognose ebenfalls
+  const fort = game.state.fort;
+  const fk = `${JSON.stringify(fort.slots)}|${Object.values(fort.dmg).reduce((s, v) => s + v, 0).toFixed(3)}`;
+  const key = `${wave}|${game.totalLevels}|${game.state.age}|${Object.keys(game.state.flags).length}|${army}|${militia}|${Math.floor(game.state.time / 30)}|${fk}`;
   if (game.predictCache?.key === key) return game.predictCache.value;
   const copy = { ...game.state, waves: { ...game.state.waves, battle: null }, abilities: {} };
   const clone = new (game.constructor as typeof Game)(game.content, deserialize(serialize(copy), game.content));

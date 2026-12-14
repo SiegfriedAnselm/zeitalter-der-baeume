@@ -1,5 +1,6 @@
 // Tick, Rezepte und Puffer, Verschleiß/Werkzeuge, Lebensraum (Wald), Auslastung, Wird-gebraucht-für.
 // Teil der Klasse Game (../game.ts): Game reicht die Methoden hierher weiter (Runde 3, Phase 2.4).
+import { prodDamage } from './fort';
 import { D, Decimal, ZERO, dmin } from '../num';
 import { allInputs, convertInput, costResources, mainOutput, wearActive, wearOptions } from '../formulas';
 import type { Effect, Id, NodeDef, NodeState, WearOption, RecipeDef } from '../types';
@@ -50,7 +51,8 @@ export function tick(game: Game, dt: number) {
       const out = mainOutput(def.effects[r.effect])!;
       maxRuns = Math.max(0, game.stockNeed(out.res) - game.res(out.res).toNumber()) / out.amount;
     }
-    if (r) game.runRecipe(def, st, r, m, dt * game.prodScale, maxRuns);
+    // Runde 3, Phase 8: beschädigte Gebäude arbeiten anteilig langsamer, zerstörte gar nicht
+    if (r) game.runRecipe(def, st, r, m, dt * game.prodScale * prodDamage(game, def), maxRuns);
   }
   // Runde 3, Phase 5: Unterhalt der Energie (Ochsen fressen Getreide) und Verderb – offline gebremst wie die Produktion
   tickEnergy(game, dt * game.prodScale);

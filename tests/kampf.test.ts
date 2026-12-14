@@ -158,9 +158,13 @@ describe('Phase 7 – Eigenschaften im Kampf', () => {
 
   it('Getarnte trifft niemand, bis sie ganz nah sind (ohne Erkennung)', () => {
     const g = ready(6);
+    // Runde 3, Phase 8: Ein Turm braucht einen Turmplatz; der Platz nimmt automatisch den stärksten Typ (Bogen)
     g.state.nodes.tw_bow = { tier: 1, level: 3 };
+    g.state.nodes.d_wall = { tier: 1, level: 1 };
+    g.state.nodes.tp_kern_1 = { tier: 1, level: 3 };
     g.recompute();
-    expect(defenders(g).some((d) => d.id === 'bow')).toBe(true);
+    expect(g.slotType('tp_kern_1')?.id).toBe('bow');
+    expect(defenders(g).some((d) => d.id === 'tp_kern_1')).toBe(true);
     const b = startBattle(g, 300);
     const e = lone(g, { traits: ['camo'], dist: 40 });
     b.enemies = [e];

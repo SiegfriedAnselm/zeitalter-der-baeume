@@ -2,6 +2,7 @@ import { levelCost } from '../engine/formulas';
 import { D } from '../engine/num';
 import { newResident } from '../engine/residents';
 import type { Content, NodeDef, ResidentsState } from '../engine/types';
+import { mapTowerNodes } from './map';
 
 /**
  * v6 → v7 (Umbau Phase 2): Getreide, Mehl und Brot werden zu Nahrung.
@@ -507,4 +508,50 @@ function v28to29(s: any): any {
   return { ...s, version: 29, waves: { ...w, battle: null, restUntil: 0 }, log: [...(s.log ?? []), note] };
 }
 
-export const saveMigrations: Content['saveMigrations'] = { 6: v6to7, 8: v8to9, 9: v9to10, 10: v10to11, 11: v11to12, 13: v13to14, 15: v15to16, 18: v18to19, 19: v19to20, 21: v21to22, 22: v22to23, 23: v23to24, 24: v24to25, 25: v25to26, 26: v26to27, 27: v27to28, 28: v28to29 };
+/**
+ * v29 → v30 (0.12.0, Runde 3 Phase 8): Festung. Türme stehen einzeln auf Turmplätzen; die alten Turm-Knoten (je Typ
+ * ein Turm) werden zu Turmtypen. Jeder gebaute alte Turm wird ein Turm im Kern (Plätze in Bau-Reihenfolge, alte
+ * Reihenfolge `mapTowerNodes`) mit seinem Typ und dem Level der aktiven Stufe (höchstens 5). Die Palisade mit
+ * Speerstellung gibt es jetzt von Anfang an. Die alten Spezialisierungen je Turmtyp entfallen (neu: je Turm ab Level 3).
+ */
+function v29to30(s: any): any {
+  const nodes = { ...(s.nodes ?? {}) };
+  const flags = { ...(s.flags ?? {}) };
+  const slots: Record<string, { type?: string }> = {};
+  const notes: string[] = [];
+  const levelOf = (base: string) => {
+    let lvl = 0;
+    for (const [id, n] of Object.entries<any>(nodes)) if ((id === base || id.startsWith(base + '_t')) && (n?.level ?? 0) > 0 && !n.off) lvl = Math.max(lvl, n.level);
+    if (!lvl && (nodes[base]?.level ?? 0) > 0) lvl = nodes[base].level;
+    return lvl;
+  };
+  let k = 0;
+  for (const base of mapTowerNodes) {
+    const lvl = levelOf(base);
+    if (!lvl || k >= 8) continue;
+    k++;
+    const slot = `tp_kern_${k}`;
+    nodes[slot] = { tier: 1, level: Math.min(5, lvl) };
+    slots[slot] = { type: base.replace(/^tw_/, '') };
+  }
+  if (!((nodes.tw_wood?.level ?? 0) > 0)) nodes.tw_wood = { ...(nodes.tw_wood ?? {}), tier: 1, level: 1 };
+  let specs = 0;
+  for (const key of Object.keys(flags))
+    if (key.startsWith('choice:spec_')) {
+      delete flags[key];
+      specs++;
+    }
+  if (k) notes.push(`Festung: Deine ${k} Türme stehen jetzt einzeln auf Turmplätzen im Kern (Verteidigung › Kern). Typen wählst du je Turm.`);
+  if (specs) notes.push('Die Spezialisierungen je Turmtyp gibt es nicht mehr – ab Level 3 spezialisierst du jeden Turm einzeln.');
+  const t = s.time ?? 0;
+  return {
+    ...s,
+    version: 30,
+    nodes,
+    flags,
+    fort: { slots, dmg: {}, rng: (s.residents?.rng ?? 0) ^ 0x5eed8 },
+    log: [...(s.log ?? []), ...notes.map((text) => ({ t, text, kind: 'info' }))],
+  };
+}
+
+export const saveMigrations: Content['saveMigrations'] = { 6: v6to7, 8: v8to9, 9: v9to10, 10: v10to11, 11: v11to12, 13: v13to14, 15: v15to16, 18: v18to19, 19: v19to20, 21: v21to22, 22: v22to23, 23: v23to24, 24: v24to25, 25: v25to26, 26: v26to27, 27: v27to28, 28: v28to29, 29: v29to30 };

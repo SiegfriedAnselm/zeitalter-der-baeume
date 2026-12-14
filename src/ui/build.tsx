@@ -34,7 +34,7 @@ export function BuildBar() {
   return (
     <button class="goalbar buildline" onClick={() => s.select({ kind: 'build' })} aria-label={`Bauschlange öffnen: ${q.length} Aufträge`}>
       <Icon name="hammer" />
-      <span class="bl-name">{g.nodeName(o.id)} L{o.level}</span>
+      <span class="bl-name">{g.nodeName(o.id)} {o.repair ? 'Reparatur' : `L${o.level}`}</span>
       <Bar value={o.done / o.total} />
       <span class="gp">{fmtTime(g.buildLeft(o.id))}{more > 0 ? ` · +${more}` : ''}</span>
     </button>
@@ -52,7 +52,7 @@ function OrderRow({ id, idx }: { id: Id; idx: number }) {
     <li class="border-row">
       <div class="row">
         <button class="linkbtn" style={{ minHeight: 44 }} onClick={() => s.jump({ kind: 'node', id })}>
-          {g.nodeName(id)} → Level {o.level}
+          {g.nodeName(id)} {o.repair ? '– Reparatur' : `→ Level ${o.level}`}
         </button>
         <span class="mute small" style={{ marginLeft: 'auto' }}>{running ? 'noch ' : 'wartet · ca. '}{fmtTime(g.buildLeft(id))}</span>
       </div>
@@ -148,7 +148,7 @@ export function NodeBuild({ id }: { id: Id }) {
       <div class="nodebuild">
         <div class="row">
           <Icon name="hammer" />
-          <b>{running ? `Wird gebaut: Level ${o.level}` : `Wartet in der Bauschlange: Level ${o.level}`}</b>
+          <b>{o.repair ? (running ? 'Wird repariert' : 'Reparatur wartet in der Bauschlange') : running ? `Wird gebaut: Level ${o.level}` : `Wartet in der Bauschlange: Level ${o.level}`}</b>
           <span class="mute small" style={{ marginLeft: 'auto' }}>{running ? 'noch ' : 'ca. '}{fmtTime(g.buildLeft(id))}</span>
         </div>
         <Bar value={o.done / o.total} waiting={!running} />

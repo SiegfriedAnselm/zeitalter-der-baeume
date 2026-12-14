@@ -35,8 +35,8 @@ Stand: Runde 3, Phase 1.5. **Erzeugt aus `src/data/map.ts`** mit `npm run karte:
 | ID | Ring | Radius | Knoten | Epoche |
 |---|---|---|---|---|
 | w_inner | Kern | 25 m | d_wall | 1 |
-| w_middle | Stadt | 56 m | *geplant:* d_wall2 | 4 |
-| w_outer | Ring | 106 m | *geplant:* d_wall3 | 6 |
+| w_middle | Stadt | 56 m | d_wall2 | 3 |
+| w_outer | Ring | 106 m | d_wall3 | 6 |
 
 Baustoff je Stufe: 1 palisade, 2 earth, 3 stone, 4 castle, 5 fortress, 6 bastion, 7 star, 8 bunker, 9 forcefield, 10 ward.
 
@@ -45,7 +45,8 @@ Turmplätze in Bau-Reihenfolge (Wellenseite, gegenüber, Seiten, Diagonalen):
 - Stadt (56 m, Mauer w_middle): t_stadt_1 180°, t_stadt_2 0°, t_stadt_3 90°, t_stadt_4 270°, t_stadt_5 120°, t_stadt_6 210°, t_stadt_7 30°, t_stadt_8 300°, t_stadt_9 240°, t_stadt_10 330°, t_stadt_11 60°, t_stadt_12 150°
 - Ring (106 m, Mauer w_outer): t_ring_1 180°, t_ring_2 0°, t_ring_3 90°, t_ring_4 270°, t_ring_5 135°, t_ring_6 225°, t_ring_7 45°, t_ring_8 315°, t_ring_9 202.5°, t_ring_10 247.5°, t_ring_11 292.5°, t_ring_12 337.5°, t_ring_13 22.5°, t_ring_14 67.5°, t_ring_15 112.5°, t_ring_16 157.5°
 
-Bis Phase 8 ist jeder Turmtyp ein Turm und belegt den nächsten Platz: tw_wood, tw_bow, tw_ballista, tw_fire, tw_trebuchet, tw_cannon, tw_mortar, tw_tesla, tw_laser.
+Seit Phase 8 bebaut der Knoten `tp_<reihe>_<n>` den Platz `t_<reihe>_<n>`; das Modell kommt vom Turmtyp des Platzes (Verteidigung › Turmtypen).
+Alte Turmtypen vor Phase 8 (Migration v29 → v30 auf Kern 1–8): tw_wood, tw_bow, tw_ballista, tw_fire, tw_trebuchet, tw_cannon, tw_mortar, tw_tesla, tw_laser.
 
 ## Plätze
 

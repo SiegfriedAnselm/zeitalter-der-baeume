@@ -117,6 +117,7 @@ import * as flowsMod from './game/flows';
 import * as build from './game/build';
 import * as energy from './game/energy';
 import * as logistics from './game/logistics';
+import * as fort from './game/fort';
 
 export class Game {
   readonly content: Content;
@@ -879,6 +880,72 @@ export class Game {
 
   isBuilding() {
     return this.state.build.queue.length > 0;
+  }
+
+  // ------------------------------------------------------------ Festung (Runde 3, Phase 8)
+
+  slotNodes() {
+    return fort.slotNodes(this);
+  }
+
+  towerTypes() {
+    return fort.towerTypes(this);
+  }
+
+  slotType(id: Id) {
+    return fort.slotType(this, id);
+  }
+
+  slotPinned(id: Id) {
+    return fort.slotPinned(this, id);
+  }
+
+  slotSpec(id: Id) {
+    return fort.slotSpec(this, id);
+  }
+
+  setSlotType(id: Id, type: Id | undefined) {
+    return fort.setSlotType(this, id, type);
+  }
+
+  specInfo(id: Id, opt: Id) {
+    return fort.specInfo(this, id, opt);
+  }
+
+  buySpec(id: Id, opt: Id) {
+    return fort.buySpec(this, id, opt);
+  }
+
+  waveDirs() {
+    return fort.waveDirs(this);
+  }
+
+  coverMean(a: number) {
+    return fort.coverMean(this, a);
+  }
+
+  dmgOf(id: Id) {
+    return fort.dmgOf(this, id);
+  }
+
+  fortWalls() {
+    return fort.fortWalls(this);
+  }
+
+  ammoNeed() {
+    return fort.ammoNeed(this);
+  }
+
+  repairInfo(id: Id) {
+    return fort.repairInfo(this, id);
+  }
+
+  repair(id: Id) {
+    return fort.repair(this, id);
+  }
+
+  damaged() {
+    return fort.damaged(this);
   }
 
   /** Runde 3, Phase 3.6: Offline läuft die Produktion gebremst, alle Zeitgeber voll (1 = normal). Nicht gespeichert. */

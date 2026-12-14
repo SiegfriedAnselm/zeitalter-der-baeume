@@ -354,11 +354,14 @@ function showInfo(obj: THREE.Object3D | null) {
     if (slot.status === 'site') body = `Baustelle im ${where}. Freigeschaltet, aber noch nicht gebaut.`;
     else body = node ? `${where} · ${stage(n, slot.tier, slot.level)}` : `${where} · ${ages[slot.tier - 1]?.name ?? ''}`;
   } else if (tower) {
-    const n = nodeDef(tower.node);
-    node = tower.node;
+    // Runde 3, Phase 8: Der Tipp springt zum Turmplatz (Typ steht im Namen)
+    const n = nodeDef(tower.slot ?? tower.node);
+    node = tower.slot ?? tower.node;
     place = tower.id;
-    title = n?.name ?? 'Turm';
-    body = `${ringName(tower.ring)} · Turmplatz ${tower.index}` + (tower.status === 'site' ? ' · Baustelle' : ` · ${stage(n, tower.tier, tower.level)}`);
+    const type = tower.node ? nodeDef(tower.node)?.name : undefined;
+    title = `${n?.name ?? 'Turm'}${type && tower.status === 'built' ? ' – ' + type : ''}`;
+    body = `${ringName(tower.ring)} · Turmplatz ${tower.index}` + (tower.status === 'site' ? ' · Baustelle' : ` · Level ${tower.level}`) +
+      (tower.dmg && tower.dmg > 0 ? ` · ${tower.dmg >= 1 ? 'zerstört' : `beschädigt ${Math.round(tower.dmg * 100)} %`}` : '');
   } else if (wall) {
     const n = nodeDef(wall.node);
     node = wall.node;
@@ -413,45 +416,82 @@ function focusSlot(id: string) {
   if (obj) showInfo(obj);
 }
 
-// ── Echte Welle (Wellen-Tafel): Gegner kommen über die Südstraße, Türme schießen ──
-interface Foe { mesh: THREE.Group; hp: number; angle: number; r: number; speed: number }
+// ── Echte Welle (Wellen-Tafel): Gegner aus dem laufenden Kampf, aus ihrer Richtung, Türme schießen ──
+// Runde 3, Phase 8: Jeder Gegner auf der Karte folgt einem Gegner des echten Kampfes (Richtung, Abstand zur vordersten
+// stehenden Mauer, Leben). Höchstens 24 werden gezeigt, die übrigen kommen nach, wenn vordere fallen.
+interface Foe { mesh: THREE.Group; idx: number; hp: number; angle: number; r: number; jitter: number }
 interface Shot { mesh: THREE.Mesh; from: THREE.Vector3; foe: Foe; t: number }
 const foes: Foe[] = [];
 const shots: Shot[] = [];
 const arrowGeo = new THREE.CylinderGeometry(0.08, 0.08, 1.4, 4);
 arrowGeo.rotateX(Math.PI / 2);
-function spawnWave(count: number) {
-  for (let i = 0; i < Math.min(24, Math.max(4, count)); i++) {
-    const m = new THREE.Group();
-    m.add(new THREE.Mesh(new THREE.ConeGeometry(0.6, 1.6, 5), mat(0x7a2a24)));
-    m.children[0].position.y = 0.8;
-    const head = new THREE.Mesh(new THREE.IcosahedronGeometry(0.38, 0), mat(0xc79a76));
-    head.position.y = 1.85;
-    m.add(head);
-    m.traverse((o) => (o.castShadow = true));
-    scene.add(m);
-    foes.push({ mesh: m, hp: 3, angle: 180 + (Math.random() - 0.5) * 18, r: 95 + i * 3 + Math.random() * 3, speed: 8 + Math.random() * 3 });
-  }
-  // Blick auf die Südseite, wo die Wellen ankommen
-  focus.set(0, 0, 45);
-  goTo('stadt');
+const FOE_MAX = 24;
+/** Meter im Kampf → Karteneinheiten (die Kampfstrecke ist länger als der Platz vor der Mauer). */
+const DIST_SCALE = 0.45;
+function makeFoe(idx: number, flying: boolean, boss: boolean): Foe {
+  const m = new THREE.Group();
+  m.add(new THREE.Mesh(new THREE.ConeGeometry(0.6, 1.6, 5), mat(boss ? 0x3a1410 : 0x7a2a24)));
+  m.children[0].position.y = 0.8;
+  const head = new THREE.Mesh(new THREE.IcosahedronGeometry(0.38, 0), mat(0xc79a76));
+  head.position.y = 1.85;
+  m.add(head);
+  if (boss) m.scale.setScalar(1.6);
+  m.userData.fly = flying ? 6 : 0;
+  m.traverse((o) => (o.castShadow = true));
+  scene.add(m);
+  // feste Streuung je Gegner (kein Zufall nötig: nur Optik)
+  return { mesh: m, idx, hp: 1, angle: 180, r: 110, jitter: ((idx * 37) % 23) - 11 };
 }
-mountWaves($('#waves'), (start, count) => {
-  if (start) spawnWave(count);
-  else for (const f of foes) f.hp = 0; // Kampf vorbei: übrige Gegner verschwinden
+function syncFoes() {
+  const b = store.game.state.waves.battle;
+  if (!b) return;
+  const walls = b.walls ?? [];
+  const frontR = walls[b.front ?? 0]?.r ?? 25;
+  const shown = new Set(foes.map((f) => f.idx));
+  for (const f of foes) {
+    const e = b.enemies[f.idx];
+    if (!e || e.hp <= 0) { f.hp = 0; continue; }
+    f.angle = (e.dir ?? 180) + f.jitter * (e.dist > 40 ? 0.3 : 1);
+    f.r = Math.min(120, frontR + 2 + Math.max(0, e.dist) * DIST_SCALE);
+  }
+  let alive = foes.filter((f) => f.hp > 0).length;
+  for (let i = 0; i < b.enemies.length && alive < FOE_MAX; i++) {
+    const e = b.enemies[i];
+    if (shown.has(i) || e.hp <= 0 || e.spawnAt > b.t) continue;
+    const f = makeFoe(i, e.flying, e.boss);
+    f.angle = (e.dir ?? 180) + f.jitter * 0.3;
+    f.r = Math.min(120, frontR + 2 + Math.max(0, e.dist) * DIST_SCALE);
+    const p = polar(f.angle, f.r);
+    f.mesh.position.set(p.x, 0, p.z);
+    foes.push(f);
+    alive++;
+  }
+}
+let focused = false;
+mountWaves($('#waves'), (start) => {
+  if (start) {
+    focused = false;
+    syncFoes();
+  } else for (const f of foes) f.hp = 0; // Kampf vorbei: übrige Gegner verschwinden
 });
 let fireCd = 0;
 function stepWave(dt: number) {
-  // Mit Mauer bleiben die Gegner davor stehen, ohne laufen sie bis an den Platz.
-  const stop = (current?.walls.find((w) => w.ring === 'kern' && w.status === 'built') ? 25 : 8) + 2;
+  syncFoes();
+  if (foes.length && !focused) {
+    // Blick auf die Seite, von der die meisten Gegner kommen
+    focused = true;
+    const a = foes[0].angle;
+    const p = polar(a, 45);
+    focus.set(p.x, 0, p.z);
+    goTo('stadt');
+  }
   for (const f of foes) {
-    if (f.r > stop) f.r = Math.max(stop, f.r - f.speed * dt);
-    // Auf der Straße zusammenlaufen, nahe der Mauer auffächern
-    const spread = f.r > 60 ? 0.25 : 1;
-    const a = 180 + (f.angle - 180) * spread;
-    const p = polar(a, f.r);
-    f.mesh.position.set(p.x, Math.abs(Math.sin(performance.now() / 120 + f.r)) * 0.25, p.z);
-    f.mesh.lookAt(0, 0, 0);
+    const p = polar(f.angle, f.r);
+    // weich zur echten Lage gleiten
+    f.mesh.position.x += (p.x - f.mesh.position.x) * Math.min(1, dt * 4);
+    f.mesh.position.z += (p.z - f.mesh.position.z) * Math.min(1, dt * 4);
+    f.mesh.position.y = (f.mesh.userData.fly ?? 0) + Math.abs(Math.sin(performance.now() / 120 + f.idx)) * 0.25;
+    f.mesh.lookAt(0, f.mesh.position.y, 0);
   }
   fireCd -= dt;
   if (fireCd <= 0 && foes.length && towerTops.length) {
@@ -467,13 +507,12 @@ function stepWave(dt: number) {
   for (let i = shots.length - 1; i >= 0; i--) {
     const s = shots[i];
     s.t += dt * 2.2;
-    const to = s.foe.mesh.position.clone().setY(1.2);
+    const to = s.foe.mesh.position.clone().setY(s.foe.mesh.position.y + 1.2);
     const p = s.from.clone().lerp(to, Math.min(1, s.t));
     p.y += Math.sin(Math.min(1, s.t) * Math.PI) * 4;
     s.mesh.lookAt(p);
     s.mesh.position.copy(p);
     if (s.t >= 1) {
-      s.foe.hp--;
       scene.remove(s.mesh);
       shots.splice(i, 1);
     }

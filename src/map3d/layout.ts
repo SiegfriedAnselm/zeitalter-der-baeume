@@ -4,7 +4,7 @@
 // Versteck: Ein Platz ist unsichtbar, bis sein Knoten freigeschaltet ist (im Skillbaum mit Namen zu sehen, nicht nur als „???“).
 // Freigeschaltet, aber nicht gebaut = Baustelle; gebaut = Modell mit Stufe (Baustoff/Form) und Level (Größe/Details).
 import {
-  mapLandscape, mapSlots, mapTowerNodes, mapTowerRows, mapWalls, towerAngles, wallDetails, wallMaterial,
+  mapLandscape, mapSlots, mapTowerRows, mapWalls, towerAngles, towerSlotNode, wallDetails, wallMaterial,
   type MapRingId, type MapSlotDef, type WallMaterial,
 } from '../data/map';
 
@@ -20,6 +20,9 @@ export interface MapSource {
   isVisible(id: string): boolean;
   res(id: string): { toNumber(): number };
   cap(id: string): { toNumber(): number } | null;
+  /** Runde 3, Phase 8: Typ eines Turmplatzes (Knoten des Turmtyps) und Schaden (0..1). Fehlt = alter Stand ohne Plätze. */
+  slotType?(id: string): { node: string } | undefined;
+  dmgOf?(id: string): number;
 }
 
 export type SlotStatus = 'built' | 'site' | 'hidden';
@@ -32,7 +35,10 @@ export interface PlacedWall {
 }
 export interface PlacedTower {
   id: string; ring: MapRingId; angle: number; radius: number; index: number;
-  status: SlotStatus; node?: string; tier: number; level: number;
+  /** `node` = Turmtyp (bestimmt das Modell), `slot` = Knoten des Turmplatzes (Tipp springt dorthin). */
+  status: SlotStatus; node?: string; slot?: string; tier: number; level: number;
+  /** Runde 3, Phase 8: Schaden (0..1). */
+  dmg?: number;
 }
 export interface MapLandscapeState {
   /** Anteil der Bäume im Wald (0–1). */
@@ -74,7 +80,7 @@ export function layoutFromGame(g: MapSource): MapLayout {
     const status = nodeStatus(g, w.node);
     const { tier, level } = tierLevel(g, w.node);
     const details = Object.entries(wallDetails).filter(([n]) => w.id === 'w_inner' && g.nodeById.has(n) && g.isBuilt(n)).map(([, d]) => d);
-    return { id: w.id, ring: w.ring, radius: w.radius, node: w.node ?? w.planned, status, tier, level, material: wallMaterial(tier), details };
+    return { id: w.id, ring: w.ring, radius: w.radius, node: w.node ?? w.planned, status, tier, level, material: wallMaterial(tier, w.materials), details };
   });
 
   const towers = placeTowers(g);
@@ -92,21 +98,20 @@ export function layoutFromGame(g: MapSource): MapLayout {
 }
 
 /**
- * Türme einzeln: Platz n ist unsichtbar, bis genau dieser Turm freigeschaltet ist. Bis Phase 8 ist jeder freigeschaltete
- * Turmtyp ein Turm; die Turmtypen belegen die Plätze in fester Reihenfolge (Wellenseite, gegenüber, Seiten, Diagonalen).
+ * Türme einzeln (Runde 3, Phase 8): Platz `t_<ring>_<n>` gehört dem Knoten `tp_<ring>_<n>`. Unsichtbar, bis der Platz
+ * freigeschaltet ist; gebaut zeigt er das Modell seines Turmtyps (Stufe des Typs = Baustoff, Level des Platzes = Höhe).
  */
 export function placeTowers(g: MapSource): PlacedTower[] {
-  const unlocked = mapTowerNodes.filter((id) => g.nodeById.has(id) && (g.isBuilt(id) || g.isVisible(id)));
   const out: PlacedTower[] = [];
-  let k = 0;
   for (const row of mapTowerRows) {
     towerAngles(row.count).forEach((angle, i) => {
-      const node = unlocked[k];
-      k++;
-      const base = { id: `t_${row.ring}_${i + 1}`, ring: row.ring, angle, radius: row.radius, index: i + 1 };
-      if (!node) { out.push({ ...base, status: 'hidden', tier: 1, level: 0 }); return; }
-      const status: SlotStatus = g.isBuilt(node) ? 'built' : 'site';
-      out.push({ ...base, status, node, ...tierLevel(g, node) });
+      const slot = towerSlotNode(row.ring, i + 1);
+      const base = { id: `t_${row.ring}_${i + 1}`, ring: row.ring, angle, radius: row.radius, index: i + 1, slot };
+      const status = nodeStatus(g, slot);
+      if (status === 'hidden') { out.push({ ...base, status, tier: 1, level: 0 }); return; }
+      const type = g.slotType?.(slot)?.node;
+      const level = g.state.nodes[slot]?.level ?? 0;
+      out.push({ ...base, status, node: type, tier: tierLevel(g, type).tier, level, dmg: g.dmgOf?.(slot) ?? 0 });
     });
   }
   return out;

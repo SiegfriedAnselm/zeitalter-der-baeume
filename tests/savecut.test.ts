@@ -29,10 +29,10 @@ describe('Spielstand-Schnitt (Runde 3, Phase 1)', () => {
   // Runde 3, Phase 3: v20 (Berufe und Berufslinien) wird von v19 migriert
   // Runde 3, Phase 3.6: v21 (Bauschlange) wird von v20 migriert
   it('Schnitt bei Version 18, ab der wieder migriert wird (aktuell v23)', () => {
-    expect(SAVE_VERSION).toBe(29); // 0.11.0: v29 (Kampf mit Schadensarten und Rüstungen)
+    expect(SAVE_VERSION).toBe(30); // 0.12.0: v30 (Festung: Turmplätze, Schaden, Munition)
     expect(SAVE_CUT_VERSION).toBe(18);
     const g = new Game(content);
-    expect(deserialize(serialize(g.state), content).version).toBe(29);
+    expect(deserialize(serialize(g.state), content).version).toBe(30);
   });
 
   it('ein Stand von 0.8.6 (v17) wird sauber abgelehnt, nichts stürzt ab, der Rohtext bleibt zum Sichern', () => {

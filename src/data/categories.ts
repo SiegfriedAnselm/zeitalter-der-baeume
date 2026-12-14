@@ -84,8 +84,18 @@ export const categories: CategoryDef[] = [
   { id: 'lg_heritage', realm: 'legacy', name: 'Erbe', desc: 'Kampf, Wissen, Zeitalter', icon: 'crown', ring: 1, layout: 'list' },
   { id: 'lg_peoples', realm: 'legacy', name: 'Völker', desc: 'Ein Volk je Durchgang', icon: 'village', ring: 1, layout: 'list' },
   // Verteidigung
-  { id: 'def_walls', realm: 'defense', name: 'Mauern', desc: 'Mauer, Reparatur, Wache', icon: 'wall', ring: 1, layout: 'list' },
-  { id: 'def_towers', realm: 'defense', name: 'Türme', desc: 'Ein neuer Turmtyp je Zeitalter', icon: 'tower', ring: 1, layout: 'list' },
+  // Runde 3, Phase 8: drei Ringe der Festung als Tabs (Mauer + Turmplätze je Reihe), Turmtypen, Befestigung
+  { id: 'def_kern', realm: 'defense', name: 'Kern', desc: 'Innere Mauer, Türme 1–8', icon: 'wall', ring: 1, layout: 'list', fortRow: 'kern' },
+  {
+    id: 'def_stadt', realm: 'defense', name: 'Stadt', desc: 'Mittlere Mauer, 12 Türme', icon: 'wall', ring: 3, layout: 'list', fortRow: 'stadt',
+    unlock: { node: 'tp_kern_7' }, hint: 'Wenn der Kern fast voller Türme steht, wächst die Festung nach außen.',
+  },
+  {
+    id: 'def_ring', realm: 'defense', name: 'Ring', desc: 'Äußere Mauer, 16 Türme', icon: 'wall', ring: 6, layout: 'list', fortRow: 'ring',
+    unlock: { node: 'tp_stadt_11' }, hint: 'Wenn die Stadt fast voller Türme steht, wächst die Festung bis an den Ring.',
+  },
+  { id: 'def_towers', realm: 'defense', name: 'Turmtypen', desc: 'Was auf den Turmplätzen stehen kann', icon: 'tower', ring: 1, layout: 'list' },
+  { id: 'def_walls', realm: 'defense', name: 'Befestigung', desc: 'Ausbesserung, Zinnen, Wachglocke', icon: 'hammer', ring: 1, layout: 'list', unlock: { node: 'd_wall' }, hint: 'Erst eine Mauer errichten.' },
   {
     id: 'def_scout', realm: 'defense', name: 'Aufklärung', desc: 'Wissen über die Gegner', icon: 'target', ring: 1, layout: 'list',
     unlock: { flag: 'waveSeen' }, hint: 'Wer den Feind kennt, kann sich vorbereiten.',
@@ -106,7 +116,7 @@ export const categories: CategoryDef[] = [
   { id: 'logistics', realm: 'economy', name: 'Logistik', desc: 'Globale Boni für alle Ketten', icon: 'economy', ring: 1, layout: 'list' },
   {
     id: 'armory', realm: 'economy', name: 'Waffenkammer', desc: 'Pfeile, Bögen, Rüstungen, Schwerter', icon: 'bow', ring: 1, layout: 'chain',
-    unlock: { node: 'tw_wood' },
+    unlock: { node: 'tp_kern_1' },
     hint: 'Die Schützen auf dem Turm brauchen Pfeile.',
     discoverText: 'Der Holzturm steht – seine Schützen brauchen Pfeile. Die Waffenkammer öffnet sich.',
   },
