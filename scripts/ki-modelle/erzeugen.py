@@ -223,6 +223,11 @@ def check_environment(args: argparse.Namespace) -> None:
                     print(f"T2_VENV:       gefunden ({t2_py})")
                 else:
                     print(f"T2_VENV:       fehlt noch ({t2_py}) – 'setsid -w bash trellis2/setup.sh env' ausführen")
+                t2_weights = env.get("T2_WEIGHTS", "")
+                if t2_weights and (Path(t2_weights).expanduser() / "dinov3-lokal.json").is_file():
+                    print("DINOv3:        lokale Kopie aus Metas Download (dinov3-lokal.json)")
+                else:
+                    print("DINOv3:        über Hugging Face (setup.sh weights) oder Metas Download (dinov3_lokal.py), siehe docs/KI-MODELLE.md A6")
             else:
                 print(f"config.env:    fehlt noch in {conjure_dir} – 'cp config.example.env config.env' ausführen")
         else:
@@ -505,10 +510,19 @@ def generate_3d_conjure3d(
     env["PYTORCH_CUDA_ALLOC_CONF"] = "expandable_segments:True"
     env["MALLOC_ARENA_MAX"] = "2"
 
+    # DINOv3 aus Metas eigenem Download (dinov3_lokal.py umwandeln): dann läuft run.py über den Lader,
+    # der nur die DINOv3-Prüfsummen auf die lokale Umwandlung setzt.
+    dino_local = Path(env.get("T2_WEIGHTS", "")).expanduser() / "dinov3-lokal.json" if env.get("T2_WEIGHTS") else None
+    if dino_local is not None and dino_local.is_file():
+        print(f"DINOv3: lokale Kopie aus Metas Download ({dino_local})")
+        launcher = [str(SCRIPT_DIR / "dinov3_lokal.py"), "--conjure-pfad", str(conjure_dir), "lauf", "--"]
+    else:
+        launcher = [str(run_py)]
+
     cmd = [
         str(t2_python),
         "-I",
-        str(run_py),
+        *launcher,
         "--job",
         f"{props_json}:{gold_root}:{conjure_out}",
         "--profile",

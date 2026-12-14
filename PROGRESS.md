@@ -1500,9 +1500,10 @@ Fertig:
 - Werkzeuge: Bild-Modell Z-Image-Turbo (Apache 2.0), Freistellen mit BiRefNet (MIT), 3D mit TRELLIS.2 über `memgrafter/conjure3d` unter WSL2 (uvrast statt nvdiffrast) oder SPAR3D (Stability Community License, Registrierung durch den Spieler). Ausgeschlossen: Hunyuan3D, nvdiffrast, nvdiffrec, RMBG-2.0.
 - Alle 215 Objekte in `fest` (193) und `beweglich` (22) eingeteilt (`MOVABLE_BUILDINGS` in `stil.ts`, Filter `--bauart`); bewegliche Teile (Wasserrad, Flügel, Geschütze …) setzt später Three.js ein.
 - Claude-Prüfung Runde 1: Weg A war nicht installierbar (`uvrast`-Ordner fehlte, angenommener Drop-in-Ersatz unbelegt) → Gemini stellte auf den erprobten conjure3d-Weg um. Runde 2: Aufrufe (`run.py --job/--profile`, `setup.sh env|weights`, `config.env`) gegen die Quellen geprüft, OK.
+- **DINOv3 ohne Hugging-Face-Freigabe (Schritt 1):** Die HF-Freigabe für Meta DINOv3 hängt. Neu `scripts/ki-modelle/dinov3_lokal.py`: wandelt Metas eigenen Download (`dinov3_vitl16_pretrain_lvd1689m-8aa4cbdd.pth`, Formular unter ai.meta.com) in den Ordner um, den conjure3d erwartet (Bildtest gegen Metas Referenzwerte), lädt die übrigen Gewichte und startet conjure3d mit lokalen DINOv3-Prüfsummen; `erzeugen.py` nutzt das automatisch. Anleitung `docs/KI-MODELLE.md` A6b, SPAR3D als Ausweichweg. Von Antigravity geprüft (Runde 2 OK); auf dem PC noch nicht gelaufen.
 
 Offen:
-- Spieler: Einrichtung auf dem PC und die 3 Probe-Gebäude (Lagerfeuer, Rennofen, Bäckerei; die Mühle bekommt ein eigenes bewegliches Wasserrad), dann Entscheidung über den Look.
+- Spieler: Meta-Formular für DINOv3 ausfüllen (oder HF-Freigabe abwarten), Einrichtung auf dem PC und die 3 Probe-Gebäude (Lagerfeuer, Rennofen, Bäckerei; die Mühle bekommt ein eigenes bewegliches Wasserrad), dann Entscheidung über den Look.
 - Punkte 2–4 und 6 der Phase (Lade-Technik, Grundlage im Look, „Nach Tageszeit“ in den Einstellungen durch Claude, Leistung).
 
 ## Spielerwunsch nach 0.11.0: Gebäude-Übersicht, Verbraucher-Hinweis, Grafik-Liste ✅ (0.11.1, Spielstand bleibt v29)
