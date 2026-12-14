@@ -202,7 +202,7 @@ describe('Phase 8 – Spielstand v30', () => {
     raw.nodes = { ...raw.nodes, d_wall: { tier: 1, level: 2 }, tw_wood: { tier: 1, level: 4 }, tw_bow: { tier: 1, level: 7 } };
     raw.flags['choice:spec_wood'] = 'damage';
     const s = deserialize(JSON.stringify(raw), content);
-    expect(s.version).toBe(30);
+    expect(s.version).toBe(31); // 0.13.0: die Kette läuft weiter bis v31
     expect(s.nodes.tp_kern_1).toMatchObject({ level: 4 });
     expect(s.nodes.tp_kern_2).toMatchObject({ level: 5 });
     expect(s.fort.slots.tp_kern_1.type).toBe('wood');

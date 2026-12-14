@@ -104,7 +104,7 @@ export const balance: Balance = {
   /** Verschleiß: Fehlt der Betriebsstoff, arbeitet das Glied mit 25 % Leistung (Runde 3, PK 0.3; vorher 50 %). */
   wearMissing: 0.25,
   /** Runde 3, Phase 2.5: Abklingzeit der Helden-Fähigkeiten = Datenwert × diesem Faktor (grob angehoben, Feinschliff Phase 9). */
-  abilityCooldownMult: 3,
+  abilityCooldownMult: 4,
   /**
    * Puffer je Gebäude (Runde 3, Plan 2.4): Eingangs- und Ausgangspuffer je Gut = 15 % der Lagergrenze. Güter ohne
    * Grenze (Wissen, Glaube …) puffern den Bedarf für 10 s. Über den laufenden Bedarf hinaus füllt sich der Eingang mit
@@ -277,6 +277,32 @@ export const balance: Balance = {
     oneSideUntil: 2,
     side: 180,
     sides: [180, 0, 90, 270],
+  },
+  /**
+   * Runde 3, Phase 9 (DE „Aufklärung“): Breite der geschätzten Spanne je Stufe als Anteil der echten Gegnerzahl
+   * (Stufe 1 „15–30“, 2 „15–25“, 3 „18 ± 3“, 5 „18 ± 2“, 6 „17–19“); je Level 8 % enger; Typ-Angaben bis 10 % daneben.
+   */
+  scout: { width: [0, 1, 0.6, 0.33, 0.33, 0.22, 0.11, 0, 0, 0, 0], narrow: 0.08, typeError: 0.1, exactFrom: 7 },
+  /**
+   * Runde 3, Phase 9 (SPIELDESIGN 11): Ausdauer leer nach 90 s Kampf, voll nach 2 min Ruhe; leer = 70 % Leistung, Boni
+   * bis 90 %. Schmuck würfelt 0,5–1,5 × Grundwert (+50 % je Stufe). Edelsteine: 8 % je gewonnener Welle, Boss sicher.
+   * Rolle (AS B.9): Nahkampf verlangsamt Getroffene um 25 % (Torwache), +50 % gegen Fernkämpfer und Belagerung;
+   * Fernkampf +50 % gegen Lanzenträger.
+   */
+  hero: {
+    staminaDrain: 1 / 120,
+    staminaRegen: 1 / 45,
+    staminaFloor: 0.7,
+    staminaFloorMax: 0.9,
+    rollMin: 0.5,
+    rollMax: 1.5,
+    rollPerStage: 0.5,
+    rerollFame: 40,
+    gemChance: 0.08,
+    gemPerAge: 0.25,
+    meleeSlow: 0.25,
+    meleeBonus: { ranged: 0.5, siege: 0.5 },
+    rangedBonus: { spear: 0.5 },
   },
   /** Runde 3, Phase 5 (SPIELDESIGN 6.5): Nahrung verdirbt ab der Bronzezeit; Verdorbenes wird zum Gut „Verdorbenes“. */
   spoil: { fromAge: 3, into: 'spoiled' },

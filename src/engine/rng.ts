@@ -20,3 +20,13 @@ export function rand(holder: { rng: number }): number {
 export function pick<T>(holder: { rng: number }, list: T[]): T {
   return list[Math.floor(rand(holder) * list.length) % list.length];
 }
+
+/**
+ * Runde 3, Phase 9: fester Zufallswert in [0, 1) aus einem gespeicherten Startwert und Schlüsseln (z. B. Welle, Stufe) –
+ * ohne den Zustand weiterzudrehen, damit eine Schätzung beim erneuten Ansehen gleich bleibt.
+ */
+export function hash01(seed: number, ...keys: number[]): number {
+  let h = seed | 0;
+  for (const k of keys) h = Math.imul(h ^ (k | 0), 0x9e3779b1) ^ (h >>> 13);
+  return rngNext(h)[0];
+}

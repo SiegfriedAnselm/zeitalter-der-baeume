@@ -554,4 +554,34 @@ function v29to30(s: any): any {
   };
 }
 
-export const saveMigrations: Content['saveMigrations'] = { 6: v6to7, 8: v8to9, 9: v9to10, 10: v10to11, 11: v11to12, 13: v13to14, 15: v15to16, 18: v18to19, 19: v19to20, 21: v21to22, 22: v22to23, 23: v23to24, 24: v24to25, 25: v25to26, 26: v26to27, 27: v27to28, 28: v28to29, 29: v29to30 };
+/**
+ * Runde 3, Phase 9 (Spielstand 31): Aufklärung in Stufen – Spähtrupp, Kundschafter und Kriegsrat werden auf Stufen
+ * umgerechnet (Spähtrupp → Wachposten, Kundschafter + Kriegsrat → Späher, erst ab der Bronzezeit, sonst zum Wachposten).
+ * Held: Ausdauer voll, Schmuck ohne Würfe (die kommen mit dem nächsten Level), keine Edelsteine.
+ */
+function v30to31(s: any): any {
+  const nodes = { ...(s.nodes ?? {}) };
+  const lvl = (id: string) => Math.max(0, ...Object.entries<any>(nodes).filter(([k]) => k === id || k.startsWith(id + '_t')).map(([, n]) => n?.level ?? 0));
+  const scout = lvl('sc_scout');
+  const rest = lvl('sc_ranger') + lvl('sc_council');
+  for (const k of Object.keys(nodes)) if (/^sc_(scout|ranger|council)(_t\d+)?$/.test(k)) delete nodes[k];
+  const notes: string[] = [];
+  const age = s.age ?? 1;
+  if (scout + rest > 0) {
+    const toScouts = age >= 3 ? rest : 0;
+    nodes.sc_post = { tier: 1, level: Math.min(5, Math.max(1, scout + (age >= 3 ? 0 : rest))) };
+    if (toScouts > 0) nodes.sc_scouts = { tier: 1, level: Math.min(5, toScouts) };
+    notes.push(`Aufklärung in Stufen: Deine Späher sind jetzt ${toScouts > 0 ? 'Wachposten und Späher' : 'ein Wachposten'}. Bis Stufe 6 zeigt die Aufklärung Schätzungen – genaue Werte gibt es ab Radar.`);
+  }
+  const t = s.time ?? 0;
+  return {
+    ...s,
+    version: 31,
+    nodes,
+    scout: { stage: 0, seed: ((s.fort?.rng ?? 0) ^ 0x5c0d7) | 0 },
+    hero: { stamina: 1, rolls: {}, gems: [], sockets: {}, rng: ((s.residents?.rng ?? 0) ^ 0x4e70) | 0 },
+    log: [...(s.log ?? []), ...notes.map((text) => ({ t, text, kind: 'info' }))],
+  };
+}
+
+export const saveMigrations: Content['saveMigrations'] = { 6: v6to7, 8: v8to9, 9: v9to10, 10: v10to11, 11: v11to12, 13: v13to14, 15: v15to16, 18: v18to19, 19: v19to20, 21: v21to22, 22: v22to23, 23: v23to24, 24: v24to25, 25: v25to26, 26: v26to27, 27: v27to28, 28: v28to29, 29: v29to30, 30: v30to31 };

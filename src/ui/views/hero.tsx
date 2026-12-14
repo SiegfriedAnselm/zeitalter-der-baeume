@@ -1,4 +1,5 @@
 // Wahlen, Fähigkeiten und Helden-Tafel.
+import { staminaText } from '../gear';
 import { useState } from 'preact/hooks';
 import { heroStats } from '../../engine/combat';
 import { fmt, D } from '../../engine/num';
@@ -101,6 +102,8 @@ export function HeroPanel() {
     ['Rüstung', fmt(D(h.armor))],
     ['Reichweite', fmt(D(h.range))],
     ['Krit.', `${Math.round(h.crit * 100)} %`],
+    // Runde 3, Phase 9: Ausdauer (sinkt im Kampf, füllt sich zwischen den Wellen)
+    ['Ausdauer', staminaText(g)],
   ];
   return (
     <div class="card heropanel">

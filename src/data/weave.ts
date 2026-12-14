@@ -96,7 +96,7 @@ export const weaves: Record<Id, Weave> = {
     t2: all(R('calendar'), R('archery')),
     t3: all(R('ironplow'), N('bowyer', 3)),
     wear: tool('huntspear', 24, [], { tier: 1, level: 3 }),
-    push: { sc_scout: 0.05, trap_pits: 0.03 },
+    push: { sc_post: 0.05, trap_pits: 0.03 },
   },
   fisher: {
     // Runde 3, Phase 2.5: Speerfischen – der Jagdspeer ist auch das Werkzeug des Fischers (Stufe II statt Pfeilen)
@@ -313,8 +313,8 @@ export const gatesOnly: Record<Id, NodeDef['gates']> = {
   trap_pits: { level: { 4: R('trapping') } },
   trap_spikes: { level: { 4: R('trapping') } },
   trap_pitch: { level: { 1: N('charcoal') } },
-  sc_scout: { level: { 3: N('hunter', 3) } },
-  sc_ranger: { level: { 3: { any: [N('carts'), N('b_stable')] } } },
+  sc_post: { level: { 3: N('hunter', 3) } },
+  sc_scouts: { level: { 3: { any: [N('carts'), N('b_stable')] } } },
 };
 
 /** Querverbindungen, die keine einzelnen Knoten treffen (Kennzahlen je Gesamtlevel des Gebers). */

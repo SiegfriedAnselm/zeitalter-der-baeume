@@ -129,6 +129,36 @@ const wallTiers = ['Palisade', 'Erdwall', 'Steinmauer', 'Burgmauer', 'Festungsma
 
 export const defenseChoices: ChoiceDef[] = [];
 
+/**
+ * Runde 3, Phase 9 (DE „Aufklärung“): Stufen 1–10, je Stufe ein levelbarer Knoten mit laufender Versorgung (Menge je
+ * Minute). Stufe k braucht Stufe k−1 auf Level 2. Pferd, Linse, Gas und Akkus kommen erst mit späteren Phasen –
+ * bis dahin stehen dort vorhandene Güter (ENTSCHEIDUNGEN.md, Phase 9).
+ */
+const scoutStages: Array<[number, string, string, number, Record<string, number>, string, string]> = [
+  [1, 'sc_post', 'Wachposten', 1, { food: 0.3 }, 'Ein Posten am Waldrand zählt grob, wie viele kommen.', '„15–30 Gegner“'],
+  [2, 'sc_scouts', 'Späher', 3, { saltmeat: 0.3 }, 'Späher mit Pökelfleisch im Gepäck schleichen näher heran.', '„15–25 Gegner“'],
+  [3, 'sc_signal', 'Signalfeuer', 4, { logs: 1 }, 'Eine Kette von Signalfeuern meldet die Gegner früh.', '„18 ± 3 Gegner“'],
+  [4, 'sc_riders', 'Berittene Kundschafter', 5, { bread: 0.5 }, 'Reiter folgen dem Heer tagelang.', 'dazu, welche Gegner vor allem kommen'],
+  [5, 'sc_spyglass', 'Wachturm mit Fernrohr', 6, { books: 0.1 }, 'Ein Fernrohr zeigt die Gegner von Weitem.', 'Anteile je Gegnerklasse'],
+  [6, 'sc_balloon', 'Ballon und Telegraf', 7, { coal: 0.5 }, 'Aus dem Ballon sieht man das ganze Heer, der Telegraf meldet es sofort.', 'geschätzte Zahl je Gegnertyp'],
+  [7, 'sc_radar', 'Radar', 8, { power: 1 }, 'Radar zeigt die Welle genau, auch Getarnte.', 'genaue Zusammensetzung, Werte, Boss, Prognose'],
+  [8, 'sc_drones', 'Aufklärungsdrohnen', 9, { power: 2, chips: 0.05 }, 'Drohnen folgen jeder Gruppe.', 'Richtung und Ankunft je Gruppe'],
+  [9, 'sc_satellite', 'Satellit', 9, { fuel: 0.5 }, 'Aus dem All sieht man schon die nächsten Heere.', 'die nächsten drei Wellen'],
+  [10, 'sc_orb', 'Seherkugel', 9, { faith: 0.5 }, 'Die Seherkugel zeigt, was kein Auge sieht.', 'magische Gegner, Trugbilder'],
+];
+const scoutNodes: NodeDef[] = scoutStages.map(([stage, id, name, ring, upkeep, flavor, shows], i): NodeDef => {
+  const prev = i > 0 ? scoutStages[i - 1] : undefined;
+  return {
+    id, category: 'def_scout', ring, name, icon: stage >= 7 ? 'bolt' : stage >= 4 ? 'target' : 'bow', hireLabel: 'Einrichten',
+    maxTier: 1,
+    scout: { stage, upkeep },
+    desc: `Aufklärung Stufe ${stage}: ${shows}. ${flavor} ${stage < 7 ? 'Bis Stufe 6 sind alle Angaben Schätzungen – höhere Level machen die Spanne enger.' : 'Genaue Angaben.'}`,
+    ...(prev ? { unlock: { node: prev[1], level: 2 }, hint: `Erst ${prev[2]} auf Level 2.`, discoverText: `Neue Aufklärungsstufe ${stage}: ${name}.` } : {}),
+    effects: [],
+    cost: tiered(ring, 0.4 + 0.1 * stage),
+  };
+});
+
 export const defenseNodes: NodeDef[] = [
   // ---------------------------------------------------------------- Mauern
   {
@@ -196,44 +226,8 @@ export const defenseNodes: NodeDef[] = [
   ...towerNodes,
   longbow,
   ...slotNodes,
-  // ---------------------------------------------------------------- Aufklärung
-  // Gegner-Wissen gibt es nur durch Aufklärung. Welches Wissen ab welchem Level kommt, steht hier (Effekt „intel“).
-  {
-    id: 'sc_scout', category: 'def_scout', name: 'Spähtrupp', icon: 'target', hireLabel: 'Aussenden',
-    desc: 'Schleicht sich ans Lager der Gegner. Level 1: wie viele und welche Gegner kommen. Level 2: ihr Leben und ihr Schaden.',
-    effects: [
-      { type: 'intel', info: 'count', level: 1 },
-      { type: 'intel', info: 'vitals', level: 2 },
-      { type: 'stat', key: 'fame%', amount: 0.03, growth: 1 },
-    ],
-    cost: tiered(1, 0.5),
-  },
-  {
-    id: 'sc_ranger', category: 'def_scout', name: 'Kundschafter', icon: 'bow', hireLabel: 'Anwerben', after: 'sc_scout',
-    desc: 'Beobachtet die Gegner tagelang. Level 1: Tempo, Rüstung und wer fliegt. Level 3: die Werte des nächsten Bosses. Lockt Gegner auf Umwege (langsamer).',
-    unlock: { node: 'sc_scout', level: 2 },
-    hint: 'Ein Spähtrupp sieht nur, was offen daliegt.',
-    discoverText: 'Ein erfahrener Kundschafter bietet an, die Gegner länger zu beobachten.',
-    effects: [
-      { type: 'intel', info: 'traits', level: 1 },
-      { type: 'intel', info: 'boss', level: 3 },
-      { type: 'stat', key: 'enemy.slow%', amount: 0.02, growth: 1 },
-    ],
-    cost: tiered(1, 1.2, (r): Record<string, number> => (r === 1 ? { logs: 40 } : {})),
-  },
-  {
-    id: 'sc_council', category: 'def_scout', name: 'Kriegsrat', icon: 'crown', hireLabel: 'Einberufen', after: 'sc_ranger',
-    desc: 'Die Ältesten werten alle Berichte aus. Level 1: auch die übernächste Welle. Level 3: eine Sieg-Prognose vor jeder Welle. Bessere Pläne für die Türme.',
-    unlock: { node: 'sc_ranger', level: 3 },
-    hint: 'Wenn alle Berichte zusammenkämen …',
-    discoverText: 'Die Ältesten wollen einen Kriegsrat bilden.',
-    effects: [
-      { type: 'intel', info: 'next', level: 1 },
-      { type: 'intel', info: 'forecast', level: 3 },
-      { type: 'stat', key: 'tower%', amount: 0.03, growth: 1 },
-    ],
-    cost: tiered(1, 3, (r): Record<string, number> => (r === 1 ? { ropes: 8 } : {})),
-  },
+  // ---------------------------------------------------------------- Aufklärung (Runde 3, Phase 9: Stufen nach DE)
+  ...scoutNodes,
   // ---------------------------------------------------------------- Fallen
   {
     id: 'trap_pits', category: 'def_traps', name: 'Gruben', icon: 'trap',

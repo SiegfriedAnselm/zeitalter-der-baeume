@@ -30,9 +30,13 @@ export const statLabels: Record<string, StatLabel> = {
   'hero.antiAir': { name: 'Trifft Fliegende', fmt: 'num' },
   'hero.hp': { name: 'Leben', fmt: 'num' },
   'hero.armor': { name: 'Rüstung', fmt: 'num' },
+  'hero.block': { name: 'Hält Gegner auf', fmt: 'num' },
   'hero.regen': { name: 'Heilung/s', fmt: 'num' },
   'hero.dodge': { name: 'Ausweichen', fmt: 'pct' },
   'hero.dot': { name: 'Gift/s', fmt: 'num' },
+  // Runde 3, Phase 9: Ausdauer (Leistung bei leerer Ausdauer) und ihr Verbrauch
+  'hero.stamina': { name: 'Ausdauer (Leistung leer)', fmt: 'pct' },
+  'hero.staminaDrain%': { name: 'Ausdauer-Verbrauch', fmt: 'pct' },
   'enemy.slow%': { name: 'Gegner verlangsamt', fmt: 'pct' },
   'tower%': { name: 'Turmschaden', fmt: 'pct' },
   'army%': { name: 'Kampfkraft der Einheiten', fmt: 'pct' },

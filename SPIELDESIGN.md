@@ -459,11 +459,11 @@ Meister nur mit passender Wurzel: Erzmagier und Hohepriester nur Sammler-Wurzeln
 ## 11. Held
 
 - **Klassenwahl Nahkampf oder Fernkampf** (bis Prestige). Unteräste: Angriff, Verteidigung, Fähigkeiten (je Klasse vier aktive mit Abklingzeit), Führung, Ausrüstung (Waffe, Rüstung, Schmuck; Stufennamen je Epoche). Bezahlt mit Ruhm aus Wellen, Ausrüstung ab Level 2 mit echten Gegenständen.
-- **Rolle gegen Klassen** [GEPLANT: Phase 9] (AS B.9): Nahkampf-Held blockiert wie eine Torwache, Bonus gegen Fernkämpfer und Belagerung. Fernkampf-Held trifft Flieger und getarnte Gegner (kleine eigene Erkennung), Bonus gegen Lanzenträger. Er ersetzt keine Turmklasse.
-- **Ausdauer** [GEPLANT: Phase 9]: Balken sinkt im Kampf; leer = 70 % Leistung, Boni heben das bis höchstens 90 %; füllt sich zwischen Wellen.
-- **Schmuck** [GEPLANT: Phase 9]: Halskette (Leben, Ausdauer, Standhaftigkeit, Resistenz), Armband (Stärke, Schlaggeschwindigkeit, Reichweite), Ohrringe (Beweglichkeit, Ausweichen, Geschicklichkeit); Zufallsboni beim Leveln (gespeicherter Zufall), Neuwürfeln.
-- **Edelsteine** [GEPLANT: Phase 9]: seltene Güter mit Zufallswerten für die Sockel (Schwerter 2, Rüstungen 2, Bögen 1).
-- **Ultimates** [GEPLANT: Phase 9]: sehr starke aktive Fähigkeiten je Klasse an Wellen-Meilensteinen. Vorschlag nach der neuen Zählung: Welle 60, 200 und 420 (statt 50/100/150).
+- **Rolle gegen Klassen** [Phase 9] (AS B.9): Nahkampf-Held blockiert wie eine Torwache (Getroffene 25 % langsamer), Bonus gegen Fernkämpfer und Belagerung. Fernkampf-Held trifft Flieger und getarnte Gegner (kleine eigene Erkennung), Bonus gegen Lanzenträger. Er ersetzt keine Turmklasse.
+- **Ausdauer** [Phase 9]: Balken sinkt im Kampf; leer = 70 % Leistung, Boni heben das bis höchstens 90 %; füllt sich zwischen Wellen.
+- **Schmuck** [Phase 9]: Halskette (Leben, Ausdauer, Standhaftigkeit, Resistenz), Armband (Stärke, Schlaggeschwindigkeit, Reichweite), Ohrringe (Beweglichkeit, Ausweichen, Geschicklichkeit); Zufallsboni beim Leveln (gespeicherter Zufall), Neuwürfeln.
+- **Edelsteine** [Phase 9]: seltene Funde nach Siegen (Boss sicher) mit Zufallswerten für die Sockel (Schwerter 2, Rüstungen 2, Bögen 1).
+- **Ultimates** [Phase 9]: sehr starke aktive Fähigkeiten je Klasse an Wellen-Meilensteinen: Welle 60, 200 und 420 (statt 50/100/150).
 - Ab Epoche 9 **KI-Hilfe** im Kampf (markiert Schwachstellen und Prioritätsziele, nur bei guter Ausrichtung zuverlässig) [Phase 12]; ab Epoche 10 **Ausrichtung**: göttlich (Heilung, Schutz), satanisch (Flüche, Lebensraub) oder Bann (Anti-Magie, immun gegen Flüche) [Phase 13].
 
 ---
@@ -561,9 +561,9 @@ Meister nur mit passender Wurzel: Erzmagier und Hohepriester nur Sammler-Wurzeln
 
 ---
 
-## 15. Aufklärung [GEPLANT: Phase 9]
+## 15. Aufklärung [Phase 9]
 
-Die Wellen-Vorschau wird Stufe für Stufe genauer (DE). Jede Stufe ist eine eigene, levelbare Forschung mit **laufender Versorgung** (Späher brauchen Nahrung, Radar Strom). Fällt die Versorgung aus, sinkt die Anzeige auf die nächstniedrigere Stufe.
+Die Wellen-Vorschau wird Stufe für Stufe genauer (DE). Jede Stufe ist ein eigener, levelbarer Knoten (Kategorie Aufklärung) mit **laufender Versorgung** (Späher brauchen Nahrung, Radar Strom). Fällt die Versorgung aus, sinkt die Anzeige auf die nächstniedrigere Stufe.
 
 | Stufe | Ep. | durch | Anzeige |
 |---|---|---|---|
@@ -577,7 +577,7 @@ Die Wellen-Vorschau wird Stufe für Stufe genauer (DE). Jede Stufe ist eine eige
 | 7 | 8 | Radar (Strom) | genaue Zusammensetzung mit Rüstungsklasse |
 | 8 | 9 | Aufklärungsdrohnen (Akkus) | + Weg und Ankunftszeit je Gruppe |
 | 9 | 9 | Satellit | + die nächsten 3 Wellen |
-| 10 | 10 | Seherkugel (Magie) | magische und unsichtbare Gegner, entlarvt Trugbilder |
+| 10 | 10 (vorerst 9) | Seherkugel (Magie) | magische und unsichtbare Gegner, entlarvt Trugbilder |
 
 Bis Stufe 6 nur **Schätzungen** (echte Welle in der Spanne, Typ-Angaben bis 10 % daneben); höheres Level macht die Spanne enger; getarnte Gegner erst ab Stufe 7. Die eigene Stärke ist immer sichtbar. ~~Spähtrupp/Kundschafter/Kriegsrat (früh genaue Werte und Sieg-Prognose)~~ [VERALTET: Phase 9] – Level werden auf Stufen umgerechnet.
 

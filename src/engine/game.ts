@@ -118,6 +118,8 @@ import * as build from './game/build';
 import * as energy from './game/energy';
 import * as logistics from './game/logistics';
 import * as fort from './game/fort';
+import * as scout from './game/scout';
+import * as hero from './game/hero';
 
 export class Game {
   readonly content: Content;
@@ -946,6 +948,48 @@ export class Game {
 
   damaged() {
     return fort.damaged(this);
+  }
+
+  // ------------------------------------------------------------ Runde 3, Phase 9: Aufklärung und Held
+
+  scoutStage() {
+    return scout.scoutStage(this);
+  }
+
+  scoutShort(id: Id) {
+    return scout.scoutShort(this, id);
+  }
+
+  staminaFactor() {
+    return hero.staminaFactor(this);
+  }
+
+  staminaFloor() {
+    return hero.staminaFloor(this);
+  }
+
+  rerollInfo(base: Id) {
+    return hero.rerollInfo(this, base);
+  }
+
+  reroll(base: Id) {
+    return hero.reroll(this, base);
+  }
+
+  socketParts() {
+    return hero.socketParts(this);
+  }
+
+  socketCount(base: Id) {
+    return hero.socketCount(this, base);
+  }
+
+  socketGem(base: Id, gemIdx: number) {
+    return hero.socketGem(this, base, gemIdx);
+  }
+
+  unsocketGem(base: Id, idx: number) {
+    return hero.unsocketGem(this, base, idx);
   }
 
   /** Runde 3, Phase 3.6: Offline läuft die Produktion gebremst, alle Zeitgeber voll (1 = normal). Nicht gespeichert. */

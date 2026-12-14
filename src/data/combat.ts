@@ -266,14 +266,30 @@ const traits: CombatConfig['traits'] = {
 /** Kampf-Grundwerte, Turmtypen, Gegner und Wellen. */
 export const combat: CombatConfig = {
   // Gegner-Wissen aus der Aufklärung (welcher Knoten was freischaltet: src/data/nodes/defense.ts, Kategorie def_scout)
+  // Runde 3, Phase 9: Wissen nach Aufklärungsstufe (DE); welcher Knoten welche Stufe ist: src/data/nodes/defense.ts
   intel: {
-    count: 'Anzahl und Gegnertypen',
+    range: 'Anzahl der Gegner (geschätzt)',
+    mostly: 'Welche Gegner vor allem kommen',
+    shares: 'Anteile je Gegnerklasse',
+    count: 'Gegnertypen',
     vitals: 'Leben und Schaden',
-    traits: 'Tempo, Klasse, Rüstung, Eigenschaften',
+    traits: 'Tempo, Klasse, Rüstung, Eigenschaften, Getarnte',
     boss: 'Boss-Werte',
-    next: 'Übernächste Welle',
     forecast: 'Sieg-Prognose',
+    arrival: 'Richtung und Ankunft je Gruppe',
+    next: 'Die nächsten drei Wellen',
+    magic: 'Magische Gegner und Trugbilder',
   },
+  intelStage: { range: 1, mostly: 4, shares: 5, count: 6, vitals: 7, traits: 7, boss: 7, forecast: 7, arrival: 8, next: 9, magic: 10 },
+  // Runde 3, Phase 9: Edelsteine für die Sockel des Helden (Wert 0,5–1,5 × Grundwert, mehr in späteren Epochen)
+  gems: [
+    { id: 'ruby', name: 'Rubin', key: 'hero.atk%', amount: 0.06 },
+    { id: 'emerald', name: 'Smaragd', key: 'hero.aps%', amount: 0.05 },
+    { id: 'topaz', name: 'Topas', key: 'hero.crit', amount: 0.03 },
+    { id: 'sapphire', name: 'Saphir', key: 'hero.hp', amount: 25 },
+    { id: 'diamond', name: 'Diamant', key: 'hero.armor', amount: 1 },
+    { id: 'onyx', name: 'Onyx', key: 'hero.dodge', amount: 0.02 },
+  ],
   dmgTypes,
   armors,
   classes,
