@@ -7,6 +7,8 @@ import { applyLosses, feedArmy, wearGear } from '../army';
 import { estimateWave, finishBattle, startBattle, stepBattle } from '../combat';
 import { woundResidents } from '../residents';
 import { afterBattle, tickFort } from './fort';
+import { dropGem, socketParts, tickHero } from './hero';
+import { tickScout } from './scout';
 
 import type { Game, WavePrediction } from '../game';
 
@@ -20,6 +22,8 @@ export function tickWaves(game: Game, dt: number) {
     game.log(cfg.firstWave.text, 'warn');
     game.markDirty();
   }
+  // Runde 3, Phase 9: Aufklärung verbraucht ihre Versorgung (auch während einer Welle)
+  tickScout(game, dt);
   if (w.battle) {
     // Runde 3, Phase 7 (Spieltest 0.8.0): doppeltes Tempo – die Welle läuft doppelt so schnell, das Dorf nicht
     runBattle(game, dt * (w.speed === 2 ? 2 : 1), dt);
@@ -27,6 +31,8 @@ export function tickWaves(game: Game, dt: number) {
   }
   // Runde 3, Phase 8: zwischen den Wellen bessert die Ausbesserung die Mauern aus
   tickFort(game, dt);
+  // Runde 3, Phase 9: zwischen den Wellen erholt sich der Held
+  tickHero(game, dt, false);
   // Wellen starten nie von selbst – nur die selbst eingeschaltete Automatik (Wachglocke) startet sie.
   if (w.auto && game.canAutoWave() && t >= w.restUntil) {
     game.startWave();
@@ -59,6 +65,8 @@ function runBattle(game: Game, dt: number, real = dt) {
     if (fed.hungry && !w.battle.hungry) w.battle.log.unshift('Die Feldküche ist leer – die Soldaten kämpfen hungrig.');
     w.battle.hungry = fed.hungry;
     if (fed.hungry) w.battle.starved = true;
+    // Runde 3, Phase 9: Ausdauer sinkt in Kampfzeit (auch bei „Sofort auswerten“)
+    tickHero(game, step, true);
     const r = stepBattle(game, w.battle, step);
     if (r) game.endBattle(r === 'win');
   }
@@ -131,6 +139,11 @@ export function endBattle(game: Game, won: boolean) {
     w.next = b.wave + 1;
     // Runde 3, Phase 2.5: Siege zählen (Mission „drei Wellen“, Auto-Wellen ab 5, Heureka bei 25)
     game.addStat('waves.won', D(1));
+    // Runde 3, Phase 9: Edelstein – Chance je Sieg, Boss sicher (sobald ein Ausrüstungsteil mit Sockeln steht)
+    if (socketParts(game).length) {
+      const gem = dropGem(game, result.boss);
+      if (gem) result.gem = gem;
+    }
     game.log(`Welle ${b.wave} abgewehrt${result.boss ? ' – Boss besiegt!' : ''}. +${Math.round(result.fame)} Ruhm.`, 'level');
   } else {
     w.auto = false;

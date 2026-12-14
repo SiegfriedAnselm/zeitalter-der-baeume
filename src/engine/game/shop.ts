@@ -1,5 +1,6 @@
 // Kosten und Kaufen: Kaufinfo, Kauf, Knotennamen, Wahlen.
 // Teil der Klasse Game (../game.ts): Game reicht die Methoden hierher weiter (Runde 3, Phase 2.4).
+import { onJewelLevel } from './hero';
 import { D, roman } from '../num';
 import { levelCost, tierAgeRequirement } from '../formulas';
 import type { Id } from '../types';
@@ -82,6 +83,8 @@ export function finishLevel(game: Game, id: Id, tier: number, level: number, bui
   if (action === 'hire' && (def.stage ?? 1) > 1) supersede(game, id);
   // Runde 3, Phase 4: einmalige Gabe beim ersten Level (Saatkörner fürs Feld)
   if (action === 'hire' && def.grant) for (const [r, v] of Object.entries(def.grant)) game.gain(r, D(v));
+  // Runde 3, Phase 9: Schmuck würfelt je Level einen Bonus
+  if (def.jewel) onJewelLevel(game, def);
   game.events.push({ type: 'level', id, tier, level });
   if (built) game.events.push({ type: 'built', id, tier, level });
   if (action === 'hire' && (def.stage ?? 1) > 1) game.log(`${game.nodeName(id)} löst die vorige Stufe ab.`, 'level');

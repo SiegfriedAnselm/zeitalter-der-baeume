@@ -1,9 +1,9 @@
 import { D, Decimal } from './num';
 import { newArmy } from './army';
 import { newResidents } from './residents';
-import type { Content, FortState, GameState } from './types';
+import type { Content, FortState, GameState, HeroState, ScoutState } from './types';
 
-export const SAVE_VERSION = 30;
+export const SAVE_VERSION = 31;
 
 /**
  * Spielstand-Schnitt: Stände vor dieser Version werden nicht migriert, sondern abgelehnt (`OldSaveError`). Runde 3,
@@ -49,6 +49,8 @@ export function newState(content: Content): GameState {
     build: { queue: [] },
     energy: {},
     fort: newFort(),
+    scout: newScout(),
+    hero: newHero(),
     log: [],
   };
 }
@@ -56,6 +58,16 @@ export function newState(content: Content): GameState {
 /** Runde 3, Phase 8 (Spielstand 30): Festung ohne Wahl und ohne Schaden. */
 export function newFort(seed = 0x5eed8): FortState {
   return { slots: {}, dmg: {}, rng: seed | 0 };
+}
+
+/** Runde 3, Phase 9 (Spielstand 31): Aufklärung ohne Stufe. */
+export function newScout(seed = 0x5c0d7): ScoutState {
+  return { stage: 0, seed: seed | 0 };
+}
+
+/** Runde 3, Phase 9 (Spielstand 31): ausgeruhter Held ohne Schmuck-Würfe und Edelsteine. */
+export function newHero(seed = 0x4e70): HeroState {
+  return { stamina: 1, rolls: {}, gems: [], sockets: {}, rng: seed | 0 };
 }
 
 export function newResearch(): GameState['research'] {

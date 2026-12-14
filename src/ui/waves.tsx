@@ -11,6 +11,7 @@ import { store, useStore } from './store';
 import { wavesLink } from '../map3d/link';
 import { AbilityButton } from './views/hero';
 import { DamageReport } from './fort';
+import { gemText } from './gear';
 
 function Bar({ value, max, cls }: { value: number; max: number; cls: string }) {
   const p = Math.max(0, Math.min(1, max > 0 ? value / max : 0));
@@ -117,6 +118,8 @@ export function WavePanel() {
         </div>
         <div class="wrow"><span>Mauer</span><Bar value={b.wallHp} max={b.wallMax} cls="wall" /><span class="num">{fmt(D(b.wallHp))}</span></div>
         <div class="wrow"><span>Held</span><Bar value={b.heroHp} max={b.heroMax} cls="hero" /><span class="num">{b.heroDown ? 'verwundet' : fmt(D(b.heroHp))}</span></div>
+        {/* Runde 3, Phase 9: Ausdauer des Helden */}
+        <div class="wrow"><span>Ausdauer</span><Bar value={g.state.hero.stamina} max={1} cls="hero" /><span class="num">{Math.round(g.staminaFactor() * 100)} %</span></div>
         {(b.armyMax ?? 0) > 0 && <div class="wrow"><span>Truppen</span><Bar value={b.armyHp ?? 0} max={b.armyMax!} cls="army" /><span class="num">{fmt(D(b.armyHp ?? 0))}</span></div>}
         {/* Runde 3, Phase 7 (Spieltest 0.8.0): doppeltes Tempo oder sofort auswerten */}
         <div class="wp-actions">
@@ -134,8 +137,10 @@ export function WavePanel() {
     );
   }
 
-  // Prognose nur mit Aufklärung (Kriegsrat) – sonst weiß der Spieler nicht, wie stark die Welle ist.
-  const p = scoutReport(g).forecast;
+  // Prognose nur mit genauer Aufklärung (ab Stufe 7, Radar) – sonst weiß der Spieler nicht, wie stark die Welle ist.
+  const rep = scoutReport(g);
+  const p = rep.forecast;
+  const est = rep.current.range;
   const boss = isBossWave(cfg, w.next);
   const resting = t < w.restUntil;
   const defs = defenders(g);
@@ -161,7 +166,9 @@ export function WavePanel() {
             : `Prognose: Niederlage – ${p.killed} von ${p.total} Gegnern fallen. Erst stärker werden.`}
         </p>
       ) : (
-        <p class="small mute">Wie stark die Gegner sind, weißt du nicht. Aufklärung bringt Wissen über sie.</p>
+        <p class="small mute">
+          {est ? `Aufklärung (Stufe ${rep.stage}): etwa ${est[0]}–${est[1]} Gegner. ` : ''}Wie stark die Gegner sind, weißt du nicht{est ? ' genau' : ''}. Aufklärung bringt Wissen über sie.
+        </p>
       )}
       <div class="wp-actions">
         <button class="btn color" style={{ '--c': '#c0504d' } as any} disabled={resting} onClick={() => { g.startWave(); s.emit(); }}>
@@ -196,6 +203,7 @@ export function WavePanel() {
           {lossText ? `Verluste: ${lossText}` : 'Keine eigenen Verluste.'}
         </p>
       )}
+      {last?.gem && <p class="small ok">Gefunden: {gemText(g, last.gem)} – einsetzen in Waffe oder Rüstung des Helden.</p>}
       {/* Runde 3, Phase 8: Schäden auf einen Blick, die Liste mit Sprung steht in den Details */}
       {g.damaged().length > 0 && (
         <p class="small warn wp-damage">
@@ -361,25 +369,25 @@ export function WaveBar() {
   );
 }
 
-/** „???“ mit Hinweis, welcher Aufklärungs-Knoten dieses Wissen freischaltet (antippbar). */
+/** „???“ mit Hinweis, ab welcher Aufklärungsstufe dieses Wissen kommt (antippbar). Runde 3, Phase 9. */
 function Locked({ info }: { info: Id }) {
   const s = useStore();
   const g = s.game;
-  const src = g.intelSource(info);
-  const def = src ? g.nodeById.get(src.node) : undefined;
-  const known = !!src && g.isVisible(src.node);
+  const stage = g.content.combat.intelStage[info];
+  const node = g.content.nodes.find((n) => n.scout?.stage === stage);
+  const known = !!node && g.isVisible(node.id);
   const name = g.content.combat.intel[info] ?? info;
-  // Noch unbekannte Knoten nicht verraten (Nebel): dann nur „weitere Aufklärung“.
-  const where = def && known ? `${def.name}${src!.level > 1 ? ` Level ${src!.level}` : ''}` : 'weitere Aufklärung';
+  // Noch unbekannte Knoten nicht verraten (Nebel): dann nur die Stufe.
+  const where = node && known ? `Stufe ${stage} (${node.name})` : `Aufklärungsstufe ${stage}`;
   return (
     <button
       class="locked"
       onClick={() => {
-        if (src && known) s.jump({ kind: 'node', id: src.node });
+        if (node && known) s.jump({ kind: 'node', id: node.id });
         else if (g.isVisible('def_scout')) s.go({ level: 3, realm: 'defense', cat: 'def_scout' });
       }}
     >
-      <b>???</b> <span>{name} – freigeschaltet durch {where}</span>
+      <b>???</b> <span>{name} – ab {where}</span>
     </button>
   );
 }
@@ -397,10 +405,12 @@ function EnemyTable({ groups }: { groups: KnownEnemy[] }) {
       {groups.map((e) => (
         <div key={e.type + (e.boss ? ':b' : '')} class={'foecard' + (e.boss ? ' boss' : '')}>
           <div class="foe-h">
-            <b>{e.count > 1 ? `${e.count} × ` : ''}{e.name}</b>
+            <b>{e.count > 1 || e.approx ? `${e.approx ? 'ca. ' : ''}${e.count} × ` : ''}{e.name}</b>
             <span class="mute small">{e.boss ? 'Boss' : e.flying === undefined ? '' : e.flying ? 'fliegend' : 'am Boden'}</span>
           </div>
+          {e.approx ? null : (
           <dl class="foe-kv">
+            {e.at !== undefined && (<><dt>Ankunft</dt><dd class="wide">{e.at < 1 ? 'gleich zu Beginn' : `nach ${fmtTime(e.at)}`} von {dirName(e.dir ?? 180)}</dd></>)}
             <dt>Leben</dt><dd>{val(e.hp, (x) => fmt(D(x)))}</dd>
             <dt>Schaden</dt><dd>{val(e.dmg, (x) => `${fmt(D(x))}/s`)}</dd>
             <dt>Tempo</dt><dd>{val(e.speed, (x) => `${fmt(D(x))} m/s`)}</dd>
@@ -408,22 +418,37 @@ function EnemyTable({ groups }: { groups: KnownEnemy[] }) {
             <dt>Klasse</dt><dd class="wide">{e.cls === undefined ? '???' : c.classes[e.cls] ?? e.cls}</dd>
             <dt>Eigenschaften</dt><dd class="wide">{e.traits === undefined ? '???' : traitText(e.traits)}</dd>
           </dl>
+          )}
         </div>
       ))}
     </div>
   );
 }
 
-function WaveBlock({ title, kw, known }: { title: string; kw: KnownWave; known: Record<Id, boolean> }) {
-  const count = kw.groups ? kw.groups.reduce((a, e) => a + e.count, 0) : null;
+const DIRS = ['Norden', 'Nordosten', 'Osten', 'Südosten', 'Süden', 'Südwesten', 'Westen', 'Nordwesten'];
+function dirName(a: number) {
+  return DIRS[Math.round((((a % 360) + 360) % 360) / 45) % 8];
+}
+
+/** Runde 3, Phase 9: Schätzung der Aufklärung (Spanne, häufigste Klasse, Anteile) bzw. genaue Gegnerliste. */
+function WaveBlock({ title, kw, known, stage }: { title: string; kw: KnownWave; known: Record<Id, boolean>; stage: number }) {
+  const c = store.game.content.combat;
+  const exact = kw.groups && !kw.range ? kw.groups.reduce((a, e) => a + e.count, 0) : null;
+  const r = kw.range;
+  const rangeText = r ? (stage >= 3 ? `${Math.round((r[0] + r[1]) / 2)} ± ${Math.ceil((r[1] - r[0]) / 2)}` : `${r[0]}–${r[1]}`) : '';
   return (
     <>
       <h4 class="foe-title">
-        {title} {kw.wave}{count !== null ? ` · ${count} Gegner` : ''}{kw.boss ? ' + Boss' : ''}
+        {title} {kw.wave}{exact !== null ? ` · ${exact} Gegner` : r ? ` · ${rangeText} Gegner` : ''}{kw.boss ? ' + Boss' : ''}
       </h4>
-      {kw.groups ? <EnemyTable groups={kw.groups} /> : <Locked info="count" />}
-      {kw.groups && !known.vitals && <Locked info="vitals" />}
-      {kw.groups && !known.traits && <Locked info="traits" />}
+      {!r && !kw.groups && <p class="small mute">Eine Welle kommt.</p>}
+      {r && <p class="small">Geschätzt {rangeText} Gegner{stage < 4 ? ', Typ unbekannt' : ''}.</p>}
+      {kw.mostly && <p class="small">Größtenteils vermutlich {c.classes[kw.mostly] ?? kw.mostly}.</p>}
+      {kw.shares && <p class="small">{kw.shares.map((x) => `ca. ${Math.round(x.share * 100)} % ${c.classes[x.cls] ?? x.cls}`).join(', ')}.</p>}
+      {kw.groups && <EnemyTable groups={kw.groups} />}
+      {!known.range && <Locked info="range" />}
+      {known.range && !known.count && <Locked info="count" />}
+      {!known.vitals && <Locked info="vitals" />}
     </>
   );
 }
@@ -453,7 +478,10 @@ export function EnemySheet() {
         mit jeder neuen Epoche einmal ×{g.balance.waveAgeJump.toLocaleString('de-DE')}. Dazu kommt etwa jede {Math.round(1 / cfg.countPerWave)}. Welle ein Gegner mehr (höchstens {cfg.maxCount}).
         Alle {cfg.bossEvery} Wellen kommt ein Boss.
       </p>
-      <WaveBlock title={w.battle ? 'Laufende Welle' : 'Nächste Welle'} kw={r.current} known={r.known} />
+      <p class="small">
+        {r.stage > 0 ? `Aufklärung Stufe ${r.stage}, Level ${r.level}${r.stage < 7 ? ' – alles sind Schätzungen, Getarnte siehst du nicht.' : '.'}` : 'Ohne Aufklärung weißt du nur: Eine Welle kommt.'}
+      </p>
+      <WaveBlock title={w.battle ? 'Laufende Welle' : 'Nächste Welle'} kw={r.current} known={r.known} stage={r.stage} />
       {r.forecast ? (
         <p class={'small ' + (r.forecast.won ? 'ok' : 'bad')}>
           Prognose: {r.forecast.won ? `Sieg, die Mauer hält (${Math.round(r.forecast.wallLeft * 100)} % übrig)` : `Niederlage, ${r.forecast.killed} von ${r.forecast.total} Gegnern fallen`}.
@@ -461,9 +489,9 @@ export function EnemySheet() {
       ) : (
         !w.battle && <Locked info="forecast" />
       )}
-      {r.next ? <WaveBlock title="Danach: Welle" kw={r.next} known={r.known} /> : (
+      {r.next.length ? r.next.map((kw) => <WaveBlock title="Danach: Welle" kw={kw} known={r.known} stage={r.stage} />) : (
         <>
-          <h4 class="foe-title">Danach: Welle {r.current.wave + 1}</h4>
+          <h4 class="foe-title">Die Wellen danach</h4>
           <Locked info="next" />
         </>
       )}

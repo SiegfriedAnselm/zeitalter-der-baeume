@@ -828,6 +828,15 @@ function playWaves(g: Game) {
     for (const n of g.content.nodes) if (n.ability && g.node(n.id).level > 0) g.activateAbility(n.id);
     return;
   }
+  // Runde 3, Phase 9: gefundene Edelsteine sofort in freie Sockel setzen (wertvollster zuerst)
+  const h = g.state.hero;
+  if (h.gems.length)
+    for (const base of g.socketParts()) {
+      while (h.gems.length && (h.sockets[base]?.length ?? 0) < g.socketCount(base)) {
+        const best = h.gems.reduce((bi, x, i) => (x.value > h.gems[bi].value ? i : bi), 0);
+        if (!g.socketGem(base, best)) break;
+      }
+    }
   const last = w.last;
   if (last && !last.won && lostAt.get(g)?.wave !== last.wave) lostAt.set(g, { wave: last.wave, levels: g.totalLevels });
   const lost = lostAt.get(g);

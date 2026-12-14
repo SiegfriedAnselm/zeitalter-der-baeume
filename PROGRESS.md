@@ -1557,6 +1557,37 @@ Offen:
 9. Alter Spielstand: Stehen deine Türme danach auf den Kern-Plätzen?
 10. Kommst du in die Bronzezeit ähnlich schnell wie vorher, oder bremst die Festung zu sehr?
 
+## Runde 3 – Phase 9: Aufklärung in Stufen und Held ✅ (0.13.0, Spielstand v31)
+- **Aufklärung in Stufen 0–10** (DE, SPIELDESIGN 15): je Stufe ein levelbarer Knoten in Verteidigung › Aufklärung – Wachposten (E1, Nahrung), Späher (E3, Pökelfleisch), Signalfeuer (E4, Holz), Berittene Kundschafter (E5, Brot), Wachturm mit Fernrohr (E6, Bücher), Ballon und Telegraf (E7, Holzkohle), Radar (E8, Strom), Aufklärungsdrohnen (E9, Strom + Chips), Satellit (E9, Treibstoff), Seherkugel (vorerst E9, Glaubenspunkte). Stufe n+1 erscheint mit Stufe n auf Level 2. Es wirkt die höchste versorgte Stufe; nur sie verbraucht; fehlt die Versorgung, sinkt die Stufe (Protokoll). Knoten-Blatt zeigt Stufe, „wirkt gerade“ und was fehlt.
+- **Schätzungen bis Stufe 6:** Spanne mit der echten Zahl darin (Stufe 1 grob, Stufe 3 „± n“), Level macht sie enger; Stufe 4 häufigste Klasse, Stufe 5 Anteile je Klasse, Stufe 6 Gegnertypen mit „ca.“-Zahl (bis 10 % daneben). Ab Stufe 7 genau mit Werten, Boss und Sieg-Prognose; Stufe 8 Richtung und Ankunft je Gruppe, Stufe 9 die nächsten drei Wellen. Getarnte erst ab Stufe 7. Ohne Aufklärung: „Eine Welle kommt.“ Die Schätzung einer Welle ist fest (gespeicherter Startwert).
+- **Held (AS B.9):** Nahkampf hält Gegner auf (25 % langsamer) und trifft Fernkämpfer und Belagerung +50 %; Fernkampf +50 % gegen Lanzenträger, trifft Flieger, kleine Tarnerkennung. **Ausdauer** sinkt im Kampf (leer nach 2 min) bis 70 % Leistung, Boni bis 90 %, voll nach 45 s Pause; Anzeige im Helden-Reich und in der Wellen-Tafel.
+- **Schmuck:** Halskette (früher „Schmuck“), Armband, Ohrringe; jedes Level würfelt einen Bonus aus dem Pool des Stücks (gespeicherter Zufall), „Alle neu würfeln“ für Ruhm.
+- **Edelsteine:** 8 % je Sieg, Boss sicher, sobald Waffe oder Rüstung steht; sechs Arten mit Zufallswert (höher je Epoche). Sockel: Schwert 2, Rüstung 2, Bogen 1; Einsetzen/Herausnehmen im Knoten-Blatt.
+- **Ultimates** je Klasse an Welle 60, 200, 420 (Titanenschlag, Bollwerk, Zorn der Ahnen / Sturmsalve, Todesschuss, Himmelsfeuer), nur Ruhm. Fähigkeiten: Ruhm-Kosten ×2, Abklingzeit-Faktor 3 → 4.
+- **Vorbereitet:** `state.hero.ai` (KI-Hilfe, E9) und `state.hero.align` (Ausrichtung, E10).
+- **Migration v30 → v31:** Spähtrupp → Wachposten, Kundschafter + Kriegsrat → Späher (ab Epoche 3, sonst Wachposten), Held und Aufklärung neu (Hinweis im Protokoll).
+- **Bot:** setzt Edelsteine in freie Sockel.
+- **Sim (12 h):** E2 1 h 57 min (vorher 1 h 50), E3 3 h 34 min (3 h 33), beste Welle 119 (99); Stillstand erste 30 min 1:15, danach 0 s; längste Lücke ohne Neuigkeit 2:00 (vorher 2:10). Berufssoldaten und Miliz beide spielbar, zwei Bots ab E4 ohne Stillstand. Ein erster Lauf mit Ultimate-Kosten in Wissen brachte E2 erst nach 3 h 9 min – deshalb kosten Ultimates nur Ruhm.
+- **Tests:** neu `tests/held.test.ts` (10); umgeschrieben `phase2c` (Stufen), Versionsnummern v31. 3D-Karte: keine neuen Gebäude mit Kartenplatz (Aufklärungsstufen sind Dienste, keine Bauten).
+- **Neue Entscheidungen:** siehe `ENTSCHEIDUNGEN.md` (Phase 9).
+
+### Bekannt
+- Versorgung der Stufen 4–6 und 8 nutzt Ersatzgüter (Brot, Bücher, Holzkohle, Chips statt Pferd, Linse, Gas, Akkus) bis Phase 10–12.
+- Die Seherkugel steht vorerst in Epoche 9; „magische Gegner“ gibt es erst mit Phase 13.
+- Die Wellen-Tafel auf der Karte zeigt die Ausdauer nur während eines Kampfes.
+
+### Bitte auf dem Handy testen (0.13.0)
+1. Verteidigung › Aufklärung: Wachposten bauen – zeigt das Gegner-Blatt jetzt eine Spanne („7–23 Gegner“)? Ist klar, dass es eine Schätzung ist?
+2. Wachposten auf Level 2–3: wird die Spanne enger? Erscheinen die Späher?
+3. Nahrung ausgehen lassen: sinkt die Aufklärung (Meldung im Protokoll, Blatt zeigt „fehlt“)?
+4. Alter Spielstand: stehen deine Späher als Wachposten/Späher da?
+5. Halskette leveln: steht unter „Gewürfelte Boni“ ein neuer Bonus? „Alle neu würfeln“ verständlich und den Ruhm wert?
+6. Nach einer Bosswelle: Edelstein gefunden? In der Waffe einsetzen und wieder herausnehmen.
+7. Langer Kampf: sinkt die Ausdauer des Helden sichtbar, und erholt er sich zwischen den Wellen?
+8. Nahkampf-Held gegen Bogenschützen: merkst du den Unterschied?
+9. Welle 60: erscheint die erste Ultimate, und fühlt sie sich stark an?
+10. Fähigkeiten: zu teuer oder zu lange Abklingzeit?
+
 ## Offen / Ideen für später
 - Wellen: Der Bot hängt ohne Prestige lange um Welle 19 (2–5 h) und erreicht nach 20 h etwa Welle 59; der Gegnerschaden (×1,15/Welle) überholt die Mauer schnell. Spielbar, aber für echte Spieler beobachten.
 - Bronzezeit: Kupfer, Zinn, Federn und Wolle liegen oft (etwa 40–65 % der Zeit) am Lagerlimit.
