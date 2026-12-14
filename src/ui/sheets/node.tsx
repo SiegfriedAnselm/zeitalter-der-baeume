@@ -14,6 +14,7 @@ import { jobName } from '../../engine/residents';
 import { BuildersBlock, NodeBuild, buildTimeText } from '../build';
 import { EnergyControl } from '../energy';
 import { isStalled } from '../buildings';
+import { RepairBlock, SlotBlock } from '../fort';
 
 export function NodeSheet({ id }: { id: Id }) {
   const s = useStore();
@@ -72,6 +73,8 @@ export function NodeSheet({ id }: { id: Id }) {
       {help && <NodeHelp id={id} />}
       {/* Runde 3, Phase 3.6: im Bau – Balken, Restzeit, Abbrechen (oben, gut sichtbar) */}
       <NodeBuild id={id} />
+      {/* Runde 3, Phase 8: Schaden nach der Welle und Reparatur */}
+      <RepairBlock id={id} />
       {/* Runde 3, Phase 6.2: abgelöste Stufe – grau im Baum, hier der Sprung zum Nachfolger */}
       {st.off && (() => {
         const by = g.supersededBy(id);
@@ -178,6 +181,7 @@ export function NodeSheet({ id }: { id: Id }) {
       )}
         </>
       )}
+      {st.level > 0 && def.towerSlot && <SlotBlock id={id} />}
       {st.level > 0 && <TrainControl id={id} />}
       {st.level > 0 && <MilitiaControl id={id} />}
       <p class="mute" style={{ margin: '8px 0 0' }}>{def.desc}</p>

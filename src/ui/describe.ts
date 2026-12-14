@@ -144,7 +144,7 @@ export function condText(g: Game, c: Cond): { text: string; target: JumpTarget }
   }
   if ('not' in c) return { text: `nicht: ${condText(g, c.not).text}`, target: null };
   if ('residents' in c) return { text: `${c.residents} Bewohner`, target: { kind: 'residents' } };
-  if ('wave' in c) return { text: `Welle ${c.wave} abgewehrt`, target: { kind: 'cat', id: 'def_walls' } };
+  if ('wave' in c) return { text: `Welle ${c.wave} abgewehrt`, target: { kind: 'cat', id: 'def_kern' } };
   if ('jobLevel' in c) {
     const p = g.content.professions.find((x) => x.id === c.jobLevel);
     const job = c.jobLevel === '*' ? 'irgendeinem Beruf' : p?.name ?? c.jobLevel;

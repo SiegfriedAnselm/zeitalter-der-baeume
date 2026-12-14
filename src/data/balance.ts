@@ -255,6 +255,29 @@ export const balance: Balance = {
     levelSpeed: [1, 1.15, 1.3, 1.5, 1.8],
     queueExtra: 2,
   },
+  /**
+   * Runde 3, Phase 8 (SPIELDESIGN 13, Runde 2 Phase 8): Festung. Reparatur ≈ 30 % der Kosten des aktuellen Levels und
+   * 30 % seiner Bauzeit (je × Schaden). Wellen bis Epoche 2 nur von Süden, danach von allen vier Seiten; ein Turm deckt
+   * seine Seite voll, die Nachbarseiten halb, die Gegenseite zu einem Viertel. Startwerte zum Balancen.
+   */
+  fort: {
+    repairShare: 0.3,
+    repairTime: 0.3,
+    wallKeep: 0.5,
+    wallMaxDmg: 0.8,
+    restRepair: 1,
+    towerLoss: 0.35,
+    towerWin: 0.3,
+    plunder: 2,
+    plunderPerAge: 0.34,
+    plunderDmg: 0.5,
+    openWeight: 2,
+    noAmmo: 0.5,
+    cover: [[30, 1], [100, 0.5], [180, 0.25]],
+    oneSideUntil: 2,
+    side: 180,
+    sides: [180, 0, 90, 270],
+  },
   /** Runde 3, Phase 5 (SPIELDESIGN 6.5): Nahrung verdirbt ab der Bronzezeit; Verdorbenes wird zum Gut „Verdorbenes“. */
   spoil: { fromAge: 3, into: 'spoiled' },
 };

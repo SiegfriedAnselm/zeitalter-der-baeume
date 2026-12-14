@@ -498,9 +498,9 @@ Meister nur mit passender Wurzel: Erzmagier und Hohepriester nur Sammler-Wurzeln
 
 - **Mauern** (Palisade → Steinmauer → Burgmauer → Beton …): Leben, Ausbesserung, Zinnen, Wachglocke (freiwillige Auto-Wellen), Siegesfeier. Palisade in der Urzeit aus **Holz + Seil**.
 - **Fallen:** Gruben, Fußangeln, Pech, Minen.
-- **Festung** [GEPLANT: Phase 8]: drei Ringe (Kern, Stadt, Ring) als Tabs; Turmplätze innen 8, Mitte 12, außen 16 mit festen Platz-IDs (`src/data/map.ts`); Reihenfolge Wellenseite → gegenüber → Seiten → Diagonalen; die mittlere Mauer erst, wenn alle 8 inneren Türme stehen. Epoche 1–2 Wellen aus einer Richtung, ab Epoche 3 von allen Seiten.
-- **Schaden und Reparatur** [GEPLANT: Phase 8]: Gegner beschädigen Mauern, Türme, Gebäude und Zonen; Beschädigtes produziert anteilig weniger, Zerstörtes nichts; Reparatur ≈ 30 % der Baukosten mit Zeit, der Baumeister macht es schneller.
-- **Turmtypen je Epoche** [GEPLANT: Phase 8] (AS B.4):
+- **Festung** [umgesetzt: Phase 8 – Plätze `tp_<reihe>_<n>`, Turm n+1 ab Turm n Level 2, Mauern der Reihen als Schichten]: drei Ringe (Kern, Stadt, Ring) als Tabs; Turmplätze innen 8, Mitte 12, außen 16 mit festen Platz-IDs (`src/data/map.ts`); Reihenfolge Wellenseite → gegenüber → Seiten → Diagonalen; die mittlere Mauer erst, wenn alle 8 inneren Türme stehen. Epoche 1–2 Wellen aus einer Richtung, ab Epoche 3 von allen Seiten.
+- **Schaden und Reparatur** [umgesetzt: Phase 8; Zonen folgen mit den Zonen]: Gegner beschädigen Mauern, Türme, Gebäude und Zonen; Beschädigtes produziert anteilig weniger, Zerstörtes nichts; Reparatur ≈ 30 % der Baukosten mit Zeit, der Baumeister macht es schneller.
+- **Turmtypen je Epoche** [umgesetzt: Phase 8 bis Epoche 9; Epoche 10 GEPLANT: Phase 13] (AS B.4):
 
   | Turm | Ep. | Schadensart | stark gegen | schwach gegen | Flieger |
   |---|---|---|---|---|---|
@@ -525,7 +525,7 @@ Meister nur mit passender Wurzel: Erzmagier und Hohepriester nur Sammler-Wurzeln
   | Bannturm | 10 | Anti-Magie (Feld) | Golems, Elementare, Schutzzauber, Illusionen, Flüche | normale Einheiten; schwächt eigene Magietürme | ja |
 
   **Unterstützungstürme:** Wachturm mit Fernrohr (6, Tarnerkennung), Rüstungsbrecher (7, −25/−50 % Rüstung), Frostturm (8, verlangsamt), Radarturm (8, große Tarnerkennung + Aufklärung).
-- **Spezialisierung je einzelnem Turm ab Level 3** [GEPLANT: Phase 8] (AS B.5): zwei Wahlen, ab Level 5 eine dritte (z. B. Bogenturm: Brandpfeile / Panzerbrechende Spitzen / Schnellfeuer, dazu ab Epoche 5 das Upgrade **„Langbögen“** (Spieler, Phase 0b); Kanonenturm: Kartätsche / Vollkugel / Brandgeschosse). Bezahlt mit Gütern aus den Ketten. Munition als echte Güter mit Verbrauch je Welle. ~~Spezialisierung je Turmtyp ab Level 2~~ [VERALTET: Phase 8].
+- **Spezialisierung je einzelnem Turm ab Level 3** [umgesetzt: Phase 8] (AS B.5): zwei Wahlen, ab Level 5 eine dritte (z. B. Bogenturm: Brandpfeile / Panzerbrechende Spitzen / Schnellfeuer, dazu ab Epoche 5 das Upgrade **„Langbögen“** (Spieler, Phase 0b); Kanonenturm: Kartätsche / Vollkugel / Brandgeschosse). Bezahlt mit Gütern aus den Ketten. Munition als echte Güter mit Verbrauch je Welle. ~~Spezialisierung je Turmtyp ab Level 2~~ [VERALTET: Phase 8].
 - ~~9 Turmtypen als einzelne Knoten (Holzturm, Bogenturm, Feuerturm, Ballista, Trebuchet, Kanonenturm, Mörser, Elektroturm, Laserturm)~~ [VERALTET: Phase 8] – werden umgewidmet (Abschnitt 23.2, Spielstand-Migration).
 
 ---

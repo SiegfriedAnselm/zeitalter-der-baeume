@@ -38,6 +38,9 @@ export const statLabels: Record<string, StatLabel> = {
   'army%': { name: 'Kampfkraft der Einheiten', fmt: 'pct' },
   'wall.hp': { name: 'Mauer-Leben', fmt: 'num' },
   'wall.repair': { name: 'Reparatur/s', fmt: 'num' },
+  // Runde 3, Phase 8: Festung
+  'wall2.hp': { name: 'Leben der mittleren Mauer', fmt: 'num' },
+  'wall3.hp': { name: 'Leben der äußeren Mauer', fmt: 'num' },
   'trap.slow%': { name: 'Gegner am Boden langsamer', fmt: 'pct' },
   'trap.dps': { name: 'Fallenschaden/s', fmt: 'num' },
   'waves.auto': { name: 'Automatische Wellen', fmt: 'num' },
@@ -107,8 +110,14 @@ export function statLabel(key: string, resName: (id: string) => string, groupNam
       slow: { name: 'Verlangsamung', fmt: 'pct' },
       'burn%': { name: 'Brand', fmt: 'pct' },
       armorPen: { name: 'Rüstung ignorieren', fmt: 'pct' },
+      // Runde 3, Phase 8: Unterstützungstürme
+      detect: { name: 'Tarnerkennung (m)', fmt: 'num' },
+      shred: { name: 'Rüstung der Gegner', fmt: 'pct' },
+      wallHp: { name: 'Mauer-Leben je Turm', fmt: 'num' },
     };
     if (what[tw[2]]) return what[tw[2]];
   }
+  // Runde 3, Phase 8: Stärke eines Turmplatzes je Level (× Werte seines Typs)
+  if (/^slot\./.test(key)) return { name: 'Turmstärke (× Werte des Typs)', fmt: 'num' };
   return { name: key, fmt: 'num' };
 }

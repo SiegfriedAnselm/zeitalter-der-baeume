@@ -59,6 +59,7 @@ export const content: Content = {
   energy,
   combat: fix(combat),
   // Runde 3, Phase 2: Der Wald steht von Anfang an (voll: 40 + 360 Bäume); der Sammler ist der gratis Startberuf
-  start: { nodes: { forest: { tier: 1, level: 1 } }, resources: { trees: 400 } },
+  // Runde 3, Phase 8: Den Turmtyp Palisade mit Speerstellung gibt es von Anfang an – gebaut wird auf den Turmplätzen
+  start: { nodes: { forest: { tier: 1, level: 1 }, tw_wood: { tier: 1, level: 1 } }, resources: { trees: 400 } },
   saveMigrations,
 };

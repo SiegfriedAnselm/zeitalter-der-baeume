@@ -15,6 +15,7 @@ import { ChoiceCard } from './hero';
 import { ProfessionTreeView } from './professions';
 import { EnergyStrip } from '../energy';
 import { Icon } from '../icons';
+import { FortTabs } from '../fort';
 
 export function CategoryView({ realm, cat }: { realm: Id; cat: Id }) {
   const s = useStore();
@@ -78,10 +79,10 @@ export function CategoryView({ realm, cat }: { realm: Id; cat: Id }) {
     return {
       id: n.id,
       label: st.level > 0 ? g.nodeName(n.id) : g.baseName(n.id),
-      sub: !vis ? undefined : st.off ? 'abgelöst' : order ? `${running ? 'baut' : 'wartet'} L${order.level} · ${fmtTime(g.buildLeft(n.id))}` : waits ? `fehlt: ${resName(g, m.limitRes!)}` : st.level > 0 ? `Level ${st.level} / ${maxL}` : 'nicht gebaut',
+      sub: !vis ? undefined : st.off ? 'abgelöst' : order ? `${order.repair ? 'Reparatur' : running ? 'baut' : 'wartet'}${order.repair ? '' : ` L${order.level}`} · ${fmtTime(g.buildLeft(n.id))}` : waits ? `fehlt: ${resName(g, m.limitRes!)}` : n.towerSlot && st.level > 0 ? `${g.slotType(n.id)?.name ?? 'Turm'} · L${st.level}${g.dmgOf(n.id) >= 0.01 ? ` · ${Math.round(g.dmgOf(n.id) * 100)} % kaputt` : ''}` : st.level > 0 ? `Level ${st.level} / ${maxL}${g.dmgOf(n.id) >= 0.01 ? ` · ${Math.round(g.dmgOf(n.id) * 100)} % kaputt` : ''}` : 'nicht gebaut',
       build: order ? order.done / order.total : undefined,
       buildWaiting: order ? !running : undefined,
-      warn: waits,
+      warn: waits || (st.level > 0 && g.dmgOf(n.id) >= 0.2),
       color: r.color,
       icon: n.icon ?? c.icon,
       ring: g.epochOf(n.id),
@@ -166,10 +167,13 @@ export function CategoryView({ realm, cat }: { realm: Id; cat: Id }) {
   const strip = c.energy && g.energyDef(c.energy) && g.state.age >= g.energyDef(c.energy)!.age;
   // Runde 3, Phase 6: Fuhrwesen – Träger, Karren, Straßen und die Lieferung der Gebäude auf einen Blick
   const transport = !!c.transport && g.isVisible(cat);
-  if (!choices.length && !strip && !transport) return tree;
+  // Runde 3, Phase 8: Festungsreihen als Tabs (Kern, Stadt, Ring)
+  const fortTabs = !!c.fortRow;
+  if (!choices.length && !strip && !transport && !fortTabs) return tree;
   return (
     <div class="catwrap">
       <div class="catwrap-top">
+        {fortTabs && <FortTabs cat={cat} />}
         {strip && <EnergyStrip kind={c.energy!} onOpen={() => s.select({ kind: 'cat', id: cat })} />}
         {transport && <TransportStrip />}
         {choices.map((ch) => <ChoiceCard key={ch.id} id={ch.id} color={r.color} />)}

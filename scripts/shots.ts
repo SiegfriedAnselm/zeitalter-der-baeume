@@ -226,6 +226,7 @@ try {
       const g = s.game;
       g.state.nodes.d_wall = { tier: 1, level: 1 };
       g.state.nodes.tw_wood = { tier: 1, level: 1 };
+      g.state.nodes.tp_kern_1 = { tier: 1, level: 1 };
       g.state.nodes.a_rain = { tier: 1, level: 1 };
       g.recompute();
       g.startWave();
@@ -292,6 +293,8 @@ try {
       g.state.nodes.d_wall = { tier: 1, level: 3 };
       g.state.nodes.tw_wood = { tier: 1, level: 3 };
       g.state.nodes.tw_bow = { tier: 1, level: 3 };
+      g.state.nodes.tp_kern_1 = { tier: 1, level: 3 };
+      g.state.nodes.tp_kern_2 = { tier: 1, level: 3 };
       g.state.army.units.sword = { plain: 4, geared: 6 };
       g.state.army.units.spear = { plain: 8, geared: 0 };
       g.setRes('food', new D(500));
@@ -674,7 +677,7 @@ try {
       const g = s.game;
       g.simulate(600); // wartet, startet nicht von selbst
       s.toasts = [];
-      s.go({ level: 3, realm: 'defense', cat: 'def_walls' });
+      s.go({ level: 3, realm: 'defense', cat: 'def_kern' });
     });
     await sleep(900);
     await shot('wellen-tafel-wartet');
@@ -703,7 +706,7 @@ try {
         g.drainEvents();
         s.toasts = [];
         s.select(null);
-        s.go({ level: 3, realm: 'defense', cat: 'def_walls' });
+        s.go({ level: 3, realm: 'defense', cat: 'def_kern' });
       }, levels);
       await sleep(900);
     };
@@ -711,7 +714,7 @@ try {
       const s = (window as any).__store;
       const g = s.game;
       const D = g.res('trees').constructor;
-      for (const [k, v] of Object.entries({ forester: 3, lumberjack: 3, sawmill: 1, woodstore: 2, gatherer: 2, d_wall: 1, tw_wood: 1 })) g.state.nodes[k] = { tier: 1, level: v };
+      for (const [k, v] of Object.entries({ forester: 3, lumberjack: 3, sawmill: 1, woodstore: 2, gatherer: 2, d_wall: 1, tw_wood: 1, tp_kern_1: 1 })) g.state.nodes[k] = { tier: 1, level: v };
       g.state.stats['made:planks'] = new D(200);
       for (const [r, v] of Object.entries({ food: 60, logs: 120, planks: 30 })) g.setRes(r, new D(v));
       g.state.waves.next = 4;
@@ -753,7 +756,7 @@ try {
       const s = (window as any).__store;
       const g = s.game;
       const D = g.res('trees').constructor;
-      for (const [k, v] of Object.entries({ forester: 3, lumberjack: 3, sawmill: 1, woodstore: 2, gatherer: 2, stonecollector: 2, d_wall: 1, tw_wood: 1, reedcutter: 2, ropery: 1, tipmaker: 1, fletcher: 1 }))
+      for (const [k, v] of Object.entries({ forester: 3, lumberjack: 3, sawmill: 1, woodstore: 2, gatherer: 2, stonecollector: 2, d_wall: 1, tw_wood: 1, tp_kern_1: 1, reedcutter: 2, ropery: 1, tipmaker: 1, fletcher: 1 }))
         g.state.nodes[k] = { tier: 1, level: v };
       g.state.age = 3;
       g.state.nodes.bowyer = { tier: 1, level: 1 };
@@ -1235,7 +1238,7 @@ try {
     await sleep(500);
     await shot('blatt-einheit');
     await page.evaluate(() => (window as any).__store.select(null));
-    await go({ level: 3, realm: 'defense', cat: 'def_walls' }, 'verteidigung-baum');
+    await go({ level: 3, realm: 'defense', cat: 'def_kern' }, 'verteidigung-baum');
     await page.evaluate(() => (document.querySelector('.tree .treebtn') as HTMLButtonElement).click());
     await sleep(600);
     await shot('blatt-kategorie-mauern');
@@ -1705,6 +1708,81 @@ try {
     await sleep(900);
     await shot('leiste-gruppen');
   }
+  if (scenario === 'festung') {
+    // Runde 3, Phase 8: Festung – Reihen-Tabs, Turmplatz mit Typ und Spezialisierung, Schaden nach der Welle, Reparatur
+    await page.evaluate(() => {
+      const s = (window as any).__store;
+      const g = s.game;
+      const D = g.res('trees').constructor;
+      g.state.flags.waveSeen = '1';
+      g.state.age = 4;
+      for (const id of ['tw_sling', 'tw_bow', 'tw_stone', 'tw_ballista', 'tw_gate']) g.state.nodes[id] = { tier: 1, level: 1 };
+      g.state.nodes.d_wall = { tier: 1, level: 3 };
+      for (let i = 1; i <= 8; i++) g.state.nodes['tp_kern_' + i] = { tier: 1, level: i <= 3 ? 4 : 2 };
+      g.state.nodes.d_wall2 = { tier: 1, level: 1 };
+      g.state.nodes.tp_stadt_1 = { tier: 1, level: 1 };
+      for (const id of ['gatherer', 'lumberjack', 'stonecollector', 'hunter']) g.state.nodes[id] = { tier: 1, level: 3 };
+      for (const [r, v] of [['logs', 400], ['stone', 400], ['ropes', 60], ['bones', 60], ['arrows', 40], ['planks', 100], ['blocks', 60], ['bronze', 30], ['iron', 20], ['fibers', 40], ['bark', 40], ['fur', 40], ['bread', 4]] as const) g.setRes(r, new D(v));
+      g.state.waves.next = 121;
+      g.state.waves.best = 120;
+      g.setSlotType('tp_kern_2', 'stone');
+      g.recompute();
+      const sp = g.slotType('tp_kern_1').specs[0];
+      for (const [r, v] of Object.entries(sp.cost)) g.setRes(r, new D((v as number) * 2));
+      if (!g.buySpec('tp_kern_1', sp.id)) throw new Error('Spezialisierung nicht gekauft: ' + JSON.stringify(g.specInfo('tp_kern_1', sp.id)));
+      g.state.fort.dmg = { d_wall: 0.35, tp_kern_3: 0.5, gatherer: 0.25 };
+      g.state.waves.last = { wave: 120, won: false, loot: {}, lost: {}, fame: 0, boss: false, fallen: {}, saved: 0, wounded: [], killed: 30, total: 40, damaged: [{ id: 'd_wall', dmg: 0.35, was: 0 }, { id: 'tp_kern_3', dmg: 0.5, was: 0 }, { id: 'gatherer', dmg: 0.25, was: 0 }], ammoShort: { arrows: 6 } };
+      g.recompute();
+      g.drainEvents();
+      s.toasts = [];
+      s.go({ level: 3, realm: 'defense', cat: 'def_kern' });
+      s.emit();
+    });
+    await sleep(1200);
+    await shot('festung-kern-tabs');
+    console.log('Tabs (Breite×Höhe):', await page.evaluate(() => [...document.querySelectorAll('.forttab')].map((e) => { const r = e.getBoundingClientRect(); return `${e.textContent} ${Math.round(r.width)}×${Math.round(r.height)}`; }).join(' | ')));
+    await page.evaluate(() => (window as any).__store.select({ kind: 'node', id: 'tp_kern_1' }));
+    await sleep(800);
+    await shot('turmplatz-blatt');
+    await page.evaluate(() => document.querySelector('.slotblock')?.scrollIntoView({ block: 'start' }));
+    await sleep(300);
+    await shot('turmplatz-typ');
+    await page.evaluate(() => (window as any).__store.select({ kind: 'node', id: 'tp_kern_4' }));
+    await sleep(800);
+    await page.evaluate(() => document.querySelector('.slotblock')?.scrollIntoView({ block: 'start' }));
+    await sleep(300);
+    await shot('turmplatz-spezialisierung-gesperrt');
+    await page.evaluate(() => (window as any).__store.select({ kind: 'node', id: 'tp_kern_3' }));
+    await sleep(800);
+    await shot('turm-beschaedigt');
+    await clickText('Reparieren');
+    await sleep(500);
+    await shot('turm-reparatur-laeuft');
+    await page.evaluate(() => (window as any).__store.select({ kind: 'node', id: 'gatherer' }));
+    await sleep(800);
+    await shot('gebaeude-beschaedigt');
+    await page.evaluate(() => {
+      const s = (window as any).__store;
+      s.select(null);
+      s.go({ level: 3, realm: 'defense', cat: 'def_stadt' });
+    });
+    await sleep(1000);
+    await shot('festung-stadt');
+    await page.evaluate(() => (window as any).__store.select({ kind: 'build' }));
+    await sleep(600);
+    await shot('bauschlange-reparatur');
+    await page.evaluate(() => (window as any).__store.save());
+    await page.goto('http://localhost:5199/karte.html');
+    await sleep(3000);
+    if (!(await page.evaluate(() => !!document.querySelector('.map-waves.open')))) await clickText('Wellen');
+    await sleep(800);
+    await shot('karte-wellen-tafel-schaeden');
+    await clickText('Details');
+    await sleep(500);
+    await page.evaluate(() => [...document.querySelectorAll('.wp-loot')].pop()?.scrollIntoView({ block: 'center' }));
+    await sleep(300);
+    await shot('karte-schadensbericht');
+  }
   if (scenario === 'eisenzeit') {
     // Runde 3, Phase 6: Eisenzeit – Rennofen blockiert (Schlacke voll), Ablassen, Wasserräder, Fuhrwesen, Aufstieg E5
     await page.evaluate(() => {
@@ -1952,7 +2030,7 @@ try {
     // Früher Stand: Urzeit, einige Gebäude, Palisade L2 mit Holzturm, Wald halb gefällt
     await setState({
       campfire: [1, 2], house: [1, 1], lumberjack: [1, 3], forester: [1, 1], gatherer: [1, 2], hunter: [1, 1],
-      stonecollector: [1, 1], reedcutter: [1, 1], woodstore: [1, 1], d_wall: [1, 2], tw_wood: [1, 1], b_townhall: [1, 1],
+      stonecollector: [1, 1], reedcutter: [1, 1], woodstore: [1, 1], d_wall: [1, 2], tw_wood: [1, 1], tp_kern_1: [1, 2], b_townhall: [1, 1],
     }, 1, 0.45);
     await page.goto('http://localhost:5199/karte.html');
     await sleep(2500);

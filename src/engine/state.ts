@@ -1,9 +1,9 @@
 import { D, Decimal } from './num';
 import { newArmy } from './army';
 import { newResidents } from './residents';
-import type { Content, GameState } from './types';
+import type { Content, FortState, GameState } from './types';
 
-export const SAVE_VERSION = 29;
+export const SAVE_VERSION = 30;
 
 /**
  * Spielstand-Schnitt: Stände vor dieser Version werden nicht migriert, sondern abgelehnt (`OldSaveError`). Runde 3,
@@ -48,8 +48,14 @@ export function newState(content: Content): GameState {
     army: newArmy(),
     build: { queue: [] },
     energy: {},
+    fort: newFort(),
     log: [],
   };
+}
+
+/** Runde 3, Phase 8 (Spielstand 30): Festung ohne Wahl und ohne Schaden. */
+export function newFort(seed = 0x5eed8): FortState {
+  return { slots: {}, dmg: {}, rng: seed | 0 };
 }
 
 export function newResearch(): GameState['research'] {

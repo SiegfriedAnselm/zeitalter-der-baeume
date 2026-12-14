@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { content } from '../src/data';
 import {
-  mapLandscape, mapRings, mapSectors, mapSlots, mapTowerNodes, mapTowerRows, mapWalls, polar, riverDistance, roadDistance,
+  mapLandscape, mapRings, mapSectors, mapSlots, mapTowerNodes, mapTowerRows, mapWalls, towerSlotNode, polar, riverDistance, roadDistance,
   towerAngles, TOWER_SIZE, wallMaterial,
 } from '../src/data/map';
 import { layoutFromGame, placeTowers } from '../src/map3d/layout';
@@ -147,12 +147,14 @@ describe('3D-Karte: Vollständigkeit', () => {
     const realmsWithPlace = new Set(['resources', 'buildings', 'faith', 'storage']);
     const catsWithPlace = new Set(['tools', 'armory']);
     // Runde 3, Phase 2: Der Wald ist Landschaft (mapLandscape.forest.node), kein Bauplatz
-    const placed = new Set<string>([...mapSlots.map((s) => s.node), ...mapWalls.map((w) => w.node), ...mapTowerNodes, mapLandscape.forest.node].filter(Boolean) as string[]);
+    // Runde 3, Phase 8: Türme stehen auf Turmplätzen (tp_*); die Turmtypen (tw_*) sind keine Bauplätze mehr
+    const slotIds = mapTowerRows.flatMap((r) => Array.from({ length: r.count }, (_, i) => towerSlotNode(r.ring, i + 1)));
+    const placed = new Set<string>([...mapSlots.map((s) => s.node), ...mapWalls.map((w) => w.node), ...slotIds, mapLandscape.forest.node].filter(Boolean) as string[]);
     const cats = new Map(content.categories.map((c) => [c.id, c.realm]));
     // Runde 3, Phase 2.8: Stufen-Knoten stehen auf dem Platz ihrer Stufe I (Modell je Stufe)
     const missing = content.nodes
       .filter((n) => (n.stage ?? 1) === 1)
-      .filter((n) => realmsWithPlace.has(cats.get(n.category) ?? '') || catsWithPlace.has(n.category) || n.id === 'house' || n.id === 'd_wall' || n.id.startsWith('tw_'))
+      .filter((n) => realmsWithPlace.has(cats.get(n.category) ?? '') || catsWithPlace.has(n.category) || n.id === 'house' || n.id === 'd_wall' || n.id.startsWith('tp_'))
       .filter((n) => !placed.has(n.id))
       .map((n) => n.id);
     expect(missing).toEqual([]);
@@ -205,11 +207,13 @@ describe('3D-Karte: Versteck', () => {
     const before = shown(g0);
     // Ohne freigeschalteten Turmtyp kein Turm; jeder sichtbare gehört zu einem freigeschalteten Typ
     for (const t of before) expect(g0.isVisible(t.node!) || g0.isBuilt(t.node!)).toBe(true);
-    const g1 = game({ tw_wood: [1, 1] });
+    // Runde 3, Phase 8: Turm n = Turmplatz tp_kern_n; das Modell kommt vom Typ des Platzes
+    const g1 = game({ d_wall: [1, 1], tp_kern_1: [1, 1] });
     const t1 = shown(g1);
-    expect(t1[0]).toMatchObject({ id: 't_kern_1', angle: 180, status: 'built', node: 'tw_wood' });
+    expect(t1[0]).toMatchObject({ id: 't_kern_1', angle: 180, status: 'built', node: 'tw_wood', slot: 'tp_kern_1' });
     expect(t1.every((t) => t.node && (g1.isVisible(t.node) || g1.isBuilt(t.node)))).toBe(true);
-    const g2 = game({ tw_wood: [1, 3], tw_bow: [1, 1] }, 3);
+    const g2 = game({ d_wall: [1, 1], tw_bow: [1, 1], tp_kern_1: [1, 3], tp_kern_2: [1, 1] }, 3);
+    g2.setSlotType('tp_kern_1', 'wood');
     const t2 = shown(g2);
     expect(t2.slice(0, 2).map((t) => [t.id, t.angle, t.node])).toEqual([['t_kern_1', 180, 'tw_wood'], ['t_kern_2', 0, 'tw_bow']]);
     expect(t2[0].level).toBe(3);

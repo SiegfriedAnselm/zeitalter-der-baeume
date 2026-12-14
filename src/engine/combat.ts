@@ -3,6 +3,7 @@
 // Keine Grafik – nur Zahlen, Balken und ein kurzes Protokoll.
 import { militiaStats, troop } from './army';
 import type { Game, WavePrediction } from './game';
+import { ammoSupply, cover, coverMean, dmgOf, fortWalls, slotLevelFactor, slotNodes, slotSpec, slotType, waveDirs } from './game/fort';
 import { D, type Decimal } from './num';
 import type { Cond, Id } from './types';
 
@@ -37,6 +38,75 @@ export interface TowerDef {
   bonus?: Record<Id, number>;
   /** Tarnerkennung im Umkreis (m). */
   detect?: number;
+  /** Runde 3, Phase 8 (AS B.4/B.5): Epoche des Turmtyps (Knoten `node` schaltet ihn frei). */
+  ring?: number;
+  /** Munition je Turm und Welle (echte Güter); fehlt sie, schießt der Turm schwächer (`balance.fort.noAmmo`). */
+  ammo?: Record<Id, number>;
+  /** Spezialisierungen je einzelnem Turm: zwei ab Level 3, eine dritte ab Level 5 (`minLevel`). */
+  specs?: TowerSpecDef[];
+  /** Trifft nur Fliegende (Flak). */
+  airOnly?: boolean;
+  /** Schadensfaktor gegen Fliegende (fehlt = 1; MG „eingeschränkt“). */
+  airMult?: number;
+  /** Unterstützungsturm: kein eigener Schaden, wirkt im Umkreis (Verlangsamen, Rüstung brechen, Tarnung erkennen, Mauer). */
+  support?: boolean;
+  /** Verlangsamt Gegner in Reichweite (Unterstützung) bzw. getroffene (Torwache). */
+  slow?: number;
+  /** Senkt die Rüstung der Gegner in Reichweite um diesen Anteil (Rüstungsbrecher). */
+  shred?: number;
+  /** Nahkampf am Tor (Schilde halten ihn nicht ab). */
+  melee?: boolean;
+  /** Kurztext für das Turm-Blatt: stark/schwach gegen. */
+  strong?: string;
+  weak?: string;
+}
+
+/** Runde 3, Phase 8: Was eine Spezialisierung am Turm ändert (alles additiv). */
+export interface TowerMods {
+  'dps%'?: number;
+  range?: number;
+  targets?: number;
+  armorPen?: number;
+  slow?: number;
+  'burn%'?: number;
+  detect?: number;
+  shred?: number;
+  'air%'?: number;
+  /** Steinturm: Mauer-Leben dieses Turms. */
+  'wall%'?: number;
+  /** Bonus gegen Gegnerklassen (wie `TowerDef.bonus`). */
+  bonus?: Record<Id, number>;
+}
+
+/** Runde 3, Phase 8 (AS B.5): Spezialisierung eines einzelnen Turms, einmal bezahlt mit Gütern aus den Ketten. */
+export interface TowerSpecDef {
+  id: Id;
+  name: string;
+  desc: string;
+  /** Ab diesem Level des Turmplatzes (3 oder 5). */
+  minLevel: number;
+  cost: Record<Id, number>;
+  mods: TowerMods;
+}
+
+/** Runde 3, Phase 8: Reihe der Festung (Kern, Stadt, Ring) mit Mauer und Turmplätzen. */
+export interface FortRowDef {
+  id: Id;
+  name: string;
+  radius: number;
+  /** Turmplätze der Reihe; Platz n steht bei `angles[n−1]` (Grad, 0 = Norden). */
+  angles: number[];
+  /** Mauer-Knoten und der Stat, der ihr Leben trägt (die innere Mauer hat dazu `wallBaseHp`). */
+  wall: Id;
+  wallStat: string;
+  /** Kategorie der Reihe im Verteidigungsbaum (Tab). */
+  cat: Id;
+}
+
+export interface FortConfig {
+  rows: FortRowDef[];
+  /** Lage der Gebäude mit Platz auf der Karte (Grundkennung → Winkel, Reihe) – für Plünderungen nach Richtung. */
+  places: Record<Id, { a: number; row: Id }>;
 }
 
 /** Einheit des Militärs. Werte je Soldat; Truppgröße kommt aus `unit.<id>.size`. */
@@ -198,6 +268,8 @@ export interface CombatConfig {
   traits: Record<Id, TraitDef>;
   hero: HeroBase;
   towers: TowerDef[];
+  /** Runde 3, Phase 8: Festung (Reihen, Mauern, Turmplätze, Lage der Gebäude). */
+  fort: FortConfig;
   units: UnitDef[];
   militia?: MilitiaDef;
   enemies: EnemyTypeDef[];
@@ -273,10 +345,70 @@ export interface Defender {
   ranged: boolean;
   /** Tarnerkennung im Umkreis (m). */
   detect: number;
+  /** Runde 3, Phase 8: Turm auf einem Platz der Festung (Radius der Reihe, Winkel) – Reichweite und Abdeckung je Richtung. */
+  pos?: { r: number; a: number };
+  /** Trifft nur Fliegende (Flak). */
+  airOnly?: boolean;
+  /** Senkt die Rüstung der Gegner in Reichweite (Anteil). */
+  shred?: number;
 }
 
 export interface TowerStats extends Defender {
   built: boolean;
+}
+
+/**
+ * Runde 3, Phase 8: Werte eines Turmplatzes – Typ (Grundwerte + Stats des Typ-Knotens), Level des Platzes,
+ * Spezialisierung, Schaden am Turm und Munition (`ammo` = Versorgung 0..1, fehlt = voll).
+ */
+export function slotStats(g: Game, id: Id, ammo = 1): (TowerStats & { slot: Id; type: TowerDef }) | null {
+  const def = g.nodeById.get(id);
+  const t = slotType(g, id);
+  if (!def?.towerSlot || !t) return null;
+  const row = g.content.combat.fort.rows.find((r) => r.id === def.towerSlot!.row);
+  const p = `tw.${t.id}.`;
+  const m = slotSpec(g, id)?.mods ?? {};
+  const power = (1 + st(g, 'power%')) * (1 + st(g, 'tower%'));
+  const hurt = 1 - dmgOf(g, id);
+  const lvl = slotLevelFactor(g, id);
+  const supply = t.ammo ? g.balance.fort.noAmmo + (1 - g.balance.fort.noAmmo) * Math.max(0, Math.min(1, ammo)) : 1;
+  const dps = t.support ? 0 : st(g, p + 'dps') * (1 + st(g, p + 'dps%') + (m['dps%'] ?? 0)) * power * lvl * hurt * supply;
+  const bonus: Record<Id, number> = { ...(t.bonus ?? {}) };
+  for (const [k, v] of Object.entries(m.bonus ?? {})) bonus[k] = (bonus[k] ?? 0) + v;
+  return {
+    id: id,
+    slot: id,
+    type: t,
+    name: `${t.name} (${def.name}${row ? ' · ' + row.name : ''})`,
+    built: g.node(id).level > 0 && hurt > 0,
+    dps,
+    range: t.range + st(g, p + 'range') + (m.range ?? 0),
+    targets: t.support ? 0 : t.targets + st(g, p + 'targets') + (m.targets ?? 0),
+    antiAir: t.antiAir,
+    airOnly: t.airOnly,
+    airMult: (t.airMult ?? 1) * (1 + (m['air%'] ?? 0)),
+    armorPen: Math.min(0.9, st(g, p + 'armorPen') + (m.armorPen ?? 0)),
+    slow: ((t.slow ?? 0) + st(g, p + 'slow') + (m.slow ?? 0)) * (t.support ? hurt : 1),
+    aura: st(g, p + 'burn') * power * lvl * hurt + dps * (st(g, p + 'burn%') + (m['burn%'] ?? 0)),
+    dmgType: t.dmg,
+    auraType: t.auraDmg ?? (st(g, p + 'burn') + st(g, p + 'burn%') + (m['burn%'] ?? 0) > 0 ? 'fire' : t.dmg),
+    bonus,
+    ranged: !t.melee,
+    detect: ((t.detect ?? 0) + st(g, p + 'detect') + (m.detect ?? 0)) * (hurt > 0 ? 1 : 0),
+    shred: Math.min(0.9, ((t.shred ?? 0) + st(g, p + 'shred') + (m.shred ?? 0)) * hurt),
+    pos: { r: row?.radius ?? 0, a: row?.angles[def.towerSlot.index - 1] ?? 0 },
+  };
+}
+
+/** Runde 3, Phase 8: alle gebauten Türme (Turmplätze) mit Wirkung. */
+export function towerDefenders(g: Game, ammo?: Record<Id, number>): Array<TowerStats & { slot: Id; type: TowerDef }> {
+  const out: Array<TowerStats & { slot: Id; type: TowerDef }> = [];
+  for (const n of slotNodes(g)) {
+    if (!g.isBuilt(n.id)) continue;
+    const ts = slotStats(g, n.id, ammo?.[n.id] ?? 1);
+    if (ts && ts.built && (ts.dps > 0 || ts.slow > 0 || (ts.shred ?? 0) > 0 || ts.detect > 0)) out.push(ts);
+  }
+  return out;
 }
 
 export function towerStats(g: Game, t: TowerDef): TowerStats {
@@ -361,7 +493,7 @@ function heroRanged(h: HeroStats) {
  * Alle Verteidiger, die in einem Kampf mitwirken. `armyFrac` = verbliebener Anteil der Armee; `hungry` = die Soldaten
  * haben während der Welle nichts zu essen (Runde 3, Phase 7: Feldküche, PK Anhang B).
  */
-export function defenders(g: Game, heroAlive = true, armyFrac = 1, hungry = false): Defender[] {
+export function defenders(g: Game, heroAlive = true, armyFrac = 1, hungry = false, ammo?: Record<Id, number>): Defender[] {
   const c = g.content.combat;
   const out: Defender[] = [];
   if (heroAlive) {
@@ -385,10 +517,8 @@ export function defenders(g: Game, heroAlive = true, armyFrac = 1, hungry = fals
       detect: ranged ? c.hero.detectRanged : 0,
     });
   }
-  for (const t of c.towers) {
-    const ts = towerStats(g, t);
-    if (ts.built && ts.dps > 0) out.push(ts);
-  }
+  // Runde 3, Phase 8: Türme stehen einzeln auf Turmplätzen (Typ, Level, Spezialisierung, Schaden, Munition)
+  out.push(...towerDefenders(g, ammo));
   const trapDps = st(g, 'trap.dps') * (1 + st(g, 'power%')) * (1 + st(g, 'trap%'));
   if (trapDps > 0 || st(g, 'trap.slow%') > 0)
     out.push({
@@ -417,8 +547,9 @@ export function defenders(g: Game, heroAlive = true, armyFrac = 1, hungry = fals
   return out;
 }
 
+/** Runde 3, Phase 8: Leben aller gebauten Mauern zusammen (mit bleibendem Schaden). */
 export function wallMaxHp(g: Game): number {
-  return (g.content.combat.waves.wallBaseHp + st(g, 'wall.hp')) * (1 + st(g, 'wall.hp%'));
+  return fortWalls(g).reduce((s, w) => s + w.hp, 0);
 }
 
 // ------------------------------------------------------------ Schaden (Runde 3, Phase 7, AS B.6)
@@ -486,6 +617,19 @@ export interface EnemyState {
   boss: boolean;
   spawnAt: number;
   slow: number;
+  /** Runde 3, Phase 8: Angriffsrichtung (Grad, 0 = Norden; fehlt = Süden) und Rüstungsbruch in diesem Schritt. */
+  dir?: number;
+  shred?: number;
+}
+
+/** Runde 3, Phase 8: eine Mauer im Kampf (von außen nach innen); `start` = Leben zu Beginn (für den bleibenden Schaden). */
+export interface BattleWall {
+  node: Id;
+  row: Id;
+  r: number;
+  hp: number;
+  max: number;
+  start: number;
 }
 
 export interface BattleState {
@@ -514,6 +658,11 @@ export interface BattleState {
   /** Phase 7: irgendwann in dieser Welle hungrig (für den Kampfbericht) */
   starved?: boolean;
   eaten?: number;
+  /** Runde 3, Phase 8: Mauern von außen nach innen, vorderste stehende Mauer, Munition je Turm, fehlende Munition. */
+  walls?: BattleWall[];
+  front?: number;
+  ammo?: Record<Id, number>;
+  ammoShort?: Record<Id, number>;
 }
 
 export interface WaveResult {
@@ -539,6 +688,9 @@ export interface WaveResult {
   unequipped?: number;
   eaten?: number;
   hungry?: boolean;
+  /** Runde 3, Phase 8: beschädigte Knoten (Grundkennung, Schaden danach) und fehlende Munition (Gut → Menge). */
+  damaged?: Array<{ id: Id; dmg: number; was: number }>;
+  ammoShort?: Record<Id, number>;
 }
 
 export function isBossWave(cfg: WaveConfig, wave: number) {
@@ -678,7 +830,9 @@ export function planWave(g: Game, wave: number): EnemyState[] {
       }
   }
   const out: EnemyState[] = [];
-  picks.forEach((pick, i) => out.push(...makeEnemies(g, pick, strength, i * w.spawnGap)));
+  // Runde 3, Phase 8: Epoche 1–2 von einer Seite, danach reihum von allen Seiten
+  const dirs = waveDirs(g);
+  picks.forEach((pick, i) => out.push(...makeEnemies(g, pick, strength, i * w.spawnGap).map((e) => ({ ...e, dir: dirs[i % dirs.length] }))));
   if (isBossWave(w, wave)) {
     const base = avail.find((e) => e.cls !== 'flier' && !isHardType(c, e)) ?? avail[0];
     const hp = base.hp * strength * w.bossHp;
@@ -699,6 +853,7 @@ export function planWave(g: Game, wave: number): EnemyState[] {
       boss: true,
       spawnAt: count * w.spawnGap + 2,
       slow: 0,
+      dir: dirs[0],
     });
   }
   return out;
@@ -707,16 +862,23 @@ export function planWave(g: Game, wave: number): EnemyState[] {
 export function startBattle(g: Game, wave: number): BattleState {
   const enemies = planWave(g, wave);
   const h = heroStats(g, g.content.combat.hero);
-  const wallMax = wallMaxHp(g);
+  // Runde 3, Phase 8: Mauern von außen nach innen (mit bleibendem Schaden), Munition wird jetzt verbraucht
+  const walls = fortWalls(g).map((x) => ({ node: x.node, row: x.row, r: x.r, hp: x.hp, max: x.max, start: x.hp }));
+  const wallMax = walls.reduce((s, x) => s + x.max, 0);
+  const supply = ammoSupply(g, true);
   const army = armyTotals(g);
   const trial = waveTrial(g, wave);
   return {
+    walls,
+    front: 0,
+    ammo: supply.factor,
+    ammoShort: Object.keys(supply.short).length ? supply.short : undefined,
     armyHp: army.hp,
     armyMax: army.hp,
     wave,
     t: 0,
     enemies,
-    wallHp: wallMax,
+    wallHp: walls.reduce((s, x) => s + x.hp, 0),
     wallMax,
     heroHp: h.hp,
     heroMax: h.hp,
@@ -739,6 +901,17 @@ function visible(c: CombatConfig, e: EnemyState, detect: number): boolean {
   return e.dist <= Math.max(c.waves.camoReveal, detect);
 }
 
+/**
+ * Runde 3, Phase 8: Mauern eines Kampfs aus einem älteren Spielstand (nur Gesamtleben) – eine innere Mauer.
+ */
+function ensureWalls(g: Game, b: BattleState): BattleWall[] {
+  if (b.walls?.length) return b.walls;
+  const inner = [...g.content.combat.fort.rows].sort((x, y) => x.radius - y.radius)[0];
+  b.walls = [{ node: inner?.wall ?? 'd_wall', row: inner?.id ?? 'kern', r: inner?.radius ?? 25, hp: b.wallHp, max: b.wallMax, start: b.wallHp }];
+  b.front = 0;
+  return b.walls;
+}
+
 /** Einen kleinen Schritt simulieren. Liefert true, wenn der Kampf vorbei ist. */
 export function stepBattle(g: Game, b: BattleState, dt: number): 'win' | 'lose' | null {
   const c = g.content.combat;
@@ -746,6 +919,10 @@ export function stepBattle(g: Game, b: BattleState, dt: number): 'win' | 'lose' 
   b.t += dt;
   b.dealt ??= {};
   b.blocked ??= {};
+  const walls = ensureWalls(g, b);
+  b.front = Math.min(b.front ?? 0, walls.length - 1);
+  const frontR = walls[b.front].r;
+  const side = g.balance.fort.side;
   const enemySlow = st(g, 'enemy.slow%');
   const alive = b.enemies.filter((e) => e.hp > 0 && e.spawnAt <= b.t);
   // Bewegung: Fernkämpfer bleiben in Schussweite vor der Mauer stehen
@@ -756,15 +933,18 @@ export function stepBattle(g: Game, b: BattleState, dt: number): 'win' | 'lose' 
       e.dist = Math.max(stop, e.dist - e.speed * (1 - slow) * dt);
     }
     e.slow = 0; // wird von Verteidigern in diesem Schritt neu gesetzt
+    e.shred = 0;
   }
   // Verteidiger
   const armyFrac = b.armyMax ? Math.max(0, (b.armyHp ?? 0) / b.armyMax) : 1;
-  const defs = defenders(g, !b.heroDown, armyFrac, !!b.hungry);
+  const defs = defenders(g, !b.heroDown, armyFrac, !!b.hungry, b.ammo);
   // Tarnerkennung: ein Späher (Turm, Fernkampf-Held, Stat `detect.range`) deckt Getarnte für alle auf
   const detect = Math.max(st(g, 'detect.range'), ...defs.map((d) => d.detect));
   const hit = (d: Defender, e: EnemyState, raw: number, type: Id) => {
     if (raw <= 0 || e.hp <= 0) return;
-    const f = damageFactor(c, d, e, type);
+    // Runde 3, Phase 8: Rüstungsbrecher in der Nähe senken die Rüstung wie Durchschlag
+    const pen = e.shred ? 1 - (1 - d.armorPen) * (1 - e.shred) : d.armorPen;
+    const f = damageFactor(c, pen === d.armorPen ? d : { ...d, armorPen: pen }, e, type);
     const dmg = f <= 0 ? 0 : Math.max(raw * f, w.minDps * dt);
     e.hp -= dmg;
     // ein wirkungsloser Treffer (Immunität) hält die Regeneration nicht auf
@@ -774,25 +954,32 @@ export function stepBattle(g: Game, b: BattleState, dt: number): 'win' | 'lose' 
     if (raw > dmg) b.blocked[type] = (b.blocked[type] ?? 0) + raw - dmg;
   };
   for (const d of defs) {
+    // Runde 3, Phase 8: Türme der inneren Reihen schießen über die vordere Mauer nur mit dem Rest ihrer Reichweite;
+    // ihr Schaden hängt davon ab, wie gut sie die Seite des Gegners abdecken
+    const extra = d.pos ? Math.max(0, frontR - d.pos.r) : 0;
     const inRange = alive.filter(
       (e) =>
         e.hp > 0 &&
         // Nahkämpfer laufen stehenden Fernkämpfern entgegen (AS B.9: „rennt hin“)
-        (e.dist <= d.range || (!d.ranged && d.id !== 'traps' && e.range > 0 && e.dist <= e.range)) &&
+        (e.dist + extra <= d.range || (!d.ranged && !d.pos && d.id !== 'traps' && e.range > 0 && e.dist <= e.range)) &&
         (!e.flying || (d.antiAir && !d.groundOnly)) &&
+        (!d.airOnly || e.flying) &&
         visible(c, e, detect),
     );
     if (!inRange.length) continue;
-    inRange.sort((a, z) => a.dist - z.dist);
+    const cov = (e: EnemyState) => (d.pos ? cover(g, d.pos.a, e.dir ?? side) : 1);
+    if (d.pos) inRange.sort((a, z) => a.dist / cov(a) - z.dist / cov(z));
+    else inRange.sort((a, z) => a.dist - z.dist);
     const targets = d.targets > 0 ? inRange.slice(0, d.targets) : [];
     for (const e of targets) {
-      hit(d, e, d.dps * dt * (e.flying ? d.airMult : 1), d.dmgType);
+      hit(d, e, d.dps * dt * (e.flying ? d.airMult : 1) * cov(e), d.dmgType);
       if (d.slow > 0) e.slow = Math.max(e.slow, d.slow);
     }
-    if (d.aura > 0 || (d.targets === 0 && d.slow > 0)) {
+    if (d.aura > 0 || (d.targets === 0 && d.slow > 0) || (d.shred ?? 0) > 0) {
       for (const e of inRange) {
-        hit(d, e, d.aura * dt, d.auraType);
-        if (d.targets === 0 && d.slow > 0) e.slow = Math.max(e.slow, d.slow);
+        hit(d, e, d.aura * dt * cov(e), d.auraType);
+        if (d.targets === 0 && d.slow > 0) e.slow = Math.max(e.slow, d.slow * cov(e));
+        if (d.shred) e.shred = Math.max(e.shred ?? 0, d.shred * cov(e));
       }
     }
   }
@@ -825,6 +1012,7 @@ export function stepBattle(g: Game, b: BattleState, dt: number): 'win' | 'lose' 
   const melee = !heroRanged(h);
   let atWall = 0;
   for (const e of alive) if (e.hp > 0 && e.dist <= (e.range ?? 0)) atWall += e.dmg;
+  const wall = walls[b.front];
   if (atWall > 0) {
     let toHero = 0;
     if (!b.heroDown) {
@@ -844,14 +1032,25 @@ export function stepBattle(g: Game, b: BattleState, dt: number): 'win' | 'lose' 
       b.armyHp = Math.max(0, b.armyHp - toArmy * Math.max(0.2, 1 - def / (def + 20)) * dt);
       if (b.armyHp <= 0) b.log.unshift('Die Truppen sind aufgerieben.');
     }
-    b.wallHp -= Math.max(0, atWall - toHero - toArmy) * dt;
+    wall.hp -= Math.max(0, atWall - toHero - toArmy) * dt;
   }
   if (!b.heroDown) b.heroHp = Math.min(b.heroMax, b.heroHp + h.regen * dt);
-  b.wallHp = Math.min(b.wallMax, b.wallHp + st(g, 'wall.repair') * dt);
-  if (b.wallHp <= 0) {
-    b.wallHp = 0;
-    return 'lose';
+  if (wall.hp > 0) wall.hp = Math.min(wall.max, wall.hp + st(g, 'wall.repair') * dt);
+  let lost = false;
+  if (wall.hp <= 0) {
+    wall.hp = 0;
+    // Runde 3, Phase 8: Fällt eine äußere Mauer, laufen die Gegner weiter zur nächsten
+    if (b.front < walls.length - 1) {
+      b.front++;
+      const gap = wall.r - walls[b.front].r;
+      for (const e of b.enemies) if (e.hp > 0) e.dist += gap;
+      const name = c.fort.rows.find((r) => r.id === wall.row)?.name;
+      b.log.unshift(`Die Mauer ${name ? `(${name}) ` : ''}ist gefallen – die Gegner stürmen zur nächsten Mauer.`);
+    } else lost = true;
   }
+  b.wallHp = walls.reduce((s, x) => s + Math.max(0, x.hp), 0);
+  b.wallMax = walls.reduce((s, x) => s + x.max, 0);
+  if (lost) return 'lose';
   if (b.enemies.every((e) => e.hp <= 0)) return 'win';
   if (b.t > w.maxSec) return 'lose';
   return null;
@@ -903,8 +1102,9 @@ export function estimateWave(g: Game, wave: number): { ratio: number; enemyHp: n
   const c = g.content.combat;
   const enemies = planWave(g, wave);
   const enemyHp = enemies.reduce((s, e) => s + e.max / Math.max(0.2, armorFactor(c, e.armor, 'pierce')), 0);
-  const defs = defenders(g);
-  const dps = defs.reduce((s, d) => s + d.dps * Math.max(1, Math.min(3, d.targets)) + d.aura * 3, 0);
+  // Runde 3, Phase 8: Türme mit ihrer mittleren Abdeckung der Angriffsrichtungen und der Munition im Lager
+  const defs = defenders(g, true, 1, false, ammoSupply(g, false).factor);
+  const dps = defs.reduce((s, d) => s + (d.dps * Math.max(1, Math.min(3, d.targets)) + d.aura * 3) * (d.pos ? coverMean(g, d.pos.a) : 1), 0);
   const w = c.waves;
   // Zeit, die die Gegner brauchen + Zeit, die die Mauer hält
   const timeToWall = w.distance / Math.max(1, enemies[0]?.speed ?? 6);
@@ -964,9 +1164,7 @@ export function ownStrength(g: Game) {
   const h = heroStats(g, c.hero);
   let towers = 0;
   let towerCount = 0;
-  for (const t of c.towers) {
-    const ts = towerStats(g, t);
-    if (!ts.built) continue;
+  for (const ts of towerDefenders(g)) {
     towers += ts.dps + ts.aura;
     towerCount++;
   }

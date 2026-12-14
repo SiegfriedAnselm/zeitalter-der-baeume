@@ -1523,6 +1523,39 @@ Offen:
 6. Grobschmiede ohne Roheisen: Status „wartet auf Roheisen“ (nicht Blei).
 7. Auslastungsregler auf den Kategorie-Karten: passt die etwas größere Höhe?
 
+## Runde 3 – Phase 8: Festung und Türme ✅ (0.12.0, Spielstand v30)
+- **Drei Reihen als Tabs:** Verteidigung › Kern / Stadt / Ring (`def_kern`, `def_stadt` ab Kern-Turm 7, `def_ring` ab Stadt-Turm 11). 36 Turmplätze `tp_<reihe>_<n>` (8/12/16) mit festen Kennungen und Winkeln aus `src/data/map.ts`; Turm n+1 erst, wenn Turm n Level 2 hat. Mittlere Mauer (`d_wall2`, E3) nach Kern-Turm 8, äußere (`d_wall3`, E6) nach Stadt-Turm 12; Mauern sind Schichten (fällt die äußere, laufen die Gegner zur nächsten).
+- **19 Turmtypen** nach AS B.4 (Palisade mit Speerstellung … Drohnenhangar) plus Unterstützung (Steinturm, Wachturm, Rüstungsbrecher, Frost, Radar) in „Turmtypen“; Langbögen als Ausbau des Bogenturms (E5), Trebuchet bleibt. Jeder Platz nimmt automatisch den stärksten Fernkampfturm oder einen fest gewählten Typ.
+- **Spezialisierung je Turm:** drei Optionen je Typ, zwei ab Level 3, die dritte ab Level 5, bezahlt mit Kettengütern; Typwechsel verwirft sie.
+- **Munition:** echte Güter je Turm und Welle (Stämme, Steine, Pfeile, Brot, Kohle, Quader …), beim Wellenstart verbraucht; fehlt sie, 50 % Schaden – der Kampfbericht nennt die Lücke.
+- **Richtungen:** Epoche 1–2 nur von Süden, ab Epoche 3 von allen vier Seiten; Abdeckung je Winkel (voll / halb / Viertel).
+- **Schaden und Reparatur:** Mauern behalten 50 % des verlorenen Lebens, Türme nach Abdeckung, nach Niederlagen werden Produktionsgebäude geplündert (−50 %, gespeicherter Zufall). Beschädigtes wirkt bzw. produziert anteilig weniger. „Reparieren“ im Knoten-Blatt: 30 % der Level-Kosten × Schaden, Bauzeit über die Bauschlange; die Ausbesserung heilt Mauern zwischen den Wellen.
+- **Oberfläche:** Reihen-Tabs über dem Baum, Turmplatz-Block (Typ, Werte, stark/schwach, Munition, Spezialisierung), Schadensblock mit Reparatur, Wellen-Tafel mit Mauern je Reihe, Schadenszeile und Schadensliste mit Sprung, „Reparatur“ in der Bauschlange.
+- **3D-Karte:** Türme stehen auf ihren Plätzen mit dem Modell ihres Typs; Gegner folgen dem echten Kampf (Richtung, Abstand zur vordersten Mauer, Leben), Kamera auf die Angriffsseite.
+- **Migration v29 → v30:** alte Türme der Reihe nach auf Kern 1–8 mit ihrem Typ, alte Spezialisierungen entfallen (Hinweis im Protokoll).
+- **Bot:** repariert ab 20 % Schaden, kauft Spezialisierungen (zweiter Bot eine andere Option).
+- **Sim (12 h):** E2 1 h 50 (vorher 1 h 48), E3 3 h 33 (2 h 56 – der Tribut kommt später, weil Turmplätze, Mittlere Mauer und Reparaturen Holz/Quader binden), beste Welle 99 (99); Stillstand erste 30 min 1:15, danach 0 s; längste Lücke ohne Neuigkeit 2:10 (vorher 1:49, schon vorher über 1 min). Festung im Haupt-Lauf: 8 Plätze (3 Palisaden, 5 Bogentürme, alle spezialisiert), Munition 448 Holz / 204 Steine / 124 Pfeile, 52 Schäden, 11 Reparaturen. Zwei Bots ab E4 (andere Spezialisierung) beide ohne Stillstand.
+- **Tests:** neu `tests/festung.test.ts` (15); umgeschrieben: Spezialisierung (`waves`), Turmplätze (`map`), Getarnte (`kampf`), Versionsnummern v30. Offline-Nachrechnung: Rezept-Bedarf wird nach jedem fertigen Bau neu berechnet (vorher wich die Steinaxt nach 15 min um 5,6 % ab).
+- **Neue Entscheidungen:** siehe `ENTSCHEIDUNGEN.md` (Phase 8).
+
+### Bekannt
+- Epoche 3 kommt im Bot-Lauf gut 30 min später (Tribut); beobachten, ob sich das beim Spielen zu zäh anfühlt – dann Turmplätze der Bronzezeit billiger.
+- Zonen (Felder, Minen als Flächen) werden noch nicht beschädigt, nur Gebäude mit Produktion.
+- Neue Turmtypen haben auf der Karte noch kein eigenes Modell (KI-Modelle 6.5–6.7); Plätze ab Epoche 8 fehlen noch.
+- Der Lauf ab Epoche 4 der Sim startet keine Wellen (Wellenziel E4 weiter nie) – Festungswerte dort sind die des Haupt-Laufs.
+
+### Bitte auf dem Handy testen (0.12.0)
+1. Verteidigung › Kern: Sind die Tabs Kern / Stadt / Ring gut tippbar, und ist klar, warum „Ring“ gesperrt ist?
+2. Turm 1 bauen, auf Level 2 bringen – erscheint Turm 2? Fühlt sich die Reihenfolge richtig an?
+3. Turm-Blatt: Typ „Automatisch“ gegen festen Typ – verständlich? Stark/Schwach und Munition gut lesbar?
+4. Ab Level 3 eine Spezialisierung kaufen: Preis klar, Wirkung im Kampf spürbar?
+5. Ohne Pfeile eine Welle starten: Zeigt der Kampfbericht „Munition fehlte“?
+6. Nach einer verlorenen Welle: Welche Gebäude sind beschädigt, findest du sie über „Details“ und reparierst du sie gern?
+7. Bauschlange: Steht die Reparatur dort als „Reparatur“, mit Zeit und Abbrechen?
+8. Bronzezeit: Kommen die Wellen auf der Karte jetzt von verschiedenen Seiten und laufen die Gegner passend zum Kampf?
+9. Alter Spielstand: Stehen deine Türme danach auf den Kern-Plätzen?
+10. Kommst du in die Bronzezeit ähnlich schnell wie vorher, oder bremst die Festung zu sehr?
+
 ## Offen / Ideen für später
 - Wellen: Der Bot hängt ohne Prestige lange um Welle 19 (2–5 h) und erreicht nach 20 h etwa Welle 59; der Gegnerschaden (×1,15/Welle) überholt die Mauer schnell. Spielbar, aber für echte Spieler beobachten.
 - Bronzezeit: Kupfer, Zinn, Federn und Wolle liegen oft (etwa 40–65 % der Zeit) am Lagerlimit.

@@ -1,5 +1,185 @@
-import type { CombatConfig, UnitDef } from '../engine/combat';
+import type { CombatConfig, TowerDef, UnitDef } from '../engine/combat';
 import { ageCost } from './costs';
+import { mapSlots, mapTowerRows, towerAngles } from './map';
+
+/** Runde 3, Phase 8: Mauer-Knoten je Reihe der Festung. */
+const fortWalls: Record<string, string> = { kern: 'd_wall', stadt: 'd_wall2', ring: 'd_wall3' };
+
+/** Spezialisierung (AS B.5): A und B ab Level 3, C ab Level 5. */
+const spec = (id: string, name: string, desc: string, minLevel: number, cost: Record<string, number>, mods: NonNullable<TowerDef['specs']>[number]['mods']) => ({ id, name, desc, minLevel, cost, mods });
+
+/**
+ * Runde 3, Phase 8 (AS B.4, B.5, SPIELDESIGN 13): Turmtypen je Epoche. `ring` = Epoche des Typ-Knotens, `ammo` = Munition
+ * je Turm und Welle, `specs` = Spezialisierungen je einzelnem Turm. Unterstützungstürme (`support`) machen keinen Schaden.
+ */
+const towers: TowerDef[] = [
+  {
+    id: 'wood', name: 'Palisade mit Speerstellung', node: 'tw_wood', ring: 1, range: 35, targets: 1, antiAir: true, dmg: 'pierce', bonus: { cavalry: 1 },
+    ammo: { logs: 2 }, strong: 'Reiter (Aufspießen)', weak: 'Fernkämpfer',
+    specs: [
+      spec('longspear', 'Lange Spieße', '+50 % gegen Reiter', 3, { logs: 60, bones: 20 }, { bonus: { cavalry: 0.5 } }),
+      spec('double', 'Doppelreihe', '+1 Ziel', 3, { logs: 60, ropes: 10 }, { targets: 1 }),
+      spec('stakes', 'Pfahlgraben', 'Getroffene −20 % Tempo', 5, { logs: 120, stone: 60 }, { slow: 0.2 }),
+    ],
+  },
+  {
+    id: 'sling', name: 'Schleuderturm', node: 'tw_sling', ring: 2, range: 40, targets: 1, antiAir: true, dmg: 'blunt',
+    ammo: { stone: 3 }, strong: 'gepanzertes Fußvolk', weak: 'schnelle Gegner',
+    specs: [
+      spec('heavy', 'Schwere Steine', '+30 % Schaden, ignoriert 20 % Rüstung', 3, { stone: 120, ropes: 15 }, { 'dps%': 0.3, armorPen: 0.2 }),
+      spec('scatter', 'Streusteine', '+2 Ziele', 3, { stone: 120, fibers: 30 }, { targets: 2 }),
+      spec('far', 'Weitwurf', '+15 m Reichweite', 5, { planks: 60, ropes: 30 }, { range: 15 }),
+    ],
+  },
+  {
+    id: 'bow', name: 'Bogenturm', node: 'tw_bow', ring: 3, range: 55, targets: 1, antiAir: true, dmg: 'pierce',
+    ammo: { arrows: 2 }, strong: 'ungepanzertes Fußvolk, Lanzenträger', weak: 'Platte, Schilde',
+    specs: [
+      spec('firearrow', 'Brandpfeile', 'Brand: +30 % als Feuer auf alle in Reichweite', 3, { arrows: 40, coal: 30 }, { 'burn%': 0.3 }),
+      spec('pierce', 'Panzerbrechende Spitzen', 'ignoriert 30 % Rüstung', 3, { arrowheads: 40, bronze: 15 }, { armorPen: 0.3 }),
+      spec('rapid', 'Schnellfeuer', '+40 % Schaden', 5, { arrows: 80, feathers: 40 }, { 'dps%': 0.4 }),
+    ],
+  },
+  {
+    id: 'stone', name: 'Steinturm', node: 'tw_stone', ring: 3, range: 0, targets: 0, antiAir: false, dmg: 'blunt', support: true,
+    strong: 'hält die Mauer: mehr Mauer-Leben', weak: 'macht keinen Schaden',
+    specs: [
+      spec('thick', 'Dicke Mauern', '+50 % Mauer-Leben dieses Turms', 3, { blocks: 40, stone: 80 }, { 'wall%': 0.5 }),
+      spec('lookout', 'Ausguck', 'Erkennt Getarnte im Umkreis von 30 m', 3, { planks: 40, ropes: 15 }, { detect: 30 }),
+    ],
+  },
+  {
+    id: 'ballista', name: 'Ballistenturm', node: 'tw_ballista', ring: 4, range: 70, targets: 1, antiAir: true, dmg: 'pierce', bonus: { siege: 1 },
+    ammo: { arrows: 1, nails: 1 }, strong: 'einzelne schwere Ziele, Belagerung', weak: 'Schwärme',
+    specs: [
+      spec('punch', 'Durchschlag', 'ignoriert 30 % Rüstung', 3, { iron: 20, nails: 30 }, { armorPen: 0.3 }),
+      spec('chain', 'Kettenbolzen', '+2 Ziele', 3, { iron: 20, ropes: 30 }, { targets: 2 }),
+      spec('siege', 'Schwere Bolzen', '+50 % gegen Belagerung', 5, { iron: 40, planks: 60 }, { bonus: { siege: 0.5 } }),
+    ],
+  },
+  {
+    id: 'gate', name: 'Torwache', node: 'tw_gate', ring: 4, range: 12, targets: 2, antiAir: false, dmg: 'slash', melee: true, slow: 0.3,
+    ammo: { bread: 2 }, strong: 'hält Gegner am Tor auf', weak: 'Reiter-Überrennen, Explosion',
+    specs: [
+      spec('wall', 'Schildwall', 'Gehaltene Gegner −20 % Tempo mehr', 3, { leather: 20, iron: 15 }, { slow: 0.2 }),
+      spec('sally', 'Ausfall', '+50 % Schaden', 3, { swords: 6, bread: 30 }, { 'dps%': 0.5 }),
+      spec('portcullis', 'Fallgitter', '+1 Ziel, +10 m', 5, { iron: 40, nails: 40 }, { targets: 1, range: 10 }),
+    ],
+  },
+  {
+    id: 'fire', name: 'Pechnase', node: 'tw_fire', ring: 5, range: 30, targets: 2, antiAir: false, dmg: 'fire',
+    ammo: { coal: 3 }, strong: 'Schwärme, Belagerung aus Holz', weak: 'feuerfeste Gegner',
+    specs: [
+      spec('tar', 'Teerfässer', 'Brand: +50 % auf alle in Reichweite', 3, { coal: 80, pots: 20 }, { 'burn%': 0.5 }),
+      spec('gutter', 'Lange Rinnen', '+1 Ziel, +10 m', 3, { steel: 15, blocks: 40 }, { targets: 1, range: 10 }),
+      spec('greek', 'Griechisches Feuer', '+40 % Schaden, ignoriert 20 % Rüstung', 5, { coal: 160, marble: 40 }, { 'dps%': 0.4, armorPen: 0.2 }),
+    ],
+  },
+  {
+    id: 'trebuchet', name: 'Trebuchet-Turm', node: 'tw_trebuchet', ring: 5, range: 90, targets: 3, antiAir: false, dmg: 'blunt', bonus: { siege: 0.5 },
+    ammo: { blocks: 2 }, strong: 'Belagerung, dichte Gruppen, gepanzertes Fußvolk', weak: 'schnelle Gegner, nah am Turm',
+    specs: [
+      spec('hail', 'Steinhagel', '+2 Ziele', 3, { blocks: 80, ropes: 40 }, { targets: 2 }),
+      spec('boulder', 'Felsbrocken', '+50 % gegen Belagerung, ignoriert 20 % Rüstung', 3, { marble: 40, steel: 10 }, { bonus: { siege: 0.5 }, armorPen: 0.2 }),
+      spec('firepot', 'Brandtöpfe', 'Brand: +40 % als Feuer', 5, { pots: 40, coal: 120 }, { 'burn%': 0.4 }),
+    ],
+  },
+  {
+    id: 'cannon', name: 'Kanonenturm', node: 'tw_cannon', ring: 6, range: 60, targets: 3, antiAir: false, dmg: 'explosion',
+    ammo: { gunpowder: 1, iron: 1 }, strong: 'Gruppen, gepanzerte Ziele', weak: 'schnelle Reiter, Flieger',
+    specs: [
+      spec('grape', 'Kartätsche', '+3 Ziele, −15 m Reichweite', 3, { gunpowder: 30, nails: 60 }, { targets: 3, range: -15 }),
+      spec('solid', 'Vollkugel', 'ignoriert 40 % Rüstung, +50 % gegen Belagerung', 3, { iron: 60, steel: 20 }, { armorPen: 0.4, bonus: { siege: 0.5 } }),
+      spec('incendiary', 'Brandgeschosse', 'Brand: +40 % als Feuer', 5, { gunpowder: 60, coal: 120 }, { 'burn%': 0.4 }),
+    ],
+  },
+  {
+    id: 'watch', name: 'Wachturm mit Fernrohr', node: 'tw_watch', ring: 6, range: 60, targets: 0, antiAir: false, dmg: 'pierce', support: true, detect: 40,
+    strong: 'erkennt Getarnte im Umkreis', weak: 'macht keinen Schaden',
+    specs: [
+      spec('lens', 'Bessere Linsen', '+30 m Tarnerkennung', 3, { books: 10, steel: 10 }, { detect: 30 }),
+      spec('signal', 'Signalfeuer', 'Gegner im Umkreis −10 % Tempo', 3, { coal: 60, planks: 40 }, { slow: 0.1 }),
+    ],
+  },
+  {
+    id: 'mg', name: 'Maschinengewehrturm', node: 'tw_mg', ring: 7, range: 55, targets: 2, antiAir: true, airMult: 0.5, dmg: 'pierce',
+    ammo: { gunpowder: 2 }, strong: 'Infanterie, Schwärme', weak: 'Stahl-Fahrzeuge',
+    specs: [
+      spec('ap', 'Panzerbrechende Munition', 'ignoriert 40 % Rüstung', 3, { steel: 40, gunpowder: 40 }, { armorPen: 0.4 }),
+      spec('spray', 'Streufeuer', '+3 Ziele', 3, { goods: 20, gunpowder: 40 }, { targets: 3 }),
+      spec('tracer', 'Leuchtspur', 'Erkennt Getarnte (40 m), trifft Flieger besser', 5, { goods: 40, saltpeter: 40 }, { detect: 40, 'air%': 0.5 }),
+    ],
+  },
+  {
+    id: 'mortar', name: 'Mörserturm', node: 'tw_mortar', ring: 7, range: 80, targets: 5, antiAir: false, dmg: 'explosion',
+    ammo: { gunpowder: 2, iron: 1 }, strong: 'dichte Gruppen, Belagerung', weak: 'einzelne schnelle Ziele',
+    specs: [
+      spec('frag', 'Splittergranaten', '+3 Ziele', 3, { gunpowder: 60, nails: 80 }, { targets: 3 }),
+      spec('heavy', 'Schwere Granaten', '+50 % Schaden', 3, { steel: 40, gunpowder: 60 }, { 'dps%': 0.5 }),
+      spec('smoke', 'Nebelgranaten', 'Getroffene −25 % Tempo', 5, { saltpeter: 60, goods: 30 }, { slow: 0.25 }),
+    ],
+  },
+  {
+    id: 'breaker', name: 'Rüstungsbrecher', node: 'tw_breaker', ring: 7, range: 45, targets: 0, antiAir: true, dmg: 'fire', support: true, shred: 0.25,
+    ammo: { saltpeter: 1 }, strong: 'senkt die Rüstung aller Gegner im Umkreis', weak: 'macht keinen Schaden',
+    specs: [
+      spec('acid', 'Säure', 'Rüstung −15 % mehr', 3, { saltpeter: 60, goods: 20 }, { shred: 0.15 }),
+      spec('thermite', 'Thermit', 'Rüstung −25 % mehr', 5, { gunpowder: 80, steel: 40 }, { shred: 0.25 }),
+    ],
+  },
+  {
+    id: 'flak', name: 'Flakturm', node: 'tw_flak', ring: 8, range: 80, targets: 3, antiAir: true, airOnly: true, dmg: 'explosion',
+    ammo: { gunpowder: 2, steel: 1 }, strong: 'Flieger', weak: 'Bodenziele (trifft sie nicht)',
+    specs: [
+      spec('quick', 'Schnellfeuer', '+40 % Schaden', 3, { steel: 60, fuel: 20 }, { 'dps%': 0.4 }),
+      spec('fuse', 'Zeitzünder', '+2 Ziele', 3, { goods: 40, gunpowder: 60 }, { targets: 2 }),
+      spec('radar', 'Radarleitung', '+30 m Reichweite', 5, { goods: 60, power: 60 }, { range: 30 }),
+    ],
+  },
+  {
+    id: 'tesla', name: 'Elektroturm', node: 'tw_tesla', ring: 8, range: 45, targets: 4, antiAir: true, dmg: 'electro',
+    ammo: { power: 3 }, strong: 'Schwärme, Fahrzeuge, Maschinen', weak: 'EMP-geschützt, Schild-Generatoren',
+    specs: [
+      spec('chain', 'Kettenblitz', 'springt auf 4 Ziele mehr', 3, { goods: 40, power: 60 }, { targets: 4 }),
+      spec('overload', 'Überladung', '+80 % Schaden, ein Ziel weniger', 3, { steel: 60, power: 60 }, { 'dps%': 0.8, targets: -1 }),
+      spec('emp', 'EMP-Feld', 'Getroffene −30 % Tempo', 5, { goods: 60, fuel: 40 }, { slow: 0.3 }),
+    ],
+  },
+  {
+    id: 'frost', name: 'Frostturm', node: 'tw_frost', ring: 8, range: 45, targets: 0, antiAir: true, dmg: 'electro', support: true, slow: 0.25,
+    ammo: { power: 2 }, strong: 'verlangsamt alle Gegner im Umkreis', weak: 'macht keinen Schaden',
+    specs: [
+      spec('ice', 'Eisnebel', '−15 % Tempo mehr', 3, { power: 60, goods: 30 }, { slow: 0.15 }),
+      spec('brittle', 'Kältebruch', 'Rüstung −15 %', 5, { fuel: 40, steel: 40 }, { shred: 0.15 }),
+    ],
+  },
+  {
+    id: 'radar', name: 'Radarturm', node: 'tw_radar', ring: 8, range: 100, targets: 0, antiAir: false, dmg: 'pierce', support: true, detect: 80,
+    ammo: { power: 1 }, strong: 'erkennt Getarnte im großen Umkreis', weak: 'macht keinen Schaden',
+    specs: [
+      spec('wide', 'Weitwinkel', '+40 m Tarnerkennung', 3, { goods: 30, power: 40 }, { detect: 40 }),
+      spec('jam', 'Störsender', 'Gegner im Umkreis −10 % Tempo', 5, { chips: 10, power: 60 }, { slow: 0.1 }),
+    ],
+  },
+  {
+    id: 'laser', name: 'Laserturm', node: 'tw_laser', ring: 9, range: 100, targets: 1, antiAir: true, dmg: 'energy',
+    ammo: { power: 5 }, strong: 'schwer gepanzert, Einzelziele', weak: 'Schild-Generatoren',
+    specs: [
+      spec('focus', 'Fokus', '+60 % Schaden', 3, { chips: 20, power: 80 }, { 'dps%': 0.6 }),
+      spec('prism', 'Prisma', '+2 Ziele', 3, { silicon: 40, power: 80 }, { targets: 2 }),
+      spec('shieldbreak', 'Schildbrecher', 'ignoriert 50 % Rüstung', 5, { chips: 40, fuel: 60 }, { armorPen: 0.5 }),
+    ],
+  },
+  {
+    id: 'drone', name: 'Drohnenhangar', node: 'tw_drone', ring: 9, range: 120, targets: 3, antiAir: true, dmg: 'explosion',
+    ammo: { fuel: 1, chips: 1 }, strong: 'alles mit wenig Schaden, schnell', weak: 'starke Flächenangriffe',
+    specs: [
+      spec('swarm', 'Schwarm', '+3 Ziele', 3, { chips: 30, fuel: 40 }, { targets: 3 }),
+      spec('rockets', 'Raketen', '+50 % Schaden', 3, { fuel: 60, steel: 60 }, { 'dps%': 0.5 }),
+      spec('scout', 'Aufklärer', 'Erkennt Getarnte (60 m)', 5, { chips: 40, silicon: 40 }, { detect: 60 }),
+    ],
+  },
+];
 
 /**
  * Ausbildung je Soldat (Phase 5): Zeit, Kosten (Nahrung, ab der Eisenzeit dazu Stoff) und Ausrüstung aus der
@@ -102,17 +282,21 @@ export const combat: CombatConfig = {
   // Runde 3, Phase 7: Nahkampf-Held schlägt (Hieb), Fernkampf-Held schießt (Stich) und erkennt Getarnte im Nahbereich (AS B.9)
   hero: { atk: 10, aps: 1, hp: 120, range: 2, crit: 0.05, critDmg: 2, dmgMelee: 'slash', dmgRanged: 'pierce', detectRanged: 15 },
   // Runde 3, Phase 7 (AS B.4): Schadensart je Turm; der Holzturm ist die Speerstellung der Palisade (stark gegen Reiter)
-  towers: [
-    { id: 'wood', name: 'Holzturm', node: 'tw_wood', range: 35, targets: 1, antiAir: true, dmg: 'pierce', bonus: { cavalry: 1 } },
-    { id: 'bow', name: 'Bogenturm', node: 'tw_bow', range: 55, targets: 1, antiAir: true, dmg: 'pierce' },
-    { id: 'fire', name: 'Feuerturm', node: 'tw_fire', range: 30, targets: 2, antiAir: true, dmg: 'fire' },
-    { id: 'ballista', name: 'Ballista', node: 'tw_ballista', range: 70, targets: 1, antiAir: true, dmg: 'pierce', bonus: { siege: 1 } },
-    { id: 'trebuchet', name: 'Trebuchet', node: 'tw_trebuchet', range: 90, targets: 3, antiAir: false, dmg: 'blunt', bonus: { siege: 0.5 } },
-    { id: 'cannon', name: 'Kanonenturm', node: 'tw_cannon', range: 60, targets: 3, antiAir: true, dmg: 'explosion' },
-    { id: 'mortar', name: 'Mörser', node: 'tw_mortar', range: 80, targets: 5, antiAir: false, dmg: 'explosion' },
-    { id: 'tesla', name: 'Elektroturm', node: 'tw_tesla', range: 45, targets: 4, antiAir: true, dmg: 'electro' },
-    { id: 'laser', name: 'Laserturm', node: 'tw_laser', range: 100, targets: 1, antiAir: true, dmg: 'energy' },
-  ],
+  // Runde 3, Phase 8 (AS B.4/B.5): Turmtypen je Epoche mit Munition und Spezialisierungen je einzelnem Turm, dazu
+  // Unterstützungstürme. Die Kennungen der alten Typen bleiben (wood = Palisade mit Speerstellung, fire = Pechnase).
+  towers,
+  fort: {
+    rows: mapTowerRows.map((row) => ({
+      id: row.ring,
+      name: { kern: 'Kern', stadt: 'Stadt', ring: 'Ring' }[row.ring],
+      radius: row.radius,
+      angles: towerAngles(row.count),
+      wall: fortWalls[row.ring],
+      wallStat: { kern: 'wall.hp', stadt: 'wall2.hp', ring: 'wall3.hp' }[row.ring],
+      cat: `def_${row.ring}`,
+    })),
+    places: Object.fromEntries(mapSlots.filter((x) => x.node).map((x) => [x.node!, { a: x.angle, row: x.ring }])),
+  },
   // Runde 3, Phase 7 (AS B.3, SPIELDESIGN 23.2): Klasse und Schadensart je Einheit; Späher → Streitwagen,
   // Schützen → Scharfschützen, Scharfschützen → MG-Schützen, Soldaten → Sturmtruppe, Drohnenpiloten → Kampfdrohnen,
   // Kampfroboter → Mechs
