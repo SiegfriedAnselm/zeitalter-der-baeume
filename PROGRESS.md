@@ -1567,7 +1567,7 @@ Offen:
 - **Vorbereitet:** `state.hero.ai` (KI-Hilfe, E9) und `state.hero.align` (Ausrichtung, E10).
 - **Migration v30 → v31:** Spähtrupp → Wachposten, Kundschafter + Kriegsrat → Späher (ab Epoche 3, sonst Wachposten), Held und Aufklärung neu (Hinweis im Protokoll).
 - **Bot:** setzt Edelsteine in freie Sockel.
-- **Sim (12 h):** SIMZEILE
+- **Sim (12 h):** E2 1 h 57 min (vorher 1 h 50), E3 3 h 34 min (3 h 33), beste Welle 119 (99); Stillstand erste 30 min 1:15, danach 0 s; längste Lücke ohne Neuigkeit 2:00 (vorher 2:10). Berufssoldaten und Miliz beide spielbar, zwei Bots ab E4 ohne Stillstand. Ein erster Lauf mit Ultimate-Kosten in Wissen brachte E2 erst nach 3 h 9 min – deshalb kosten Ultimates nur Ruhm.
 - **Tests:** neu `tests/held.test.ts` (10); umgeschrieben `phase2c` (Stufen), Versionsnummern v31. 3D-Karte: keine neuen Gebäude mit Kartenplatz (Aufklärungsstufen sind Dienste, keine Bauten).
 - **Neue Entscheidungen:** siehe `ENTSCHEIDUNGEN.md` (Phase 9).
 
