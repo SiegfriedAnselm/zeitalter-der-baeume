@@ -1588,6 +1588,39 @@ Offen:
 9. Welle 60: erscheint die erste Ultimate, und fühlt sie sich stark an?
 10. Fähigkeiten: zu teuer oder zu lange Abklingzeit?
 
+## Runde 3 – Phase 10: Mittelalter und Renaissance ✅ (0.14.0, Spielstand v31 unverändert)
+- **Neue Ketten Epoche 5** (REZEPTE E5): Gestüt (Haferfeld mit oder ohne Mist, Pferdezucht → Pferde + Mist), Schafzucht in der Viehzucht, Tuch (Färbergarten, Walkmühle, Färberei), Baustoffe (Sandgrube, Kalkofen, Mörtelmischer), Zimmerei (Leimsiederei, **Zimmerei** als Teamjob mit zwei Paaren, Pechsiederei), Stahlschmiede, Glockengießerei (Teamjob), Plattnerei, Bogner; Stahlwerkzeug in der Werkzeugschmiede, Piken in der Waffenschmiede.
+- **Neue Ketten Epoche 6:** Kohlemine (Steinkohle), Hochofen jetzt Gusseisen aus Steinkohle, Glashütte (Teamjob), Linsenschleiferei, Papiermühle, Tintensiederei, Druckerpresse (Teamjob), Salpetersiederei aus Mist, Schwefelgrube, Pulvermühle, Büchsenmacherei (Musketen, Kugeln, Hellebarden, Kürasse), Kanonengießerei (Teamjob).
+- **Energie:** Windmühle (Wind schwankt 50–150 %, fest über die Spielzeit, Anzeige „Wind gerade X %“), Hammerwerk (Schmieden), Pumpwerk (Minen, E6). Mühle, Sägewerk, Walkmühle, Zimmerei nehmen Wind; Schmiede, Werkzeug- und Waffenschmiede Hammer; Eisen-, Blei- und Goldmine Pumpe.
+- **Teamjobs:** `teamPairs` (mehrere Paare je Stufe), die Automatik besetzt Teamjobs nur paarweise. Neuer Meilenstein-Typ „n Teams bei der Arbeit“.
+- **Bücher für Forschung:** ab Epoche 6 kosten Forschungen ab Ring 6 zusätzlich Bücher (Karte zeigt „X Wissen + N Bücher“, „Was fehlt“ nennt sie, Abbrechen gibt sie zurück).
+- **Militär:** Pikeniere, Armbrustschützen, Ritter, Hellebardiere, Musketiere, Kürassiere, Kanonen mit neuen Ausbildungskosten; Reiter essen Hafer, Musketen und Kanonen verbrauchen Pulver und Kugeln je Welle (fehlt es, kämpfen sie schwächer). Türme: Pech, Kanonenkugeln, Musketenkugeln als Munition, neue Spezialisierungen (Teer, Vollkugeln, Linse, Brandsätze), Kosten mit Balken, Kanonen, Mörtel, Linsen, Glocken, Piken, Armbrüsten, Hellebarden, Kürassen. Held: Waffe und Rüstung Stufe 5/6.
+- **Aufstieg:** E5 → E6 Tribut Stahl 400, Pferde 30, Quader 300; Meilenstein 4 Teams + 10 Reiter. E6 → E7 Tribut Bücher 200, Pulver 400, Glas 300; Meilenstein 25 Forschungs-Level mit Büchern + Wachturm mit Fernrohr. Reiter-Aufklärung braucht jetzt Hafer, Pferd und Linse stecken in den Baukosten der Stufen 4/5.
+- **Berufe:** alle E5/E6-Berufe haben einen Arbeitsplatz; Berufe-Migration v19 → v20 löscht verschobene Gilden-Kennungen sauber (Zimmermann).
+- **3D-Karte:** 22 geplante Plätze sind jetzt Gebäude (Sandgrube auf E5), `docs/KARTE.md` neu erzeugt.
+- **Bot:** ab Epoche 5 baut er Energie (Forschung, dann Windmühle/Hammerwerk), lässt Hersteller fehlender Tribut-Güter laufen und ab Epoche 6 auch Stahl für neue Gebäude; Teamjobs werden paarweise besetzt.
+- **Tests:** neu `tests/mittelalter.test.ts` (18); umgeschrieben `research` (Meilensteine E6/E7), `phase4c` (14 Werkzeuge), `phase5` (Tuch-Varianten, neue Ausrüstung). `npm test` 480/480 grün, Build ok, Fotos `mittelalter` hell/dunkel ohne Konsolenfehler.
+- **Sim:** Hauptlauf 12 h wie vorher (E2 1 h 57, E3 3 h 30, beste Welle 99, längster Stillstand nach 30 min 0 s). Eigener Lauf 6 h ab E5: Hafer 4 472, Pferde 109, Tuch 387, Balken 595, Mörtel 2 470, **Stahl 325** (vor der Bot-Anpassung 0), Wasser/Wind/Hammer je 2 Gebäude angetrieben, Stillstand 0 s. Lauf 6 h ab E6: erstes Papier (80), Stillstand 0 s. Ohne Energie-Automatik: E5 kein Stahl, E6 gleich (Zuteilung bleibt aus E5 stehen). Die E5/E6-Läufe wurden nach der Bot-Anpassung einzeln nachgerechnet (deterministisch, gleicher Startstand); die übrigen Abschnitte sind davon nicht betroffen (Änderungen erst ab E5).
+- **Neue Entscheidungen:** siehe `ENTSCHEIDUNGEN.md` (Phase 10).
+
+### Bekannt
+- **Eisen ist der Engpass ab E5:** Im Bot-Lauf blockiert Eisen über 100 Käufe; die Schmiede hält bis zu 15 % des Eisenlagers in ihrem Nägel-Puffer fest, Rennofen und Schmiede bleiben wegen Blasebalg und Quadern auf Level 1–2. Bücher, Pulver und Glas kommen im 6-h-Lauf des Bots deshalb noch nicht an; ohne Hammerwerk macht der Bot keinen Stahl.
+- Im Phase-6-Vergleich („ohne Energie, nie ablassen“) kommt der zweite Bot jetzt auf 0 Eisenbarren (vorher 368): Er bekommt im leicht veränderten Hauptlauf zu wenig Quader für die Schmiede – kein Stillstand, aber ✗ in der Sim.
+- Weggelassen (später): Kutsche, Schiff/Werft, Brauerei, Apotheke, Böttcherei, Pergament, Sternwarte, Belagerungswerkstatt – Kartenplätze bleiben geplant.
+- Forschungen, die vor Epoche 6 eingereiht wurden, zählen ohne Bücher für den Meilenstein „Forschung mit Büchern“.
+
+### Bitte auf dem Handy testen (0.14.0)
+1. Alter Spielstand laden: alles noch da, keine Fehlermeldung, Berufe stimmen?
+2. Epoche 5: Gestüt öffnen – Haferfeld, Pferdezucht; kommt Mist an und taugt er fürs Haferfeld?
+3. Zimmerei bauen: zwei Bewohner auf einen Platz – läuft sie erst mit beiden? Ist das im Blatt verständlich?
+4. Windmühle bauen und verteilen: schwankt „Wind gerade X %“ über einige Minuten?
+5. Hammerwerk an die Schmiede: merkst du das Tempo? Stahl aus der Stahlschmiede – reicht das Eisen?
+6. Aufstieg-Liste: sind „4 Teams“ und „10 Reiter“ klar, und wie lange dauern 400 Stahl?
+7. Epoche 6: Forschung kostet Bücher – steht das auf der Karte, und hilft „Was fehlt“?
+8. Musketiere oder Kanonen ausbilden, dann eine Welle ohne Pulver: kämpfen sie sichtbar schwächer?
+9. Druckerpresse und Pulvermühle: findest du den Weg dahin (Papier → Tinte → Bücher, Mist → Salpeter → Pulver)?
+10. Hell- und Dunkelmodus: sind die neuen Gebäude-Karten gut lesbar?
+
 ## Offen / Ideen für später
 - Wellen: Der Bot hängt ohne Prestige lange um Welle 19 (2–5 h) und erreicht nach 20 h etwa Welle 59; der Gegnerschaden (×1,15/Welle) überholt die Mauer schnell. Spielbar, aber für echte Spieler beobachten.
 - Bronzezeit: Kupfer, Zinn, Federn und Wolle liegen oft (etwa 40–65 % der Zeit) am Lagerlimit.
@@ -1597,6 +1630,6 @@ Offen:
 ## Bekannte Probleme
 - ~~Phase 4b: Stillstände von 5–33 min in der Bronzezeit~~ – erledigt mit Phase 4c (Bewohner-Stoff flacher, Weberei schneller): über 24 h höchstens 2:30. Bronze bleibt der Engpass der Bronzezeit (60 % der Zeit fast leer).
 - ~~Phase 4b: Ziel „erste Platten nach etwa 15 min“ und „Förster L5 nach 25–60 min“ verfehlt~~ – erledigt: Seit 04.12.2026 gibt es keine Zielzeiten mehr (UMBAU-PLAN Abschnitt 2).
-- Langes Balancing nach Phase 1: Die Abstände zwischen den späten Zeitaltern wachsen nicht gleichmäßig. Z5 → Z6 dauert nur etwa 40 min, Z6 → Z7 fast 20 h mit Plateau, weil Eisen, Münzen, Nahrung (früher Brot) und Stahl knapp sind. Das gehört zu Phase 10 (keine Zielzeit mehr, nur Stillstand zählt).
+- Langes Balancing nach Phase 1: Die Abstände zwischen den späten Zeitaltern wachsen nicht gleichmäßig. Z5 → Z6 dauert nur etwa 40 min, Z6 → Z7 fast 20 h mit Plateau, weil Eisen, Münzen, Nahrung (früher Brot) und Stahl knapp sind. Mit Phase 10 sind die E5/E6-Ketten da; Eisen bleibt der Engpass (siehe Phase 10 › Bekannt), Feinabstimmung offen.
 - Bronzezeit: Bronze und Bretter sind beim gierigen Bot mehr als die Hälfte der Zeit fast leer und blockieren Käufe (Bronze 60 %, Bretter 54 %). Vor Phase 2: Bronze 52 %, Quader 50 %. Ein Versuch (Schmelze mit Steinen statt Quadern) machte es schlechter und wurde zurückgenommen. Gehört zum Balancing in Phase 10.
 - Bronzezeit nach Phase 2b: Stämme und Nahrung lagen beim gierigen Bot 75 % der Zeit am Lagerlimit (nach Phase 2c: 62 % bzw. 67 %), Bretter fehlen 70 % der Zeit. Das teurere Sägewerk (Level 2 braucht Stämme + Steine) wird später gelevelt, deshalb stauen sich die Stämme. Gehört zum Balancing in Phase 10, eventuell auch zu den Seilen in Phase 3.

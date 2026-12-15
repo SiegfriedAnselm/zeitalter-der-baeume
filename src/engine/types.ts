@@ -19,7 +19,8 @@ export type Cond =
   | { promotions: number } // Runde 3, Phase 3: mindestens so viele Beförderungen (Lebenszeit)
   | { researchLevels: number } // Runde 3, Phase 4: Summe aller Forschungs-Level
   | { energized: number; kind?: Id } // Runde 3, Phase 5: so viele Gebäude laufen mit Energie (einer Art oder irgendeiner)
-  | { soldiers: number; unit?: Id } // Runde 3, Phase 6: so viele ausgebildete Soldaten (einer Einheit oder insgesamt)
+  | { soldiers: number; unit?: Id; cls?: Id } // Runde 3, Phase 6: so viele ausgebildete Soldaten (einer Einheit, Phase 10: einer Klasse, oder insgesamt)
+  | { teams: number } // Runde 3, Phase 10: so viele Teamjob-Plätze voll besetzt (Hauptkraft und Gehilfe arbeiten)
   | { carriers: number } // Runde 3, Phase 6: so viele Träger im Einsatz (Logistik)
   | { residents: number } // mindestens so viele Bewohner
   | { wave: number } // beste abgewehrte Welle mindestens
@@ -372,6 +373,8 @@ export interface NodeDef {
    * Durchschnitt beider Level; einer allein = Stillstand (0 %). Inhalte ab Phase 10.
    */
   team?: boolean;
+  /** Runde 3, Phase 10: Teamjob-Plätze (Paare) je Stufe (Standard 1), z. B. zwei Zweimann-Sägen in der Zimmerei. */
+  teamPairs?: number;
   /**
    * Hürden (keine Rohstoffe): `level[L]` muss für den Kauf von Level L (jeder Stufe) erfüllt sein, `tier[T]` für den
    * Wechsel auf Stufe T. Erscheinen in der „Benötigt“-Liste des Knotens.
@@ -460,6 +463,11 @@ export interface EnergyDef {
    * z. B. Spreu statt Getreide für die Ochsen. Fehlt es, wird das eigentliche Gut genommen.
    */
   upkeepAlt?: Record<Id, { res: Id; per: number }>;
+  /**
+   * Runde 3, Phase 10 (PK 0.2a, Windkraft): Die Leistung schwankt zwischen `min` und `max` (z. B. 0,5–1,5) mit der
+   * Spielzeit – fest aus der Zeit berechnet (zwei überlagerte Wellen, Periode `periodSec`), kein Zufall.
+   */
+  swing?: { min: number; max: number; periodSec: number };
 }
 
 /** Aktive Fähigkeit: Die Stat-Effekte des Knotens wirken nur, solange sie aktiv ist. */
@@ -543,6 +551,8 @@ export interface ResearchDef {
   maxLevel?: number;
   /** Bonus je weiterem Level, wenn die Forschung keine Stat-Effekte hat (sonst `balance.research.fallback`). */
   perLevel?: Effect[];
+  /** Runde 3, Phase 10: feste Bücher je Level 1 statt der Formel aus `balance.research.books`. */
+  books?: number;
 }
 
 export interface Balance {
@@ -595,7 +605,15 @@ export interface Balance {
    * (Spieltest 0.8.0: länger), Stat-Effekte je weiterem Level +perLevel des Grundwerts; Forschungen ohne Stat-Effekt
    * bekommen je weiterem Level `fallback` (z. B. +2 % Forschungstempo).
    */
-  research: { maxLevel: number; costGrowth: number; timeGrowth: number; timeMult: number; perLevel: number; fallback: Effect[] };
+  research: {
+    maxLevel: number; costGrowth: number; timeGrowth: number; timeMult: number; perLevel: number; fallback: Effect[];
+    /**
+     * Runde 3, Phase 10 (Plan 2.5, SPIELDESIGN 4): Bücher als Forschungs-Ressource. Ab Spiel-Epoche `fromAge` kostet jedes
+     * Forschungs-Level zusätzlich Bücher: `base` × `perRing`^(Epoche der Forschung − `fromAge` + 1, mindestens 0) ×
+     * `costGrowth`^(L − 1), aufgerundet. Fertige Level mit Büchern zählen in `research.books` (Meilenstein 6 → 7).
+     */
+    books?: { fromAge: number; base: number; perRing: number };
+  };
   /** Stufenfaktor für Lager-Effekte (hält mit den Kosten Schritt). */
   storageTierFactor: number;
   /** Lager wachsen je Level um diesen Faktor (geometrisch, mindestens so steil wie die Levelkosten). */

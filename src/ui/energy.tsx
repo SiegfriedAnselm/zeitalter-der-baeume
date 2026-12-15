@@ -16,6 +16,7 @@ function EnergyHead({ kind }: { kind: Id }) {
   const supply = g.energySupply(kind);
   const used = g.energyUsers(kind).length;
   const ratio = g.energyRatio(kind);
+  const swing = g.energySwing(kind);
   const upkeep = Object.entries(g.energyUpkeep(kind)).filter(([, v]) => v > 0);
   return (
     <div class="en-head">
@@ -24,7 +25,8 @@ function EnergyHead({ kind }: { kind: Id }) {
         <b>{def.units}: {supply}</b> <span class="mute small">· eingesetzt {Math.min(used, supply)}{used > supply ? ` (für ${used} Gebäude)` : ''} · frei {g.energyFree(kind)}</span>
         <div class="mute small">
           {upkeep.length ? `Unterhalt −${upkeep.map(([r, v]) => `${fmt(D(v))} ${resName(g, r)}`).join(', ')}/min` : 'kein Unterhalt'}
-          {used > 0 && ratio < 0.995 && <span class="warn"> · Versorgung {pct(ratio)}</span>}
+          {used > 0 && ratio / swing < 0.995 && <span class="warn"> · Versorgung {pct(ratio / swing)}</span>}
+          {def.swing && <span class={swing < 0.8 ? 'warn' : ''}> · Wind gerade {pct(swing)}</span>}
         </div>
       </div>
     </div>
@@ -99,7 +101,7 @@ export function EnergyStrip({ kind, onOpen }: { kind: Id; onOpen: () => void }) 
     <button class="en-strip" onClick={onOpen}>
       <span style={{ color: def.color }}><Icon name={def.icon} /></span>
       <span>
-        <b>{def.units} {used} / {supply}</b> <span class="mute small">eingesetzt · {g.energizedCount(kind)} Gebäude mit Energie</span>
+        <b>{def.units} {used} / {supply}</b> <span class="mute small">eingesetzt · {g.energizedCount(kind)} Gebäude mit Energie{def.swing ? ` · Wind ${pct(g.energySwing(kind))}` : ''}</span>
       </span>
       <span class="en-strip-go">Verteilen ›</span>
     </button>

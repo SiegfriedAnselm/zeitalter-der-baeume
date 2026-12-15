@@ -12,6 +12,21 @@ export interface ChangelogEntry {
 
 export const changelog: ChangelogEntry[] = [
   {
+    version: '0.14.0',
+    date: '14.12.2026',
+    title: 'Mittelalter und Renaissance',
+    points: [
+      'Neue Ketten im Mittelalter: Gestüt (Hafer, Pferde, Mist), Tuch (Walkmühle, Färberei), Baustoffe (Sand, Kalk, Mörtel), Zimmerei (Leim, Balken, Pech) und Stahl aus der Stahlschmiede.',
+      'Neue Energie: Windmühle (der Wind schwankt – mal mehr, mal weniger), Hammerwerk für Schmieden und Pumpwerk für tiefe Minen.',
+      'Teamjobs: Zimmerei, Glockengießerei, Glashütte, Druckerpresse und Kanonengießerei brauchen je Platz zwei Bewohner. Einer allein schafft nichts.',
+      'Renaissance: Steinkohle, Gusseisen aus dem Hochofen, Glas und Linsen, Papier, Tinte und Bücher, Schwefel und Schießpulver.',
+      'Ab der Renaissance kosten Forschungen zusätzlich Bücher.',
+      'Neue Truppen und Waffen: Pikeniere, Armbrustschützen, Ritter, Hellebardiere, Musketiere, Kürassiere und Kanonen. Musketen und Kanonen brauchen Pulver und Kugeln, Reiter Hafer – fehlt die Munition, kämpfen sie schwächer.',
+      'Aufstieg: in die Renaissance mit vier Teams bei der Arbeit und zehn Reitern, in die Industrialisierung mit 25 Forschungen mit Büchern und dem Wachturm mit Fernrohr.',
+      'Dein Spielstand bleibt erhalten.',
+    ],
+  },
+  {
     version: '0.13.0',
     date: '14.12.2026',
     title: 'Aufklärung in Stufen und Held',

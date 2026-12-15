@@ -19,7 +19,7 @@ import type {
 } from './types';
 import { contentRecipes } from './recipes';
 import { newState } from './state';
-import { newResidents } from './residents';
+import { newResidents, teamsAtWork } from './residents';
 
 /** `stocked`: Rezeptwahl-Automatik – alle Erzeugnisse liegen über dem Bedarf, das Glied wartet. */
 /** Runde 3, Phase 6: 'byproduct' = ein Nebenprodukt passt nicht mehr ins Lager (ab Epoche 4 blockiert es). */
@@ -636,6 +636,11 @@ export class Game {
   }
 
   /** Träger im Einsatz (Bewohner). */
+  /** Runde 3, Phase 10: voll besetzte Teamjob-Plätze (Paare aus Hauptkraft und Gehilfe, die arbeiten). */
+  teamsAtWork() {
+    return teamsAtWork(this);
+  }
+
   carriersAtWork() {
     return logistics.carriersAtWork(this).length;
   }
@@ -716,6 +721,10 @@ export class Game {
 
   energyRatio(kind: Id) {
     return energy.energyRatio(this, kind);
+  }
+  /** Runde 3, Phase 10: Schwankung einer Art (Wind 0,5–1,5; sonst 1). */
+  energySwing(kind: Id) {
+    return energy.energySwing(this, kind);
   }
 
   energyBonus(id: Id, kind: Id) {
@@ -1139,6 +1148,11 @@ export class Game {
 
   researchInfo(id: Id) {
     return research.researchInfo(this, id);
+  }
+
+  /** Runde 3, Phase 10: Bücher für das nächste (oder ein bestimmtes) Level einer Forschung (ab der Renaissance). */
+  researchBooks(id: Id, level?: number) {
+    return research.researchBooks(this, id, level);
   }
 
   queueResearch(id: Id) {

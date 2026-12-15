@@ -59,7 +59,22 @@ export function energyRatio(game: Game, kind: Id): number {
   const users = energyUsers(game, kind).length;
   if (!users) return 0;
   const cover = Math.min(1, energySupply(game, kind) / users);
-  return cover * (game.energyFed[kind] ?? 1);
+  return cover * (game.energyFed[kind] ?? 1) * energySwing(game, kind);
+}
+
+/**
+ * Runde 3, Phase 10: Schwankung einer Art (Wind) als Faktor zwischen `swing.min` und `swing.max`, rein aus der
+ * Spielzeit (zwei überlagerte Sinuswellen) – ohne Zufall und ohne Spielstand, auch offline gleich. Ohne `swing` = 1.
+ */
+export function energySwing(game: Game, kind: Id): number {
+  const sw = energyDef(game, kind)?.swing;
+  if (!sw) return 1;
+  const t = game.state.time ?? 0;
+  const p = Math.max(1, sw.periodSec);
+  const wave = 0.65 * Math.sin((2 * Math.PI * t) / p) + 0.35 * Math.sin((2 * Math.PI * t) / (p * 0.37) + 1.3);
+  const mid = (sw.min + sw.max) / 2;
+  const amp = (sw.max - sw.min) / 2;
+  return Math.max(sw.min, Math.min(sw.max, mid + amp * wave));
 }
 
 /** Bonus einer Linie mit dieser Art bei voller Versorgung (0,5 = +50 %), inkl. Kennzahl `energy%:<art>`. */
@@ -81,7 +96,7 @@ export function energyFactor(game: Game, id: Id): number {
 export function energizedCount(game: Game, kind?: Id): number {
   const kinds = kind ? [kind] : (game.content.energy ?? []).map((e) => e.id);
   let n = 0;
-  for (const k of kinds) n += Math.floor(energyUsers(game, k).length * energyRatio(game, k) + 1e-6);
+  for (const k of kinds) n += Math.floor(energyUsers(game, k).length * Math.min(1, energyRatio(game, k) / energySwing(game, k)) + 1e-6);
   return n;
 }
 
@@ -155,7 +170,9 @@ export function tickEnergy(game: Game, dt: number) {
     const supply = energySupply(game, def.id);
     // Neue oder fehlende Einheiten ändern das Tempo der angeschlossenen Gebäude → neu berechnen. Runde 3, Phase 6.1:
     // nur die eingesetzten zählen (Tempo hängt an min(Gebäude, Einheiten)) – eine wachsende Herde löst sonst jeden Takt aus
-    const seen = `${users}/${Math.min(users, supply)}`;
+    // Wind (Phase 10): Schwankung in Schritten von 5 % → nur dann neu rechnen
+    const swing = def.swing ? Math.round(energySwing(game, def.id) * 20) : 0;
+    const seen = `${users}/${Math.min(users, supply)}/${swing}`;
     if (game.energySeen[def.id] !== seen) {
       game.energySeen[def.id] = seen;
       game.dirty = true;

@@ -30,7 +30,8 @@ export function check(game: Game, c: Cond | undefined): boolean {
   if ('promotions' in c) return game.stat('promotions').gte(c.promotions);
   if ('researchLevels' in c) return game.researchLevelSum() >= c.researchLevels;
   if ('energized' in c) return game.energizedCount(c.kind) >= c.energized;
-  if ('soldiers' in c) return soldierCount(game, c.unit) >= c.soldiers;
+  if ('soldiers' in c) return soldierCount(game, c.unit, c.cls) >= c.soldiers;
+  if ('teams' in c) return game.teamsAtWork() >= c.teams;
   if ('carriers' in c) return game.carriersAtWork() >= c.carriers;
   if ('residents' in c) return game.state.residents.list.length >= c.residents;
   if ('wave' in c) return game.state.waves.best >= c.wave;
@@ -63,7 +64,8 @@ export function condProgress(game: Game, c: Cond | undefined): { cur: number; ne
   if ('promotions' in c) return { cur: game.stat('promotions').toNumber(), need: c.promotions, cond: c };
   if ('researchLevels' in c) return { cur: game.researchLevelSum(), need: c.researchLevels, cond: c };
   if ('energized' in c) return { cur: game.energizedCount(c.kind), need: c.energized, cond: c };
-  if ('soldiers' in c) return { cur: soldierCount(game, c.unit), need: c.soldiers, cond: c };
+  if ('soldiers' in c) return { cur: soldierCount(game, c.unit, c.cls), need: c.soldiers, cond: c };
+  if ('teams' in c) return { cur: game.teamsAtWork(), need: c.teams, cond: c };
   if ('carriers' in c) return { cur: game.carriersAtWork(), need: c.carriers, cond: c };
   if ('atLeast' in c) return { cur: c.of.filter((x) => game.check(x)).length, need: c.atLeast, cond: c };
   if ('node' in c) {
@@ -74,10 +76,14 @@ export function condProgress(game: Game, c: Cond | undefined): { cur: number; ne
   return null;
 }
 
-/** Runde 3, Phase 6: ausgebildete Soldaten einer Einheit (oder aller Einheiten). */
-export function soldierCount(game: Game, unit?: Id): number {
+/** Runde 3, Phase 6: ausgebildete Soldaten einer Einheit (oder aller Einheiten); Phase 10: oder einer Klasse (Reiterei). */
+export function soldierCount(game: Game, unit?: Id, cls?: Id): number {
   let n = 0;
-  for (const [id, t] of Object.entries(game.state.army.units)) if (!unit || id === unit) n += t.plain + t.geared;
+  for (const [id, t] of Object.entries(game.state.army.units)) {
+    if (unit && id !== unit) continue;
+    if (cls && game.content.combat.units.find((u) => u.id === id)?.cls !== cls) continue;
+    n += t.plain + t.geared;
+  }
   return n;
 }
 

@@ -286,7 +286,7 @@ Alle 10 Epochen vollständig in **`docs/REZEPTE.md`** (Rezept, Beruf, Energie, V
 | ab 9 | **Universität:** Bewohner mit Level 4 in Epoche 3 seiner Linie studiert die Berufe der Epochen 4–5 („Geschichtsstudium“, kostet Bücher + Daten, belegt einen Studienplatz) und steht danach in Epoche 5 auf Level 1 – Herkunft **Pfropfreis**. Erzeugt keine fertigen Bewohner [GEPLANT: Phase 12] |
 
 - **Herkunft** sichtbar an jedem Bewohner (Wurzel / Setzling / Pfropfreis), Laufbahn einsehbar (z. B. Holzfäller → Förster → Köhler …), Filter „Wurzel-Bewohner je Linie“ und „Wie weit bis zum Meisterberuf“.
-- **Teamjobs** (ab Epoche 5, PK 0.8): Hauptkraft + Gehilfe derselben Linie mit niedrigerem Level; Tempo nach dem Durchschnitt beider Level; einer allein = Stillstand (0 %). Roboter/KI nie beide Plätze. Teamjobs: Zweimann-Säge (5), Großguss (5), Glashütte (6), Druckerpresse (6), Kanonengießerei (6), Lokomotive (7), Hochofen-Abstich (7), Raffinerie-Leitstand (8), Reinraum (9), Ritualkreis (10). [Engine umgesetzt: Phase 3; Inhalte: GEPLANT Phase 10 ff.]
+- **Teamjobs** (ab Epoche 5, PK 0.8): Hauptkraft + Gehilfe derselben Linie mit niedrigerem Level; Tempo nach dem Durchschnitt beider Level; einer allein = Stillstand (0 %). Roboter/KI nie beide Plätze. Teamjobs: Zweimann-Säge (5), Großguss (5), Glashütte (6), Druckerpresse (6), Kanonengießerei (6), Lokomotive (7), Hochofen-Abstich (7), Raffinerie-Leitstand (8), Reinraum (9), Ritualkreis (10). [Engine umgesetzt: Phase 3; Inhalte E5/E6 umgesetzt: Phase 10, 0.14.0 – Zweimann-Säge = Zimmerei, Großguss = Glockengießerei; später GEPLANT Phase 11 ff.]
 - **Ältestenrat** (Epoche 10): Bewohner mit einer Linie über **≥ 6 Epochen** können aufsteigen und erzeugen laufend Weisheit statt zu produzieren. Meister zählen automatisch dazu.
 
 ### 9.3 Arbeiten ohne Bewohner [umgesetzt: Phase 2, 0.8.0]
@@ -440,7 +440,7 @@ Meister nur mit passender Wurzel: Erzmagier und Hohepriester nur Sammler-Wurzeln
 - Forschungen kosten Wissen **und Zeit**; Heureka halbiert die Zeit, das Heureka kommt immer aus einem **anderen** Baum. Boni je Forschung bzw. Level höchstens +10 % (große Sprünge +15 %). Forschung ist **Schlüssel** für Level 5 und Stufen (Hürden, `VERFLECHTUNG.md`).
 - **1 aktiv + 1 Warteschlange** [umgesetzt: Phase 4, 0.9.7] (DE); die KI gibt in Epoche 9 einen dritten Platz. ~~3 Plätze~~ [VERALTET: Phase 4].
 - **Jede Forschung ist levelbar** [umgesetzt: Phase 4, 0.9.7] (Vorratsgruben 1, 2, 3 …, Baumpflege 1, 2 …), Bonus je Level klein: bis Level 5, je Level +25 % des Grundbonus, Kosten ×1,8 und Zeit ×1,6 je Level. ~~Forschung einmalig~~ [VERALTET: Phase 4].
-- **Ab Epoche 6 kosten Forschungen Bücher** [GEPLANT: Phase 10].
+- **Ab Epoche 6 kosten Forschungen Bücher** [umgesetzt: Phase 10, 0.14.0 – Forschungen ab Ring 6 kosten zusätzlich Bücher, `balance.research.books`].
 - Forschungen je Epoche (PK, ergänzt um die heutigen):
   - 1: Feuer machen, Werkzeugbau, Fallen (heute Fallenstellen), Vorratsgruben 1, Knotenkunde, Flechtwerk, Feuerhärtung
   - 2: Ackerbau, Töpferei, Brennofen, Gerben, Vorratsgruben 2, Baumpflege (heute Waldpflege), Steinschliff, Mondkalender, Flechtkunst, Kräuterkunde, Erzkunde

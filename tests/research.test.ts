@@ -98,7 +98,14 @@ describe('Forschung', () => {
     g.state.age = 4;
     g.recompute();
     expect(g.ageInfo().milestone.some((x) => x.kind === 'cond' && typeof x.cond === 'object' && 'researchLevels' in x.cond)).toBe(false);
+    // Runde 3, Phase 10: Epoche 6 verlangt Teamjobs und Reiter, Epoche 7 Bücher-Forschung und Aufklärung – ohne Pflicht-Forschung
     g.state.age = 5;
+    g.recompute();
+    expect(g.ageInfo().milestone.map((x) => (x.kind === 'cond' ? x.cond : null))).toEqual([{ teams: 4 }, { soldiers: 10, cls: 'cavalry' }]);
+    g.state.age = 6;
+    g.recompute();
+    expect(g.ageInfo().milestone.some((x) => x.kind === 'cond' && typeof x.cond === 'object' && 'researchLevels' in x.cond)).toBe(false);
+    g.state.age = 7;
     g.recompute();
     expect(g.ageInfo().milestone).toEqual([]);
   });

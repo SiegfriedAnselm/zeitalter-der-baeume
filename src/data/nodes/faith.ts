@@ -85,7 +85,8 @@ function wonders(): NodeDef[] {
         { type: 'stat', key: 'prod%:culture', amount: 0.25, growth: 1 },
         { type: 'stat', key: 'offlineHours', amount: 0.5, growth: 1 },
       ],
-      cost: { steel: 60, marble: 150, faith: 300 },
+      // Runde 3, Phase 10: Glocken, gefärbtes Tuch und Mörtel (REZEPTE Epoche 5)
+      cost: { steel: 60, marble: 150, faith: 300, bell: 4, dyedcloth: 20, mortar: 60 },
     },
     {
       id: 'w_dome', ring: 6, name: 'Dom der Gelehrten', desc: '+20 % Forschungstempo und +15 % Wissen je Level.',
@@ -93,7 +94,7 @@ function wonders(): NodeDef[] {
         { type: 'stat', key: 'research%', amount: 0.2, growth: 1 },
         { type: 'stat', key: 'prod%:knowledge', amount: 0.15, growth: 1 },
       ],
-      cost: { books: 60, steel: 100, culture: 400 },
+      cost: { books: 60, steel: 100, culture: 400, bell: 6 },
     },
     {
       id: 'w_palace', ring: 7, name: 'Kristallpalast', desc: 'Schaufenster der Industrie: +10 % Produktion je Level.',

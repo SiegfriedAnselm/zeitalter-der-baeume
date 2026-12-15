@@ -29,8 +29,9 @@ export const balance: Balance = {
       3: ['bronze', 'cloth', 'leather', 'plates', 'chisel', 'wool', 'salt', 'linen'],
       // Runde 3, Phase 6: Nägel und Brot (PK 0.6: Level 4 vieler Gebäude verlangt Brot)
       4: ['iron', 'nails', 'bread', 'coins', 'marble', 'faith', 'saw', 'culture'],
-      5: ['steel', 'marble', 'culture', 'coins', 'faith'],
-      6: ['books', 'gunpowder', 'paper', 'steel', 'culture'],
+      // Runde 3, Phase 10: Balken, Tuch, Mörtel und Stahlwerkzeug (PK Epoche 5), Bücher, Glas, Steinkohle (Epoche 6)
+      5: ['steel', 'beams', 'culture', 'faith', 'fulledcloth', 'mortar', 'steeltool', 'marble', 'coins'],
+      6: ['books', 'glass', 'hardcoal', 'gunpowder', 'paper', 'castiron', 'steel', 'culture'],
       7: ['goods', 'steam', 'books', 'steel', 'gunpowder'],
       8: ['fuel', 'power', 'goods', 'oil', 'books'],
       9: ['chips', 'silicon', 'fuel', 'power', 'goods'],
@@ -77,6 +78,8 @@ export const balance: Balance = {
    */
   research: {
     maxLevel: 5, costGrowth: 1.8, timeGrowth: 1.6, timeMult: 2, perLevel: 0.25,
+    // Runde 3, Phase 10 (PK Epoche 6): ab der Renaissance kostet jede Forschung auch Bücher – base × perRing^(Ring − 5)
+    books: { fromAge: 6, base: 2, perRing: 1.6 },
     fallback: [{ type: 'stat', key: 'research%', amount: 0.02 }],
   },
   /**
