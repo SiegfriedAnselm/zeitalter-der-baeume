@@ -117,8 +117,12 @@ def filter_buildings(data: dict[str, Any], args: argparse.Namespace) -> list[dic
     chains = {x.strip().lower() for x in args.kette.split(",") if x.strip()} if args.kette else None
     cats = {x.strip().lower() for x in args.kategorie.split(",") if x.strip()} if args.kategorie else None
 
+    skip_set = {x.strip().lower() for x in args.ohne.split(",") if x.strip()} if getattr(args, "ohne", None) else set()
+
     selected: list[dict[str, Any]] = []
     for entry in entries:
+        if skip_set and str(entry["id"]).lower() in skip_set:
+            continue
         if only_set is not None:
             keys = {
                 str(entry["id"]).lower(),
@@ -533,8 +537,15 @@ def generate_3d_conjure3d(
             print(f"Übernehme {len(vorher)} fertige Modelle aus einem früheren Lauf ({conjure_out}):")
             collect(vorher, None)
             todo = [it for it in todo if not (models_root / f"{it['id']}.glb").exists()]
+        # Gebäude, an denen die Grafikkarte schon einmal gescheitert ist (oom-*.json), nicht im großen Lauf
+        # wiederholen – sie können den ganzen Lauf abstürzen lassen. Einzeln mit --nur … --ueberschreiben neu versuchen.
+        oom = [it["id"] for it in todo if any((conjure_out / it["id"]).glob("oom-*.json"))]
+        if oom:
+            print(f"Übersprungen, weil schon einmal zu wenig Grafikspeicher (OOM): {', '.join(oom)}")
+            print("  einzeln neu versuchen mit: --nur " + ",".join(oom) + " --chunk-norm 1048576 --ueberschreiben")
+            todo = [it for it in todo if it["id"] not in oom]
         if not todo:
-            print(f"Alle {len(items)} .glb-Modelle sind bereits vorhanden (übersprungen).")
+            print(f"Alle {len(items)} .glb-Modelle sind bereits vorhanden oder übersprungen.")
             return
 
     props_payload: dict[str, Any] = {"props": {}}
@@ -700,6 +711,7 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--liste", type=Path, default=DEFAULT_LIST_PATH, help="Pfad zu gebaeude.json")
     p.add_argument("--ausgabe", type=Path, default=Path("./ki-ausgabe"), help="Ausgabeordner für Bilder & Roh-GLBs")
     p.add_argument("--nur", type=str, default=None, help="Komma-Liste von Modell-IDs, Platz-IDs oder Namen (z. B. campfire,bloomery,bakery)")
+    p.add_argument("--ohne", type=str, default=None, help="Komma-Liste von Modell-IDs, die ausgelassen werden (z. B. ein Gebäude, das den Lauf abstürzen lässt)")
     p.add_argument("--epoche", type=str, default=None, help="Epochen-Filter (z. B. 1 oder 1-4 oder 1,4)")
     p.add_argument("--kette", type=str, default=None, help="Sektor-Filter (z. B. kern,eisen,nahrung)")
     p.add_argument("--kategorie", type=str, default=None, help="Kategorie-Filter (gebaeude,zone,wunder,turm)")
