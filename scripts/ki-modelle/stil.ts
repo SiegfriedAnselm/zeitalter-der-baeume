@@ -540,7 +540,7 @@ export const BUILDING_PROMPTS: Record<string, string> = {
   tw_cannon: 'a Renaissance squat octagonal stone-and-brick artillery bastion tower with wide splayed embrasures and heavy cast-bronze cannon barrels protruding from the parapet',
   tw_mortar: 'a 19th-century heavy brick-and-iron coastal artillery redoubt pit with thick sloped brick parapet walls, ammunition niches and a flat central circular iron turret ring pedestal (no mortar or cannon mounted)',
   tw_tesla: 'a modern steel-and-concrete high-voltage defense tower topped by stacked ceramic insulators, heavy copper induction coils and a brushed metallic spherical discharge dome',
-  tw_laser: 'a futuristic armored matte white and dark titanium automated defense tower pedestal with angled composite armor plates, subtle cyan power strips and a flat circular top turret collar ring (no rotating laser emitter head mounted)',
+  tw_laser: 'a squat heavily fortified futuristic military laser defense emplacement, a low wide hexagonal armored bunker base twice as wide as it is tall with thick sloped gunmetal armor plates, heavy angled buttresses at each corner, recessed glowing red-orange power cells and thick armored energy cables feeding upward, ribbed black heat-sink fins and vents, warning stripes on the armor edges, a short massive armored neck ending in a flat circular top turret ring mount (no laser emitter head mounted, no dish, no saucer roof)',
 };
 
 /**
@@ -548,6 +548,8 @@ export const BUILDING_PROMPTS: Record<string, string> = {
  * (z. B. Höllentor: kein heller Marmor und Gold wie beim Himmelstor).
  */
 export const MATERIAL_OVERRIDES: Record<string, string> = {
+  tw_laser:
+    'Near-future military hardware using dark gunmetal and graphite armor plating, scratched olive-gray composite panels, heavy riveted steel, hazard yellow-black warning stripes, glowing red-orange energy accents, no white panels, no antenna, no observation deck',
   w_pyramid:
     'Ancient Egyptian monumental architecture using smooth polished white Tura limestone casing, massive precisely fitted sandstone blocks, red Aswan granite, carved hieroglyph reliefs, burnished gold accents, no terracotta roof, no stepped terraces, no stairway up the side',
   w_palace:
