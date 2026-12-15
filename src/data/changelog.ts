@@ -12,6 +12,16 @@ export interface ChangelogEntry {
 
 export const changelog: ChangelogEntry[] = [
   {
+    version: '0.14.2',
+    date: '15.12.2026',
+    title: 'Karte bereit für echte 3D-Modelle',
+    points: [
+      'Die Karte kann jetzt fertige 3D-Modelle für jedes Gebäude und jeden Turm laden. Wo noch keins da ist, steht das bisherige Modell.',
+      'Volle Lager zeigen ihre Waren auch vor den neuen Modellen.',
+      'Dein Spielstand bleibt erhalten.',
+    ],
+  },
+  {
     version: '0.14.1',
     date: '15.12.2026',
     title: 'Volle Lager auf der Karte',

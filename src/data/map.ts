@@ -386,6 +386,18 @@ export function towerAngles(count: number): number[] {
 /** Fußabdruck eines Turms (für die Überlappungsprüfung). */
 export const TOWER_SIZE = 1.8;
 
+// ── KI-Modelle (Phase 6.6) ───────────────────────
+/**
+ * Modell-ID eines Platzes für die KI-Modelle (Dateiname `public/models/ki/<id>.glb`, Eintrag in gebaeude.json):
+ * der Knoten des Platzes, Wasserräder und Ley-Brunnen teilen sich ein Modell, das Hauptgebäude heißt `hall`.
+ */
+export function kiModelId(slot: MapSlotDef): string {
+  if (slot.id === 'k_hall') return 'hall';
+  if (slot.node && /^waterwheel\d+$/.test(slot.node)) return 'waterwheel';
+  if (slot.planned === 'leywell') return 'leywell';
+  return slot.node ?? slot.planned ?? slot.id;
+}
+
 // ── Füllstand der Lager (Spielerwunsch 15.12.2026) ───
 /** Sichtbare Füllstände eines Lagergebäudes in Prozent: leer, 25, 50, 75, voll. */
 export const FILL_STAGES = [0, 25, 50, 75, 100] as const;

@@ -488,6 +488,14 @@ Das Skript:
 - packt die Geometrie mit **Meshopt** (`EXT_meshopt_compression`),
 - gibt eine übersichtliche Tabelle (Vorher/Nachher KB, Dreiecke, Status) aus.
 
+### Was das Spiel daraus macht (seit 0.14.2)
+
+- `uebernehmen.ts` schreibt zusätzlich `public/models/ki/modelle.json` mit allen Modellen im Zielordner.
+- Die Karte (`src/map3d/ki.ts`) lädt daraus nur, was gerade gebaut steht, und stellt es auf seinen Platz: Vorderseite (glTF +Z) zur Stadtmitte, Größe passend zum Platz und Level. Fehlt ein Modell, steht das bisherige Grundformen-Modell.
+- Steht ein Modell falsch herum oder wirkt zu groß/klein, in `modelle.json` beim Modell z. B. `{ "drehung": 90, "groesse": 0.85 }` eintragen. Diese Werte bleiben beim nächsten Übernehmen erhalten.
+- Stufen-Varianten heißen `<id>_s2.glb` / `<id>_s3.glb` und werden ab der passenden Stufe genommen.
+- Zum Vergleich ohne KI-Modelle: `karte.html?ki=0`.
+
 ---
 
 ## 11. Typische Fehler & schnelle Lösungen
