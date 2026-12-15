@@ -410,7 +410,7 @@ export const BUILDING_PROMPTS: Record<string, string> = {
   goldpan: 'an Iron Age riverbank gold-panning camp with wooden sluice troughs on trestles, gravel washing boxes, reed shelter lean-to and stacked wooden gold pans',
   goldmine: 'an Iron Age fortified hillside gold mine entrance with dressed limestone arch, sturdy timber beams, heavy wooden ore winch and quartz-gold ore piles',
   w_dome: 'a magnificent Renaissance domed cathedral wonder inspired by Florence, featuring an octagonal terracotta ribbed dome, white-and-green marble cladding, lantern cupola and arched nave',
-  w_palace: 'a grand 19th-century neoclassical imperial palace wonder with symmetrical sandstone wings, grand pillared portico, mansard slate roofs, gilded ironwork and sweeping stone steps',
+  w_palace: 'a grand Victorian crystal palace exhibition hall wonder built almost entirely of glass panes in a slender white-painted cast-iron lattice frame, a long nave with a tall barrel-vaulted glass roof crossed by a higher central glass transept, stepped glass tiers, rows of arched glass windows, decorative iron finials and flagpoles, sunlight glinting on thousands of glass panes',
   stud: 'a medieval horse stud farm with a stone-and-timber barn, steep shingled roof, wooden fenced training corral, hay loft overhang and stone watering trough',
   leywell: 'a magical Ley-Line wellhead monument with a circular carved marble-and-basalt fountain basin inlaid with gold runes and a sunken central arcane well socket (no levitating monoliths or floating energy beams)',
   steamengine: 'a 19th-century brick steam boiler house with a massive riveted horizontal black iron boiler, brass pressure gauges, tall red brick smokestack and coal bunker',
@@ -548,6 +548,8 @@ export const BUILDING_PROMPTS: Record<string, string> = {
  * (z. B. Höllentor: kein heller Marmor und Gold wie beim Himmelstor).
  */
 export const MATERIAL_OVERRIDES: Record<string, string> = {
+  w_palace:
+    'Victorian ferro-vitreous architecture using clear glass panes, slender white-painted cast-iron columns and ribs, thin wrought-iron tracery, low pale stone plinth, no brick walls, no smokestacks',
   w_hellgate:
     'Dark gothic infernal architecture using pitch-black obsidian, charred soot-stained basalt, blackened wrought iron and rusted chains, deep crimson and ember-orange inner glow, no marble, no gold, no white stone, grim brooding atmosphere',
 };
