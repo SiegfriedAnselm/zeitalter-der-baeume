@@ -474,7 +474,7 @@ export const BUILDING_PROMPTS: Record<string, string> = {
   chemworks: 'a modern industrial chemical processing plant with reinforced concrete control building, cylindrical steel reactor vessels, silver pipeline bridge and safety walkways',
   pharmaworks: 'a modern pharmaceutical production facility with clean concrete-and-glass laboratory wings, rooftop stainless air-handling units and hygienic loading bays',
   tireworks: 'a modern industrial rubber and tire factory with wide brick-and-steel manufacturing hall, vulcanizing steam vents and neatly stacked black rubber tires on pallets',
-  solarworks: 'a futuristic solar energy manufacturing plant and array with angled dark photovoltaic glass collectors, clean white composite inverter housing and brushed aluminum frames',
+  solarworks: 'a compact solar power plant seen as one unit: a low modern factory hall with a green living roof in the middle, surrounded on three sides by large realistic full-size solar panel arrays, each array a long row of many big dark blue monocrystalline photovoltaic modules with thin silver frames, tilted at about 30 degrees on sturdy galvanized steel ground racks, panels much larger than the hall doors, short green grass and wildflowers growing under the panels, a small fenced transformer and inverter yard beside the hall',
   fusion: 'a futuristic compact tokamak fusion reactor facility with a sculpted white-and-titanium cylindrical containment dome, radial cryo-cooling fins and glowing cyan plasma core window',
 
   // ── Vieh & Felder ─────────────────────────────────────
@@ -548,6 +548,8 @@ export const BUILDING_PROMPTS: Record<string, string> = {
  * (z. B. Höllentor: kein heller Marmor und Gold wie beim Himmelstor).
  */
 export const MATERIAL_OVERRIDES: Record<string, string> = {
+  solarworks:
+    'Realistic contemporary renewable-energy architecture using real-world monocrystalline solar modules, galvanized steel mounting racks, light gray concrete and timber-clad walls, green sedum roof, natural grass ground cover, no sci-fi panels, no glowing LEDs',
   // Feuerturm: Kessel nur mit Glut, den großen Feuerball legt die Karte als animierten Effekt obendrauf.
   tw_fire:
     'Medieval fortress masonry using massive rough-cut dark gray granite blocks, heavy soot and scorch marks, blackened wrought iron bands and rivets, glowing ember-orange coal light, no open flames, no timber framing, no slate roof',
