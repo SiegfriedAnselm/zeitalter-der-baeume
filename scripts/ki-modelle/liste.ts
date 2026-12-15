@@ -147,7 +147,7 @@ function main(): void {
     const desc = BUILDING_PROMPTS[id];
     if (!desc) fallbackPrompts++;
 
-    const prompt = buildPrompt(epoche, desc ?? fallbackDesc(first.name, ketteName));
+    const prompt = buildPrompt(epoche, desc ?? fallbackDesc(first.name, ketteName), undefined, id);
     const zielDreiecke = targetTriangles(kategorie, first.size, id);
     const movable = MOVABLE_BUILDINGS[id];
     const entry: GebaeudeEintrag = {
@@ -174,7 +174,7 @@ function main(): void {
       entry.stufen = DEFAULT_TIER_VARIANTS.map((t) => ({
         stufe: t.stufe,
         dateiSuffix: `_s${t.stufe}`,
-        prompt: buildPrompt(epoche, desc ?? fallbackDesc(first.name, ketteName), t.zusatz),
+        prompt: buildPrompt(epoche, desc ?? fallbackDesc(first.name, ketteName), t.zusatz, id),
       }));
     }
 
@@ -202,7 +202,7 @@ function main(): void {
       bauart: movable ? 'beweglich' : 'fest',
       ...(movable ? { beweglichesTeil: movable } : {}),
       zielDreiecke: targetTriangles('turm', 1.8, twId),
-      prompt: buildPrompt(meta.epoche, desc ?? fallbackDesc(meta.name, 'defense')),
+      prompt: buildPrompt(meta.epoche, desc ?? fallbackDesc(meta.name, 'defense'), undefined, twId),
     });
   }
 

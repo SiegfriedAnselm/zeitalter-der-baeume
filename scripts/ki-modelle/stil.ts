@@ -439,7 +439,7 @@ export const BUILDING_PROMPTS: Record<string, string> = {
   sulfurpit: 'a Renaissance volcanic sulfur extraction pit with terraced yellowish-ochre rock ledges, wooden plank ramps, stone melting pots and stacked crates of bright yellow sulfur',
   oilrig: 'a modern onshore steel oil pump base on a weathered concrete pad featuring a dark steel A-frame Samson post with an empty top pivot bearing (no nodding horsehead walking beam attached), cylindrical steel storage tank and utility pipes',
   w_tower: 'a monumental modern architectural Tower of the Winds wonder combining sculpted reinforced concrete, sleek brushed steel spire, glass observation ring and a clean circular rotor hub mount at the upper crown (no spinning turbine blades attached)',
-  w_hellgate: 'a colossal dark obsidian and basalt Hellgate wonder with jagged gothic archways, forged iron chains, glowing magma-orange runic fissures and burning dark braziers',
+  w_hellgate: 'a colossal ominous mythical Hellgate wonder, a towering jagged gateway of black obsidian and charred volcanic basalt carved like twisted horns and bone, a deep shadowy pointed archway with a swirling dark portal glowing ember-red from within, ancient demonic runes cracked open with smoldering magma-orange light, heavy rusted iron chains hanging between thorned spikes, giant horned guardian gargoyles crouching on both sides, iron braziers burning with low dark crimson flames, scorched cracked ground skirt with faint glowing fissures',
   w_heavengate: 'the most majestic and opulent wonder of the realm, a colossal Heaven Gate cathedral-scale triumphal gateway of gleaming white marble and polished gold rising in three stacked tiers, a vast central pointed archway flanked by twin soaring bell towers with gilded onion domes and needle spires, a wide grand staircase sweeping up to the gate, rows of giant winged angel statues with outstretched wings guarding the steps, gold-leaf filigree and carved seraphim reliefs covering every surface, a huge golden sunburst halo crowning the summit, the archway filled with radiant warm golden divine light',
   armsfactory: 'a 19th-century brick rifle and arms manufactory with symmetrical arched factory windows, central clock gable, tall brick chimney and crated wooden munition boxes',
   ammofactory: 'a 19th-century industrial munitions plant with heavy red brick blast-bay walls, corrugated iron roofs, copper lightning rods and stacked steel cartridge crates',
@@ -543,13 +543,23 @@ export const BUILDING_PROMPTS: Record<string, string> = {
   tw_laser: 'a futuristic armored matte white and dark titanium automated defense tower pedestal with angled composite armor plates, subtle cyan power strips and a flat circular top turret collar ring (no rotating laser emitter head mounted)',
 };
 
+/**
+ * Eigene Materialien für einzelne Gebäude statt der Epochen-Materialien
+ * (z. B. Höllentor: kein heller Marmor und Gold wie beim Himmelstor).
+ */
+export const MATERIAL_OVERRIDES: Record<string, string> = {
+  w_hellgate:
+    'Dark gothic infernal architecture using pitch-black obsidian, charred soot-stained basalt, blackened wrought iron and rusted chains, deep crimson and ember-orange inner glow, no marble, no gold, no white stone, grim brooding atmosphere',
+};
+
 /** Baut aus dem zentralen Stil-Rahmen, der Epoche und der Objekt-Beschreibung den fertigen Prompt zusammen. */
-export function buildPrompt(epoche: number, objectDesc: string, tierZusatz?: string): string {
+export function buildPrompt(epoche: number, objectDesc: string, tierZusatz?: string, id?: string): string {
   const epochStyle = EPOCH_STYLES[epoche] ?? EPOCH_STYLES[1];
+  const materials = (id && MATERIAL_OVERRIDES[id]) || epochStyle.materials;
   const parts = [
     `${STYLE_FRAME.prefix} ${objectDesc}`,
     tierZusatz ? tierZusatz : '',
-    epochStyle.materials,
+    materials,
     STYLE_FRAME.suffix,
   ].filter(Boolean);
   return parts.join(', ');
