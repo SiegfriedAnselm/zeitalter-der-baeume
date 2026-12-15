@@ -225,7 +225,7 @@ def check_environment(args: argparse.Namespace) -> None:
                     print(f"T2_VENV:       fehlt noch ({t2_py}) – 'setsid -w bash trellis2/setup.sh env' ausführen")
                 t2_weights = env.get("T2_WEIGHTS", "")
                 if t2_weights and (Path(t2_weights).expanduser() / "dinov3-lokal.json").is_file():
-                    print("DINOv3:        lokale Kopie aus Metas Download (dinov3-lokal.json)")
+                    print("DINOv3:        lokale Kopie (dinov3-lokal.json)")
                 else:
                     print("DINOv3:        über Hugging Face (setup.sh weights) oder Metas Download (dinov3_lokal.py), siehe docs/KI-MODELLE.md A6")
             else:
@@ -514,7 +514,7 @@ def generate_3d_conjure3d(
     # der nur die DINOv3-Prüfsummen auf die lokale Umwandlung setzt.
     dino_local = Path(env.get("T2_WEIGHTS", "")).expanduser() / "dinov3-lokal.json" if env.get("T2_WEIGHTS") else None
     if dino_local is not None and dino_local.is_file():
-        print(f"DINOv3: lokale Kopie aus Metas Download ({dino_local})")
+        print(f"DINOv3: lokale Kopie ({dino_local})")
         launcher = [str(SCRIPT_DIR / "dinov3_lokal.py"), "--conjure-pfad", str(conjure_dir), "lauf", "--"]
     else:
         launcher = [str(run_py)]

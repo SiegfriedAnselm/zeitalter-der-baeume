@@ -1,28 +1,30 @@
 #!/usr/bin/env python3
 """
-DINOv3 ohne Hugging-Face-Freischaltung: Metas eigener Download → lokaler Ordner für conjure3d (TRELLIS.2).
+DINOv3 ohne Hugging-Face-Freischaltung → lokaler Ordner für conjure3d (TRELLIS.2).
 
 TRELLIS.2 nutzt Meta DINOv3 ViT-L/16 (`facebook/dinov3-vitl16-pretrain-lvd1689m`) als Bild-Encoder. Auf Hugging Face
-ist das Modell „gated“ (manuelle Freigabe). Meta verteilt dieselben Gewichte auch selbst über ein Formular
-(https://ai.meta.com/resources/models-and-libraries/dinov3-downloads/), danach kommt eine E-Mail mit Download-Links.
-Dieses Skript macht aus der Meta-Datei `dinov3_vitl16_pretrain_lvd1689m-8aa4cbdd.pth` genau den Ordner, den conjure3d
-erwartet, und lässt conjure3d sonst unverändert (alle Lizenz-Sperren gegen nvdiffrast, cubvh, RMBG-2.0 bleiben aktiv).
+ist dieses Repo „gated“ (manuelle Freigabe durch Meta), Metas eigenes Formular antwortet ebenfalls erst nach Prüfung.
+Dieselben Gewichte liegen frei (nicht gated) als `timm/vit_large_patch16_dinov3.lvd1689m` auf Hugging Face, unter
+Metas DINOv3 License. Dieses Skript macht daraus – oder aus Metas Datei `dinov3_vitl16_pretrain_lvd1689m-8aa4cbdd.pth`,
+falls vorhanden – genau den Ordner, den conjure3d erwartet, und lässt conjure3d sonst unverändert (alle Lizenz-Sperren
+gegen nvdiffrast, cubvh, RMBG-2.0 bleiben aktiv).
 
 Läuft unter WSL2 im conjure3d-venv (dort sind torch 2.x und transformers 4.57.6 schon installiert):
 
   cd ~/ki-3d/conjure3d && source config.env
-  $T2_VENV/bin/python -I <projekt>/scripts/ki-modelle/dinov3_lokal.py umwandeln --pth ~/Downloads/dinov3_vitl16_pretrain_lvd1689m-8aa4cbdd.pth
+  $T2_VENV/bin/python -I <projekt>/scripts/ki-modelle/dinov3_lokal.py umwandeln          # freie timm-Kopie
+  $T2_VENV/bin/python -I <projekt>/scripts/ki-modelle/dinov3_lokal.py umwandeln --pth …  # oder Metas Datei
   $T2_VENV/bin/python -I <projekt>/scripts/ki-modelle/dinov3_lokal.py gewichte
 
 Unterbefehle:
-  umwandeln  Prüft die Meta-Datei (SHA-256-Anfang im Dateinamen), wandelt sie wie Hugging Faces eigenes
-             Umwandlungs-Skript (transformers, convert_dinov3_vit_to_hf.py, Apache 2.0) in config.json +
-             model.safetensors um, prüft das Ergebnis mit Metas Referenzwerten an einem Testbild und legt die
-             Dateien dort ab, wo `hf download` sie hingelegt hätte ($HF_HOME/hub/…/snapshots/<DINO_REV>/).
-             Schreibt die Prüfsummen nach $T2_WEIGHTS/dinov3-lokal.json.
+  umwandeln  Holt die timm-Kopie (gepinnte Revision + SHA-256) oder prüft die Meta-Datei (SHA-256-Anfang im
+             Dateinamen), wandelt sie wie Hugging Faces eigenes Umwandlungs-Skript (transformers,
+             convert_dinov3_vit_to_hf.py, Apache 2.0) in config.json + model.safetensors um, prüft das Ergebnis mit
+             Metas Referenzwerten an einem Testbild und legt die Dateien dort ab, wo `hf download` sie hingelegt hätte
+             ($HF_HOME/hub/…/snapshots/<DINO_REV>/). Schreibt die Prüfsummen nach $T2_WEIGHTS/dinov3-lokal.json.
   gewichte   Ersetzt `setup.sh weights`: lädt die übrigen (nicht gated, MIT) Gewichte zu den in conjure3d
              gepinnten Ständen und legt die SHA-256-geprüfte lokale Kopie in $T2_WEIGHTS an.
-  lauf       Startet conjure3d `trellis2/run.py` mit den Argumenten nach `--`. Nur die drei DINOv3-Einträge
+  lauf       Startet conjure3d `trellis2/run.py` mit den Argumenten nach `--`. Nur die DINOv3-Einträge
              in run.py's Prüfliste bekommen die Prüfsummen aus dinov3-lokal.json; alles andere bleibt wie gepinnt.
              erzeugen.py nutzt das automatisch, sobald dinov3-lokal.json existiert.
 """
@@ -50,6 +52,11 @@ META_FORM_URL = "https://ai.meta.com/resources/models-and-libraries/dinov3-downl
 # Metas Lizenztext; dieselbe Datei liegt im HF-Repo (conjure3d pinnt sie mit genau dieser Prüfsumme).
 LICENSE_URL = "https://raw.githubusercontent.com/facebookresearch/dinov3/main/LICENSE.md"
 # Testbild und Referenzwerte aus transformers' convert_dinov3_vit_to_hf.py (vitl16_lvd1689m, 224 px)
+# Freie, nicht gated Kopie derselben Meta-Gewichte (von Hugging Faces timm-Team, Lizenz: DINOv3 License).
+# Gepinnt auf Revision und SHA-256 der Datei, damit nur genau diese Bytes genommen werden.
+TIMM_REPO = "timm/vit_large_patch16_dinov3.lvd1689m"
+TIMM_REV = "30c1109559f65dea34316b0d4842d35c5771fe11"
+TIMM_SHA256 = "45172f209c9583c40538afc26b60a07033e6fcc2e8c30228338e6b2e932e7941"
 TEST_IMAGE_URL = "http://images.cocodataset.org/val2017/000000039769.jpg"
 EXPECTED_CLS = [0.484527, -0.582214, 0.480636, 0.592040, 0.945166]
 EXPECTED_PATCH = [-0.211367, -0.490863, -0.257131, 0.101763, 0.154511]
@@ -165,6 +172,37 @@ def convert_state_dict(original: dict[str, Any], torch: Any) -> dict[str, Any]:
     return out
 
 
+def timm_to_meta(sd: dict[str, Any], torch: Any) -> dict[str, Any]:
+    """timm-Namen zurück auf Metas Namen (Umkehrung von timm eva.py checkpoint_filter_fn für DINOv3).
+    timm lässt bei ViT-L die qkv-Biases weg, weil sie bei den destillierten Modellen alle 0 sind, und den
+    mask_token (nur fürs Vortraining). Beide werden mit 0 ergänzt; der Bildtest prüft danach das Ergebnis."""
+    out: dict[str, Any] = {}
+    for k, v in sd.items():
+        k = k.replace("reg_token", "storage_tokens").replace("gamma_1", "ls1.gamma").replace("gamma_2", "ls2.gamma")
+        out[k] = v
+    for k in [k for k in out if k.endswith(".attn.qkv.weight")]:
+        bias = k.replace("qkv.weight", "qkv.bias")
+        if bias not in out:
+            out[bias] = torch.zeros(out[k].shape[0], dtype=out[k].dtype)
+    if "mask_token" not in out:
+        out["mask_token"] = torch.zeros(1, out["cls_token"].shape[-1], dtype=out["cls_token"].dtype)
+    return out
+
+
+def load_timm(torch: Any) -> tuple[dict[str, Any], str, str]:
+    """Lädt die freie timm-Kopie (gepinnte Revision), prüft SHA-256, gibt (Meta-State-Dict, Dateiname, SHA) zurück."""
+    from huggingface_hub import hf_hub_download
+    from safetensors.torch import load_file
+
+    print(f"Lade {TIMM_REPO}@{TIMM_REV[:8]} (frei, ohne Freigabe; ~1,2 GB) …")
+    path = Path(hf_hub_download(TIMM_REPO, "model.safetensors", revision=TIMM_REV))
+    digest = sha256(Path(os.path.realpath(path)))
+    if digest != TIMM_SHA256:
+        stop(f"{path} hat SHA-256 {digest}, erwartet {TIMM_SHA256}.")
+    print(f"  SHA-256 {digest} (gepinnt, passt)")
+    return timm_to_meta(load_file(str(path)), torch), f"{TIMM_REPO}@{TIMM_REV}/model.safetensors", digest
+
+
 def forward_check(model: Any, torch: Any, image_path: Path) -> None:
     from PIL import Image
     from torchvision import transforms
@@ -192,25 +230,34 @@ def forward_check(model: Any, torch: Any, image_path: Path) -> None:
 
 
 def cmd_umwandeln(a: argparse.Namespace) -> int:
-    pth = a.pth.expanduser().resolve()
-    if not pth.is_file():
-        stop(f"{pth} nicht gefunden. Die Datei heißt {META_FILE_HINT} und kommt über den Link aus Metas E-Mail.")
-    m = META_FILE_RE.match(pth.name)
-    if not m:
-        stop(f"Dateiname {pth.name} passt nicht. Gebraucht wird genau {META_FILE_HINT} (ViT-L/16, LVD-1689M).")
     hf_home, t2_weights = env_path("HF_HOME"), env_path("T2_WEIGHTS")
     mod = load_run_module(a.conjure_pfad)
     pins = {v[2]: v[3] for v in dino_entries(mod).values()}
 
-    print(f"Prüfe {pth.name} …")
-    pth_sha = sha256(pth)
-    if not pth_sha.startswith(m.group(1)):
-        stop(f"SHA-256 von {pth.name} beginnt mit {pth_sha[:8]}, nicht mit {m.group(1)}: Download unvollständig oder kaputt.")
-    print(f"  SHA-256 {pth_sha} (Anfang passt zum Dateinamen)")
-
     import torch
     import transformers
     from transformers import DINOv3ViTConfig, DINOv3ViTModel
+
+    if a.pth:
+        pth = a.pth.expanduser().resolve()
+        if not pth.is_file():
+            stop(f"{pth} nicht gefunden. Die Datei heißt {META_FILE_HINT} und kommt über den Link aus Metas E-Mail.")
+        m = META_FILE_RE.match(pth.name)
+        if not m:
+            stop(f"Dateiname {pth.name} passt nicht. Gebraucht wird genau {META_FILE_HINT} (ViT-L/16, LVD-1689M).")
+        print(f"Prüfe {pth.name} …")
+        src_sha = sha256(pth)
+        if not src_sha.startswith(m.group(1)):
+            stop(f"SHA-256 von {pth.name} beginnt mit {src_sha[:8]}, nicht mit {m.group(1)}: Download unvollständig oder kaputt.")
+        print(f"  SHA-256 {src_sha} (Anfang passt zum Dateinamen)")
+        original = torch.load(str(pth), map_location="cpu", mmap=True, weights_only=True)
+        if isinstance(original, dict) and "model" in original and isinstance(original["model"], dict):
+            original = original["model"]
+        original = dict(original)
+        src_name, quelle = pth.name, f"Meta-Download ({META_FORM_URL})"
+    else:
+        original, src_name, src_sha = load_timm(torch)
+        quelle = f"Hugging Face {TIMM_REPO} (frei, DINOv3 License)"
 
     print(f"Wandle um (torch {torch.__version__}, transformers {transformers.__version__}) …")
     config = DINOv3ViTConfig(
@@ -224,10 +271,7 @@ def cmd_umwandeln(a: argparse.Namespace) -> int:
         hidden_act="gelu",
     )
     model = DINOv3ViTModel(config).eval()
-    original = torch.load(str(pth), map_location="cpu", mmap=True, weights_only=True)
-    if isinstance(original, dict) and "model" in original and isinstance(original["model"], dict):
-        original = original["model"]
-    model.load_state_dict(convert_state_dict(dict(original), torch), strict=True)
+    model.load_state_dict(convert_state_dict(original, torch), strict=True)
     print("  Alle Gewichte passen (strict).")
 
     with tempfile.TemporaryDirectory(prefix="dinov3-") as tmp:
@@ -269,9 +313,9 @@ def cmd_umwandeln(a: argparse.Namespace) -> int:
         stop("LICENSE.md ist nicht Metas DINOv3-Lizenz in der von conjure3d gepinnten Fassung.")
 
     manifest = {
-        "quelle": f"Meta-Download ({META_FORM_URL})",
-        "datei": pth.name,
-        "dateiSha256": pth_sha,
+        "quelle": quelle,
+        "datei": src_name,
+        "dateiSha256": src_sha,
         "repo": mod.DINO_REPO,
         "dinoRev": mod.DINO_REV,
         "dinoDir": mod.DINO_DIR,
@@ -298,7 +342,7 @@ def cmd_umwandeln(a: argparse.Namespace) -> int:
 def load_local_manifest(t2_weights: Path, mod: ModuleType) -> dict[str, Any]:
     path = t2_weights / MANIFEST_NAME
     if not path.is_file():
-        stop(f"{path} fehlt. Zuerst 'dinov3_lokal.py umwandeln --pth …' ausführen.")
+        stop(f"{path} fehlt. Zuerst 'dinov3_lokal.py umwandeln' ausführen.")
     data = json.loads(path.read_text(encoding="utf-8"))
     if data.get("dinoRev") != mod.DINO_REV or data.get("dinoDir") != mod.DINO_DIR:
         stop(f"{path} wurde für DINOv3-Stand {data.get('dinoRev')} erstellt, conjure3d erwartet {mod.DINO_REV}. 'umwandeln' neu ausführen.")
@@ -325,7 +369,7 @@ def run_conjure(conjure_dir: Path, run_args: list[str]) -> int:
     data = load_local_manifest(env_path("T2_WEIGHTS"), mod)
     changed = apply_local_hashes(mod, data)
     note = ", ".join(changed) if changed else "keine (byte-gleich mit dem HF-Stand)"
-    print(f"DINOv3 aus Metas Download ({data.get('datei')}); lokale Prüfsummen für: {note}", flush=True)
+    print(f"DINOv3 lokal ({data.get('datei')}); lokale Prüfsummen für: {note}", flush=True)
     sys.argv = [str(Path(mod.__file__)), *run_args]
     os.chdir(str(conjure_dir.expanduser().resolve()))
     ret = mod.main()
@@ -391,12 +435,12 @@ def cmd_gewichte(a: argparse.Namespace) -> int:
 
 
 def build_parser() -> argparse.ArgumentParser:
-    p = argparse.ArgumentParser(description="DINOv3 aus Metas Download für conjure3d (TRELLIS.2) bereitstellen")
+    p = argparse.ArgumentParser(description="DINOv3 ohne Freigabe für conjure3d (TRELLIS.2) bereitstellen")
     p.add_argument("--conjure-pfad", type=Path, default=Path.home() / "ki-3d" / "conjure3d", help="Ordner von memgrafter/conjure3d")
     sub = p.add_subparsers(dest="befehl", required=True)
 
-    u = sub.add_parser("umwandeln", help="Meta-.pth prüfen, umwandeln, testen und ablegen")
-    u.add_argument("--pth", type=Path, required=True, help=f"Pfad zu {META_FILE_HINT}")
+    u = sub.add_parser("umwandeln", help="DINOv3 holen (timm-Kopie oder Meta-.pth), umwandeln, testen und ablegen")
+    u.add_argument("--pth", type=Path, default=None, help=f"Pfad zu {META_FILE_HINT} aus Metas E-Mail (ohne: freie timm-Kopie von Hugging Face)")
     u.add_argument("--bild", type=Path, default=None, help="Testbild (sonst COCO 000000039769.jpg laden)")
     u.add_argument("--lizenz", type=Path, default=None, help="LICENSE.md aus dem dinov3-Repo (sonst von GitHub laden)")
     u.add_argument("--ohne-bildtest", action="store_true", help="Bildtest überspringen (nicht empfohlen)")

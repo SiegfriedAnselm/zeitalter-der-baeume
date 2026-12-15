@@ -1,6 +1,6 @@
 # Lokale KI-3D-Modelle (Windows-PC mit RTX 3090 → Mac)
 
-Stand: Dezember 2026 (Runde 3, Phase 6.5, Schritt 1c; DINOv3 auch über Metas Download, A6b).  
+Stand: Dezember 2026 (Runde 3, Phase 6.5, Schritt 1c; DINOv3 ohne Freigabe über die freie timm-Kopie, A6b).  
 Ziel: Alle Gebäude, Zonen, Wunder und Türme über die **10 Epochen** entstehen **kostenlos und lokal** auf dem Windows-PC mit NVIDIA GeForce RTX 3090 (24 GB VRAM) – rechtssicher für ein veröffentlichtes (auch später kostenpflichtiges) Web-Spiel und eine App **in Deutschland/der EU**.
 
 ---
@@ -47,7 +47,7 @@ Geprüft wurden nicht nur die Haupt-Modelle, sondern auch ihre **Gewichte und al
 
 | Werkzeug / Komponente | Lizenz | EU & kommerziell erlaubt? | Konto / Gated? | VRAM & Dauer (RTX 3090) | Urteil |
 |---|---|---|---|---|---|
-| **`memgrafter/conjure3d` + `microsoft/TRELLIS.2-4B`** *(gepannter kommerz-sauberer Stack)* | `conjure3d`, `TRELLIS.2-4B`, `TRELLIS-image-large`-Decoder, `BiRefNet`, `CuMesh` *(gepatcht ohne `cubvh`)*, `FlexGEMM`, `o-voxel`, `utils3d`, **`uvrast`** (`memgrafter/uvrast`), **`trianglebvh`** (`memgrafter/trianglebvh`): alle **MIT** · `DINOv3`: **Meta DINOv3 License** | **Ja** (Spiele erlaubt; Meta DINOv3 verbietet nur Militär/Waffen/Überwachung/ITAR, keine EU-Sperre, keine Umsatzgrenze) | Ja *(Meta `DINOv3`: entweder Freigabe auf Hugging Face **oder** Metas eigenes Download-Formular, siehe A6)* | `draft`: 5–7 GB (~35–45 s) · `clean`: 16–24 GB (**~50–180 s**, Median ~108 s) | **Empfehlung #1 (Qualität)** – beste Geometrie & volle PBR-Texturen; prüft beim Start selbst, dass nichts Verbotenes installiert ist |
+| **`memgrafter/conjure3d` + `microsoft/TRELLIS.2-4B`** *(gepannter kommerz-sauberer Stack)* | `conjure3d`, `TRELLIS.2-4B`, `TRELLIS-image-large`-Decoder, `BiRefNet`, `CuMesh` *(gepatcht ohne `cubvh`)*, `FlexGEMM`, `o-voxel`, `utils3d`, **`uvrast`** (`memgrafter/uvrast`), **`trianglebvh`** (`memgrafter/trianglebvh`): alle **MIT** · `DINOv3`: **Meta DINOv3 License** | **Ja** (Spiele erlaubt; Meta DINOv3 verbietet nur Militär/Waffen/Überwachung/ITAR, keine EU-Sperre, keine Umsatzgrenze) | Nein *(Meta `DINOv3` über die freie timm-Kopie, A6b; die Freigabe auf Hugging Face ist optional)* | `draft`: 5–7 GB (~35–45 s) · `clean`: 16–24 GB (**~50–180 s**, Median ~108 s) | **Empfehlung #1 (Qualität)** – beste Geometrie & volle PBR-Texturen; prüft beim Start selbst, dass nichts Verbotenes installiert ist |
 | **Stability AI `SPAR3D`** (`stable-point-aware-3d`) *(inkl. `texture_baker`, `xatlas` MIT, `DINOv2` Apache 2.0, `transparent-background` MIT)* | **Stability AI Community License** | **Ja mit Bedingungen:** kostenlos bis **1 Mio. USD Jahresumsatz** (weltweit inkl. EU), **kostenlose Registrierung bei Stability AI** für kommerzielle Nutzung erforderlich, Hinweis *„Powered by Stability AI“* in Credits | Ja *(kostenloser HF-Klick + kostenlose Registrierung bei Stability AI)* | ~10,5 GB, **~1–3 Sek./Modell** | **Empfehlung #2 (einfach & schnell)** – kein `nvdiffrast`/`nvdiffrec`, läuft nativ unter Windows; etwas weichere Details als TRELLIS.2 |
 | **Stability AI `SF3D`** (`stable-fast-3d`) | **Stability AI Community License** | Wie SPAR3D (< 1 Mio. USD + Registrierung) | Ja | ~7 GB, ~1 Sek. | Vorgänger von SPAR3D – SPAR3D ist sichtbar besser |
 | **NVIDIA `nvdiffrast`** *(Standard-Textur-Baker in Original-TRELLIS.2)* | NVIDIA Source Code License (1-Way Commercial) | **NEIN** (nur nicht-kommerzielle Forschung/Evaluierung) | – | – | **AUSGESCHLOSSEN** – `conjure3d` ersetzt es durch **`uvrast` (MIT)** |
@@ -61,7 +61,7 @@ Geprüft wurden nicht nur die Haupt-Modelle, sondern auch ihre **Gewichte und al
 
 > **Wichtig zu Konten & Registrierung:**
 > - Für die **Bild-Erzeugung (`Z-Image-Turbo` / `FLUX.2-klein-4B`)** brauchst du **gar kein Konto**.
-> - Für **Weg A (`conjure3d` / TRELLIS.2)** brauchst du einmalig die Meta-**DINOv3**-Gewichte: entweder über die Freigabe auf Hugging Face (A6a) **oder** – wenn die dort hängt – über Metas eigenes Download-Formular (A6b, ganz ohne Hugging-Face-Freigabe).
+> - Für **Weg A (`conjure3d` / TRELLIS.2)** brauchst du die Meta-**DINOv3**-Gewichte: am einfachsten über die freie Kopie ohne Freigabe (A6b, kein Konto nötig), sonst über die Freigabe auf Hugging Face (A6a).
 > - Für **Weg B (`SPAR3D`)** brauchst du ein kostenloses Hugging-Face-Konto (Modell-Download) **und** eine kostenlose kommerzielle Registrierung bei Stability AI (unter [stability.ai/community-license](https://stability.ai/community-license)). Beides machst du selbst.
 
 ---
@@ -194,29 +194,23 @@ setsid -w bash trellis2/setup.sh weights
 python3 -I tools/preflight.py   # jetzt sollte es keine FAIL-Zeilen mehr geben!
 ```
 
-##### A6b: Über Metas eigenen Download (ohne Hugging-Face-Freigabe)
-Meta verteilt dieselben Gewichte auch selbst. Das Projekt-Skript `scripts/ki-modelle/dinov3_lokal.py` macht daraus genau den Ordner, den `conjure3d` erwartet. `conjure3d` selbst bleibt unverändert, alle Sperren gegen `nvdiffrast`, `cubvh` und `RMBG-2.0` bleiben aktiv.
+##### A6b: Ohne Freigabe – freie Kopie derselben Gewichte (empfohlen, keine Wartezeit)
+Metas Freigabe (auf Hugging Face wie über Metas eigenes Formular) wird von Hand geprüft und kann Tage dauern. Dieselben DINOv3-ViT-L/16-Gewichte liegen aber **frei, ohne Freigabe** auf Hugging Face: [`timm/vit_large_patch16_dinov3.lvd1689m`](https://huggingface.co/timm/vit_large_patch16_dinov3.lvd1689m) (vom timm-Team von Hugging Face, mit Metas DINOv3-Lizenz; das Weitergeben erlaubt die Lizenz ausdrücklich). Das Projekt-Skript `scripts/ki-modelle/dinov3_lokal.py` holt sie, wandelt sie in den Ordner um, den `conjure3d` erwartet, und prüft das Ergebnis. `conjure3d` selbst bleibt unverändert, alle Sperren gegen `nvdiffrast`, `cubvh` und `RMBG-2.0` bleiben aktiv.
 
-1. **Formular ausfüllen (das kannst nur du):** Öffne [ai.meta.com/resources/models-and-libraries/dinov3-downloads](https://ai.meta.com/resources/models-and-libraries/dinov3-downloads/), trage Name, E-Mail, Land und Organisation ein (Privatperson geht, z. B. „Zeitalter der Bäume (Hobby-Spiel)“), stimme der DINOv3-Lizenz zu und sende ab. Meta schickt dir eine **E-Mail mit Download-Links** (die Links laufen nach einiger Zeit ab).
-2. **Nur eine Datei laden:** In der E-Mail den Link für **`dinov3_vitl16_pretrain_lvd1689m-8aa4cbdd.pth`** (ViT-L/16, LVD-1689M, ~1,2 GB) kopieren. Meta bittet ausdrücklich um `wget` statt Browser:
-
-```bash
-mkdir -p ~/ki-3d/dinov3-meta && cd ~/ki-3d/dinov3-meta
-wget -O dinov3_vitl16_pretrain_lvd1689m-8aa4cbdd.pth "<LINK-AUS-DER-META-E-MAIL>"
-```
-
-3. **Umwandeln und prüfen** (im `conjure3d`-venv, das du in A5 gebaut hast; dauert wenige Minuten auf der CPU). Dafür muss das Projekt schon auf dem PC liegen – hol es vorher wie in **Abschnitt 5** nach `C:\Projekte\zeitalter-der-baeume` (in Ubuntu: `/mnt/c/Projekte/zeitalter-der-baeume`):
+1. **Projekt auf dem PC:** Das Projekt muss schon auf dem PC liegen – hol es vorher wie in **Abschnitt 5** nach `C:\Projekte\zeitalter-der-baeume` (in Ubuntu: `/mnt/c/Projekte/zeitalter-der-baeume`).
+2. **Holen, umwandeln und prüfen** (im `conjure3d`-venv aus A5; ~1,2 GB Download, dann wenige Minuten auf der CPU; **kein Konto, kein Token**):
 
 ```bash
 cd ~/ki-3d/conjure3d
 source config.env
-$T2_VENV/bin/python -I /mnt/c/Projekte/zeitalter-der-baeume/scripts/ki-modelle/dinov3_lokal.py umwandeln \
-  --pth ~/ki-3d/dinov3-meta/dinov3_vitl16_pretrain_lvd1689m-8aa4cbdd.pth
+$T2_VENV/bin/python -I /mnt/c/Projekte/zeitalter-der-baeume/scripts/ki-modelle/dinov3_lokal.py umwandeln
 ```
 
-   Das Skript prüft den SHA-256-Anfang `8aa4cbdd` aus dem Dateinamen, wandelt die Gewichte wie Hugging Faces eigenes Umwandlungs-Skript (`transformers`, Apache 2.0) um, vergleicht die Ausgabe an einem Testbild mit Metas Referenzwerten und legt `config.json`, `model.safetensors` und Metas `LICENSE.md` dort ab, wo `hf download` sie hingelegt hätte. Die Prüfsummen landen in `$T2_WEIGHTS/dinov3-lokal.json`.
+   Das Skript lädt die Datei zu einer festen Revision und prüft ihre SHA-256-Prüfsumme, wandelt die Gewichte wie Hugging Faces eigenes Umwandlungs-Skript (`transformers`, Apache 2.0) um, vergleicht die Ausgabe an einem Testbild mit Metas Referenzwerten und legt `config.json`, `model.safetensors` und Metas `LICENSE.md` dort ab, wo `hf download` sie hingelegt hätte. Die Prüfsummen landen in `$T2_WEIGHTS/dinov3-lokal.json`.
 
-4. **Übrige Gewichte laden** (statt `setup.sh weights`; TRELLIS.2, TRELLIS-image-large und BiRefNet sind nicht gated und MIT):
+   *Falls doch eine E-Mail von Meta kommt:* Den Link für `dinov3_vitl16_pretrain_lvd1689m-8aa4cbdd.pth` mit `wget -O dinov3_vitl16_pretrain_lvd1689m-8aa4cbdd.pth "<LINK>"` laden und dasselbe Skript mit `umwandeln --pth <pfad-zur-datei>` starten. Das Ergebnis ist gleich; nötig ist das nicht.
+
+3. **Übrige Gewichte laden** (statt `setup.sh weights`; TRELLIS.2, TRELLIS-image-large und BiRefNet sind nicht gated und MIT):
 
 ```bash
 $T2_VENV/bin/python -I /mnt/c/Projekte/zeitalter-der-baeume/scripts/ki-modelle/dinov3_lokal.py gewichte
@@ -225,7 +219,7 @@ python3 -I tools/preflight.py   # jetzt sollte es keine FAIL-Zeilen mehr geben!
 
 Danach läuft `erzeugen.py --modus 3d` wie gewohnt: Sobald `dinov3-lokal.json` existiert, startet es `conjure3d` über `dinov3_lokal.py lauf`. Dieser Lader setzt nur bei den drei DINOv3-Dateien die lokalen Prüfsummen ein (die Umwandlung kann bei `config.json` andere Bytes liefern als die Hugging-Face-Datei, die Gewichte sind dieselben); alle anderen Dateien bleiben SHA-256-gepinnt wie in `conjure3d`. `erzeugen.py --test` zeigt unter „DINOv3“, welcher Weg aktiv ist.
 
-> **Ausweichweg, falls auch Meta nicht liefert:** Weg B (**SPAR3D**, unten) braucht gar kein DINOv3 – es nutzt DINOv2 (Apache 2.0). Die Freigabe für `stabilityai/stable-point-aware-3d` auf Hugging Face erfolgt automatisch nach dem Ausfüllen des Formulars (keine Wartezeit). Ergebnis: etwas weichere Details als TRELLIS.2, dafür sofort startklar. Beide Wege liefern `.glb`-Dateien im selben Ordner, die Übernahme auf dem Mac (Abschnitt 10) ist gleich.
+> **Ausweichweg, falls A6b auf dem PC scheitert:** Weg B (**SPAR3D**, unten) braucht gar kein DINOv3 – es nutzt DINOv2 (Apache 2.0). Die Freigabe für `stabilityai/stable-point-aware-3d` auf Hugging Face erfolgt automatisch nach dem Ausfüllen des Formulars (keine Wartezeit). Ergebnis: etwas weichere Details als TRELLIS.2, dafür sofort startklar. Beide Wege liefern `.glb`-Dateien im selben Ordner, die Übernahme auf dem Mac (Abschnitt 10) ist gleich.
 
 ---
 
@@ -501,9 +495,9 @@ Das Skript:
 | Problem | Ursache | Lösung |
 |---|---|---|
 | `OUT OF GPU MEMORY` / `CUDA out of memory` bei `conjure3d` | Anderes Programm (Spiel, Browser mit Hardwarebeschleunigung) belegt VRAM, oder ein sehr detailreiches Objekt knackt 24 GB | Browser/Spiele schließen; zuerst `--chunk-norm` testen (`--chunk-norm 1048576` spart ~1 GiB bei identischen Bytes) oder `--profil draft` wählen. |
-| `401 Unauthorized` / `GatedRepoError` | Hugging-Face-Freischaltung für `DINOv3` (Weg A) oder `SPAR3D` (Weg B) fehlt noch | Weg A: statt zu warten DINOv3 über Metas Formular holen (A6b). Weg B: auf der Hugging-Face-Modellseite *„Agree and access“* klicken, dann `hf auth login`. |
-| `STOP: SHA-256 … beginnt mit …, nicht mit 8aa4cbdd` bei `dinov3_lokal.py` | Meta-Download abgebrochen oder Link abgelaufen | Datei löschen und mit einem frischen Link aus der Meta-E-Mail neu per `wget` laden. |
-| `STOP: … wurde für DINOv3-Stand … erstellt` bei `dinov3_lokal.py` | `conjure3d` wurde aktualisiert und pinnt einen neuen DINOv3-Stand | `dinov3_lokal.py umwandeln --pth …` erneut ausführen. |
+| `401 Unauthorized` / `GatedRepoError` | Hugging-Face-Freischaltung für `DINOv3` (Weg A) oder `SPAR3D` (Weg B) fehlt noch | Weg A: statt zu warten DINOv3 über die freie Kopie holen (A6b). Weg B: auf der Hugging-Face-Modellseite *„Agree and access“* klicken, dann `hf auth login`. |
+| `STOP: … hat SHA-256 …, erwartet …` bzw. `beginnt mit …, nicht mit 8aa4cbdd` bei `dinov3_lokal.py` | Download abgebrochen (bzw. Meta-Link abgelaufen) | Datei im Hugging-Face-Cache bzw. die Meta-Datei löschen und `umwandeln` neu starten. |
+| `STOP: … wurde für DINOv3-Stand … erstellt` bei `dinov3_lokal.py` | `conjure3d` wurde aktualisiert und pinnt einen neuen DINOv3-Stand | `dinov3_lokal.py umwandeln` erneut ausführen. |
 | `STOP: under 20 GB free` bei `setup.sh` | Zu wenig freier Speicher auf der WSL2-Festplatte | Platz schaffen oder in `conjure3d/config.env` Pfade auf eine größere Platte legen. |
 | `RAM GUARD` stoppt `setup.sh env` | Paralleles CUDA-Kompilieren braucht kurzzeitig viel RAM | In `config.env` `export MAX_JOBS=1` setzen und `setsid -w bash trellis2/setup.sh env` erneut starten (davor ggf. unfertiges `$T2_VENV` löschen). |
 | `STOP: nvdiffrast or nvdiffrec can be imported` | Verbotenes NVIDIA-Paket im `conjure3d`-venv | `conjure3d`-venv nie von Hand verändern; immer sauber mit `trellis2/setup.sh env` neu aufbauen. |
@@ -524,6 +518,7 @@ Das Skript:
 - `ZhengPeng7/BiRefNet` (MIT): https://github.com/ZhengPeng7/BiRefNet und https://huggingface.co/ZhengPeng7/BiRefNet
 - Microsoft `TRELLIS.2` (MIT): https://github.com/microsoft/TRELLIS.2
 - Meta `DINOv3` Lizenz & Modellseite: https://huggingface.co/facebook/dinov3-vitl16-pretrain-lvd1689m
+- Freie DINOv3-Kopie (DINOv3 License): https://huggingface.co/timm/vit_large_patch16_dinov3.lvd1689m
 - Meta `DINOv3` eigener Download (Formular) & Code: https://ai.meta.com/resources/models-and-libraries/dinov3-downloads/ und https://github.com/facebookresearch/dinov3
 - Umwandlung Meta → transformers (Apache 2.0, Vorlage für `dinov3_lokal.py`): https://github.com/huggingface/transformers/blob/main/src/transformers/models/dinov3_vit/convert_dinov3_vit_to_hf.py
 - Stability AI `SPAR3D` & Community License: https://github.com/Stability-AI/stable-point-aware-3d und https://stability.ai/community-license
