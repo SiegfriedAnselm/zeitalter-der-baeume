@@ -96,7 +96,7 @@ export const weaves: Record<Id, Weave> = {
     t2: all(R('calendar'), R('archery')),
     t3: all(R('ironplow'), N('bowyer', 3)),
     wear: tool('huntspear', 24, [], { tier: 1, level: 3 }),
-    push: { sc_scout: 0.05, trap_pits: 0.03 },
+    push: { sc_post: 0.05, trap_pits: 0.03 },
   },
   fisher: {
     // Runde 3, Phase 2.5: Speerfischen – der Jagdspeer ist auch das Werkzeug des Fischers (Stufe II statt Pfeilen)
@@ -245,7 +245,6 @@ export const weaves: Record<Id, Weave> = {
   ironmine: { ladder: { 2: ['ropes'], 3: ['pigIron'], 4: ['leadpipe'], 5: ['food'] }, l5: all(R('ironworking'), N('d_wall', 3, 2)), t2: R('blastfurnacebuild'), wear: tool('chisel', 40, [['pickaxe', 150, 0.3]], { tier: 1 }) },
   charcoal: { ladder: { 2: ['stone'], 4: ['ropes'], 5: ['blocks'] }, l5: all(N('forester', 5), N('lumberjack', 1, 2)), t2: R('blastfurnacebuild'), push: { bloomery: 0.03 } },
   bloomery: { ladder: { 2: ['leather'], 4: ['coal'], 5: ['coins'] }, l5: R('ironworking'), t2: R('blastfurnacebuild'), wear: tool('bellows', 20, [], { tier: 1, level: 3 }) },
-  blastfurnace: { ladder: { 2: ['leather'], 4: ['coins'], 5: ['tongs'] }, l5: all(R('engineering'), master('smelter')), t2: R('blastfurnacebuild'), push: { b_smithy: 0.03 } },
   // Runde 3, Phase 6 (Eisenzeit): Grobschmiede, Bleimine, Bleihütte – Pottasche als Flussmittel, Karren für die Grube
   forge: { ladder: { 2: ['bricks'], 3: ['tongs'], 4: ['potash'], 5: ['coins'] }, l5: all(R('ironworking'), journeyman('smith')), t2: R('blastfurnacebuild'), push: { toolsmith: 0.03 } },
   leadmine: { ladder: { 2: ['ropes'], 3: ['leadpipe'], 4: ['cart'], 5: ['planks'] }, l5: N('ironmine', 4), t2: R('blastfurnacebuild'), wear: tool('chisel', 40, [['pickaxe', 150, 0.3]], { tier: 1 }) },
@@ -277,7 +276,8 @@ export const weaves: Record<Id, Weave> = {
   b_townhall: { ladder: { 2: ['bark'], 3: ['fur'], 4: ['ropes'], 5: ['bones'] }, l5: all(R('glueboiling'), { residents: 10 }), t2: R('masonry') },
   b_camp: { ladder: { 2: ['stone'], 4: ['blocks'], 5: ['plates'] }, l5: N('lumberjack', 5), t2: R('carpentry') },
   b_warehouse: { ladder: { 2: ['ropes'], 4: ['blocks'], 5: ['plates'] }, l5: all(N('woodstore', 4), N('stonestore', 4)), t2: R('masonry') },
-  b_windmill: { ladder: { 2: ['cloth'], 4: ['ropes'], 5: ['blocks'] }, l5: N('field', 5), t2: R('alloys') },
+  // Runde 3, Phase 10: Windmühle ist Energiequelle (Wind) – Mörtel fürs Fundament, gefärbtes Tuch für die Segel
+  b_windmill: { ladder: { 2: ['mortar'], 4: ['dyedcloth'] }, l5: N('fullingmill', 3) },
   // Runde 3, Phase 5: Verbände aus Leinen (L4)
   b_hospital: { ladder: { 2: ['pots'], 4: ['linen'], 5: ['leather'] }, l5: N('gatherer', 5), t2: R('herbalism') },
   b_barracks: { ladder: { 2: ['fur'], 3: ['bonespear'], 4: ['ropes'], 5: ['bones'] }, l5: N('d_wall', 5), t2: R('tactics') },
@@ -306,6 +306,35 @@ export const weaves: Record<Id, Weave> = {
   g_weapon_r: { ladder: { 2: ['arrowheads'], 3: ['fibers'], 4: ['ropes'], 5: ['planks'] } },
   g_armor: { ladder: { 2: ['fur'], 3: ['bark'], 4: ['ropes'], 5: ['plates'] } },
   g_trinket: { ladder: { 2: ['ropes'], 4: ['blocks'], 5: ['plates'] } },
+  // ---------------------------------------------------------------- Runde 3, Phase 10: Epoche 5–6 (Leiter = Abnehmer der neuen Güter)
+  oatfield: { ladder: { 2: ['nails'], 4: ['steeltool'] }, t2: R('horsebreeding'), l5: R('horsebreeding') },
+  stud: { ladder: { 2: ['oats'], 4: ['dyedcloth'] }, t2: R('horsebreeding'), l5: all(R('horsebreeding'), N('oatfield', 3)), push: { b_stable: 0.03 } },
+  sheepfarm: { ladder: { 2: ['oats'], 4: ['lime'] }, t2: R('horsebreeding'), push: { weaver: 0.03 } },
+  dyegarden: { ladder: { 2: ['glue'], 4: ['mortar'] }, t2: R('windmills') },
+  fullingmill: { ladder: { 2: ['dyeplants'], 4: ['lime'] }, t2: R('windmills'), push: { weaver: 0.03 } },
+  dyeworks: { ladder: { 2: ['glue'], 4: ['mortar'] }, t2: R('windmills') },
+  sandpit: { ladder: { 2: ['ropes'], 4: ['steeltool'] }, t2: R('blastfurnacebuild') },
+  limekiln: { ladder: { 2: ['sand'], 4: ['steeltool'] }, t2: R('blastfurnacebuild') },
+  mortarmixer: { ladder: { 2: ['beams'], 4: ['steeltool'] }, t2: R('blastfurnacebuild') },
+  glueworks: { ladder: { 2: ['lime'], 4: ['beams'] }, t2: R('windmills') },
+  joiner: { ladder: { 2: ['glue'], 4: ['pitch'] }, t2: R('windmills'), l5: R('windmills'), push: { b_windmill: 0.03 } },
+  pitchworks: { ladder: { 2: ['lime'], 4: ['beams'] }, t2: R('windmills') },
+  steelworks: { ladder: { 2: ['beams'], 4: ['steeltool'] }, t2: R('hammermill'), l5: R('hammermill'), push: { toolsmith: 0.03 } },
+  bellfoundry: { ladder: { 2: ['mortar'], 4: ['beams'] }, t2: R('hammermill') },
+  platery: { ladder: { 2: ['beams'], 4: ['dyedcloth'] }, t2: R('chivalry') },
+  bowmaker: { ladder: { 2: ['beams'], 4: ['pitch'] }, t2: R('chivalry') },
+  coalpit: { ladder: { 2: ['lens'], 4: ['gunpowder'] }, t2: R('pumps'), wear: tool('steeltool', 80, [], { tier: 1 }) },
+  blastfurnace: { ladder: { 2: ['mortar'], 4: ['glass'] }, t2: R('pumps'), l5: R('pumps'), push: { b_smithy: 0.03 } },
+  glassworks: { ladder: { 2: ['mortar'], 4: ['sulfur'] }, t2: R('optics') },
+  lensgrinder: { ladder: { 2: ['ink'], 4: ['paper'] }, t2: R('optics'), wear: tool('steeltool', 40, [], { tier: 1 }) },
+  papermill: { ladder: { 2: ['ink'], 4: ['glass'] }, t2: R('printingpress') },
+  inkworks: { ladder: { 2: ['paper'], 4: ['glass'] }, t2: R('printingpress') },
+  printer: { ladder: { 2: ['lens'], 4: ['glass'] }, t2: R('printingpress'), l5: R('printingpress'), push: { university: 0.03 } },
+  saltpeterworks: { ladder: { 2: ['ink'], 4: ['glass'] }, t2: R('gunpowder') },
+  sulfurpit: { ladder: { 2: ['ropes'], 4: ['gunpowder'] }, t2: R('pumps'), wear: tool('steeltool', 80, [], { tier: 1 }) },
+  powdermill: { ladder: { 2: ['paper'], 4: ['glass'] }, t2: R('gunpowder') },
+  gunsmith: { ladder: { 2: ['paper'], 4: ['sulfur'] }, t2: R('gunpowder') },
+  cannonfoundry: { ladder: { 2: ['paper'], 4: ['mortar'] }, t2: R('gunpowder') },
 };
 
 /** Nur Hürden (keine eigene Leiter): Fallen und Aufklärung (VERFLECHTUNG.md 4, Verteidigung). */
@@ -313,8 +342,8 @@ export const gatesOnly: Record<Id, NodeDef['gates']> = {
   trap_pits: { level: { 4: R('trapping') } },
   trap_spikes: { level: { 4: R('trapping') } },
   trap_pitch: { level: { 1: N('charcoal') } },
-  sc_scout: { level: { 3: N('hunter', 3) } },
-  sc_ranger: { level: { 3: { any: [N('carts'), N('b_stable')] } } },
+  sc_post: { level: { 3: N('hunter', 3) } },
+  sc_scouts: { level: { 3: { any: [N('carts'), N('b_stable')] } } },
 };
 
 /** Querverbindungen, die keine einzelnen Knoten treffen (Kennzahlen je Gesamtlevel des Gebers). */

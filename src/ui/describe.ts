@@ -84,6 +84,8 @@ const statNames: Record<string, string> = {
   'flag:full:food': 'Nahrungslager einmal voll',
   'waves.won': 'Wellen abgewehrt',
   buys: 'Käufe',
+  // Runde 3, Phase 10: Meilenstein 6 → 7
+  'research.books': 'Forschungs-Level mit Büchern',
 };
 
 /** Lesbarer Text und Sprungziel für eine einfache Bedingung. */
@@ -163,7 +165,16 @@ export function condText(g: Game, c: Cond): { text: string; target: JumpTarget }
   if ('soldiers' in c) {
     const u = c.unit ? g.content.combat.units.find((x) => x.id === c.unit) : undefined;
     const node = u?.node ? g.nodeById.get(u.node) : undefined;
+    // Runde 3, Phase 10: Soldaten einer Klasse (z. B. 10 Reiter)
+    const clsName = c.cls ? g.content.combat.classes?.[c.cls] ?? c.cls : undefined;
+    const clsCat = c.cls === 'cavalry' ? 'm_cavalry' : undefined;
+    if (!u && clsName) return { text: `${c.soldiers} ${clsName} in der Armee`, target: clsCat ? { kind: 'cat', id: clsCat } : { kind: 'realm', id: 'military' } };
     return { text: `${c.soldiers} ${u ? u.name : 'Soldaten in der Armee'}`, target: node ? { kind: 'cat', id: node.category } : { kind: 'realm', id: 'military' } };
+  }
+  // Runde 3, Phase 10: Teamjobs (Paare aus Hauptkraft und Gehilfe)
+  if ('teams' in c) {
+    const n = g.content.nodes.find((x) => x.team && g.isVisible(x.id)) ?? g.content.nodes.find((x) => x.team);
+    return { text: `${c.teams} Teamjobs voll besetzt (je zwei Bewohner)`, target: n ? { kind: 'node', id: n.id } : { kind: 'residents' } };
   }
   if ('carriers' in c) {
     const n = g.content.nodes.find((x) => x.carriers);

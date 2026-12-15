@@ -54,12 +54,13 @@ describe('Phase 5 – Daten', () => {
   // Runde 3, Phase 2: Urzeit- und Jungsteinzeit-Truppen kosten Urzeit-Güter (Fell, Fasern, Knochenspeer) statt Leder/Stoff
   it('Kosten: Nahrung (+ Urzeit-Güter bis Epoche 2), ab der Bronzezeit dazu Stoff; Ausrüstung aus Waffenkammer und Werkplatz', () => {
     for (const u of content.combat.units.filter((x) => x.ring <= 5)) {
-      if (u.ring >= 3) expect(u.train!.cost.cloth, u.id).toBeGreaterThan(0);
+      // Runde 3, Phase 10: ab dem Mittelalter auch Tuch oder gefärbtes Tuch statt Stoff
+      if (u.ring >= 3) expect((u.train!.cost.cloth ?? 0) + (u.train!.cost.fulledcloth ?? 0) + (u.train!.cost.dyedcloth ?? 0), u.id).toBeGreaterThan(0);
       else {
         expect(u.train!.cost.cloth, u.id).toBeUndefined();
         expect(u.train!.cost.leather, u.id).toBeUndefined();
       }
-      expect(Object.keys(u.train!.gear).every((r) => ['armor', 'swords', 'bows', 'arrows', 'arrowheads', 'bonespear', 'fur'].includes(r)), u.id).toBe(true);
+      expect(Object.keys(u.train!.gear).every((r) => ['armor', 'swords', 'bows', 'arrows', 'arrowheads', 'bonespear', 'fur', 'pikes', 'chainmail', 'crossbow'].includes(r)), u.id).toBe(true);
     }
     const urzeit = new Set(['food', 'fur', 'fibers', 'bones', 'bonespear', 'arrowheads', 'logs', 'stone', 'ropes']);
     for (const id of ['club', 'sling', 'spear']) {

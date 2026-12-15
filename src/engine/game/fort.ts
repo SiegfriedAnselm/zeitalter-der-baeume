@@ -219,7 +219,19 @@ export function ammoNeed(game: Game): Record<Id, number> {
     const t = slotType(game, n.id);
     for (const [r, v] of Object.entries(t?.ammo ?? {})) need[r] = (need[r] ?? 0) + v;
   }
+  // Runde 3, Phase 10: Truppen mit Bedarf je Soldat und Welle (Ritter Hafer, Musketiere Pulver und Kugeln)
+  for (const u of game.content.combat.units) {
+    const n = unitCount(game, u.id);
+    if (n <= 0) continue;
+    for (const [r, v] of Object.entries(u.ammo ?? {})) need[r] = (need[r] ?? 0) + v * n;
+  }
   return need;
+}
+
+/** Soldaten einer Einheit (mit und ohne Ausrüstung). */
+function unitCount(game: Game, id: Id): number {
+  const t = game.state.army?.units?.[id];
+  return t ? t.plain + t.geared : 0;
 }
 
 /**
@@ -250,6 +262,12 @@ export function ammoSupply(game: Game, consume: boolean): { factor: Record<Id, n
     let f = 1;
     for (const r of Object.keys(t?.ammo ?? {})) f = Math.min(f, ratio[r] ?? 1);
     factor[n.id] = f;
+  }
+  for (const u of game.content.combat.units) {
+    if (!u.ammo || unitCount(game, u.id) <= 0) continue;
+    let f = 1;
+    for (const r of Object.keys(u.ammo)) f = Math.min(f, ratio[r] ?? 1);
+    factor['u:' + u.id] = f;
   }
   return { factor, short };
 }

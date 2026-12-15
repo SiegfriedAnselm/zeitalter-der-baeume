@@ -54,18 +54,24 @@ export const ages: AgeDef[] = [
     n: 5, name: 'Mittelalter', color: '#6b4f8a', wave: W[5], residents: 45,
     cost: { iron: 150, nails: 150, bread: 50, smokedmeat: 60, leadpipe: 40, coins: 300, marble: 200, faith: 200 },
     milestone: [{ soldiers: 20 }, { soldiers: 10, unit: 'sword' }, { carriers: 5 }],
-    desc: 'Stahl, Burgen, Ritter, Feuerturm, Windmühle.',
+    desc: 'Stahl, Hafer und Pferde, Tuch, Balken, Mörtel, Ritter, Pechnase, Windmühle und Hammerwerk.',
     doctrines: doctrines(5, 'Gilden', 'Kirche', 'Lehnswesen'),
   },
   {
+    // Runde 3, Phase 10 (PK Epoche 5): Tribut aus Stahl, Pferden und Quadern; Meilenstein: vier Teamjobs voll besetzt
+    // (Zweimann-Säge, Großguss) und zehn Reiter in der Armee
     n: 6, name: 'Renaissance', color: '#2f7a7a', wave: W[6],
-    cost: { steel: 400, marble: 800, culture: 400, knowledge: 2.5e4 },
-    desc: 'Papier, Bücher, Schießpulver, Kohle, Hochofen, Kanonenturm, Musketiere.',
+    cost: { steel: 400, horse: 30, blocks: 300 },
+    milestone: [{ teams: 4 }, { soldiers: 10, cls: 'cavalry' }],
+    desc: 'Papier, Bücher, Schießpulver, Steinkohle, Glas, Hochofen, Kanonenturm, Musketiere.',
     doctrines: doctrines(6, 'Kaufleute', 'Humanismus', 'Söldner'),
   },
   {
+    // Runde 3, Phase 10 (PK Epoche 6): Tribut aus Büchern, Pulver und Glas; Meilenstein: 25 Forschungs-Level mit Büchern
+    // und Aufklärung Stufe 5 (Wachturm mit Fernrohr)
     n: 7, name: 'Industrialisierung', color: '#7a4a32', wave: W[7],
-    cost: { books: 400, gunpowder: 300, steel: 1000, knowledge: 1e5 },
+    cost: { books: 200, gunpowder: 400, glass: 300 },
+    milestone: [{ stat: 'research.books', gte: 25 }, { node: 'sc_spyglass' }],
     desc: 'Dampf, Fabriken, Förderbänder, Mörser.',
     doctrines: doctrines(7, 'Kapital', 'Aufklärung', 'Wehrpflicht'),
   },

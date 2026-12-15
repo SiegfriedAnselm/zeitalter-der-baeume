@@ -68,6 +68,8 @@ export function ResearchCard({ id, color }: { id: Id; color: string }) {
   const fxAt = (L: number) => g.researchEffects(id, L).map((e) => describeEffect(g, e, 1, 1)).filter(Boolean).join(' · ');
   const fx = fxAt(Math.max(1, lv));
   const time = fmtTime(g.researchTime(id) / g.researchSpeed());
+  // Runde 3, Phase 10: ab der Renaissance kostet jedes Level auch Bücher
+  const price = (info.books > 0 ? `${fmt(info.cost)} Wissen + ${fmt(info.books)} Bücher` : `${fmt(info.cost)} Wissen`);
   if (state === 'tease') {
     const reqs = (r.requires ?? []).filter((q) => !g.isResearched(q)).map((q) => g.researchById.get(q)!.name);
     const ageName = r.ring > g.state.age ? g.content.ages.find((a) => a.n === r.ring)?.name : undefined;
@@ -93,7 +95,9 @@ export function ResearchCard({ id, color }: { id: Id; color: string }) {
         <div class="title"><h3>{r.name}</h3>{lv > 0 && <span class="lvl num">L{lv}/{max}</span>}</div>
         <div class="fx">{known ? fx : r.desc}</div>
         {state === 'more' && <div class="small mute">Level {lv + 1}: {fxAt(lv + 1)}</div>}
-        {state === 'open' && info.why === 'res' && <MissingToggle cost={{ knowledge: D(info.cost) }} />}
+        {state === 'open' && (info.why === 'res' || info.why === 'books') && (
+          <MissingToggle cost={{ knowledge: D(info.cost), ...(info.books > 0 ? { books: D(info.books) } : {}) }} />
+        )}
         {lv === 0 && state !== 'done' && r.eureka && (
           <div class={'small ' + (eureka ? 'ok' : 'mute')}>
             {eureka ? '✓ Heureka: ' : 'Heureka: '}{r.eureka.text}{eureka ? ' – halbe Zeit' : ' → halbe Zeit'}
@@ -105,11 +109,11 @@ export function ResearchCard({ id, color }: { id: Id; color: string }) {
           <button
             class="lvlbtn"
             disabled={!info.ok}
-            aria-label={`${btn}: ${fmt(info.cost)} Wissen, ${time}`}
+            aria-label={`${btn}: ${price}, ${time}`}
             onClick={() => { g.queueResearch(id); store.emit(); }}
           >
             {btn}
-            <small>{state === 'queued' ? time : `${fmt(info.cost)} Wissen · ${time}`}</small>
+            <small>{state === 'queued' ? time : `${price} · ${time}`}</small>
           </button>
         )}
         {state === 'done' && <span class="ok small">✓</span>}

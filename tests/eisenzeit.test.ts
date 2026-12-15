@@ -240,7 +240,7 @@ describe('Spielstand v27', () => {
     raw.version = 26;
     delete raw.nodes.forge;
     const s = deserialize(JSON.stringify(raw), content);
-    expect(s.version).toBe(30); // 0.12.0: die Kette läuft weiter bis v30
+    expect(s.version).toBe(31); // 0.13.0: die Kette läuft weiter bis v31
     expect(s.nodes.forge).toMatchObject({ tier: 1, level: 1 });
     expect(s.log.some((l: { text: string }) => l.text.includes('Grobschmiede'))).toBe(true);
     // ohne Rennofen: nichts geschenkt

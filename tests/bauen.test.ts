@@ -227,7 +227,7 @@ describe('Spielstand v20 → v21 (Ladetest)', () => {
     delete raw.build;
     const s = deserialize(JSON.stringify(raw), content);
     expect(s.version).toBe(SAVE_VERSION);
-    expect(SAVE_VERSION).toBe(30); // 0.12.0: v30 (Festung: Turmplätze, Schaden, Munition)
+    expect(SAVE_VERSION).toBe(31); // 0.13.0: v31 (Aufklärungsstufen, Held: Ausdauer, Schmuck, Edelsteine)
     expect(s.build).toEqual({ queue: [] });
     expect(s.nodes.lumberjack.level).toBe(3);
     expect(s.nodes.gatherer.level).toBe(2);

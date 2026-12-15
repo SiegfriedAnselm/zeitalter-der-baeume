@@ -15,6 +15,8 @@ import { BuildersBlock, NodeBuild, buildTimeText } from '../build';
 import { EnergyControl } from '../energy';
 import { isStalled } from '../buildings';
 import { RepairBlock, SlotBlock } from '../fort';
+import { ScoutBlock } from '../scouting';
+import { JewelBlock, SocketBlock } from '../gear';
 
 export function NodeSheet({ id }: { id: Id }) {
   const s = useStore();
@@ -182,6 +184,9 @@ export function NodeSheet({ id }: { id: Id }) {
         </>
       )}
       {st.level > 0 && def.towerSlot && <SlotBlock id={id} />}
+      {def.scout && <ScoutBlock id={id} />}
+      {st.level > 0 && def.jewel && <JewelBlock id={id} />}
+      {st.level > 0 && def.sockets && <SocketBlock id={id} />}
       {st.level > 0 && <TrainControl id={id} />}
       {st.level > 0 && <MilitiaControl id={id} />}
       <p class="mute" style={{ margin: '8px 0 0' }}>{def.desc}</p>

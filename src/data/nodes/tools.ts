@@ -49,15 +49,18 @@ export const toolNodes: NodeDef[] = [
   },
   {
     id: 'toolsmith', category: 'tools', name: 'Zeugschmiede', icon: 'anvil', hireLabel: 'Bauen', ring: 4,
-    desc: 'Eisen hält länger als Bronze: Sägen, Spitzhacken, Zangen und Pflüge – eines nach dem anderen.',
+    desc: 'Eisen hält länger als Bronze: Sägen, Spitzhacken, Zangen und Pflüge – eines nach dem anderen. Ab dem Mittelalter auch Stahlwerkzeug. Mit Hammerwerk doppelt so schnell.',
     unlock: { all: [{ age: 4 }, { stat: 'made:iron', gte: 10 }] },
     hint: 'Ab der Eisenzeit, wenn das erste Eisen geschmolzen ist.',
     discoverText: 'Die erste eiserne Säge! Eine Zeugschmiede baut ihre Esse auf.',
+    energy: { hammer: 1 },
     effects: [
       { type: 'convert', input: { iron: 1, planks: 1 }, output: { saw: 1 }, perMin: 1.5 },
       { type: 'convert', input: { iron: 1, logs: 1 }, output: { pickaxe: 1 }, perMin: 1.5 },
       { type: 'convert', input: { iron: 2, coal: 1 }, output: { tongs: 1 }, perMin: 1.5 },
       { type: 'convert', input: { iron: 1, planks: 2 }, output: { plow: 1 }, perMin: 1.5 },
+      // Runde 3, Phase 10 (PK Epoche 5): Stahlwerkzeug – hält dreimal so lange (Minen, Steinbruch, Kohlemine, Schleiferei)
+      { type: 'convert', input: { steel: 1, logs: 1, leather: 1 }, output: { steeltool: 1 }, perMin: 1.5 },
     ],
     cost: { tiers: [{ iron: 15, coal: 10, planks: 25 }, { iron: 30, coins: 10 }] },
   },

@@ -286,7 +286,7 @@ Alle 10 Epochen vollständig in **`docs/REZEPTE.md`** (Rezept, Beruf, Energie, V
 | ab 9 | **Universität:** Bewohner mit Level 4 in Epoche 3 seiner Linie studiert die Berufe der Epochen 4–5 („Geschichtsstudium“, kostet Bücher + Daten, belegt einen Studienplatz) und steht danach in Epoche 5 auf Level 1 – Herkunft **Pfropfreis**. Erzeugt keine fertigen Bewohner [GEPLANT: Phase 12] |
 
 - **Herkunft** sichtbar an jedem Bewohner (Wurzel / Setzling / Pfropfreis), Laufbahn einsehbar (z. B. Holzfäller → Förster → Köhler …), Filter „Wurzel-Bewohner je Linie“ und „Wie weit bis zum Meisterberuf“.
-- **Teamjobs** (ab Epoche 5, PK 0.8): Hauptkraft + Gehilfe derselben Linie mit niedrigerem Level; Tempo nach dem Durchschnitt beider Level; einer allein = Stillstand (0 %). Roboter/KI nie beide Plätze. Teamjobs: Zweimann-Säge (5), Großguss (5), Glashütte (6), Druckerpresse (6), Kanonengießerei (6), Lokomotive (7), Hochofen-Abstich (7), Raffinerie-Leitstand (8), Reinraum (9), Ritualkreis (10). [Engine umgesetzt: Phase 3; Inhalte: GEPLANT Phase 10 ff.]
+- **Teamjobs** (ab Epoche 5, PK 0.8): Hauptkraft + Gehilfe derselben Linie mit niedrigerem Level; Tempo nach dem Durchschnitt beider Level; einer allein = Stillstand (0 %). Roboter/KI nie beide Plätze. Teamjobs: Zweimann-Säge (5), Großguss (5), Glashütte (6), Druckerpresse (6), Kanonengießerei (6), Lokomotive (7), Hochofen-Abstich (7), Raffinerie-Leitstand (8), Reinraum (9), Ritualkreis (10). [Engine umgesetzt: Phase 3; Inhalte E5/E6 umgesetzt: Phase 10, 0.14.0 – Zweimann-Säge = Zimmerei, Großguss = Glockengießerei; später GEPLANT Phase 11 ff.]
 - **Ältestenrat** (Epoche 10): Bewohner mit einer Linie über **≥ 6 Epochen** können aufsteigen und erzeugen laufend Weisheit statt zu produzieren. Meister zählen automatisch dazu.
 
 ### 9.3 Arbeiten ohne Bewohner [umgesetzt: Phase 2, 0.8.0]
@@ -440,7 +440,7 @@ Meister nur mit passender Wurzel: Erzmagier und Hohepriester nur Sammler-Wurzeln
 - Forschungen kosten Wissen **und Zeit**; Heureka halbiert die Zeit, das Heureka kommt immer aus einem **anderen** Baum. Boni je Forschung bzw. Level höchstens +10 % (große Sprünge +15 %). Forschung ist **Schlüssel** für Level 5 und Stufen (Hürden, `VERFLECHTUNG.md`).
 - **1 aktiv + 1 Warteschlange** [umgesetzt: Phase 4, 0.9.7] (DE); die KI gibt in Epoche 9 einen dritten Platz. ~~3 Plätze~~ [VERALTET: Phase 4].
 - **Jede Forschung ist levelbar** [umgesetzt: Phase 4, 0.9.7] (Vorratsgruben 1, 2, 3 …, Baumpflege 1, 2 …), Bonus je Level klein: bis Level 5, je Level +25 % des Grundbonus, Kosten ×1,8 und Zeit ×1,6 je Level. ~~Forschung einmalig~~ [VERALTET: Phase 4].
-- **Ab Epoche 6 kosten Forschungen Bücher** [GEPLANT: Phase 10].
+- **Ab Epoche 6 kosten Forschungen Bücher** [umgesetzt: Phase 10, 0.14.0 – Forschungen ab Ring 6 kosten zusätzlich Bücher, `balance.research.books`].
 - Forschungen je Epoche (PK, ergänzt um die heutigen):
   - 1: Feuer machen, Werkzeugbau, Fallen (heute Fallenstellen), Vorratsgruben 1, Knotenkunde, Flechtwerk, Feuerhärtung
   - 2: Ackerbau, Töpferei, Brennofen, Gerben, Vorratsgruben 2, Baumpflege (heute Waldpflege), Steinschliff, Mondkalender, Flechtkunst, Kräuterkunde, Erzkunde
@@ -459,11 +459,11 @@ Meister nur mit passender Wurzel: Erzmagier und Hohepriester nur Sammler-Wurzeln
 ## 11. Held
 
 - **Klassenwahl Nahkampf oder Fernkampf** (bis Prestige). Unteräste: Angriff, Verteidigung, Fähigkeiten (je Klasse vier aktive mit Abklingzeit), Führung, Ausrüstung (Waffe, Rüstung, Schmuck; Stufennamen je Epoche). Bezahlt mit Ruhm aus Wellen, Ausrüstung ab Level 2 mit echten Gegenständen.
-- **Rolle gegen Klassen** [GEPLANT: Phase 9] (AS B.9): Nahkampf-Held blockiert wie eine Torwache, Bonus gegen Fernkämpfer und Belagerung. Fernkampf-Held trifft Flieger und getarnte Gegner (kleine eigene Erkennung), Bonus gegen Lanzenträger. Er ersetzt keine Turmklasse.
-- **Ausdauer** [GEPLANT: Phase 9]: Balken sinkt im Kampf; leer = 70 % Leistung, Boni heben das bis höchstens 90 %; füllt sich zwischen Wellen.
-- **Schmuck** [GEPLANT: Phase 9]: Halskette (Leben, Ausdauer, Standhaftigkeit, Resistenz), Armband (Stärke, Schlaggeschwindigkeit, Reichweite), Ohrringe (Beweglichkeit, Ausweichen, Geschicklichkeit); Zufallsboni beim Leveln (gespeicherter Zufall), Neuwürfeln.
-- **Edelsteine** [GEPLANT: Phase 9]: seltene Güter mit Zufallswerten für die Sockel (Schwerter 2, Rüstungen 2, Bögen 1).
-- **Ultimates** [GEPLANT: Phase 9]: sehr starke aktive Fähigkeiten je Klasse an Wellen-Meilensteinen. Vorschlag nach der neuen Zählung: Welle 60, 200 und 420 (statt 50/100/150).
+- **Rolle gegen Klassen** [Phase 9] (AS B.9): Nahkampf-Held blockiert wie eine Torwache (Getroffene 25 % langsamer), Bonus gegen Fernkämpfer und Belagerung. Fernkampf-Held trifft Flieger und getarnte Gegner (kleine eigene Erkennung), Bonus gegen Lanzenträger. Er ersetzt keine Turmklasse.
+- **Ausdauer** [Phase 9]: Balken sinkt im Kampf; leer = 70 % Leistung, Boni heben das bis höchstens 90 %; füllt sich zwischen Wellen.
+- **Schmuck** [Phase 9]: Halskette (Leben, Ausdauer, Standhaftigkeit, Resistenz), Armband (Stärke, Schlaggeschwindigkeit, Reichweite), Ohrringe (Beweglichkeit, Ausweichen, Geschicklichkeit); Zufallsboni beim Leveln (gespeicherter Zufall), Neuwürfeln.
+- **Edelsteine** [Phase 9]: seltene Funde nach Siegen (Boss sicher) mit Zufallswerten für die Sockel (Schwerter 2, Rüstungen 2, Bögen 1).
+- **Ultimates** [Phase 9]: sehr starke aktive Fähigkeiten je Klasse an Wellen-Meilensteinen: Welle 60, 200 und 420 (statt 50/100/150).
 - Ab Epoche 9 **KI-Hilfe** im Kampf (markiert Schwachstellen und Prioritätsziele, nur bei guter Ausrichtung zuverlässig) [Phase 12]; ab Epoche 10 **Ausrichtung**: göttlich (Heilung, Schutz), satanisch (Flüche, Lebensraub) oder Bann (Anti-Magie, immun gegen Flüche) [Phase 13].
 
 ---
@@ -561,9 +561,9 @@ Meister nur mit passender Wurzel: Erzmagier und Hohepriester nur Sammler-Wurzeln
 
 ---
 
-## 15. Aufklärung [GEPLANT: Phase 9]
+## 15. Aufklärung [Phase 9]
 
-Die Wellen-Vorschau wird Stufe für Stufe genauer (DE). Jede Stufe ist eine eigene, levelbare Forschung mit **laufender Versorgung** (Späher brauchen Nahrung, Radar Strom). Fällt die Versorgung aus, sinkt die Anzeige auf die nächstniedrigere Stufe.
+Die Wellen-Vorschau wird Stufe für Stufe genauer (DE). Jede Stufe ist ein eigener, levelbarer Knoten (Kategorie Aufklärung) mit **laufender Versorgung** (Späher brauchen Nahrung, Radar Strom). Fällt die Versorgung aus, sinkt die Anzeige auf die nächstniedrigere Stufe.
 
 | Stufe | Ep. | durch | Anzeige |
 |---|---|---|---|
@@ -577,7 +577,7 @@ Die Wellen-Vorschau wird Stufe für Stufe genauer (DE). Jede Stufe ist eine eige
 | 7 | 8 | Radar (Strom) | genaue Zusammensetzung mit Rüstungsklasse |
 | 8 | 9 | Aufklärungsdrohnen (Akkus) | + Weg und Ankunftszeit je Gruppe |
 | 9 | 9 | Satellit | + die nächsten 3 Wellen |
-| 10 | 10 | Seherkugel (Magie) | magische und unsichtbare Gegner, entlarvt Trugbilder |
+| 10 | 10 (vorerst 9) | Seherkugel (Magie) | magische und unsichtbare Gegner, entlarvt Trugbilder |
 
 Bis Stufe 6 nur **Schätzungen** (echte Welle in der Spanne, Typ-Angaben bis 10 % daneben); höheres Level macht die Spanne enger; getarnte Gegner erst ab Stufe 7. Die eigene Stärke ist immer sichtbar. ~~Spähtrupp/Kundschafter/Kriegsrat (früh genaue Werte und Sieg-Prognose)~~ [VERALTET: Phase 9] – Level werden auf Stufen umgerechnet.
 

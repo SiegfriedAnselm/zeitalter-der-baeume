@@ -12,6 +12,36 @@ export interface ChangelogEntry {
 
 export const changelog: ChangelogEntry[] = [
   {
+    version: '0.14.0',
+    date: '14.12.2026',
+    title: 'Mittelalter und Renaissance',
+    points: [
+      'Neue Ketten im Mittelalter: Gestüt (Hafer, Pferde, Mist), Tuch (Walkmühle, Färberei), Baustoffe (Sand, Kalk, Mörtel), Zimmerei (Leim, Balken, Pech) und Stahl aus der Stahlschmiede.',
+      'Neue Energie: Windmühle (der Wind schwankt – mal mehr, mal weniger), Hammerwerk für Schmieden und Pumpwerk für tiefe Minen.',
+      'Teamjobs: Zimmerei, Glockengießerei, Glashütte, Druckerpresse und Kanonengießerei brauchen je Platz zwei Bewohner. Einer allein schafft nichts.',
+      'Renaissance: Steinkohle, Gusseisen aus dem Hochofen, Glas und Linsen, Papier, Tinte und Bücher, Schwefel und Schießpulver.',
+      'Ab der Renaissance kosten Forschungen zusätzlich Bücher.',
+      'Neue Truppen und Waffen: Pikeniere, Armbrustschützen, Ritter, Hellebardiere, Musketiere, Kürassiere und Kanonen. Musketen und Kanonen brauchen Pulver und Kugeln, Reiter Hafer – fehlt die Munition, kämpfen sie schwächer.',
+      'Aufstieg: in die Renaissance mit vier Teams bei der Arbeit und zehn Reitern, in die Industrialisierung mit 25 Forschungen mit Büchern und dem Wachturm mit Fernrohr.',
+      'Dein Spielstand bleibt erhalten.',
+    ],
+  },
+  {
+    version: '0.13.0',
+    date: '14.12.2026',
+    title: 'Aufklärung in Stufen und Held',
+    points: [
+      'Aufklärung hat jetzt Stufen von 0 bis 10: vom Wachposten bis zur Seherkugel. Jede Stufe braucht laufend Versorgung (Nahrung, Pökelfleisch, Holz, Strom …). Fehlt sie, sinkt die Aufklärung.',
+      'Bis Stufe 6 siehst du nur Schätzungen: eine Spanne, in der die echte Gegnerzahl liegt. Höhere Level machen sie enger. Genaue Werte, Boss und Prognose gibt es ab dem Radar; Getarnte siehst du erst dann.',
+      'Der Nahkampf-Held hält Gegner auf und trifft Fernkämpfer und Belagerung stärker, der Fernkampf-Held trifft Lanzenträger stärker.',
+      'Ausdauer: Im langen Kampf wird der Held müde (bis 70 % Leistung) und erholt sich zwischen den Wellen.',
+      'Schmuck: Halskette, Armband und Ohrringe würfeln bei jedem Level einen Bonus. Nicht zufrieden? Für Ruhm neu würfeln.',
+      'Edelsteine: Siege bringen manchmal einen Edelstein, Bosse immer. Setze ihn in die Sockel von Waffe und Rüstung.',
+      'Ultimates: sehr starke Fähigkeiten ab Welle 60, 200 und 420. Alle Fähigkeiten kosten mehr und laden länger.',
+      'Deine alten Späher werden zu Wachposten und Spähern.',
+    ],
+  },
+  {
     version: '0.12.0',
     date: '14.12.2026',
     title: 'Festung und Türme',

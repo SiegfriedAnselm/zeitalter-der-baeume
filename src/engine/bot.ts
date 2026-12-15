@@ -401,6 +401,7 @@ export function runBot(content: Content, opt: BotOptions): BotReport {
     // Runde 3, Phase 6: steht ein Gebäude wegen eines vollen Nebenprodukts, lässt der Bot ab; ist wieder Platz, lagert er ein
     if (opt.dump !== 'off') manageDump(g);
     manageCarriers(g);
+    manageTeams(g);
     // Dann gierig kaufen
     for (let guard = 0; guard < 50; guard++) {
       const options = content.nodes
@@ -528,6 +529,24 @@ function managePauses(g: Game, content: Content, saving: Set<string>) {
   if (wanted?.info.block?.kind === 'res') for (const r of wanted.info.block.missing) missing.add(r);
   const ai = g.ageInfo();
   const ageMissing = new Set<string>(ai.def && ai.reqsOk ? ai.missing : []);
+  // Runde 3, Phase 10: Hersteller von Tribut-Gütern, von denen noch nicht genug hergestellt wurde (Stahl), laufen auch vor dem Meilenstein – sonst
+  // pausiert der Bot die Stahlschmiede, weil sie das knappe Eisen frisst, und die ganze Renaissance bleibt zu.
+  // Erst ab Epoche 5, damit die frühen Läufe (E2–E4) unverändert bleiben.
+  const tributeNew = new Set<string>(ai.def && !ai.locked && g.state.age >= 5 ? ai.missing.filter((r) => g.stat('made:' + r).lt(ai.cost[r])) : []);
+  // … ab Epoche 6 auch, was den sichtbaren, noch ungebauten Gebäuden der eigenen Epoche zum Bau fehlt (Stahl für
+  // Papiermühle und Kohlemine); in Epoche 5 nicht, dort ließe das die Zimmerei laufen, deren Nägel das Eisen binden
+  if (g.state.age >= 6)
+    for (const n of content.nodes) {
+      if ((n.stage ?? 1) !== 1 || g.isBuilt(n.id) || g.epochOf(n.id) !== g.state.age || !g.isVisible(n.id)) continue;
+      const b = g.buyInfo(n.id).block;
+      // nur Güter, die selbst erst ab Epoche 5 (bzw. der Vorepoche) hergestellt werden – Eisen zählt nicht, sonst
+      // hält die Schmiede das Eisen in ihrem Nägel-Puffer fest und die Stahlschmiede wird nie gebaut
+      if (b?.kind === 'res')
+        for (const x of b.missing) {
+          const from = Math.min(...g.makersOf(x).map((m) => g.epochOf(m.id)));
+          if (from >= Math.max(5, g.state.age - 1)) tributeNew.add(x);
+        }
+    }
   // Rohstoffe, die viele Käufe blockieren und leer sind, nicht weiter verarbeiten lassen (Auslastung 0 %).
   const blocking: Record<string, number> = {};
   for (const n of content.nodes) {
@@ -543,7 +562,7 @@ function managePauses(g: Game, content: Content, saving: Set<string>) {
   // Runde 3, Phase 6: Vorstufen fehlender Güter (Roheisen → Eisenbarren, Blei → Bleirohr) zählen mit – sonst pausiert
   // der Bot den Rennofen, weil er Holzkohle frisst, und die Eisenbarren für den Aufstieg kommen nie.
   const feeds = new Set<string>();
-  let frontier = new Set<string>([...missing, ...ageMissing]);
+  let frontier = new Set<string>([...missing, ...ageMissing, ...tributeNew]);
   for (let depth = 0; depth < 2 && frontier.size; depth++) {
     const next = new Set<string>();
     for (const n of content.nodes) {
@@ -587,7 +606,7 @@ function managePauses(g: Game, content: Content, saving: Set<string>) {
     // ganzen Stein, den die halbe Jungsteinzeit braucht)
     const eatBlock = Math.max(0, ...Object.keys(convertInput(conv, st.tier)).filter((r) => missing.has(r)).map((r) => blocking[r] ?? 0));
     const makeBlock = Math.max(0, ...outs.map((r) => blocking[r] ?? 0));
-    const makesMissing = (outs.some((r) => missing.has(r) || (blocking[r] ?? 0) > 0) && makeBlock * 2 >= eatBlock) || outs.some((r) => ageMissing.has(r) || feeds.has(r));
+    const makesMissing = (outs.some((r) => missing.has(r) || (blocking[r] ?? 0) > 0) && makeBlock * 2 >= eatBlock) || outs.some((r) => ageMissing.has(r) || feeds.has(r) || tributeNew.has(r));
     // Aufstieg wartet nur noch auf Rohstoffe: Wer sie verbraucht, pausiert (z. B. Gießerei frisst die Bronze für Epoche 3).
     const eatsAge = Object.keys(convertInput(conv, st.tier)).some((r) => ageMissing.has(r)) && !outs.some((r) => ageMissing.has(r));
     // Phase 4c: Wer nur auf Vorrat herstellt (alle Erzeugnisse aller Rezepte mindestens halb voll) und dabei einen
@@ -638,6 +657,31 @@ function manageCarriers(g: Game) {
       if (r.at === n.id || r.fixed || isWounded(g, r)) continue;
       assign(g, r.id, n.id, true);
       have++;
+    }
+  }
+}
+
+/**
+ * Runde 3, Phase 10: Teamjobs paarweise besetzen – ein Bewohner allein arbeitet dort nicht. Fehlt der Partner, kommt er
+ * vom Ende der Liste (nicht vom Spieler eingeteilt); findet sich keiner, wird der Einzelne frei.
+ */
+function manageTeams(g: Game) {
+  const list = g.state.residents.list;
+  for (const n of g.content.nodes) {
+    if (!n.team || !g.isActive(n.id) || g.load(n.id) <= 0) continue;
+    const slots = slotsOf(g, n.id);
+    let have = assignedTo(g, n.id).filter((r) => !isWounded(g, r)).length;
+    for (let i = list.length - 1; i >= 0 && have < slots; i--) {
+      const r = list[i];
+      if (r.at === n.id || r.fixed || isWounded(g, r)) continue;
+      const from = r.at ? g.nodeById.get(r.at) : undefined;
+      if (from?.team || from?.carriers || from?.builders) continue;
+      assign(g, r.id, n.id, true);
+      have++;
+    }
+    if (have % 2 === 1) {
+      const lone = assignedTo(g, n.id).find((r) => !isWounded(g, r));
+      if (lone) assign(g, lone.id, null, false);
     }
   }
 }
@@ -828,6 +872,15 @@ function playWaves(g: Game) {
     for (const n of g.content.nodes) if (n.ability && g.node(n.id).level > 0) g.activateAbility(n.id);
     return;
   }
+  // Runde 3, Phase 9: gefundene Edelsteine sofort in freie Sockel setzen (wertvollster zuerst)
+  const h = g.state.hero;
+  if (h.gems.length)
+    for (const base of g.socketParts()) {
+      while (h.gems.length && (h.sockets[base]?.length ?? 0) < g.socketCount(base)) {
+        const best = h.gems.reduce((bi, x, i) => (x.value > h.gems[bi].value ? i : bi), 0);
+        if (!g.socketGem(base, best)) break;
+      }
+    }
   const last = w.last;
   if (last && !last.won && lostAt.get(g)?.wave !== last.wave) lostAt.set(g, { wave: last.wave, levels: g.totalLevels });
   const lost = lostAt.get(g);
@@ -909,6 +962,12 @@ function gateGoals(g: Game, ageReqs: ReqItem[], report: BotReport, dt: number): 
     // Runde 3, Phase 6: Meilenstein „n Soldaten“ → Einheit (bzw. ihren Knoten) freischalten; „n Träger“ → Trägerdienst
     else if ('soldiers' in c) {
       if (c.unit) goals.nodes.add(`u_${c.unit}`);
+      // Runde 3, Phase 10: Klasse (z. B. Reiterei) → stärkste sichtbare Einheit der Klasse
+      if (c.cls) {
+        const us = g.content.combat.units.filter((x) => x.cls === c.cls && x.ring <= g.state.age && x.node && g.isVisible(x.node));
+        const best = us.sort((a, b) => b.ring - a.ring)[0];
+        if (best?.node) goals.nodes.add(best.node);
+      }
       // Gebäude voll: nächste Stufe des Ausbildungsgebäudes bauen (mehr Plätze)
       const u = g.content.combat.units.find((x) => x.id === c.unit);
       const b = u?.building;
@@ -920,6 +979,9 @@ function gateGoals(g: Game, ageReqs: ReqItem[], report: BotReport, dt: number): 
       }
     } else if ('carriers' in c) {
       for (const n of g.content.nodes) if (n.carriers && (n.stage ?? 1) === 1) goals.nodes.add(n.id);
+    } else if ('teams' in c) {
+      // Runde 3, Phase 10: Teamjob-Gebäude bauen (die Automatik besetzt die Plätze paarweise)
+      for (const n of g.content.nodes) if (n.team && (n.stage ?? 1) === 1 && g.isVisible(n.id)) goals.nodes.add(n.id);
     } else if ('stat' in c) {
       const m = /^made:(.+)$/.exec(c.stat);
       if (m) for (const r of g.content.resources.filter((x) => x.id === m[1] || x.group === m[1])) wantMaker(g, r.id, goals);
@@ -951,6 +1013,21 @@ function gateGoals(g: Game, ageReqs: ReqItem[], report: BotReport, dt: number): 
       if (makers.some((n) => g.isBuilt(n.id))) continue;
       // Runde 3, Phase 5: über wantMaker – folgt auch Zwischengütern und „n X hergestellt“ (Bronze → Zinn → Kupfer)
       wantMaker(g, r, goals);
+    }
+  // Runde 3, Phase 10: Ab Epoche 5 Energie-Bauten (Windmühle, Hammerwerk, Pumpwerk) anstreben, sobald ein Gebäude
+  // läuft, das sie antreiben – Forschung der Kategorie, dann den Bau selbst
+  if (g.state.age >= 5)
+    for (const cat of g.content.categories) {
+      if (!cat.energy) continue;
+      const kind = cat.energy;
+      if (!g.content.nodes.some((n) => n.energy?.[kind] && g.isBuilt(n.id))) continue;
+      const q = researchIn(cat.unlock ?? true);
+      if (q && !g.isResearched(q)) {
+        goals.research.add(q);
+        continue;
+      }
+      for (const n of g.content.nodes)
+        if (n.category === cat.id && (n.stage ?? 1) === 1 && !g.isBuilt(n.id) && g.isVisible(n.id)) goals.nodes.add(n.id);
     }
   // Knoten-Ziele, die selbst gesperrt sind, ziehen ihre eigenen Hürden nach
   for (let i = 0; i < 3; i++)

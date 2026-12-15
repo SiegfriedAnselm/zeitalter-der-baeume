@@ -19,7 +19,7 @@ import type {
 } from './types';
 import { contentRecipes } from './recipes';
 import { newState } from './state';
-import { newResidents } from './residents';
+import { newResidents, teamsAtWork } from './residents';
 
 /** `stocked`: Rezeptwahl-Automatik – alle Erzeugnisse liegen über dem Bedarf, das Glied wartet. */
 /** Runde 3, Phase 6: 'byproduct' = ein Nebenprodukt passt nicht mehr ins Lager (ab Epoche 4 blockiert es). */
@@ -118,6 +118,8 @@ import * as build from './game/build';
 import * as energy from './game/energy';
 import * as logistics from './game/logistics';
 import * as fort from './game/fort';
+import * as scout from './game/scout';
+import * as hero from './game/hero';
 
 export class Game {
   readonly content: Content;
@@ -634,6 +636,11 @@ export class Game {
   }
 
   /** Träger im Einsatz (Bewohner). */
+  /** Runde 3, Phase 10: voll besetzte Teamjob-Plätze (Paare aus Hauptkraft und Gehilfe, die arbeiten). */
+  teamsAtWork() {
+    return teamsAtWork(this);
+  }
+
   carriersAtWork() {
     return logistics.carriersAtWork(this).length;
   }
@@ -714,6 +721,10 @@ export class Game {
 
   energyRatio(kind: Id) {
     return energy.energyRatio(this, kind);
+  }
+  /** Runde 3, Phase 10: Schwankung einer Art (Wind 0,5–1,5; sonst 1). */
+  energySwing(kind: Id) {
+    return energy.energySwing(this, kind);
   }
 
   energyBonus(id: Id, kind: Id) {
@@ -948,6 +959,48 @@ export class Game {
     return fort.damaged(this);
   }
 
+  // ------------------------------------------------------------ Runde 3, Phase 9: Aufklärung und Held
+
+  scoutStage() {
+    return scout.scoutStage(this);
+  }
+
+  scoutShort(id: Id) {
+    return scout.scoutShort(this, id);
+  }
+
+  staminaFactor() {
+    return hero.staminaFactor(this);
+  }
+
+  staminaFloor() {
+    return hero.staminaFloor(this);
+  }
+
+  rerollInfo(base: Id) {
+    return hero.rerollInfo(this, base);
+  }
+
+  reroll(base: Id) {
+    return hero.reroll(this, base);
+  }
+
+  socketParts() {
+    return hero.socketParts(this);
+  }
+
+  socketCount(base: Id) {
+    return hero.socketCount(this, base);
+  }
+
+  socketGem(base: Id, gemIdx: number) {
+    return hero.socketGem(this, base, gemIdx);
+  }
+
+  unsocketGem(base: Id, idx: number) {
+    return hero.unsocketGem(this, base, idx);
+  }
+
   /** Runde 3, Phase 3.6: Offline läuft die Produktion gebremst, alle Zeitgeber voll (1 = normal). Nicht gespeichert. */
   prodScale = 1;
 
@@ -1095,6 +1148,11 @@ export class Game {
 
   researchInfo(id: Id) {
     return research.researchInfo(this, id);
+  }
+
+  /** Runde 3, Phase 10: Bücher für das nächste (oder ein bestimmtes) Level einer Forschung (ab der Renaissance). */
+  researchBooks(id: Id, level?: number) {
+    return research.researchBooks(this, id, level);
   }
 
   queueResearch(id: Id) {

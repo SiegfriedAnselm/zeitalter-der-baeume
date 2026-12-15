@@ -19,7 +19,8 @@ export type Cond =
   | { promotions: number } // Runde 3, Phase 3: mindestens so viele Beförderungen (Lebenszeit)
   | { researchLevels: number } // Runde 3, Phase 4: Summe aller Forschungs-Level
   | { energized: number; kind?: Id } // Runde 3, Phase 5: so viele Gebäude laufen mit Energie (einer Art oder irgendeiner)
-  | { soldiers: number; unit?: Id } // Runde 3, Phase 6: so viele ausgebildete Soldaten (einer Einheit oder insgesamt)
+  | { soldiers: number; unit?: Id; cls?: Id } // Runde 3, Phase 6: so viele ausgebildete Soldaten (einer Einheit, Phase 10: einer Klasse, oder insgesamt)
+  | { teams: number } // Runde 3, Phase 10: so viele Teamjob-Plätze voll besetzt (Hauptkraft und Gehilfe arbeiten)
   | { carriers: number } // Runde 3, Phase 6: so viele Träger im Einsatz (Logistik)
   | { residents: number } // mindestens so viele Bewohner
   | { wave: number } // beste abgewehrte Welle mindestens
@@ -372,6 +373,8 @@ export interface NodeDef {
    * Durchschnitt beider Level; einer allein = Stillstand (0 %). Inhalte ab Phase 10.
    */
   team?: boolean;
+  /** Runde 3, Phase 10: Teamjob-Plätze (Paare) je Stufe (Standard 1), z. B. zwei Zweimann-Sägen in der Zimmerei. */
+  teamPairs?: number;
   /**
    * Hürden (keine Rohstoffe): `level[L]` muss für den Kauf von Level L (jeder Stufe) erfüllt sein, `tier[T]` für den
    * Wechsel auf Stufe T. Erscheinen in der „Benötigt“-Liste des Knotens.
@@ -408,6 +411,15 @@ export interface NodeDef {
   towerSlot?: { row: Id; index: number };
   /** Runde 3, Phase 8: Mauer der Festung (Reihe kern/stadt/ring); ihr Leben kommt aus dem Stat `wallKey`. */
   fortWall?: { row: Id };
+  /**
+   * Runde 3, Phase 9: Aufklärungsstufe (1–10) mit laufender Versorgung (Gut → Menge je Minute). Es zählt die höchste
+   * gebaute Stufe, deren Versorgung da ist; nur sie verbraucht.
+   */
+  scout?: { stage: number; upkeep: Record<Id, number> };
+  /** Runde 3, Phase 9: Schmuckstück – jedes Level würfelt einen Bonus aus dieser Liste (gespeicherter Zufall). */
+  jewel?: { pool: Array<{ key: string; amount: number }> };
+  /** Runde 3, Phase 9: Sockel für Edelsteine an diesem Ausrüstungsteil (Anzahl). */
+  sockets?: number;
   /**
    * Runde 3, Phase 5: Energie-Anschluss – je Energie-Art der Bonus auf das Tempo (0,5 = +50 %), solange der Spieler dem
    * Gebäude eine Einheit dieser Art zuteilt. Ohne Energie läuft es mit Grundtempo. Gilt für alle Stufen der Linie.
@@ -451,6 +463,11 @@ export interface EnergyDef {
    * z. B. Spreu statt Getreide für die Ochsen. Fehlt es, wird das eigentliche Gut genommen.
    */
   upkeepAlt?: Record<Id, { res: Id; per: number }>;
+  /**
+   * Runde 3, Phase 10 (PK 0.2a, Windkraft): Die Leistung schwankt zwischen `min` und `max` (z. B. 0,5–1,5) mit der
+   * Spielzeit – fest aus der Zeit berechnet (zwei überlagerte Wellen, Periode `periodSec`), kein Zufall.
+   */
+  swing?: { min: number; max: number; periodSec: number };
 }
 
 /** Aktive Fähigkeit: Die Stat-Effekte des Knotens wirken nur, solange sie aktiv ist. */
@@ -534,6 +551,8 @@ export interface ResearchDef {
   maxLevel?: number;
   /** Bonus je weiterem Level, wenn die Forschung keine Stat-Effekte hat (sonst `balance.research.fallback`). */
   perLevel?: Effect[];
+  /** Runde 3, Phase 10: feste Bücher je Level 1 statt der Formel aus `balance.research.books`. */
+  books?: number;
 }
 
 export interface Balance {
@@ -586,7 +605,15 @@ export interface Balance {
    * (Spieltest 0.8.0: länger), Stat-Effekte je weiterem Level +perLevel des Grundwerts; Forschungen ohne Stat-Effekt
    * bekommen je weiterem Level `fallback` (z. B. +2 % Forschungstempo).
    */
-  research: { maxLevel: number; costGrowth: number; timeGrowth: number; timeMult: number; perLevel: number; fallback: Effect[] };
+  research: {
+    maxLevel: number; costGrowth: number; timeGrowth: number; timeMult: number; perLevel: number; fallback: Effect[];
+    /**
+     * Runde 3, Phase 10 (Plan 2.5, SPIELDESIGN 4): Bücher als Forschungs-Ressource. Ab Spiel-Epoche `fromAge` kostet jedes
+     * Forschungs-Level zusätzlich Bücher: `base` × `perRing`^(Epoche der Forschung − `fromAge` + 1, mindestens 0) ×
+     * `costGrowth`^(L − 1), aufgerundet. Fertige Level mit Büchern zählen in `research.books` (Meilenstein 6 → 7).
+     */
+    books?: { fromAge: number; base: number; perRing: number };
+  };
   /** Stufenfaktor für Lager-Effekte (hält mit den Kosten Schritt). */
   storageTierFactor: number;
   /** Lager wachsen je Level um diesen Faktor (geometrisch, mindestens so steil wie die Levelkosten). */
@@ -651,6 +678,9 @@ export interface Balance {
   build: BuildBalance;
   /** Runde 3, Phase 8: Festung – Schaden, Reparatur, Munition, Abdeckung der Türme je Richtung. */
   fort: FortBalance;
+  /** Runde 3, Phase 9: Aufklärung in Stufen und Held (Ausdauer, Schmuck, Edelsteine). */
+  scout: ScoutBalance;
+  hero: HeroBalance;
   /**
    * Runde 3, Phase 5: Verderb ab Epoche `fromAge`; Verdorbenes wird zum Gut `into` (1 : 1). Offline verdirbt es so
    * gebremst wie die Produktion läuft.
@@ -711,6 +741,72 @@ export interface BuildOrder {
 }
 
 /** Runde 3, Phase 8 (SPIELDESIGN 13): Festung – alle Zahlen zu Schaden, Reparatur, Munition und Richtungen. */
+/** Runde 3, Phase 9: Breite der Schätzung je Stufe (Anteil der echten Anzahl), Enger je Level, Abweichung der Typ-Angaben. */
+export interface ScoutBalance {
+  /** Index = Stufe (0–10); Breite der Spanne als Anteil der echten Anzahl (0 = genau). */
+  width: number[];
+  /** Je Level über 1 wird die Spanne um diesen Anteil enger. */
+  narrow: number;
+  /** Typ-Angaben bis Stufe 6 liegen höchstens so weit daneben (Anteil). */
+  typeError: number;
+  /** Ab dieser Stufe genau (Zusammensetzung, Rüstung, Getarnte, Prognose). */
+  exactFrom: number;
+}
+
+export interface HeroBalance {
+  /** Ausdauer: Verlust je Kampfsekunde, Erholung je Sekunde zwischen den Wellen, Leistung leer, Höchstwert mit Boni. */
+  staminaDrain: number;
+  staminaRegen: number;
+  staminaFloor: number;
+  staminaFloorMax: number;
+  /** Schmuck: Wurf zwischen min und max × Grundwert, × (1 + perStage × (Stufe − 1)); Neuwürfeln kostet Ruhm × Würfe. */
+  rollMin: number;
+  rollMax: number;
+  rollPerStage: number;
+  rerollFame: number;
+  /** Edelsteine: Chance je gewonnener Welle, sicher bei Bosswellen; Wert × (1 + perAge × (Epoche − 1)). */
+  gemChance: number;
+  gemPerAge: number;
+  /** Rolle gegen Klassen (AS B.9): Nahkampf verlangsamt Getroffene (Torwache), Bonus je Klasse. */
+  meleeSlow: number;
+  meleeBonus: Record<Id, number>;
+  rangedBonus: Record<Id, number>;
+}
+
+/** Runde 3, Phase 9: Edelsteinart – Kennzahl und Grundwert (Zufall 0,5–1,5 ×). */
+export interface GemDef {
+  id: Id;
+  name: string;
+  key: string;
+  amount: number;
+}
+
+export interface Gem {
+  kind: Id;
+  value: number;
+}
+
+/** Runde 3, Phase 9 (Spielstand 31): Held – Ausdauer, Schmuck-Würfe, Edelsteine, Sockel; Felder für E9/E10. */
+export interface HeroState {
+  stamina: number;
+  /** Schmuckstück (Grundkennung) → gewürfelte Boni. */
+  rolls: Record<Id, Array<{ key: string; value: number; stage: number }>>;
+  /** Edelsteine im Beutel. */
+  gems: Gem[];
+  /** Ausrüstungsteil (Grundkennung) → eingesetzte Steine. */
+  sockets: Record<Id, Gem[]>;
+  rng: number;
+  /** Vorbereitet für Epoche 9 (KI-Hilfe, Vertrauen 0..1) und Epoche 10 (magische Ausrichtung). */
+  ai?: { trust: number };
+  align?: Id;
+}
+
+/** Runde 3, Phase 9 (Spielstand 31): Aufklärung – aktive Stufe (für Anzeige und Laden), Startwert der Schätzungen. */
+export interface ScoutState {
+  stage: number;
+  seed: number;
+}
+
 export interface FortBalance {
   /** Reparatur kostet diesen Anteil der Kosten des aktuellen Levels (× Schaden) … */
   repairShare: number;
@@ -994,6 +1090,9 @@ export interface GameState {
   eatOrder?: Record<Id, Id[]>;
   /** Runde 3, Phase 8 (Spielstand 30): Festung (Turmplätze, Schaden). */
   fort: FortState;
+  /** Runde 3, Phase 9 (Spielstand 31). */
+  scout: ScoutState;
+  hero: HeroState;
   log: LogEntry[];
 }
 

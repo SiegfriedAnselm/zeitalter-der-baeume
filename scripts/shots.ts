@@ -693,21 +693,24 @@ try {
       if (g.state.waves.battle || g.state.waves.next !== 1) throw new Error('Welle ist von selbst gestartet!');
     });
   }
-  if (scenario === 'phase2c') {
-    // Phase 2c: Gegner-Wissen nur durch Aufklärung – ohne, teilweise, voll; dazu die Kategorie Aufklärung
-    const setScout = async (levels: Record<string, number>) => {
-      await page.evaluate((levels) => {
+  if (scenario === 'phase2c' || scenario === 'aufklaerung') {
+    // Runde 3, Phase 9: Gegner-Wissen nach Aufklärungsstufe (0 = nichts, 1–6 Schätzungen, ab 7 genau)
+    const setScout = async (stage: number) => {
+      await page.evaluate((stage) => {
         const s = (window as any).__store;
         const g = s.game;
-        for (const id of ['sc_scout', 'sc_ranger', 'sc_council']) delete g.state.nodes[id];
-        for (const [k, v] of Object.entries(levels)) g.state.nodes[k] = { tier: 1, level: v };
+        for (const n of g.content.nodes) if (n.scout) delete g.state.nodes[n.id];
+        for (const n of g.content.nodes) if (n.scout && n.scout.stage <= stage) g.state.nodes[n.id] = { tier: 1, level: n.scout.stage === stage ? 1 : 2 };
+        // Versorgung aller Stufen bereitlegen, sonst sinkt die Stufe beim nächsten Tick
+        for (const n of g.content.nodes) if (n.scout) for (const r of Object.keys(n.scout.upkeep)) g.state.res[r] = g.res(r).constructor.max(g.res(r), 1000);
+        g.state.scout.stage = stage;
         g.recompute();
         g.checkDiscoveries(true);
         g.drainEvents();
         s.toasts = [];
         s.select(null);
         s.go({ level: 3, realm: 'defense', cat: 'def_kern' });
-      }, levels);
+      }, stage);
       await sleep(900);
     };
     await page.evaluate(() => {
@@ -716,39 +719,85 @@ try {
       const D = g.res('trees').constructor;
       for (const [k, v] of Object.entries({ forester: 3, lumberjack: 3, sawmill: 1, woodstore: 2, gatherer: 2, d_wall: 1, tw_wood: 1, tp_kern_1: 1 })) g.state.nodes[k] = { tier: 1, level: v };
       g.state.stats['made:planks'] = new D(200);
-      for (const [r, v] of Object.entries({ food: 60, logs: 120, planks: 30 })) g.setRes(r, new D(v));
-      g.state.waves.next = 4;
-      g.state.waves.best = 3;
+      for (const [r, v] of Object.entries({ berries: 60, logs: 120, planks: 30 })) g.setRes(r, new D(v));
+      g.state.flags.waveSeen = '1';
+      g.state.waves.next = 24;
+      g.state.waves.best = 23;
       g.recompute();
       g.simulate(1);
     });
-    for (const [label, levels] of [
-      ['ohne', {}],
-      ['teilweise', { sc_scout: 2 }],
-      ['voll', { sc_scout: 2, sc_ranger: 3, sc_council: 3 }],
-    ] as const) {
-      await setScout(levels as Record<string, number>);
-      await shot(`wellen-tafel-${label}`);
-      await clickText('Gegner');
+    for (const stage of [0, 1, 4, 5, 6, 7, 9]) {
+      await setScout(stage);
+      // Die Wellen-Tafel liegt seit 0.9.3 auf der Karte – das Gegner-Blatt direkt öffnen
+      await page.evaluate(() => (window as any).__store.select({ kind: 'enemies' }));
       await sleep(600);
-      await shot(`gegner-blatt-${label}`);
+      await shot(`gegner-blatt-stufe${stage}`);
       await page.evaluate(() => document.querySelector('.sheet')?.scrollTo(0, 2000));
       await sleep(300);
-      await shot(`gegner-blatt-${label}-unten`);
+      await shot(`gegner-blatt-stufe${stage}-unten`);
     }
-    await setScout({ sc_scout: 2, sc_ranger: 1 });
+    await setScout(2);
     await page.evaluate(() => (window as any).__store.go({ level: 3, realm: 'defense', cat: 'def_scout' }));
     await sleep(900);
     await shot('kategorie-aufklaerung');
-    await page.evaluate(() => (window as any).__store.select({ kind: 'node', id: 'sc_ranger' }));
+    await page.evaluate(() => (window as any).__store.select({ kind: 'node', id: 'sc_scouts' }));
     await sleep(500);
-    await shot('blatt-kundschafter');
-    // Sprung aus dem Gegner-Blatt zum Knoten
+    await shot('blatt-spaeher');
+    // Sprung aus dem Gegner-Blatt zur Stufe, die das Wissen freischaltet
     await page.evaluate(() => (window as any).__store.select({ kind: 'enemies' }));
     await sleep(500);
     await clickText('Boss-Werte');
     await sleep(700);
-    await shot('sprung-zum-kundschafter');
+    await shot('sprung-zur-stufe');
+  }
+  if (scenario === 'held') {
+    // Runde 3, Phase 9: Held – Ausdauer, Schmuck mit Würfen und Neuwürfeln, Edelsteine in Sockeln, Ultimates
+    await page.evaluate(() => {
+      const s = (window as any).__store;
+      const g = s.game;
+      const D = g.res('trees').constructor;
+      g.state.age = 3;
+      g.state.flags.waveSeen = '1';
+      g.state.flags['choice:heroClass'] = 'melee';
+      for (const [k, v] of Object.entries({ lumberjack: 3, gatherer: 2, d_wall: 1, tp_kern_1: 1, g_weapon_m: 2, g_armor: 2, a_whirl: 1 })) g.state.nodes[k] = { tier: 1, level: v };
+      for (let l = 1; l <= 3; l++) g.finishLevel('g_trinket', 1, l, true);
+      g.state.hero.gems.push({ kind: 'ruby', value: 0.08 }, { kind: 'sapphire', value: 30 }, { kind: 'topaz', value: 0.04 });
+      g.socketGem('g_weapon_m', 0);
+      g.setRes('fame', new D(500));
+      g.state.waves.best = 60;
+      g.state.waves.next = 61;
+      g.recompute();
+      g.checkDiscoveries(true);
+      g.drainEvents();
+      s.toasts = [];
+      s.select({ kind: 'node', id: 'g_trinket' });
+    });
+    await sleep(800);
+    await shot('blatt-halskette');
+    await page.evaluate(() => document.querySelector('.sheet')?.scrollTo(0, 2000));
+    await sleep(300);
+    await shot('blatt-halskette-unten');
+    await page.evaluate(() => (window as any).__store.select({ kind: 'node', id: 'g_weapon_m' }));
+    await sleep(600);
+    await page.evaluate(() => document.querySelector('.sheet')?.scrollTo(0, 2000));
+    await sleep(300);
+    await shot('blatt-waffe-sockel');
+    await page.evaluate(() => {
+      const s = (window as any).__store;
+      s.select(null);
+      s.go({ level: 3, realm: 'hero', cat: 'hero_skills' });
+    });
+    await sleep(900);
+    await shot('faehigkeiten-ultimates');
+    await page.evaluate(() => {
+      const s = (window as any).__store;
+      const g = s.game;
+      g.state.hero.stamina = 0.4;
+      g.startWave();
+      s.go({ level: 1 });
+    });
+    await sleep(1200);
+    await shot('kampf-ausdauer');
   }
   if (scenario === 'phase3') {
     // Phase 3: Schilf-Kette, Waffenkammer, Gegenstands-Blatt (Wird gebraucht für, Sockel), Sägewerk-Kosten
@@ -1856,6 +1905,71 @@ try {
     await page.evaluate(() => document.querySelector('.agereq')?.scrollIntoView({ block: 'start' }));
     await sleep(300);
     await shot('aufstieg-e5');
+    console.log('Aufstieg:', await page.evaluate(() => document.querySelector('.agereq')?.parentElement?.textContent?.slice(0, 600)));
+  }
+  if (scenario === 'mittelalter') {
+    // Runde 3, Phase 10: Mittelalter und Renaissance – Gestüt, Zimmerei (Teamjob), Windkraft, Druckerei, Forschung mit
+    // Büchern, Aufstieg E6/E7
+    await page.evaluate(() => {
+      const s = (window as any).__store;
+      const g = s.game;
+      const D = g.res('trees').constructor;
+      g.state.flags.waveSeen = '1';
+      g.state.age = 6;
+      for (const r of g.content.research) if (r.ring <= 5) { g.state.research.done[r.id] = 0; g.state.flags['research:' + r.id] = '1'; }
+      for (const id of ['field', 'well', 'mill', 'oatfield', 'stud', 'joiner', 'b_windmill', 'hammerworks', 'steelworks', 'waterwheel1', 'fullingmill', 'papermill', 'inkworks', 'printer', 'glueworks', 'dyegarden', 'b_barracks', 'b_stable', 'u_knight']) g.setStage(id, 1, 2);
+      for (const [r, v] of [['oats', 60], ['chaff', 40], ['water', 60], ['logs', 60], ['nails', 100], ['paper', 30], ['ink', 10], ['leather', 20], ['glue', 20], ['books', 3], ['knowledge', 5e4], ['iron', 60], ['coal', 60]] as const) g.setRes(r, new D(v));
+      const rs = g.state.residents;
+      while (rs.list.length < 12) rs.list.push({ id: rs.nextId++, name: ['Agnes', 'Bodo', 'Clara', 'Dietrich', 'Edda', 'Hagen', 'Ida', 'Kuno', 'Lene', 'Mats', 'Nele', 'Otto'][rs.list.length], female: rs.list.length % 2 === 0, at: null, xp: {} });
+      rs.auto = false;
+      for (const r of rs.list.slice(0, 3)) { r.at = 'joiner'; r.fixed = true; }
+      for (const r of rs.list.slice(3, 5)) { r.at = 'printer'; r.fixed = true; }
+      g.state.army.units.knight = { plain: 2, geared: 1 };
+      g.state.time = 400;
+      g.recompute();
+      g.setEnergy('mill', 'wind');
+      g.setEnergy('steelworks', 'hammer');
+      g.checkDiscoveries(true);
+      g.simulate(120);
+      g.drainEvents();
+      s.toasts = [];
+      s.go({ level: 3, realm: 'resources', cat: 'horses' });
+      s.emit();
+    });
+    await sleep(1200);
+    await shot('gestuet-kette');
+    await page.evaluate(() => (window as any).__store.select({ kind: 'node', id: 'stud' }));
+    await sleep(800);
+    await shot('gestuet-blatt');
+    await page.evaluate(() => {
+      const s = (window as any).__store;
+      s.select(null);
+      s.go({ level: 3, realm: 'resources', cat: 'joinery' });
+      s.select({ kind: 'node', id: 'joiner' });
+    });
+    await sleep(900);
+    await shot('zimmerei-teamjob');
+    await page.evaluate(() => {
+      const s = (window as any).__store;
+      s.select(null);
+      s.go({ level: 3, realm: 'economy', cat: 'windpower' });
+    });
+    await sleep(1000);
+    await shot('windkraft');
+    await page.evaluate(() => (window as any).__store.go({ level: 3, realm: 'economy', cat: 'hammerpower' }));
+    await sleep(1000);
+    await shot('hammerwerk');
+    await page.evaluate(() => (window as any).__store.go({ level: 3, realm: 'resources', cat: 'printing' }));
+    await sleep(1000);
+    await shot('buecher-pulver');
+    await page.evaluate(() => (window as any).__store.go({ level: 3, realm: 'knowledge', cat: 'r_science' }));
+    await sleep(1000);
+    await shot('forschung-buecher');
+    await page.evaluate(() => (window as any).__store.select({ kind: 'village' }));
+    await sleep(800);
+    await page.evaluate(() => document.querySelector('.agereq')?.scrollIntoView({ block: 'start' }));
+    await sleep(300);
+    await shot('aufstieg-e7');
     console.log('Aufstieg:', await page.evaluate(() => document.querySelector('.agereq')?.parentElement?.textContent?.slice(0, 600)));
   }
   if (scenario === 'befoerdern') {

@@ -1,5 +1,6 @@
 // Ableitungen aus Effekten: Kennzahlen, Lagergrenzen, Querverbindungen (Push), Aufklärung, Kostenfaktoren.
 // Teil der Klasse Game (../game.ts): Game reicht die Methoden hierher weiter (Runde 3, Phase 2.4).
+import { heroExtraStats } from './hero';
 import { D, Decimal, ZERO } from '../num';
 import { effectValue, intelActive } from '../formulas';
 import type { Effect, Id } from '../types';
@@ -66,6 +67,8 @@ export function recompute(game: Game) {
       storage[e.group] = (storage[e.group] ?? ZERO).add(effectValue(e, tier, level, b).mul(pm));
     }
   });
+  // Runde 3, Phase 9: Schmuck-Würfe und Edelsteine des Helden
+  heroExtraStats(game, stats);
   game.stats = stats;
   const caps: Record<Id, Decimal | null> = {};
   for (const r of game.content.resources) {

@@ -5,6 +5,9 @@ import { militiaStats, troop } from './army';
 import type { Game, WavePrediction } from './game';
 import { ammoSupply, cover, coverMean, dmgOf, fortWalls, slotLevelFactor, slotNodes, slotSpec, slotType, waveDirs } from './game/fort';
 import { D, type Decimal } from './num';
+import { hash01 } from './rng';
+import { scoutStage } from './game/scout';
+import { staminaFactor } from './game/hero';
 import type { Cond, Id } from './types';
 
 /** Grundwerte des Helden (aus den Daten). */
@@ -131,6 +134,12 @@ export interface UnitDef {
   node?: Id;
   /** Ausbildung je Soldat: Zeit (s), Kosten, Ausrüstung (nur für „ausgerüstet“). */
   train?: { sec: number; cost: Record<Id, number>; gear: Record<Id, number> };
+  /**
+   * Runde 3, Phase 10 (PK Anhang B): laufender Bedarf je Soldat und Welle (Hafer für Ritter, Pulver und Kugeln für
+   * Musketiere …), beim Wellenstart verbraucht wie die Munition der Türme. Fehlt er, kämpft die Einheit mit
+   * `balance.fort.noAmmo`.
+   */
+  ammo?: Record<Id, number>;
 }
 
 /** Miliz: Bewohner mit Arbeitsplatz `node` kämpfen mit. Werte je Bewohner, × `ageGrowth` je Epoche ab `ageFrom` (Standard 2). */
@@ -259,6 +268,8 @@ export interface CombatConfig {
    * next (übernächste Welle) und forecast (Sieg-Prognose); welcher Knoten welche freischaltet, steht in den Daten.
    */
   intel: Record<Id, string>;
+  /** Runde 3, Phase 9: ab welcher Aufklärungsstufe dieses Wissen da ist (Kennung → Stufe). */
+  intelStage: Record<Id, number>;
   /** Runde 3, Phase 7 (AS B.1–B.3): Schadensarten, Rüstungsarten, Klassen, Bonus je Klasse, Eigenschaften. */
   dmgTypes: Record<Id, DamageTypeDef>;
   armors: Record<Id, ArmorDef>;
@@ -270,6 +281,8 @@ export interface CombatConfig {
   towers: TowerDef[];
   /** Runde 3, Phase 8: Festung (Reihen, Mauern, Turmplätze, Lage der Gebäude). */
   fort: FortConfig;
+  /** Runde 3, Phase 9: Edelsteinarten für die Sockel des Helden. */
+  gems: import('./types').GemDef[];
   units: UnitDef[];
   militia?: MilitiaDef;
   enemies: EnemyTypeDef[];
@@ -500,16 +513,21 @@ export function defenders(g: Game, heroAlive = true, armyFrac = 1, hungry = fals
     const h = heroStats(g, c.hero);
     const ranged = heroRanged(h);
     const dmgType = ranged ? c.hero.dmgRanged : c.hero.dmgMelee;
+    // Runde 3, Phase 9 (AS B.9): Rolle gegen Klassen – Nahkampf blockiert (verlangsamt Getroffene) und trifft Fernkämpfer
+    // und Belagerung stärker, Fernkampf die Lanzenträger; Ausdauer senkt die Leistung im langen Kampf
+    const hb = g.balance.hero;
+    const block = !ranged && st(g, 'hero.block') > 0;
     out.push({
       id: 'hero',
       name: 'Held',
-      dps: h.dps,
+      dps: h.dps * staminaFactor(g),
+      bonus: ranged ? hb.rangedBonus : block ? hb.meleeBonus : undefined,
       range: h.range * c.waves.metersPerRange,
       targets: Math.floor(h.targets),
       antiAir: h.antiAir,
       airMult: h.airMult,
       armorPen: h.armorPen,
-      slow: 0,
+      slow: block ? hb.meleeSlow : 0,
       aura: h.dot,
       dmgType,
       auraType: dmgType,
@@ -531,8 +549,10 @@ export function defenders(g: Game, heroAlive = true, armyFrac = 1, hungry = fals
     for (const u of c.units) {
       const us = unitStats(g, u);
       if (us.size <= 0) continue;
+      // Runde 3, Phase 10: fehlt der Bedarf (Hafer, Pulver, Kugeln), kämpft die Truppe schwächer wie ein Turm ohne Munition
+      const sup = u.ammo ? g.balance.fort.noAmmo + (1 - g.balance.fort.noAmmo) * Math.max(0, Math.min(1, ammo?.['u:' + u.id] ?? 1)) : 1;
       out.push({
-        id: 'u:' + u.id, name: u.name, dps: us.dps * (0.3 + 0.7 * armyFrac) * food, range: us.range,
+        id: 'u:' + u.id, name: u.name, dps: us.dps * (0.3 + 0.7 * armyFrac) * food * sup, range: us.range,
         targets: Math.max(1, Math.ceil(us.size / 4)), antiAir: us.antiAir, airMult: 1, armorPen: 0, slow: 0, aura: 0,
         dmgType: u.dmg, auraType: u.dmg, cls: u.cls, ranged: !!u.range, detect: 0,
       });
@@ -691,6 +711,8 @@ export interface WaveResult {
   /** Runde 3, Phase 8: beschädigte Knoten (Grundkennung, Schaden danach) und fehlende Munition (Gut → Menge). */
   damaged?: Array<{ id: Id; dmg: number; was: number }>;
   ammoShort?: Record<Id, number>;
+  /** Runde 3, Phase 9: gefundener Edelstein. */
+  gem?: import('./types').Gem;
 }
 
 export function isBossWave(cfg: WaveConfig, wave: number) {
@@ -1189,7 +1211,9 @@ export function ownStrength(g: Game) {
 export interface KnownEnemy {
   type: Id;
   name: string;
+  /** Ab Stufe 7 genau, Stufe 6 geschätzt (`approx`). */
   count: number;
+  approx?: boolean;
   boss: boolean;
   hp?: number;
   dmg?: number;
@@ -1199,57 +1223,106 @@ export interface KnownEnemy {
   cls?: Id;
   traits?: Id[];
   flying?: boolean;
+  /** Runde 3, Phase 9 (Stufe 8): Richtung (Grad) und Ankunft der Gruppe (s nach Wellenstart). */
+  dir?: number;
+  at?: number;
 }
 
 export interface KnownWave {
   wave: number;
   boss: boolean;
-  /** Nur mit `count`; sonst null. */
+  /** Runde 3, Phase 9: Spanne der Gegnerzahl (Stufe 1–6, die echte Zahl liegt darin); ab Stufe 7 fehlt sie. */
+  range?: [number, number];
+  /** Stufe 4: vermutlich häufigste Klasse; Stufe 5: geschätzte Anteile je Klasse (Summe 1). */
+  mostly?: Id;
+  shares?: Array<{ cls: Id; share: number }>;
+  /** Gegnertypen: Stufe 6 mit geschätzter Zahl, ab Stufe 7 genau mit Werten; sonst null. */
   groups: KnownEnemy[] | null;
 }
 
 export interface ScoutReport {
-  /** Freigeschaltetes Wissen je Kennung aus `combat.intel`. */
+  /** Aktive Aufklärungsstufe (0–10) und Level ihres Knotens. */
+  stage: number;
+  level: number;
+  /** Freigeschaltetes Wissen je Kennung aus `combat.intel` (aus der Stufe abgeleitet, siehe `combat.intelStage`). */
   known: Record<Id, boolean>;
   current: KnownWave;
-  /** Übernächste Welle (nur mit `next`). */
-  next: KnownWave | null;
-  /** Nächste Boss-Welle mit Boss-Werten (nur mit `boss`). */
+  /** Folgende Wellen (Stufe 9: die nächsten drei). */
+  next: KnownWave[];
+  /** Nächste Boss-Welle mit Boss-Werten (ab Stufe 7). */
   boss: { wave: number; enemy: KnownEnemy } | null;
-  /** Sieg-Prognose (nur mit `forecast`). */
+  /** Sieg-Prognose (ab Stufe 7). */
   forecast: WavePrediction | null;
 }
 
-function knownEnemy(e: EnemyGroup, known: Record<Id, boolean>, all = false): KnownEnemy {
-  const out: KnownEnemy = { type: e.type, name: e.name, count: e.count, boss: e.boss };
-  if (all || known.vitals) Object.assign(out, { hp: e.hp, dmg: e.dmg });
-  if (all || known.traits) Object.assign(out, { speed: e.speed, armor: e.armor, cls: e.cls, traits: e.traits, flying: e.flying });
-  return out;
-}
-
-function knownWave(g: Game, wave: number, known: Record<Id, boolean>): KnownWave {
-  const boss = isBossWave(g.content.combat.waves, wave);
-  if (!known.count) return { wave, boss, groups: null };
-  return { wave, boss, groups: waveGroups(g, wave).filter((e) => !e.boss).map((e) => knownEnemy(e, known)) };
+function exactEnemy(e: EnemyGroup): KnownEnemy {
+  return { type: e.type, name: e.name, count: e.count, boss: e.boss, hp: e.hp, dmg: e.dmg, speed: e.speed, armor: e.armor, cls: e.cls, traits: e.traits, flying: e.flying };
 }
 
 /**
- * Was der Spieler über die nächsten Wellen weiß. Ohne Aufklärung nur Wellennummer und „Boss“ – keine Gegnerwerte,
- * keine Prognose. Die UI zeigt ausschließlich, was hier steht.
+ * Runde 3, Phase 9: was die Aufklärung über eine Welle zeigt. Die Abweichungen kommen aus dem gespeicherten Startwert
+ * (`state.scout.seed`) und der Wellennummer – dieselbe Welle sieht bei jedem Ansehen gleich aus.
+ */
+function scoutWave(g: Game, wave: number, stage: number, level: number): KnownWave {
+  const b = g.balance.scout;
+  const boss = isBossWave(g.content.combat.waves, wave);
+  const seed = g.state.scout?.seed ?? 0;
+  const all = waveGroups(g, wave).filter((e) => !e.boss);
+  if (stage >= b.exactFrom) return { wave, boss, groups: all.map(exactEnemy) };
+  if (stage <= 0) return { wave, boss, groups: null };
+  // Getarnte erst ab der genauen Stufe – vorher fehlen sie ganz
+  const seen = all.filter((e) => !e.traits.includes('camo'));
+  const n = seen.reduce((a, e) => a + e.count, 0);
+  const width = Math.max(0, (b.width[stage] ?? 0) * Math.max(0.2, 1 - b.narrow * (level - 1)));
+  const span = Math.max(stage >= 3 ? 2 : 4, Math.round(n * width));
+  const lo = Math.max(1, Math.round(n - hash01(seed, wave, stage, 1) * span));
+  const out: KnownWave = { wave, boss, range: [lo, Math.max(n, lo + span)], groups: null };
+  const err = (k: number, salt: number) => 1 + (hash01(seed, wave, stage, salt, k) * 2 - 1) * b.typeError;
+  if (stage === 4 || stage === 5) {
+    const by: Record<Id, number> = {};
+    for (const e of seen) by[e.cls] = (by[e.cls] ?? 0) + e.count;
+    const ids = Object.keys(by);
+    const est = ids.map((c, i) => ({ cls: c, share: (by[c] / Math.max(1, n)) * err(i, 2) }));
+    const sum = est.reduce((a, x) => a + x.share, 0) || 1;
+    for (const x of est) x.share = Math.round((x.share / sum) * 10) / 10;
+    est.sort((x, y) => y.share - x.share);
+    if (stage === 4) out.mostly = est[0]?.cls;
+    else out.shares = est.filter((x) => x.share > 0);
+  }
+  if (stage === 6) out.groups = seen.map((e, i) => ({ type: e.type, name: e.name, count: Math.max(1, Math.round(e.count * err(i, 3))), approx: true, boss: false }));
+  return out;
+}
+
+/**
+ * Was der Spieler über die nächsten Wellen weiß (Runde 3, Phase 9: nach Aufklärungsstufe, DE). Ohne Aufklärung nur
+ * Wellennummer und „Boss“. Die UI zeigt ausschließlich, was hier steht.
  */
 export function scoutReport(g: Game): ScoutReport {
+  const { stage, level } = scoutStage(g);
+  const st = g.content.combat.intelStage;
   const known: Record<Id, boolean> = {};
-  for (const id of Object.keys(g.content.combat.intel)) known[id] = g.hasIntel(id);
+  for (const id of Object.keys(g.content.combat.intel)) known[id] = stage >= (st[id] ?? 99);
   const w = g.state.waves;
   const cur = w.battle?.wave ?? w.next;
   const cfg = g.content.combat.waves;
+  const current = scoutWave(g, cur, stage, level);
+  // Stufe 8: Richtung und Ankunft je Gruppe (aus dem Plan der Welle)
+  if (known.arrival && current.groups) {
+    const plan = planWave(g, cur);
+    for (const grp of current.groups) {
+      const first = plan.filter((e) => e.type === grp.type && !e.boss).sort((x, y) => x.spawnAt - y.spawnAt)[0];
+      if (first) Object.assign(grp, { dir: first.dir ?? 180, at: first.spawnAt });
+    }
+  }
   const bossAt = nextBossWave(cfg, cur);
   const bossGroup = known.boss ? waveGroups(g, bossAt).find((e) => e.boss) : undefined;
   return {
+    stage,
+    level,
     known,
-    current: knownWave(g, cur, known),
-    next: known.next ? knownWave(g, cur + 1, known) : null,
-    boss: bossGroup ? { wave: bossAt, enemy: knownEnemy(bossGroup, known, true) } : null,
+    current,
+    next: known.next ? [1, 2, 3].map((k) => scoutWave(g, cur + k, stage, level)) : [],
+    boss: bossGroup ? { wave: bossAt, enemy: exactEnemy(bossGroup) } : null,
     forecast: known.forecast && !w.battle ? g.predictWave(cur) : null,
   };
 }
