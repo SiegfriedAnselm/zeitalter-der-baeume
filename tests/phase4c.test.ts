@@ -30,7 +30,8 @@ describe('Phase 4c – Werkzeuge als Güter', () => {
   it('statt „Werkzeuge“ gibt es je Epoche vier einzelne Werkzeuge mit eigenem Lager', () => {
     expect(content.resources.some((r) => r.id === 'tools')).toBe(false);
     // Runde 3, Phase 2.5: dazu der Jagdspeer (Werkzeug des Jägers, UMBAU-PLAN 2.8)
-    expect(tools.length).toBe(13);
+    // Runde 3, Phase 10: dazu das Stahlwerkzeug des Mittelalters (Zeugschmiede)
+    expect(tools.length).toBe(14);
     expect(tools.some((r) => r.id === 'huntspear')).toBe(true);
     for (const age of [1, 2, 3]) for (const id of toolsByAge[age]) expect(tools.some((r) => r.id === id), id).toBe(true);
     for (const t of tools) expect(t.storage, t.id).toBe('toolshed');

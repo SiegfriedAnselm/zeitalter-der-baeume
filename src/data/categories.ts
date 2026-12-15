@@ -59,8 +59,14 @@ export const categories: CategoryDef[] = [
   },
   // Epoche 4–9
   { id: 'marble', realm: 'resources', name: 'Marmor', desc: 'Bruch, Schleiferei', icon: 'stone', ring: 4, layout: 'chain' },
-  { id: 'steel', realm: 'resources', name: 'Stahl', desc: 'Hütte, Zeche', icon: 'iron', ring: 5, layout: 'chain' },
-  { id: 'printing', realm: 'resources', name: 'Bücher & Pulver', desc: 'Papier, Druck, Salpeter', icon: 'book', ring: 6, layout: 'chain' },
+  // Runde 3, Phase 10 (PK Epoche 5–6): Pferde, Tuch, Baustoffe und Zimmerei als eigene Ketten; Stahl mit Glocken und
+  // Steinkohle, Bücher & Pulver mit Tinte und Schwefel
+  { id: 'horses', realm: 'resources', name: 'Gestüt', desc: 'Hafer, Pferde, Schafe', icon: 'horse', ring: 5, layout: 'chain' },
+  { id: 'textile', realm: 'resources', name: 'Tuch', desc: 'Walken, Färben', icon: 'cloth', ring: 5, layout: 'chain' },
+  { id: 'buildmat', realm: 'resources', name: 'Baustoffe', desc: 'Sand, Kalk, Mörtel, später Glas', icon: 'wall', ring: 5, layout: 'chain' },
+  { id: 'joinery', realm: 'resources', name: 'Zimmerei', desc: 'Leim, Balken, Pech', icon: 'plank', ring: 5, layout: 'chain' },
+  { id: 'steel', realm: 'resources', name: 'Stahl', desc: 'Stahlschmiede, Glocken, Steinkohle', icon: 'iron', ring: 5, layout: 'chain' },
+  { id: 'printing', realm: 'resources', name: 'Bücher & Pulver', desc: 'Papier, Tinte, Druck, Salpeter, Schwefel', icon: 'book', ring: 6, layout: 'chain' },
   { id: 'industry', realm: 'resources', name: 'Industrie', desc: 'Dampf, Fabrik, Förderband', icon: 'gear', ring: 7, layout: 'chain' },
   { id: 'oil', realm: 'resources', name: 'Öl & Strom', desc: 'Bohrturm, Raffinerie, Kraftwerk', icon: 'bolt', ring: 8, layout: 'chain' },
   { id: 'future', realm: 'resources', name: 'Zukunft', desc: 'Silizium, Chips, Fusion', icon: 'sun', ring: 9, layout: 'chain' },
@@ -158,6 +164,30 @@ export const categories: CategoryDef[] = [
     tease: { age: 4 },
     hint: 'Der Fluss hat Kraft. Erforsche „Wasserrad“ (Wissen › Handwerk).',
     discoverText: 'Ein Rad im Fluss dreht Mühlstein, Blasebalg oder Säge. Die Wasserkraft öffnet sich.',
+  },
+  {
+    // Runde 3, Phase 10 (PK 0.2a, Epoche 5): Windkraft – schwankt mit dem Wind zwischen 50 und 150 %
+    id: 'windpower', realm: 'economy', name: 'Windkraft', desc: 'Windmühlen verteilen – der Wind schwankt', icon: 'sun', ring: 5, layout: 'list', energy: 'wind',
+    unlock: { flag: 'research:windmills' },
+    tease: { age: 5 },
+    hint: 'Auf dem Hügel weht immer Wind. Erforsche „Windmühlen“ (Wissen › Handwerk).',
+    discoverText: 'Flügel im Wind: Die Windkraft öffnet sich. Mal treibt sie stark, mal schwach.',
+  },
+  {
+    // Runde 3, Phase 10 (PK Epoche 5): Hammerwerk am Wasserrad – +100 % für ein Schmiede-Gebäude
+    id: 'hammerpower', realm: 'economy', name: 'Hammerwerk', desc: 'Schwere Hämmer an Schmieden verteilen', icon: 'anvil', ring: 5, layout: 'list', energy: 'hammer',
+    unlock: { flag: 'research:hammermill' },
+    tease: { age: 5 },
+    hint: 'Das Wasserrad könnte auch einen Hammer heben. Erforsche „Hammerwerk“ (Wissen › Handwerk).',
+    discoverText: 'Das Wasserrad hebt einen schweren Hammer: Schmieden arbeiten doppelt so schnell.',
+  },
+  {
+    // Runde 3, Phase 10 (PK Epoche 6): Pumpwerke halten die Gruben trocken – +50 % für Bergwerke
+    id: 'pumppower', realm: 'economy', name: 'Pumpwerke', desc: 'Pumpen an Bergwerke verteilen', icon: 'wave', ring: 6, layout: 'list', energy: 'pump',
+    unlock: { flag: 'research:pumps' },
+    tease: { age: 6 },
+    hint: 'Die tiefen Gruben laufen voll Wasser. Erforsche „Pumpwerke“ (Wissen › Handwerk).',
+    discoverText: 'Gusseiserne Rohre und ein Rad: Die Gruben bleiben trocken. Die Pumpwerke öffnen sich.',
   },
   // Lagerung (Runde 3, Phase 2.9, UMBAU-PLAN 2.8): eigener Hauptast im Dorf; jedes Lager schaltet ein Punkt im
   // Forschungszweig Wissen › Lagerung frei

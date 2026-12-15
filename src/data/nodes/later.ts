@@ -33,55 +33,8 @@ export const laterNodes: NodeDef[] = [
     cost: tiered(4, 1.5),
   },
   store('marblestore', 'st_raw', 'Marmorlager', 'marbleyard', 4, 200, 'marblequarry', 'store_marble'),
-  // ---------------------------------------------------------------- Mittelalter: Stahl
-  {
-    id: 'steelworks', category: 'steel', name: 'Stahlhütte', icon: 'fire', hireLabel: 'Bauen', ring: 5,
-    desc: 'Eisen mit Kohle veredelt: 2 Eisen + 2 Kohle → 1 Stahl.',
-    effects: [{ type: 'convert', input: { iron: 2, coal: 2 }, output: { steel: 1 }, perMin: 6 }],
-    cost: bootstrap(5, 2),
-  },
-  {
-    // Runde 3: Renaissance (PK: Steinkohle ab Epoche 6), Umbau in Phase 10
-    id: 'coalpit', category: 'steel', name: 'Kohlenzeche', icon: 'coal', hireLabel: 'Abteufen', ring: 6,
-    desc: 'Tiefe Schächte liefern viel Kohle.',
-    unlock: { node: 'steelworks' },
-    effects: [{ type: 'produce', res: 'coal', perMin: 20 }],
-    cost: tiered(6, 1.5),
-  },
+  // Runde 3, Phase 10: Stahl, Kohle, Papier, Druck und Pulver stehen jetzt in nodes/medieval.ts (volle Ketten der Epochen 5–6)
   store('steelstore', 'st_goods', 'Stahllager', 'steelyard', 5, 200, 'steelworks', 'store_steel'),
-  // ---------------------------------------------------------------- Renaissance: Bücher und Pulver
-  {
-    id: 'papermill', category: 'printing', name: 'Papiermühle', icon: 'scroll', hireLabel: 'Bauen', ring: 6,
-    desc: '3 Holz → 2 Papier.',
-    effects: [{ type: 'convert', input: { logs: 3 }, output: { paper: 2 }, perMin: 6 }],
-    cost: bootstrap(6, 2),
-  },
-  {
-    id: 'printer', category: 'printing', name: 'Druckerei', icon: 'book', hireLabel: 'Bauen', ring: 6,
-    desc: '2 Papier → 1 Buch. Bücher machen auch klüger: +5 % Wissen je Level.',
-    unlock: { stat: 'made:paper', gte: 20 },
-    hint: 'Papier wartet darauf, bedruckt zu werden.',
-    effects: [
-      { type: 'convert', input: { paper: 2 }, output: { books: 1 }, perMin: 4 },
-      { type: 'stat', key: 'prod%:knowledge', amount: 0.05, growth: 1 },
-    ],
-    cost: bootstrap(6, 2.5),
-  },
-  {
-    id: 'saltpeterworks', category: 'printing', name: 'Salpetersiederei', icon: 'ore', hireLabel: 'Bauen', ring: 6,
-    desc: 'Kocht Salpeter aus Erde und Mist.',
-    unlock: { node: 'printer' },
-    effects: [{ type: 'produce', res: 'saltpeter', perMin: 8 }],
-    cost: tiered(6, 1),
-  },
-  {
-    id: 'powdermill', category: 'printing', name: 'Pulvermühle', icon: 'fire', hireLabel: 'Bauen', ring: 6,
-    desc: '2 Salpeter + 1 Kohle → 1 Schießpulver.',
-    unlock: { stat: 'made:saltpeter', gte: 20 },
-    hint: 'Salpeter und Kohle … vorsichtig mischen.',
-    effects: [{ type: 'convert', input: { saltpeter: 2, coal: 1 }, output: { gunpowder: 1 }, perMin: 3 }],
-    cost: tiered(6, 1.5),
-  },
   store('magazinestore', 'st_late', 'Magazin', 'magazine', 6, 200, 'papermill', 'store_magazine'),
   // ---------------------------------------------------------------- Industrie: Dampf und Waren
   {
@@ -132,16 +85,11 @@ export const laterNodes: NodeDef[] = [
   store('tankstore', 'st_late', 'Tanklager', 'tanks', 8, 400, 'oilrig', 'store_tanks'),
   // ---------------------------------------------------------------- Zukunft: Silizium und Fusion
   {
-    id: 'sandpit', category: 'future', name: 'Sandgrube', icon: 'stone', hireLabel: 'Graben', ring: 9,
-    desc: 'Reiner Quarzsand.',
-    effects: [{ type: 'produce', res: 'sand', perMin: 20 }],
-    cost: bootstrap(9, 2),
-  },
-  {
     id: 'siliconworks', category: 'future', name: 'Siliziumwerk', icon: 'ore', hireLabel: 'Bauen', ring: 9,
     desc: '3 Sand + 1 Strom → 1 Silizium.',
-    unlock: { stat: 'made:sand', gte: 50 },
-    hint: 'Sand schmilzt bei großer Hitze …',
+    // Runde 3, Phase 10: Sand gibt es schon ab dem Mittelalter – das Siliziumwerk ist jetzt das erste Glied der Zukunft
+    unlock: { age: 9 },
+    hint: 'Sand schmilzt bei großer Hitze … (Zukunft)',
     effects: [{ type: 'convert', input: { sand: 3, power: 1 }, output: { silicon: 1 }, perMin: 5 }],
     cost: bootstrap(9, 2.5),
   },

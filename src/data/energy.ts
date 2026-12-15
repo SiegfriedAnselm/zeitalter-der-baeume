@@ -24,4 +24,27 @@ export const energy: EnergyDef[] = [
     verbs: ['anschließen', 'angeschlossen'],
     desc: 'Ein Wasserrad am Fluss treibt zwei Gebäude an: Mühle (doppelt so schnell), Blasebalg am Rennofen oder Sägegatter. Es gibt nur vier Plätze am Fluss – wähle gut, wer das Wasser bekommt.',
   },
+  {
+    // Runde 3, Phase 10 (PK 0.2a, Epoche 5): Windmühle – je Mühle zwei Antriebe (ab Level 3 drei …), aber der Wind
+    // schwankt (50–150 %, aus der Spielzeit, ohne Zufall); kein Unterhalt
+    id: 'wind', name: 'Windkraft', unit: 'Windantrieb', units: 'Windantriebe', icon: 'sun', color: '#8ab0c8', age: 5,
+    moreHint: 'Mehr gibt es mit höheren Leveln der Windmühle.',
+    verbs: ['anschließen', 'angeschlossen'],
+    desc: 'Die Windmühle treibt Mühle, Sägewerk, Walkmühle, Zimmerei oder Papiermühle an. Der Wind schwankt zwischen 50 und 150 % – im Mittel bringt er so viel wie ein Wasserrad.',
+    swing: { min: 0.5, max: 1.5, periodSec: 900 },
+  },
+  {
+    // Runde 3, Phase 10 (PK Epoche 5): Hammerwerk am Wasserrad – +100 % für ein Schmiede-Gebäude
+    id: 'hammer', name: 'Hammerwerk', unit: 'Hammer', units: 'Hämmer', icon: 'anvil', color: '#7d8a96', age: 5,
+    moreHint: 'Mehr gibt es mit höheren Leveln des Hammerwerks.',
+    verbs: ['anschließen', 'angeschlossen'],
+    desc: 'Ein schwerer Hammer am Wasserrad schlägt für eine Schmiede: Stahlschmiede, Grobschmiede, Waffenschmied, Zeugschmiede, Plattnerei oder Walkmühle arbeiten doppelt so schnell.',
+  },
+  {
+    // Runde 3, Phase 10 (PK Epoche 6): Pumpwerk – +50 % für Bergwerke und die Pulvermühle
+    id: 'pump', name: 'Pumpwerke', unit: 'Pumpe', units: 'Pumpen', icon: 'wave', color: '#4a7a9a', age: 6,
+    moreHint: 'Mehr gibt es mit höheren Leveln des Pumpwerks.',
+    verbs: ['anschließen', 'angeschlossen'],
+    desc: 'Pumpen halten die Gruben trocken: Kohlemine, Eisen-, Blei- und Goldmine, Schwefelgrube und Pulvermühle arbeiten um die Hälfte schneller.',
+  },
 ];

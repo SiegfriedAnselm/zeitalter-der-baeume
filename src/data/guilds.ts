@@ -50,11 +50,17 @@ export const jobOfNode: Record<string, string> = {
   // Runde 3, Phase 6: neue Gebäude der Eisenzeit (Berufsbaum Epoche 4); Träger außerhalb des Baums
   forge: 'smith', leadmine: 'foreman', leadsmelter: 'ironworker', mill: 'miller', bakery: 'miller', smokehouse: 'smoker',
   potashworks: 'smoker', cartwright: 'wheelwright', roadworks: 'builder', porters: 'porter',
-  // Epoche 5–9
-  steelworks: 'steelsmith', blastfurnace: 'steelsmith', coalpit: 'coalminer', papermill: 'papermaker',
-  printer: 'printer', saltpeterworks: 'saltpeterman', powdermill: 'powdermaker',
+  // Runde 3, Phase 10: Epoche 5–6 (Berufsbaum, REZEPTE.md)
+  oatfield: 'horsebreeder', stud: 'horsebreeder', sheepfarm: 'shepherd',
+  dyegarden: 'dyer', fullingmill: 'dyer', dyeworks: 'dyer',
+  sandpit: 'minemaster', limekiln: 'mastermason', mortarmixer: 'mastermason', glassworks: 'glassblower', lensgrinder: 'glassblower',
+  glueworks: 'saddler', joiner: 'carpenter', pitchworks: 'steelsmith', b_windmill: 'carpenter',
+  steelworks: 'steelsmith', bellfoundry: 'steelsmith', hammerworks: 'steelsmith', coalpit: 'coalminer', pumpworks: 'coalminer',
+  blastfurnace: 'cannonfounder', cannonfoundry: 'cannonfounder', platery: 'armorsmith', bowmaker: 'bowyer', gunsmith: 'gunsmith',
+  papermill: 'papermaker', inkworks: 'printer', printer: 'printer', saltpeterworks: 'saltpeterman', sulfurpit: 'powdermaker', powdermill: 'powdermaker',
+  // Epoche 7–9
   steamengine: 'engineer', factory: 'engineer', oilrig: 'oilworker', refinery: 'chemist', powerplant: 'powerworker',
-  sandpit: 'rawtech', siliconworks: 'chemist', chipfab: 'cleanroomtech', fusion: 'fusiontech',
+  siliconworks: 'chemist', chipfab: 'cleanroomtech', fusion: 'fusiontech',
   m_militia: 'militia',
   // Runde 3, Phase 3.6: Bauplätze im Rathaus
   b_townhall: 'buildworker',
@@ -71,12 +77,23 @@ export const jobOfNode: Record<string, string> = {
  */
 export const jobFromAge: Record<string, Record<number, string>> = {
   campfire: { 2: 'storyteller' },
-  b_hospital: { 3: 'herbalist', 4: 'barber' },
+  b_hospital: { 3: 'herbalist', 4: 'barber', 5: 'apothecary', 6: 'doctor' },
   potworks: { 3: 'potter' }, brickkiln: { 3: 'potter' },
   ancestorfire: { 3: 'seer' },
   carts: { 4: 'carter' },
   cattle: { 4: 'breeder' }, shepherd: { 4: 'breeder' },
   weaver: { 4: 'clothier' },
+  // Runde 3, Phase 10: Berufe der Epochen 5–6 an bestehenden Linien (jeder Beruf bis Epoche 6 hat einen Arbeitsplatz)
+  weaponsmith: { 5: 'weaponsmith' },
+  shrine: { 5: 'astrologer', 6: 'occultist' },
+  bakery: { 5: 'baker', 6: 'brewer' },
+  smokehouse: { 5: 'storekeeper' },
+  library: { 5: 'monk' },
+  priests: { 6: 'preacher' },
+  stud: { 6: 'animalbreeder' },
+  cartwright: { 6: 'coachman' },
+  joiner: { 6: 'shipwright' },
+  sandpit: { 8: 'rawtech' },
 };
 
 /** Stufen eines Knotens mit ihrer Epoche und ihrem Beruf (Stufe I = Grundberuf, danach nach `jobFrom`). */

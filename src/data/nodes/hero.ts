@@ -265,14 +265,16 @@ export const heroNodes: NodeDef[] = [
     desc: 'Jede Stufe ist eine neue Waffe ihres Zeitalters.',
     tierNames: ['Keule', 'Steinbeil', 'Bronzeschwert', 'Eisenklinge', 'Stahlschwert', 'Rapier', 'Säbel', 'Kampfmesser', 'Plasmaklinge', 'Runenklinge'],
     effects: [{ type: 'stat', key: 'hero.atk', amount: 8 }],
-    cost: { tiers: [{ logs: 15, stone: 10 }, { blocks: 6, stoneaxe: 3 }, { bronze: 6, chisel: 3 }, { iron: 6, coins: 2, swords: 3 }] },
+    // Runde 3, Phase 10: Stahlschwert (Epoche 5) und Rapier mit Hellebarde für die Leibwache (Epoche 6)
+    cost: { tiers: [{ logs: 15, stone: 10 }, { blocks: 6, stoneaxe: 3 }, { bronze: 6, chisel: 3 }, { iron: 6, coins: 2, swords: 3 }, { steel: 8, coins: 4, swords: 3 }, { steel: 12, books: 4, halberd: 3 }] },
   },
   {
     id: 'g_weapon_r', category: 'hero_gear', name: 'Waffe', icon: 'bow', unlock: ranged, tease: ranged, sockets: 1,
     desc: 'Jede Stufe ist eine neue Fernwaffe ihres Zeitalters.',
     tierNames: ['Schleuder', 'Speerschleuder', 'Kurzbogen', 'Kompositbogen', 'Langbogen', 'Muskete', 'Büchse', 'Gewehr', 'Lasergewehr', 'Sternenbogen'],
     effects: [{ type: 'stat', key: 'hero.atk', amount: 7 }],
-    cost: { tiers: [{ logs: 15, stone: 10 }, { planks: 8, scraper: 3, arrowheads: 10 }, { bronze: 6, bows: 2, arrows: 10 }, { iron: 6, coins: 2, bows: 3, arrows: 15 }] },
+    // Runde 3, Phase 10: Langbogen (Epoche 5) und Muskete (Epoche 6)
+    cost: { tiers: [{ logs: 15, stone: 10 }, { planks: 8, scraper: 3, arrowheads: 10 }, { bronze: 6, bows: 2, arrows: 10 }, { iron: 6, coins: 2, bows: 3, arrows: 15 }, { steel: 6, coins: 4, longbow: 3 }, { steel: 10, books: 4, musket: 3 }] },
   },
   {
     id: 'g_armor', category: 'hero_gear', name: 'Rüstung', icon: 'shield', unlock: hasClass, sockets: 2,
@@ -282,7 +284,8 @@ export const heroNodes: NodeDef[] = [
       { type: 'stat', key: 'hero.hp', amount: 30 },
       { type: 'stat', key: 'hero.armor', amount: 1 },
     ],
-    cost: { tiers: [{ logs: 20, food: 20 }, { planks: 8, armor: 2 }, { bronze: 8, armor: 3 }, { iron: 8, coins: 3, armor: 3 }] },
+    // Runde 3, Phase 10: Kettenhemd (Epoche 5) und Kürass (Epoche 6)
+    cost: { tiers: [{ logs: 20, food: 20 }, { planks: 8, armor: 2 }, { bronze: 8, armor: 3 }, { iron: 8, coins: 3, armor: 3 }, { steel: 8, coins: 4, chainmail: 3 }, { steel: 12, books: 4, cuirass: 3 }] },
   },
   // Runde 3, Phase 9 (SPIELDESIGN 11): Schmuck – drei Stücke, jedes Level würfelt einen Bonus (Neuwürfeln mit Ruhm)
   {

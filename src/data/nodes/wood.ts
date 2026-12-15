@@ -51,7 +51,7 @@ export const woodNodes: NodeDef[] = [
     hint: 'Holz allein baut noch kein Haus. (Jungsteinzeit)',
     discoverText: 'Das Holz liegt bereit. Ein Sägewerk könnte daraus Bretter machen.',
     // Runde 3, Phase 6: Ein Wasserrad treibt das Sägegatter (+50 %)
-    energy: { water: 0.5 },
+    energy: { water: 0.5, wind: 0.5 },
     effects: [{ type: 'convert', input: { logs: 1 }, output: { planks: 2 }, perMin: 12 }],
     // Ab Level 2 zusätzlich Steine (Fundament, Schleifsteine) und Seile (Balken binden); ×1,8 als erstes Verarbeitungsglied
     cost: { tiers: [{ logs: 30 }, { stoneaxe: 6, blocks: 4 }, { iron: 6, coins: 3 }], second: { stone: 4, ropes: 1 } },

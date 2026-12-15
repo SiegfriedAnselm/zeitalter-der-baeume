@@ -134,6 +134,12 @@ export interface UnitDef {
   node?: Id;
   /** Ausbildung je Soldat: Zeit (s), Kosten, Ausrüstung (nur für „ausgerüstet“). */
   train?: { sec: number; cost: Record<Id, number>; gear: Record<Id, number> };
+  /**
+   * Runde 3, Phase 10 (PK Anhang B): laufender Bedarf je Soldat und Welle (Hafer für Ritter, Pulver und Kugeln für
+   * Musketiere …), beim Wellenstart verbraucht wie die Munition der Türme. Fehlt er, kämpft die Einheit mit
+   * `balance.fort.noAmmo`.
+   */
+  ammo?: Record<Id, number>;
 }
 
 /** Miliz: Bewohner mit Arbeitsplatz `node` kämpfen mit. Werte je Bewohner, × `ageGrowth` je Epoche ab `ageFrom` (Standard 2). */
@@ -543,8 +549,10 @@ export function defenders(g: Game, heroAlive = true, armyFrac = 1, hungry = fals
     for (const u of c.units) {
       const us = unitStats(g, u);
       if (us.size <= 0) continue;
+      // Runde 3, Phase 10: fehlt der Bedarf (Hafer, Pulver, Kugeln), kämpft die Truppe schwächer wie ein Turm ohne Munition
+      const sup = u.ammo ? g.balance.fort.noAmmo + (1 - g.balance.fort.noAmmo) * Math.max(0, Math.min(1, ammo?.['u:' + u.id] ?? 1)) : 1;
       out.push({
-        id: 'u:' + u.id, name: u.name, dps: us.dps * (0.3 + 0.7 * armyFrac) * food, range: us.range,
+        id: 'u:' + u.id, name: u.name, dps: us.dps * (0.3 + 0.7 * armyFrac) * food * sup, range: us.range,
         targets: Math.max(1, Math.ceil(us.size / 4)), antiAir: us.antiAir, airMult: 1, armorPen: 0, slow: 0, aura: 0,
         dmgType: u.dmg, auraType: u.dmg, cls: u.cls, ranged: !!u.range, detect: 0,
       });

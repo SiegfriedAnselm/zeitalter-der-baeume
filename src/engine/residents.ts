@@ -235,7 +235,23 @@ export function slotsOf(g: Game, id: Id): number {
   // Runde 3, Phase 3.6: Plätze je erreichter Epoche (Bauarbeiter im Rathaus)
   if (def.slotsByAge) return def.slotsByAge[Math.min(g.state.age, def.slotsByAge.length) - 1] ?? 0;
   // Runde 3, Phase 3: Teamjob – je Platz Hauptkraft und Gehilfe
-  return st.tier * g.balance.residents.slotsPerTier * (def.team ? 2 : 1);
+  // Runde 3, Phase 10: `teamPairs` Teamjob-Plätze je Stufe (z. B. zwei Zweimann-Sägen)
+  return st.tier * g.balance.residents.slotsPerTier * (def.team ? 2 * (def.teamPairs ?? 1) : 1);
+}
+
+/**
+ * Runde 3, Phase 10 (Meilenstein 5 → 6): voll besetzte Teamjob-Plätze – je Paar aus zwei arbeitenden Bewohnern
+ * (Hauptkraft und Gehilfe) an einem laufenden Teamjob-Gebäude ein Platz.
+ */
+export function teamsAtWork(g: Game): number {
+  let n = 0;
+  for (const def of g.content.nodes) {
+    if (!def.team || !g.isActive(def.id) || g.load(def.id) <= 0) continue;
+    const slots = slotsOf(g, def.id);
+    const working = assignedTo(g, def.id).filter((r) => !isWounded(g, r)).length;
+    n += Math.floor(Math.min(slots, working) / 2);
+  }
+  return n;
 }
 
 /** Alle Bewohner mit diesem Arbeitsplatz (auch verwundete – ihr Platz bleibt reserviert). */
@@ -567,6 +583,11 @@ export function autoAssign(g: Game): number {
     // sonst nähme die Automatik der Produktion Arbeitskräfte weg, die nichts zu bauen haben
     if (def.builders && g.state.build.queue.length <= assignedTo(g, id).filter((r) => !isWounded(g, r)).length) continue;
     const idle = g.state.residents.list.filter((r) => r.at === null && !isWounded(g, r));
+    // Runde 3, Phase 10: Teamjobs nur paarweise besetzen – einer allein leistet nichts (ein Partner wartet schon: einer reicht)
+    if (def.team) {
+      const here = assignedTo(g, id).filter((r) => !isWounded(g, r)).length;
+      if (here % 2 === 0 && idle.length < 2) continue;
+    }
     if (idle.length) {
       // Runde 3, Phase 3: wer im Beruf das höchste Level hat (Hauptberuf zuerst), dann die meiste Erfahrung
       idle.sort((a, b) => jobLevel(g, b, job) - jobLevel(g, a, job) || (b.xp[job] ?? 0) - (a.xp[job] ?? 0) || a.id - b.id);

@@ -128,7 +128,7 @@ export const foodNodes: NodeDef[] = [
     tease: { age: 4 },
     hint: 'Körner zwischen zwei Steinen … (Eisenzeit, Feld Level 3)',
     discoverText: 'Ein Mahlstein dreht sich: Die Mühle macht Mehl.',
-    energy: { ox: 0.5, water: 1 },
+    energy: { ox: 0.5, water: 1, wind: 1 },
     effects: [{ type: 'convert', input: { grain: 3 }, output: { flour: 2 }, byproducts: { chaff: 1 }, perMin: 2 }],
     cost: { tiers: [{ blocks: 40, planks: 40, ropes: 20 }, { iron: 15, nails: 40 }] },
   },

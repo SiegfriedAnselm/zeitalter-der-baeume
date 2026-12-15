@@ -61,6 +61,7 @@ export const ironNodes: NodeDef[] = [
   {
     id: 'ironmine', category: 'iron', name: 'Eisenmine', icon: 'ore', hireLabel: 'Graben',
     desc: 'Fördert rostrotes Eisenerz.',
+    energy: { pump: 0.5 },
     effects: [{ type: 'produce', res: 'ironOre', perMin: 8 }],
     cost: { tiers: [{ chisel: 30, blocks: 30 }, { iron: 20, coins: 10 }] },
   },
@@ -85,6 +86,7 @@ export const ironNodes: NodeDef[] = [
     unlock: { stat: 'made:pigIron', gte: 4 },
     hint: 'Das Roheisen ist voller Schlacke – es muss ausgeschmiedet werden.',
     discoverText: 'Hammer, Amboss, Glut: Die Grobschmiede macht aus Roheisen Eisenbarren und Nägel.',
+    energy: { hammer: 1 },
     effects: [
       { type: 'convert', input: { pigIron: 2, coal: 1 }, output: { iron: 2 }, perMin: 1.25 },
       { type: 'convert', input: { iron: 1 }, output: { nails: 10 }, perMin: 1.25 },
@@ -93,14 +95,15 @@ export const ironNodes: NodeDef[] = [
     cost: { tiers: [{ blocks: 40, bellows: 6, coal: 20 }, { iron: 30, coins: 10 }] },
   },
   {
-    // Runde 3: Renaissance (PK: Gusseisen), Umbau in Phase 10
+    // Runde 3, Phase 10 (PK Epoche 6): Der Hochofen gießt Gusseisen aus Erz und Steinkohle (für Kanonen, Kugeln, Pumpen)
     id: 'blastfurnace', category: 'iron', name: 'Hochofen', icon: 'tower', hireLabel: 'Bauen', ring: 6,
-    desc: 'Größer und heißer: drei Eisenerz und eine Kohle werden zu zwei Eisen.',
-    unlock: { stat: 'made:iron', gte: 60 },
-    hint: 'Ein höherer Ofen wäre heißer …',
-    discoverText: 'Baumeister schlagen einen Hochofen vor – mehr Eisen aus weniger Erz.',
-    effects: [{ type: 'convert', input: { ironOre: 3, coal: 1 }, output: { iron: 2 }, perMin: 2 }],
-    cost: { tiers: [{ iron: 50, blocks: 60 }, { iron: 40, coins: 20 }] },
+    desc: 'Größer und heißer: drei Eisenerz und zwei Steinkohle werden zu zwei Gusseisen; viel Schlacke fließt ab. Gusseisen brauchen Kanonengießerei und Pumpwerk. Mit Wasserrad oder Pumpwerk am Gebläse +50 %.',
+    unlock: { all: [{ age: 6 }, { stat: 'made:hardcoal', gte: 20 }] },
+    hint: 'Mit Steinkohle würde ein höherer Ofen flüssiges Eisen geben. (Renaissance, Kohlemine)',
+    discoverText: 'Der Hochofen wird angeblasen – flüssiges Gusseisen!',
+    energy: { water: 0.5, pump: 0.5 },
+    effects: [{ type: 'convert', input: { ironOre: 3, hardcoal: 2 }, output: { castiron: 2 }, byproducts: { slag: 2 }, perMin: 1.5 }],
+    cost: { tiers: [{ iron: 50, blocks: 60, hardcoal: 30 }, { books: 20, castiron: 40 }] },
   },
   {
     // Runde 3, Phase 6 (PK Epoche 4): Blei – selten, für Rohre, Schleuderblei und Dächer
@@ -109,6 +112,7 @@ export const ironNodes: NodeDef[] = [
     unlock: { all: [{ age: 4 }, { node: 'forge' }] },
     hint: 'Im Eisenberg glänzt noch ein anderes Erz. (Grobschmiede)',
     discoverText: 'Bleiglanz im Berg: Die Bleimine öffnet sich.',
+    energy: { pump: 0.5 },
     effects: [{ type: 'produce', res: 'leadOre', perMin: 3 }],
     cost: { tiers: [{ chisel: 20, blocks: 30, ropes: 20 }, { iron: 20, coins: 10 }] },
   },
@@ -137,6 +141,7 @@ export const goldNodes: NodeDef[] = [
     unlock: { stat: 'made:gold', gte: 15 },
     hint: 'Das Gold im Fluss kommt irgendwoher …',
     discoverText: 'Die Goldkörner führen zu einer Ader im Berg.',
+    energy: { pump: 0.5 },
     effects: [{ type: 'produce', res: 'gold', perMin: 5 }],
     cost: { tiers: [{ iron: 40, pickaxe: 10 }, { iron: 30, coins: 20 }] },
   },

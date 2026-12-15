@@ -1907,6 +1907,71 @@ try {
     await shot('aufstieg-e5');
     console.log('Aufstieg:', await page.evaluate(() => document.querySelector('.agereq')?.parentElement?.textContent?.slice(0, 600)));
   }
+  if (scenario === 'mittelalter') {
+    // Runde 3, Phase 10: Mittelalter und Renaissance – Gestüt, Zimmerei (Teamjob), Windkraft, Druckerei, Forschung mit
+    // Büchern, Aufstieg E6/E7
+    await page.evaluate(() => {
+      const s = (window as any).__store;
+      const g = s.game;
+      const D = g.res('trees').constructor;
+      g.state.flags.waveSeen = '1';
+      g.state.age = 6;
+      for (const r of g.content.research) if (r.ring <= 5) { g.state.research.done[r.id] = 0; g.state.flags['research:' + r.id] = '1'; }
+      for (const id of ['field', 'well', 'mill', 'oatfield', 'stud', 'joiner', 'b_windmill', 'hammerworks', 'steelworks', 'waterwheel1', 'fullingmill', 'papermill', 'inkworks', 'printer', 'glueworks', 'dyegarden', 'b_barracks', 'b_stable', 'u_knight']) g.setStage(id, 1, 2);
+      for (const [r, v] of [['oats', 60], ['chaff', 40], ['water', 60], ['logs', 60], ['nails', 100], ['paper', 30], ['ink', 10], ['leather', 20], ['glue', 20], ['books', 3], ['knowledge', 5e4], ['iron', 60], ['coal', 60]] as const) g.setRes(r, new D(v));
+      const rs = g.state.residents;
+      while (rs.list.length < 12) rs.list.push({ id: rs.nextId++, name: ['Agnes', 'Bodo', 'Clara', 'Dietrich', 'Edda', 'Hagen', 'Ida', 'Kuno', 'Lene', 'Mats', 'Nele', 'Otto'][rs.list.length], female: rs.list.length % 2 === 0, at: null, xp: {} });
+      rs.auto = false;
+      for (const r of rs.list.slice(0, 3)) { r.at = 'joiner'; r.fixed = true; }
+      for (const r of rs.list.slice(3, 5)) { r.at = 'printer'; r.fixed = true; }
+      g.state.army.units.knight = { plain: 2, geared: 1 };
+      g.state.time = 400;
+      g.recompute();
+      g.setEnergy('mill', 'wind');
+      g.setEnergy('steelworks', 'hammer');
+      g.checkDiscoveries(true);
+      g.simulate(120);
+      g.drainEvents();
+      s.toasts = [];
+      s.go({ level: 3, realm: 'resources', cat: 'horses' });
+      s.emit();
+    });
+    await sleep(1200);
+    await shot('gestuet-kette');
+    await page.evaluate(() => (window as any).__store.select({ kind: 'node', id: 'stud' }));
+    await sleep(800);
+    await shot('gestuet-blatt');
+    await page.evaluate(() => {
+      const s = (window as any).__store;
+      s.select(null);
+      s.go({ level: 3, realm: 'resources', cat: 'joinery' });
+      s.select({ kind: 'node', id: 'joiner' });
+    });
+    await sleep(900);
+    await shot('zimmerei-teamjob');
+    await page.evaluate(() => {
+      const s = (window as any).__store;
+      s.select(null);
+      s.go({ level: 3, realm: 'economy', cat: 'windpower' });
+    });
+    await sleep(1000);
+    await shot('windkraft');
+    await page.evaluate(() => (window as any).__store.go({ level: 3, realm: 'economy', cat: 'hammerpower' }));
+    await sleep(1000);
+    await shot('hammerwerk');
+    await page.evaluate(() => (window as any).__store.go({ level: 3, realm: 'resources', cat: 'printing' }));
+    await sleep(1000);
+    await shot('buecher-pulver');
+    await page.evaluate(() => (window as any).__store.go({ level: 3, realm: 'knowledge', cat: 'r_science' }));
+    await sleep(1000);
+    await shot('forschung-buecher');
+    await page.evaluate(() => (window as any).__store.select({ kind: 'village' }));
+    await sleep(800);
+    await page.evaluate(() => document.querySelector('.agereq')?.scrollIntoView({ block: 'start' }));
+    await sleep(300);
+    await shot('aufstieg-e7');
+    console.log('Aufstieg:', await page.evaluate(() => document.querySelector('.agereq')?.parentElement?.textContent?.slice(0, 600)));
+  }
   if (scenario === 'befoerdern') {
     // Runde 3, Phase 6.3: Einhandbedienung (Mitte zurück, Übersicht/Bewohner unten), Truppen befördern, Miliz-Ränge
     await page.evaluate(() => {

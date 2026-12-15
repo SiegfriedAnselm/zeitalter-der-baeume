@@ -376,9 +376,11 @@ export function v19to20(s: any, content: Content): any {
       if (s.discovered?.['gj_' + old] !== undefined && discovered['gj_' + nj] === undefined) discovered['gj_' + nj] = s.discovered['gj_' + old];
       if (s.viewed?.['gj_' + old]) viewed['gj_' + nj] = true;
     }
-    // Alte Kennungen, die es nicht mehr gibt, entfernen
-    if (!profs.has(old) || !content.nodes.some((n) => n.job === old)) {
-      for (const key of Object.keys(nodes)) if (key === `guild_${old}` || key.startsWith(`guild_${old}_t`) || key.startsWith(`talent_${old}_`)) if (!content.nodes.some((n) => n.id === key)) delete nodes[key];
+    // Alte Kennungen, die es nicht mehr gibt, entfernen. Runde 3, Phase 10: auch wenn die Kennung später wieder einen
+    // Beruf bezeichnet (Zimmermann der Epoche 5), aber hier auf andere Berufe umgezogen ist – sonst bliebe die alte Gilde
+    const moved = !set.has(old);
+    if (moved || !profs.has(old) || !content.nodes.some((n) => n.job === old)) {
+      for (const key of Object.keys(nodes)) if (key === `guild_${old}` || key.startsWith(`guild_${old}_t`) || key.startsWith(`talent_${old}_`)) if (moved || !content.nodes.some((n) => n.id === key)) delete nodes[key];
     }
   }
   const text = 'Neu: Berufe und Berufslinien. Bewohner haben jetzt Level 1–5 je Tätigkeit, ab Level 4 einen Hauptberuf und können befördert werden (Gilden › Berufsbaum).';

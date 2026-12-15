@@ -47,17 +47,6 @@ export const buildingNodes: NodeDef[] = [
     cost: { tiers: [{ planks: 50, stone: 50 }, { blocks: 30, bronze: 10 }, { iron: 20, blocks: 40 }] },
   },
   {
-    // Runde 3: Windkraft gehört ins Mittelalter (PK); die Mühle der Eisenzeit kommt in Phase 6
-    id: 'b_windmill', category: 'b_village', name: 'Windmühle', icon: 'wheat', hireLabel: 'Bauen', ring: 5,
-    desc: 'Mahlt das Korn der Felder: +10 % Nahrung je Level.',
-    unlock: { age: 5 },
-    hint: 'Ab dem Mittelalter.',
-    effects: [
-      { type: 'stat', key: 'prod%:food', amount: 0.1, growth: 1 },
-    ],
-    cost: { tiers: [{ planks: 80, steel: 10 }, { iron: 10, books: 6 }, { iron: 30, coins: 10 }] },
-  },
-  {
     id: 'b_workshop', category: 'b_village', name: 'Werkstatt', icon: 'hammer', hireLabel: 'Bauen', ring: 4,
     desc: '−4 % Kosten aller Knoten je Level. Baut später Kriegsgerät.',
     unlock: { age: 4 },

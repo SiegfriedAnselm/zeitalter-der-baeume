@@ -350,7 +350,42 @@ export const research: ResearchDef[] = [
     eureka: { cond: { node: 'library', tier: 3 }, text: 'Bibliothek auf Stufe III' },
     effects: [{ type: 'stat', key: 'research%', amount: 0.1 }],
   },
+  // Runde 3, Phase 10: Windmühle, Hammerwerk, Pferdezucht (Heureka aus anderen Bäumen)
+  {
+    id: 'windmills', category: 'r_craft', ring: 5, name: 'Windmühlen', icon: 'sun', knowledge: 1e4, time: 2400, requires: ['waterwheel'],
+    desc: 'Öffnet die Windkraft (Wirtschaft) und die Windmühle.',
+    eureka: { cond: { node: 'fullingmill', level: 3 }, text: 'Walkmühle auf Level 3' },
+    effects: [{ type: 'stat', key: 'energy%:wind', amount: 0.1 }],
+  },
+  {
+    id: 'hammermill', category: 'r_craft', ring: 5, name: 'Hammerwerk', icon: 'anvil', knowledge: 1.2e4, time: 2700, requires: ['waterwheel'],
+    desc: 'Öffnet das Hammerwerk (Wirtschaft): schwere Hämmer am Wasserrad für die Schmieden.',
+    eureka: { cond: { stat: 'made:steel', gte: 100 }, text: '100 Stahl geschmiedet' },
+    effects: [{ type: 'stat', key: 'energy%:hammer', amount: 0.1 }],
+  },
+  {
+    id: 'horsebreeding', category: 'r_society', ring: 5, name: 'Pferdezucht', icon: 'horse', knowledge: 1e4, time: 2400,
+    desc: '+10 % Hafer und Pferde.',
+    eureka: { cond: { node: 'b_stable', level: 5 }, text: 'Stall auf Level 5' },
+    effects: [
+      { type: 'stat', key: 'prod%:oats', amount: 0.1 },
+      { type: 'stat', key: 'prod%:horse', amount: 0.1 },
+    ],
+  },
   // ---------------------------------------------------------------- Renaissance
+  // Runde 3, Phase 10: Optik (Linsen) und Pumpwerke
+  {
+    id: 'optics', category: 'r_science', ring: 6, name: 'Optik', icon: 'target', knowledge: 5e4, time: 3600, requires: ['education'],
+    desc: 'Öffnet die Linsenschleiferei: Fernrohr, Wachturm, Lesebrillen.',
+    eureka: { cond: { stat: 'made:glass', gte: 50 }, text: '50 Glas geblasen' },
+    effects: [{ type: 'stat', key: 'prod%:glass', amount: 0.1 }],
+  },
+  {
+    id: 'pumps', category: 'r_craft', ring: 6, name: 'Pumpwerke', icon: 'wave', knowledge: 5e4, time: 3600, requires: ['waterwheel'],
+    desc: 'Öffnet die Pumpwerke (Wirtschaft): trockene Gruben, schnellere Bergwerke.',
+    eureka: { cond: { node: 'coalpit', level: 3 }, text: 'Kohlemine auf Level 3' },
+    effects: [{ type: 'stat', key: 'energy%:pump', amount: 0.1 }],
+  },
   {
     id: 'printingpress', category: 'r_science', ring: 6, name: 'Buchdruck', icon: 'book', knowledge: 6e4, time: 4500, requires: ['education'],
     desc: '+10 % Wissen.',

@@ -87,10 +87,10 @@ Alte Turmtypen vor Phase 8 (Migration v29 → v30 auf Kern 1–8): tw_wood, tw_b
 | s_brickkiln | Brennofen | Stadt | 17.4° | 36.9 m | 3.2 m | 2 | brickkiln | brickkiln |
 | s_pottery | Töpferei | Stadt | 27.6° | 36.9 m | 3.2 m | 2 | potworks | pottery |
 | s_polisher | Steinschleiferei | Stadt | 37.7° | 36.9 m | 3.2 m | 4 | polisher | Platzhalter |
-| s_limekiln | Kalkofen | Stadt | 6.2° | 43.6 m | 3.2 m | 5 | *geplant:* limekiln | Platzhalter |
-| s_mortar | Mörtelmischer | Stadt | 17.1° | 43.6 m | 3.2 m | 5 | *geplant:* mortarmixer | Platzhalter |
-| s_glass | Glashütte | Stadt | 27.9° | 43.6 m | 3.2 m | 6 | *geplant:* glassworks | Platzhalter |
-| s_lens | Schleiferei | Stadt | 38.8° | 43.6 m | 3.2 m | 6 | *geplant:* lensgrinder | Platzhalter |
+| s_limekiln | Kalkofen | Stadt | 6.2° | 43.6 m | 3.2 m | 5 | limekiln | Platzhalter |
+| s_mortar | Mörtelmischer | Stadt | 17.1° | 43.6 m | 3.2 m | 5 | mortarmixer | Platzhalter |
+| s_glass | Glashütte | Stadt | 27.9° | 43.6 m | 3.2 m | 6 | glassworks | Platzhalter |
+| s_lens | Schleiferei | Stadt | 38.8° | 43.6 m | 3.2 m | 6 | lensgrinder | Platzhalter |
 | s_theater | Theater | Stadt | 5.4° | 50.3 m | 3.2 m | 4 | theater | Platzhalter |
 | s_artists | Bildhauer | Stadt | 13.9° | 50.3 m | 3.2 m | 4 | artists | Platzhalter |
 | s_schools | Volksbildung | Stadt | 22.5° | 50.3 m | 3.2 m | 4 | schools | Platzhalter |
@@ -100,7 +100,7 @@ Alte Turmtypen vor Phase 8 (Migration v29 → v30 auf Kern 1–8): tw_wood, tw_b
 | r_quarry | Steinbruch | Ring | 22.5° | 68 m | 8 m | 2 | quarry | quarry |
 | r_clay | Lehmgrube | Ring | 37° | 68 m | 8 m | 2 | claypit | claypit |
 | r_marble | Marmorbruch | Ring | 6.3° | 86 m | 8 m | 4 | marblequarry | Platzhalter |
-| r_sand | Sandgrube | Ring | 17.1° | 86 m | 8 m | 9 | sandpit | Platzhalter |
+| r_sand | Sandgrube | Ring | 17.1° | 86 m | 8 m | 5 | sandpit | Platzhalter |
 | r_gravel | Steinbrecher | Ring | 27.9° | 86 m | 8 m | 7 | *geplant:* gravelcrusher | Platzhalter |
 | r_pyramid | Pyramide | Ring | 38.7° | 86 m | 8 m | 4 | w_pyramid | Platzhalter |
 | r_cement | Zementwerk | Ring | 3.5° | 99 m | 4.5 m | 7 | *geplant:* cementworks | Platzhalter |
@@ -118,7 +118,7 @@ Alte Turmtypen vor Phase 8 (Migration v29 → v30 auf Kern 1–8): tw_wood, tw_b
 | s_erz_res1 | Bleihütte | Stadt | 81.1° | 30.2 m | 3.2 m | 4 | leadsmelter | smelter |
 | s_smelter | Schmelze | Stadt | 52.3° | 36.9 m | 3.2 m | 3 | smelter | smelter |
 | s_foundry | Gießerei | Stadt | 62.4° | 36.9 m | 3.2 m | 3 | foundry | smelter |
-| s_bellfoundry | Glockengießerei | Stadt | 72.6° | 36.9 m | 3.2 m | 5 | *geplant:* bellfoundry | Platzhalter |
+| s_bellfoundry | Glockengießerei | Stadt | 72.6° | 36.9 m | 3.2 m | 5 | bellfoundry | Platzhalter |
 | s_banesmith | Bannschmiede | Stadt | 82.7° | 36.9 m | 3.2 m | 10 | *geplant:* banesmith | Platzhalter |
 | s_wire | Drahtzieherei | Stadt | 51.2° | 43.6 m | 3.2 m | 8 | *geplant:* wiredrawing | Platzhalter |
 | s_cable | Kabelwerk | Stadt | 62.1° | 43.6 m | 3.2 m | 8 | *geplant:* cableworks | Platzhalter |
@@ -156,7 +156,7 @@ Alte Turmtypen vor Phase 8 (Migration v29 → v30 auf Kern 1–8): tw_wood, tw_b
 | s_steelworks | Stahlschmiede | Stadt | 127.7° | 36.9 m | 3.2 m | 5 | steelworks | Platzhalter |
 | s_mint | Münzprägung | Stadt | 96.2° | 43.6 m | 3.2 m | 4 | mint | mint |
 | s_blastfurnace | Hochofen | Stadt | 107.1° | 43.6 m | 3.2 m | 6 | blastfurnace | Platzhalter |
-| s_hammer | Hammerwerk (auch: Schmiede am Wasserrad) | Stadt | 117.9° | 43.6 m | 3.2 m | 5 | *geplant:* hammerworks | Platzhalter |
+| s_hammer | Hammerwerk (auch: Schmiede am Wasserrad) | Stadt | 117.9° | 43.6 m | 3.2 m | 5 | hammerworks | Platzhalter |
 | s_cartwright | Wagnerei | Stadt | 128.8° | 43.6 m | 3.2 m | 4 | cartwright | workshop |
 | s_roads | Wegebau | Stadt | 95.4° | 50.3 m | 3.2 m | 4 | roadworks | stonepile |
 | s_conveyor | Förderband | Stadt | 103.9° | 50.3 m | 3.2 m | 7 | conveyor | Platzhalter |
@@ -168,7 +168,7 @@ Alte Turmtypen vor Phase 8 (Migration v29 → v30 auf Kern 1–8): tw_wood, tw_b
 | r_goldmine | Goldmine | Ring | 127° | 68 m | 8 m | 4 | goldmine | mine |
 | r_dome | Dom (Wunder) | Ring | 96.3° | 86 m | 8 m | 6 | w_dome | Platzhalter |
 | r_palace | Palast (Wunder) | Ring | 107.1° | 86 m | 8 m | 7 | w_palace | Platzhalter |
-| r_stud | Gestüt | Ring | 117.9° | 86 m | 8 m | 5 | *geplant:* stud | Platzhalter |
+| r_stud | Gestüt | Ring | 117.9° | 86 m | 8 m | 5 | stud | Platzhalter |
 | l_ley1 | Ley-Brunnen | Ring | 128.7° | 86 m | 8 m | 10 | *geplant:* leywell | Platzhalter |
 | r_steam | Kessel | Ring | 93.5° | 99 m | 4.5 m | 7 | steamengine | Platzhalter |
 | r_factory | Maschinenbau | Ring | 99.8° | 99 m | 4.5 m | 7 | factory | Platzhalter |
@@ -189,14 +189,14 @@ Alte Turmtypen vor Phase 8 (Migration v29 → v30 auf Kern 1–8): tw_wood, tw_b
 | s_bowyer | Bogenbauer | Stadt | 171.8° | 36.9 m | 3.2 m | 3 | bowyer | workshop |
 | s_armorer | Rüstmacher | Stadt | 141.2° | 43.6 m | 3.2 m | 2 | armorer | armorer |
 | s_weaponsmith | Waffenschmiede | Stadt | 151.8° | 43.6 m | 3.2 m | 4 | weaponsmith | Platzhalter |
-| s_plater | Plattnerei | Stadt | 162.4° | 43.6 m | 3.2 m | 5 | *geplant:* platery | Platzhalter |
-| s_longbow | Bogner | Stadt | 173° | 43.6 m | 3.2 m | 5 | *geplant:* bowmaker | Platzhalter |
+| s_plater | Plattnerei | Stadt | 162.4° | 43.6 m | 3.2 m | 5 | platery | Platzhalter |
+| s_longbow | Bogner | Stadt | 173° | 43.6 m | 3.2 m | 5 | bowmaker | Platzhalter |
 | s_saltpeter | Salpetersiederei | Stadt | 140.4° | 50.3 m | 3.2 m | 6 | saltpeterworks | Platzhalter |
 | s_powdermill | Pulvermühle | Stadt | 148.8° | 50.3 m | 3.2 m | 6 | powdermill | Platzhalter |
-| s_cannonfoundry | Kanonengießerei | Stadt | 157.2° | 50.3 m | 3.2 m | 6 | *geplant:* cannonfoundry | Platzhalter |
-| s_gunsmith | Büchsenmacherei | Stadt | 165.6° | 50.3 m | 3.2 m | 6 | *geplant:* gunsmith | Platzhalter |
+| s_cannonfoundry | Kanonengießerei | Stadt | 157.2° | 50.3 m | 3.2 m | 6 | cannonfoundry | Platzhalter |
+| s_gunsmith | Büchsenmacherei | Stadt | 165.6° | 50.3 m | 3.2 m | 6 | gunsmith | Platzhalter |
 | s_fletcher | Pfeilmacher | Stadt | 174° | 50.3 m | 3.2 m | 3 | fletcher | workshop |
-| r_sulfur | Schwefelgrube | Ring | 143° | 68 m | 8 m | 6 | *geplant:* sulfurpit | Platzhalter |
+| r_sulfur | Schwefelgrube | Ring | 143° | 68 m | 8 m | 6 | sulfurpit | Platzhalter |
 | r_oilrig | Ölpumpe | Ring | 157.2° | 68 m | 8 m | 8 | oilrig | Platzhalter |
 | l_ley2 | Ley-Brunnen | Ring | 171.5° | 68 m | 8 m | 10 | *geplant:* leywell | Platzhalter |
 | r_tower | Turm der Winde (Wunder) | Ring | 141.3° | 86 m | 8 m | 8 | w_tower | Platzhalter |
@@ -231,7 +231,7 @@ Alte Turmtypen vor Phase 8 (Migration v29 → v30 auf Kern 1–8): tw_wood, tw_b
 | r_hunt | Jagdgrund | Ring | 188.5° | 68 m | 8 m | 1 | hunter | hunt |
 | r_bushes | Sammelplatz | Ring | 202.8° | 68 m | 8 m | 1 | gatherer | bushes |
 | r_field | Feld | Ring | 217° | 68 m | 8 m | 2 | field | field |
-| r_oats | Haferfeld | Ring | 186.7° | 86 m | 8 m | 5 | *geplant:* oatfield | Platzhalter |
+| r_oats | Haferfeld | Ring | 186.7° | 86 m | 8 m | 5 | oatfield | Platzhalter |
 | r_herbs | Kräutergarten | Ring | 202.7° | 86 m | 8 m | 10 | *geplant:* herbgarden | Platzhalter |
 | r_elevator | Weltraumlift (Wunder) | Ring | 218.7° | 86 m | 8 m | 9 | w_elevator | Platzhalter |
 | r_cannery | Konservenfabrik | Ring | 183.8° | 99 m | 4.5 m | 7 | *geplant:* cannery | Platzhalter |
@@ -277,20 +277,20 @@ Alte Turmtypen vor Phase 8 (Migration v29 → v30 auf Kern 1–8): tw_wood, tw_b
 | s_weaver | Weberei | Stadt | 287.4° | 36.9 m | 3.2 m | 3 | weaver | weaver |
 | s_linen | Webstube | Stadt | 297.6° | 36.9 m | 3.2 m | 3 | linenweaver | weaver |
 | s_textil_res2 | Reserve | Stadt | 307.7° | 36.9 m | 3.2 m | – | *Reserve* | Platzhalter |
-| s_fulling | Walkmühle | Stadt | 276.2° | 43.6 m | 3.2 m | 5 | *geplant:* fullingmill | Platzhalter |
-| s_dyeworks | Färberei | Stadt | 287.1° | 43.6 m | 3.2 m | 5 | *geplant:* dyeworks | Platzhalter |
+| s_fulling | Walkmühle | Stadt | 276.2° | 43.6 m | 3.2 m | 5 | fullingmill | Platzhalter |
+| s_dyeworks | Färberei | Stadt | 287.1° | 43.6 m | 3.2 m | 5 | dyeworks | Platzhalter |
 | s_parchment | Pergamenterei | Stadt | 297.9° | 43.6 m | 3.2 m | 5 | *geplant:* parchmentworks | Platzhalter |
 | s_textil_res3 | Reserve | Stadt | 308.8° | 43.6 m | 3.2 m | – | *Reserve* | Platzhalter |
 | s_monastery | Kloster mit Skriptorium (auch: Skriptorium) | Stadt | 275.4° | 50.3 m | 3.2 m | 5 | *geplant:* monastery | Platzhalter |
 | s_printer | Druckerei | Stadt | 286.8° | 50.3 m | 3.2 m | 6 | printer | Platzhalter |
-| s_pumpworks | Pumpwerk | Stadt | 298.2° | 50.3 m | 3.2 m | 6 | *geplant:* pumpworks | Platzhalter |
+| s_pumpworks | Pumpwerk | Stadt | 298.2° | 50.3 m | 3.2 m | 6 | pumpworks | Platzhalter |
 | s_textil_res4 | Reserve | Stadt | 309.6° | 50.3 m | 3.2 m | – | *Reserve* | Platzhalter |
 | r_pasture | Schafhirte | Ring | 278° | 68 m | 8 m | 3 | shepherd | pasture |
 | r_flax | Flachsfeld | Ring | 292.5° | 68 m | 8 m | 3 | flaxfield | field |
-| r_sheep | Schäferei | Ring | 307° | 68 m | 8 m | 5 | *geplant:* sheepfarm | Platzhalter |
+| r_sheep | Schäferei | Ring | 307° | 68 m | 8 m | 5 | sheepfarm | Platzhalter |
 | r_reeds | Schilfsammler | Ring | 284° | 81.4 m | 5 m | 1 | reedcutter | reeds |
 | r_fish | Fischer | Ring | 296° | 84.2 m | 4 m | 2 | fisher | dock |
-| r_dyegarden | Färbergarten | Ring | 306° | 88.6 m | 6.5 m | 5 | *geplant:* dyegarden | Platzhalter |
+| r_dyegarden | Färbergarten | Ring | 306° | 88.6 m | 6.5 m | 5 | dyegarden | Platzhalter |
 | f_wheel3 | Wasserrad | Ring | 278° | 90.5 m | 3 m | 4 | waterwheel3 | waterwheel |
 | f_wheel4 | Wasserrad | Ring | 290° | 92.7 m | 3 m | 4 | waterwheel4 | waterwheel |
 
@@ -302,12 +302,12 @@ Alte Turmtypen vor Phase 8 (Migration v29 → v30 auf Kern 1–8): tw_wood, tw_b
 | s_charcoal | Köhlerei (auch: Köhlerei ab L3) | Stadt | 322.3° | 36.9 m | 3.2 m | 2 | charcoal | charcoal |
 | s_sawmill | Sägewerk (auch: Spaltplatz) | Stadt | 332.4° | 36.9 m | 3.2 m | 2 | sawmill | sawmill |
 | s_platemill | Plattenwerk | Stadt | 342.6° | 36.9 m | 3.2 m | 3 | platemill | sawmill |
-| s_glue | Leimsiederei | Stadt | 352.7° | 36.9 m | 3.2 m | 3 | *geplant:* glueworks | Platzhalter |
-| s_carpentry | Zimmerei (auch: Zimmerei am Fluss-Knoten) | Stadt | 321.2° | 43.6 m | 3.2 m | 4 | *geplant:* carpentry | Platzhalter |
-| s_pitch | Pechsiederei | Stadt | 332.1° | 43.6 m | 3.2 m | 5 | *geplant:* pitchworks | Platzhalter |
+| s_glue | Leimsiederei | Stadt | 352.7° | 36.9 m | 3.2 m | 5 | glueworks | Platzhalter |
+| s_carpentry | Zimmerei (auch: Zimmerei am Fluss-Knoten) | Stadt | 321.2° | 43.6 m | 3.2 m | 5 | joiner | Platzhalter |
+| s_pitch | Pechsiederei | Stadt | 332.1° | 43.6 m | 3.2 m | 5 | pitchworks | Platzhalter |
 | s_cooper | Böttcherei | Stadt | 342.9° | 43.6 m | 3.2 m | 5 | *geplant:* cooperage | Platzhalter |
 | s_papermill | Papiermühle | Stadt | 353.8° | 43.6 m | 3.2 m | 6 | papermill | Platzhalter |
-| s_ink | Tintenküche | Stadt | 320.4° | 50.3 m | 3.2 m | 6 | *geplant:* inkworks | Platzhalter |
+| s_ink | Tintenküche | Stadt | 320.4° | 50.3 m | 3.2 m | 6 | inkworks | Platzhalter |
 | s_artifact | Artefaktschmiede | Stadt | 331.8° | 50.3 m | 3.2 m | 10 | *geplant:* artifactsmith | Platzhalter |
 | s_golem | Golemwerk | Stadt | 343.2° | 50.3 m | 3.2 m | 10 | *geplant:* golemworks | Platzhalter |
 | s_holz_res2 | Reserve | Stadt | 354.6° | 50.3 m | 3.2 m | – | *Reserve* | Platzhalter |
@@ -316,4 +316,4 @@ Alte Turmtypen vor Phase 8 (Migration v29 → v30 auf Kern 1–8): tw_wood, tw_b
 | l_ley4 | Ley-Brunnen | Ring | 352° | 68 m | 8 m | 10 | *geplant:* leywell | Platzhalter |
 | s_windmill | Windmühle | Ring | 335° | 99 m | 4.5 m | 5 | b_windmill | windmill |
 
-Insgesamt 230 Plätze, davon 18 Reserve, 123 mit vorhandenem Knoten, 88 geplant.
+Insgesamt 230 Plätze, davon 18 Reserve, 145 mit vorhandenem Knoten, 66 geplant.

@@ -51,23 +51,42 @@ export function researchCost(game: Game, id: Id, level = researchTarget(game, id
   return D(game.researchById.get(id)!.knowledge).mul(Math.pow(b.costGrowth, level - 1)).mul(game.costFactor()).ceil();
 }
 
-export function researchInfo(game: Game, id: Id): { ok: boolean; why?: 'done' | 'queued' | 'hidden' | 'res' | 'full'; cost: Decimal; level: number } {
+/**
+ * Runde 3, Phase 10 (Plan 2.5): Bücher für ein Forschungs-Level – erst ab der Spiel-Epoche `balance.research.books.fromAge`
+ * (Renaissance), sonst 0. Spätere Forschungen brauchen mehr Bücher, jedes Level ×`costGrowth`.
+ */
+export function researchBooks(game: Game, id: Id, level = researchTarget(game, id)): number {
+  const b = game.balance.research;
+  const cfg = b.books;
+  const r = game.researchById.get(id);
+  if (!cfg || !r || game.state.age < cfg.fromAge) return 0;
+  const base = r.books ?? cfg.base * Math.pow(cfg.perRing, Math.max(0, r.ring - cfg.fromAge + 1));
+  return Math.ceil(base * Math.pow(b.costGrowth, level - 1) * game.costFactor());
+}
+
+export function researchInfo(game: Game, id: Id): { ok: boolean; why?: 'done' | 'queued' | 'hidden' | 'res' | 'books' | 'full'; cost: Decimal; books: number; level: number } {
   const rs = game.state.research;
   const level = researchTarget(game, id);
   const cost = game.researchCost(id);
-  if (level > researchMaxLevel(game, id)) return { ok: false, why: 'done', cost, level };
-  if (rs.queue.includes(id)) return { ok: false, why: 'queued', cost, level };
-  if (!game.isVisible(id)) return { ok: false, why: 'hidden', cost, level };
-  if (rs.queue.length >= game.content.balance.researchQueue) return { ok: false, why: 'full', cost, level };
-  if (game.res('knowledge').lt(cost)) return { ok: false, why: 'res', cost, level };
-  return { ok: true, cost, level };
+  const books = researchBooks(game, id, level);
+  if (level > researchMaxLevel(game, id)) return { ok: false, why: 'done', cost, books, level };
+  if (rs.queue.includes(id)) return { ok: false, why: 'queued', cost, books, level };
+  if (!game.isVisible(id)) return { ok: false, why: 'hidden', cost, books, level };
+  if (rs.queue.length >= game.content.balance.researchQueue) return { ok: false, why: 'full', cost, books, level };
+  if (game.res('knowledge').lt(cost)) return { ok: false, why: 'res', cost, books, level };
+  if (books > 0 && game.res('books').lt(books)) return { ok: false, why: 'books', cost, books, level };
+  return { ok: true, cost, books, level };
 }
 
-/** Forschung in die Warteschlange stellen (Wissen wird sofort bezahlt). */
+/** Forschung in die Warteschlange stellen (Wissen und ab der Renaissance Bücher werden sofort bezahlt). */
 export function queueResearch(game: Game, id: Id): boolean {
   const info = game.researchInfo(id);
   if (!info.ok) return false;
   game.state.res.knowledge = game.res('knowledge').sub(info.cost);
+  if (info.books > 0) {
+    game.spend('books', D(info.books));
+    game.addStat('spent:books', D(info.books));
+  }
   game.state.research.queue.push(id);
   return true;
 }
@@ -80,6 +99,8 @@ export function cancelResearch(game: Game, id: Id): boolean {
   rs.queue.splice(i, 1);
   if (i === 0) rs.progress = 0;
   game.state.res.knowledge = game.res('knowledge').add(game.researchCost(id));
+  const books = researchBooks(game, id);
+  if (books > 0) game.gain('books', D(books));
   return true;
 }
 
@@ -115,6 +136,8 @@ export function tickResearch(game: Game, dt: number) {
     rs.queue.shift();
     rs.progress = 0;
     const level = researchTarget(game, id);
+    // Runde 3, Phase 10: Level, die mit Büchern bezahlt wurden (Meilenstein 6 → 7)
+    if (researchBooks(game, id, level) > 0) game.addStat('research.books', D(1));
     if (rs.done[id] === undefined) rs.done[id] = game.state.time;
     (rs.level ??= {})[id] = level;
     game.state.flags['research:' + id] = '1';

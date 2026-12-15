@@ -14,6 +14,7 @@ const arg = (name: string, def: number) => {
   return i >= 0 ? Number(args[i + 1]) : def;
 };
 const hours = arg('hours', 12);
+let phase10Last: Game | undefined;
 const report = runBot(content, { seconds: hours * 3600, step: arg('step', 1), timelineEvery: arg('every', 300), prestigeAtAge: arg('prestige', 0) || undefined });
 
 console.log(`\nSimulation: ${hours} h Spielzeit\n`);
@@ -286,6 +287,43 @@ for (const [ageN, bronze] of [[2, report.ageRes[2]], [3, report.ageRes[3]]] as c
     console.log(`     ${name}: ${slots.length} Turmplätze gebaut (${Object.entries(types).map(([k, v]) => `${v}× ${k}`).join(', ') || '–'})`);
     console.log(`        Munition verbraucht: ${ammo.join(', ') || '–'} · Schäden ${n('fort.damaged')}, Reparaturen ${n('fort.repairs')}, Spezialisierungen ${n('fort.specs')}, jetzt beschädigt ${gg.damaged().length}`);
     console.log(`        Mauern: ${gg.fortWalls().map((w) => `${gg.nodeName(w.node)} ${Math.round(w.hp)}/${Math.round(w.max)}`).join(', ')}`);
+  }
+
+  // Runde 3, Phase 10: Mittelalter und Renaissance – eigene Läufe ab Epoche 5 (vom Endstand des Eisenzeit-Laufs) und ab
+  // Epoche 6 (vom Endstand des Epoche-5-Laufs); zwei Bots: mit und ohne Energie-Automatik (Wind, Hammer, Pumpe) – beide
+  // lassen Schlacke ab, sonst misst der Vergleich nur die volle Halde
+  const h10 = Math.min(arg('e5hours', 6), 24);
+  for (const age of [5, 6]) {
+    const base = age === 5 ? g : phase10Last!;
+    const startAt = () => {
+      const st = deserialize(serialize(base.state), content);
+      if (st.age < age) st.age = age;
+      return new Game(content, st);
+    };
+    const t1 = base.state.time;
+    const r1 = runBot(content, { seconds: h10 * 3600, game: startAt() });
+    const g1 = r1.game!;
+    phase10Last = g1;
+    const made = (gg: Game, r: string) => Math.round(gg.stat('made:' + r).toNumber());
+    const idle = (r: typeof report) => r.idle.filter((x) => x.from >= t1).reduce((m, x) => Math.max(m, x.length), 0);
+    const goods = age === 5
+      ? ['oats', 'horse', 'manure', 'fulledcloth', 'dyedcloth', 'glue', 'beams', 'lime', 'mortar', 'sand', 'bell', 'steel', 'steeltool', 'chainmail', 'pikes', 'longbow', 'crossbow', 'pitch']
+      : ['hardcoal', 'castiron', 'glass', 'lens', 'paper', 'ink', 'books', 'saltpeter', 'sulfur', 'gunpowder', 'musket', 'musketballs', 'cannons', 'cannonballs', 'halberd', 'cuirass'];
+    console.log(`\nRunde 3, Phase 10 – Epoche ${age} (eigener Lauf ${h10} h ab Epoche ${age}):`);
+    console.log(`     hergestellt: ${goods.map((r) => `${resName(r)} ${made(g1, r)}`).join(', ')}`);
+    console.log(`     abgelassen: ${['slag', 'manure', 'ash', 'chaff'].map((r) => `${resName(r)} ${Math.round(g1.stat('dumped:' + r).toNumber())}`).join(', ')}`);
+    console.log(`     Energie: ${['water', 'wind', 'hammer', 'pump'].map((k) => `${k} ${g1.energyUsers(k).length}/${g1.energySupply(k)}`).join(', ')} · Teamjobs voll besetzt ${g1.teamsAtWork()}`);
+    console.log(`     Forschung mit Büchern: ${Math.round(g1.stat('research.books').toNumber())} Level, Bücher ausgegeben ${Math.round(g1.stat('spent:books').toNumber())}`);
+    const next = r1.ageConds[age + 1];
+    console.log(`     Epoche ${age + 1}: Tribut ${t(next?.tribute)}, Meilenstein ${t(next?.milestone)}, erreicht ${t(r1.ages.find((x) => x.age === age + 1)?.t)}; Truppen: ${Object.entries(g1.state.army.units).map(([u, x]) => `${u} ${x.plain + x.geared}`).join(', ')}`);
+    console.log(`  ${check(idle(r1) <= 300)} längster Stillstand in Epoche ${age}: ${fmtTime(idle(r1))}`);
+    if (!args.includes('--one')) {
+      const r2 = runBot(content, { seconds: h10 * 3600, game: startAt(), energy: 'off' });
+      const g2 = r2.game!;
+      const key = age === 5 ? 'steel' : 'paper';
+      console.log(`  Zwei Bots: „Energie verteilen“ Level ${r1.final.levels}, ${resName(key)} ${made(g1, key)}, Stillstand ${fmtTime(idle(r1))} · „ohne Energie-Automatik“ Level ${r2.final.levels}, ${resName(key)} ${made(g2, key)}, Stillstand ${fmtTime(idle(r2))}`);
+      console.log(`  ${check(idle(r2) <= 300 && made(g2, key) > 0)} beide Wege spielbar`);
+    }
   }
 }
 

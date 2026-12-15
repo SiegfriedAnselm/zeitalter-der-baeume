@@ -54,7 +54,7 @@ const towers: TowerDef[] = [
     specs: [
       spec('punch', 'Durchschlag', 'ignoriert 30 % Rüstung', 3, { iron: 20, nails: 30 }, { armorPen: 0.3 }),
       spec('chain', 'Kettenbolzen', '+2 Ziele', 3, { iron: 20, ropes: 30 }, { targets: 2 }),
-      spec('siege', 'Schwere Bolzen', '+50 % gegen Belagerung', 5, { iron: 40, planks: 60 }, { bonus: { siege: 0.5 } }),
+      spec('siege', 'Schwere Bolzen', '+50 % gegen Belagerung', 5, { crossbow: 6, iron: 40 }, { bonus: { siege: 0.5 } }),
     ],
   },
   {
@@ -68,9 +68,9 @@ const towers: TowerDef[] = [
   },
   {
     id: 'fire', name: 'Pechnase', node: 'tw_fire', ring: 5, range: 30, targets: 2, antiAir: false, dmg: 'fire',
-    ammo: { coal: 3 }, strong: 'Schwärme, Belagerung aus Holz', weak: 'feuerfeste Gegner',
+    ammo: { pitch: 2 }, strong: 'Schwärme, Belagerung aus Holz', weak: 'feuerfeste Gegner',
     specs: [
-      spec('tar', 'Teerfässer', 'Brand: +50 % auf alle in Reichweite', 3, { coal: 80, pots: 20 }, { 'burn%': 0.5 }),
+      spec('tar', 'Teerfässer', 'Brand: +50 % auf alle in Reichweite', 3, { pitch: 60, pots: 20 }, { 'burn%': 0.5 }),
       spec('gutter', 'Lange Rinnen', '+1 Ziel, +10 m', 3, { steel: 15, blocks: 40 }, { targets: 1, range: 10 }),
       spec('greek', 'Griechisches Feuer', '+40 % Schaden, ignoriert 20 % Rüstung', 5, { coal: 160, marble: 40 }, { 'dps%': 0.4, armorPen: 0.2 }),
     ],
@@ -86,24 +86,24 @@ const towers: TowerDef[] = [
   },
   {
     id: 'cannon', name: 'Kanonenturm', node: 'tw_cannon', ring: 6, range: 60, targets: 3, antiAir: false, dmg: 'explosion',
-    ammo: { gunpowder: 1, iron: 1 }, strong: 'Gruppen, gepanzerte Ziele', weak: 'schnelle Reiter, Flieger',
+    ammo: { gunpowder: 1, cannonballs: 4 }, strong: 'Gruppen, gepanzerte Ziele', weak: 'schnelle Reiter, Flieger',
     specs: [
       spec('grape', 'Kartätsche', '+3 Ziele, −15 m Reichweite', 3, { gunpowder: 30, nails: 60 }, { targets: 3, range: -15 }),
-      spec('solid', 'Vollkugel', 'ignoriert 40 % Rüstung, +50 % gegen Belagerung', 3, { iron: 60, steel: 20 }, { armorPen: 0.4, bonus: { siege: 0.5 } }),
-      spec('incendiary', 'Brandgeschosse', 'Brand: +40 % als Feuer', 5, { gunpowder: 60, coal: 120 }, { 'burn%': 0.4 }),
+      spec('solid', 'Vollkugel', 'ignoriert 40 % Rüstung, +50 % gegen Belagerung', 3, { cannonballs: 60, steel: 20 }, { armorPen: 0.4, bonus: { siege: 0.5 } }),
+      spec('incendiary', 'Brandgeschosse', 'Brand: +40 % als Feuer', 5, { gunpowder: 60, sulfur: 30 }, { 'burn%': 0.4 }),
     ],
   },
   {
     id: 'watch', name: 'Wachturm mit Fernrohr', node: 'tw_watch', ring: 6, range: 60, targets: 0, antiAir: false, dmg: 'pierce', support: true, detect: 40,
     strong: 'erkennt Getarnte im Umkreis', weak: 'macht keinen Schaden',
     specs: [
-      spec('lens', 'Bessere Linsen', '+30 m Tarnerkennung', 3, { books: 10, steel: 10 }, { detect: 30 }),
+      spec('lens', 'Bessere Linsen', '+30 m Tarnerkennung', 3, { lens: 6, books: 10 }, { detect: 30 }),
       spec('signal', 'Signalfeuer', 'Gegner im Umkreis −10 % Tempo', 3, { coal: 60, planks: 40 }, { slow: 0.1 }),
     ],
   },
   {
     id: 'mg', name: 'Maschinengewehrturm', node: 'tw_mg', ring: 7, range: 55, targets: 2, antiAir: true, airMult: 0.5, dmg: 'pierce',
-    ammo: { gunpowder: 2 }, strong: 'Infanterie, Schwärme', weak: 'Stahl-Fahrzeuge',
+    ammo: { gunpowder: 2, musketballs: 10 }, strong: 'Infanterie, Schwärme', weak: 'Stahl-Fahrzeuge',
     specs: [
       spec('ap', 'Panzerbrechende Munition', 'ignoriert 40 % Rüstung', 3, { steel: 40, gunpowder: 40 }, { armorPen: 0.4 }),
       spec('spray', 'Streufeuer', '+3 Ziele', 3, { goods: 20, gunpowder: 40 }, { targets: 3 }),
@@ -197,9 +197,15 @@ const trainTable: Record<string, NonNullable<UnitDef['train']>> = {
   // Runde 3, Phase 6: ab der Eisenzeit essen Truppen Brot (Mühle → Bäckerei) als Marschverpflegung
   sword: { sec: 40, cost: { food: 30, bread: 6, cloth: 4 }, gear: { swords: 1, armor: 2 } },
   rider: { sec: 50, cost: { food: 45, bread: 8, cloth: 4, leather: 4 }, gear: { swords: 1, armor: 2 } },
-  pike: { sec: 50, cost: { food: 55, bread: 10, cloth: 6 }, gear: { swords: 1, armor: 3 } },
-  xbow: { sec: 50, cost: { food: 50, bread: 8, cloth: 6, arrows: 10 }, gear: { bows: 2, armor: 2 } },
-  knight: { sec: 70, cost: { food: 100, bread: 14, cloth: 8, leather: 6 }, gear: { swords: 2, armor: 4 } },
+  // Runde 3, Phase 10 (PK/AS Epoche 5–6): die Waffen der neuen Ketten – Piken, Kettenhemd, Armbrust, Pferd und Hafer,
+  // Hellebarde, Kürass, Muskete, Kanone
+  pike: { sec: 50, cost: { food: 55, bread: 10, fulledcloth: 4 }, gear: { pikes: 1, chainmail: 1 } },
+  xbow: { sec: 50, cost: { food: 50, bread: 8, cloth: 6 }, gear: { crossbow: 1, armor: 2 } },
+  knight: { sec: 70, cost: { food: 100, bread: 14, horse: 1, oats: 10, dyedcloth: 2 }, gear: { swords: 2, chainmail: 2 } },
+  halberd: { sec: 60, cost: { food: 80, bread: 12, fulledcloth: 6, pikes: 1 }, gear: { halberd: 1, cuirass: 1 } },
+  musket: { sec: 60, cost: { food: 70, bread: 10, fulledcloth: 4 }, gear: { musket: 1, chainmail: 1 } },
+  cuirassier: { sec: 80, cost: { food: 120, bread: 16, horse: 1, oats: 10 }, gear: { cuirass: 2, musket: 1 } },
+  cannon: { sec: 90, cost: { food: 80, beams: 6, horse: 1 }, gear: { cannons: 1 } },
 };
 
 function training(u: UnitDef): NonNullable<UnitDef['train']> {
@@ -330,17 +336,17 @@ export const combat: CombatConfig = {
     { id: 'sling', name: 'Schleuderer', building: 'b_range', ring: 1, atk: 2.5, def: 1, hp: 18, speed: 5, range: 30, antiAir: true, cls: 'ranged', dmg: 'blunt', desc: 'Steine treffen auch Vögel.' },
     { id: 'archer', name: 'Bogenschützen', building: 'b_range', ring: 3, atk: 5, def: 2, hp: 30, speed: 5, range: 45, antiAir: true, cls: 'ranged', dmg: 'pierce', desc: 'Große Reichweite, trifft Fliegende.' },
     { id: 'xbow', name: 'Armbrustschützen', building: 'b_range', ring: 5, atk: 22, def: 6, hp: 80, speed: 4, range: 50, antiAir: true, cls: 'ranged', dmg: 'pierce', desc: 'Langsam, aber durchschlagend.' },
-    { id: 'musket', name: 'Musketiere', building: 'b_range', ring: 6, atk: 55, def: 12, hp: 160, speed: 4, range: 55, antiAir: true, cls: 'ranged', dmg: 'pierce', desc: 'Pulverdampf und laute Salven.' },
+    { id: 'musket', name: 'Musketiere', building: 'b_range', ring: 6, atk: 55, def: 12, hp: 160, speed: 4, range: 55, antiAir: true, cls: 'ranged', dmg: 'pierce', desc: 'Pulverdampf und laute Salven. Braucht je Welle Pulver und Kugeln.', ammo: { gunpowder: 0.5, musketballs: 5 } },
     { id: 'rifle', name: 'Scharfschützen', building: 'b_range', ring: 7, atk: 130, def: 25, hp: 340, speed: 5, range: 70, antiAir: true, cls: 'ranged', dmg: 'pierce', desc: 'Gezogene Läufe, weite Schüsse.' },
     { id: 'sniper', name: 'MG-Schützen', building: 'b_range', ring: 8, atk: 320, def: 40, hp: 700, speed: 5, range: 100, antiAir: true, cls: 'ranged', dmg: 'pierce', desc: 'Dauerfeuer gegen ganze Linien.' },
     { id: 'drone', name: 'Kampfdrohnen', building: 'b_range', ring: 9, atk: 800, def: 80, hp: 1500, speed: 12, range: 120, antiAir: true, cls: 'siege', dmg: 'explosion', desc: 'Schwärme, aus der Ferne gesteuert.' },
     // Stall
     { id: 'scout', name: 'Streitwagen', building: 'b_stable', ring: 3, atk: 5, def: 2, hp: 40, speed: 14, cls: 'cavalry', dmg: 'pierce', desc: 'Schnell draußen, überrennen Schützen.' },
     { id: 'rider', name: 'Reiter', building: 'b_stable', ring: 4, atk: 12, def: 5, hp: 80, speed: 14, cls: 'cavalry', dmg: 'slash', desc: 'Wucht des Ansturms.' },
-    { id: 'knight', name: 'Ritter', building: 'b_stable', ring: 5, atk: 28, def: 14, hp: 200, speed: 12, cls: 'cavalry', dmg: 'slash', desc: 'Schwer gepanzert, tödlich im Angriff.' },
-    { id: 'cuirassier', name: 'Kürassiere', building: 'b_stable', ring: 6, atk: 65, def: 26, hp: 420, speed: 13, cls: 'cavalry', dmg: 'pierce', desc: 'Brustpanzer und Pistolen.' },
+    { id: 'knight', name: 'Ritter', building: 'b_stable', ring: 5, atk: 28, def: 14, hp: 200, speed: 12, cls: 'cavalry', dmg: 'slash', desc: 'Schwer gepanzert, tödlich im Angriff. Frisst je Welle Hafer.', ammo: { oats: 2 } },
+    { id: 'cuirassier', name: 'Kürassiere', building: 'b_stable', ring: 6, atk: 65, def: 26, hp: 420, speed: 13, cls: 'cavalry', dmg: 'pierce', desc: 'Brustpanzer und Pistolen. Frisst je Welle Hafer und verschießt Kugeln.', ammo: { oats: 2, musketballs: 3 } },
     // Werkstatt
-    { id: 'cannon', name: 'Feldkanonen', building: 'b_workshop', ring: 6, atk: 110, def: 10, hp: 250, speed: 2, range: 80, cls: 'siege', dmg: 'explosion', desc: 'Schweres Feuer auf Gruppen. Trifft keine Fliegenden.' },
+    { id: 'cannon', name: 'Feldkanonen', building: 'b_workshop', ring: 6, atk: 110, def: 10, hp: 250, speed: 2, range: 80, cls: 'siege', dmg: 'explosion', desc: 'Schweres Feuer auf Gruppen. Trifft keine Fliegenden. Braucht je Welle Pulver und Kanonenkugeln.', ammo: { gunpowder: 2, cannonballs: 4 } },
     { id: 'tank', name: 'Panzer', building: 'b_workshop', ring: 8, atk: 700, def: 200, hp: 3000, speed: 8, range: 60, cls: 'cavalry', dmg: 'explosion', desc: 'Stahl auf Ketten.' },
     { id: 'mech', name: 'Mechs', building: 'b_workshop', ring: 9, atk: 1800, def: 400, hp: 7000, speed: 9, range: 70, antiAir: true, cls: 'cavalry', dmg: 'energy', desc: 'Laufende Kampfmaschinen.' },
    ]),
