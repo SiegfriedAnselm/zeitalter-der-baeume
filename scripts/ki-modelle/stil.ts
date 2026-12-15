@@ -353,7 +353,7 @@ export const BUILDING_PROMPTS: Record<string, string> = {
   marblequarry: 'a Classical Antiquity stepped white marble quarry with cleanly cut gleaming marble cliff terraces, heavy timber shear-leg crane and cut marble monoliths',
   sandpit: 'a futuristic automated silica sand extraction facility with stepped pale sand terraces, clean white composite hopper silos and compact electric conveyor boom',
   gravelcrusher: 'a 19th-century industrial steam-powered stone crusher plant with dark riveted iron hopper, red brick engine house, heavy steel jaw-crusher chute and gravel piles',
-  w_pyramid: 'a monumental ancient stepped limestone pyramid wonder with crisp weathered sandstone blocks, grand entrance stairway, flanking stone obelisks and gilded capstone',
+  w_pyramid: 'a colossal ancient Egyptian great pyramid wonder with steep smooth sloping faces of polished white limestone casing stones, perfectly sharp straight edges rising to a single point crowned by a gleaming solid gold pyramidion capstone, a small columned sandstone mortuary temple with a dark entrance at the foot of the front face, an avenue of crouching lion-bodied sphinx statues and two tall carved granite obelisks flanking the approach',
   cementworks: 'an early industrial Portland cement works with a red brick furnace tower, soot-stained brick smokestack, limestone silos and two low stepped concrete roller piers with an open gap between them (no rotary kiln drum mounted)',
   mixingplant: 'an industrial concrete batching plant with riveted steel aggregate hoppers, corrugated iron chute tower, stone foundation pad and an open lower steel cradle frame ready for a separate mixing drum (no rotating drum mounted)',
   datacenter: 'a sleek futuristic hyper-scale data center building with matte white modular composite walls, dark louvered cooling arrays, rooftop solar fins and soft cyan status light strips',
@@ -548,6 +548,8 @@ export const BUILDING_PROMPTS: Record<string, string> = {
  * (z. B. Höllentor: kein heller Marmor und Gold wie beim Himmelstor).
  */
 export const MATERIAL_OVERRIDES: Record<string, string> = {
+  w_pyramid:
+    'Ancient Egyptian monumental architecture using smooth polished white Tura limestone casing, massive precisely fitted sandstone blocks, red Aswan granite, carved hieroglyph reliefs, burnished gold accents, no terracotta roof, no stepped terraces, no stairway up the side',
   w_palace:
     'Victorian ferro-vitreous architecture using clear glass panes, slender white-painted cast-iron columns and ribs, thin wrought-iron tracery, low pale stone plinth, no brick walls, no smokestacks',
   w_hellgate:
