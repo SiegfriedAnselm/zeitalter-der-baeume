@@ -1622,6 +1622,23 @@ Offen:
 9. Druckerpresse und Pulvermühle: findest du den Weg dahin (Papier → Tinte → Bücher, Mist → Salpeter → Pulver)?
 10. Hell- und Dunkelmodus: sind die neuen Gebäude-Karten gut lesbar?
 
+## Füllstände der Lager auf der Karte (0.14.1) ✅
+Spielerwunsch 15.12.2026, außerhalb der Phasen-Reihe.
+- Jedes gebaute Lagergebäude (Knoten mit `storage`-Effekt oder `storage%:`-Kennzahl, auch das Lagerhaus) hat auf der Karte eine Füllstufe: leer, 25, 50, 75, 100 % (`FILL_STAGES`/`fillStage` in `src/data/map.ts`, `storageFill` in `src/map3d/layout.ts`).
+- Füllung = Mittel aus Bestand/Kapazität der vorrätigen Güter seiner Lagergruppen; der Förster (Wald = Landschaft) hat keine.
+- Modelle `store` (Kisten auf vier Paletten, 3 Lagen) und `granary` (Sackhaufen 5-4-3 auf Strohmatte) vor dem Eingang; der Platz für die Waren ist fest reserviert, das Gebäude schrumpft beim Füllen nicht.
+- Die Karte prüft alle 5 s, ob sich eine Füllstufe geändert hat, und baut nur dann neu auf.
+- Spielstand unverändert (keine neue Version).
+- **Offen:** KI-Modelle (Phase 6.6) bleiben ein Modell je Lager; die Waren je Füllstand setzt die Karte als eigene Teile davor. Im Stil `?stil=real` fehlen die Waren noch.
+
+### Bitte auf dem Handy testen (0.14.1)
+1. Karte öffnen: Haben Holz-, Stein-, Werkzeuglager und Vorratsgrube Kisten bzw. Säcke vor dem Eingang?
+2. Ein Lager fast leeren (z. B. viel bauen): Werden die Stapel kleiner, bis nur Paletten bleiben?
+3. Ein Lager volllaufen lassen und auf der Karte bleiben: Wächst der Stapel nach ein paar Sekunden?
+4. Lagerhaus (Epoche 2): zeigt es den Durchschnitt aller Lager?
+5. Ruckelt die Karte, wenn sich ein Füllstand ändert?
+6. Hell- und Dunkelmodus: Sind die Stapel gut zu sehen?
+
 ## Offen / Ideen für später
 - Wellen: Der Bot hängt ohne Prestige lange um Welle 19 (2–5 h) und erreicht nach 20 h etwa Welle 59; der Gegnerschaden (×1,15/Welle) überholt die Mauer schnell. Spielbar, aber für echte Spieler beobachten.
 - Bronzezeit: Kupfer, Zinn, Federn und Wolle liegen oft (etwa 40–65 % der Zeit) am Lagerlimit.

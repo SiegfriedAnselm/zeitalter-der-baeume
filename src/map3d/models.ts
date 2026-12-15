@@ -1,7 +1,7 @@
 // Low-Poly-Modelle aus Grundformen. Keine Dateien, keine Texturen: alles entsteht hier im Code.
 // Später lassen sich einzelne Modelle durch geladene Dateien (glTF) ersetzen, ohne die Karte zu ändern.
 import * as THREE from 'three';
-import type { MapModel, WallMaterial } from '../data/map';
+import type { FillStage, MapModel, WallMaterial } from '../data/map';
 
 export const C = {
   wood: 0x8a5a33, woodDark: 0x5e3d22, woodLight: 0xb98a55,
@@ -149,7 +149,7 @@ export function tierMaterials(tier: number) {
  * Baut ein Modell in Grundgröße. `tier` (Stufe) wählt Baustoffe und Form (mehr Anbauten);
  * das Hauptgebäude bekommt als Stufe die Epoche. Größe und Details je Level setzt `buildSlotModel`.
  */
-export function buildModel(kind: MapModel, tier: number, anims: Anim[]): THREE.Group {
+export function buildModel(kind: MapModel, tier: number, anims: Anim[], fill?: FillStage): THREE.Group {
   const g = new THREE.Group();
   const { early: stoneAge, wall, roof: roofC } = tierMaterials(tier);
   const r = rnd(kind.length * 97 + tier * 13);
@@ -254,7 +254,8 @@ export function buildModel(kind: MapModel, tier: number, anims: Anim[]): THREE.G
     case 'store': {
       g.add(box(6, 2.2, 4, stoneAge ? C.wood : C.stone));
       g.add(roof(6, 4, 1.6, roofC, 2.2));
-      for (let i = 0; i < tier + 1; i++) g.add(box(1, 0.8, 1, C.woodLight, -2.5 + i * 1.2, 0, 2.8));
+      // Mit Füllstand zeigen die Kisten davor, wie voll das Lager ist (fillGoods), sonst wie bisher je Stufe
+      if (fill === undefined) for (let i = 0; i < tier + 1; i++) g.add(box(1, 0.8, 1, C.woodLight, -2.5 + i * 1.2, 0, 2.8));
       break;
     }
     case 'workshop': {
@@ -597,7 +598,39 @@ export function buildModel(kind: MapModel, tier: number, anims: Anim[]): THREE.G
       break;
     }
   }
+  if (fill !== undefined) fillGoods(g, kind, fill);
   return g;
+}
+
+/**
+ * Füllstand eines Lagers (Spielerwunsch 15.12.2026): leer = nur Paletten, je 25 % ein Viertel der Waren davor.
+ * Die Waren stehen immer auf denselben Plätzen (`FILL_EXTENT`), damit das Gebäude beim Füllen nicht schrumpft.
+ */
+const FILL_SPOTS = 12;
+export const FILL_EXTENT: Partial<Record<MapModel, number>> = { store: 3.55, granary: 3.55 };
+
+function fillGoods(g: THREE.Group, kind: MapModel, fill: FillStage) {
+  // Vor dem Eingang (−z zeigt zur Stadtmitte), damit man den Füllstand von der Straße aus sieht
+  const count = Math.round((fill / 100) * FILL_SPOTS);
+  if (kind === 'granary') {
+    // Säcke als Haufen auf einer Strohmatte vor dem Speicher: 5 unten, 4 darüber, 3 oben
+    g.add(box(5.2, 0.08, 1.3, C.thatch, 0, 0, -2.9));
+    const spots: Array<[number, number]> = [];
+    [5, 4, 3].forEach((n, layer) => { for (let i = 0; i < n; i++) spots.push([(i - (n - 1) / 2) * 0.98, layer]); });
+    for (const [x, layer] of spots.slice(0, count)) {
+      const sack = mesh(new THREE.DodecahedronGeometry(0.5, 0), C.plaster, x, 0.08 + 0.32 + layer * 0.58, -2.9);
+      sack.scale.set(1, 0.72, 0.95);
+      g.add(sack);
+    }
+    return;
+  }
+  if (kind !== 'store') return;
+  // Kisten auf vier Paletten vor dem Lager, Lage für Lage (3 Lagen)
+  for (let i = 0; i < 4; i++) g.add(box(1.2, 0.14, 1.2, C.woodDark, -1.95 + i * 1.3, 0, -2.9));
+  for (let k = 0; k < count; k++) {
+    const i = k % 4, layer = Math.floor(k / 4);
+    g.add(box(1.05, 0.85, 1.05, layer === 1 ? C.wood : C.woodLight, -1.95 + i * 1.3, 0.14 + layer * 0.85, -2.9));
+  }
 }
 
 function rockMini(color: number) {
@@ -637,10 +670,14 @@ function levelDetails(g: THREE.Group, level: number, radius: number, anims: Anim
  * Modell für einen Platz: Grundmodell (oder Platzhalter), Details je Level, dann auf den Fußabdruck des Platzes eingepasst
  * und mit dem Level skaliert. So überlappt nie etwas, egal wie groß ein Modell gebaut ist.
  */
-export function buildSlotModel(model: MapModel | undefined, size: number, tier: number, level: number, anims: Anim[], color = 0x8a8478, age = 1): THREE.Group {
-  const inner = model ? buildModel(model, tier, anims) : buildPlaceholder(color, age, tier);
-  levelDetails(inner, level, Math.max(2, footprint(inner) * 0.85), anims);
-  const fit = Math.min(1, size / Math.max(0.1, footprint(inner)));
+export function buildSlotModel(
+  model: MapModel | undefined, size: number, tier: number, level: number, anims: Anim[], color = 0x8a8478, age = 1, fill?: FillStage,
+): THREE.Group {
+  const inner = model ? buildModel(model, tier, anims, fill) : buildPlaceholder(color, age, tier);
+  // Lager mit Füllstand: fester Platz für die Waren, damit die Größe nicht vom Füllstand abhängt
+  const reserved = fill !== undefined && model ? FILL_EXTENT[model] ?? 0 : 0;
+  levelDetails(inner, level, Math.max(2, Math.max(reserved, footprint(inner)) * 0.85), anims);
+  const fit = Math.min(1, size / Math.max(0.1, reserved, footprint(inner)));
   inner.scale.setScalar(fit * levelScale(level));
   const g = new THREE.Group();
   g.add(inner);

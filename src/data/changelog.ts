@@ -12,6 +12,16 @@ export interface ChangelogEntry {
 
 export const changelog: ChangelogEntry[] = [
   {
+    version: '0.14.1',
+    date: '15.12.2026',
+    title: 'Volle Lager auf der Karte',
+    points: [
+      'Lagergebäude zeigen auf der 3D-Karte, wie voll sie sind: leer, 25 %, 50 %, 75 % oder voll. Vor dem Eingang stapeln sich Kisten (Speicher: Säcke).',
+      'Die Karte aktualisiert die Füllstände, während das Spiel läuft.',
+      'Dein Spielstand bleibt erhalten.',
+    ],
+  },
+  {
     version: '0.14.0',
     date: '14.12.2026',
     title: 'Mittelalter und Renaissance',
