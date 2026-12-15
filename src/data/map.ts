@@ -386,6 +386,17 @@ export function towerAngles(count: number): number[] {
 /** Fußabdruck eines Turms (für die Überlappungsprüfung). */
 export const TOWER_SIZE = 1.8;
 
+// ── Füllstand der Lager (Spielerwunsch 15.12.2026) ───
+/** Sichtbare Füllstände eines Lagergebäudes in Prozent: leer, 25, 50, 75, voll. */
+export const FILL_STAGES = [0, 25, 50, 75, 100] as const;
+export type FillStage = (typeof FILL_STAGES)[number];
+
+/** Anteil (0–1) → nächste Füllstufe; leer erst unter 12,5 %. */
+export function fillStage(share: number): FillStage {
+  const q = Math.round(Math.max(0, Math.min(1, share)) * 4);
+  return FILL_STAGES[q];
+}
+
 // ── Feste Landschaft ───────────────────────────────
 export const mapLandscape = {
   /** Fluss im Westen, als Linie aus [Winkel, Radius]; Ufer für Schilf, Fischer und Werft, Fluss-Knoten für Wasserräder. */

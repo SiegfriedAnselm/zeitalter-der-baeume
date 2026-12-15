@@ -258,7 +258,7 @@ function render(layout: MapLayout) {
     const p = polar(s.def.angle, s.def.radius);
     const obj = s.status === 'built'
       ? (useReal && buildRealSlotModel(realAssets!, s.def.id, s.def.model, s.def.size, s.level, realDaylight!, anims))
-        || buildSlotModel(s.def.model, s.def.size, s.tier, s.level, anims, sectorColor.get(s.def.sector), s.def.age)
+        || buildSlotModel(s.def.model, s.def.size, s.tier, s.level, anims, sectorColor.get(s.def.sector), s.def.age, s.fill)
       : buildSite(s.def.size, anims);
     const y = s.def.model === 'waterwheel' && (activeStyle === 'diorama' || realMode) ? -0.35 : groundY(p.x, p.z);
     obj.position.set(p.x, y, p.z);
@@ -404,6 +404,17 @@ if (realMode && realOpts && realDaylight) {
   });
 } else {
   render(initialLayout);
+}
+
+// Füllstände der Lager (Spielerwunsch 15.12.2026): Das Spiel läuft auf der Karte weiter; ändert sich eine Füllstufe,
+// wird die Karte neu aufgebaut (höchstens alle 5 Sekunden, nur bei echter Änderung).
+const fillSig = (l: MapLayout) => l.slots.map((s) => s.fill ?? '').join(',');
+if (game) {
+  setInterval(() => {
+    if (!current) return;
+    const next = layoutFromGame(game);
+    if (fillSig(next) !== fillSig(current)) render(next);
+  }, 5000);
 }
 
 /** Von außen (Rückweg aus dem Skillbaum): Platz in den Blick nehmen und seine Infos zeigen. */

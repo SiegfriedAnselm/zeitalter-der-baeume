@@ -4,8 +4,8 @@
 // Versteck: Ein Platz ist unsichtbar, bis sein Knoten freigeschaltet ist (im Skillbaum mit Namen zu sehen, nicht nur als „???“).
 // Freigeschaltet, aber nicht gebaut = Baustelle; gebaut = Modell mit Stufe (Baustoff/Form) und Level (Größe/Details).
 import {
-  mapLandscape, mapSlots, mapTowerRows, mapWalls, towerAngles, towerSlotNode, wallDetails, wallMaterial,
-  type MapRingId, type MapSlotDef, type WallMaterial,
+  fillStage, mapLandscape, mapSlots, mapTowerRows, mapWalls, towerAngles, towerSlotNode, wallDetails, wallMaterial,
+  type FillStage, type MapRingId, type MapSlotDef, type WallMaterial,
 } from '../data/map';
 
 import { stageId } from '../engine/formulas';
@@ -20,6 +20,8 @@ export interface MapSource {
   isVisible(id: string): boolean;
   res(id: string): { toNumber(): number };
   cap(id: string): { toNumber(): number } | null;
+  /** Rohstoffe mit ihrer Lagergruppe (für den Füllstand der Lagergebäude). Fehlt = keine Füllstände. */
+  resById?: Map<string, { storage?: string; quietFull?: boolean }>;
   /** Runde 3, Phase 8: Typ eines Turmplatzes (Knoten des Turmtyps) und Schaden (0..1). Fehlt = alter Stand ohne Plätze. */
   slotType?(id: string): { node: string } | undefined;
   dmgOf?(id: string): number;
@@ -27,7 +29,11 @@ export interface MapSource {
 
 export type SlotStatus = 'built' | 'site' | 'hidden';
 
-export interface PlacedSlot { def: MapSlotDef; status: SlotStatus; tier: number; level: number }
+export interface PlacedSlot {
+  def: MapSlotDef; status: SlotStatus; tier: number; level: number;
+  /** Füllstand eines gebauten Lagergebäudes (leer/25/50/75/100 %); fehlt bei allen anderen Gebäuden. */
+  fill?: FillStage;
+}
 export interface PlacedWall {
   id: string; ring: MapRingId; radius: number; node?: string;
   status: SlotStatus; tier: number; level: number; material: WallMaterial;
@@ -73,7 +79,12 @@ export function layoutFromGame(g: MapSource): MapLayout {
     // Das Hauptgebäude steht immer und wächst mit der Epoche.
     if (!def.node && !def.planned && !def.reserve) return { def, status: 'built', tier: age, level: 1 };
     const status = def.reserve ? 'hidden' : nodeStatus(g, def.node);
-    return { def, status, ...tierLevel(g, def.node) };
+    const placed: PlacedSlot = { def, status, ...tierLevel(g, def.node) };
+    if (status === 'built') {
+      const share = storageFill(g, def.node);
+      if (share !== undefined) placed.fill = fillStage(share);
+    }
+    return placed;
   });
 
   const walls: PlacedWall[] = mapWalls.map((w) => {
@@ -95,6 +106,42 @@ export function layoutFromGame(g: MapSource): MapLayout {
     rail: age >= L.roads.railFrom,
   };
   return { age, slots, walls, towers, land };
+}
+
+/** Lagergruppen, die ein Knoten vergrößert (`storage`-Effekt oder Kennzahl `storage%:<Gruppe>`, `*` = alle). */
+export function storageGroupsOf(node: unknown): string[] {
+  const effects = (node as { effects?: Array<{ type: string; group?: string; key?: string }> } | undefined)?.effects ?? [];
+  const out: string[] = [];
+  for (const e of effects) {
+    if (e.type === 'storage' && e.group) out.push(e.group);
+    else if (e.type === 'stat' && e.key?.startsWith('storage%:')) out.push(e.key.slice('storage%:'.length));
+  }
+  return out;
+}
+
+/**
+ * Füllstand (0–1) eines Lagergebäudes: Mittel der Füllung aller Güter seiner Lagergruppen, die gerade vorrätig sind
+ * (leere Güter späterer Epochen ziehen das Lager nicht nach unten). `undefined` = kein Lagergebäude.
+ */
+export function storageFill(g: MapSource, node: string | undefined): number | undefined {
+  if (!node || !g.resById) return undefined;
+  const groups = storageGroupsOf(g.nodeById.get(node));
+  if (!groups.length) return undefined;
+  let counted = false;
+  const all = groups.includes('*');
+  let sum = 0, n = 0;
+  for (const [id, r] of g.resById) {
+    // Landschaft (Wald) ist kein Lager: Der Förster bekommt keinen Füllstand.
+    if (!r.storage || r.quietFull || (!all && !groups.includes(r.storage))) continue;
+    const cap = g.cap(id)?.toNumber() ?? 0;
+    const have = g.res(id).toNumber();
+    counted = true;
+    if (cap <= 0 || have <= 0) continue;
+    sum += Math.min(1, have / cap);
+    n++;
+  }
+  if (!counted) return undefined;
+  return n ? sum / n : 0;
 }
 
 /**

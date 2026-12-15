@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { content } from '../src/data';
 import {
   mapLandscape, mapRings, mapSectors, mapSlots, mapTowerNodes, mapTowerRows, mapWalls, towerSlotNode, polar, riverDistance, roadDistance,
-  towerAngles, TOWER_SIZE, wallMaterial,
+  towerAngles, TOWER_SIZE, wallMaterial, fillStage, FILL_STAGES,
 } from '../src/data/map';
 import { layoutFromGame, placeTowers } from '../src/map3d/layout';
 import { backLink, cameFromMap, mapLink, nodeLink, parseNodeLink } from '../src/map3d/link';
@@ -243,6 +243,23 @@ describe('3D-Karte: Versteck', () => {
     expect(layoutFromGame(g).land.forest).toBeCloseTo(1);
     g.state.res.trees = new D(cap / 4);
     expect(layoutFromGame(g).land.forest).toBeCloseTo(0.25);
+  });
+
+  it('Lagergebäude zeigen ihren Füllstand: leer, 25, 50, 75, 100 % (Spielerwunsch 15.12.2026)', () => {
+    expect(FILL_STAGES).toEqual([0, 25, 50, 75, 100]);
+    expect([0, 0.1, 0.13, 0.3, 0.5, 0.7, 0.9, 1].map(fillStage)).toEqual([0, 0, 25, 25, 50, 75, 100, 100]);
+    const g = game({ woodstore: [1, 1], lumberjack: [1, 1], forester: [1, 1] });
+    const D = g.res('logs').constructor as new (n: number) => ReturnType<Game['res']>;
+    const slot = (id: string) => layoutFromGame(g).slots.find((s) => s.def.id === id)!;
+    expect(slot('s_woodstore').fill).toBe(0);
+    const cap = g.cap('logs')!.toNumber();
+    g.state.res.logs = new D(cap / 2);
+    expect(slot('s_woodstore').fill).toBe(50);
+    g.state.res.logs = new D(cap);
+    expect(slot('s_woodstore').fill).toBe(100);
+    // Andere Gebäude und der Förster (Wald = Landschaft) haben keinen Füllstand
+    expect(slot('r_lumber').fill).toBeUndefined();
+    expect(slot('r_forest').fill).toBeUndefined();
   });
 
   it('Ley-Knoten erst ab Epoche 10, Straßen ab Epoche 4 gepflastert', () => {
