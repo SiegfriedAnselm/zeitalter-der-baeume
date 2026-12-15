@@ -364,8 +364,8 @@ Kein geändertes Spielverhalten. `src/engine/game.ts` in thematische Module unte
 5. **Modelle per lokaler KI (Entscheidung des Spielers, 09.12.):** Der Spieler hat einen Windows-PC mit GeForce RTX 3090 (24 GB). Die Modelle entstehen dort kostenlos: je Gebäude ein Bild aus einem einheitlichen Stil-Prompt (lokales Bild-Modell mit Lizenz für ein veröffentlichtes Spiel), daraus ein texturiertes 3D-Modell mit einem lokalen Bild-zu-3D-Modell (z. B. Microsoft TRELLIS, MIT). Gemini schreibt die Anleitung `docs/KI-MODELLE.md` und die Skripte `scripts/ki-modelle/` (PC: Liste → Bilder → Modelle; Mac: Übernahme ins Projekt, Verkleinern und Komprimieren mit `gltf-transform`). Erst 3 Probe-Gebäude, dann der Rest. Modelle mit unklarer oder regional eingeschränkter Lizenz (z. B. Hunyuan3D: nicht in der EU) sind ausgeschlossen.
 6. **Leistung:** flüssig auf einem schwachen Handy, mit Sparmodus (weniger Schatten, niedrigere Detailstufe, kleinere Texturen). Ladegröße: die Grundlage plus die Modelle einer Epoche zusammen höchstens etwa 15 MB, alles Weitere wird nachgeladen.
 
-### Phase 6.6 – Karte: Modelle Epoche 1–4 (Gemini baut, Claude prüft)
-1. **Ein schönes Modell je Gebäude und Objekt** mit Knoten bis Epoche 4 (auch die bisherigen Platzhalter), aus der in 6.5 gewählten Quelle, im einheitlichen Look. Erst 3 Gebäude als Probe mit Fotos, dann der Rest.
+### Phase 6.6 – Karte: Modelle aller fertigen Epochen (Gemini baut, Claude prüft)
+1. **Ein schönes Modell je Gebäude und Objekt**, aus der in 6.5 gewählten Quelle, im einheitlichen Look. Erst 3 Gebäude als Probe mit Fotos, dann der Rest. **Übernommen wird alles, was schon fertig erzeugt ist – aus allen Epochen, nicht nur bis Epoche 4** (Spieler, 15.12.: der PC erzeugt alle 215 Objekte auf einmal, die Phasen 7–10 sind schon gebaut).
 2. **Level und Stufe sichtbar** (Phase 1.5, Punkt 3), Baustelle für „freigeschaltet, nicht gebaut“.
 3. **Leben:** Rauch, Wasserräder, Mühlenflügel, Feuerschein, Tiere auf Weiden; nachts Licht in den Fenstern.
 4. Türme und Mauern im neuen Look; Turmplätze, Reihenfolge und Mauer-Regeln bleiben (Ausbau in Phase 8).
