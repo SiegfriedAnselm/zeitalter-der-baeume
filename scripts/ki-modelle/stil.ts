@@ -529,7 +529,7 @@ export const BUILDING_PROMPTS: Record<string, string> = {
   golemworks: 'a monumental magical golem-sculpting workshop with massive carved stone hall, heavy rune-etched wooden crane gantry and a towering half-finished stone-and-gold golem frame',
   lumberjack: 'a prehistoric lumberjack clearing with freshly felled rough timber logs, massive tree stumps, lashed log A-frame skid, flint axes embedded in a chopping block and hide lean-to',
   forester: 'a Neolithic forester lodge with a cozy wattle-and-daub timber hut, thick reed thatch roof, fenced wooden seedbed nursery trays of tiny green tree saplings and watering jars',
-  b_windmill: 'a medieval European wooden post mill, a tall narrow timber-framed mill house with dark oak beams and plank walls raised up on a heavy wooden trestle of crossed posts above a small round fieldstone base, a steep gabled roof with a smaller upper gable, two slanted lean-to side roofs on wooden brackets, a long wooden ladder and tail pole reaching down from the back, a large clean round wooden axle hub sticking out of the upper front gable (no windmill sails or blades attached), a stack of white flour sacks on a wooden pallet at the foot of the mill',
+  b_windmill: 'a classic European brick tower windmill (Dutch smock-and-gallery mill), a tall round tapering tower of weathered dark red-brown brick narrowing toward the top, a wide circular wooden gallery stage with plank floor and wooden railing running all around the tower at one third of its height, carried on many diagonal timber struts, a dark wooden dome-shaped rotating cap on top with long diagonal wooden tail braces reaching down to the gallery, a short thick iron windshaft with a large clean round red-painted iron hub sticking out of the front of the cap (no windmill sails, blades or lattice arms attached), small arched windows in the brick, a low brick storage annex with a red tile roof at the foot of the tower',
 
   // ── Türme (Verteidigung, alle Epochen) ────────────────
   tw_wood: 'a prehistoric defensive timber watchtower built from lashed rough logs, elevated wooden fighting platform with sharpened wooden palisade parapet and notched log ladder',
@@ -548,6 +548,8 @@ export const BUILDING_PROMPTS: Record<string, string> = {
  * (z. B. Höllentor: kein heller Marmor und Gold wie beim Himmelstor).
  */
 export const MATERIAL_OVERRIDES: Record<string, string> = {
+  b_windmill:
+    'Traditional European mill architecture using weathered dark red-brown hand-made brick, tarred dark oak timber, red clay roof tiles, painted iron fittings, no half-timbering, no stone tower',
   // Feuerturm: Kessel nur mit Glut, den großen Feuerball legt die Karte als animierten Effekt obendrauf.
   tw_fire:
     'Medieval fortress masonry using massive rough-cut dark gray granite blocks, heavy soot and scorch marks, blackened wrought iron bands and rivets, glowing ember-orange coal light, no open flames, no timber framing, no slate roof',
