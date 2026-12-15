@@ -409,15 +409,22 @@ def cmd_gewichte(a: argparse.Namespace) -> int:
     birefnet_sha = read_setup_pin(setup_sh, "BIREFNET_SHA256")
 
     # wie setup.sh weights, nur ohne den DINOv3-Download (der kommt aus 'umwandeln')
+    # Je Muster ein eigener Aufruf: manche Versionen der hf-CLI behalten bei mehrfachem --include nur das letzte
+    # Muster (dann fehlten pipeline.json, README.md und die Decoder).
     steps = [
-        [str(hf), "download", "microsoft/TRELLIS.2-4B", "--revision", mod.HF_REV, "--include", "pipeline.json",
-         "--include", "README.md", "--include", "ckpts/*_dec_*", "--include", "ckpts/*_flow_*"],
+        [str(hf), "download", "microsoft/TRELLIS.2-4B", "--revision", mod.HF_REV, "--include", pattern]
+        for pattern in ("pipeline.json", "README.md", "ckpts/*_dec_*", "ckpts/*_flow_*")
+    ] + [
         [str(hf), "download", "microsoft/TRELLIS-image-large", "ckpts/ss_dec_conv3d_16l8_fp16.json",
          "ckpts/ss_dec_conv3d_16l8_fp16.safetensors", "README.md", "--revision", mod.TIL_REV],
     ]
     for cmd in steps:
-        print("$ " + " ".join(cmd[1:4]) + " …", flush=True)
+        print("$ " + " ".join(cmd[1:]) + " …", flush=True)
         subprocess.run(cmd, check=True)
+
+    snap = snapshot_dir(hf_home, "microsoft/TRELLIS.2-4B", mod.HF_REV)
+    if not (snap / "pipeline.json").is_file():
+        stop(f"{snap / 'pipeline.json'} fehlt nach dem Download – HF_HOME prüfen ('source config.env' im conjure3d-Ordner).")
 
     ret = run_conjure(conjure_dir, ["--install-weights", "--weights", str(t2_weights)])
     if ret:
