@@ -529,7 +529,7 @@ export const BUILDING_PROMPTS: Record<string, string> = {
   golemworks: 'a monumental magical golem-sculpting workshop with massive carved stone hall, heavy rune-etched wooden crane gantry and a towering half-finished stone-and-gold golem frame',
   lumberjack: 'a prehistoric lumberjack clearing with freshly felled rough timber logs, massive tree stumps, lashed log A-frame skid, flint axes embedded in a chopping block and hide lean-to',
   forester: 'a Neolithic forester lodge with a cozy wattle-and-daub timber hut, thick reed thatch roof, fenced wooden seedbed nursery trays of tiny green tree saplings and watering jars',
-  b_windmill: 'a medieval European wooden post-and-stone tower windmill body with octagonal cut-stone base, shingled wooden tower cap featuring a clean front timber axle hub socket (no windmill sails or blades attached) and grain sacks by the wooden steps',
+  b_windmill: 'a medieval European wooden post mill, a tall narrow timber-framed mill house with dark oak beams and plank walls raised up on a heavy wooden trestle of crossed posts above a small round fieldstone base, a steep gabled roof with a smaller upper gable, two slanted lean-to side roofs on wooden brackets, a long wooden ladder and tail pole reaching down from the back, a large clean round wooden axle hub sticking out of the upper front gable (no windmill sails or blades attached), a stack of white flour sacks on a wooden pallet at the foot of the mill',
 
   // ── Türme (Verteidigung, alle Epochen) ────────────────
   tw_wood: 'a prehistoric defensive timber watchtower built from lashed rough logs, elevated wooden fighting platform with sharpened wooden palisade parapet and notched log ladder',
