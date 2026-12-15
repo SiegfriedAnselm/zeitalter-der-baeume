@@ -406,7 +406,7 @@ export const BUILDING_PROMPTS: Record<string, string> = {
   conveyor: 'a 19th-century industrial transfer house with red brick machinery tower, elevated steel-truss inclined conveyor belt gallery and cast-iron hopper chute',
   depotstore: 'a 19th-century industrial rail freight depot warehouse built of red brick with arched loading doors, overhanging corrugated iron canopy, wooden crates and steel barrels',
   recycling: 'a futuristic automated material recycling center with clean white-and-slate modular sorting bays, compact enclosed shredder silos and sorted metal ingot pallets',
-  ironmine: 'an Iron Age iron mine seen as a deep vertical mine shaft in the ground, a large square black hole sunk straight down into rust-red rocky earth, lined with heavy oak cribbing timbers and disappearing into total darkness below, over the shaft opening a sturdy open timber A-frame windlass with a hand crank, rope and a wooden ore bucket hanging into the hole, rough stone walls around the shaft collar, an iron-bound wooden ore cart on short timber rails and big rust-red iron ore piles around it, a low rocky mound of red earth behind, everything open to the sky with no building, no hut, no gate, no doorway and no roof',
+  ironmine: 'an Iron Age iron mine built into a raised round mound of rust-red earth held by a low dry-stacked fieldstone ring wall, on top of the mound a square timber-lined mine shaft dropping into darkness with a sturdy timber A-frame windlass, rope and wooden ore bucket above it and a loaded ore cart on short rails beside it, at the front of the mound a small mine house of fieldstone and clay plaster with a red terracotta tile roof and a heavy oak timber door frame set into the mound, its open doorway leading down into the mound into pitch-black darkness with a solid back so it cannot be seen through, wooden ore cart on timber rails coming out of the doorway and rust-red iron ore piles around',
   goldpan: 'an Iron Age riverbank gold-panning camp with wooden sluice troughs on trestles, gravel washing boxes, reed shelter lean-to and stacked wooden gold pans',
   goldmine: 'an Iron Age fortified hillside gold mine entrance with dressed limestone arch, sturdy timber beams, heavy wooden ore winch and quartz-gold ore piles',
   w_dome: 'a magnificent Renaissance domed cathedral wonder inspired by Florence, featuring an octagonal terracotta ribbed dome, white-and-green marble cladding, lantern cupola and arched nave',
@@ -548,8 +548,6 @@ export const BUILDING_PROMPTS: Record<string, string> = {
  * (z. B. Höllentor: kein heller Marmor und Gold wie beim Himmelstor).
  */
 export const MATERIAL_OVERRIDES: Record<string, string> = {
-  ironmine:
-    'Iron Age mining works using rough oak logs, split timber planks, dry-stacked fieldstone, rust-red iron ore and earth, hemp rope, dark forged iron fittings, no roof tiles, no thatch, no plaster walls',
   b_windmill:
     'Traditional European mill architecture using weathered dark red-brown hand-made brick, tarred dark oak timber, red clay roof tiles, painted iron fittings, no half-timbering, no stone tower',
   // Feuerturm: Kessel nur mit Glut, den großen Feuerball legt die Karte als animierten Effekt obendrauf.
