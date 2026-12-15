@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { MapControls } from 'three/examples/jsm/controls/MapControls.js';
 import { content } from '../data';
-import { mapLandscape, mapRings, mapSectors, mapSlots, riverDistance, roadDistance, type MapRingId } from '../data/map';
+import { kiModelId, mapLandscape, mapRings, mapSectors, mapSlots, riverDistance, roadDistance, type MapRingId } from '../data/map';
 import { ages } from '../data/ages';
 import { Game } from '../engine/game';
 import { store } from '../ui/store';
@@ -24,6 +24,7 @@ import {
 import { layoutFromGame, polar, type MapLayout } from './layout';
 import { nodeLink } from './link';
 import { mergeStatic } from './merge';
+import { KiModels } from './ki';
 import './map.css';
 
 // ── Grundgerüst ─────────────────────────────────────
@@ -233,8 +234,26 @@ function face(obj: THREE.Object3D, angle: number, radius: number) {
   // Eingang zur Mitte (Zonen: Hütte zur Stadt hin)
   if (radius > 0) obj.rotation.y = Math.PI - (angle * Math.PI) / 180;
 }
+// KI-Modelle (Phase 6.6): Liste laden, gebaute Plätze bekommen ihr Modell, sobald es geladen ist.
+let ki: KiModels | null = null;
+const kiOff = new URLSearchParams(location.search).get('ki') === '0';
+/** Welche KI-Dateien braucht dieser Stand? (gebaute Plätze und Türme, je Stufe) */
+function kiKeys(layout: MapLayout): string[] {
+  if (!ki) return [];
+  const keys = new Set<string>();
+  for (const s of layout.slots) if (s.status === 'built') { const k = ki.variant(kiModelId(s.def), s.tier); if (k) keys.add(k); }
+  for (const t of layout.towers) if (t.status === 'built' && t.node) { const k = ki.variant(t.node, t.tier); if (k) keys.add(k); }
+  return [...keys];
+}
+function kiLoadFor(layout: MapLayout) {
+  const keys = kiKeys(layout);
+  if (!ki || keys.every((k) => ki!.isLoaded(k))) return;
+  void ki.preload(keys).then(() => { if (current) render(current); });
+}
+
 function render(layout: MapLayout) {
   current = layout;
+  kiLoadFor(layout);
   scene.remove(world);
   world.traverse((o) => { if ((o as THREE.Mesh).geometry) (o as THREE.Mesh).geometry.dispose(); });
   world = new THREE.Group();
@@ -256,8 +275,10 @@ function render(layout: MapLayout) {
   for (const s of layout.slots) {
     if (s.status === 'hidden') continue;
     const p = polar(s.def.angle, s.def.radius);
+    const kiKey = s.status === 'built' && ki ? ki.variant(kiModelId(s.def), s.tier) : undefined;
     const obj = s.status === 'built'
-      ? (useReal && buildRealSlotModel(realAssets!, s.def.id, s.def.model, s.def.size, s.level, realDaylight!, anims))
+      ? (kiKey && ki!.instance(kiKey, s.def.size, s.level, s.fill, s.def.model))
+        || (useReal && buildRealSlotModel(realAssets!, s.def.id, s.def.model, s.def.size, s.level, realDaylight!, anims))
         || buildSlotModel(s.def.model, s.def.size, s.tier, s.level, anims, sectorColor.get(s.def.sector), s.def.age, s.fill)
       : buildSite(s.def.size, anims);
     const y = s.def.model === 'waterwheel' && (activeStyle === 'diorama' || realMode) ? -0.35 : groundY(p.x, p.z);
@@ -289,7 +310,10 @@ function render(layout: MapLayout) {
   for (const t of layout.towers) {
     if (t.status === 'hidden') continue;
     const p = polar(t.angle, t.radius);
-    const tower = t.status === 'built' ? buildTower(t.node, t.tier, t.level, anims) : buildSite(1.8, anims);
+    const kiTower = t.status === 'built' && ki && t.node ? ki.variant(t.node, t.tier) : undefined;
+    const tower = t.status === 'built'
+      ? (kiTower && ki!.instance(kiTower, 1.8, t.level)) || buildTower(t.node, t.tier, t.level, anims)
+      : buildSite(1.8, anims);
     tower.position.set(p.x, groundY(p.x, p.z), p.z);
     world.add(tower);
     pick(p.x, p.z, 1.9, 9, { tower: t });
@@ -404,6 +428,13 @@ if (realMode && realOpts && realDaylight) {
   });
 } else {
   render(initialLayout);
+}
+if (!kiOff) {
+  void KiModels.open().then((k) => {
+    ki = k;
+    if (k.count) kiLoadFor(current ?? initialLayout);
+    if (import.meta.env?.DEV) (window as any).__map.ki = k;
+  });
 }
 
 // Füllstände der Lager (Spielerwunsch 15.12.2026): Das Spiel läuft auf der Karte weiter; ändert sich eine Füllstufe,

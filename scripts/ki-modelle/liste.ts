@@ -3,7 +3,7 @@
 
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { mapSectors, mapSlots, mapTowerNodes, type MapSlotDef } from '../../src/data/map';
+import { kiModelId, mapSectors, mapSlots, mapTowerNodes, type MapSlotDef } from '../../src/data/map';
 import {
   BUILDING_PROMPTS,
   DEFAULT_TIER_VARIANTS,
@@ -87,13 +87,8 @@ const TOWER_META: Record<string, { name: string; epoche: number }> = {
   tw_laser: { name: 'Laserturm', epoche: 9 },
 };
 
-/** Bestimmt die saubere Modell-ID für einen Platz (dedupliziert Wasserräder & Ley-Brunnen). */
-function modelKeyForSlot(slot: MapSlotDef): string {
-  if (slot.id === 'k_hall') return 'hall';
-  if (slot.node && /^waterwheel\d+$/.test(slot.node)) return 'waterwheel';
-  if (slot.planned === 'leywell') return 'leywell';
-  return slot.node ?? slot.planned ?? slot.id;
-}
+/** Saubere Modell-ID je Platz (dedupliziert Wasserräder & Ley-Brunnen) – dieselbe Regel nutzt die Karte. */
+const modelKeyForSlot = kiModelId;
 
 function classifySlot(slot: MapSlotDef): 'gebaeude' | 'zone' | 'wunder' {
   const key = slot.node ?? slot.planned ?? '';

@@ -1639,6 +1639,22 @@ Spielerwunsch 15.12.2026, außerhalb der Phasen-Reihe.
 5. Ruckelt die Karte, wenn sich ein Füllstand ändert?
 6. Hell- und Dunkelmodus: Sind die Stapel gut zu sehen?
 
+## KI-Modelle: Karte lädt sie (0.14.2, Teil von Phase 6.6) ✅
+Spielerwunsch 15.12.2026: Die KI-Kette liefert jetzt alle Modelle, das Spiel war darauf nicht vorbereitet.
+- `src/map3d/ki.ts`: liest `public/models/ki/modelle.json`, lädt nur die Modelle gebauter Plätze und Türme (Meshopt, WebP), dreht die Vorderseite (glTF +Z) zur Stadtmitte und passt sie auf den Fußabdruck mal Level-Größe ein. Stufen-Varianten `<id>_s2`/`_s3` werden bevorzugt. Fehlt ein Modell oder ist es defekt, bleibt das Grundformen-Modell. `?ki=0` schaltet sie zum Vergleich ab.
+- Lager mit Füllstand: KI-Modell rückt nach hinten, die Waren stehen davor.
+- `uebernehmen.ts` schreibt `modelle.json` (alle .glb im Zielordner); von Hand gesetzte `drehung` (Grad) und `groesse` (Faktor) bleiben erhalten.
+- Modell-ID je Platz (`kiModelId`) liegt jetzt in `src/data/map.ts`, `liste.ts` nutzt dieselbe Regel.
+- Geprüft mit drei Stand-in-Modellen (Holzlager, Vorratsgrube, Hauptgebäude): richtig herum, passende Größe, Waren davor, keine Fehler in der Konsole.
+- **Offen (Rest von 6.6):** bewegliche Teile der 22 beweglichen Objekte (Wasserräder, Mühlenflügel …) sind noch nicht angebunden, die KI-Modelle stehen dort ohne Bewegung; Rauch/Feuer der Grundformen-Modelle fehlt bei KI-Modellen; Mauern bleiben Grundformen.
+
+### Bitte auf dem Handy testen (0.14.2)
+1. Fertige Modelle übernehmen (`npx tsx scripts/ki-modelle/uebernehmen.ts --quelle .tmp/ki-roh --ziel public/models/ki`), `npm run dev`, Karte öffnen: stehen sie auf ihren Plätzen?
+2. Schaut der Eingang jeweils zur Stadtmitte? Falls nicht: `drehung` in `public/models/ki/modelle.json` setzen (z. B. 90, 180).
+3. Wirkt ein Modell zu groß oder zu klein? `groesse` (z. B. 0.8) setzen.
+4. Ruckelt die Karte mit vielen Modellen? Vergleich mit `karte.html?ki=0`.
+5. Lager mit Waren davor: passt der Stapel zum Modell?
+
 ## Offen / Ideen für später
 - Wellen: Der Bot hängt ohne Prestige lange um Welle 19 (2–5 h) und erreicht nach 20 h etwa Welle 59; der Gegnerschaden (×1,15/Welle) überholt die Mauer schnell. Spielbar, aber für echte Spieler beobachten.
 - Bronzezeit: Kupfer, Zinn, Federn und Wolle liegen oft (etwa 40–65 % der Zeit) am Lagerlimit.

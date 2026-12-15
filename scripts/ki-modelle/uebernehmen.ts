@@ -9,7 +9,7 @@
 //   npx tsx scripts/ki-modelle/uebernehmen.ts --quelle .tmp/ki-roh --ziel public/models/ki --max-tex 1024
 
 import { execFileSync } from 'node:child_process';
-import { existsSync, mkdirSync, readdirSync, readFileSync, statSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { basename, extname, join, resolve } from 'node:path';
 import { Document, Logger, NodeIO, getBounds, type Scene } from '@gltf-transform/core';
 import { ALL_EXTENSIONS, EXTMeshoptCompression, EXTTextureWebP } from '@gltf-transform/extensions';
@@ -339,6 +339,24 @@ async function main(): Promise<void> {
     rows.push(await processFile(io, f, zielDir, opts, targetMap));
   }
   printSummary(rows, opts.ziel, opts);
+  writeManifest(zielDir);
+}
+
+/**
+ * Schreibt `modelle.json` im Zielordner: die Liste, aus der die Karte ihre KI-Modelle lädt (src/map3d/ki.ts).
+ * Von Hand gesetzte Werte (`drehung`, `groesse`) bleiben erhalten; Einträge ohne Datei fliegen raus.
+ */
+function writeManifest(zielDir: string): void {
+  const path = join(zielDir, 'modelle.json');
+  const old: { modelle?: Record<string, Record<string, unknown>> } = existsSync(path) ? JSON.parse(readFileSync(path, 'utf8')) : {};
+  const modelle: Record<string, Record<string, unknown>> = {};
+  const files = readdirSync(zielDir).filter((f) => extname(f).toLowerCase() === '.glb').sort();
+  for (const f of files) {
+    const key = basename(f, extname(f));
+    modelle[key] = old.modelle?.[key] ?? {};
+  }
+  writeFileSync(path, JSON.stringify({ hinweis: 'Von uebernehmen.ts geschrieben. drehung (Grad) und groesse (Faktor) je Modell dürfen von Hand gesetzt werden.', modelle }, null, 2) + '\n', 'utf8');
+  console.log(`modelle.json: ${files.length} Modelle für die Karte eingetragen (${path}).`);
 }
 
 main().catch((err) => {

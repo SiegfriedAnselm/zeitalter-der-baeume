@@ -609,6 +609,13 @@ export function buildModel(kind: MapModel, tier: number, anims: Anim[], fill?: F
 const FILL_SPOTS = 12;
 export const FILL_EXTENT: Partial<Record<MapModel, number>> = { store: 3.55, granary: 3.55 };
 
+/** Nur die Waren (Paletten und Stapel) eines Lagers, z. B. vor einem KI-Modell (ki.ts). */
+export function buildFillGoods(kind: MapModel, fill: FillStage): THREE.Group {
+  const g = new THREE.Group();
+  fillGoods(g, kind, fill);
+  return g;
+}
+
 function fillGoods(g: THREE.Group, kind: MapModel, fill: FillStage) {
   // Vor dem Eingang (−z zeigt zur Stadtmitte), damit man den Füllstand von der Straße aus sieht
   const count = Math.round((fill / 100) * FILL_SPOTS);
