@@ -487,6 +487,56 @@ def generate_3d_conjure3d(
     tmp_dir.mkdir(parents=True, exist_ok=True)
     conjure_out.mkdir(parents=True, exist_ok=True)
 
+    def collect(items_to_check: list[dict[str, Any]], dauer_s: float | None) -> list[str]:
+        """Übernimmt fertige raw.glb aus dem conjure3d-Ausgabeordner nach modelle/; gibt die fehlenden IDs zurück."""
+        fehlend: list[str] = []
+        for item in items_to_check:
+            item_id = item["id"]
+            item_out = conjure_out / item_id
+            raw_glb = item_out / "raw.glb"
+            if not raw_glb.exists():
+                fehlend.append(item_id)
+                continue
+            dst_glb = models_root / f"{item_id}.glb"
+            shutil.copy2(raw_glb, dst_glb)
+            cut_png = item_out / "cut.png"
+            if cut_png.exists():
+                shutil.copy2(cut_png, cut_root / f"{item_id}.png")
+            size_mb = dst_glb.stat().st_size / (1024 * 1024)
+            print(f"  → {dst_glb.name} übernommen ({size_mb:.2f} MB)")
+            try:
+                vorlage = pick_source_image(out_dir, item_id).name
+            except FileNotFoundError:
+                vorlage = "?"
+            manifest["modelle"][item_id] = {
+                "name": item["name"],
+                "epoche": item["epoche"],
+                "engine": "trellis2 (conjure3d)",
+                "profil": profil,
+                "seed": seed,
+                "lizenz": ENGINE_LICENSES["trellis2"],
+                "vorlage": vorlage,
+                "erzeugtAm": datetime.now(timezone.utc).isoformat(),
+                **({"batchDauerSek": round(dauer_s, 1)} if dauer_s is not None else {}),
+            }
+            save_manifest(models_root / "manifest.json", manifest)
+        return fehlend
+
+    if overwrite:
+        # alte Zwischenergebnisse der neu zu erzeugenden Gebäude entfernen, damit sie wirklich neu entstehen
+        for item in todo:
+            shutil.rmtree(conjure_out / item["id"], ignore_errors=True)
+    else:
+        # Fertige Modelle aus einem abgebrochenen Lauf zuerst übernehmen und nicht neu rechnen
+        vorher = [it for it in todo if (conjure_out / it["id"] / "raw.glb").exists()]
+        if vorher:
+            print(f"Übernehme {len(vorher)} fertige Modelle aus einem früheren Lauf ({conjure_out}):")
+            collect(vorher, None)
+            todo = [it for it in todo if not (models_root / f"{it['id']}.glb").exists()]
+        if not todo:
+            print(f"Alle {len(items)} .glb-Modelle sind bereits vorhanden (übersprungen).")
+            return
+
     props_payload: dict[str, Any] = {"props": {}}
     chosen_sources: dict[str, Path] = {}
     for item in todo:
@@ -538,38 +588,26 @@ def generate_3d_conjure3d(
         f"Profil '{profil}', {len(todo)} Gebäude) ==="
     )
     t0 = time.time()
-    subprocess.run(cmd, cwd=str(conjure_dir), env=env, check=True)
+    ret = subprocess.run(cmd, cwd=str(conjure_dir), env=env, check=False).returncode
     total_s = time.time() - t0
 
-    for item in todo:
-        item_id = item["id"]
-        item_out = conjure_out / item_id
-        raw_glb = item_out / "raw.glb"
-        if not raw_glb.exists():
-            print(f"WARNUNG: {item_id} wurde von conjure3d übersprungen (z. B. OOM oder Cut-out-Fehler; siehe {item_out})")
-            continue
-
-        dst_glb = models_root / f"{item_id}.glb"
-        shutil.copy2(raw_glb, dst_glb)
-        cut_png = item_out / "cut.png"
-        if cut_png.exists():
-            shutil.copy2(cut_png, cut_root / f"{item_id}.png")
-
-        size_mb = dst_glb.stat().st_size / (1024 * 1024)
-        print(f"  → {dst_glb.name} übernommen ({size_mb:.2f} MB)")
-
-        manifest["modelle"][item_id] = {
-            "name": item["name"],
-            "epoche": item["epoche"],
-            "engine": "trellis2 (conjure3d)",
-            "profil": profil,
-            "seed": seed,
-            "lizenz": ENGINE_LICENSES["trellis2"],
-            "vorlage": chosen_sources[item_id].name,
-            "erzeugtAm": datetime.now(timezone.utc).isoformat(),
-            "batchDauerSek": round(total_s, 1),
-        }
-        save_manifest(models_root / "manifest.json", manifest)
+    fehlend = collect(todo, total_s)
+    liste = models_root / "fehlend.txt"
+    print(f"\n=== Zusammenfassung: {len(todo) - len(fehlend)} von {len(todo)} Modellen erzeugt ===")
+    if ret != 0:
+        print(f"ACHTUNG: conjure3d ist mit Fehlercode {ret} abgebrochen. Denselben Befehl einfach neu starten –")
+        print("fertige Modelle werden übernommen und nicht neu gerechnet.")
+    if fehlend:
+        liste.write_text("\n".join(fehlend) + "\n", encoding="utf-8")
+        print(f"OHNE .glb ({len(fehlend)}): {', '.join(fehlend)}")
+        print(f"Liste gespeichert in: {liste}")
+        print("Gründe stehen im jeweiligen Ordner unter " + str(conjure_out) + "/<id>/. Gezielt neu versuchen mit z. B.:")
+        print(f"  python scripts/ki-modelle/erzeugen.py --nur {','.join(fehlend)} --modus 3d --engine trellis2 "
+              f"--profil {profil} --seed 7 --ueberschreiben --conjure-pfad {conjure_dir} --ausgabe {out_dir}")
+    else:
+        if liste.exists():
+            liste.unlink()
+        print("Alle Modelle wurden erzeugt.")
 
 
 def generate_3d_spar3d(
