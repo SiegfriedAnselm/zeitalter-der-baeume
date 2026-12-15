@@ -535,7 +535,7 @@ export const BUILDING_PROMPTS: Record<string, string> = {
   tw_wood: 'a prehistoric defensive timber watchtower built from lashed rough logs, elevated wooden fighting platform with sharpened wooden palisade parapet and notched log ladder',
   tw_bow: 'a Bronze Age timber-and-stone archery watchtower with square rough-stone base, timber upper gallery with wooden arrow-slit shutters and sloped reed-and-tile roof',
   tw_ballista: 'an Iron Age Classical stone fortification watchtower built of mortared limestone blocks with a flat crenelated stone rooftop platform and a central circular timber turntable pedestal ready for a separate weapon mount (no ballista or siege weapon on top)',
-  tw_fire: 'a medieval stone fortification tower with iron-grated boiling pitch machicolations, stone battlements and a glowing wrought-iron fire brazier mounted on top',
+  tw_fire: 'a massive squat medieval fire tower whose whole top is one giant wide wrought-iron fire cauldron held by heavy curved iron claws, a huge roaring ball of fire blazing out of the cauldron as big as the tower top itself, bright orange-yellow flames and glowing red-hot embers, the iron glowing red at the rim, soot-blackened scorched stone walls with fiery orange light shining out of narrow arrow slits, iron-grated machicolations for pouring burning pitch, no roof, no wooden house on top',
   tw_trebuchet: 'a medieval heavy fortified square stone bastion tower with battered ashlar walls, stone battlements and a wide flat paved rooftop platform with a central heavy timber pivot ring (no trebuchet or catapult on top)',
   tw_cannon: 'a Renaissance squat octagonal stone-and-brick artillery bastion tower with wide splayed embrasures and heavy cast-bronze cannon barrels protruding from the parapet',
   tw_mortar: 'a 19th-century heavy brick-and-iron coastal artillery redoubt pit with thick sloped brick parapet walls, ammunition niches and a flat central circular iron turret ring pedestal (no mortar or cannon mounted)',
@@ -548,6 +548,8 @@ export const BUILDING_PROMPTS: Record<string, string> = {
  * (z. B. Höllentor: kein heller Marmor und Gold wie beim Himmelstor).
  */
 export const MATERIAL_OVERRIDES: Record<string, string> = {
+  tw_fire:
+    'Medieval fortress masonry using massive rough-cut dark gray granite blocks, heavy soot and scorch marks, blackened wrought iron bands and rivets, glowing ember-orange fire light, no timber framing, no slate roof',
   tw_laser:
     'Near-future military hardware using dark gunmetal and graphite armor plating, scratched olive-gray composite panels, heavy riveted steel, hazard yellow-black warning stripes, glowing red-orange energy accents, no white panels, no antenna, no observation deck',
   w_pyramid:
