@@ -548,22 +548,7 @@ def generate_3d_conjure3d(
             print(f"Alle {len(items)} .glb-Modelle sind bereits vorhanden oder übersprungen.")
             return
 
-    props_payload: dict[str, Any] = {"props": {}}
-    chosen_sources: dict[str, Path] = {}
-    for item in todo:
-        item_id = item["id"]
-        src = pick_source_image(out_dir, item_id).resolve()
-        chosen_sources[item_id] = src
-        rel_gold = src.relative_to(gold_root).as_posix()
-        props_payload["props"][item_id] = {
-            "gold": rel_gold,
-            "size_m": float(item.get("groesseMeter", 3.5)),
-            "noun": item["name"],
-        }
-
     props_json = tmp_dir / "props.json"
-    with props_json.open("w", encoding="utf-8") as f:
-        json.dump(props_payload, f, ensure_ascii=False, indent=2)
 
     # Umgebung exakt wie im conjure3d-README / run.py-Header setzen
     env["HF_HUB_OFFLINE"] = "1"
@@ -594,15 +579,49 @@ def generate_3d_conjure3d(
     if chunk_norm > 0:
         cmd += ["--chunk-norm", str(chunk_norm)]
 
-    print(
-        f"\n=== Schritt 2: 3D-Modelle via conjure3d (TRELLIS.2 + BiRefNet + uvrast + trianglebvh, "
-        f"Profil '{profil}', {len(todo)} Gebäude) ==="
-    )
-    t0 = time.time()
-    ret = subprocess.run(cmd, cwd=str(conjure_dir), env=env, check=False).returncode
-    total_s = time.time() - t0
+    def write_props(liste: list[dict[str, Any]]) -> None:
+        props_payload: dict[str, Any] = {"props": {}}
+        for item in liste:
+            item_id = item["id"]
+            src = pick_source_image(out_dir, item_id).resolve()
+            props_payload["props"][item_id] = {
+                "gold": src.relative_to(gold_root).as_posix(),
+                "size_m": float(item.get("groesseMeter", 3.5)),
+                "noun": item["name"],
+            }
+        with (tmp_dir / "props.json").open("w", encoding="utf-8") as f:
+            json.dump(props_payload, f, ensure_ascii=False, indent=2)
 
-    fehlend = collect(todo, total_s)
+    # Nach einem Speicherengpass (OOM) kann PyTorch beim nächsten Gebäude abstürzen. Dann startet das Skript
+    # conjure3d selbst neu: fertige Modelle werden übernommen, OOM-Gebäude ausgelassen, der Rest läuft weiter.
+    alle = list(todo)
+    rest_liste = list(todo)
+    ret = 0
+    for versuch in range(1, 31):
+        write_props(rest_liste)
+        print(
+            f"\n=== Schritt 2: 3D-Modelle via conjure3d (TRELLIS.2 + BiRefNet + uvrast + trianglebvh, "
+            f"Profil '{profil}', {len(rest_liste)} Gebäude{'' if versuch == 1 else f', Neustart {versuch - 1}'}) ==="
+        )
+        t0 = time.time()
+        ret = subprocess.run(cmd, cwd=str(conjure_dir), env=env, check=False).returncode
+        total_s = time.time() - t0
+        offen = set(collect(rest_liste, total_s))
+        if ret == 0 or not offen:
+            break
+        neu_fertig = len(rest_liste) - len(offen)
+        oom_neu = {i for i in offen if any((conjure_out / i).glob("oom-*.json"))}
+        rest_liste = [it for it in rest_liste if it["id"] in offen and it["id"] not in oom_neu]
+        if not rest_liste:
+            break
+        if neu_fertig == 0 and not oom_neu:
+            print(f"conjure3d ist ohne Fortschritt abgebrochen (Fehlercode {ret}) – kein weiterer Neustart.")
+            break
+        if oom_neu:
+            print(f"Zu wenig Grafikspeicher (OOM), ausgelassen: {', '.join(sorted(oom_neu))}")
+        print(f"conjure3d abgebrochen (Fehlercode {ret}), {neu_fertig} neue Modelle übernommen – starte neu …")
+    todo = alle
+    fehlend = [it["id"] for it in todo if not (models_root / f"{it['id']}.glb").exists()]
     liste = models_root / "fehlend.txt"
     print(f"\n=== Zusammenfassung: {len(todo) - len(fehlend)} von {len(todo)} Modellen erzeugt ===")
     if ret != 0:
