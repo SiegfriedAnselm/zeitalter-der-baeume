@@ -469,6 +469,7 @@ def generate_3d_conjure3d(
     overwrite: bool,
     manifest: dict[str, Any],
     nachversuche: bool = True,
+    dreiecke: int = 0,
 ) -> None:
     """
     Übergibt ausgewählte Vorlagenbilder per Unterprozess an memgrafter/conjure3d (trellis2/run.py).
@@ -538,6 +539,7 @@ def generate_3d_conjure3d(
                 **({"pipeline": stufe["pipeline"]} if stufe and stufe.get("pipeline") else {}),
                 **({"variante": stufe["name"]} if stufe and stufe.get("spar") else {}),
                 "seed": seed,
+                **({"dreiecke": dreiecke} if dreiecke > 0 else {}),
                 "lizenz": ENGINE_LICENSES["trellis2"],
                 "vorlage": vorlage,
                 "erzeugtAm": datetime.now(timezone.utc).isoformat(),
@@ -600,6 +602,8 @@ def generate_3d_conjure3d(
             cmd += ["--pipeline-type", stufe["pipeline"]]
         if stufe.get("chunk", 0) > 0:
             cmd += ["--chunk-norm", str(stufe["chunk"])]
+        if dreiecke > 0:
+            cmd += ["--decimation-target", str(dreiecke)]
         return cmd
 
     def write_props(liste: list[dict[str, Any]]) -> None:
@@ -821,6 +825,13 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--chunk-norm", type=int, default=0, help="conjure3d --chunk-norm (z. B. 1048576 spart ~1 GiB VRAM bei gleichen Bytes)")
     p.add_argument("--spar3d-pfad", type=Path, default=Path("C:/ki-3d/spar3d"), help="Ordner des SPAR3D-Repos (Weg B)")
     p.add_argument("--textur-groesse", type=int, default=2048, help="Roh-Texturgröße bei SPAR3D (Mac verkleinert später auf ≤1024 px)")
+    p.add_argument(
+        "--dreiecke",
+        type=int,
+        default=0,
+        help="Dreiecke im fertigen Modell (conjure3d --decimation-target, Textur wird auf das kleine Modell gebacken). "
+        "Für die Handy-Karte 12000 nehmen; 0 = Wert des Profils (clean: 500000)",
+    )
     p.add_argument("--ohne-nachversuch", action="store_true", help="Fehlende Gebäude nach dem 3D-Lauf nicht einzeln mit sparsameren Einstellungen nachholen")
     p.add_argument("--ueberschreiben", action="store_true", help="Bereits vorhandene Dateien neu erzeugen")
     p.add_argument("--test", "--trockenlauf", dest="test", action="store_true", help="Nur Umgebung & Auswahl prüfen, nichts erzeugen")
@@ -882,6 +893,7 @@ def main() -> int:
                 overwrite=args.ueberschreiben,
                 manifest=manifest,
                 nachversuche=not args.ohne_nachversuch,
+                dreiecke=args.dreiecke,
             )
         else:
             cutouts = remove_backgrounds_birefnet(items, args.ausgabe, overwrite=args.ueberschreiben)
