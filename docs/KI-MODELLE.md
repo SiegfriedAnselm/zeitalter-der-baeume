@@ -512,6 +512,7 @@ Das Skript:
 | `torch.cuda.is_available() == False` | CPU-PyTorch installiert oder Windows-NVIDIA-Treiber veraltet | Aktuellen Windows-NVIDIA-Treiber installieren; für Bild-venv PyTorch mit `--index-url https://download.pytorch.org/whl/cu128` installieren. |
 | `ExecutionPolicy` Fehler in PowerShell | Windows blockiert lokale `.ps1`-Skripte | Einmalig `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned` ausführen. |
 | Gebäude hat unsaubere Rückseite / schwebende Teile | Vorlagenbild war zu frontal oder hatte starken Boden-Schatten | Anderen Bild-Vorschlag (`v2`/`v3`) wählen oder anderen `--seed` testen (verschiedene Seeds erzeugen bei TRELLIS.2 deutlich verschiedene Rückseiten!). |
+| Modelle nach `uebernehmen.ts` viel zu groß (100k–300k Dreiecke, mehrere MB, Status `GROSS`/`TRIS >`) | conjure3d backt die Textur bei `clean` auf 500 000 Dreiecke; das zerstückelte UV-Layout lässt sich danach nicht sauber verkleinern (Nähte blockieren, Erzwingen verschmiert die Textur) | Auf dem PC mit `--dreiecke 12000` neu erzeugen: dann backt conjure3d die Textur direkt auf das kleine Modell (16.12.2026). |
 | `toktx not found` bei `--textur ktx2` auf dem Mac | Khronos KTX-Software nicht installiert | Standard `--textur webp` nutzen (läuft sofort!) oder `KTX-Software` von [github.com/KhronosGroup/KTX-Software/releases](https://github.com/KhronosGroup/KTX-Software/releases) installieren. |
 
 ---
