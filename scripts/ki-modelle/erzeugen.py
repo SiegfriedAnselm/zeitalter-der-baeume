@@ -550,8 +550,15 @@ def generate_3d_conjure3d(
 
     if overwrite:
         # alte Zwischenergebnisse der neu zu erzeugenden Gebäude entfernen, damit sie wirklich neu entstehen
+        # alte .glb nach modelle/_alt/ schieben (nicht löschen): sonst gilt ein Gebäude, dessen Neuerzeugung
+        # scheitert, wegen der alten Datei als fertig und bekommt keinen Nachversuch
+        alt_root = models_root / "_alt"
         for item in todo:
             shutil.rmtree(conjure_out / item["id"], ignore_errors=True)
+            alt_glb = models_root / f"{item['id']}.glb"
+            if alt_glb.exists():
+                alt_root.mkdir(parents=True, exist_ok=True)
+                shutil.move(str(alt_glb), str(alt_root / alt_glb.name))
     nachholen: list[dict[str, Any]] = []
     if not overwrite:
         # Fertige Modelle aus einem abgebrochenen Lauf zuerst übernehmen und nicht neu rechnen
