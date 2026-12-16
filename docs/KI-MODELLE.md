@@ -502,7 +502,7 @@ Das Skript:
 
 | Problem | Ursache | Lösung |
 |---|---|---|
-| `OUT OF GPU MEMORY` / `CUDA out of memory` bei `conjure3d` | Anderes Programm (Spiel, Browser mit Hardwarebeschleunigung) belegt VRAM, oder ein sehr detailreiches Objekt knackt 24 GB | Browser/Spiele schließen; zuerst `--chunk-norm` testen (`--chunk-norm 1048576` spart ~1 GiB bei identischen Bytes) oder `--profil draft` wählen. |
+| `OUT OF GPU MEMORY` / `CUDA out of memory` bei `conjure3d` | Anderes Programm (Spiel, Browser mit Hardwarebeschleunigung) belegt VRAM, oder ein sehr detailreiches Objekt knackt 24 GB | Browser/Spiele schließen; zuerst `--chunk-norm` testen (`--chunk-norm 1048576` spart ~1 GiB bei identischen Bytes) oder `--profil draft` wählen. Seit 16.12. holt `erzeugen.py` fehlende Gebäude nach dem Lauf automatisch einzeln nach: frischer Prozess, dann Form-Auflösung 512, zuletzt `draft` (abschalten mit `--ohne-nachversuch`). Die Gründe je Gebäude stehen in `modelle/fehlend.txt`. |
 | `401 Unauthorized` / `GatedRepoError` | Hugging-Face-Freischaltung für `DINOv3` (Weg A) oder `SPAR3D` (Weg B) fehlt noch | Weg A: statt zu warten DINOv3 über die freie Kopie holen (A6b). Weg B: auf der Hugging-Face-Modellseite *„Agree and access“* klicken, dann `hf auth login`. |
 | `STOP: … hat SHA-256 …, erwartet …` bzw. `beginnt mit …, nicht mit 8aa4cbdd` bei `dinov3_lokal.py` | Download abgebrochen (bzw. Meta-Link abgelaufen) | Datei im Hugging-Face-Cache bzw. die Meta-Datei löschen und `umwandeln` neu starten. |
 | `STOP: … wurde für DINOv3-Stand … erstellt` bei `dinov3_lokal.py` | `conjure3d` wurde aktualisiert und pinnt einen neuen DINOv3-Stand | `dinov3_lokal.py umwandeln` erneut ausführen. |
