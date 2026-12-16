@@ -559,6 +559,7 @@ def generate_3d_conjure3d(
             if alt_glb.exists():
                 alt_root.mkdir(parents=True, exist_ok=True)
                 shutil.move(str(alt_glb), str(alt_root / alt_glb.name))
+            manifest["modelle"].pop(item["id"], None)  # alter Eintrag würde in der Zusammenfassung mitzählen
     nachholen: list[dict[str, Any]] = []
     if not overwrite:
         # Fertige Modelle aus einem abgebrochenen Lauf zuerst übernehmen und nicht neu rechnen
