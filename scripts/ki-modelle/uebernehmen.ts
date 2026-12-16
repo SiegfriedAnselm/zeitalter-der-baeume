@@ -10,7 +10,7 @@
 
 import { execFileSync } from 'node:child_process';
 import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
-import { basename, extname, join, resolve } from 'node:path';
+import { basename, dirname, extname, join, resolve } from 'node:path';
 import { Document, Logger, NodeIO, getBounds, type Scene } from '@gltf-transform/core';
 import { ALL_EXTENSIONS, EXTMeshoptCompression, EXTTextureWebP } from '@gltf-transform/extensions';
 import { dedup, meshopt, prune, simplify, textureCompress, weld } from '@gltf-transform/functions';
@@ -92,6 +92,21 @@ function loadTriangleTargets(): Map<string, number> {
     for (const p of g.plaetze) map.set(p.toLowerCase(), g.zielDreiecke);
   }
   return map;
+}
+
+/**
+ * Wurde ein Modell auf dem PC mit `erzeugen.py --dreiecke N` erzeugt (z. B. 40000 für Strohdächer),
+ * steht N in der manifest.json neben den Roh-Dateien. Dann gilt N als Ziel, damit die Feinheiten bleiben.
+ */
+function addPcTriangleTargets(map: Map<string, number>, quelle: string): void {
+  const dir = resolve(process.cwd(), quelle);
+  const path = existsSync(dir) && statSync(dir).isDirectory() ? join(dir, 'manifest.json') : join(dirname(dir), 'manifest.json');
+  if (!existsSync(path)) return;
+  const parsed = JSON.parse(readFileSync(path, 'utf8')) as { modelle?: Record<string, { dreiecke?: number }> };
+  for (const [id, m] of Object.entries(parsed.modelle ?? {})) {
+    const key = id.toLowerCase();
+    if (typeof m.dreiecke === 'number' && m.dreiecke > (map.get(key) ?? 0)) map.set(key, m.dreiecke);
+  }
 }
 
 function countTriangles(doc: Document): number {
@@ -333,6 +348,7 @@ async function main(): Promise<void> {
     });
 
   const targetMap = loadTriangleTargets();
+  addPcTriangleTargets(targetMap, opts.quelle);
   const rows: ModellErgebnis[] = [];
 
   for (const f of files) {
