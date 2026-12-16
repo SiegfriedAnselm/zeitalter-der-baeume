@@ -442,6 +442,23 @@ def remove_backgrounds_birefnet(
     return result_paths
 
 
+def failure_reason(item_out: Path) -> str:
+    """Liest aus dem conjure3d-Ausgabeordner eines Gebäudes, warum keine raw.glb entstanden ist."""
+    if (item_out / "cutout-error.json").exists():
+        return "Freistellen fehlgeschlagen (Hintergrund ließ sich nicht entfernen)"
+    for oom_file in sorted(item_out.glob("oom-*.json")):
+        try:
+            info = json.loads(oom_file.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            info = {}
+        schritt = ", ".join(str(f.get("stage")) for f in info.get("stage_failures", []) if f.get("stage")) or "?"
+        art = "beim GLB-Export" if oom_file.stem == "oom-glb" else f"bei {oom_file.stem[4:]}"
+        return f"zu wenig Grafikspeicher {art} (Schritt {schritt})"
+    if (item_out / "cut.png").exists():
+        return "Absturz während der 3D-Erzeugung (kein Fehlerbericht)"
+    return "nicht erreicht (Lauf vorher abgebrochen)"
+
+
 def generate_3d_conjure3d(
     items: list[dict[str, Any]],
     out_dir: Path,
@@ -451,6 +468,7 @@ def generate_3d_conjure3d(
     chunk_norm: int,
     overwrite: bool,
     manifest: dict[str, Any],
+    nachversuche: bool = True,
 ) -> None:
     """
     Übergibt ausgewählte Vorlagenbilder per Unterprozess an memgrafter/conjure3d (trellis2/run.py).
@@ -491,7 +509,7 @@ def generate_3d_conjure3d(
     tmp_dir.mkdir(parents=True, exist_ok=True)
     conjure_out.mkdir(parents=True, exist_ok=True)
 
-    def collect(items_to_check: list[dict[str, Any]], dauer_s: float | None) -> list[str]:
+    def collect(items_to_check: list[dict[str, Any]], dauer_s: float | None, stufe: dict[str, Any] | None = None) -> list[str]:
         """Übernimmt fertige raw.glb aus dem conjure3d-Ausgabeordner nach modelle/; gibt die fehlenden IDs zurück."""
         fehlend: list[str] = []
         for item in items_to_check:
@@ -516,7 +534,9 @@ def generate_3d_conjure3d(
                 "name": item["name"],
                 "epoche": item["epoche"],
                 "engine": "trellis2 (conjure3d)",
-                "profil": profil,
+                "profil": stufe["profil"] if stufe else profil,
+                **({"pipeline": stufe["pipeline"]} if stufe and stufe.get("pipeline") else {}),
+                **({"variante": stufe["name"]} if stufe and stufe.get("spar") else {}),
                 "seed": seed,
                 "lizenz": ENGINE_LICENSES["trellis2"],
                 "vorlage": vorlage,
@@ -530,7 +550,8 @@ def generate_3d_conjure3d(
         # alte Zwischenergebnisse der neu zu erzeugenden Gebäude entfernen, damit sie wirklich neu entstehen
         for item in todo:
             shutil.rmtree(conjure_out / item["id"], ignore_errors=True)
-    else:
+    nachholen: list[dict[str, Any]] = []
+    if not overwrite:
         # Fertige Modelle aus einem abgebrochenen Lauf zuerst übernehmen und nicht neu rechnen
         vorher = [it for it in todo if (conjure_out / it["id"] / "raw.glb").exists()]
         if vorher:
@@ -538,15 +559,13 @@ def generate_3d_conjure3d(
             collect(vorher, None)
             todo = [it for it in todo if not (models_root / f"{it['id']}.glb").exists()]
         # Gebäude, an denen die Grafikkarte schon einmal gescheitert ist (oom-*.json), nicht im großen Lauf
-        # wiederholen – sie können den ganzen Lauf abstürzen lassen. Einzeln mit --nur … --ueberschreiben neu versuchen.
-        oom = [it["id"] for it in todo if any((conjure_out / it["id"]).glob("oom-*.json"))]
-        if oom:
-            print(f"Übersprungen, weil schon einmal zu wenig Grafikspeicher (OOM): {', '.join(oom)}")
-            print("  einzeln neu versuchen mit: --nur " + ",".join(oom) + " --chunk-norm 1048576 --ueberschreiben")
-            todo = [it for it in todo if it["id"] not in oom]
-        if not todo:
-            print(f"Alle {len(items)} .glb-Modelle sind bereits vorhanden oder übersprungen.")
-            return
+        # wiederholen – sie können den ganzen Lauf abstürzen lassen. Sie kommen gleich in die Einzel-Nachversuche.
+        nachholen = [it for it in todo if any((conjure_out / it["id"]).glob("oom-*.json"))]
+        if nachholen:
+            print("Nicht im großen Lauf, weil schon einmal zu wenig Grafikspeicher (OOM): "
+                  + ", ".join(it["id"] for it in nachholen)
+                  + (" – sie werden danach einzeln nachgeholt." if nachversuche else " – ausgelassen (--ohne-nachversuch)."))
+            todo = [it for it in todo if it not in nachholen]
 
     props_json = tmp_dir / "props.json"
 
@@ -565,19 +584,23 @@ def generate_3d_conjure3d(
     else:
         launcher = [str(run_py)]
 
-    cmd = [
-        str(t2_python),
-        "-I",
-        *launcher,
-        "--job",
-        f"{props_json}:{gold_root}:{conjure_out}",
-        "--profile",
-        profil,
-        "--seed",
-        str(seed),
-    ]
-    if chunk_norm > 0:
-        cmd += ["--chunk-norm", str(chunk_norm)]
+    def build_cmd(stufe: dict[str, Any]) -> list[str]:
+        cmd = [
+            str(t2_python),
+            "-I",
+            *launcher,
+            "--job",
+            f"{props_json}:{gold_root}:{conjure_out}",
+            "--profile",
+            stufe["profil"],
+            "--seed",
+            str(seed),
+        ]
+        if stufe.get("pipeline"):
+            cmd += ["--pipeline-type", stufe["pipeline"]]
+        if stufe.get("chunk", 0) > 0:
+            cmd += ["--chunk-norm", str(stufe["chunk"])]
+        return cmd
 
     def write_props(liste: list[dict[str, Any]]) -> None:
         props_payload: dict[str, Any] = {"props": {}}
@@ -589,22 +612,26 @@ def generate_3d_conjure3d(
                 "size_m": float(item.get("groesseMeter", 3.5)),
                 "noun": item["name"],
             }
-        with (tmp_dir / "props.json").open("w", encoding="utf-8") as f:
+        with props_json.open("w", encoding="utf-8") as f:
             json.dump(props_payload, f, ensure_ascii=False, indent=2)
+
+    haupt = {"name": profil, "profil": profil, "pipeline": None, "chunk": chunk_norm}
 
     # Nach einem Speicherengpass (OOM) kann PyTorch beim nächsten Gebäude abstürzen. Dann startet das Skript
     # conjure3d selbst neu: fertige Modelle werden übernommen, OOM-Gebäude ausgelassen, der Rest läuft weiter.
-    alle = list(todo)
+    alle = list(todo) + nachholen
     rest_liste = list(todo)
     ret = 0
     for versuch in range(1, 31):
+        if not rest_liste:
+            break
         write_props(rest_liste)
         print(
             f"\n=== Schritt 2: 3D-Modelle via conjure3d (TRELLIS.2 + BiRefNet + uvrast + trianglebvh, "
             f"Profil '{profil}', {len(rest_liste)} Gebäude{'' if versuch == 1 else f', Neustart {versuch - 1}'}) ==="
         )
         t0 = time.time()
-        ret = subprocess.run(cmd, cwd=str(conjure_dir), env=env, check=False).returncode
+        ret = subprocess.run(build_cmd(haupt), cwd=str(conjure_dir), env=env, check=False).returncode
         total_s = time.time() - t0
         offen = set(collect(rest_liste, total_s))
         if ret == 0 or not offen:
@@ -620,20 +647,67 @@ def generate_3d_conjure3d(
         if oom_neu:
             print(f"Zu wenig Grafikspeicher (OOM), ausgelassen: {', '.join(sorted(oom_neu))}")
         print(f"conjure3d abgebrochen (Fehlercode {ret}), {neu_fertig} neue Modelle übernommen – starte neu …")
+
+    # Einzel-Nachversuche: Jedes fehlende Gebäude bekommt einen eigenen, frischen conjure3d-Prozess. Ein Gebäude,
+    # das nur wegen eines vorherigen OOM mitgerissen wurde, klappt so meist schon im ersten Nachversuch. Echte
+    # Speicherfresser bekommen danach stufenweise sparsamere Einstellungen (512er-Form, zuletzt Profil draft).
+    fehlend_items = [it for it in alle if not (models_root / f"{it['id']}.glb").exists()]
+    gruende: dict[str, list[str]] = {}
+    if fehlend_items and nachversuche:
+        stufen: list[dict[str, Any]] = [
+            {"name": f"{profil}, einzeln", "profil": profil, "pipeline": None, "chunk": max(chunk_norm, 1048576)},
+        ]
+        if profil != "draft":
+            stufen.append({"name": f"{profil} mit Form-Auflösung 512", "profil": profil, "pipeline": "512", "chunk": 1048576, "spar": True})
+            stufen.append({"name": "draft", "profil": "draft", "pipeline": None, "chunk": 1048576, "spar": True})
+        print(f"\n=== Einzel-Nachversuche für {len(fehlend_items)} fehlende Gebäude ===")
+        for item in fehlend_items:
+            item_id = item["id"]
+            gruende[item_id] = [f"{haupt['name']}: {failure_reason(conjure_out / item_id)}"]
+            if (conjure_out / item_id / "cutout-error.json").exists():
+                continue  # Freistellen klappt mit demselben Bild auch beim nächsten Mal nicht
+            for stufe in stufen:
+                print(f"--- {item_id}: Versuch '{stufe['name']}' ---")
+                shutil.rmtree(conjure_out / item_id, ignore_errors=True)
+                write_props([item])
+                t0 = time.time()
+                ret_n = subprocess.run(build_cmd(stufe), cwd=str(conjure_dir), env=env, check=False).returncode
+                if not collect([item], time.time() - t0, stufe):
+                    print(f"  {item_id}: geklappt mit '{stufe['name']}'")
+                    break
+                grund = failure_reason(conjure_out / item_id)
+                if ret_n != 0 and grund.startswith("Absturz"):
+                    grund += f" (Fehlercode {ret_n})"
+                gruende[item_id].append(f"{stufe['name']}: {grund}")
+                print(f"  {item_id}: '{stufe['name']}' fehlgeschlagen – {grund}")
+
     todo = alle
     fehlend = [it["id"] for it in todo if not (models_root / f"{it['id']}.glb").exists()]
     liste = models_root / "fehlend.txt"
     print(f"\n=== Zusammenfassung: {len(todo) - len(fehlend)} von {len(todo)} Modellen erzeugt ===")
+    todo_ids = {it["id"] for it in todo}
+    ersatz = [i for i, m in manifest["modelle"].items() if i in todo_ids and m.get("variante")]
+    if ersatz:
+        print("Mit sparsameren Einstellungen erzeugt (gröber, bei Bedarf anderes Favoritenbild wählen):")
+        for i in ersatz:
+            print(f"  {i}: {manifest['modelle'][i]['variante']}")
     if ret != 0:
         print(f"ACHTUNG: conjure3d ist mit Fehlercode {ret} abgebrochen. Denselben Befehl einfach neu starten –")
         print("fertige Modelle werden übernommen und nicht neu gerechnet.")
     if fehlend:
-        liste.write_text("\n".join(fehlend) + "\n", encoding="utf-8")
-        print(f"OHNE .glb ({len(fehlend)}): {', '.join(fehlend)}")
-        print(f"Liste gespeichert in: {liste}")
-        print("Gründe stehen im jeweiligen Ordner unter " + str(conjure_out) + "/<id>/. Gezielt neu versuchen mit z. B.:")
+        zeilen = []
+        for i in fehlend:
+            g = gruende.get(i) or [failure_reason(conjure_out / i)]
+            zeilen.append(f"{i}\t{' | '.join(g)}")
+        liste.write_text("\n".join(zeilen) + "\n", encoding="utf-8")
+        print(f"OHNE .glb ({len(fehlend)}):")
+        for z in zeilen:
+            print("  " + z.replace("\t", ": ", 1))
+        print(f"Liste mit Gründen gespeichert in: {liste}")
+        print("Bei 'Freistellen fehlgeschlagen' oder wenn auch 'draft' zu wenig Speicher hat: anderes Favoritenbild")
+        print("(schlichter, weniger Kleinteile) wählen und neu versuchen mit:")
         print(f"  python scripts/ki-modelle/erzeugen.py --nur {','.join(fehlend)} --modus 3d --engine trellis2 "
-              f"--profil {profil} --seed 7 --ueberschreiben --conjure-pfad {conjure_dir} --ausgabe {out_dir}")
+              f"--profil {profil} --chunk-norm 1048576 --ueberschreiben --conjure-pfad {conjure_dir} --ausgabe {out_dir}")
     else:
         if liste.exists():
             liste.unlink()
@@ -747,6 +821,7 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--chunk-norm", type=int, default=0, help="conjure3d --chunk-norm (z. B. 1048576 spart ~1 GiB VRAM bei gleichen Bytes)")
     p.add_argument("--spar3d-pfad", type=Path, default=Path("C:/ki-3d/spar3d"), help="Ordner des SPAR3D-Repos (Weg B)")
     p.add_argument("--textur-groesse", type=int, default=2048, help="Roh-Texturgröße bei SPAR3D (Mac verkleinert später auf ≤1024 px)")
+    p.add_argument("--ohne-nachversuch", action="store_true", help="Fehlende Gebäude nach dem 3D-Lauf nicht einzeln mit sparsameren Einstellungen nachholen")
     p.add_argument("--ueberschreiben", action="store_true", help="Bereits vorhandene Dateien neu erzeugen")
     p.add_argument("--test", "--trockenlauf", dest="test", action="store_true", help="Nur Umgebung & Auswahl prüfen, nichts erzeugen")
     return p
@@ -806,6 +881,7 @@ def main() -> int:
                 chunk_norm=args.chunk_norm,
                 overwrite=args.ueberschreiben,
                 manifest=manifest,
+                nachversuche=not args.ohne_nachversuch,
             )
         else:
             cutouts = remove_backgrounds_birefnet(items, args.ausgabe, overwrite=args.ueberschreiben)
