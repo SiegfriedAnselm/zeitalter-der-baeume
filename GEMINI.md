@@ -28,7 +28,7 @@ Claude programmiert. Du prüfst nur. Ein Hook (`scripts/agy-check.sh`) startet d
 - Lange Ausgaben nicht hineinkopieren, nur die entscheidenden Zeilen.
 - Die **letzte Zeile** lautet genau `ERGEBNIS: OK` (alles grün, nichts Wichtiges offen) oder `ERGEBNIS: FEHLER`.
 
-## Bau-Rolle: Gestalter und Entwickler der 3D-Karte (Phasen 6.5–6.9, später 11.5, 12.5, 13.4 und 13.5)
+## Bau-Rolle: Gestalter und Entwickler der 3D-Karte (Phasen 6.5–6.9, später 11.5, 12.5 und 13.5)
 
 Nur wenn der Spieler dich mit dem Bauauftrag `.tmp/gemini-bau.md` startet. Dann sind die Rollen getauscht: **Du baust, Claude prüft.**
 

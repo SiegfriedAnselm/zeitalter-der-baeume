@@ -12,6 +12,17 @@ export interface ChangelogEntry {
 
 export const changelog: ChangelogEntry[] = [
   {
+    version: '0.14.6',
+    date: '17.12.2026',
+    title: 'Probe: der Dom wird prächtiger',
+    points: [
+      'Der Dom der Probe ist neu gebaut: langes Kirchenschiff mit sauberen Ziegeldächern, Säulenvorhalle, Rosette und zwei Glockentürmchen.',
+      'Die Kuppel ist höher und schlanker: Rippen, grüne Kupfer-Patina und Laterne mit Kreuz, darunter ein Tambour mit Fenstern.',
+      'Um den Dom liegen jetzt eine Treppe und ein Platz aus Steinplatten.',
+      'Zu sehen nur mit ?bau=1. Dein Spielstand bleibt erhalten.',
+    ],
+  },
+  {
     version: '0.14.5',
     date: '17.12.2026',
     title: 'Probe: Gebäude von Hand gebaut',

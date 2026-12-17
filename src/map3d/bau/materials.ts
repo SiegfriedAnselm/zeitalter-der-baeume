@@ -21,7 +21,10 @@ export interface BauAssets {
     fieldstone: BauPbrSet;
     plaster: BauPbrSet;
     terracotta: BauPbrSet;
+    terracottaLight: BauPbrSet;
     limestone: BauPbrSet;
+    ashlar: BauPbrSet;
+    plaza: BauPbrSet;
     copper: BauPbrSet;
     concrete: BauPbrSet;
     metal: BauPbrSet;
@@ -42,7 +45,9 @@ export type BauMatKey =
   | 'fieldstoneDark'
   | 'plaster'
   | 'terracotta'
+  | 'terracottaTile'
   | 'limestone'
+  | 'ashlar'
   | 'limestoneTrim'
   | 'copper'
   | 'copperRib'
@@ -111,7 +116,7 @@ export async function loadBauAssets(renderer: THREE.WebGLRenderer, lowPower: boo
   const maxAniso = lowPower ? 2 : Math.min(8, renderer.capabilities.getMaxAnisotropy());
   const [
     bark, timber, shakes, thatch, fieldstone, plaster,
-    terracotta, limestone, copper, concrete, metal, solar, serverGlass,
+    terracotta, terracottaLight, limestone, ashlar, plaza, copper, concrete, metal, solar, serverGlass,
   ] = await Promise.all([
     loadPbr(loader, 'bark', maxAniso),
     loadPbr(loader, 'timber', maxAniso),
@@ -120,7 +125,10 @@ export async function loadBauAssets(renderer: THREE.WebGLRenderer, lowPower: boo
     loadPbr(loader, 'fieldstone', maxAniso),
     loadPbr(loader, 'plaster', maxAniso),
     loadPbr(loader, 'terracotta', maxAniso),
+    loadPbr(loader, 'terracotta_light', maxAniso),
     loadPbr(loader, 'limestone', maxAniso),
+    loadPbr(loader, 'ashlar', maxAniso),
+    loadPbr(loader, 'plaza', maxAniso),
     loadPbr(loader, 'copper', maxAniso),
     loadPbr(loader, 'concrete', maxAniso),
     loadPbr(loader, 'metal', maxAniso),
@@ -130,7 +138,7 @@ export async function loadBauAssets(renderer: THREE.WebGLRenderer, lowPower: boo
   return {
     textures: {
       bark, timber, shakes, thatch, fieldstone, plaster,
-      terracotta, limestone, copper, concrete, metal, solar, serverGlass,
+      terracotta, terracottaLight, limestone, ashlar, plaza, copper, concrete, metal, solar, serverGlass,
     },
     lowPower,
   };
@@ -169,20 +177,23 @@ export function createBauMaterials(assets: BauAssets, daylight: DaylightState): 
     fieldstoneDark: pbr(t.fieldstone, { color: 0x6e6860, roughness: 0.95, normalScale: new THREE.Vector2(1.2, 1.2) }),
     plaster: pbr(t.plaster, { color: 0xede5d6, roughness: 0.90, normalScale: new THREE.Vector2(0.85, 0.85) }),
     terracotta: pbr(t.terracotta, { color: 0xc89a82, roughness: 0.86, normalScale: new THREE.Vector2(1.35, 1.35) }),
+    terracottaTile: pbr(t.terracottaLight, { color: 0xf4b692, roughness: 0.86, normalScale: new THREE.Vector2(1.55, 1.55) }),
     limestone: pbr(t.limestone, { color: 0xefe5d0, roughness: 0.87, normalScale: new THREE.Vector2(1.85, 1.85) }),
-    limestoneTrim: pbr(t.limestone, { color: 0xf6efe0, roughness: 0.83, normalScale: new THREE.Vector2(1.1, 1.1) }),
+    ashlar: pbr(t.ashlar, { color: 0xfaf3e4, roughness: 0.86, normalScale: new THREE.Vector2(1.25, 1.25) }),
+    limestoneTrim: pbr(t.limestone, { color: 0xfffaf0, roughness: 0.80, normalScale: new THREE.Vector2(0.70, 0.70) }),
     copper: pbr(t.copper, {
-      color: 0x82b4a4,
-      roughness: 0.68,
-      metalness: 0.28,
-      envMapIntensity: 0.65,
-      normalScale: new THREE.Vector2(1.1, 1.1),
+      color: 0xe8efe4,
+      roughness: 0.88,
+      metalness: 0.14,
+      envMapIntensity: 0.46,
+      normalScale: new THREE.Vector2(1.15, 1.15),
     }),
     copperRib: pbr(t.limestone, {
-      color: 0xc2cbc0,
-      roughness: 0.78,
-      metalness: 0.14,
-      envMapIntensity: 0.58,
+      color: 0xc8cabe,
+      roughness: 0.80,
+      metalness: 0.10,
+      envMapIntensity: 0.46,
+      normalScale: new THREE.Vector2(0.75, 0.75),
     }),
     concrete: pbr(t.concrete, { color: 0xdcded9, roughness: 0.84, normalScale: new THREE.Vector2(0.95, 0.95) }),
     concreteDark: pbr(t.concrete, { color: 0x7b8086, roughness: 0.88, normalScale: new THREE.Vector2(0.9, 0.9) }),
@@ -222,12 +233,12 @@ export function createBauMaterials(assets: BauAssets, daylight: DaylightState): 
       emissiveIntensity: glow * 1.45,
     }),
     glassDom: pbr(null, {
-      color: glow > 0.12 ? 0x544530 : 0x252c36,
-      roughness: 0.20,
-      metalness: 0.20,
-      envMapIntensity: 0.92,
-      emissive: new THREE.Color(0xffb44c),
-      emissiveIntensity: glow * 1.35,
+      color: glow > 0.12 ? 0x624d30 : 0x1d242d,
+      roughness: 0.18,
+      metalness: 0.22,
+      envMapIntensity: 0.90,
+      emissive: new THREE.Color(0xffb24a),
+      emissiveIntensity: glow * 1.55,
     }),
     serverGlass: pbr(t.serverGlass, {
       color: 0xd4e6f2,
@@ -267,6 +278,12 @@ export function createBauMaterials(assets: BauAssets, daylight: DaylightState): 
     }),
     earthPad: pbr(t.plaster, { color: 0x937e62, roughness: 0.96, normalScale: new THREE.Vector2(0.45, 0.45) }),
     cobblePad: pbr(t.fieldstone, { color: 0xa49c8e, roughness: 0.90, normalScale: new THREE.Vector2(0.85, 0.85) }),
-    stonePad: pbr(t.limestone, { color: 0xd8d0be, roughness: 0.86, normalScale: new THREE.Vector2(0.65, 0.65) }),
+    stonePad: pbr(t.plaza, {
+      color: 0xfef3e2,
+      roughness: 0.93,
+      metalness: 0.0,
+      envMapIntensity: 0.22,
+      normalScale: new THREE.Vector2(1.15, 1.15),
+    }),
   };
 }
