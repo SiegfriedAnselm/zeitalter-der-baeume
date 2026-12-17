@@ -289,7 +289,7 @@ export class BauKit {
 
   // ── Fundamente, Plätze & Treppen ──────────────────────────────────────────
 
-  /** Abgestufte Freitreppe (vor +Z-Fassade). */
+  /** Abgestufte Freitreppe (vor +Z-Fassade, optional per `ry` gedreht). */
   steps(
     parent: THREE.Object3D,
     w: number,
@@ -300,15 +300,34 @@ export class BauKit {
     x: number,
     y: number,
     z: number,
+    ry = 0,
   ) {
     const sh = h / count;
     const sd = depth / count;
+    if (!ry) {
+      for (let i = 0; i < count; i++) {
+        const stepH = sh * (count - i);
+        const stepZ = z + i * sd;
+        this.box(parent, w + i * 0.12, stepH, sd + 0.02, matKey, {
+          x,
+          y,
+          z: stepZ + sd * 0.5,
+          uv: 1.4,
+          baseDark: 0.82,
+        });
+      }
+      return;
+    }
+    const g = new THREE.Group();
+    g.position.set(x, y, z);
+    g.rotation.y = ry;
+    parent.add(g);
     for (let i = 0; i < count; i++) {
       const stepH = sh * (count - i);
-      const stepZ = z + i * sd;
-      this.box(parent, w + i * 0.12, stepH, sd + 0.02, matKey, {
-        x,
-        y,
+      const stepZ = i * sd;
+      this.box(g, w + i * 0.12, stepH, sd + 0.02, matKey, {
+        x: 0,
+        y: 0,
         z: stepZ + sd * 0.5,
         uv: 1.4,
         baseDark: 0.82,
@@ -787,6 +806,7 @@ export class BauKit {
       surroundMat?: BauMatKey;
       doorMat?: BauMatKey;
       coffered?: boolean;
+      doorTint?: number;
     },
   ) {
     const g = new THREE.Group();
@@ -812,8 +832,8 @@ export class BauKit {
       z: 0.02,
       baseDark: opts.coffered ? 1.0 : 0.78,
       topDark: opts.coffered ? 1.08 : 1.0,
-      tint: opts.coffered ? 0xf2ba80 : undefined,
-      brighten: opts.coffered ? 1.24 : 1.0,
+      tint: opts.doorTint ?? (opts.coffered ? 0xf2ba80 : undefined),
+      brighten: opts.doorTint !== undefined ? 1.0 : (opts.coffered ? 1.24 : 1.0),
     });
 
     const jambW = opts.coffered ? Math.max(0.18, opts.w * 0.11) : 0.18;
@@ -828,7 +848,9 @@ export class BauKit {
     if (opts.coffered) {
       // Kassetten-Doppelflügeltür mit Profilrahmen & Kämpfer (Renaissance-Portal)
       const leafW = opts.w * 0.44;
-      this.box(g, 0.09, opts.h * 0.88, 0.06, dm, { y: 0.04, z: 0.12, tint: 0xb8804e, baseDark: 0.96 });
+      const frameTint = opts.doorTint !== undefined ? 0x3b2412 : 0xb8804e;
+      const panelTint = opts.doorTint !== undefined ? 0x6b4628 : 0xd89e64;
+      this.box(g, 0.09, opts.h * 0.88, 0.06, dm, { y: 0.04, z: 0.12, tint: frameTint, baseDark: 0.96 });
       this.box(g, opts.w * 0.92, 0.09, 0.08, sm, { y: rectH - 0.04, z: 0.12, baseDark: 0.90 });
       for (const side of [-1, 1] as const) {
         const lx = side * (opts.w * 0.24);
@@ -837,7 +859,7 @@ export class BauKit {
             x: lx,
             y: rectH * fracY,
             z: 0.125,
-            tint: 0xd89e64,
+            tint: panelTint,
             baseDark: 1.0,
           });
         }
@@ -1069,6 +1091,9 @@ export class BauKit {
       trimMat?: BauMatKey;
       glassMat?: BauMatKey;
       mullions?: boolean;
+      mullionMat?: BauMatKey;
+      mullionTint?: number;
+      mullionShadow?: boolean;
     },
   ): THREE.Group {
     const g = new THREE.Group();
@@ -1105,9 +1130,12 @@ export class BauKit {
 
     // Feines dunkles Sprossengitter
     if (opts.mullions !== false) {
-      this.box(g, 0.036, opts.h - 0.10, 0.05, 'metalDark', { y: 0.05, z: 0.065, shadow: false });
-      this.box(g, opts.w - 0.10, 0.036, 0.05, 'metalDark', { y: rectH * 0.48, z: 0.065, shadow: false });
-      this.box(g, opts.w - 0.10, 0.036, 0.05, 'metalDark', { y: rectH * 0.95, z: 0.065, shadow: false });
+      const mm = opts.mullionMat ?? 'metalDark';
+      const mShadow = opts.mullionShadow ?? false;
+      const mTint = opts.mullionTint;
+      this.box(g, 0.036, opts.h - 0.10, 0.05, mm, { y: 0.05, z: 0.065, shadow: mShadow, tint: mTint });
+      this.box(g, opts.w - 0.10, 0.036, 0.05, mm, { y: rectH * 0.48, z: 0.065, shadow: mShadow, tint: mTint });
+      this.box(g, opts.w - 0.10, 0.036, 0.05, mm, { y: rectH * 0.95, z: 0.065, shadow: mShadow, tint: mTint });
     }
     return g;
   }
@@ -2491,15 +2519,29 @@ export class BauKit {
    */
   plazaFountain(
     parent: THREE.Object3D,
-    opts: { x: number; y: number; z: number; radius?: number },
+    opts: {
+      x: number;
+      y: number;
+      z: number;
+      radius?: number;
+      baseMat?: BauMatKey;
+      waterMat?: BauMatKey;
+      waterTint?: number;
+      waterShadow?: boolean;
+      finialShadow?: boolean;
+    },
   ): THREE.Group {
     const g = new THREE.Group();
     g.position.set(opts.x, opts.y, opts.z);
     parent.add(g);
 
     const R = opts.radius ?? 1.45;
+    const baseMat = opts.baseMat ?? 'stonePad';
+    const wMat = opts.waterMat ?? 'water';
+    const wShadow = opts.waterShadow ?? false;
+    const fShadow = opts.finialShadow ?? false;
     // Gestufter Sockel
-    this.cyl(g, R * 1.18, R * 1.24, 0.14, 8, 'stonePad', { y: 0, ry: Math.PI / 8, uv: 2.0, baseDark: 0.82 });
+    this.cyl(g, R * 1.18, R * 1.24, 0.14, 8, baseMat, { y: 0, ry: Math.PI / 8, uv: 2.0, baseDark: 0.82 });
     // Becken-Außenwand (8 gerade Segmente um hohles Wasserbecken)
     const wallH = 0.56;
     const apothem = R * Math.cos(Math.PI / 8);
@@ -2526,16 +2568,22 @@ export class BauKit {
     // Wasserfläche im Becken
     const waterDisc = new THREE.CircleGeometry(R * 0.92, 8);
     waterDisc.rotateX(-Math.PI / 2);
-    this.place(g, waterDisc, 'water', { y: 0.14 + wallH - 0.06, ry: Math.PI / 8, shadow: false, baseDark: 0.96 });
+    this.place(g, waterDisc, wMat, {
+      y: 0.14 + wallH - 0.06,
+      ry: Math.PI / 8,
+      shadow: wShadow,
+      baseDark: 0.96,
+      tint: opts.waterTint,
+    });
 
     // Mittlere Brunnensäule + geschwungene Schale + Spitze
     this.cyl(g, 0.24, 0.34, 0.92, 8, 'limestoneTrim', { y: 0.14, uv: 1.2, baseDark: 0.84 });
     this.cyl(g, R * 0.44, 0.20, 0.22, 8, 'limestoneTrim', { y: 1.04, uv: 1.2, baseDark: 0.90 });
     const topWater = new THREE.CircleGeometry(R * 0.38, 8);
     topWater.rotateX(-Math.PI / 2);
-    this.place(g, topWater, 'water', { y: 1.27, shadow: false });
+    this.place(g, topWater, wMat, { y: 1.27, shadow: wShadow, tint: opts.waterTint });
     this.cyl(g, 0.09, 0.16, 0.48, 8, 'limestoneTrim', { y: 1.24, uv: 1.0, baseDark: 0.90 });
-    this.place(g, new THREE.SphereGeometry(0.11, 7, 6), 'gold', { y: 1.78, shadow: false });
+    this.place(g, new THREE.SphereGeometry(0.11, 7, 6), 'gold', { y: 1.78, shadow: fShadow });
     return g;
   }
 
@@ -2987,5 +3035,1385 @@ export class BauKit {
       const sp = new THREE.BoxGeometry(0.04, r * 1.88, 0.04);
       this.place(g, sp, 'timber', { rz: a });
     }
+  }
+
+  // ── Historische Baukasten-Teile (Phase 6.6: Hauptgebäude E1–6, Rathaus, Palast) ──
+
+  /**
+   * Parametrisches Langhaus / Herrenhaus (Urzeit, Jungsteinzeit, Bronzezeit):
+   * Blockbau-, Flechtwerk- oder Fachwerkwände auf optionalem Steinsockel, steiles Satteldach mit Überstand
+   * und Windlatten, vorgezogene Giebel-Vorhalle (Fellvorhang oder Holztor mit Bronzebeschlägen),
+   * Nebeneingänge nach Ost/West/Nord und optionale Fenster mit Läden.
+   */
+  longhouse(
+    parent: THREE.Object3D,
+    opts: {
+      w: number; // Breite entlang X (Firstrichtung)
+      d: number; // Tiefe entlang Z
+      wallH: number;
+      roofH: number;
+      x?: number;
+      y?: number;
+      z?: number;
+      ry?: number;
+      plinthH?: number;
+      plinthMat?: BauMatKey;
+      wallMat?: BauMatKey;
+      postMat?: BauMatKey;
+      roofMat?: BauMatKey;
+      gableFillMat?: BauMatKey;
+      thatchEdge?: boolean;
+      furPatches?: boolean;
+      porch?: {
+        w: number;
+        d: number;
+        h: number;
+        furCurtain?: boolean;
+        antlers?: boolean;
+        doorMat?: BauMatKey;
+        bronzeStuds?: boolean;
+        columns?: number;
+      };
+      sideDoors?: boolean;
+      windows?: boolean;
+      bronzeFinials?: boolean;
+      windBattens?: number;
+      uv?: number;
+    },
+  ): THREE.Group {
+    const g = new THREE.Group();
+    g.position.set(opts.x ?? 0, opts.y ?? 0, opts.z ?? 0);
+    if (opts.ry) g.rotation.y = opts.ry;
+    parent.add(g);
+
+    const plinthH = opts.plinthH ?? 0.36;
+    const plinthMat = opts.plinthMat ?? 'fieldstone';
+    const wallMat = opts.wallMat ?? 'bark';
+    const postMat = opts.postMat ?? 'bark';
+    const roofMat = opts.roofMat ?? 'shakes';
+    const uv = opts.uv ?? 1.45;
+    const halfW = opts.w * 0.5;
+    const halfD = opts.d * 0.5;
+
+    // 1. Sockel & Hauptwände
+    if (plinthH > 0.02) {
+      this.box(g, opts.w + 0.24, plinthH + 0.08, opts.d + 0.24, plinthMat, { y: -0.08, uv: 1.35, baseDark: 0.66 });
+    }
+    this.box(g, opts.w, opts.wallH, opts.d, wallMat, { y: plinthH, uv, baseDark: 0.78, topDark: 0.96 });
+
+    // 2. Außenpfosten & horizontaler Rahmen (Stamm- oder Fachwerk-Gliederung)
+    const postCountX = Math.max(3, Math.round(opts.w / 1.45) + 1);
+    for (let i = 0; i < postCountX; i++) {
+      const px = -halfW + (i / (postCountX - 1)) * opts.w;
+      for (const sz of [-1, 1] as const) {
+        this.cyl(g, 0.125, 0.145, opts.wallH + 0.10, 7, postMat, {
+          x: px,
+          y: plinthH,
+          z: sz * (halfD + 0.02),
+          baseDark: 0.72,
+        });
+      }
+    }
+    // Traufbalken & Giebel-Riegel
+    for (const sz of [-1, 1] as const) {
+      this.box(g, opts.w + 0.26, 0.14, 0.16, postMat, { y: plinthH + opts.wallH - 0.12, z: sz * (halfD + 0.04), uv: 1.2 });
+    }
+    for (const sx of [-1, 1] as const) {
+      this.box(g, 0.16, 0.14, opts.d + 0.22, postMat, { x: sx * (halfW + 0.04), y: plinthH + opts.wallH - 0.12, uv: 1.2 });
+      // Giebel-Fachwerkstreben an Ost- & Westgiebel
+      const gableBaseY = plinthH + opts.wallH;
+      this.box(g, 0.12, opts.roofH * 0.92, 0.12, postMat, { x: sx * (halfW + 0.02), y: gableBaseY, uv: 1.0 });
+      for (const sz of [-1, 1] as const) {
+        this.box(g, 0.10, opts.roofH * 0.62, 0.10, postMat, {
+          x: sx * (halfW + 0.02),
+          y: gableBaseY,
+          z: sz * (halfD * 0.45),
+          rx: -sz * 0.42,
+          uv: 1.0,
+        });
+      }
+    }
+
+    // 3. Steiles Satteldach (First entlang X) mit Windlatten & optionalen Fell-Flicken (Urzeit)
+    const eavesY = plinthH + opts.wallH;
+    this.gableRoof(g, {
+      w: opts.d,
+      d: opts.w,
+      h: opts.roofH,
+      y: eavesY,
+      ry: Math.PI / 2,
+      roofMat,
+      trimMat: postMat,
+      ridgeMat: postMat,
+      gableFillMat: opts.gableFillMat ?? wallMat,
+      overhangX: 0.46,
+      overhangZ: 0.48,
+      thickness: 0.18,
+      rafters: Math.max(6, Math.round(opts.w * 1.4)),
+      windBattens: opts.windBattens ?? 4,
+      thatchEdge: opts.thatchEdge,
+      uv: 1.45,
+    });
+
+    // Optionale Tierfell-Flicken auf dem Urzeit-Dach (organisch geschichtet, warmes gegerbtes Lederbraun)
+    if (opts.furPatches) {
+      const slopeAng = Math.atan2(opts.roofH, halfD);
+      const patchCoords: Array<[number, number, number, number, number]> = [
+        [-opts.w * 0.25, 1, 0.96, 0.84, 0.16],
+        [opts.w * 0.24, 1, 1.05, 0.88, -0.14],
+        [0.10, -1, 1.15, 0.92, 0.12],
+      ];
+      for (const [px, side, pw, pd, rotY] of patchCoords) {
+        const py = eavesY + opts.roofH * 0.54;
+        const pz = side * (halfD * 0.50);
+        this.box(g, pw, 0.045, pd, 'fur', {
+          x: px,
+          y: py,
+          z: pz,
+          rx: side * slopeAng,
+          ry: rotY,
+          uv: 1.0,
+          baseDark: 0.92,
+          topDark: 1.08,
+          tint: 0xdcb486,
+        });
+      }
+    }
+
+    // Dekorative Firsthörner / Bronzeverzierungen (Bronzezeit)
+    if (opts.bronzeFinials) {
+      for (const sx of [-1, 1] as const) {
+        const fx = sx * (halfW + 0.42);
+        const fy = eavesY + opts.roofH + 0.08;
+        this.cyl(g, 0.06, 0.09, 0.52, 6, 'timberDark', { x: fx, y: fy, rx: 0.35, rz: -sx * 0.25 });
+        this.cyl(g, 0.06, 0.09, 0.52, 6, 'timberDark', { x: fx, y: fy, rx: -0.35, rz: -sx * 0.25 });
+        this.cyl(g, 0.09, 0.09, 0.14, 8, 'bronze', { x: fx, y: fy + 0.46, rz: Math.PI / 2 });
+      }
+      // Bronze-Firstscheiben
+      for (let i = -2; i <= 2; i++) {
+        this.cyl(g, 0.10, 0.12, 0.16, 8, 'bronze', { x: i * (opts.w * 0.19), y: eavesY + opts.roofH + 0.12 });
+      }
+    }
+
+    // 4. Vorgezogener Haupt-Eingang (+Z)
+    if (opts.porch) {
+      const p = opts.porch;
+      const pZ = halfD;
+      const porchRoofH = p.h * 0.52;
+
+      // Vorhallen-Pfosten / Holzsäulen
+      const cols = p.columns ?? 2;
+      const colXs = cols >= 4
+        ? [-p.w * 0.46, -p.w * 0.20, p.w * 0.20, p.w * 0.46]
+        : [-p.w * 0.44, p.w * 0.44];
+      for (const cx of colXs) {
+        if (cols >= 4) {
+          this.box(g, 0.36, 0.24, 0.36, plinthMat, { x: cx, y: plinthH, z: pZ + p.d - 0.14, uv: 1.0 });
+          this.cyl(g, 0.125, 0.145, p.h - 0.24, 9, postMat, { x: cx, y: plinthH + 0.24, z: pZ + p.d - 0.14, baseDark: 0.78 });
+          this.box(g, 0.34, 0.14, 0.34, postMat, { x: cx, y: plinthH + p.h - 0.10, z: pZ + p.d - 0.14, uv: 1.0 });
+        } else {
+          this.cyl(g, 0.13, 0.155, p.h, 7, postMat, { x: cx, y: plinthH, z: pZ + p.d - 0.12, baseDark: 0.72 });
+        }
+      }
+      // Vorhallen-Sturz & kleines Giebeldach (First entlang Z)
+      this.box(g, p.w + 0.24, 0.18, 0.22, postMat, { y: plinthH + p.h - 0.10, z: pZ + p.d - 0.12, uv: 1.2 });
+      this.gableRoof(g, {
+        w: p.w,
+        d: p.d + 0.35,
+        h: porchRoofH,
+        y: plinthH + p.h,
+        z: pZ + p.d * 0.5 - 0.12,
+        roofMat,
+        trimMat: postMat,
+        ridgeMat: postMat,
+        gableFillMat: p.columns && p.columns >= 4 ? 'timber' : wallMat,
+        overhangX: 0.26,
+        overhangZ: 0.24,
+        thickness: 0.13,
+        rafters: 4,
+        windBattens: 0,
+        thatchEdge: opts.thatchEdge,
+        uv: 1.3,
+      });
+
+      // Warm leuchtender Eingang / Tür in der Hauptwand
+      const doorW = Math.min(p.w * 0.62, 1.55);
+      const doorH = Math.min(p.h * 0.86, opts.wallH * 0.90);
+      this.box(g, doorW + 0.24, doorH + 0.14, 0.24, postMat, { y: plinthH, z: halfD + 0.04, uv: 1.0 });
+
+      if (p.furCurtain) {
+        // Warmer Innenraum-Schein (nachts hell) + geteilter schwerer Fellvorhang links/rechts
+        this.box(g, doorW * 0.84, doorH * 0.90, 0.14, 'glassWarm', { y: plinthH + 0.04, z: halfD + 0.09, shadow: false });
+        for (const sx of [-1, 1] as const) {
+          this.box(g, doorW * 0.34, doorH * 0.94, 0.09, 'fur', {
+            x: sx * (doorW * 0.30),
+            y: plinthH + 0.02,
+            z: halfD + 0.19,
+            rz: -sx * 0.14,
+            uv: 0.9,
+            baseDark: 0.74,
+          });
+        }
+        // Optionaler Geweih-Schmuck über dem Eingang
+        if (p.antlers) {
+          const ay = plinthH + doorH + 0.26;
+          this.box(g, 0.26, 0.24, 0.16, 'limestoneTrim', { y: ay - 0.06, z: pZ + p.d + 0.05 });
+          for (const sx of [-1, 1] as const) {
+            this.cyl(g, 0.032, 0.052, 0.72, 6, 'woodCut', {
+              x: sx * 0.36,
+              y: ay + 0.14,
+              z: pZ + p.d + 0.08,
+              rz: -sx * 0.98,
+            });
+            this.cyl(g, 0.022, 0.034, 0.36, 5, 'woodCut', {
+              x: sx * 0.56,
+              y: ay + 0.36,
+              z: pZ + p.d + 0.10,
+              rz: -sx * 0.42,
+            });
+          }
+        }
+      } else {
+        // Schweres zweiflügeliges Eichentor + optionale Bronzebeschläge
+        const dMat = p.doorMat ?? 'timberDark';
+        this.box(g, doorW, doorH, 0.18, dMat, { y: plinthH, z: halfD + 0.09, uv: 1.0, baseDark: 0.76 });
+        // Feiner warmer Lichtspalt über der Türschwelle bei Nacht
+        this.box(g, doorW * 0.82, 0.16, 0.10, 'glassWarm', { y: plinthH + doorH - 0.20, z: halfD + 0.14, shadow: false });
+        if (p.bronzeStuds) {
+          // Horizontale Bronzebänder + runde Schildbuckel & Nieten
+          for (const fy of [0.22, 0.52, 0.78]) {
+            this.box(g, doorW * 0.92, 0.08, 0.05, 'bronze', { y: plinthH + doorH * fy, z: halfD + 0.19 });
+          }
+          for (const sx of [-1, 1] as const) {
+            const boss = new THREE.CylinderGeometry(0.14, 0.16, 0.06, 10);
+            boss.rotateX(Math.PI / 2);
+            this.place(g, boss, 'bronze', { x: sx * doorW * 0.24, y: plinthH + doorH * 0.54, z: halfD + 0.21 });
+          }
+        }
+      }
+    }
+
+    // 5. Nebeneingänge nach Ost (+X), West (-X) und Nord (-Z) für 4-Straßen-Anschluss
+    if (opts.sideDoors) {
+      const sdW = Math.min(1.05, opts.d * 0.28);
+      const sdH = Math.min(1.62, opts.wallH * 0.78);
+      for (const sx of [-1, 1] as const) {
+        this.box(g, 0.18, sdH + 0.12, sdW + 0.22, postMat, { x: sx * (halfW + 0.04), y: plinthH, uv: 1.0 });
+        this.box(g, 0.14, sdH, sdW, 'timberDark', { x: sx * (halfW + 0.08), y: plinthH, uv: 1.0, baseDark: 0.74 });
+        this.box(g, 0.10, 0.14, sdW * 0.74, 'glassWarm', { x: sx * (halfW + 0.11), y: plinthH + sdH - 0.22, shadow: false });
+      }
+      // Nord-Nebeneingang (-Z)
+      this.box(g, sdW + 0.22, sdH + 0.12, 0.18, postMat, { y: plinthH, z: -(halfD + 0.04), uv: 1.0 });
+      this.box(g, sdW, sdH, 0.14, 'timberDark', { y: plinthH, z: -(halfD + 0.08), uv: 1.0, baseDark: 0.74 });
+    }
+
+    // 6. Fenster mit Holzläden (leuchten nachts warm!)
+    if (opts.windows) {
+      const winY = plinthH + opts.wallH * 0.36;
+      const winOffX = opts.w * 0.33;
+      for (const sx of [-1, 1] as const) {
+        this.mullionedWindow(g, { w: 0.62, h: 0.68, x: sx * winOffX, y: winY, z: halfD, shutters: true });
+        this.mullionedWindow(g, { w: 0.62, h: 0.68, x: sx * winOffX, y: winY, z: -halfD, ry: Math.PI, shutters: true });
+      }
+    }
+
+    return g;
+  }
+
+  /** Geschnitzter Urzeit-/Jungsteinzeit-Totempfahl mit stilisierten Gesichtern und ausgebreiteten Flügeln. */
+  totemPole(
+    parent: THREE.Object3D,
+    opts: { x: number; y?: number; z: number; h?: number; ry?: number; wings?: boolean },
+  ): THREE.Group {
+    const g = new THREE.Group();
+    g.position.set(opts.x, opts.y ?? 0, opts.z);
+    if (opts.ry) g.rotation.y = opts.ry;
+    parent.add(g);
+
+    const h = opts.h ?? 2.35;
+    const r = h * 0.105;
+
+    // Basis-Stamm mit Schnitzringen (heller, damit die geschnitzten Gesichter im Hof klar lesbar bleiben)
+    this.cyl(g, r * 0.92, r * 1.08, h, 9, 'timber', { y: 0, uv: 0.9, baseDark: 0.78, topDark: 1.04, brighten: 1.08 });
+    for (const frac of [0.24, 0.56, 0.86]) {
+      const ring = new THREE.TorusGeometry(r * 1.02, r * 0.16, 5, 10);
+      ring.rotateX(Math.PI / 2);
+      this.place(g, ring, 'timberDark', { y: h * frac });
+    }
+    // Geschnitzte Brauen, Augen & Schnabel/Nase an den 2 oberen Abschnitten
+    for (const frac of [0.42, 0.74]) {
+      const fy = h * frac;
+      this.box(g, r * 1.45, r * 0.24, r * 0.55, 'timberDark', { y: fy + r * 0.35, z: r * 0.72 });
+      this.box(g, r * 0.36, r * 0.65, r * 0.55, 'woodCut', { y: fy - r * 0.10, z: r * 0.78, brighten: 1.06 });
+      for (const sx of [-1, 1] as const) {
+        this.box(g, r * 0.32, r * 0.26, r * 0.30, 'woodCut', { x: sx * r * 0.42, y: fy + r * 0.08, z: r * 0.84, brighten: 1.06 });
+      }
+    }
+    // Geschnitzte ausgebreitete Holzflügel
+    if (opts.wings !== false) {
+      const wy = h * 0.66;
+      for (const sx of [-1, 1] as const) {
+        this.box(g, r * 2.55, r * 0.72, r * 0.28, 'timber', {
+          x: sx * (r * 1.95),
+          y: wy,
+          rz: sx * 0.22,
+          uv: 0.8,
+          baseDark: 0.88,
+          brighten: 1.06,
+        });
+        this.box(g, r * 1.80, r * 0.46, r * 0.22, 'woodCut', {
+          x: sx * (r * 2.05),
+          y: wy - r * 0.42,
+          rz: sx * 0.16,
+          uv: 0.8,
+          baseDark: 0.84,
+        });
+      }
+    }
+    return g;
+  }
+
+  /** Steinring-Feuerstelle mit gekreuzten Holzscheiten und Glutbett (kombiniert mit `addFlickeringFire`). */
+  firePit(
+    parent: THREE.Object3D,
+    opts: { x: number; y?: number; z: number; radius?: number; raised?: boolean },
+  ): THREE.Group {
+    const g = new THREE.Group();
+    g.position.set(opts.x, opts.y ?? 0, opts.z);
+    parent.add(g);
+
+    const r = opts.radius ?? 0.88;
+    const baseY = opts.raised ? 0.16 : 0;
+    if (opts.raised) {
+      this.cyl(g, r * 1.05, r * 1.12, 0.18, 12, 'fieldstone', { y: 0, uv: 1.0, baseDark: 0.74 });
+    }
+    // Dunkles Asche- & Glutbett
+    this.cyl(g, r * 0.76, r * 0.82, 0.09, 10, 'coal', { y: baseY, baseDark: 0.55 });
+    this.cyl(g, r * 0.46, r * 0.52, 0.12, 8, 'forgeGlow', { y: baseY + 0.04, shadow: false });
+
+    // 11 unregelmäßige Feldsteine als Steinring
+    const stones = 11;
+    for (let i = 0; i < stones; i++) {
+      const a = (i / stones) * Math.PI * 2;
+      const s = 17 + i * 29;
+      const sr = 0.17 + hash01(s) * 0.08;
+      const rock = new THREE.DodecahedronGeometry(sr, 0);
+      rock.scale(1.15, 0.68 + hash01(s + 1) * 0.26, 0.95);
+      applyTriplanarUV(rock, 0.65);
+      this.place(g, rock, 'fieldstone', {
+        x: Math.cos(a) * r,
+        y: baseY + sr * 0.48,
+        z: Math.sin(a) * r,
+        ry: hash01(s + 2) * Math.PI,
+        baseDark: 0.72,
+        brighten: 0.88 + hash01(s + 3) * 0.24,
+      });
+    }
+    // 5 gekreuzte verkohlte Holzscheite
+    for (let i = 0; i < 5; i++) {
+      const a = (i / 5) * Math.PI * 2 + 0.2;
+      this.log(g, 0.065, r * 1.05, {
+        x: Math.cos(a) * r * 0.18,
+        y: baseY + 0.15,
+        z: Math.sin(a) * r * 0.18,
+        ry: a,
+        rz: Math.PI / 2 - 0.34,
+        seg: 6,
+      });
+    }
+    return g;
+  }
+
+  /** Antike/mittelalterliche Feuerschale (Dreibein-Bronze oder Steinsockel; kombiniert mit `addFlickeringFire`). */
+  brazier(
+    parent: THREE.Object3D,
+    opts: {
+      x: number;
+      y?: number;
+      z: number;
+      scale?: number;
+      style?: 'tripod' | 'pedestal';
+      mat?: BauMatKey;
+      tint?: number;
+      ember?: boolean;
+    },
+  ): THREE.Group {
+    const g = new THREE.Group();
+    g.position.set(opts.x, opts.y ?? 0, opts.z);
+    parent.add(g);
+
+    const sc = opts.scale ?? 1.0;
+    const style = opts.style ?? 'tripod';
+    const bMat = opts.mat ?? 'bronze';
+    const tint = opts.tint;
+    const withEmber = opts.ember !== false;
+
+    if (style === 'pedestal') {
+      this.box(g, 0.62 * sc, 0.18 * sc, 0.62 * sc, 'limestoneTrim', { y: 0, uv: 1.0, baseDark: 0.76 });
+      this.box(g, 0.48 * sc, 0.34 * sc, 0.48 * sc, 'ashlar', { y: 0.18 * sc, uv: 1.0, baseDark: 0.84 });
+      this.cyl(g, 0.36 * sc, 0.20 * sc, 0.24 * sc, 10, bMat, { y: 0.50 * sc, tint });
+      if (withEmber) this.cyl(g, 0.30 * sc, 0.26 * sc, 0.06 * sc, 8, 'forgeGlow', { y: 0.69 * sc, shadow: false });
+    } else {
+      // 3 geschwungene Bronze-Dreibein-Beine + Mittelring + ausladende Schale
+      const legH = 0.72 * sc;
+      for (let i = 0; i < 3; i++) {
+        const a = (i / 3) * Math.PI * 2 + Math.PI / 6;
+        this.cyl(g, 0.032 * sc, 0.042 * sc, legH, 6, bMat, {
+          x: Math.cos(a) * 0.26 * sc,
+          y: 0,
+          z: Math.sin(a) * 0.26 * sc,
+          rx: Math.sin(a) * 0.16,
+          rz: -Math.cos(a) * 0.16,
+          tint,
+        });
+      }
+      const brace = new THREE.TorusGeometry(0.24 * sc, 0.025 * sc, 5, 12);
+      brace.rotateX(Math.PI / 2);
+      this.place(g, brace, bMat, { y: 0.34 * sc, tint });
+      this.cyl(g, 0.42 * sc, 0.19 * sc, 0.26 * sc, 12, bMat, { y: 0.62 * sc, baseDark: 0.78, tint });
+      const rim = new THREE.TorusGeometry(0.41 * sc, 0.038 * sc, 6, 14);
+      rim.rotateX(Math.PI / 2);
+      this.place(g, rim, bMat, { y: 0.87 * sc, tint });
+      if (withEmber) this.cyl(g, 0.33 * sc, 0.24 * sc, 0.07 * sc, 10, 'forgeGlow', { y: 0.82 * sc, shadow: false });
+    }
+    return g;
+  }
+
+  /** Jungsteinzeit-Vorratsgrube mit Stein-/Flechtrand, optionalem kegelförmigem Deckel & Tonkrügen. */
+  storagePit(
+    parent: THREE.Object3D,
+    opts: { x: number; y?: number; z: number; radius?: number; covered?: boolean; jars?: boolean },
+  ): THREE.Group {
+    const g = new THREE.Group();
+    g.position.set(opts.x, opts.y ?? 0, opts.z);
+    parent.add(g);
+
+    const r = opts.radius ?? 0.56;
+    // Steinrand & dunkle Grubenöffnung
+    this.cyl(g, r * 1.05, r * 1.12, 0.14, 10, 'fieldstone', { y: 0, uv: 0.8, baseDark: 0.72 });
+    this.cyl(g, r * 0.84, r * 0.84, 0.15, 10, 'coal', { y: 0.01, baseDark: 0.35, shadow: false });
+    if (opts.covered !== false) {
+      // Konischer geflochtener Deckel
+      this.cyl(g, r * 0.12, r * 0.96, 0.28, 12, 'wicker', { y: 0.14, uv: 0.8, baseDark: 0.80 });
+      this.cyl(g, 0.07, 0.08, 0.09, 6, 'timberDark', { y: 0.41 });
+    }
+    if (opts.jars) {
+      // Zwei Tonkrüge neben der Vorratsgrube
+      this.cyl(g, 0.13, 0.19, 0.36, 9, 'terracotta', { x: r + 0.26, y: 0, z: 0.14, uv: 0.6, baseDark: 0.78 });
+      this.cyl(g, 0.10, 0.15, 0.26, 8, 'terracotta', { x: r + 0.52, y: 0, z: -0.06, uv: 0.6, baseDark: 0.76 });
+    }
+    return g;
+  }
+
+  /** Rustikaler geflochtener Hofzaun (Jungsteinzeit) zwischen (x1,z1) und (x2,z2). */
+  wickerFence(
+    parent: THREE.Object3D,
+    x1: number,
+    z1: number,
+    x2: number,
+    z2: number,
+    opts: { h?: number; y?: number } = {},
+  ): THREE.Group {
+    const dx = x2 - x1;
+    const dz = z2 - z1;
+    const len = Math.hypot(dx, dz);
+    const ry = Math.atan2(dx, dz);
+    const h = opts.h ?? 0.92;
+    const g = new THREE.Group();
+    g.position.set((x1 + x2) * 0.5, opts.y ?? 0, (z1 + z2) * 0.5);
+    g.rotation.y = ry;
+    parent.add(g);
+
+    // Geflochtene Wandfläche + senkrechte Holzpflöcke
+    this.box(g, 0.11, h * 0.88, len, 'wicker', { y: 0.02, uv: 0.9, baseDark: 0.72, topDark: 0.96 });
+    const posts = Math.max(2, Math.round(len / 0.85) + 1);
+    for (let i = 0; i < posts; i++) {
+      const pz = -len * 0.5 + (i / (posts - 1)) * len;
+      this.cyl(g, 0.052, 0.065, h + 0.14, 6, 'bark', { z: pz, y: 0, baseDark: 0.70 });
+    }
+    return g;
+  }
+
+  /** Zugespitzte Holz-Palisade (Bronzezeit / Verteidigung) mit Querbalken und optionalem innerem Laufgang. */
+  palisadeSegment(
+    parent: THREE.Object3D,
+    x1: number,
+    z1: number,
+    x2: number,
+    z2: number,
+    opts: { h?: number; y?: number; walkway?: boolean; innerSign?: 1 | -1 } = {},
+  ): THREE.Group {
+    const dx = x2 - x1;
+    const dz = z2 - z1;
+    const len = Math.hypot(dx, dz);
+    const ry = Math.atan2(dx, dz);
+    const h = opts.h ?? 1.85;
+    const g = new THREE.Group();
+    g.position.set((x1 + x2) * 0.5, opts.y ?? 0, (z1 + z2) * 0.5);
+    g.rotation.y = ry;
+    parent.add(g);
+
+    // Dichte zugespitzte Palisaden-Stämme (warmes verwittertes Holz, nicht zu dunkel)
+    const step = 0.26;
+    const count = Math.max(2, Math.round(len / step));
+    const actualStep = len / count;
+    for (let i = 0; i <= count; i++) {
+      const pz = -len * 0.5 + i * actualStep;
+      const s = Math.round((x1 + z1 + i * 7) * 19);
+      const ph = h * (0.94 + hash01(s) * 0.12);
+      this.cyl(g, 0.095, 0.115, ph - 0.24, 6, 'timber', { z: pz, y: 0, baseDark: 0.76, topDark: 0.98 });
+      this.cyl(g, 0.012, 0.095, 0.26, 6, 'woodCut', { z: pz, y: ph - 0.24, baseDark: 0.88 });
+    }
+    // Zwei horizontale Verbindungsriegel
+    const inS = opts.innerSign ?? 1;
+    for (const ryH of [h * 0.28, h * 0.68]) {
+      this.box(g, 0.10, 0.11, len, 'timberDark', { x: inS * 0.12, y: ryH, uv: 1.2 });
+    }
+    // Optionaler innerer Holz-Laufgang auf Stützen
+    if (opts.walkway) {
+      const wy = h * 0.50;
+      this.box(g, 0.58, 0.10, len - 0.12, 'timber', { x: inS * 0.42, y: wy, uv: 1.2, baseDark: 0.84 });
+      const props = Math.max(2, Math.round(len / 1.8) + 1);
+      for (let i = 0; i < props; i++) {
+        const pz = -len * 0.44 + (i / Math.max(1, props - 1)) * (len * 0.88);
+        this.box(g, 0.11, wy, 0.11, 'timberDark', { x: inS * 0.64, y: 0, z: pz, uv: 0.9 });
+      }
+    }
+    return g;
+  }
+
+  /** Zweistöckiges Holz-Palisaden-Torhaus (Bronzezeit) mit geöffneten bronzebeschlagenen Torflügeln & Wehrgang. */
+  palisadeGatehouse(
+    parent: THREE.Object3D,
+    opts: { x: number; y?: number; z: number; ry?: number; w?: number; d?: number; h?: number },
+  ): THREE.Group {
+    const g = new THREE.Group();
+    g.position.set(opts.x, opts.y ?? 0, opts.z);
+    if (opts.ry) g.rotation.y = opts.ry;
+    parent.add(g);
+
+    const w = opts.w ?? 3.1;
+    const d = opts.d ?? 1.55;
+    const passH = opts.h ?? 2.05;
+    const upperH = 1.25;
+    const halfW = w * 0.5;
+    const halfD = d * 0.5;
+
+    // Steinsockel & 4 massive Eckpfosten (warmes Eichenholz wie in der Vorlage)
+    for (const sx of [-1, 1] as const) {
+      this.box(g, 0.68, 0.42, d + 0.16, 'fieldstone', { x: sx * (halfW - 0.24), y: 0, uv: 1.0, baseDark: 0.76 });
+      for (const sz of [-1, 1] as const) {
+        this.box(g, 0.20, passH + upperH, 0.20, 'timber', {
+          x: sx * (halfW - 0.24),
+          y: 0.40,
+          z: sz * (halfD - 0.14),
+          uv: 1.0,
+          baseDark: 0.82,
+        });
+      }
+      // Seitliche Torwände im Erdgeschoss
+      this.box(g, 0.46, passH - 0.40, d - 0.16, 'timber', { x: sx * (halfW - 0.24), y: 0.40, uv: 1.1, baseDark: 0.84, topDark: 1.0 });
+    }
+    // Obergeschoss-Wehrgang (leicht vorkragend mit Brüstung & Ausguck-Öffnungen)
+    this.box(g, w + 0.34, 0.18, d + 0.28, 'timberDark', { y: passH, uv: 1.2 });
+    this.box(g, w + 0.24, upperH * 0.56, d + 0.18, 'timber', { y: passH + 0.18, uv: 1.2, baseDark: 0.86, topDark: 1.0 });
+    for (const sx of [-1, 0, 1]) {
+      for (const sz of [-1, 1] as const) {
+        this.box(g, 0.14, upperH * 0.56, 0.14, 'timberDark', {
+          x: sx * (halfW - 0.18),
+          y: passH + 0.18 + upperH * 0.52,
+          z: sz * (halfD + 0.02),
+          uv: 0.9,
+        });
+      }
+    }
+    // Satteldach über dem Torhaus
+    this.gableRoof(g, {
+      w: d + 0.24,
+      d: w + 0.32,
+      h: 1.15,
+      y: passH + upperH + 0.12,
+      ry: Math.PI / 2,
+      roofMat: 'shakes',
+      trimMat: 'timberDark',
+      ridgeMat: 'timberDark',
+      gableFillMat: 'timber',
+      overhangX: 0.30,
+      overhangZ: 0.30,
+      thickness: 0.12,
+      rafters: 5,
+      uv: 1.25,
+    });
+    // Zwei leicht nach innen geöffnete Eichen-Torflügel mit Bronzebeschlägen
+    for (const sx of [-1, 1] as const) {
+      const leaf = new THREE.Group();
+      leaf.position.set(sx * (halfW - 0.50), 0.06, -0.05);
+      leaf.rotation.y = sx * 0.95;
+      g.add(leaf);
+      this.box(leaf, 0.92, passH - 0.22, 0.10, 'timberDark', { x: -sx * 0.46, y: 0, uv: 0.9, baseDark: 0.76 });
+      for (const fy of [0.25, 0.72]) {
+        this.box(leaf, 0.86, 0.06, 0.13, 'bronze', { x: -sx * 0.46, y: (passH - 0.22) * fy });
+      }
+    }
+    return g;
+  }
+
+  /** Klassische Stein-Statue auf profiliertem Sockel (Antike & Renaissance). */
+  statuePedestal(
+    parent: THREE.Object3D,
+    opts: { x: number; y?: number; z: number; ry?: number; scale?: number },
+  ): THREE.Group {
+    const g = new THREE.Group();
+    g.position.set(opts.x, opts.y ?? 0, opts.z);
+    if (opts.ry) g.rotation.y = opts.ry;
+    parent.add(g);
+
+    const sc = opts.scale ?? 1.0;
+    // Gestufter Sockel
+    this.box(g, 0.86 * sc, 0.20 * sc, 0.86 * sc, 'limestoneTrim', { y: 0, uv: 1.2, baseDark: 0.78 });
+    this.box(g, 0.66 * sc, 0.68 * sc, 0.66 * sc, 'ashlar', { y: 0.20 * sc, uv: 1.2, baseDark: 0.84 });
+    this.box(g, 0.80 * sc, 0.14 * sc, 0.80 * sc, 'limestoneTrim', { y: 0.88 * sc, uv: 1.2, baseDark: 0.90 });
+
+    // Stilisierte klassische Gewand-Figur (Sockelplatte, Gewand-Standbein, Oberkörper, Umhang, Kopf)
+    const sy = 1.02 * sc;
+    this.cyl(g, 0.23 * sc, 0.26 * sc, 0.10 * sc, 10, 'limestoneTrim', { y: sy });
+    this.cyl(g, 0.19 * sc, 0.23 * sc, 0.66 * sc, 10, 'limestoneTrim', { y: sy + 0.10 * sc, baseDark: 0.88, topDark: 0.98 });
+    this.cyl(g, 0.22 * sc, 0.17 * sc, 0.48 * sc, 10, 'limestoneTrim', { y: sy + 0.74 * sc, baseDark: 0.92, topDark: 1.0 });
+    // Schulter-Umhang & Kopf
+    this.box(g, 0.46 * sc, 0.18 * sc, 0.24 * sc, 'limestoneTrim', { y: sy + 1.08 * sc, ry: 0.12 });
+    const head = new THREE.IcosahedronGeometry(0.14 * sc, 1);
+    this.place(g, head, 'limestoneTrim', { y: sy + 1.38 * sc, baseDark: 0.94, topDark: 1.0 });
+    return g;
+  }
+
+  /**
+   * Mittelalterlicher Bergfried / Wehrturm (Turm/Bergfried für Pfalz, Burg, Wehrtürme):
+   * geböschter Sockel, Quaderschaft mit Eckquadern, Gesimse, Rundbogenfenster, Konsolen-Maschikulis,
+   * Zinnenkranz, optionale 4 Ecktürmchen (Scharwachttürme) und steiles Zeltdach.
+   */
+  keepTower(
+    parent: THREE.Object3D,
+    opts: {
+      w: number;
+      h: number;
+      x?: number;
+      y?: number;
+      z?: number;
+      wallMat?: BauMatKey;
+      trimMat?: BauMatKey;
+      roofMat?: BauMatKey;
+      glassMat?: BauMatKey;
+      mullionMat?: BauMatKey;
+      mullionTint?: number;
+      mullionShadow?: boolean;
+      crenels?: boolean;
+      bartizans?: boolean;
+      spireH?: number;
+      uv?: number;
+    },
+  ): { group: THREE.Group; topY: number; spireTipY: number } {
+    const g = new THREE.Group();
+    g.position.set(opts.x ?? 0, opts.y ?? 0, opts.z ?? 0);
+    parent.add(g);
+
+    const w = opts.w;
+    const h = opts.h;
+    const wallMat = opts.wallMat ?? 'ashlar';
+    const trimMat = opts.trimMat ?? 'limestoneTrim';
+    const roofMat = opts.roofMat ?? 'terracottaTile';
+    const glassMat = opts.glassMat ?? 'glassWarm';
+    const uv = opts.uv ?? 1.8;
+
+    // 1. Geböschter Sockel + Haupt-Turmschaft
+    const baseH = Math.min(1.4, h * 0.15);
+    this.taperedBox(g, w + 0.44, w + 0.44, w + 0.08, w + 0.08, baseH, trimMat, { y: 0, uv, baseDark: 0.72 });
+    this.box(g, w, h - baseH, w, wallMat, { y: baseH, uv, baseDark: 0.82, topDark: 0.97 });
+
+    // Eckquader (Quoins) & zwei Umlaufgesimse
+    const quoinCount = Math.max(6, Math.round((h - baseH) / 0.72));
+    const qStep = (h - baseH - 0.4) / quoinCount;
+    for (const sx of [-1, 1] as const) {
+      for (const sz of [-1, 1] as const) {
+        for (let q = 0; q < quoinCount; q++) {
+          const longX = q % 2 === 0;
+          this.box(g, longX ? 0.36 : 0.22, qStep * 0.86, longX ? 0.22 : 0.36, trimMat, {
+            x: sx * (w * 0.5 - (longX ? 0.14 : 0.07)),
+            y: baseH + 0.14 + q * qStep,
+            z: sz * (w * 0.5 - (longX ? 0.07 : 0.14)),
+            uv: 1.4,
+            baseDark: 0.84,
+          });
+        }
+      }
+    }
+    this.cornice(g, { w, d: w, h: 0.22, overhang: 0.14, y: h * 0.56, mat: trimMat, stepped: false, uv });
+    this.cornice(g, { w, d: w, h: 0.28, overhang: 0.22, y: h - 0.55, mat: trimMat, stepped: true, uv });
+
+    // Doppel-Rundbogenfenster an allen 4 Seiten im oberen Drittel
+    const winY = h * 0.66;
+    const winH = Math.min(1.15, h * 0.15);
+    const winW = Math.min(0.62, w * 0.18);
+    for (let side = 0; side < 4; side++) {
+      const ry = side * (Math.PI / 2);
+      const nx = Math.sin(ry);
+      const nz = Math.cos(ry);
+      const tx = Math.cos(ry);
+      const tz = -Math.sin(ry);
+      for (const off of [-w * 0.19, w * 0.19]) {
+        this.deepArchedWindow(g, {
+          w: winW,
+          h: winH,
+          x: nx * (w * 0.5) + tx * off,
+          y: winY,
+          z: nz * (w * 0.5) + tz * off,
+          ry,
+          depth: 0.18,
+          trimMat,
+          glassMat,
+          mullionMat: opts.mullionMat,
+          mullionTint: opts.mullionTint,
+          mullionShadow: opts.mullionShadow,
+        });
+      }
+    }
+
+    // 2. Vorkragender Wehrgang / Maschikuli-Konsolen + Zinnenkranz
+    let topY = h;
+    if (opts.crenels !== false) {
+      const crownW = w + 0.52;
+      this.box(g, crownW, 0.36, crownW, trimMat, { y: h - 0.26, uv, baseDark: 0.84 });
+      // Konsolen unter dem Überhang
+      for (let side = 0; side < 4; side++) {
+        const ry = side * (Math.PI / 2);
+        const nx = Math.sin(ry);
+        const nz = Math.cos(ry);
+        const tx = Math.cos(ry);
+        const tz = -Math.sin(ry);
+        for (let k = -2; k <= 2; k++) {
+          this.box(g, 0.18, 0.34, 0.26, trimMat, {
+            x: nx * (w * 0.5 + 0.10) + tx * (k * w * 0.19),
+            y: h - 0.56,
+            z: nz * (w * 0.5 + 0.10) + tz * (k * w * 0.19),
+            ry,
+          });
+        }
+        // Zinnen (4 Zinnen je Seite)
+        for (let k = 0; k < 4; k++) {
+          const pos = -crownW * 0.38 + (k / 3) * crownW * 0.76;
+          this.box(g, crownW * 0.16, 0.54, 0.26, trimMat, {
+            x: nx * (crownW * 0.5 - 0.13) + tx * pos,
+            y: h + 0.10,
+            z: nz * (crownW * 0.5 - 0.13) + tz * pos,
+            ry,
+            baseDark: 0.88,
+          });
+        }
+      }
+      topY = h + 0.58;
+
+      // 4 kleine mittelalterliche Ecktürmchen (Scharwachttürme)
+      if (opts.bartizans) {
+        const bW = Math.max(0.68, w * 0.22);
+        const bH = 0.82;
+        for (const sx of [-1, 1] as const) {
+          for (const sz of [-1, 1] as const) {
+            const bx = sx * (crownW * 0.5 - bW * 0.34);
+            const bz = sz * (crownW * 0.5 - bW * 0.34);
+            this.box(g, bW, bH, bW, wallMat, { x: bx, y: h - 0.08, z: bz, uv: 1.3, baseDark: 0.85 });
+            this.hipEnd(g, {
+              radius: bW * 0.82,
+              h: bW * 1.15,
+              y: h + bH - 0.10,
+              x: bx,
+              z: bz,
+              ry: Math.PI / 4,
+              facets: 4,
+              arc: Math.PI * 2,
+              roofMat,
+              ridgeMat: trimMat,
+              uv: 1.4,
+            });
+          }
+        }
+      }
+    }
+
+    // 3. Steiles Zeltdach / Pyramiden-Turmhelm
+    let spireTipY = topY;
+    if (opts.spireH && opts.spireH > 0.2) {
+      this.hipEnd(g, {
+        radius: (w + 0.24) * 0.72,
+        h: opts.spireH,
+        y: topY - 0.38,
+        ry: Math.PI / 4,
+        facets: 4,
+        arc: Math.PI * 2,
+        roofMat,
+        ridgeMat: trimMat,
+        uv: 1.65,
+      });
+      spireTipY = topY - 0.38 + opts.spireH;
+      this.cyl(g, 0.06, 0.11, 0.24, 8, 'gold', { y: spireTipY - 0.06 });
+    }
+
+    return { group: g, topY: (opts.y ?? 0) + topY, spireTipY: (opts.y ?? 0) + spireTipY };
+  }
+
+  /** Überdachter mittelalterlicher Wehrgang auf Stein-Ringmauer (für Pfalz, Burg, Stadtmauer). */
+  battlementWalkway(
+    parent: THREE.Object3D,
+    x1: number,
+    z1: number,
+    x2: number,
+    z2: number,
+    opts: { wallH?: number; thickness?: number; y?: number; roofMat?: BauMatKey; outwardSign?: 1 | -1 } = {},
+  ): THREE.Group {
+    const dx = x2 - x1;
+    const dz = z2 - z1;
+    const len = Math.hypot(dx, dz);
+    const ry = Math.atan2(dx, dz);
+    const wallH = opts.wallH ?? 1.85;
+    const th = opts.thickness ?? 0.68;
+    const outS = opts.outwardSign ?? 1;
+    const g = new THREE.Group();
+    g.position.set((x1 + x2) * 0.5, opts.y ?? 0, (z1 + z2) * 0.5);
+    g.rotation.y = ry;
+    parent.add(g);
+
+    // Massiver Stein-Mauersockel + Gesims
+    this.box(g, th + 0.12, 0.28, len + 0.08, 'limestoneTrim', { y: -0.06, uv: 1.5, baseDark: 0.72 });
+    this.box(g, th, wallH - 0.20, len, 'ashlar', { y: 0.22, uv: 1.65, baseDark: 0.80, topDark: 0.96 });
+    this.box(g, th + 0.16, 0.14, len + 0.06, 'limestoneTrim', { y: wallH - 0.04, uv: 1.5, baseDark: 0.88 });
+
+    // Überdachter dunkler Holz-Wehrgang (Brüstung, Ständer, Pultdach nach außen abfallend)
+    const galH = 1.02;
+    const galY = wallH + 0.10;
+    this.box(g, 0.12, galH * 0.58, len, 'timberDark', { x: outS * (th * 0.5 + 0.04), y: galY, uv: 1.1, baseDark: 0.78 });
+    this.box(g, th + 0.22, 0.10, len, 'timber', { y: galY - 0.02, uv: 1.1 });
+
+    const posts = Math.max(2, Math.round(len / 1.15) + 1);
+    for (let i = 0; i < posts; i++) {
+      const pz = -len * 0.46 + (i / (posts - 1)) * (len * 0.92);
+      this.box(g, 0.10, galH, 0.10, 'timberDark', { x: outS * (th * 0.5 + 0.04), y: galY, z: pz, uv: 0.8 });
+      this.box(g, 0.10, galH, 0.10, 'timberDark', { x: -outS * (th * 0.42), y: galY, z: pz, uv: 0.8 });
+      // Holz-Konsole außen
+      this.box(g, 0.24, 0.14, 0.12, 'timberDark', { x: outS * (th * 0.5 + 0.02), y: wallH - 0.16, z: pz });
+    }
+    // Abgeschrägtes Terrakotta-Wehrgangdach
+    this.slopedRoofSlab(g, {
+      w: th + 0.54,
+      d: len + 0.12,
+      hBack: galY + galH + 0.34,
+      hFront: galY + galH - 0.06,
+      ry: outS > 0 ? 0 : Math.PI,
+      roofMat: opts.roofMat ?? 'terracottaTile',
+      trimMat: 'timberDark',
+      thickness: 0.11,
+      overhangFront: 0.18,
+      endCaps: false,
+      uv: 1.45,
+    });
+
+    return g;
+  }
+
+  /** Mittelalterliches Stein-Torhaus (Haupttor mit Zinnengiebel & Fallgatter ODER schlichteres Nebentor). */
+  gatehouse(
+    parent: THREE.Object3D,
+    opts: {
+      x: number;
+      y?: number;
+      z: number;
+      ry?: number;
+      w?: number;
+      d?: number;
+      h?: number;
+      fortified?: boolean;
+      roofMat?: BauMatKey;
+      mullionMat?: BauMatKey;
+      mullionTint?: number;
+      mullionShadow?: boolean;
+    },
+  ): THREE.Group {
+    const g = new THREE.Group();
+    g.position.set(opts.x, opts.y ?? 0, opts.z);
+    if (opts.ry) g.rotation.y = opts.ry;
+    parent.add(g);
+
+    const fortified = opts.fortified !== false;
+    const w = opts.w ?? (fortified ? 3.8 : 2.6);
+    const d = opts.d ?? (fortified ? 1.85 : 1.15);
+    const h = opts.h ?? (fortified ? 4.35 : 2.95);
+    const archW = w * (fortified ? 0.44 : 0.54);
+    const archH = Math.min(h * 0.58, fortified ? 2.45 : 2.15);
+    const pierW = (w - archW) * 0.5;
+
+    // 1. Zwei seitliche Torpfeiler + Bogen-Sturzwand (extrudierter Bogen-Durchgang, offen!)
+    const sh = new THREE.Shape();
+    sh.moveTo(-w * 0.5, 0);
+    sh.lineTo(-archW * 0.5, 0);
+    const archR = archW * 0.5;
+    const springY = Math.max(0.4, archH - archR);
+    sh.lineTo(-archW * 0.5, springY);
+    sh.absarc(0, springY, archR, Math.PI, 0, true);
+    sh.lineTo(archW * 0.5, 0);
+    sh.lineTo(w * 0.5, 0);
+    sh.lineTo(w * 0.5, h);
+    sh.lineTo(-w * 0.5, h);
+    sh.closePath();
+
+    const body = new THREE.ExtrudeGeometry(sh, { depth: d, bevelEnabled: false, curveSegments: 12 });
+    body.translate(0, 0, -d * 0.5);
+    applyTriplanarUV(body, 1.75);
+    this.place(g, body, 'ashlar', { baseDark: 0.78, topDark: 0.97 });
+
+    // Sockel & Gesims
+    for (const sx of [-1, 1] as const) {
+      this.box(g, pierW + 0.16, 0.36, d + 0.18, 'limestoneTrim', {
+        x: sx * (archW * 0.5 + pierW * 0.5),
+        y: -0.06,
+        uv: 1.4,
+        baseDark: 0.72,
+      });
+    }
+    this.cornice(g, { w, d, h: 0.24, overhang: 0.16, y: h - 0.20, stepped: true, uv: 1.6 });
+
+    if (fortified) {
+      // Flankierende Eck-Strebepfeiler, Fallgatter, oberes Bogenfenster & Zinnen-Treppengiebel
+      for (const sx of [-1, 1] as const) {
+        this.box(g, 0.42, h + 0.45, d + 0.32, 'limestoneTrim', {
+          x: sx * (w * 0.5 - 0.14),
+          y: 0,
+          uv: 1.5,
+          baseDark: 0.80,
+        });
+      }
+      // Eisen-Fallgatter halb heruntergelassen im Bogen
+      for (let i = -2; i <= 2; i++) {
+        this.box(g, 0.05, archR * 1.05, 0.05, 'iron', { x: i * (archW * 0.18), y: springY - 0.08, z: d * 0.30 });
+      }
+      this.box(g, archW * 0.90, 0.06, 0.06, 'iron', { y: springY + 0.16, z: d * 0.30 });
+      this.box(g, archW * 0.90, 0.06, 0.06, 'iron', { y: springY + 0.46, z: d * 0.30 });
+
+      // Oberes kleines Bogenfenster
+      this.deepArchedWindow(g, {
+        w: 0.52,
+        h: 0.90,
+        x: 0,
+        y: archH + 0.42,
+        z: d * 0.5,
+        depth: 0.16,
+        mullionMat: opts.mullionMat,
+        mullionTint: opts.mullionTint,
+        mullionShadow: opts.mullionShadow,
+      });
+
+      // Zinnenkranz vorn & hinten + Satteldach dazwischen
+      for (const sz of [-1, 1] as const) {
+        for (let k = -2; k <= 2; k++) {
+          this.box(g, 0.42, 0.46, 0.22, 'limestoneTrim', {
+            x: k * (w * 0.20),
+            y: h + 0.04,
+            z: sz * (d * 0.5 - 0.08),
+          });
+        }
+      }
+      this.gableRoof(g, {
+        w: d - 0.18,
+        d: w - 0.44,
+        h: 0.95,
+        y: h + 0.02,
+        ry: Math.PI / 2,
+        roofMat: opts.roofMat ?? 'terracottaTile',
+        trimMat: 'limestoneTrim',
+        ridgeMat: 'limestoneTrim',
+        gableFillMat: 'ashlar',
+        overhangX: 0.14,
+        overhangZ: 0.12,
+        thickness: 0.14,
+        rafters: 0,
+        uv: 1.5,
+      });
+    } else {
+      // Schlichteres Nebentor-Satteldach
+      this.gableRoof(g, {
+        w: d + 0.10,
+        d: w + 0.16,
+        h: 0.72,
+        y: h + 0.02,
+        ry: Math.PI / 2,
+        roofMat: opts.roofMat ?? 'terracottaTile',
+        trimMat: 'limestoneTrim',
+        ridgeMat: 'limestoneTrim',
+        gableFillMat: 'ashlar',
+        overhangX: 0.20,
+        overhangZ: 0.20,
+        thickness: 0.13,
+        rafters: 0,
+        uv: 1.5,
+      });
+    }
+    return g;
+  }
+
+  /**
+   * Klassische Renaissance-/Antike-Arkadenreihe (für Arkadenhof, Palazzo, Rathaus, Forum):
+   * `bays` offene Rundbögen entlang X auf profilierten Steinsäulen mit Basen, Kapitellen,
+   * Schlusssteinen und durchlaufendem Gebälk/Gesims.
+   */
+  arcadeRow(
+    parent: THREE.Object3D,
+    opts: {
+      w: number;
+      h: number;
+      depth?: number;
+      bays: number;
+      x?: number;
+      y?: number;
+      z?: number;
+      ry?: number;
+      wallMat?: BauMatKey;
+      trimMat?: BauMatKey;
+      uv?: number;
+    },
+  ): THREE.Group {
+    const g = new THREE.Group();
+    g.position.set(opts.x ?? 0, opts.y ?? 0, opts.z ?? 0);
+    if (opts.ry) g.rotation.y = opts.ry;
+    parent.add(g);
+
+    const w = opts.w;
+    const h = opts.h;
+    const depth = opts.depth ?? 0.42;
+    const bays = Math.max(1, opts.bays);
+    const wallMat = opts.wallMat ?? 'ashlar';
+    const trimMat = opts.trimMat ?? 'limestoneTrim';
+    const uv = opts.uv ?? 1.8;
+
+    const bayW = w / bays;
+    const pierW = Math.min(0.36, bayW * 0.24);
+    const openW = bayW - pierW;
+    const archR = openW * 0.5;
+    const entH = Math.min(0.42, h * 0.16);
+    const springY = Math.max(h * 0.35, h - entH - archR - 0.12);
+
+    // 1. Säulen / Pfeiler zwischen & an den Enden der Bögen
+    const colR = Math.min(0.145, pierW * 0.44);
+    for (let i = 0; i <= bays; i++) {
+      const cx = -w * 0.5 + i * bayW;
+      const isEnd = i === 0 || i === bays;
+      if (isEnd) {
+        this.box(g, pierW, springY, depth, trimMat, { x: cx, y: 0, uv: 1.4, baseDark: 0.80 });
+      } else {
+        // Basis-Plinthe + verjüngte Säule + Kapitell-Kämpfer
+        this.box(g, colR * 2.5, 0.22, colR * 2.5, trimMat, { x: cx, y: 0, uv: 1.2, baseDark: 0.78 });
+        this.cyl(g, colR * 0.90, colR * 1.02, Math.max(0.4, springY - 0.40), 10, trimMat, {
+          x: cx,
+          y: 0.22,
+          uv: 1.4,
+          baseDark: 0.86,
+          topDark: 0.98,
+        });
+        this.box(g, colR * 2.6, 0.18, colR * 2.6, trimMat, { x: cx, y: springY - 0.18, uv: 1.2, baseDark: 0.92 });
+      }
+    }
+
+    // 2. Extrudierte Bogen-Zwickelwand (alle Bögen in einer sauberen Geometrie!)
+    const spandrelH = h - springY;
+    const sp = new THREE.Shape();
+    sp.moveTo(-w * 0.5, 0);
+    for (let i = 0; i < bays; i++) {
+      const bx0 = -w * 0.5 + i * bayW + pierW * 0.5;
+      const bxC = bx0 + archR;
+      sp.lineTo(bx0, 0);
+      sp.absarc(bxC, 0, archR, Math.PI, 0, true);
+    }
+    sp.lineTo(w * 0.5, 0);
+    sp.lineTo(w * 0.5, spandrelH);
+    sp.lineTo(-w * 0.5, spandrelH);
+    sp.closePath();
+
+    const spGeo = new THREE.ExtrudeGeometry(sp, { depth, bevelEnabled: false, curveSegments: 10 });
+    spGeo.translate(0, springY, -depth * 0.5);
+    applyTriplanarUV(spGeo, uv);
+    this.place(g, spGeo, wallMat, { baseDark: 0.86, topDark: 0.98 });
+
+    // Schlusssteine über jedem Bogen + durchlaufendes Abschlussgesims
+    for (let i = 0; i < bays; i++) {
+      const bxC = -w * 0.5 + (i + 0.5) * bayW;
+      this.box(g, 0.18, 0.24, depth + 0.10, trimMat, { x: bxC, y: springY + archR - 0.04, uv: 1.2 });
+    }
+    this.cornice(g, { w: w + 0.14, d: depth + 0.10, h: 0.20, overhang: 0.14, y: h - 0.18, mat: trimMat, stepped: false, uv });
+
+    return g;
+  }
+
+  /** Vorkragender Renaissance-Balkon mit Konsolen, Stein-Balustrade und optionaler Balkontür samt Giebel. */
+  balcony(
+    parent: THREE.Object3D,
+    opts: {
+      w: number;
+      d: number;
+      x?: number;
+      y: number;
+      z: number;
+      ry?: number;
+      withDoor?: boolean;
+      trimMat?: BauMatKey;
+      glassMat?: BauMatKey;
+      mullionMat?: BauMatKey;
+      mullionTint?: number;
+      mullionShadow?: boolean;
+    },
+  ): THREE.Group {
+    const g = new THREE.Group();
+    g.position.set(opts.x ?? 0, opts.y, opts.z);
+    if (opts.ry) g.rotation.y = opts.ry;
+    parent.add(g);
+
+    const w = opts.w;
+    const d = opts.d;
+    const trimMat = opts.trimMat ?? 'limestoneTrim';
+
+    // Konsolen unter der Balkonplatte
+    const corbels = Math.max(3, Math.round(w / 0.85) + 1);
+    for (let i = 0; i < corbels; i++) {
+      const cx = -w * 0.44 + (i / (corbels - 1)) * w * 0.88;
+      this.taperedBox(g, 0.18, d * 0.55, 0.22, d * 0.92, 0.34, trimMat, {
+        x: cx,
+        y: -0.34,
+        z: d * 0.42,
+        uv: 1.2,
+        baseDark: 0.80,
+      });
+    }
+    // Auskragende Balkon-Bodenplatte
+    this.box(g, w + 0.16, 0.18, d + 0.10, trimMat, { y: 0, z: d * 0.5, uv: 1.5, baseDark: 0.86 });
+
+    // Stein-Balustrade (Eckpfeiler, Handlauf, gedrechselte Docken)
+    const railH = 0.82;
+    const railY = 0.18;
+    for (const sx of [-1, 1] as const) {
+      this.box(g, 0.22, railH + 0.08, 0.22, trimMat, { x: sx * (w * 0.5 - 0.08), y: railY, z: d - 0.08, uv: 1.2 });
+      this.box(g, 0.14, 0.10, d, trimMat, { x: sx * (w * 0.5 - 0.08), y: railY + railH - 0.06, z: d * 0.5 });
+      const sideBal = Math.max(2, Math.round(d / 0.32));
+      for (let j = 1; j < sideBal; j++) {
+        this.cyl(g, 0.045, 0.055, railH - 0.12, 6, trimMat, {
+          x: sx * (w * 0.5 - 0.08),
+          y: railY + 0.04,
+          z: (j / sideBal) * (d - 0.12),
+        });
+      }
+    }
+    this.box(g, w + 0.10, 0.11, 0.16, trimMat, { y: railY + railH - 0.06, z: d - 0.08 });
+    const frontBal = Math.max(4, Math.round((w - 0.4) / 0.28));
+    for (let i = 0; i < frontBal; i++) {
+      const bx = -(w * 0.5 - 0.30) + (i / Math.max(1, frontBal - 1)) * (w - 0.60);
+      this.cyl(g, 0.045, 0.058, railH - 0.12, 6, trimMat, { x: bx, y: railY + 0.04, z: d - 0.08 });
+    }
+
+    // Optionale Balkon-Flügeltür mit Dreiecksgiebel an der Fassade
+    if (opts.withDoor !== false) {
+      const dw = Math.min(1.38, w * 0.44);
+      const dh = 2.15;
+      this.deepArchedWindow(g, {
+        w: dw,
+        h: dh,
+        x: 0,
+        y: railY,
+        z: 0.02,
+        depth: 0.22,
+        trimMat,
+        glassMat: opts.glassMat ?? 'glassDom',
+        mullionMat: opts.mullionMat,
+        mullionTint: opts.mullionTint,
+        mullionShadow: opts.mullionShadow,
+      });
+      this.box(g, dw + 0.54, 0.14, 0.28, trimMat, { y: railY + dh + 0.16, z: 0.12 });
+      const ped = new THREE.Shape();
+      ped.moveTo(-(dw * 0.5 + 0.26), 0);
+      ped.lineTo(dw * 0.5 + 0.26, 0);
+      ped.lineTo(0, 0.48);
+      ped.closePath();
+      const pedGeo = new THREE.ExtrudeGeometry(ped, { depth: 0.22, bevelEnabled: false });
+      this.place(g, pedGeo, trimMat, { y: railY + dh + 0.30, z: 0.02, baseDark: 0.90 });
+    }
+    return g;
+  }
+
+  /**
+   * Renaissance-Uhrturm-Aufsatz mit gepaarten Eckpilastern, gestuftem Gebälk, Balustrade,
+   * achteckiger Kuppel-Laterne aus patiniertem Kupfer & Goldspitze.
+   * Gibt die 4 Zifferblatt-Positionen für `addClockTowerHands` aus `effekte.ts` zurück.
+   */
+  clockTowerCrown(
+    parent: THREE.Object3D,
+    opts: {
+      w: number;
+      stageH: number;
+      x?: number;
+      y: number;
+      z?: number;
+      wallMat?: BauMatKey;
+      trimMat?: BauMatKey;
+      glassMat?: BauMatKey;
+      ribMat?: BauMatKey;
+    },
+  ): {
+    clockFaces: Array<{ x: number; y: number; z: number; ry: number; radius: number }>;
+    finialY: number;
+  } {
+    const ox = opts.x ?? 0;
+    const oy = opts.y;
+    const oz = opts.z ?? 0;
+    const w = opts.w;
+    const stageH = opts.stageH;
+    const wallMat = opts.wallMat ?? 'ashlar';
+    const trimMat = opts.trimMat ?? 'limestoneTrim';
+    const glassMat = opts.glassMat ?? 'glassDom';
+
+    const g = new THREE.Group();
+    g.position.set(ox, oy, oz);
+    parent.add(g);
+
+    // 1. Uhrgeschoss mit gepaarten Eckpilastern & starkem Renaissance-Kranzgesims
+    this.box(g, w, stageH, w, wallMat, { y: 0, uv: 1.9, baseDark: 0.86, topDark: 0.99 });
+    for (let side = 0; side < 4; side++) {
+      const ry = side * (Math.PI / 2);
+      const nx = Math.sin(ry);
+      const nz = Math.cos(ry);
+      this.pilasterRow(g, {
+        count: 2,
+        span: w - 0.38,
+        h: stageH - 0.28,
+        y: 0.06,
+        x: nx * (w * 0.5),
+        z: nz * (w * 0.5),
+        ry,
+        width: 0.28,
+        depth: 0.16,
+        mat: trimMat,
+      });
+    }
+    this.cornice(g, { w, d: w, h: 0.34, overhang: 0.28, y: stageH - 0.24, mat: trimMat, stepped: true, uv: 1.8 });
+
+    // 2. Umlaufende Dach-Balustrade mit 4 Eck-Fialen/Urnen
+    const balY = stageH + 0.10;
+    const balW = w + 0.30;
+    for (const sx of [-1, 1] as const) {
+      for (const sz of [-1, 1] as const) {
+        const px = sx * (balW * 0.5 - 0.14);
+        const pz = sz * (balW * 0.5 - 0.14);
+        this.box(g, 0.28, 0.62, 0.28, trimMat, { x: px, y: balY, z: pz, uv: 1.2 });
+        this.cyl(g, 0.04, 0.12, 0.34, 8, trimMat, { x: px, y: balY + 0.62, z: pz });
+      }
+    }
+    for (let side = 0; side < 4; side++) {
+      const ry = side * (Math.PI / 2);
+      const nx = Math.sin(ry);
+      const nz = Math.cos(ry);
+      const tx = Math.cos(ry);
+      const tz = -Math.sin(ry);
+      this.box(g, balW - 0.24, 0.10, 0.14, trimMat, {
+        x: nx * (balW * 0.5 - 0.12),
+        y: balY + 0.50,
+        z: nz * (balW * 0.5 - 0.12),
+        ry,
+      });
+      for (let k = -2; k <= 2; k++) {
+        this.cyl(g, 0.042, 0.052, 0.48, 6, trimMat, {
+          x: nx * (balW * 0.5 - 0.12) + tx * (k * balW * 0.16),
+          y: balY + 0.02,
+          z: nz * (balW * 0.5 - 0.12) + tz * (k * balW * 0.16),
+        });
+      }
+    }
+
+    // 3. Achteckige Renaissance-Laterne (Tambour + offene Säulen/Bogenfenster + Kupfer-Kuppel + Goldspitze)
+    const lanR = w * 0.36;
+    const lanH = 1.65;
+    this.cyl(g, lanR + 0.18, lanR + 0.26, 0.34, 8, trimMat, { y: balY, ry: Math.PI / 8, uv: 1.5 });
+    const lanBaseY = balY + 0.34;
+    this.cyl(g, lanR * 0.78, lanR * 0.78, lanH, 8, glassMat, { y: lanBaseY, ry: Math.PI / 8, shadow: false });
+    for (let i = 0; i < 8; i++) {
+      const a = (i / 8) * Math.PI * 2 + Math.PI / 8;
+      this.cyl(g, 0.09, 0.105, lanH, 8, trimMat, {
+        x: Math.cos(a) * lanR,
+        y: lanBaseY,
+        z: Math.sin(a) * lanR,
+      });
+    }
+    this.cyl(g, lanR + 0.24, lanR + 0.14, 0.24, 8, trimMat, { y: lanBaseY + lanH - 0.04, ry: Math.PI / 8, uv: 1.5 });
+
+    // Patinierte Kupfer-Spitzkuppel + kleine obere Laterne & vergoldete Kugelspitze
+    const domeY = lanBaseY + lanH + 0.18;
+    const domeH = w * 0.54;
+    this.dome(g, {
+      radius: lanR + 0.06,
+      height: domeH,
+      y: domeY,
+      profile: 'ogival',
+      ribs: 8,
+      minorRibs: false,
+      oculi: false,
+      seg: 20,
+      mat: 'copper',
+      ribMat: opts.ribMat ?? 'copper',
+      trimMat,
+      glassMat,
+      finialMat: 'gold',
+      lantern: false,
+      cross: false,
+    });
+    const finialBaseY = domeY + domeH - 0.04;
+    this.cyl(g, 0.12, 0.24, 0.34, 8, 'copper', { y: finialBaseY });
+    const orb = new THREE.SphereGeometry(0.16, 10, 8);
+    this.place(g, orb, 'gold', { y: finialBaseY + 0.44 });
+    this.cyl(g, 0.025, 0.045, 0.85, 6, 'gold', { y: finialBaseY + 0.52 });
+
+    // 4 Zifferblatt-Koordinaten im Eltern-Koordinatensystem
+    const clockR = Math.min(w * 0.31, stageH * 0.34);
+    const clockY = oy + stageH * 0.52;
+    const clockFaces = [0, 1, 2, 3].map((side) => {
+      const ry = side * (Math.PI / 2);
+      return {
+        x: ox + Math.sin(ry) * (w * 0.5 + 0.02),
+        y: clockY,
+        z: oz + Math.cos(ry) * (w * 0.5 + 0.02),
+        ry,
+        radius: clockR,
+      };
+    });
+
+    return { clockFaces, finialY: oy + finialBaseY + 1.35 };
+  }
+
+  /** Statischer Fahnenmast oder T-Bannerständer (kombiniert mit `addWavingBanner` aus `effekte.ts`). */
+  bannerPole(
+    parent: THREE.Object3D,
+    opts: {
+      x: number;
+      y?: number;
+      z: number;
+      h: number;
+      ry?: number;
+      crossbarW?: number;
+      mat?: BauMatKey;
+      finialMat?: BauMatKey;
+    },
+  ): THREE.Group {
+    const g = new THREE.Group();
+    g.position.set(opts.x, opts.y ?? 0, opts.z);
+    if (opts.ry) g.rotation.y = opts.ry;
+    parent.add(g);
+
+    const poleMat = opts.mat ?? 'timberDark';
+    const finMat = opts.finialMat ?? 'gold';
+    this.cyl(g, 0.045, 0.068, opts.h, 7, poleMat, { y: 0, baseDark: 0.74 });
+    this.cyl(g, 0.015, 0.065, 0.22, 6, finMat, { y: opts.h });
+    if (opts.crossbarW) {
+      this.cyl(g, 0.032, 0.032, opts.crossbarW, 6, poleMat, { y: opts.h - 0.14, rz: Math.PI / 2 });
+    }
+    return g;
   }
 }

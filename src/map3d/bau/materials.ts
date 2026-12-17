@@ -71,7 +71,12 @@ export type BauMatKey =
   | 'water'
   | 'earthPad'
   | 'cobblePad'
-  | 'stonePad';
+  | 'stonePad'
+  | 'bronze'
+  | 'fur'
+  | 'clay'
+  | 'bannerRed'
+  | 'clockFace';
 
 export type BauMaterialMap = Record<BauMatKey, THREE.MeshStandardMaterial>;
 
@@ -142,6 +147,79 @@ export async function loadBauAssets(renderer: THREE.WebGLRenderer, lowPower: boo
     },
     lowPower,
   };
+}
+
+function createClockFaceTexture(): THREE.CanvasTexture | null {
+  if (typeof document === 'undefined') return null;
+  const s = 256;
+  const c = document.createElement('canvas');
+  c.width = c.height = s;
+  const ctx = c.getContext('2d')!;
+  const cx = s / 2;
+  const cy = s / 2;
+  const r = s * 0.46;
+
+  // Warmes Elfenbein-Zifferblatt mit zartem Radialverlauf
+  const bg = ctx.createRadialGradient(cx, cy, r * 0.08, cx, cy, r);
+  bg.addColorStop(0, '#fcf6e8');
+  bg.addColorStop(0.82, '#efe2c6');
+  bg.addColorStop(1, '#d2be96');
+  ctx.fillStyle = bg;
+  ctx.beginPath();
+  ctx.arc(cx, cy, r, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Äußerer & innerer Gold-/Dunkelring
+  ctx.strokeStyle = '#3b2e1e';
+  ctx.lineWidth = 4;
+  ctx.beginPath();
+  ctx.arc(cx, cy, r * 0.94, 0, Math.PI * 2);
+  ctx.stroke();
+
+  ctx.strokeStyle = '#9e7a34';
+  ctx.lineWidth = 2.5;
+  ctx.beginPath();
+  ctx.arc(cx, cy, r * 0.64, 0, Math.PI * 2);
+  ctx.stroke();
+
+  // 60 Minuten-Striche
+  for (let i = 0; i < 60; i++) {
+    const a = (i / 60) * Math.PI * 2 - Math.PI / 2;
+    const major = i % 5 === 0;
+    const r0 = r * (major ? 0.85 : 0.89);
+    const r1 = r * 0.93;
+    ctx.strokeStyle = major ? '#2b2218' : '#6c5a42';
+    ctx.lineWidth = major ? 3 : 1.3;
+    ctx.beginPath();
+    ctx.moveTo(cx + Math.cos(a) * r0, cy + Math.sin(a) * r0);
+    ctx.lineTo(cx + Math.cos(a) * r1, cy + Math.sin(a) * r1);
+    ctx.stroke();
+  }
+
+  // Römische Ziffern I..XII
+  const romans = ['XII', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI'];
+  ctx.fillStyle = '#251d14';
+  ctx.font = 'bold 20px Georgia, serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  for (let i = 0; i < 12; i++) {
+    const a = (i / 12) * Math.PI * 2 - Math.PI / 2;
+    const rr = r * 0.74;
+    ctx.fillText(romans[i], cx + Math.cos(a) * rr, cy + Math.sin(a) * rr);
+  }
+
+  // Dekorative goldene Rosette in der Mitte
+  ctx.fillStyle = '#b98f3a';
+  ctx.beginPath();
+  ctx.arc(cx, cy, r * 0.10, 0, Math.PI * 2);
+  ctx.fill();
+
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.generateMipmaps = true;
+  tex.minFilter = THREE.LinearMipmapLinearFilter;
+  tex.needsUpdate = true;
+  return tex;
 }
 
 /** Erstellt den gemeinsamen PBR-Material-Satz abgestimmt auf Tageszeit, Tonemapping und Vertex-AO. */
@@ -285,5 +363,45 @@ export function createBauMaterials(assets: BauAssets, daylight: DaylightState): 
       envMapIntensity: 0.16,
       normalScale: new THREE.Vector2(1.22, 1.22),
     }),
+    bronze: pbr(t.metal, {
+      color: 0xb98b44,
+      roughness: 0.42,
+      metalness: 0.72,
+      envMapIntensity: 0.88,
+      normalScale: new THREE.Vector2(1.0, 1.0),
+    }),
+    fur: pbr(t.bark, {
+      color: 0x8f6642,
+      roughness: 0.94,
+      metalness: 0.0,
+      normalScale: new THREE.Vector2(1.05, 1.05),
+    }),
+    clay: pbr(t.plaster, {
+      color: 0xdbb47c,
+      roughness: 0.92,
+      metalness: 0.0,
+      normalScale: new THREE.Vector2(1.05, 1.05),
+    }),
+    bannerRed: pbr(t.plaster, {
+      color: 0xffffff,
+      roughness: 0.86,
+      metalness: 0.02,
+      side: THREE.DoubleSide,
+      normalScale: new THREE.Vector2(0.55, 0.55),
+    }),
+    clockFace: (() => {
+      const dialTex = createClockFaceTexture();
+      return new THREE.MeshStandardMaterial({
+        map: dialTex,
+        color: 0xffffff,
+        roughness: 0.45,
+        metalness: 0.05,
+        vertexColors: true,
+        envMapIntensity: 0.35,
+        emissive: new THREE.Color(0xffcf82),
+        emissiveMap: dialTex,
+        emissiveIntensity: glow * 0.95,
+      });
+    })(),
   };
 }

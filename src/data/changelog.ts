@@ -12,6 +12,17 @@ export interface ChangelogEntry {
 
 export const changelog: ChangelogEntry[] = [
   {
+    version: '0.14.9',
+    date: '17.12.2026',
+    title: 'Probe: das Hauptgebäude wächst mit der Epoche',
+    points: [
+      'Das Hauptgebäude in der Kartenmitte hat jetzt sechs Stufen: Häuptlingshaus mit Feuerstelle und Totems, Lehm-Langhaus mit Hofzaun, Herrenhaus mit Palisade, Säulenhalle mit Vorplatz, Pfalz mit Bergfried und Wehrgang, Palazzo mit Arkadenhof und Uhrturm.',
+      'Jede Stufe baut sichtbar um die vorige herum. Hauptportal und drei Nebeneingänge zeigen auf die vier Straßen.',
+      'Banner wehen, Feuer flackern, ab der Renaissance läuft die Turmuhr nach der Uhrzeit. Nachts leuchten Fenster und Feuer.',
+      'Zu sehen nur mit ?bau=1. Dein Spielstand bleibt erhalten.',
+    ],
+  },
+  {
     version: '0.14.8',
     date: '17.12.2026',
     title: 'Probe: der Dom in voller Größe',

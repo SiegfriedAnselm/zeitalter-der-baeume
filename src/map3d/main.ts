@@ -283,7 +283,7 @@ function render(rawLayout: MapLayout) {
 
     // Phase 6.6 Probe (?bau=1): Gebäude im Code auf ihren Plätzen statt KI-Modell
     if (s.status === 'built' && bauMode && bauSys && hasBauSlot(s.def.id)) {
-      const obj = buildBauSlot(bauSys, s.def.id, s.def.size, s.level, daylight, anims, s.def.free ?? 0);
+      const obj = buildBauSlot(bauSys, s.def.id, s.def.size, s.level, daylight, anims, s.def.free ?? 0, s.tier);
       if (obj) {
         obj.position.set(p.x, y, p.z);
         face(obj, s.def.angle, s.def.radius);
@@ -716,22 +716,33 @@ async function waitReady() {
   if (ki) await ki.waitForIdle();
   syncKiHolders(true);
 }
-function measureBauSlot(slotId: string, size: number, level = 3, free = 0) {
+function measureBauSlot(slotId: string, size: number, level = 3, free = 0, tier = 1) {
   if (!bauSys || !hasBauSlot(slotId)) return null;
-  const obj = buildBauSlot(bauSys, slotId, size, level, daylight, [], free);
+  const obj = buildBauSlot(bauSys, slotId, size, level, daylight, [], free, tier);
   if (!obj) return null;
   let meshes = 0;
   let triangles = 0;
+  let maxR2 = 0;
+  const v = new THREE.Vector3();
+  obj.updateMatrixWorld(true);
   obj.traverse((o) => {
     const m = o as THREE.Mesh;
     if (!m.isMesh || !m.geometry) return;
     meshes++;
     const idx = m.geometry.index;
     const pos = m.geometry.getAttribute('position');
-    triangles += idx ? idx.count / 3 : (pos ? pos.count / 3 : 0);
+    const count = (m as THREE.InstancedMesh).isInstancedMesh ? (m as THREE.InstancedMesh).count : 1;
+    triangles += (idx ? idx.count / 3 : (pos ? pos.count / 3 : 0)) * count;
+    if (pos && !(m as THREE.InstancedMesh).isInstancedMesh) {
+      for (let i = 0; i < pos.count; i++) {
+        v.fromBufferAttribute(pos, i).applyMatrix4(m.matrixWorld);
+        const r2 = v.x * v.x + v.z * v.z;
+        if (r2 > maxR2) maxR2 = r2;
+      }
+    }
   });
   disposeTree(obj);
-  return { meshes, triangles: Math.round(triangles) };
+  return { meshes, triangles: Math.round(triangles), maxRadius: +Math.sqrt(maxR2).toFixed(2) };
 }
 if (import.meta.env?.DEV) {
   (window as unknown as { __map: Record<string, unknown> }).__map = {

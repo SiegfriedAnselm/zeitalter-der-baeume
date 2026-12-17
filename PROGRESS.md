@@ -1773,6 +1773,25 @@ Rest der Phase (Punkte 2, 3, 6); Gemini/Antigravity hat gebaut (2 Runden), Claud
 4. Nachts: Leuchten Fenster, Laterne und Platzlaternen?
 5. Läuft die Karte mit `?bau=1` so flüssig wie vorher?
 
+## Runde 3 – Phase 6.6: Hauptgebäude in 6 Stufen ✅ (0.14.9, nur `?bau=1`, Spielstand bleibt v31)
+
+**Fertig (Gemini gebaut, Claude geprüft):**
+- `k_hall` im Code-Baukasten, Stufe = Epoche (`tier` wird jetzt an `buildBauSlot`/`measureBauSlot` durchgereicht; Stufe 7–10 zeigen vorerst Stufe 6). Alles innerhalb 9 m Radius, Hauptportal nach Süden (180°), Nebeneingänge zu 0°/90°/270°.
+- Stufen: 1 Häuptlings-Langhaus mit Fellvorhang, Steinring-Feuer, Totems · 2 Lehm-Langhaus mit Strohdach, Vorratsgruben, Hofzaun · 3 Herrenhaus auf Steinsockel, Holzsäulen-Vorhalle, Bronzebeschläge, Palisade mit Torhaus · 4 Säulenhalle mit Giebel, Ziegeldach, Statuen, Feuerschalen, Pflaster-Vorplatz · 5 Pfalz mit Bergfried, Saalbau, Wehrgang, Wappenbannern · 6 Palazzo mit Arkadenhof, Uhrturm mit Laterne, Pilastern, Balkon.
+- Neue Kit-Teile (`kit.ts`): `longhouse`, `totemPole`, `firePit`, `brazier`, `storagePit`, `wickerFence`, `palisadeSegment`, `palisadeGatehouse`, `statuePedestal`, `keepTower`, `battlementWalkway`, `gatehouse`, `arcadeRow`, `balcony`, `clockTowerCrown`, `bannerPole`. Neue Effekte (`effekte.ts`): gebündelte Feuer und Banner, Turmuhr nach Kartenzeit (Instanzen).
+- Stufe 6: 11 Meshes / 27.600 Dreiecke; Karte `?bau=1` +8 Zeichenaufrufe (Kern 84, Stadt 92, Ring 108); keine neuen Texturen. Holzfäller, Schmiede, Dom, Rechenzentrum unverändert.
+- Vergleich je Stufe (Vorlage | KI-Modell | Ergebnis): `docs/probe-bau/vergleich-halle-1.png` … `-6.png`.
+
+**Offen:** Vorlage für Stufe 6 fehlt (Nano-Banana-Limit, HTTP 429); Stufe 6 ist ohne Vorlage gebaut. Stufe 1 wirkt im großen Erdhof eher klein. Das KI-Modell `hall.glb` gibt es nur in einer Stufe.
+
+### Bitte auf dem Handy testen (0.14.9)
+1. `karte.html?bau=1`: Steht das Hauptgebäude passend zu deiner Epoche in der Mitte?
+2. Sieht es von allen vier Straßen aus gut aus (Hauptportal Süden, Nebeneingänge)?
+3. Erkennt man beim Aufstieg die vorige Stufe im neuen Gebäude wieder?
+4. Wehen die Banner, flackern die Feuer? Ab Renaissance: zeigt die Turmuhr die richtige Zeit?
+5. Nachts: leuchten Fenster, Eingänge und Feuer warm?
+6. Läuft die Karte mit `?bau=1` noch flüssig?
+
 ## Offen / Ideen für später
 - Wellen: Der Bot hängt ohne Prestige lange um Welle 19 (2–5 h) und erreicht nach 20 h etwa Welle 59; der Gegnerschaden (×1,15/Welle) überholt die Mauer schnell. Spielbar, aber für echte Spieler beobachten.
 - Bronzezeit: Kupfer, Zinn, Federn und Wolle liegen oft (etwa 40–65 % der Zeit) am Lagerlimit.

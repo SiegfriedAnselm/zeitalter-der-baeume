@@ -2,7 +2,8 @@
 // Aufruf: npx tsx scripts/shots.ts <ausgabeordner> [szenario]
 import { createServer } from 'vite';
 import puppeteer from 'puppeteer-core';
-import { mkdirSync } from 'node:fs';
+import { existsSync, mkdirSync } from 'node:fs';
+import sharp from 'sharp';
 
 const out = process.argv[2] ?? 'shots';
 const scenario = process.argv[3] ?? 'nav';
@@ -2317,10 +2318,10 @@ try {
         if (!def) throw new Error('Slot nicht gefunden: ' + slotId);
         const p = m.polar(def.angle, def.radius);
         const gy = m.groundY(p.x, p.z);
-        const rLen = Math.max(1, Math.hypot(p.x, p.z));
-        // Vorderseite schaut zur Stadtmitte (-p/r)
-        const fx = -p.x / rLen;
-        const fz = -p.z / rLen;
+        const rLen = Math.hypot(p.x, p.z);
+        // Vorderseite schaut zur Stadtmitte (-p/r); beim Zentrum k_hall (r=0) zur Hauptstraße im Süden (+Z)
+        const fx = rLen > 0.01 ? -p.x / rLen : 0;
+        const fz = rLen > 0.01 ? -p.z / rLen : 1;
         // Betrachter-Links beim Blick auf die Vorderseite = (fz, -fx)
         const lx = fz;
         const lz = -fx;
@@ -2361,6 +2362,15 @@ try {
           });
         }, probes);
         console.log('BAU_GEBAEUDE:', JSON.stringify(perBuilding));
+        const perHallTier = await page.evaluate(() => {
+          const m = (window as any).__map;
+          const def = m.mapSlots.find((s: any) => s.id === 'k_hall');
+          return [1, 2, 3, 4, 5, 6].map((tier) => ({
+            tier,
+            ...m.measureBauSlot('k_hall', def.size, 1, def.free ?? 0, tier),
+          }));
+        });
+        console.log('BAU_HALLE:', JSON.stringify(perHallTier));
       }
 
       for (const ring of ['kern', 'stadt', 'ring'] as const) {
@@ -2383,6 +2393,25 @@ try {
         await rawShot(`bau-${p.id}-${tod}-${mode}.png`);
       }
 
+      // Hauptgebäude k_hall: Nahaufnahmen aller 6 Epochenstufen (Epoche per g.state.age = 1..6)
+      for (let tier = 1; tier <= 6; tier++) {
+        await page.evaluate((age) => {
+          const m = (window as any).__map;
+          const raw = localStorage.getItem('zeitalter-der-baeume/save');
+          const game = new m.Game(m.content);
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            for (const [k, v] of Object.entries(parsed.nodes ?? {})) game.state.nodes[k] = v as any;
+          }
+          game.state.age = age;
+          game.recompute();
+          m.render(m.layoutFromGame(game));
+        }, tier);
+        await page.evaluate(() => (window as any).__map.waitReady());
+        await aimAtSlot('k_hall', 7.7, 0.42, 34, 34);
+        await rawShot(`bau-halle-${tier}-${tod}-${mode}.png`);
+      }
+
       if (tod === 'tag' && mode === 'dunkel') {
         const resStats = await page.evaluate(() => {
           const entries = performance.getEntriesByType('resource') as PerformanceResourceTiming[];
@@ -2399,10 +2428,10 @@ try {
       }
     }
 
-    // 2. KI-Vergleich (ohne ?bau=1, Tag, dunkel) aus exakt denselben Kamerapositionen
+    // 2. KI-Vergleich (?ki=1, ohne ?bau=1, Tag, dunkel) aus exakt denselben Kamerapositionen
     if (mode === 'dunkel') {
       await setProbeState();
-      await page.goto('http://localhost:5199/karte.html?zeit=12&spar=0');
+      await page.goto('http://localhost:5199/karte.html?ki=1&zeit=12&spar=0');
       await waitMap();
       // Rechenzentrum (geplant in Phase 12) im Layout als gebaut einblenden, damit auch ki-rechenzentrum-tag.png erscheint
       await page.evaluate(() => {
@@ -2429,7 +2458,29 @@ try {
         await rawShot(`ki-${p.id}-tag.png`);
       }
 
-      // Vergleich Gesamtkarte ohne ?bau=1
+      // Hauptgebäude k_hall im KI-Modus (?ki=1) für alle 6 Epochenstufen aus derselben Kamera
+      for (let tier = 1; tier <= 6; tier++) {
+        await page.evaluate((age) => {
+          const m = (window as any).__map;
+          const raw = localStorage.getItem('zeitalter-der-baeume/save');
+          const game = new m.Game(m.content);
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            for (const [k, v] of Object.entries(parsed.nodes ?? {})) game.state.nodes[k] = v as any;
+          }
+          game.state.age = age;
+          game.recompute();
+          m.render(m.layoutFromGame(game));
+        }, tier);
+        await page.evaluate(() => (window as any).__map.waitReady());
+        await aimAtSlot('k_hall', 7.7, 0.42, 34, 34);
+        await rawShot(`ki-halle-${tier}-tag.png`);
+      }
+
+      // Vergleich Gesamtkarte ohne ?bau=1 (Epoche 9 wie oben)
+      await setProbeState();
+      await page.goto('http://localhost:5199/karte.html?ki=1&zeit=12&spar=0');
+      await waitMap();
       for (const ring of ['kern', 'stadt', 'ring'] as const) {
         await page.evaluate((r) => (window as any).__map.goTo(r, true), ring);
         await page.evaluate(() => (window as any).__map.waitReady());
@@ -2439,6 +2490,59 @@ try {
           return { calls: r.calls, triangles: r.triangles };
         });
         console.log(`KI_KARTE_${ring}:`, JSON.stringify(st));
+      }
+
+      // 3-Spalten-Vergleichsbilder je Stufe: Vorlage | KI-Modell (?ki=1, Stufe n) | Neues Ergebnis (?bau=1)
+      const hallNames = ['Urzeit', 'Jungsteinzeit', 'Bronzezeit', 'Eisenzeit (Antike)', 'Mittelalter (Pfalz)', 'Renaissance (Palazzo)'];
+      const W = 540;
+      const H = 540;
+      const HEADER = 44;
+      const GAP = 8;
+      const escXml = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+      const headerSvg = (txt: string) => Buffer.from(
+        `<svg width="${W}" height="${HEADER}" xmlns="http://www.w3.org/2000/svg">` +
+        `<rect width="100%" height="100%" fill="#181b20"/>` +
+        `<text x="50%" y="29" text-anchor="middle" font-family="system-ui, -apple-system, sans-serif" font-size="18" font-weight="600" fill="#eef1f5">${escXml(txt)}</text></svg>`,
+      );
+      const missingVorlageSvg = (tier: number) => Buffer.from(
+        `<svg width="${W}" height="${H}" xmlns="http://www.w3.org/2000/svg">` +
+        `<rect width="100%" height="100%" fill="#232830"/>` +
+        `<rect x="24" y="24" width="${W - 48}" height="${H - 48}" rx="12" fill="none" stroke="#5a6475" stroke-width="2" stroke-dasharray="10 8"/>` +
+        `<text x="50%" y="${H * 0.45}" text-anchor="middle" font-family="system-ui, -apple-system, sans-serif" font-size="28" font-weight="700" fill="#f0c36d">Vorlage fehlt (Limit)</text>` +
+        `<text x="50%" y="${H * 0.54}" text-anchor="middle" font-family="system-ui, -apple-system, sans-serif" font-size="17" fill="#c7d0dc">Nano Banana Kontingent erreicht (HTTP 429)</text>` +
+        `<text x="50%" y="${H * 0.61}" text-anchor="middle" font-family="system-ui, -apple-system, sans-serif" font-size="15" fill="#909cab">Stufe ${tier}: ${escXml(hallNames[tier - 1])}</text></svg>`,
+      );
+      const cropShot = async (file: string, topFrac: number) => {
+        const meta = await sharp(file).metadata();
+        const mw = meta.width ?? 720;
+        const mh = meta.height ?? 1560;
+        const s = Math.min(mw, mh);
+        const top = Math.max(0, Math.min(mh - s, Math.round(mh * topFrac)));
+        return sharp(file).extract({ left: Math.floor((mw - s) / 2), top, width: s, height: s }).resize(W, H).toBuffer();
+      };
+      for (let tier = 1; tier <= 6; tier++) {
+        const vorlagePath = `${out}/vorlage-halle-${tier}.png`;
+        const kiPath = `${out}/ki-halle-${tier}-tag.png`;
+        const bauPath = `${out}/bau-halle-${tier}-tag-dunkel.png`;
+        const topFrac = tier === 6 ? 0.21 : tier === 5 ? 0.24 : 0.29;
+        const col1 = existsSync(vorlagePath)
+          ? await sharp(vorlagePath).resize(W, H, { fit: 'cover' }).toBuffer()
+          : await sharp(missingVorlageSvg(tier)).png().toBuffer();
+        const col2 = await cropShot(kiPath, topFrac);
+        const col3 = await cropShot(bauPath, topFrac);
+        await sharp({
+          create: { width: W * 3 + GAP * 2, height: H + HEADER, channels: 3, background: '#181b20' },
+        })
+          .composite([
+            { input: headerSvg(`Vorlage – Stufe ${tier}: ${hallNames[tier - 1]}`), left: 0, top: 0 },
+            { input: headerSvg(`KI-Modell (?ki=1, Stufe ${tier})`), left: W + GAP, top: 0 },
+            { input: headerSvg(`Neues Ergebnis (?bau=1, Stufe ${tier})`), left: (W + GAP) * 2, top: 0 },
+            { input: col1, left: 0, top: HEADER },
+            { input: col2, left: W + GAP, top: HEADER },
+            { input: col3, left: (W + GAP) * 2, top: HEADER },
+          ])
+          .png()
+          .toFile(`${out}/vergleich-halle-${tier}.png`);
       }
     }
   }

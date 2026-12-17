@@ -71,19 +71,31 @@ export function buildBauSlot(
   daylight: DaylightState,
   anims: Anim[],
   free = 0,
+  tier = 1,
 ): THREE.Group | null {
   const spec = BAU_PROBE_SPECS[slotId];
   if (!spec) return null;
 
-  const model = spec.build(sys.kit, daylight, anims);
-  model.rotation.y = Math.PI;
+  const model = spec.build(sys.kit, daylight, anims, tier);
+  if (spec.flipFront !== false) model.rotation.y = Math.PI;
   const inner = new THREE.Group();
   inner.add(model);
 
-  const targetR = size * levelScale(level);
-  const fp = Math.max(0.1, footprint(inner));
-  const buildingScale = targetR / fp;
-  inner.scale.setScalar(buildingScale);
+  let targetR = size * levelScale(level);
+  let buildingScale = 1;
+  if (spec.fixedScale) {
+    // Direkt in Weltmetern gebaut: nur sicherheitskappen, falls etwas über `size` hinausragt
+    const ext = radialExtent(inner);
+    if (ext > size - 0.05) {
+      buildingScale = (size - 0.05) / ext;
+      inner.scale.setScalar(buildingScale);
+    }
+    targetR = Math.min(size, ext * buildingScale);
+  } else {
+    const fp = Math.max(0.1, footprint(inner));
+    buildingScale = targetR / fp;
+    inner.scale.setScalar(buildingScale);
+  }
 
   const root = new THREE.Group();
   root.add(inner);
