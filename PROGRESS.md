@@ -1711,6 +1711,25 @@ Rest der Phase (Punkte 2, 3, 6); Gemini/Antigravity hat gebaut (2 Runden), Claud
 6. `?spar=1`: Sind die Kanten jetzt glatter, läuft es weiter flüssig?
 7. Vergleichsbilder in `docs/probe-bau/` ansehen: Soll so für alle 215 Gebäude gebaut werden?
 
+## Runde 3 – Phase 6.6, Probe nachgebessert: Dom (Gemini baut, Claude prüft) ✅ (0.14.6, Spielstand bleibt v31)
+
+**Fertig:**
+- Nur der Dom (`r_dome`) wurde nach dem Wunsch des Spielers neu gebaut (3 Vergleichsrunden mit der Vorlage). Holzfällerplatz, Schmiede und Rechenzentrum sind pixelgleich geblieben.
+- Längeres lateinisches Kreuz (Langhaus, Querhaus, Apsiden) mit eigenen Satteldächern, Kehlen, Giebeln, Traufgesims und Ziegeltextur. Säulenportikus mit Giebel, Rosette, zwei Glockentürmchen, Pilaster und Gesimse, tiefe Rundbogenfenster, Sockel. Hoher Tambour mit gepaarten Säulen, schlanke Kuppel mit 16 Rippen und Patina-Textur, Laterne mit Kreuz. Platz aus Steinplatten mit Freitreppe.
+- Neue Bauteile in `kit.ts`, auch für Kathedrale, Tempel und Rathaus: `cornice`, `pilasterRow`, `deepArchedWindow`, `portico`, `drum`, `dome`, `slopedRoofSlab`, `crossGableRoof`, `hipEnd`, `renaissanceTurret`.
+- Texturen: `ashlar`, `plaza` (ambientCG, CC0) und `terracotta_light` (Poly Haven, CC0) sind neu. `copper` ist jetzt eine selbst erzeugte Patina. Zusammen +1,4 MB, nur bei `?bau=1`.
+- Der Dom hat 27,4k Dreiecke (vorher 18,6k). Ring-Ansicht mit `?bau=1`: +3 Zeichenaufrufe. Ohne `?bau=1` ist alles gleich geblieben und es gibt keine Konsolenfehler.
+
+**Offen:** Die Kuppel ist noch etwas gleichmäßig türkis, die Vorlage hat mehr Verlauf. Der Platz ist kleiner als in der Vorlage, weil er in die Platzgröße passen muss.
+
+### Bitte auf dem Handy testen (0.14.6)
+1. `karte.html?bau=1` öffnen, zum Dom zoomen und von allen Seiten drehen: Schließen die Dächer sauber an?
+2. Kuppel nah ansehen: Rippen, Patina, Laterne mit Kreuz, Tambour mit Fenstern.
+3. Vorderseite: Portikus, Rosette, Glockentürmchen, Treppe und Platz.
+4. Am Abend oder in der Nacht: Leuchten die Fenster im Tambour und im Kirchenschiff?
+5. Läuft die Karte mit `?bau=1` noch flüssig?
+6. `docs/probe-bau/vergleich-dom.png`: Ist der Dom jetzt nah genug an der Vorlage?
+
 ## Offen / Ideen für später
 - Wellen: Der Bot hängt ohne Prestige lange um Welle 19 (2–5 h) und erreicht nach 20 h etwa Welle 59; der Gegnerschaden (×1,15/Welle) überholt die Mauer schnell. Spielbar, aber für echte Spieler beobachten.
 - Bronzezeit: Kupfer, Zinn, Federn und Wolle liegen oft (etwa 40–65 % der Zeit) am Lagerlimit.
