@@ -247,6 +247,10 @@ async function processFile(
     }
   }
 
+  // KI-Modelle haben dünne Dächer und offene Stellen ohne Rückseite: beidseitig zeichnen,
+  // sonst sieht man durch Löcher im Dach dunkle Flecken (Test 17.12.2026)
+  for (const mat of doc.getRoot().listMaterials()) mat.setDoubleSided(true);
+
   // 4. Texturen verkleinern & komprimieren
   const texCount = doc.getRoot().listTextures().length;
   if (texCount > 0 && opts.textur === 'webp') {
