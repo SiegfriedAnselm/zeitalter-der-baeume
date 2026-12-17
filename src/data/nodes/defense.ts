@@ -1,7 +1,7 @@
 import type { ChoiceDef, Cond, CostDef, NodeDef } from '../../engine/types';
 import { combat } from '../combat';
 import { tiered } from '../costs';
-import { mapTowerRows, towerAngles } from '../map';
+import { mapTowerRows, towerMapAngles } from '../map';
 import { resources } from '../resources';
 
 /**
@@ -74,7 +74,7 @@ const longbow: NodeDef = {
 // ---------------------------------------------------------------- Festung: Mauern und Turmplätze (Runde 3, Phase 8)
 // Epoche je Turmplatz (PROJEKTWISSEN B.8): E1 Türme 1–3, E2 4–6, E3 7–8 und die mittlere Mauer, E4 Stadt 1–6, E5 Stadt
 // 7–12, E6 äußere Mauer und Ring 1–8, E7 Ring 9–16. Die Plätze stehen in Bau-Reihenfolge (Wellenseite, gegenüber,
-// Seiten, Diagonalen; `towerAngles`).
+// Seiten, Diagonalen; `towerAngles`), stehen aber neben den Toren (`towerMapAngles`, Phase 6.5.5).
 const slotEpochs: Record<string, number[]> = {
   kern: [1, 1, 1, 2, 2, 2, 3, 3],
   stadt: [4, 4, 4, 4, 4, 4, 5, 5, 5, 5, 5, 5],
@@ -95,7 +95,7 @@ const SIDES = ['Norden', 'Nordosten', 'Osten', 'Südosten', 'Süden', 'Südweste
 const sideOf = (a: number) => SIDES[Math.round((((a % 360) + 360) % 360) / 45) % 8];
 
 const slotNodes: NodeDef[] = mapTowerRows.flatMap((row) => {
-  const angles = towerAngles(row.count);
+  const angles = towerMapAngles(row);
   return angles.map((a, i): NodeDef => {
     const n = i + 1;
     const id = `tp_${row.ring}_${n}`;

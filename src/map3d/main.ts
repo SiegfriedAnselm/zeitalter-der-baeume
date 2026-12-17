@@ -345,12 +345,14 @@ function render(rawLayout: MapLayout) {
   for (const w of layout.walls) {
     if (w.status === 'hidden') continue;
     const obj = w.status === 'built'
-      ? (useGrund ? buildGrundWall(grundAssets!, w.radius, w.material, w.level, w.details, anims) : buildWall(w.radius, w.material, w.level, w.details, anims))
+      ? (useGrund ? buildGrundWall(grundAssets!, w.radius, w.material, w.level, w.details, anims, w.gates) : buildWall(w.radius, w.material, w.level, w.details, anims))
       : buildWallSite(w.radius);
     obj.position.y = groundY(0, w.radius);
     world.add(obj);
-    const gate = polar(180, w.radius);
-    pick(gate.x, gate.z, 3.4, 6, { wall: w });
+    for (const a of w.gates) {
+      const gate = polar(a, w.radius);
+      pick(gate.x, gate.z, 3.4, 6, { wall: w });
+    }
   }
 
   for (const t of layout.towers) {

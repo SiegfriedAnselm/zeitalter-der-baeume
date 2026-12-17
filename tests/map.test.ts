@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { content } from '../src/data';
 import {
   mapLandscape, mapRings, mapSectors, mapSlots, mapTowerNodes, mapTowerRows, mapWalls, towerSlotNode, polar, riverDistance, roadDistance,
-  towerAngles, TOWER_SIZE, wallMaterial, fillStage, FILL_STAGES,
+  towerAngles, towerMapAngles, TOWER_SIZE, TOWER_GATE_DIST, GATE_HALF, wallMaterial, fillStage, FILL_STAGES,
 } from '../src/data/map';
 import { layoutFromGame, placeTowers } from '../src/map3d/layout';
 import { backLink, cameFromMap, mapLink, nodeLink, parseNodeLink } from '../src/map3d/link';
@@ -65,12 +65,13 @@ describe('3D-Karte: Bebauungsplan', () => {
   });
 
   it('keine Überlappung: Plätze, Türme, Mauern, Straßen und Fluss', () => {
-    const towers = mapTowerRows.flatMap((row) => towerAngles(row.count).map((a) => ({ ...xy(a, row.radius), id: `t_${row.ring}` })));
+    const towers = mapTowerRows.flatMap((row) => towerMapAngles(row).map((a) => ({ ...xy(a, row.radius), id: `t_${row.ring}` })));
     for (let i = 0; i < mapSlots.length; i++) {
       const a = mapSlots[i], pa = xy(a.angle, a.radius);
       for (let j = i + 1; j < mapSlots.length; j++) {
         const b = mapSlots[j];
-        expect(dist(pa, xy(b.angle, b.radius)) >= a.size + b.size, `${a.id} ↔ ${b.id}`).toBe(true);
+        // Phase 6.5.5: um Gotteshäuser bleibt ihr freier Platz (`free`) unbebaut
+        expect(dist(pa, xy(b.angle, b.radius)) >= a.size + b.size + (a.free ?? 0) + (b.free ?? 0), `${a.id} ↔ ${b.id}`).toBe(true);
       }
       for (const t of towers) expect(dist(pa, t) >= a.size + TOWER_SIZE, `${a.id} ↔ Turm ${t.id}`).toBe(true);
       for (const w of mapWalls) if (a.radius > 0) expect(Math.abs(a.radius - w.radius) >= a.size + 0.6, `${a.id} ↔ ${w.id}`).toBe(true);
@@ -96,6 +97,28 @@ describe('3D-Karte: Bebauungsplan', () => {
       expect(a[0]).toBe(180);
       expect(a[1]).toBe(0);
     }
+  });
+
+  it('Phase 6.5.5: Türme stehen rechts und links neben den Toren, nie im Tor', () => {
+    const dist = (a: number, b: number) => Math.min(Math.abs(a - b), 360 - Math.abs(a - b));
+    expect(mapTowerRows[0].gates).toEqual([0, 90, 180, 270]);
+    for (const row of mapTowerRows) {
+      const a = towerMapAngles(row);
+      expect(new Set(a).size, row.ring).toBe(row.count);
+      const flank = (TOWER_GATE_DIST / row.radius) * (180 / Math.PI);
+      const half = (GATE_HALF / row.radius) * (180 / Math.PI);
+      for (const t of a) {
+        // jeder Turm flankiert ein Tor und steht außerhalb der Toröffnung
+        expect(row.gates.some((g) => Math.abs(dist(t, g) - flank) < 0.1), `${row.ring} ${t}`).toBe(true);
+        for (const g of row.gates) expect(dist(t, g) > half, `${row.ring} ${t}`).toBe(true);
+      }
+      // Turm 1 auf der Wellenseite (Süden), Turm 2 gegenüber – wie die Bau-Reihenfolge
+      expect(dist(a[0], 180)).toBeLessThan(flank + 0.1);
+      expect(dist(a[1], 0)).toBeLessThan(flank + 0.1);
+    }
+    // Kernmauer: 4 Tore mit je zwei Türmen
+    const kern = towerMapAngles(mapTowerRows[0]);
+    for (const g of mapTowerRows[0].gates) expect(kern.filter((t) => dist(t, g) < 10).length, String(g)).toBe(2);
   });
 
   it('die drei räumlichen Ringe bleiben', () => {
@@ -212,12 +235,16 @@ describe('3D-Karte: Versteck', () => {
     // Runde 3, Phase 8: Turm n = Turmplatz tp_kern_n; das Modell kommt vom Typ des Platzes
     const g1 = game({ d_wall: [1, 1], tp_kern_1: [1, 1] });
     const t1 = shown(g1);
-    expect(t1[0]).toMatchObject({ id: 't_kern_1', angle: 180, status: 'built', node: 'tw_wood', slot: 'tp_kern_1' });
+    // Phase 6.5.5: Turm 1 steht links neben dem Südtor, Turm 2 neben dem Nordtor (nicht mehr mitten im Tor)
+    const [k1, k2] = towerMapAngles(mapTowerRows[0]);
+    expect(Math.abs(k1 - 180)).toBeLessThan(6);
+    expect(Math.min(k2, 360 - k2)).toBeLessThan(6);
+    expect(t1[0]).toMatchObject({ id: 't_kern_1', angle: k1, status: 'built', node: 'tw_wood', slot: 'tp_kern_1' });
     expect(t1.every((t) => t.node && (g1.isVisible(t.node) || g1.isBuilt(t.node)))).toBe(true);
     const g2 = game({ d_wall: [1, 1], tw_bow: [1, 1], tp_kern_1: [1, 3], tp_kern_2: [1, 1] }, 3);
     g2.setSlotType('tp_kern_1', 'wood');
     const t2 = shown(g2);
-    expect(t2.slice(0, 2).map((t) => [t.id, t.angle, t.node])).toEqual([['t_kern_1', 180, 'tw_wood'], ['t_kern_2', 0, 'tw_bow']]);
+    expect(t2.slice(0, 2).map((t) => [t.id, t.angle, t.node])).toEqual([['t_kern_1', k1, 'tw_wood'], ['t_kern_2', k2, 'tw_bow']]);
     expect(t2[0].level).toBe(3);
     // Die Plätze werden lückenlos in fester Reihenfolge belegt
     const idx = t2.map((t) => t.index);

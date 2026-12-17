@@ -12,7 +12,7 @@
 import * as THREE from 'three';
 import { Sky } from 'three/examples/jsm/objects/Sky.js';
 import {
-  mapLandscape, mapRings, mapSlots, mapWalls, polar, riverDistance, roadDistance,
+  GATE_HALF, mapLandscape, mapRings, mapSlots, mapWalls, polar, riverDistance, roadDistance,
   type WallMaterial,
 } from '../data/map';
 import { sunTimes } from '../ui/daylight';
@@ -502,7 +502,8 @@ export function updateSplatMask(
   const paved = layout.land.paved;
   for (const a of R.axes) {
     const gate = a === R.gate;
-    const from = gate ? HALL_R + 0.8 : mapWalls[0].radius - 0.6;
+    // Phase 6.5.5: durch die 4 Tore der Kernmauer bis zum Platz vor dem Hauptgebäude
+    const from = mapLandscape.kernRoads.includes(a) ? HALL_R + 0.8 : mapWalls[0].radius - 0.6;
     const to = gate ? MAP_R * 1.25 : MAP_R + 2;
     const p1 = polar(a, from);
     const p2 = polar(a, to);
@@ -1755,7 +1756,7 @@ export function buildGrundRoadsAndGlows(
 
   for (const a of R.axes) {
     const gate = a === R.gate;
-    const from = gate ? HALL_R + 1.2 : mapWalls[0].radius + 0.4;
+    const from = mapLandscape.kernRoads.includes(a) ? HALL_R + 1.2 : mapWalls[0].radius + 0.4;
     const to = gate ? MAP_R * 1.21 : MAP_R;
     const len = to - from;
 
@@ -1917,10 +1918,21 @@ export function buildGrundWall(
   level: number,
   details: Array<'crenels' | 'bell' | 'repair'>,
   anims: Anim[],
+  gateDegs: number[] = [180],
 ): THREE.Group {
   const g = new THREE.Group();
   const hScale = 0.88 + Math.min(level, 10) * 0.04;
-  const gateHalf = 0.09;
+  // Phase 6.5.5: mehrere Tore; Öffnung in Metern, damit sie auf jeder Mauergröße gleich breit ist
+  const gateHalf = GATE_HALF / radius;
+  const gates = [...gateDegs].sort((a, b) => a - b).map((d) => (d * Math.PI) / 180);
+  const TAU = Math.PI * 2;
+  const angDist = (a: number, b: number) => { const d = Math.abs(((a - b) % TAU + TAU) % TAU); return Math.min(d, TAU - d); };
+  const inGate = (a: number) => gates.some((x) => angDist(a, x) < gateHalf);
+  // Mauerstücke zwischen den Toren als [a0, a1] (Bogenmaß, Winkel wie `polar`: 0 = Norden, im Uhrzeigersinn)
+  const segments = gates.map((x, i) => {
+    const next = i + 1 < gates.length ? gates[i + 1] : gates[0] + TAU;
+    return [x + gateHalf, next - gateHalf] as const;
+  });
   const mtx = new THREE.Matrix4();
   const q = new THREE.Quaternion();
   const eu = new THREE.Euler();
@@ -1938,12 +1950,17 @@ export function buildGrundWall(
 
   if (isField) {
     const fc = material === 'ward' ? 0x8f6bff : 0x45c8ff;
-    const geo = new THREE.CylinderGeometry(radius, radius, height, 96, 1, true, Math.PI + gateHalf, Math.PI * 2 - gateHalf * 2);
-    geo.translate(0, height / 2, 0);
     const fMat = new THREE.MeshStandardMaterial({
       color: fc, emissive: fc, emissiveIntensity: 1.1, transparent: true, opacity: 0.28, side: THREE.DoubleSide, roughness: 0.2,
     });
-    const field = new THREE.Mesh(geo, fMat);
+    const field = new THREE.Group();
+    for (const [a0, a1] of segments) {
+      // Zylinder: x = r·sin θ, z = r·cos θ; `polar`: x = r·sin a, z = −r·cos a → θ = π − a
+      const seg = Math.max(4, Math.round((96 * (a1 - a0)) / TAU));
+      const geo = new THREE.CylinderGeometry(radius, radius, height, seg, 1, true, Math.PI - a1, a1 - a0);
+      geo.translate(0, height / 2, 0);
+      field.add(new THREE.Mesh(geo, fMat));
+    }
     g.add(field);
     live(field);
     anims.push((t) => { field.scale.y = 1 + Math.sin(t * 1.5) * 0.03; });
@@ -1961,7 +1978,7 @@ export function buildGrundWall(
     let k = 0;
     for (let i = 0; i < n; i++) {
       const a = (i / n) * Math.PI * 2;
-      if (Math.abs(a - Math.PI) < gateHalf) continue;
+      if (inGate(a)) continue;
       const sy = 0.88 + ((i * 7) % 5) * 0.045;
       q.setFromEuler(eu.set(0, i * 0.9, 0));
       mtx.compose(vp.set(Math.sin(a) * radius, 0, -Math.cos(a) * radius), q, vs.set(1, sy, 1));
@@ -1975,20 +1992,24 @@ export function buildGrundWall(
     g.add(im, it);
 
     // Querbalken / Bindung entlang der Palisade
-    const brace = new THREE.Mesh(new THREE.TorusGeometry(radius, 0.13, 5, 84, Math.PI * 2 - gateHalf * 2), woodMat);
-    brace.rotation.set(Math.PI / 2, 0, Math.PI / 2 + gateHalf);
-    brace.position.y = height * 0.66;
-    g.add(brace);
-
-    if (material === 'earth') {
-      const mound = new THREE.Mesh(
-        new THREE.TorusGeometry(radius, 1.25, 6, 84, Math.PI * 2 - gateHalf * 2),
-        new THREE.MeshStandardMaterial({ map: assets.textures.dirt.diff, roughness: 0.94, color: 0x9b866d }),
-      );
-      mound.rotation.set(Math.PI / 2, 0, Math.PI / 2 + gateHalf);
-      mound.scale.z = 0.55;
-      mound.receiveShadow = true;
-      g.add(mound);
+    // Torus-Bogen je Mauerstück: nach rotateX(π/2) liegt der Bogenwinkel t bei a = t + π/2, rotateY schiebt ihn auf a0
+    const arc = (tube: number, radial: number, a0: number, a1: number) => {
+      const geo = new THREE.TorusGeometry(radius, tube, radial, Math.max(4, Math.round((84 * (a1 - a0)) / TAU)), a1 - a0);
+      geo.rotateX(Math.PI / 2);
+      geo.rotateY(-(a0 - Math.PI / 2));
+      return geo;
+    };
+    const moundMat = new THREE.MeshStandardMaterial({ map: assets.textures.dirt.diff, roughness: 0.94, color: 0x9b866d });
+    for (const [a0, a1] of segments) {
+      const brace = new THREE.Mesh(arc(0.13, 5, a0, a1), woodMat);
+      brace.position.y = height * 0.66;
+      g.add(brace);
+      if (material === 'earth') {
+        const mound = new THREE.Mesh(arc(1.25, 6, a0, a1), moundMat);
+        mound.scale.y = 0.55;
+        mound.receiveShadow = true;
+        g.add(mound);
+      }
     }
   } else {
     const n = Math.round((radius * 2 * Math.PI) / 2.6);
@@ -2003,7 +2024,7 @@ export function buildGrundWall(
     let k = 0, kc = 0;
     for (let i = 0; i < n; i++) {
       const a = ((i + 0.5) / n) * Math.PI * 2;
-      if (Math.abs(a - Math.PI) < gateHalf) continue;
+      if (inGate(a)) continue;
       q.setFromEuler(eu.set(0, -a, 0));
       mtx.compose(vp.set(Math.sin(a) * radius, 0, -Math.cos(a) * radius), q, vs.set(1, 1, 1));
       im.setMatrixAt(k++, mtx);
@@ -2021,49 +2042,54 @@ export function buildGrundWall(
     g.add(im, ic);
   }
 
-  // Torhaus im Süden mit passenden PBR-Materialien
-  const gate = new THREE.Group();
+  // Torhaus an jedem Tor mit passenden PBR-Materialien; Glocke und Ausbesserung nur am Südtor (Wellenseite)
   const gMat = isStakes ? barkMat : isField ? new THREE.MeshStandardMaterial({ color: 0x545b66, metalness: 0.72, roughness: 0.35 }) : stoneMat;
-  for (const sx of [-2.6, 2.6]) {
-    const p = new THREE.Mesh(new THREE.BoxGeometry(1.25, height + 1.25, 1.55), gMat);
-    p.position.set(sx, (height + 1.25) / 2, 0);
-    p.castShadow = !assets.lowPower;
-    p.receiveShadow = true;
-    gate.add(p);
-  }
-  const lintel = new THREE.Mesh(new THREE.BoxGeometry(6.5, 0.85, 1.55), isStakes ? woodMat : gMat);
-  lintel.position.set(0, height + 1.4, 0);
-  lintel.castShadow = !assets.lowPower;
-  gate.add(lintel);
+  for (const ga of gates) {
+    const gate = new THREE.Group();
+    const south = angDist(ga, Math.PI) < 1e-6;
+    for (const sx of [-2.6, 2.6]) {
+      const p = new THREE.Mesh(new THREE.BoxGeometry(1.25, height + 1.25, 1.55), gMat);
+      p.position.set(sx, (height + 1.25) / 2, 0);
+      p.castShadow = !assets.lowPower;
+      p.receiveShadow = true;
+      gate.add(p);
+    }
+    const lintel = new THREE.Mesh(new THREE.BoxGeometry(6.5, 0.85, 1.55), isStakes ? woodMat : gMat);
+    lintel.position.set(0, height + 1.4, 0);
+    lintel.castShadow = !assets.lowPower;
+    gate.add(lintel);
 
-  if (details.includes('bell')) {
-    const darkWood = new THREE.MeshStandardMaterial({ color: 0x4b3320, roughness: 0.88 });
-    for (const sx of [-0.8, 0.8]) {
-      const bp = new THREE.Mesh(new THREE.BoxGeometry(0.14, 1.6, 0.14), darkWood);
-      bp.position.set(sx, height + 2.6, 0);
-      gate.add(bp);
+    if (south && details.includes('bell')) {
+      const darkWood = new THREE.MeshStandardMaterial({ color: 0x4b3320, roughness: 0.88 });
+      for (const sx of [-0.8, 0.8]) {
+        const bp = new THREE.Mesh(new THREE.BoxGeometry(0.14, 1.6, 0.14), darkWood);
+        bp.position.set(sx, height + 2.6, 0);
+        gate.add(bp);
+      }
+      const bar = new THREE.Mesh(new THREE.BoxGeometry(1.85, 0.14, 0.28), darkWood);
+      bar.position.set(0, height + 3.45, 0);
+      gate.add(bar);
+      const bell = new THREE.Mesh(new THREE.ConeGeometry(0.45, 0.7, 8), new THREE.MeshStandardMaterial({ color: 0xc28a38, metalness: 0.82, roughness: 0.32 }));
+      bell.position.set(0, height + 2.85, 0);
+      gate.add(bell);
+      live(bell);
+      anims.push((t) => { bell.rotation.z = Math.sin(t * 1.8) * 0.12; });
     }
-    const bar = new THREE.Mesh(new THREE.BoxGeometry(1.85, 0.14, 0.28), darkWood);
-    bar.position.set(0, height + 3.45, 0);
-    gate.add(bar);
-    const bell = new THREE.Mesh(new THREE.ConeGeometry(0.45, 0.7, 8), new THREE.MeshStandardMaterial({ color: 0xc28a38, metalness: 0.82, roughness: 0.32 }));
-    bell.position.set(0, height + 2.85, 0);
-    gate.add(bell);
-    live(bell);
-    anims.push((t) => { bell.rotation.z = Math.sin(t * 1.8) * 0.12; });
-  }
-  if (details.includes('repair')) {
-    for (const sx of [4, 5.4]) {
-      const sp = new THREE.Mesh(new THREE.BoxGeometry(0.14, height, 0.14), woodMat);
-      sp.position.set(sx, height / 2, -1.25);
-      gate.add(sp);
+    if (south && details.includes('repair')) {
+      for (const sx of [4, 5.4]) {
+        const sp = new THREE.Mesh(new THREE.BoxGeometry(0.14, height, 0.14), woodMat);
+        sp.position.set(sx, height / 2, -1.25);
+        gate.add(sp);
+      }
+      const plank = new THREE.Mesh(new THREE.BoxGeometry(1.65, 0.12, 0.6), woodMat);
+      plank.position.set(4.7, height * 0.6, -1.25);
+      gate.add(plank);
     }
-    const plank = new THREE.Mesh(new THREE.BoxGeometry(1.65, 0.12, 0.6), woodMat);
-    plank.position.set(4.7, height * 0.6, -1.25);
-    gate.add(plank);
+    // lokal: x entlang der Mauer, +z nach außen
+    gate.position.set(Math.sin(ga) * radius, 0, -Math.cos(ga) * radius);
+    gate.rotation.y = Math.PI - ga;
+    g.add(gate);
   }
-  gate.position.set(0, 0, radius);
-  g.add(gate);
   return g;
 }
 

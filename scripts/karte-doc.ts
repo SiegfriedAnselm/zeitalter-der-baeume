@@ -1,6 +1,6 @@
 // Schreibt docs/KARTE.md aus src/data/map.ts (Bebauungsplan der 3D-Karte). Aufruf: npm run karte:doc
 import { writeFileSync } from 'node:fs';
-import { mapLandscape, mapRings, mapSectors, mapSlots, mapTowerNodes, mapTowerRows, mapWalls, towerAngles, wallMaterials } from '../src/data/map';
+import { mapLandscape, mapRings, mapSectors, mapSlots, mapTowerNodes, mapTowerRows, mapWalls, towerMapAngles, wallMaterials } from '../src/data/map';
 
 const ringName = (id: string) => mapRings.find((r) => r.id === id)!.name;
 const lines: string[] = [];
@@ -40,7 +40,7 @@ p();
 p(`Baustoff je Stufe: ${wallMaterials.map((m, i) => `${i + 1} ${m}`).join(', ')}.`);
 p();
 p('Turmplätze in Bau-Reihenfolge (Wellenseite, gegenüber, Seiten, Diagonalen):');
-for (const r of mapTowerRows) p(`- ${ringName(r.ring)} (${r.radius} m, Mauer ${r.wall}): ${towerAngles(r.count).map((a, i) => `t_${r.ring}_${i + 1} ${a}°`).join(', ')}`);
+for (const r of mapTowerRows) p(`- ${ringName(r.ring)} (${r.radius} m, Mauer ${r.wall}): Tore ${r.gates.join('°, ')}° – ${towerMapAngles(r).map((a, i) => `t_${r.ring}_${i + 1} ${a}°`).join(', ')}`);
 p();
 p('Seit Phase 8 bebaut der Knoten `tp_<reihe>_<n>` den Platz `t_<reihe>_<n>`; das Modell kommt vom Turmtyp des Platzes (Verteidigung › Turmtypen).');
 p(`Alte Turmtypen vor Phase 8 (Migration v29 → v30 auf Kern 1–8): ${mapTowerNodes.join(', ')}.`);

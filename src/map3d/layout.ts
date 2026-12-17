@@ -4,7 +4,7 @@
 // Versteck: Ein Platz ist unsichtbar, bis sein Knoten freigeschaltet ist (im Skillbaum mit Namen zu sehen, nicht nur als „???“).
 // Freigeschaltet, aber nicht gebaut = Baustelle; gebaut = Modell mit Stufe (Baustoff/Form) und Level (Größe/Details).
 import {
-  fillStage, mapLandscape, mapSlots, mapTowerRows, mapWalls, towerAngles, towerSlotNode, wallDetails, wallMaterial,
+  fillStage, mapLandscape, mapSlots, mapTowerRows, mapWalls, towerMapAngles, towerSlotNode, wallDetails, wallMaterial,
   type FillStage, type MapRingId, type MapSlotDef, type WallMaterial,
 } from '../data/map';
 
@@ -38,6 +38,8 @@ export interface PlacedWall {
   id: string; ring: MapRingId; radius: number; node?: string;
   status: SlotStatus; tier: number; level: number; material: WallMaterial;
   details: Array<'crenels' | 'bell' | 'repair'>;
+  /** Tor-Winkel in Grad (Phase 6.5.5: Kern 4 Tore, Stadt und Ring 8). */
+  gates: number[];
 }
 export interface PlacedTower {
   id: string; ring: MapRingId; angle: number; radius: number; index: number;
@@ -91,7 +93,8 @@ export function layoutFromGame(g: MapSource): MapLayout {
     const status = nodeStatus(g, w.node);
     const { tier, level } = tierLevel(g, w.node);
     const details = Object.entries(wallDetails).filter(([n]) => w.id === 'w_inner' && g.nodeById.has(n) && g.isBuilt(n)).map(([, d]) => d);
-    return { id: w.id, ring: w.ring, radius: w.radius, node: w.node ?? w.planned, status, tier, level, material: wallMaterial(tier, w.materials), details };
+    return { id: w.id, ring: w.ring, radius: w.radius, node: w.node ?? w.planned, status, tier, level, material: wallMaterial(tier, w.materials), details,
+      gates: mapTowerRows.find((r) => r.wall === w.id)?.gates ?? [180] };
   });
 
   const towers = placeTowers(g);
@@ -151,7 +154,7 @@ export function storageFill(g: MapSource, node: string | undefined): number | un
 export function placeTowers(g: MapSource): PlacedTower[] {
   const out: PlacedTower[] = [];
   for (const row of mapTowerRows) {
-    towerAngles(row.count).forEach((angle, i) => {
+    towerMapAngles(row).forEach((angle, i) => {
       const slot = towerSlotNode(row.ring, i + 1);
       const base = { id: `t_${row.ring}_${i + 1}`, ring: row.ring, angle, radius: row.radius, index: i + 1, slot };
       const status = nodeStatus(g, slot);
