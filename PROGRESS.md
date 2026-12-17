@@ -1730,6 +1730,31 @@ Rest der Phase (Punkte 2, 3, 6); Gemini/Antigravity hat gebaut (2 Runden), Claud
 5. Läuft die Karte mit `?bau=1` noch flüssig?
 6. `docs/probe-bau/vergleich-dom.png`: Ist der Dom jetzt nah genug an der Vorlage?
 
+## Runde 3 – Phase 6.5.5: Platz nach Gebäudegröße ✅ (0.14.7, Spielstand bleibt v31)
+
+**Fertig:**
+- Jeder Platz hat den Fußabdruck seines Gebäudes, im Verhältnis wie in echt: Brunnen 2 m, Hütten und Schmieden 3,5–4,5 m, Mühlen und Lager 5–6,5 m, Tempel und Hochofen 7–8 m, Fabriken 9–10 m, Wunder 14 m, Zonen 6–10 m (Radius). Vorher hatten fast alle Plätze 3,2–3,5 m (Kern/Stadt) bzw. 8 m (Ring).
+- `scripts/karte-plaetze.ts` hat die Lage einmal neu berechnet: Ringe, Sektoren, Reihenfolge und IDs blieben, die Plätze liegen in Reihen von innen nach außen mit mindestens 2 m Abstand. Die Karte wächst dadurch: Kern 26 → 68 m, Stadt bis 160 m, Ring bis 265 m (vorher 112 m).
+- Mauern, Turmreihen, Fluss, Wald (bis 480 Bäume), Berge, Straßen, Laternen, Gelände, Licht, Schatten, Himmel, Nebel und die drei Kamera-Ansichten ziehen über die Ringmaße aus `map.ts` mit.
+- Werft, Fischer und Schilfsammler stehen jetzt direkt am Ufer, die Wasserräder in der Flussmitte.
+- Nach dem ersten Blick des Spielers: Die Gebäude verteilen sich über die ganze Wiese ihres Sektors statt sich innen zu drängen; Gotteshäuser (Schrein, Tempel, Kloster, Dom, Kathedrale …) haben 2–8 m freien Platz rundum.
+- Tore: Die Kernmauer hat 4 Tore mit Straßen bis zum Hauptgebäude, Stadt- und Ringmauer an jeder der 8 Straßen ein Tor. Kein Turm steht mehr im Tor; die Türme stehen links und rechts daneben (Stadtmauer: an den Diagonal-Toren nur einer, weil sie 12 Türme hat).
+- Kampf unverändert: Mauer- und Turmreihen rechnen weiter mit 25/56/106 m (`balance.fort.rowRadius`); die Karte zeigt die Gegner an der sichtbaren Mauer.
+- `docs/KARTE.md` neu erzeugt; Test „IDs sind stabil“ hält die neue Lage fest, neuer Test für Tore und Türme. Alle 484 Tests grün, Build läuft. Ladezeit der Karte wie vorher (Bodenmaske bleibt 1024 px).
+
+**Offen:** Mühlbach und Mühlen am Wasser (6.6 Punkt 5) baut Gemini in 6.6. Die alten Stil-Proben `?stil=…` sind nicht angepasst. Die KI-Modelle und die Probe-Gebäude werden auf ihren neuen Platz skaliert; der Dom ist dadurch deutlich größer.
+
+### Bitte auf dem Handy testen (0.14.7)
+1. Karte öffnen: Stimmen die Größen? Brunnen klein, Mühle mittel, Dom und Kathedrale riesig.
+2. Kern, Stadt, Ring durchtippen: Passt der Ausschnitt jeder Ansicht?
+3. Ganz herauszoomen: Reicht die Entfernung, um die ganze Karte zu sehen?
+4. Läuft die Karte so flüssig wie vorher, und lädt sie ähnlich schnell?
+5. Am Fluss: Stehen Fischer, Schilf und Werft am Ufer, drehen die Wasserräder im Wasser?
+6. Eine Welle starten: Laufen die Gegner auf die richtige Mauer zu?
+7. Tore: Hat die Kernmauer 4 Tore mit je einem Turm links und rechts, und steht in keinem Tor ein Turm?
+8. Stehen Dom, Kathedrale, Tempel und Kloster frei mit Platz drumherum?
+9. Mit `?bau=1`: Dom, Schmiede, Holzfäller und Rechenzentrum in ihrer neuen Größe.
+
 ## Offen / Ideen für später
 - Wellen: Der Bot hängt ohne Prestige lange um Welle 19 (2–5 h) und erreicht nach 20 h etwa Welle 59; der Gegnerschaden (×1,15/Welle) überholt die Mauer schnell. Spielbar, aber für echte Spieler beobachten.
 - Bronzezeit: Kupfer, Zinn, Federn und Wolle liegen oft (etwa 40–65 % der Zeit) am Lagerlimit.

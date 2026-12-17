@@ -12,6 +12,19 @@ export interface ChangelogEntry {
 
 export const changelog: ChangelogEntry[] = [
   {
+    version: '0.14.7',
+    date: '17.12.2026',
+    title: 'Mehr Platz auf der Karte',
+    points: [
+      'Jedes Gebäude hat jetzt so viel Platz, wie es in echt bräuchte: Ein Brunnen ist klein, eine Mühle mittel, Dom und Kathedrale sind riesig.',
+      'Die Karte ist dafür etwa doppelt so groß. Kern, Stadt und Ring, die Sektoren und die Reihenfolge der Gebäude sind geblieben.',
+      'Werft, Fischer und Schilfsammler stehen direkt am Ufer, die Wasserräder im Fluss.',
+      'Die Gebäude verteilen sich über die ganze Wiese, Dom, Kathedrale, Tempel und Kloster stehen frei mit Platz drumherum.',
+      'Die innere Mauer hat vier Tore, die äußeren eines an jeder Straße. Die Türme stehen links und rechts der Tore statt mitten darin.',
+      'Kämpfe rechnen wie bisher, nur die Wege auf der Karte sind länger. Dein Spielstand bleibt erhalten.',
+    ],
+  },
+  {
     version: '0.14.6',
     date: '17.12.2026',
     title: 'Probe: der Dom wird prächtiger',

@@ -264,6 +264,8 @@ export const balance: Balance = {
    * seine Seite voll, die Nachbarseiten halb, die Gegenseite zu einem Viertel. Startwerte zum Balancen.
    */
   fort: {
+    // Phase 6.5.5: die Karte ist größer geworden, die Kampf-Abstände bleiben (Reichweiten der Türme, Weg zur nächsten Mauer)
+    rowRadius: { kern: 25, stadt: 56, ring: 106 },
     repairShare: 0.3,
     repairTime: 0.3,
     wallKeep: 0.5,

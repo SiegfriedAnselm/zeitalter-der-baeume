@@ -1,6 +1,7 @@
 import type { CombatConfig, TowerDef, UnitDef } from '../engine/combat';
+import { balance } from './balance';
 import { ageCost } from './costs';
-import { mapSlots, mapTowerRows, towerAngles } from './map';
+import { mapSlots, mapTowerRows, towerMapAngles } from './map';
 
 /** Runde 3, Phase 8: Mauer-Knoten je Reihe der Festung. */
 const fortWalls: Record<string, string> = { kern: 'd_wall', stadt: 'd_wall2', ring: 'd_wall3' };
@@ -311,8 +312,8 @@ export const combat: CombatConfig = {
     rows: mapTowerRows.map((row) => ({
       id: row.ring,
       name: { kern: 'Kern', stadt: 'Stadt', ring: 'Ring' }[row.ring],
-      radius: row.radius,
-      angles: towerAngles(row.count),
+      radius: balance.fort.rowRadius[row.ring],
+      angles: towerMapAngles(row),
       wall: fortWalls[row.ring],
       wallStat: { kern: 'wall.hp', stadt: 'wall2.hp', ring: 'wall3.hp' }[row.ring],
       cat: `def_${row.ring}`,

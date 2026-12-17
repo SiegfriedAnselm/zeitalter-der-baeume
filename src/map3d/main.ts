@@ -5,7 +5,7 @@ import * as THREE from 'three';
 import { MapControls } from 'three/examples/jsm/controls/MapControls.js';
 import { content } from '../data';
 import {
-  kiModelId, mapLandscape, mapRings, mapSectors, mapSlots, riverDistance, roadDistance,
+  kiModelId, mapLandscape, mapRings, mapSectors, mapSlots, mapWalls, riverDistance, roadDistance,
   type FillStage, type MapModel, type MapRingId,
 } from '../data/map';
 import { ages } from '../data/ages';
@@ -65,12 +65,15 @@ if (legacyStyle) {
   setupGrundAtmosphere(daylight, scene, renderer, lowPower);
 }
 
-const camera = new THREE.PerspectiveCamera(42, 1, 0.5, 920);
+// Phase 6.5.5: Größe der Karte (Außenrand des Rings); seitdem etwa doppelt so groß wie vorher (112 m)
+const MAP_R = mapRings[mapRings.length - 1].outer;
+const STADT_R = mapRings[1].outer;
+const camera = new THREE.PerspectiveCamera(42, 1, 0.5, 1400);
 const controls = new MapControls(camera, canvas);
 controls.enableDamping = true;
 controls.dampingFactor = 0.12;
 controls.minDistance = bauMode ? 8 : 18;
-controls.maxDistance = 300;
+controls.maxDistance = MAP_R * 2.1;
 controls.maxPolarAngle = Math.PI * 0.42;
 controls.minPolarAngle = Math.PI * 0.12;
 controls.screenSpacePanning = false;
@@ -81,13 +84,13 @@ controls.touches = { ONE: THREE.TOUCH.PAN, TWO: THREE.TOUCH.DOLLY_ROTATE };
 const angleOf = (x: number, z: number) => ((Math.atan2(x, -z) * 180) / Math.PI + 360) % 360;
 const avoidWilds = (x: number, z: number) => {
   const d = Math.hypot(x, z);
-  if (d < 112) return true;
+  if (d < MAP_R) return true;
   if (riverDistance(x, z) < mapLandscape.river.halfWidth + 3.5) return true;
   if (grundHeightAt(x, z) > 17.5) return true;
   return Math.abs(angleOf(x, z) - 180) < 4.5;
 };
 if (legacyStyle) {
-  scene.add(buildStyledWilds(legacyStyle, lightMode, 7, 114, 260, 900, avoidWilds, (c) => mat(c)));
+  scene.add(buildStyledWilds(legacyStyle, lightMode, 7, MAP_R + 2, MAP_R + 150, 1300, avoidWilds, (c) => mat(c)));
 }
 
 /** Mögliche Baumstandorte im Wald (fest, aus einem Startwert); Plätze, Straßen und Fluss bleiben frei. */
@@ -342,12 +345,14 @@ function render(rawLayout: MapLayout) {
   for (const w of layout.walls) {
     if (w.status === 'hidden') continue;
     const obj = w.status === 'built'
-      ? (useGrund ? buildGrundWall(grundAssets!, w.radius, w.material, w.level, w.details, anims) : buildWall(w.radius, w.material, w.level, w.details, anims))
+      ? (useGrund ? buildGrundWall(grundAssets!, w.radius, w.material, w.level, w.details, anims, w.gates) : buildWall(w.radius, w.material, w.level, w.details, anims))
       : buildWallSite(w.radius);
     obj.position.y = groundY(0, w.radius);
     world.add(obj);
-    const gate = polar(180, w.radius);
-    pick(gate.x, gate.z, 3.4, 6, { wall: w });
+    for (const a of w.gates) {
+      const gate = polar(a, w.radius);
+      pick(gate.x, gate.z, 3.4, 6, { wall: w });
+    }
   }
 
   for (const t of layout.towers) {
@@ -401,9 +406,9 @@ function render(rawLayout: MapLayout) {
 
 // ── Kamera: drei Zoomstufen ─────────────────────────
 const VIEWS: Record<MapRingId, { dist: number; polar: number }> = {
-  kern: { dist: 62, polar: 0.3 },
-  stadt: { dist: 130, polar: 0.3 },
-  ring: { dist: 215, polar: 0.27 },
+  kern: { dist: mapRings[0].outer * 2.4, polar: 0.3 },
+  stadt: { dist: STADT_R * 2.2, polar: 0.3 },
+  ring: { dist: MAP_R * 1.92, polar: 0.27 },
 };
 const focus = new THREE.Vector3();
 let tween: { from: THREE.Vector3; to: THREE.Vector3; tFrom: THREE.Vector3; tTo: THREE.Vector3; t: number } | null = null;
@@ -503,7 +508,7 @@ const grundReady: Promise<void> = legacyStyle
       grundAssets = assets;
       setStyleAppearance(GRUND_PALETTE, createGrundMaterialFactory(assets, daylight));
       scene.add(buildGrundTerrain(assets, daylight, staticAnims));
-      scene.add(buildGrundWilds(assets, 7, 114, 265, 900, avoidWilds));
+      scene.add(buildGrundWilds(assets, 7, MAP_R + 2, MAP_R + 155, 1300, avoidWilds));
       render(current ?? initialLayout);
     });
 
@@ -554,7 +559,7 @@ const shots: Shot[] = [];
 const arrowGeo = new THREE.CylinderGeometry(0.08, 0.08, 1.4, 4);
 arrowGeo.rotateX(Math.PI / 2);
 const FOE_MAX = 24;
-const DIST_SCALE = 0.45;
+const DIST_SCALE = 0.45 * (MAP_R / 112);
 function makeFoe(idx: number, flying: boolean, boss: boolean): Foe {
   const m = new THREE.Group();
   m.add(new THREE.Mesh(new THREE.ConeGeometry(0.6, 1.6, 5), mat(boss ? 0x3a1410 : 0x7a2a24)));
@@ -566,19 +571,21 @@ function makeFoe(idx: number, flying: boolean, boss: boolean): Foe {
   m.userData.fly = flying ? 6 : 0;
   m.traverse((o) => (o.castShadow = !lowPower));
   scene.add(m);
-  return { mesh: m, idx, hp: 1, angle: 180, r: 110, jitter: ((idx * 37) % 23) - 11 };
+  return { mesh: m, idx, hp: 1, angle: 180, r: MAP_R, jitter: ((idx * 37) % 23) - 11 };
 }
 function syncFoes() {
   const b = store.game.state.waves.battle;
   if (!b) return;
   const walls = b.walls ?? [];
-  const frontR = walls[b.front ?? 0]?.r ?? 25;
+  // Kampf rechnet mit festen Abständen (balance.fort.rowRadius); gezeigt wird an der Mauer dieser Reihe auf der Karte
+  const front = walls[b.front ?? 0];
+  const frontR = mapWalls.find((w) => w.ring === front?.row)?.radius ?? mapWalls[0].radius;
   const shown = new Set(foes.map((f) => f.idx));
   for (const f of foes) {
     const e = b.enemies[f.idx];
     if (!e || e.hp <= 0) { f.hp = 0; continue; }
     f.angle = (e.dir ?? 180) + f.jitter * (e.dist > 40 ? 0.3 : 1);
-    f.r = Math.min(120, frontR + 2 + Math.max(0, e.dist) * DIST_SCALE);
+    f.r = Math.min(MAP_R + 8, frontR + 2 + Math.max(0, e.dist) * DIST_SCALE);
   }
   let alive = foes.filter((f) => f.hp > 0).length;
   for (let i = 0; i < b.enemies.length && alive < FOE_MAX; i++) {
@@ -586,7 +593,7 @@ function syncFoes() {
     if (shown.has(i) || e.hp <= 0 || e.spawnAt > b.t) continue;
     const f = makeFoe(i, e.flying, e.boss);
     f.angle = (e.dir ?? 180) + f.jitter * 0.3;
-    f.r = Math.min(120, frontR + 2 + Math.max(0, e.dist) * DIST_SCALE);
+    f.r = Math.min(MAP_R + 8, frontR + 2 + Math.max(0, e.dist) * DIST_SCALE);
     const p = polar(f.angle, f.r);
     f.mesh.position.set(p.x, 0, p.z);
     foes.push(f);
@@ -606,7 +613,7 @@ function stepWave(dt: number) {
   if (foes.length && !focused) {
     focused = true;
     const a = foes[0].angle;
-    const p = polar(a, 45);
+    const p = polar(a, (mapRings[0].outer + STADT_R) / 2);
     focus.set(p.x, 0, p.z);
     goTo('stadt');
   }
@@ -621,7 +628,7 @@ function stepWave(dt: number) {
   if (fireCd <= 0 && foes.length && towerTops.length) {
     fireCd = 0.35;
     for (const tw of towerTops) {
-      const target = foes.find((f) => f.hp > 0 && f.mesh.position.distanceTo(tw.pos) < 45);
+      const target = foes.find((f) => f.hp > 0 && f.mesh.position.distanceTo(tw.pos) < 45 * (MAP_R / 112));
       if (!target) continue;
       const m = new THREE.Mesh(arrowGeo, mat(C.woodDark));
       scene.add(m);
@@ -677,7 +684,7 @@ renderer.setAnimationLoop(() => {
     if (tween.t >= 1) tween = null;
   }
   controls.update();
-  if (controls.target.length() > 120) controls.target.setLength(120);
+  if (controls.target.length() > MAP_R + 10) controls.target.setLength(MAP_R + 10);
   lodCheckTimer += dt;
   if (lodCheckTimer >= 0.18) {
     lodCheckTimer = 0;

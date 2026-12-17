@@ -12,7 +12,7 @@
 import * as THREE from 'three';
 import { Sky } from 'three/examples/jsm/objects/Sky.js';
 import {
-  mapLandscape, mapSlots, mapWalls, polar, riverDistance, roadDistance,
+  GATE_HALF, mapLandscape, mapRings, mapSlots, mapWalls, polar, riverDistance, roadDistance,
   type WallMaterial,
 } from '../data/map';
 import { sunTimes } from '../ui/daylight';
@@ -125,6 +125,15 @@ export function computeDaylight(hour: number, date = new Date()): DaylightState 
 // ── Gelände-Höhe (leichte Wellen außerhalb der Plätze, Flusstal, Ostberge) ───
 
 const M = mapLandscape.mountains;
+// Phase 6.5.5: Maße der Karte aus dem Bebauungsplan (vorher fest: Kern 26 m, Außenrand 112 m, Hauptgebäude 6 m)
+const KERN_R = mapRings[0].outer;
+const STADT_R = mapRings[1].outer;
+const MAP_R = mapRings[mapRings.length - 1].outer;
+/** Ringweg im Kern zwischen den Plätzen und der inneren Mauer. */
+const KERN_RING_ROAD = KERN_R - 3.5;
+const HALL_R = mapSlots.find((x) => x.id === 'k_hall')?.size ?? 6;
+/** Maßstab gegenüber der alten Karte (112 m) für Weiten von Hügeln, Licht und Himmel. */
+const S = MAP_R / 112;
 const angleOf = (x: number, z: number) => ((Math.atan2(x, -z) * 180) / Math.PI + 360) % 360;
 
 // Vorberechnete Platz-Positionen für schnelles Abflachen der Bodenwellen unter Gebäuden
@@ -138,7 +147,7 @@ const flatSlots = mapSlots.map((s) => {
  * weich auf 1 in freien Wiesenflächen dazwischen, damit Gebäude immer exakt gerade stehen.
  */
 function waveMask(x: number, z: number, d: number, rd: number): number {
-  if (d < 27.5) return 0; // Kern bleibt eben
+  if (d < KERN_R + 1.5) return 0; // Kern bleibt eben
   if (rd < mapLandscape.river.halfWidth + 7.5) return 0;
   // Mauerringe eben halten
   for (const w of mapWalls) {
@@ -148,7 +157,7 @@ function waveMask(x: number, z: number, d: number, rd: number): number {
   // Straßen eben halten
   const road = roadDistance(x, z);
   if (road.dist < road.half + 2.4) return 0;
-  let mask = Math.min(1, (d - 27.5) / 6, (road.dist - (road.half + 2.4)) / 3.5);
+  let mask = Math.min(1, (d - (KERN_R + 1.5)) / 6, (road.dist - (road.half + 2.4)) / 3.5);
   // Bauplätze eben halten
   for (let i = 0; i < flatSlots.length; i++) {
     const s = flatSlots[i];
@@ -180,7 +189,7 @@ export function grundHeightAt(x: number, z: number): number {
 
   // Leichte natürliche Bodenwellen in unbebauten Wiesen (außerhalb Plätze/Straßen/Mauern)
   let h = 0;
-  if (d <= 122) {
+  if (d <= MAP_R + 10) {
     const wm = waveMask(x, z, d, rd);
     if (wm > 0.001) {
       const n1 = Math.sin(x * 0.058 + 0.7) * Math.cos(z * 0.052 - 0.4);
@@ -190,9 +199,9 @@ export function grundHeightAt(x: number, z: number): number {
     }
   }
 
-  // Hügellandschaft außerhalb der Spielscheibe (ab 110 m sanft ansteigend, Flusstal bleibt frei)
-  if (d > 110) {
-    const outer = Math.min(1, (d - 110) / 54);
+  // Hügellandschaft außerhalb der Spielscheibe (knapp vor dem Außenrand sanft ansteigend, Flusstal bleibt frei)
+  if (d > MAP_R - 2) {
+    const outer = Math.min(1, (d - (MAP_R - 2)) / (54 * S));
     const smoothOuter = outer * outer * (3 - 2 * outer);
     const hills =
       (Math.sin(x * 0.036 + 0.4) * Math.cos(z * 0.032 - 0.6) + 1) * 6.8 +
@@ -204,10 +213,10 @@ export function grundHeightAt(x: number, z: number): number {
   // Nördliches & nordöstliches Bergland (hinter dem Wald, in der Ring-Ansicht am Horizont deutlich sichtbar)
   const a = angleOf(x, z);
   const northDist = Math.min(Math.abs(a - 350), Math.abs(a - 350 + 360), Math.abs(a - 350 - 360));
-  if (d > 112 && northDist < 58) {
+  if (d > MAP_R && northDist < 58) {
     const nEdge = Math.max(0, 1 - northDist / 58);
     const nSmooth = nEdge * nEdge * (3 - 2 * nEdge);
-    const nRise = Math.pow(Math.min(1, (d - 112) / 50), 1.05);
+    const nRise = Math.pow(Math.min(1, (d - MAP_R) / (50 * S)), 1.05);
     const ridgeN1 = 1 - Math.abs(Math.sin(x * 0.048 - z * 0.034 + 0.5));
     const ridgeN2 = 1 - Math.abs(Math.cos(x * 0.095 + z * 0.072));
     const peak = 0.52 + 0.34 * ridgeN1 + 0.24 * ridgeN2;
@@ -217,7 +226,7 @@ export function grundHeightAt(x: number, z: number): number {
   // Schroffe Gebirgskette im Osten (hinter den Minen), am Fuß in Wald/Wiese übergehend
   if (d > M.inner && a > M.from - 22 && a < M.to + 22) {
     const edge = Math.min(1, Math.min(a - (M.from - 22), M.to + 22 - a) / 22);
-    const rise = Math.pow(Math.min(1, (d - M.inner) / 46), 1.12);
+    const rise = Math.pow(Math.min(1, (d - M.inner) / (46 * S)), 1.12);
     const ridge1 = 1 - Math.abs(Math.sin(x * 0.055 + z * 0.038));
     const ridge2 = 1 - Math.abs(Math.cos(x * 0.11 - z * 0.095));
     const crag = 0.52 + 0.34 * ridge1 + 0.22 * ridge2;
@@ -265,7 +274,7 @@ export interface GrundAssets {
   lowPower: boolean;
 }
 
-const SPLAT_HALF = 144; // deckt [-144, +144] m ab (gesamte Karte inkl. Torstraße & Wald)
+const SPLAT_HALF = Math.ceil(MAP_R * 1.29); // deckt die ganze Karte ab (inkl. Torstraße & Wald)
 
 function configureTex(tex: THREE.Texture, isColor: boolean, maxAniso: number, repeat = true): THREE.Texture {
   tex.wrapS = repeat ? THREE.RepeatWrapping : THREE.ClampToEdgeWrapping;
@@ -455,7 +464,7 @@ export function updateSplatMask(
     c.fill();
   };
 
-  // 1. Waldboden im Sektor Holz (315–360°, 58–106 m)
+  // 1. Waldboden im Sektor Holz (315–360°, Wald-Ring aus mapLandscape.forest)
   const F = mapLandscape.forest;
   dCtx.save();
   dCtx.translate(size / 2, size / 2);
@@ -471,11 +480,11 @@ export function updateSplatMask(
   dCtx.restore();
 
   // 2. Leicht abgetretener Dorfboden im Kern
-  radial(dCtx, 0, 0, 8, 25, 0.30);
+  radial(dCtx, 0, 0, HALL_R + 2, KERN_R - 1, 0.30);
 
   // 3. Dorfplatz um das Hauptgebäude & Kern-Ringweg (weich auslaufend)
-  radial(rCtx, 0, 0, 6.8, 9.6, 0.96);
-  radial(dCtx, 0, 0, 7.6, 11.5, 0.45);
+  radial(rCtx, 0, 0, HALL_R + 0.8, HALL_R + 3.6, 0.96);
+  radial(dCtx, 0, 0, HALL_R + 1.6, HALL_R + 5.5, 0.45);
 
   // Kern-Ringweg
   const ringBlur = Math.max(2, Math.round(0.95 * sc));
@@ -484,7 +493,7 @@ export function updateSplatMask(
   rCtx.strokeStyle = layout.land.paved ? 'rgba(255,255,255,0.92)' : 'rgba(255,255,255,0.78)';
   rCtx.lineWidth = 2.4 * sc;
   rCtx.beginPath();
-  rCtx.arc(size / 2, size / 2, 23.0 * sc, 0, Math.PI * 2);
+  rCtx.arc(size / 2, size / 2, KERN_RING_ROAD * sc, 0, Math.PI * 2);
   rCtx.stroke();
   rCtx.restore();
 
@@ -493,8 +502,9 @@ export function updateSplatMask(
   const paved = layout.land.paved;
   for (const a of R.axes) {
     const gate = a === R.gate;
-    const from = gate ? 7.8 : 24.4;
-    const to = gate ? 140 : 114;
+    // Phase 6.5.5: durch die 4 Tore der Kernmauer bis zum Platz vor dem Hauptgebäude
+    const from = mapLandscape.kernRoads.includes(a) ? HALL_R + 0.8 : mapWalls[0].radius - 0.6;
+    const to = gate ? MAP_R * 1.25 : MAP_R + 2;
     const p1 = polar(a, from);
     const p2 = polar(a, to);
     const hw = gate ? R.gateHalfWidth : R.halfWidth;
@@ -672,7 +682,7 @@ export function updateSplatMask(
 
 function buildNightSkyDome(nightFactor: number): THREE.Group {
   const g = new THREE.Group();
-  const geo = new THREE.SphereGeometry(540, 28, 16);
+  const geo = new THREE.SphereGeometry(540 * S, 28, 16);
   const pos = geo.attributes.position;
   const colors: number[] = [];
   const top = new THREE.Color(0x050a16);
@@ -680,7 +690,7 @@ function buildNightSkyDome(nightFactor: number): THREE.Group {
   const hor = new THREE.Color(0x1b2b44);
   const c = new THREE.Color();
   for (let i = 0; i < pos.count; i++) {
-    const y = THREE.MathUtils.clamp(pos.getY(i) / 540, 0, 1);
+    const y = THREE.MathUtils.clamp(pos.getY(i) / (540 * S), 0, 1);
     if (y < 0.26) c.copy(hor).lerp(mid, y / 0.26);
     else c.copy(mid).lerp(top, Math.min(1, (y - 0.26) / 0.55));
     colors.push(c.r, c.g, c.b);
@@ -703,7 +713,7 @@ function buildNightSkyDome(nightFactor: number): THREE.Group {
     for (let i = 0; i < count; i++) {
       const th = rand() * Math.PI * 2;
       const ph = Math.acos(0.12 + rand() * 0.88);
-      const r = 505;
+      const r = 505 * S;
       pts[i * 3] = r * Math.sin(ph) * Math.cos(th);
       pts[i * 3 + 1] = r * Math.cos(ph);
       pts[i * 3 + 2] = r * Math.sin(ph) * Math.sin(th);
@@ -718,7 +728,7 @@ function buildNightSkyDome(nightFactor: number): THREE.Group {
     const stars = new THREE.Points(
       sg,
       new THREE.PointsMaterial({
-        size: 2.2,
+        size: 2.2 * S,
         sizeAttenuation: true,
         vertexColors: true,
         transparent: true,
@@ -731,10 +741,10 @@ function buildNightSkyDome(nightFactor: number): THREE.Group {
     g.add(stars);
 
     const moon = new THREE.Mesh(
-      new THREE.SphereGeometry(14, 16, 12),
+      new THREE.SphereGeometry(14 * S, 16, 12),
       new THREE.MeshBasicMaterial({ color: 0xebf2ff, fog: false }),
     );
-    moon.position.set(-255, 295, -245);
+    moon.position.set(-255 * S, 295 * S, -245 * S);
     g.add(moon);
   }
   return g;
@@ -751,7 +761,7 @@ export function setupGrundAtmosphere(
   let envScene: THREE.Scene | null = null;
   if (nightFactor < 0.75) {
     const sky = new Sky();
-    sky.scale.setScalar(920);
+    sky.scale.setScalar(920 * S);
     const u = sky.material.uniforms;
     u.turbidity.value = THREE.MathUtils.lerp(2.8, 8.6, duskFactor);
     u.rayleigh.value = THREE.MathUtils.lerp(1.45, 3.2, duskFactor);
@@ -791,7 +801,7 @@ export function setupGrundAtmosphere(
   const fogNight = new THREE.Color(0x101c32);
   const fogColor = fogDay.clone().lerp(fogDusk, duskFactor).lerp(fogNight, nightFactor);
   scene.background = fogColor;
-  scene.fog = new THREE.Fog(fogColor, 235, 540);
+  scene.fog = new THREE.Fog(fogColor, 235 * S, 540 * S);
 
   renderer.toneMappingExposure = nightFactor > 0.75 ? 1.18 : duskFactor > 0.45 ? 1.02 : 0.90;
 
@@ -804,11 +814,12 @@ export function setupGrundAtmosphere(
   const sunCol = new THREE.Color(0xfff4e0).lerp(new THREE.Color(0xff944c), duskFactor).lerp(new THREE.Color(0xa8c8f5), nightFactor);
   const sunIntensity = THREE.MathUtils.lerp(1.78, 2.08, duskFactor) * (1 - nightFactor * 0.38);
   const mainLight = new THREE.DirectionalLight(sunCol, sunIntensity);
-  mainLight.position.copy(lightDir).multiplyScalar(160);
+  mainLight.position.copy(lightDir).multiplyScalar(160 * S);
   if (!lowPower) {
     mainLight.castShadow = true;
     mainLight.shadow.mapSize.set(2048, 2048);
-    Object.assign(mainLight.shadow.camera, { left: -128, right: 128, top: 128, bottom: -128, near: 10, far: 380 });
+    const sh = MAP_R + 16;
+    Object.assign(mainLight.shadow.camera, { left: -sh, right: sh, top: sh, bottom: -sh, near: 10, far: 380 * S });
     mainLight.shadow.bias = -0.00045;
     mainLight.shadow.normalBias = 0.035;
   } else {
@@ -820,11 +831,12 @@ export function setupGrundAtmosphere(
   // Ab Dämmerung & Nacht: höchstens 2 warme Punktlichter (Kern + Lagerfeuer), Rest über günstige Glow-Sprites
   if (daylight.nightGlow > 0.25) {
     const g = daylight.nightGlow;
-    const coreWarm = new THREE.PointLight(0xffa448, (lowPower ? 58 : 48) * g, 68, 1.45);
+    const coreWarm = new THREE.PointLight(0xffa448, (lowPower ? 58 : 48) * g, 68 * (KERN_R / 26), 1.45);
     coreWarm.position.set(0, 8.5, 0);
     scene.add(coreWarm);
     if (!lowPower) {
-      const fp = polar(209.2, 11);
+      const fire = mapSlots.find((x) => x.id === 'k_fire');
+      const fp = polar(fire?.angle ?? 209.2, fire?.radius ?? 11);
       const fireLight = new THREE.PointLight(0xff7d26, 36 * g, 34, 1.5);
       fireLight.position.set(fp.x, 3.0, fp.z);
       scene.add(fireLight);
@@ -1016,7 +1028,7 @@ function buildGrundRiver(assets: GrundAssets, daylight: DaylightState, anims: An
   const points = mapLandscape.river.points.map(([a, r]) => polar(a, r));
   const halfWidth = mapLandscape.river.halfWidth;
   const curve = new THREE.CatmullRomCurve3(points.map((p) => new THREE.Vector3(p.x, 0, p.z)));
-  const segs = assets.lowPower ? 72 : 128;
+  const segs = assets.lowPower ? 120 : 220;
   const hw = halfWidth + 1.0;
   const verts: number[] = [];
   const uvs: number[] = [];
@@ -1135,7 +1147,7 @@ function buildGrundRiver(assets: GrundAssets, daylight: DaylightState, anims: An
     const reedPts: Array<{ x: number; y: number; z: number; s: number; ry: number }> = [];
     let seed = 8821;
     const rand = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
-    const sampleCount = 110;
+    const sampleCount = 200;
     for (let i = 0; i < sampleCount; i++) {
       const t = 0.04 + (i / sampleCount) * 0.92;
       const p = curve.getPoint(t);
@@ -1153,7 +1165,7 @@ function buildGrundRiver(assets: GrundAssets, daylight: DaylightState, anims: An
           const s = 0.24 + rand() * 0.46;
           stonePts.push({ x, y: y + s * 0.22, z, sx: s * (0.9 + rand() * 0.6), sy: s * (0.45 + rand() * 0.35), sz: s * (0.8 + rand() * 0.5), ry: rand() * Math.PI * 2 });
         }
-        if (rand() < 0.65 && Math.hypot(x, z) < 155) {
+        if (rand() < 0.65 && Math.hypot(x, z) < MAP_R + 43) {
           reedPts.push({ x: p.x + nx * side * (halfWidth + 0.1 + rand() * 1.4), y: y - 0.05, z: p.z + nz * side * (halfWidth + 0.1 + rand() * 1.4), s: 0.75 + rand() * 0.65, ry: rand() * Math.PI * 2 });
         }
       }
@@ -1208,8 +1220,8 @@ function buildGrundRiver(assets: GrundAssets, daylight: DaylightState, anims: An
 
 export function buildGrundTerrain(assets: GrundAssets, daylight: DaylightState, anims: Anim[]): THREE.Group {
   const g = new THREE.Group();
-  const segs = assets.lowPower ? 96 : 156;
-  const geo = new THREE.PlaneGeometry(720, 720, segs, segs);
+  const segs = assets.lowPower ? 180 : 300;
+  const geo = new THREE.PlaneGeometry(720 * S, 720 * S, segs, segs);
   geo.rotateX(-Math.PI / 2);
   const pos = geo.attributes.position;
   const splats = new Float32Array(pos.count * 4);
@@ -1223,7 +1235,7 @@ export function buildGrundTerrain(assets: GrundAssets, daylight: DaylightState, 
     const h = grundHeightAt(x, z);
     pos.setY(i, h);
 
-    // Äußere Gewichte (außerhalb der 288×288-m-Splat-Maske & Berge): R=Gras, G=Waldboden, B=Fels/Geröll, A=AO
+    // Äußere Gewichte (außerhalb der Splat-Maske & Berge): R=Gras, G=Waldboden, B=Fels/Geröll, A=AO
     let wDirt = 0;
     let wRock = 0;
     let ao = 1.0;
@@ -1611,7 +1623,7 @@ export function buildGrundWilds(
   const farPinePts: Array<{ x: number; y: number; z: number; s: number }> = [];
   const farOakPts: Array<{ x: number; y: number; z: number; s: number }> = [];
   const bushPts: Array<{ x: number; y: number; z: number; s: number }> = [];
-  const lodDist = assets.lowPower ? 132 : 165;
+  const lodDist = (assets.lowPower ? 132 : 165) * S;
 
   for (let i = 0; i < count * 3 && nearPts.length + farPinePts.length + farOakPts.length < target; i++) {
     const a = rand() * Math.PI * 2;
@@ -1744,8 +1756,8 @@ export function buildGrundRoadsAndGlows(
 
   for (const a of R.axes) {
     const gate = a === R.gate;
-    const from = gate ? 8.2 : 25.4;
-    const to = gate ? 136 : 112;
+    const from = mapLandscape.kernRoads.includes(a) ? HALL_R + 1.2 : mapWalls[0].radius + 0.4;
+    const to = gate ? MAP_R * 1.21 : MAP_R;
     const len = to - from;
 
     if (rail && R.railAxes.includes(a)) {
@@ -1790,11 +1802,11 @@ export function buildGrundRoadsAndGlows(
   const glowPositions: Array<{ x: number; y: number; z: number; size: number }> = [];
   const lanternPositions: Array<{ x: number; z: number }> = [];
   if (layout.age >= 2) {
-    for (let i = 0; i < 8; i++) lanternPositions.push(polar(i * 45 + 14, 22.1));
+    for (let i = 0; i < 8; i++) lanternPositions.push(polar(i * 45 + 14, KERN_RING_ROAD - 0.9));
   }
   if (paved) {
     for (const a of R.axes) {
-      for (const r of [35, 50, 74]) {
+      for (const r of [KERN_R + 12, (KERN_R + STADT_R) / 2, STADT_R + 15, (STADT_R + MAP_R) / 2]) {
         const p = polar(a, r);
         if (riverDistance(p.x, p.z) < mapLandscape.river.halfWidth + 3.2) continue;
         const side = polar(a + 90, 1.9);
@@ -1906,10 +1918,21 @@ export function buildGrundWall(
   level: number,
   details: Array<'crenels' | 'bell' | 'repair'>,
   anims: Anim[],
+  gateDegs: number[] = [180],
 ): THREE.Group {
   const g = new THREE.Group();
   const hScale = 0.88 + Math.min(level, 10) * 0.04;
-  const gateHalf = 0.09;
+  // Phase 6.5.5: mehrere Tore; Öffnung in Metern, damit sie auf jeder Mauergröße gleich breit ist
+  const gateHalf = GATE_HALF / radius;
+  const gates = [...gateDegs].sort((a, b) => a - b).map((d) => (d * Math.PI) / 180);
+  const TAU = Math.PI * 2;
+  const angDist = (a: number, b: number) => { const d = Math.abs(((a - b) % TAU + TAU) % TAU); return Math.min(d, TAU - d); };
+  const inGate = (a: number) => gates.some((x) => angDist(a, x) < gateHalf);
+  // Mauerstücke zwischen den Toren als [a0, a1] (Bogenmaß, Winkel wie `polar`: 0 = Norden, im Uhrzeigersinn)
+  const segments = gates.map((x, i) => {
+    const next = i + 1 < gates.length ? gates[i + 1] : gates[0] + TAU;
+    return [x + gateHalf, next - gateHalf] as const;
+  });
   const mtx = new THREE.Matrix4();
   const q = new THREE.Quaternion();
   const eu = new THREE.Euler();
@@ -1927,12 +1950,17 @@ export function buildGrundWall(
 
   if (isField) {
     const fc = material === 'ward' ? 0x8f6bff : 0x45c8ff;
-    const geo = new THREE.CylinderGeometry(radius, radius, height, 96, 1, true, Math.PI + gateHalf, Math.PI * 2 - gateHalf * 2);
-    geo.translate(0, height / 2, 0);
     const fMat = new THREE.MeshStandardMaterial({
       color: fc, emissive: fc, emissiveIntensity: 1.1, transparent: true, opacity: 0.28, side: THREE.DoubleSide, roughness: 0.2,
     });
-    const field = new THREE.Mesh(geo, fMat);
+    const field = new THREE.Group();
+    for (const [a0, a1] of segments) {
+      // Zylinder: x = r·sin θ, z = r·cos θ; `polar`: x = r·sin a, z = −r·cos a → θ = π − a
+      const seg = Math.max(4, Math.round((96 * (a1 - a0)) / TAU));
+      const geo = new THREE.CylinderGeometry(radius, radius, height, seg, 1, true, Math.PI - a1, a1 - a0);
+      geo.translate(0, height / 2, 0);
+      field.add(new THREE.Mesh(geo, fMat));
+    }
     g.add(field);
     live(field);
     anims.push((t) => { field.scale.y = 1 + Math.sin(t * 1.5) * 0.03; });
@@ -1950,7 +1978,7 @@ export function buildGrundWall(
     let k = 0;
     for (let i = 0; i < n; i++) {
       const a = (i / n) * Math.PI * 2;
-      if (Math.abs(a - Math.PI) < gateHalf) continue;
+      if (inGate(a)) continue;
       const sy = 0.88 + ((i * 7) % 5) * 0.045;
       q.setFromEuler(eu.set(0, i * 0.9, 0));
       mtx.compose(vp.set(Math.sin(a) * radius, 0, -Math.cos(a) * radius), q, vs.set(1, sy, 1));
@@ -1964,20 +1992,24 @@ export function buildGrundWall(
     g.add(im, it);
 
     // Querbalken / Bindung entlang der Palisade
-    const brace = new THREE.Mesh(new THREE.TorusGeometry(radius, 0.13, 5, 84, Math.PI * 2 - gateHalf * 2), woodMat);
-    brace.rotation.set(Math.PI / 2, 0, Math.PI / 2 + gateHalf);
-    brace.position.y = height * 0.66;
-    g.add(brace);
-
-    if (material === 'earth') {
-      const mound = new THREE.Mesh(
-        new THREE.TorusGeometry(radius, 1.25, 6, 84, Math.PI * 2 - gateHalf * 2),
-        new THREE.MeshStandardMaterial({ map: assets.textures.dirt.diff, roughness: 0.94, color: 0x9b866d }),
-      );
-      mound.rotation.set(Math.PI / 2, 0, Math.PI / 2 + gateHalf);
-      mound.scale.z = 0.55;
-      mound.receiveShadow = true;
-      g.add(mound);
+    // Torus-Bogen je Mauerstück: nach rotateX(π/2) liegt der Bogenwinkel t bei a = t + π/2, rotateY schiebt ihn auf a0
+    const arc = (tube: number, radial: number, a0: number, a1: number) => {
+      const geo = new THREE.TorusGeometry(radius, tube, radial, Math.max(4, Math.round((84 * (a1 - a0)) / TAU)), a1 - a0);
+      geo.rotateX(Math.PI / 2);
+      geo.rotateY(-(a0 - Math.PI / 2));
+      return geo;
+    };
+    const moundMat = new THREE.MeshStandardMaterial({ map: assets.textures.dirt.diff, roughness: 0.94, color: 0x9b866d });
+    for (const [a0, a1] of segments) {
+      const brace = new THREE.Mesh(arc(0.13, 5, a0, a1), woodMat);
+      brace.position.y = height * 0.66;
+      g.add(brace);
+      if (material === 'earth') {
+        const mound = new THREE.Mesh(arc(1.25, 6, a0, a1), moundMat);
+        mound.scale.y = 0.55;
+        mound.receiveShadow = true;
+        g.add(mound);
+      }
     }
   } else {
     const n = Math.round((radius * 2 * Math.PI) / 2.6);
@@ -1992,7 +2024,7 @@ export function buildGrundWall(
     let k = 0, kc = 0;
     for (let i = 0; i < n; i++) {
       const a = ((i + 0.5) / n) * Math.PI * 2;
-      if (Math.abs(a - Math.PI) < gateHalf) continue;
+      if (inGate(a)) continue;
       q.setFromEuler(eu.set(0, -a, 0));
       mtx.compose(vp.set(Math.sin(a) * radius, 0, -Math.cos(a) * radius), q, vs.set(1, 1, 1));
       im.setMatrixAt(k++, mtx);
@@ -2010,49 +2042,54 @@ export function buildGrundWall(
     g.add(im, ic);
   }
 
-  // Torhaus im Süden mit passenden PBR-Materialien
-  const gate = new THREE.Group();
+  // Torhaus an jedem Tor mit passenden PBR-Materialien; Glocke und Ausbesserung nur am Südtor (Wellenseite)
   const gMat = isStakes ? barkMat : isField ? new THREE.MeshStandardMaterial({ color: 0x545b66, metalness: 0.72, roughness: 0.35 }) : stoneMat;
-  for (const sx of [-2.6, 2.6]) {
-    const p = new THREE.Mesh(new THREE.BoxGeometry(1.25, height + 1.25, 1.55), gMat);
-    p.position.set(sx, (height + 1.25) / 2, 0);
-    p.castShadow = !assets.lowPower;
-    p.receiveShadow = true;
-    gate.add(p);
-  }
-  const lintel = new THREE.Mesh(new THREE.BoxGeometry(6.5, 0.85, 1.55), isStakes ? woodMat : gMat);
-  lintel.position.set(0, height + 1.4, 0);
-  lintel.castShadow = !assets.lowPower;
-  gate.add(lintel);
+  for (const ga of gates) {
+    const gate = new THREE.Group();
+    const south = angDist(ga, Math.PI) < 1e-6;
+    for (const sx of [-2.6, 2.6]) {
+      const p = new THREE.Mesh(new THREE.BoxGeometry(1.25, height + 1.25, 1.55), gMat);
+      p.position.set(sx, (height + 1.25) / 2, 0);
+      p.castShadow = !assets.lowPower;
+      p.receiveShadow = true;
+      gate.add(p);
+    }
+    const lintel = new THREE.Mesh(new THREE.BoxGeometry(6.5, 0.85, 1.55), isStakes ? woodMat : gMat);
+    lintel.position.set(0, height + 1.4, 0);
+    lintel.castShadow = !assets.lowPower;
+    gate.add(lintel);
 
-  if (details.includes('bell')) {
-    const darkWood = new THREE.MeshStandardMaterial({ color: 0x4b3320, roughness: 0.88 });
-    for (const sx of [-0.8, 0.8]) {
-      const bp = new THREE.Mesh(new THREE.BoxGeometry(0.14, 1.6, 0.14), darkWood);
-      bp.position.set(sx, height + 2.6, 0);
-      gate.add(bp);
+    if (south && details.includes('bell')) {
+      const darkWood = new THREE.MeshStandardMaterial({ color: 0x4b3320, roughness: 0.88 });
+      for (const sx of [-0.8, 0.8]) {
+        const bp = new THREE.Mesh(new THREE.BoxGeometry(0.14, 1.6, 0.14), darkWood);
+        bp.position.set(sx, height + 2.6, 0);
+        gate.add(bp);
+      }
+      const bar = new THREE.Mesh(new THREE.BoxGeometry(1.85, 0.14, 0.28), darkWood);
+      bar.position.set(0, height + 3.45, 0);
+      gate.add(bar);
+      const bell = new THREE.Mesh(new THREE.ConeGeometry(0.45, 0.7, 8), new THREE.MeshStandardMaterial({ color: 0xc28a38, metalness: 0.82, roughness: 0.32 }));
+      bell.position.set(0, height + 2.85, 0);
+      gate.add(bell);
+      live(bell);
+      anims.push((t) => { bell.rotation.z = Math.sin(t * 1.8) * 0.12; });
     }
-    const bar = new THREE.Mesh(new THREE.BoxGeometry(1.85, 0.14, 0.28), darkWood);
-    bar.position.set(0, height + 3.45, 0);
-    gate.add(bar);
-    const bell = new THREE.Mesh(new THREE.ConeGeometry(0.45, 0.7, 8), new THREE.MeshStandardMaterial({ color: 0xc28a38, metalness: 0.82, roughness: 0.32 }));
-    bell.position.set(0, height + 2.85, 0);
-    gate.add(bell);
-    live(bell);
-    anims.push((t) => { bell.rotation.z = Math.sin(t * 1.8) * 0.12; });
-  }
-  if (details.includes('repair')) {
-    for (const sx of [4, 5.4]) {
-      const sp = new THREE.Mesh(new THREE.BoxGeometry(0.14, height, 0.14), woodMat);
-      sp.position.set(sx, height / 2, -1.25);
-      gate.add(sp);
+    if (south && details.includes('repair')) {
+      for (const sx of [4, 5.4]) {
+        const sp = new THREE.Mesh(new THREE.BoxGeometry(0.14, height, 0.14), woodMat);
+        sp.position.set(sx, height / 2, -1.25);
+        gate.add(sp);
+      }
+      const plank = new THREE.Mesh(new THREE.BoxGeometry(1.65, 0.12, 0.6), woodMat);
+      plank.position.set(4.7, height * 0.6, -1.25);
+      gate.add(plank);
     }
-    const plank = new THREE.Mesh(new THREE.BoxGeometry(1.65, 0.12, 0.6), woodMat);
-    plank.position.set(4.7, height * 0.6, -1.25);
-    gate.add(plank);
+    // lokal: x entlang der Mauer, +z nach außen
+    gate.position.set(Math.sin(ga) * radius, 0, -Math.cos(ga) * radius);
+    gate.rotation.y = Math.PI - ga;
+    g.add(gate);
   }
-  gate.position.set(0, 0, radius);
-  g.add(gate);
   return g;
 }
 
