@@ -2341,7 +2341,7 @@ try {
     const probes = [
       { id: 'holzfaeller', slot: 'r_lumber', dist: 5.9, ty: 0.15, az: -26, el: 36 },
       { id: 'schmiede', slot: 's_forge', dist: 7.2, ty: 0.44, az: -36, el: 32 },
-      { id: 'dom', slot: 'r_dome', dist: 7.2, ty: 0.48, az: -28, el: 32 },
+      { id: 'dom', slot: 'r_dome', dist: 8.3, ty: 0.50, az: 32, el: 34 },
       { id: 'rechenzentrum', slot: 'r_datacenter', dist: 7.1, ty: 0.36, az: -34, el: 33 },
     ] as const;
 
@@ -2357,7 +2357,7 @@ try {
           const m = (window as any).__map;
           return list.map((p: any) => {
             const def = m.mapSlots.find((s: any) => s.id === p.slot);
-            return { id: p.id, slot: p.slot, ...m.measureBauSlot(p.slot, def.size, 3) };
+            return { id: p.id, slot: p.slot, ...m.measureBauSlot(p.slot, def.size, 3, def.free ?? 0) };
           });
         }, probes);
         console.log('BAU_GEBAEUDE:', JSON.stringify(perBuilding));

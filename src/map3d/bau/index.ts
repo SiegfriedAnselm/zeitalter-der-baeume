@@ -8,7 +8,7 @@ import { BauKit } from './kit';
 import { createBauMaterials, loadBauAssets, type BauAssets, type BauMaterialMap } from './materials';
 
 export { loadBauAssets, type BauAssets } from './materials';
-export { BAU_PROBE_SPECS, type BauBuildingId } from './buildings';
+export { BAU_PROBE_SPECS, type BauBuildingId, type BauPlazaContext } from './buildings';
 
 export interface BauSystem {
   assets: BauAssets;
@@ -36,9 +36,30 @@ export function bauIdOfSlot(slotId: string): BauBuildingId | undefined {
   return BAU_PROBE_SPECS[slotId]?.id;
 }
 
+/** Maximaler euklidischer Abstand (X/Z) aller Eckpunkte eines Objekts vom Ursprung. */
+function radialExtent(obj: THREE.Object3D): number {
+  obj.updateMatrixWorld(true);
+  let maxR2 = 0;
+  const v = new THREE.Vector3();
+  obj.traverse((o) => {
+    const m = o as THREE.Mesh;
+    if (!m.isMesh || !m.geometry) return;
+    const pos = m.geometry.getAttribute('position');
+    if (!pos) return;
+    for (let i = 0; i < pos.count; i++) {
+      v.fromBufferAttribute(pos, i).applyMatrix4(m.matrixWorld);
+      const r2 = v.x * v.x + v.z * v.z;
+      if (r2 > maxR2) maxR2 = r2;
+    }
+  });
+  return Math.sqrt(maxR2);
+}
+
 /**
  * Baut ein Code-Gebäude für den Platz `slotId`:
- * - skaliert exakt auf den Fußabdruck `size * levelScale(level)` (wie KI-Modelle in `ki.ts`)
+ * - skaliert das eigentliche Gebäude exakt auf den Fußabdruck `size * levelScale(level)` (wie KI-Modelle in `ki.ts`)
+ * - baut einen optionalen eigenständigen Vorplatz (`spec.buildPlaza`) getrennt im freien Ring (`size + free`),
+ *   ohne dass der Platz das Gebäude verkleinert oder jemals über `size + free` hinausragt
  * - dreht Vorderseite (+Z) zur Stadtmitte (`Math.PI`, passend zu `face()` in `main.ts`)
  * - fasst statische Teile je Material über `mergeStatic` zusammen (minimalste Zeichenaufrufe).
  */
@@ -49,6 +70,7 @@ export function buildBauSlot(
   level: number,
   daylight: DaylightState,
   anims: Anim[],
+  free = 0,
 ): THREE.Group | null {
   const spec = BAU_PROBE_SPECS[slotId];
   if (!spec) return null;
@@ -60,10 +82,30 @@ export function buildBauSlot(
 
   const targetR = size * levelScale(level);
   const fp = Math.max(0.1, footprint(inner));
-  inner.scale.setScalar(targetR / fp);
+  const buildingScale = targetR / fp;
+  inner.scale.setScalar(buildingScale);
 
   const root = new THREE.Group();
   root.add(inner);
+
+  if (spec.buildPlaza) {
+    const maxRadius = size + Math.max(0, free);
+    const plaza = spec.buildPlaza(
+      sys.kit,
+      { size, free: Math.max(0, free), buildingRadius: targetR, buildingScale, maxRadius },
+      daylight,
+      anims,
+    );
+    plaza.rotation.y = Math.PI;
+    const plazaWrap = new THREE.Group();
+    plazaWrap.add(plaza);
+    const ext = radialExtent(plazaWrap);
+    if (ext > maxRadius - 0.05) {
+      plazaWrap.scale.setScalar((maxRadius - 0.05) / ext);
+    }
+    root.add(plazaWrap);
+  }
+
   root.traverse((o) => {
     const m = o as THREE.Mesh;
     if (m.isMesh) {

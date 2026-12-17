@@ -1755,6 +1755,24 @@ Rest der Phase (Punkte 2, 3, 6); Gemini/Antigravity hat gebaut (2 Runden), Claud
 8. Stehen Dom, Kathedrale, Tempel und Kloster frei mit Platz drumherum?
 9. Mit `?bau=1`: Dom, Schmiede, Holzfäller und Rechenzentrum in ihrer neuen Größe.
 
+## Runde 3 – Phase 6.6: Dom für seinen neuen Platz ✅ (0.14.8, nur `?bau=1`, Spielstand bleibt v31)
+
+**Fertig (Gemini gebaut, Claude geprüft):**
+- Der Dom füllt seinen Fußabdruck (Ø 28 m) mit echten Proportionen: langes lateinisches Kreuz, hoher Tambour mit gepaarten Säulen, hohe Kupferkuppel mit Rippen, Laterne und Kreuz, Säulenportikus, Rosette, zwei offene Glockentürme vorn, drei Apsiden.
+- Domplatz im freien Ring (bis `size + free` = 22 m, geprüft 21,7 m): Terrasse mit Brüstung, breite Freitreppe zur Stadtmitte, 6 Laternen, 8 Poller, 2 Brunnen.
+- `buildBauSlot` skaliert Gebäude und Vorplatz getrennt (`buildPlaza` in der Spec), damit der Platz das Gebäude nicht verkleinert. Neue Kit-Teile: `plazaSlab`, `plazaParapet`, `plazaPier`, `grandStairs`, `plazaLantern`, `plazaBollard`, `plazaFountain`, `volute`.
+- Das Gelände wird jetzt unter `size + free` geglättet (alle Plätze), nicht nur unter `size`.
+- Dom 36.900 Dreiecke (vorher 27.400), Karte Ring +1 Zeichenaufruf, keine neuen Texturen. Holzfäller, Schmiede, Rechenzentrum unverändert. Vergleich: `docs/probe-bau/vergleich-dom.png`.
+
+**Offen:** Der Platz liegt nur vor und neben dem Portal, nicht rundum. Auf der Kuppel sitzen kleine Lukarnen, die von weitem wie Punkte wirken.
+
+### Bitte auf dem Handy testen (0.14.8)
+1. `karte.html?bau=1`, zum Dom (Ring, Eisen-Sektor): Wirkt er groß und lang gestreckt wie die Vorlage?
+2. Zeigen Portal und Treppe zur Stadtmitte?
+3. Ragt der Platz in nichts anderes hinein (Mauer, Nachbarn)?
+4. Nachts: Leuchten Fenster, Laterne und Platzlaternen?
+5. Läuft die Karte mit `?bau=1` so flüssig wie vorher?
+
 ## Offen / Ideen für später
 - Wellen: Der Bot hängt ohne Prestige lange um Welle 19 (2–5 h) und erreicht nach 20 h etwa Welle 59; der Gegnerschaden (×1,15/Welle) überholt die Mauer schnell. Spielbar, aber für echte Spieler beobachten.
 - Bronzezeit: Kupfer, Zinn, Federn und Wolle liegen oft (etwa 40–65 % der Zeit) am Lagerlimit.

@@ -12,6 +12,16 @@ export interface ChangelogEntry {
 
 export const changelog: ChangelogEntry[] = [
   {
+    version: '0.14.8',
+    date: '17.12.2026',
+    title: 'Probe: der Dom in voller Größe',
+    points: [
+      'Der Dom der Probe füllt seinen großen Platz: langes Kirchenschiff, hohe Kuppel auf Säulen-Tambour, zwei offene Glockentürme.',
+      'Vor dem Portal liegt ein Domplatz mit breiter Treppe, Laternen, Pollern und zwei Brunnen.',
+      'Zu sehen nur mit ?bau=1. Dein Spielstand bleibt erhalten.',
+    ],
+  },
+  {
     version: '0.14.7',
     date: '17.12.2026',
     title: 'Mehr Platz auf der Karte',

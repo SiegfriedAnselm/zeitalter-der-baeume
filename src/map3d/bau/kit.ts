@@ -774,10 +774,20 @@ export class BauKit {
     }
   }
 
-  /** Rundbogen-Tor / Holztür mit Steingewände und geschmiedeten Eisenbändern. */
+  /** Rundbogen-Tor / Holztür mit Steingewände und geschmiedeten Eisenbändern (oder klassischer Kassetten-Flügeltür). */
   archedDoor(
     parent: THREE.Object3D,
-    opts: { w: number; h: number; x: number; y: number; z: number; ry?: number; surroundMat?: BauMatKey; doorMat?: BauMatKey },
+    opts: {
+      w: number;
+      h: number;
+      x: number;
+      y: number;
+      z: number;
+      ry?: number;
+      surroundMat?: BauMatKey;
+      doorMat?: BauMatKey;
+      coffered?: boolean;
+    },
   ) {
     const g = new THREE.Group();
     g.position.set(opts.x, opts.y, opts.z);
@@ -798,19 +808,49 @@ export class BauKit {
     shape.closePath();
     const dGeo = new THREE.ExtrudeGeometry(shape, { depth: 0.10, bevelEnabled: false });
     applyTriplanarUV(dGeo, 1.0);
-    this.place(g, dGeo, dm, { z: 0.02, baseDark: 0.78 });
+    this.place(g, dGeo, dm, {
+      z: 0.02,
+      baseDark: opts.coffered ? 1.0 : 0.78,
+      topDark: opts.coffered ? 1.08 : 1.0,
+      tint: opts.coffered ? 0xf2ba80 : undefined,
+      brighten: opts.coffered ? 1.24 : 1.0,
+    });
+
+    const jambW = opts.coffered ? Math.max(0.18, opts.w * 0.11) : 0.18;
+    const jambD = opts.coffered ? Math.max(0.24, opts.w * 0.14) : 0.22;
 
     // Gewände + Bogen
-    this.box(g, 0.18, rectH, 0.22, sm, { x: -r - 0.07, y: 0, z: 0.10 });
-    this.box(g, 0.18, rectH, 0.22, sm, { x: r + 0.07, y: 0, z: 0.10 });
-    const arch = new THREE.TorusGeometry(r + 0.06, 0.10, 7, 14, Math.PI);
-    this.place(g, arch, sm, { y: rectH, z: 0.11, baseDark: 0.86 });
+    this.box(g, jambW, rectH, jambD, sm, { x: -r - jambW * 0.38, y: 0, z: jambD * 0.45 });
+    this.box(g, jambW, rectH, jambD, sm, { x: r + jambW * 0.38, y: 0, z: jambD * 0.45 });
+    const arch = new THREE.TorusGeometry(r + jambW * 0.35, jambW * 0.55, 7, 14, Math.PI);
+    this.place(g, arch, sm, { y: rectH, z: jambD * 0.50, baseDark: 0.86 });
 
-    // Geschmiedete Eisenbänder & Ringgriff
-    for (const hy of [rectH * 0.28, rectH * 0.72]) {
-      this.box(g, opts.w * 0.82, 0.06, 0.03, 'iron', { y: hy, z: 0.13 });
+    if (opts.coffered) {
+      // Kassetten-Doppelflügeltür mit Profilrahmen & Kämpfer (Renaissance-Portal)
+      const leafW = opts.w * 0.44;
+      this.box(g, 0.09, opts.h * 0.88, 0.06, dm, { y: 0.04, z: 0.12, tint: 0xb8804e, baseDark: 0.96 });
+      this.box(g, opts.w * 0.92, 0.09, 0.08, sm, { y: rectH - 0.04, z: 0.12, baseDark: 0.90 });
+      for (const side of [-1, 1] as const) {
+        const lx = side * (opts.w * 0.24);
+        for (const fracY of [0.16, 0.54]) {
+          this.box(g, leafW * 0.70, rectH * 0.28, 0.045, dm, {
+            x: lx,
+            y: rectH * fracY,
+            z: 0.125,
+            tint: 0xd89e64,
+            baseDark: 1.0,
+          });
+        }
+      }
+      // Schlussstein im Bogen
+      this.box(g, jambW * 1.1, jambW * 1.4, jambD * 0.72, sm, { y: rectH + r - jambW * 0.15, z: jambD * 0.56, baseDark: 0.94 });
+    } else {
+      // Geschmiedete Eisenbänder & Ringgriff
+      for (const hy of [rectH * 0.28, rectH * 0.72]) {
+        this.box(g, opts.w * 0.82, 0.06, 0.03, 'iron', { y: hy, z: 0.13 });
+      }
+      this.box(g, 0.05, opts.h * 0.82, 0.04, 'iron', { y: 0.04, z: 0.13 });
     }
-    this.box(g, 0.05, opts.h * 0.82, 0.04, 'iron', { y: 0.04, z: 0.13 });
   }
 
   /** Fachwerk-Giebel (Putz-Dreieck mit Holzbalken, Streben, Dachluke & Ortgang-Firstspitze). */
@@ -1104,78 +1144,89 @@ export class BauKit {
 
     const trim = opts.mat ?? 'limestoneTrim';
     const wall = opts.wallMat ?? 'ashlar';
-    const uv = opts.uv ?? 1.6;
-    const styloH = 0.24;
+    const uv = opts.uv ?? 1.8;
+    const sc = Math.max(0.85, opts.w / 3.44);
+    const styloH = 0.26 * sc;
 
     // 1. Sockel / Stylobat
-    this.box(g, opts.w + 0.24, styloH, opts.d + 0.18, trim, { y: 0, z: opts.d * 0.5, uv, baseDark: 0.78 });
+    this.box(g, opts.w + 0.28 * sc, styloH, opts.d + 0.20 * sc, trim, { y: 0, z: opts.d * 0.5, uv, baseDark: 0.78 });
 
     // 2. Säulenstellungen (Standard: 4 gepaarte korinthische Säulen links/rechts des Portals)
     let colXs: number[];
     if (opts.paired !== false && (opts.columns ?? 4) === 4) {
-      const outer = opts.w * 0.43;
-      const inner = opts.w * 0.275;
+      const outer = opts.w * 0.435;
+      const inner = opts.w * 0.27;
       colXs = [-outer, -inner, inner, outer];
     } else {
       const n = Math.max(2, opts.columns ?? 4);
       colXs = Array.from({ length: n }, (_, i) => -opts.w * 0.43 + (i / (n - 1)) * opts.w * 0.86);
     }
 
-    const pedBaseH = 0.28;
-    const capH = 0.20;
+    const pedBaseH = Math.min(opts.colH * 0.14, 0.30 * sc);
+    const capH = Math.min(opts.colH * 0.10, 0.22 * sc);
     const shaftH = Math.max(0.6, opts.colH - pedBaseH - capH);
-    const colZ = opts.d - 0.16;
+    const colR = Math.max(0.13, opts.colH * 0.068);
+    const colZ = opts.d - colR * 1.25;
 
     for (const cx of colXs) {
-      // Sockel-Plinthe + Basis-Ring + leicht verjüngter Säulenschaft + Kapitell
-      this.box(g, 0.36, pedBaseH, 0.36, trim, { x: cx, y: styloH, z: colZ, uv: 1.2, baseDark: 0.80 });
-      this.cyl(g, 0.132, 0.155, shaftH, 10, trim, { x: cx, y: styloH + pedBaseH, z: colZ, uv: 1.2, baseDark: 0.86, topDark: 0.98 });
-      this.box(g, 0.38, capH * 0.55, 0.38, trim, { x: cx, y: styloH + pedBaseH + shaftH, z: colZ, uv: 1.2, baseDark: 0.90 });
-      this.box(g, 0.42, capH * 0.45, 0.42, trim, { x: cx, y: styloH + pedBaseH + shaftH + capH * 0.55, z: colZ, uv: 1.2, baseDark: 0.95 });
+      // Sockel-Plinthe + Basis-Ring + leicht verjüngter Säulenschaft + korinthisches Kapitell
+      const plW = colR * 2.55;
+      this.box(g, plW, pedBaseH, plW, trim, { x: cx, y: styloH, z: colZ, uv: 1.4, baseDark: 0.80 });
+      this.cyl(g, colR * 1.18, colR * 1.26, 0.08 * sc, 10, trim, { x: cx, y: styloH + pedBaseH, z: colZ, uv: 1.2, baseDark: 0.84 });
+      this.cyl(g, colR * 0.88, colR * 1.02, shaftH, 10, trim, { x: cx, y: styloH + pedBaseH, z: colZ, uv: 1.4, baseDark: 0.86, topDark: 0.98 });
+      this.box(g, plW * 1.06, capH * 0.55, plW * 1.06, trim, { x: cx, y: styloH + pedBaseH + shaftH, z: colZ, uv: 1.4, baseDark: 0.90 });
+      this.box(g, plW * 1.18, capH * 0.45, plW * 1.18, trim, { x: cx, y: styloH + pedBaseH + shaftH + capH * 0.55, z: colZ, uv: 1.4, baseDark: 0.95 });
     }
     // Halbpilaster an der Rückwand (Anten) passend zu den äußeren Säulen
     for (const cx of [colXs[0], colXs[colXs.length - 1]]) {
-      this.box(g, 0.28, opts.colH, 0.18, trim, { x: cx, y: styloH, z: 0.08, uv: 1.4, baseDark: 0.82 });
+      this.box(g, colR * 2.0, opts.colH, colR * 1.2, trim, { x: cx, y: styloH, z: colR * 0.55, uv: 1.5, baseDark: 0.82 });
     }
 
     // 3. Klassisches Gebälk (Architrav + Fries + auskragendes Kranzgesims)
     const entY = styloH + opts.colH;
-    this.box(g, opts.w + 0.22, 0.24, opts.d + 0.18, wall, { y: entY, z: opts.d * 0.5, uv, baseDark: 0.86 });
-    this.cornice(g, { w: opts.w + 0.24, d: opts.d + 0.18, h: 0.22, overhang: 0.14, y: entY + 0.22, z: opts.d * 0.5, mat: trim, uv });
+    const archH = 0.26 * sc;
+    const cornH = 0.24 * sc;
+    this.box(g, opts.w + 0.24 * sc, archH, opts.d + 0.20 * sc, wall, { y: entY, z: opts.d * 0.5, uv, baseDark: 0.86 });
+    this.cornice(g, { w: opts.w + 0.26 * sc, d: opts.d + 0.20 * sc, h: cornH, overhang: 0.16 * sc, y: entY + archH - 0.02, z: opts.d * 0.5, mat: trim, uv });
 
-    // 4. Gerahmter Dreiecksgiebel (vertieftes Tympanon + stark profiliertes Giebelgesims + Relief-Leiste)
-    const pedY = entY + 0.44;
-    const halfW = opts.w * 0.5 + 0.14;
+    // 4. Gerahmter Dreiecksgiebel (vertieftes Tympanon + stark profiliertes Giebelgesims + Relief-Fries)
+    const pedY = entY + archH + cornH - 0.02;
+    const halfW = opts.w * 0.5 + 0.16 * sc;
     const ped = new THREE.Shape();
-    ped.moveTo(-halfW + 0.06, 0);
-    ped.lineTo(halfW - 0.06, 0);
-    ped.lineTo(0, opts.pedH - 0.04);
+    ped.moveTo(-halfW + 0.08 * sc, 0);
+    ped.lineTo(halfW - 0.08 * sc, 0);
+    ped.lineTo(0, opts.pedH - 0.05 * sc);
     ped.closePath();
     // Tympanon leicht zurückgesetzt, sodass der Gesimsrahmen echten Schatten wirft
-    const pedGeo = new THREE.ExtrudeGeometry(ped, { depth: opts.d - 0.02, bevelEnabled: false });
+    const pedGeo = new THREE.ExtrudeGeometry(ped, { depth: opts.d - 0.06 * sc, bevelEnabled: false });
     applyTriplanarUV(pedGeo, uv);
-    this.place(g, pedGeo, wall, { y: pedY, z: -0.02, baseDark: 0.82, topDark: 0.92 });
+    this.place(g, pedGeo, wall, { y: pedY, z: -0.02, baseDark: 0.80, topDark: 0.90 });
 
-    // Auskragendes Giebelgesims (Schräggesims) links und rechts + schmales Dach dahinter
-    const slopeLen = Math.hypot(halfW + 0.18, opts.pedH + 0.08);
+    // Auskragendes Giebelgesims (Schräggesims) links und rechts + Dachfläche dahinter
+    const rakeThick = 0.17 * sc;
+    const slopeLen = Math.hypot(halfW + 0.22 * sc, opts.pedH + 0.08 * sc);
     const slopeAng = Math.atan2(opts.pedH, halfW);
     for (const side of [-1, 1] as const) {
-      const rake = new THREE.BoxGeometry(slopeLen, 0.15, opts.d + 0.34);
-      applyWorldBoxUV(rake, slopeLen, 0.15, opts.d + 0.34, uv);
+      const rake = new THREE.BoxGeometry(slopeLen, rakeThick, opts.d + 0.38 * sc);
+      applyWorldBoxUV(rake, slopeLen, rakeThick, opts.d + 0.38 * sc, uv);
       this.place(g, rake, opts.roofMat ?? trim, {
-        x: side * (halfW * 0.5 + 0.04),
-        y: pedY + opts.pedH * 0.5 + 0.05,
-        z: opts.d * 0.5 + 0.04,
+        x: side * (halfW * 0.5 + 0.04 * sc),
+        y: pedY + opts.pedH * 0.5 + 0.05 * sc,
+        z: opts.d * 0.5 + 0.04 * sc,
         rz: -side * slopeAng,
         baseDark: 0.90,
         topDark: 1.0,
       });
     }
-    // Skulpturales Relief-Fries im vertieften Tympanon (Vorlage)
-    const med = new THREE.CylinderGeometry(opts.pedH * 0.24, opts.pedH * 0.26, 0.08, 12);
+    // Skulpturales Relief-Fries im vertieften Tympanon (Vorlage: figürliche Mittelgruppe + seitliche Girlanden)
+    const relZ = opts.d - 0.05 * sc;
+    const med = new THREE.CylinderGeometry(opts.pedH * 0.24, opts.pedH * 0.26, 0.10 * sc, 12);
     med.rotateX(Math.PI / 2);
-    this.place(g, med, trim, { y: pedY + opts.pedH * 0.42, z: opts.d - 0.02, baseDark: 0.92 });
-    this.box(g, opts.w * 0.38, 0.12, 0.07, trim, { y: pedY + 0.08, z: opts.d - 0.02, uv: 1.2, baseDark: 0.90 });
+    this.place(g, med, trim, { y: pedY + opts.pedH * 0.44, z: relZ, baseDark: 0.92 });
+    this.box(g, opts.w * 0.52, 0.15 * sc, 0.09 * sc, trim, { y: pedY + 0.08 * sc, z: relZ, uv: 1.2, baseDark: 0.88 });
+    for (const sx of [-1, 1] as const) {
+      this.box(g, opts.w * 0.16, opts.pedH * 0.34, 0.08 * sc, trim, { x: sx * opts.w * 0.16, y: pedY + 0.12 * sc, z: relZ, uv: 1.2, baseDark: 0.90 });
+    }
 
     return g;
   }
@@ -1214,70 +1265,105 @@ export class BauKit {
     const trim = opts.trimMat ?? 'limestoneTrim';
     const glass = opts.glassMat ?? 'glassDom';
     const halfStep = Math.PI / sides;
+    const sc = Math.max(0.85, R / 2.5);
 
     // 1. Gestufter Sockel & unteres Basisgesims
-    const plinthH = 0.28;
-    this.cyl(g, R * 1.12, R * 1.15, plinthH, sides, wall, { y: 0, ry: halfStep, uv: 1.5, baseDark: 0.78, topDark: 0.90 });
-    this.cyl(g, R * 1.15, R * 1.13, 0.12, sides, trim, { y: plinthH, ry: halfStep, uv: 1.8, baseDark: 0.88 });
+    const plinthH = 0.32 * sc;
+    const baseCornH = 0.14 * sc;
+    this.cyl(g, R * 1.12, R * 1.16, plinthH, sides, wall, { y: 0, ry: halfStep, uv: 1.8 * sc * 0.65, baseDark: 0.78, topDark: 0.90 });
+    this.cyl(g, R * 1.16, R * 1.13, baseCornH, sides, trim, { y: plinthH, ry: halfStep, uv: 2.0, baseDark: 0.88 });
 
     // 2. Hauptkörper des Tambours (exakt senkrechte Flächen, damit tiefe Fenster nie klippen!)
-    const bodyY = plinthH + 0.12;
-    this.cyl(g, R * 1.04, R * 1.04, dH, sides, wall, { y: bodyY, ry: halfStep, uv: 1.45, baseDark: 0.84, topDark: 0.96 });
+    const bodyY = plinthH + baseCornH;
+    this.cyl(g, R * 1.04, R * 1.04, dH, sides, wall, { y: bodyY, ry: halfStep, uv: 1.8, baseDark: 0.84, topDark: 0.96 });
 
-    // 3. Gepaarte Ecksäulen auf Postamenten + tiefe Rundbogenfenster auf jeder Seite
+    // 3. Gepaarte Ecksäulen auf Postamenten + verkröpftes Gebälk + tiefe Rundbogenfenster auf jeder Seite
     const apothem = R * 1.04 * Math.cos(halfStep);
-    const colOffsets = opts.pairedColumns !== false ? [-0.075, 0.075] : [0];
+    const colOffsets = opts.pairedColumns !== false ? [-0.076, 0.076] : [0];
+    const colBaseH = 0.24 * sc;
+    const colCapH = 0.18 * sc;
+    const colRad = 0.095 * sc;
+    const entY = bodyY + dH;
+    const archH = 0.18 * sc;
+    const cornH = 0.20 * sc;
+
     for (let i = 0; i < sides; i++) {
       const aFace = (i / sides) * Math.PI * 2;
       const aCorner = aFace + halfStep;
 
-      // Eck-Postament & gepaarte korinthische Säulen
+      // Gemeinsamer Eck-Pilaster-Pfeiler + gepaarte korinthische Vollsäulen (Vorlage!)
+      const cornerR = R * 1.05;
+      this.box(g, 0.44 * sc, dH, 0.26 * sc, wall, {
+        x: Math.sin(aCorner) * cornerR,
+        y: bodyY,
+        z: Math.cos(aCorner) * cornerR,
+        ry: aCorner,
+        uv: 1.6,
+        baseDark: 0.84,
+      });
       for (const angOff of colOffsets) {
         const ca = aCorner + angOff;
-        const cr = R * 1.08;
+        const cr = R * 1.10;
         const cx = Math.sin(ca) * cr;
         const cz = Math.cos(ca) * cr;
-        this.box(g, 0.22, 0.20, 0.22, trim, { x: cx, y: bodyY, z: cz, ry: ca, uv: 1.2, baseDark: 0.82 });
-        this.cyl(g, 0.09, 0.105, Math.max(0.4, dH - 0.36), 8, trim, { x: cx, y: bodyY + 0.20, z: cz, uv: 1.2, baseDark: 0.88, topDark: 0.98 });
-        this.box(g, 0.24, 0.16, 0.24, trim, { x: cx, y: bodyY + dH - 0.16, z: cz, ry: ca, uv: 1.2, baseDark: 0.94 });
+        this.box(g, colRad * 2.5, colBaseH, colRad * 2.5, trim, { x: cx, y: bodyY, z: cz, ry: ca, uv: 1.4, baseDark: 0.82 });
+        this.cyl(g, colRad * 0.90, colRad * 1.04, Math.max(0.4, dH - colBaseH - colCapH), 8, trim, {
+          x: cx,
+          y: bodyY + colBaseH,
+          z: cz,
+          uv: 1.4,
+          baseDark: 0.88,
+          topDark: 0.98,
+        });
+        this.box(g, colRad * 2.75, colCapH, colRad * 2.75, trim, { x: cx, y: bodyY + dH - colCapH, z: cz, ry: ca, uv: 1.4, baseDark: 0.94 });
       }
+      // Verkröpftes Gebälk über jedem Säulenpaar (kräftige Schattenkante wie in der Vorlage!)
+      this.box(g, 0.72 * sc, archH + cornH * 0.9, 0.42 * sc, trim, {
+        x: Math.sin(aCorner) * (R * 1.12),
+        y: entY,
+        z: Math.cos(aCorner) * (R * 1.12),
+        ry: aCorner,
+        uv: 1.6,
+        baseDark: 0.90,
+        topDark: 1.0,
+      });
 
       // Tiefes Rundbogenfenster sauber auf der ebenen Tambour-Fläche
       this.deepArchedWindow(g, {
         w: R * 0.34,
         h: dH * 0.68,
-        x: Math.sin(aFace) * (apothem + 0.005),
+        x: Math.sin(aFace) * (apothem + 0.01),
         y: bodyY + dH * 0.14,
-        z: Math.cos(aFace) * (apothem + 0.005),
+        z: Math.cos(aFace) * (apothem + 0.01),
         ry: aFace,
-        depth: 0.18,
+        depth: 0.22 * sc,
         trimMat: trim,
         glassMat: glass,
       });
     }
 
     // 4. Reiches oberes Gebälk (Architrav + Fries + stark auskragendes Kranzgesims)
-    const entY = bodyY + dH;
-    this.cyl(g, R * 1.08, R * 1.06, 0.16, sides, trim, { y: entY, ry: halfStep, uv: 1.8, baseDark: 0.86 });
-    this.cyl(g, R * 1.18, R * 1.11, 0.18, sides, trim, { y: entY + 0.16, ry: halfStep, uv: 2.0, baseDark: 0.92, topDark: 1.0 });
+    this.cyl(g, R * 1.09, R * 1.06, archH, sides, trim, { y: entY, ry: halfStep, uv: 2.0, baseDark: 0.86 });
+    this.cyl(g, R * 1.19, R * 1.12, cornH, sides, trim, { y: entY + archH, ry: halfStep, uv: 2.2, baseDark: 0.92, topDark: 1.0 });
 
-    let topY = entY + 0.34;
+    let topY = entY + archH + cornH;
 
     // 5. Optionale Attika-Brüstung & Eck-Fialen/Urnen (Vorlage!)
     if (opts.withAttic !== false) {
-      const attH = 0.30;
-      this.cyl(g, R * 1.04, R * 1.05, attH, sides, wall, { y: topY, ry: halfStep, uv: 1.5, baseDark: 0.86, topDark: 0.98 });
-      this.cyl(g, R * 1.08, R * 1.07, 0.10, sides, trim, { y: topY + attH, ry: halfStep, uv: 1.8, baseDark: 0.94 });
+      const attH = 0.34 * sc;
+      const capH = 0.12 * sc;
+      this.cyl(g, R * 1.04, R * 1.05, attH, sides, wall, { y: topY, ry: halfStep, uv: 1.8, baseDark: 0.86, topDark: 0.98 });
+      this.cyl(g, R * 1.09, R * 1.07, capH, sides, trim, { y: topY + attH, ry: halfStep, uv: 2.0, baseDark: 0.94 });
       if (opts.withFinials !== false) {
         for (let i = 0; i < sides; i++) {
           const aCorner = (i / sides) * Math.PI * 2 + halfStep;
-          const fx = Math.sin(aCorner) * (R * 1.06);
-          const fz = Math.cos(aCorner) * (R * 1.06);
-          this.box(g, 0.20, attH + 0.12, 0.20, trim, { x: fx, y: topY, z: fz, ry: aCorner, uv: 1.2, baseDark: 0.88 });
-          this.cyl(g, 0.045, 0.08, 0.22, 6, trim, { x: fx, y: topY + attH + 0.12, z: fz, baseDark: 0.94 });
+          const fx = Math.sin(aCorner) * (R * 1.07);
+          const fz = Math.cos(aCorner) * (R * 1.07);
+          this.box(g, 0.24 * sc, attH + capH + 0.04 * sc, 0.24 * sc, trim, { x: fx, y: topY, z: fz, ry: aCorner, uv: 1.4, baseDark: 0.88 });
+          this.cyl(g, 0.05 * sc, 0.095 * sc, 0.28 * sc, 6, trim, { x: fx, y: topY + attH + capH + 0.04 * sc, z: fz, baseDark: 0.94 });
         }
       }
-      topY += attH + 0.10;
+      topY += attH + capH;
     }
 
     return { group: g, topY: opts.y + topY };
@@ -1285,10 +1371,11 @@ export class BauKit {
 
   /**
    * Parametrische Renaissance-/Spitzbogen-Kuppel mit plastischen durchgehenden Rippen (8–16),
-   * vertikaler Patina-UV-Abwicklung (ohne Okuli-Punkte) und optionaler Laterne mit Säulchen, Haube & Kreuz.
+   * vertikaler Patina-UV-Abwicklung, optionalen plastischen Kuppel-Lukarnen (Okuli) und
+   * krönender Laterne mit Säulchen, Kupfer-Haube & Goldkreuz.
    * Parameter: `radius`, `height`, `y`/`x`/`z`, `profile` (`'ogival'` überhöht | `'hemisphere'`),
-   * `ribs` Hauptrippen (Standard 8), `minorRibs` Zwischenrippen (16 gesamt), `seg` Umfangssegmente,
-   * `mat`/`ribMat`/`trimMat`/`glassMat`/`finialMat`, `lantern`, `cross`.
+   * `ribs` Hauptrippen (Standard 8), `minorRibs` Zwischenrippen (16 gesamt), `oculi` 2 Ringe plastischer
+   * Lukarnen-Bullaugen, `seg` Umfangssegmente, `mat`/`ribMat`/`trimMat`/`glassMat`/`finialMat`, `lantern`, `cross`.
    */
   dome(
     parent: THREE.Object3D,
@@ -1301,6 +1388,7 @@ export class BauKit {
       profile?: 'ogival' | 'hemisphere';
       ribs?: number;
       minorRibs?: boolean;
+      oculi?: boolean;
       seg?: number;
       mat?: BauMatKey;
       ribMat?: BauMatKey;
@@ -1324,7 +1412,8 @@ export class BauKit {
     const trim = opts.trimMat ?? 'limestoneTrim';
     const glass = opts.glassMat ?? 'glassDom';
     const finMat = opts.finialMat ?? 'gold';
-    const rTop = opts.lantern !== false ? R * 0.24 : 0.02;
+    const rTop = opts.lantern !== false ? R * 0.23 : 0.02;
+    const sc = Math.max(0.85, R / 2.5);
 
     // 1. Profilkurve (Standard: leicht überhöhter Spitzbogen wie Petersdom / Vorlage)
     const steps = 16;
@@ -1355,7 +1444,7 @@ export class BauKit {
       }
       duv.needsUpdate = true;
     }
-    this.place(g, domeGeo, domeMat, { baseDark: 0.84, topDark: 1.08 });
+    this.place(g, domeGeo, domeMat, { baseDark: 0.90, topDark: 1.14 });
 
     // 3. Durchgehende plastische Kuppelrippen (8 kräftige Hauptrippen + optional 8 feine Zwischenrippen)
     const buildRib = (angle: number, halfW0: number, depth0: number, mat: BauMatKey) => {
@@ -1402,7 +1491,6 @@ export class BauKit {
         }
       };
 
-      // Profil-Punkte + Auswärtsnormalen entlang der Kurve
       const ringPts: Array<{
         bl: [number, number, number];
         ol: [number, number, number];
@@ -1419,13 +1507,12 @@ export class BauKit {
         const dr = pNext.x - pPrev.x;
         const dy = pNext.y - pPrev.y;
         const nLen = Math.max(0.001, Math.hypot(dr, dy));
-        // Nach außen gerichtete Normale in der (r,y)-Ebene: (dy, -dr)
         const nr = dy / nLen;
         const ny = -dr / nLen;
         const taper = 1 - (i / steps) * 0.42;
         const hw = halfW0 * taper;
         const dOut = depth0 * taper;
-        const rBase = pts[i].x - 0.025;
+        const rBase = pts[i].x - 0.03 * sc;
         const yBase = pts[i].y;
         const rOuter = pts[i].x + nr * dOut;
         const yOuter = pts[i].y + ny * dOut;
@@ -1436,7 +1523,7 @@ export class BauKit {
           or: [sa * rOuter + tx * hwOuter, yOuter, ca * rOuter + tz * hwOuter],
           br: [sa * rBase + tx * hw, yBase, ca * rBase + tz * hw],
           outN: [sa * nr, ny, ca * nr],
-          v: arcLen / 1.2,
+          v: arcLen / 1.4,
         });
       }
       for (let i = 0; i < steps; i++) {
@@ -1450,67 +1537,114 @@ export class BauKit {
       geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
       geo.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
       geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
-      this.place(g, geo, mat, { baseDark: 0.84, topDark: 1.02 });
+      this.place(g, geo, mat, { baseDark: 0.88, topDark: 1.08 });
     };
 
     // Basis-Ringgesims am Kuppelansatz
-    this.cyl(g, R * 1.02, R * 1.04, 0.12, Math.max(8, nRibs), trim, { y: -0.02, ry: Math.PI / Math.max(8, nRibs), uv: 1.8, baseDark: 0.86 });
+    this.cyl(g, R * 1.02, R * 1.045, 0.14 * sc, Math.max(8, nRibs), trim, { y: -0.02, ry: Math.PI / Math.max(8, nRibs), uv: 2.0, baseDark: 0.88 });
 
     for (let i = 0; i < nRibs; i++) {
       const a = (i / nRibs) * Math.PI * 2 + Math.PI / nRibs;
-      buildRib(a, 0.074, 0.115, ribMat);
-      if (opts.minorRibs) {
-        buildRib(a + Math.PI / nRibs, 0.032, 0.048, ribMat);
+      buildRib(a, 0.095 * sc, 0.135 * sc, ribMat);
+      if (opts.minorRibs && !opts.oculi) {
+        buildRib(a + Math.PI / nRibs, 0.036 * sc, 0.052 * sc, ribMat);
+      } else if (opts.minorRibs && opts.oculi) {
+        // Zwei feine Zwischenrippen links & rechts jedes Lukarnen-Mittelfelds (Vorlage!)
+        const third = ((Math.PI * 2) / nRibs) / 3;
+        buildRib(a + third, 0.026 * sc, 0.038 * sc, ribMat);
+        buildRib(a + third * 2, 0.026 * sc, 0.038 * sc, ribMat);
       }
     }
 
-    // 4. Krönende Laterne (Sockel, 8 Säulchen, leuchtende Bogenfenster, Gesims, Kupfer-Haube, Goldkreuz)
+    // 3b. Optionale plastische Kuppel-Lukarnen (2 Ringe feiner gerahmter Bullaugen exakt mittig über jedem Tambour-Fenster!)
+    if (opts.oculi) {
+      const sampleProfile = (frac: number) => {
+        const f = THREE.MathUtils.clamp(frac, 0.05, 0.92) * steps;
+        const i0 = Math.floor(f);
+        const i1 = Math.min(steps, i0 + 1);
+        const alpha = f - i0;
+        const r = THREE.MathUtils.lerp(pts[i0].x, pts[i1].x, alpha);
+        const y = THREE.MathUtils.lerp(pts[i0].y, pts[i1].y, alpha);
+        const dr = pts[i1].x - pts[i0].x;
+        const dy = pts[i1].y - pts[i0].y;
+        const len = Math.max(0.001, Math.hypot(dr, dy));
+        return { r, y, nr: dy / len, ny: -dr / len };
+      };
+      const rings: ReadonlyArray<{ frac: number; rad: number }> = [
+        { frac: 0.27, rad: R * 0.048 },
+        { frac: 0.59, rad: R * 0.036 },
+      ];
+      for (const ring of rings) {
+        const p = sampleProfile(ring.frac);
+        const tilt = Math.atan2(p.ny, p.nr);
+        for (let i = 0; i < nRibs; i++) {
+          const a = (i / nRibs) * Math.PI * 2;
+          const og = new THREE.Group();
+          og.position.set(Math.sin(a) * (p.r + 0.01), p.y, Math.cos(a) * (p.r + 0.01));
+          og.rotation.y = a;
+          g.add(og);
+          const hoodD = ring.rad * 1.4;
+          const hood = new THREE.CylinderGeometry(ring.rad * 1.02, ring.rad * 1.10, hoodD, 8);
+          hood.rotateX(Math.PI / 2);
+          this.place(og, hood, ribMat, { y: 0, z: hoodD * 0.14, rx: -tilt * 0.45, baseDark: 0.90 });
+          const rim = new THREE.TorusGeometry(ring.rad * 0.88, ring.rad * 0.24, 5, 10);
+          this.place(og, rim, ribMat, { y: 0, z: hoodD * 0.52, rx: -tilt * 0.45, baseDark: 0.98 });
+          const pane = new THREE.CircleGeometry(ring.rad * 0.70, 10);
+          this.place(og, pane, glass, { y: 0, z: hoodD * 0.54, rx: -tilt * 0.45, shadow: false, baseDark: 0.90 });
+        }
+      }
+    }
+
+    // 4. Krönende Laterne (gestufter Sockel, schlanke 8-Säulen-Galerie, Bogenfenster, Gesims, Kupfer-Haube, Goldkreuz)
     if (opts.lantern !== false) {
-      const lanY = kH - 0.04;
-      const lanR = Math.max(0.45, R * 0.24);
-      const lanH = Math.max(0.85, kH * 0.30);
+      const lanY = kH - 0.06 * sc;
+      const lanR = Math.max(0.46, R * 0.235);
+      const lanH = Math.max(1.05, kH * 0.36);
 
       // Gestufter Laternen-Sockel
-      this.cyl(g, lanR * 1.24, lanR * 1.32, 0.18, 8, trim, { y: lanY, ry: Math.PI / 8, uv: 1.0, baseDark: 0.86 });
-      this.cyl(g, lanR * 1.12, lanR * 1.18, 0.14, 8, trim, { y: lanY + 0.18, ry: Math.PI / 8, uv: 1.0, baseDark: 0.90 });
+      const base1H = 0.22 * sc;
+      const base2H = 0.16 * sc;
+      this.cyl(g, lanR * 1.26, lanR * 1.38, base1H, 8, trim, { y: lanY, ry: Math.PI / 8, uv: 1.2, baseDark: 0.88 });
+      this.cyl(g, lanR * 1.12, lanR * 1.20, base2H, 8, trim, { y: lanY + base1H, ry: Math.PI / 8, uv: 1.2, baseDark: 0.92 });
 
-      const shaftY = lanY + 0.32;
+      const shaftY = lanY + base1H + base2H;
       // Innerer verglaster Kern (leuchtet nachts warm!)
-      this.cyl(g, lanR * 0.72, lanR * 0.72, lanH, 8, glass, { y: shaftY, ry: Math.PI / 8, shadow: false });
-      // 8 schlanke Säulchen + kleine Bogen-Stürze rundherum
+      this.cyl(g, lanR * 0.68, lanR * 0.68, lanH, 8, glass, { y: shaftY, ry: Math.PI / 8, shadow: false });
+      // 8 schlanke Säulen-Pfeiler + kleine Bogen-Gesimse rundherum
+      const colR = Math.max(0.06, lanR * 0.105);
       for (let i = 0; i < 8; i++) {
         const a = (i / 8) * Math.PI * 2 + Math.PI / 8;
-        this.cyl(g, 0.062, 0.072, lanH, 6, trim, {
-          x: Math.sin(a) * lanR * 0.94,
-          y: shaftY,
-          z: Math.cos(a) * lanR * 0.94,
-          uv: 0.8,
-          baseDark: 0.90,
-        });
+        const cx = Math.sin(a) * lanR * 0.95;
+        const cz = Math.cos(a) * lanR * 0.95;
+        this.cyl(g, colR * 0.88, colR * 1.02, lanH, 6, trim, { x: cx, y: shaftY, z: cz, uv: 1.0, baseDark: 0.92 });
+        this.box(g, colR * 2.4, 0.12 * sc, colR * 2.4, trim, { x: cx, y: shaftY + lanH - 0.12 * sc, z: cz, ry: a, baseDark: 0.96 });
       }
-      // Oberes Gesims der Laterne
-      this.cyl(g, lanR * 1.22, lanR * 1.08, 0.16, 8, trim, { y: shaftY + lanH, ry: Math.PI / 8, uv: 1.0, baseDark: 0.92 });
-      this.cyl(g, lanR * 1.04, lanR * 1.06, 0.12, 8, trim, { y: shaftY + lanH + 0.16, ry: Math.PI / 8, uv: 1.0, baseDark: 0.95 });
+      // Oberes Gesims + kleine Attika der Laterne
+      const topCorn1 = 0.18 * sc;
+      const topCorn2 = 0.14 * sc;
+      this.cyl(g, lanR * 1.28, lanR * 1.08, topCorn1, 8, trim, { y: shaftY + lanH, ry: Math.PI / 8, uv: 1.2, baseDark: 0.94 });
+      this.cyl(g, lanR * 1.02, lanR * 1.06, topCorn2, 8, trim, { y: shaftY + lanH + topCorn1, ry: Math.PI / 8, uv: 1.2, baseDark: 0.96 });
 
       // Geschwungene kleine Kupfer-Haube auf der Laterne
-      const capY = shaftY + lanH + 0.26;
-      const capH = lanR * 1.05;
+      const capY = shaftY + lanH + topCorn1 + topCorn2 - 0.02;
+      const capH = lanR * 1.18;
       const capPts: THREE.Vector2[] = [];
-      for (let i = 0; i <= 6; i++) {
-        const t = i / 6;
-        const rC = Math.max(0.03, lanR * 0.96 * Math.pow(Math.cos(t * Math.PI * 0.5), 0.85));
+      for (let i = 0; i <= 7; i++) {
+        const t = i / 7;
+        const rC = Math.max(0.03, lanR * 0.94 * Math.pow(Math.cos(t * Math.PI * 0.5), 0.82));
         capPts.push(new THREE.Vector2(rC, Math.sin(t * Math.PI * 0.5) * capH));
       }
       const capGeo = new THREE.LatheGeometry(capPts, 12);
-      this.place(g, capGeo, domeMat, { y: capY, baseDark: 0.88, topDark: 1.06 });
+      this.place(g, capGeo, domeMat, { y: capY, baseDark: 0.92, topDark: 1.12 });
 
       // Vergoldeter Knauf + schlankes Kreuz obendrauf
       if (opts.cross !== false) {
         const tipY = capY + capH;
-        this.cyl(g, 0.04, 0.07, 0.14, 6, finMat, { y: tipY });
-        this.place(g, new THREE.SphereGeometry(0.095, 8, 6), finMat, { y: tipY + 0.18 });
-        this.box(g, 0.055, 0.64, 0.055, finMat, { y: tipY + 0.24 });
-        this.box(g, 0.36, 0.055, 0.055, finMat, { y: tipY + 0.64 });
+        const crSc = Math.max(0.95, sc * 0.92);
+        this.cyl(g, 0.045 * crSc, 0.08 * crSc, 0.20 * crSc, 6, finMat, { y: tipY });
+        this.place(g, new THREE.SphereGeometry(0.115 * crSc, 8, 6), finMat, { y: tipY + 0.24 * crSc });
+        this.box(g, 0.068 * crSc, 0.88 * crSc, 0.068 * crSc, finMat, { y: tipY + 0.30 * crSc });
+        this.box(g, 0.48 * crSc, 0.068 * crSc, 0.068 * crSc, finMat, { y: tipY + 0.84 * crSc });
       }
     }
 
@@ -1742,20 +1876,21 @@ export class BauKit {
     this.slopedPrism(g, [opts.transLeft, topR, cz], [0, topR, cz], [-hw, topE, cz - hw], [opts.transLeft, topE, cz - hw], thick, roofMat, tile);
 
     // 2. Durchgehende Firstkappen (Langhaus & Querhaus)
+    const sc = Math.max(0.9, opts.naveW / 3.8);
     const naveLen = opts.naveFront - opts.naveBack;
-    this.box(g, 0.20, 0.16, naveLen + 0.12, ridgeMat, {
+    this.box(g, 0.22 * sc, 0.18 * sc, naveLen + 0.14 * sc, ridgeMat, {
       x: 0,
-      y: topR - 0.04,
+      y: topR - 0.04 * sc,
       z: (opts.naveFront + opts.naveBack) * 0.5,
-      uv: 1.4,
+      uv: 1.6,
       baseDark: 0.90,
     });
     const transLen = opts.transRight - opts.transLeft;
-    this.box(g, transLen + 0.12, 0.16, 0.20, ridgeMat, {
+    this.box(g, transLen + 0.14 * sc, 0.18 * sc, 0.22 * sc, ridgeMat, {
       x: (opts.transRight + opts.transLeft) * 0.5,
-      y: topR - 0.04,
+      y: topR - 0.04 * sc,
       z: cz,
-      uv: 1.4,
+      uv: 1.6,
       baseDark: 0.90,
     });
 
@@ -1767,26 +1902,27 @@ export class BauKit {
       g.add(gg);
 
       const gHalf = opts.naveW * 0.5;
+      const gDepth = 0.28 * sc;
       const tri = new THREE.Shape();
       tri.moveTo(-gHalf, 0);
       tri.lineTo(gHalf, 0);
       tri.lineTo(0, opts.h);
       tri.closePath();
-      const tg = new THREE.ExtrudeGeometry(tri, { depth: 0.26, bevelEnabled: false });
-      tg.translate(0, 0, -0.26);
-      applyTriplanarUV(tg, 1.5);
+      const tg = new THREE.ExtrudeGeometry(tri, { depth: gDepth, bevelEnabled: false });
+      tg.translate(0, 0, -gDepth);
+      applyTriplanarUV(tg, 1.8);
       this.place(gg, tg, gableMat, { baseDark: 0.88, topDark: 0.96 });
 
       // Profilierte Schräggesimse (Giebelrahmen) links & rechts
-      const slopeLen = Math.hypot(hw + 0.06, opts.h + 0.06);
+      const slopeLen = Math.hypot(hw + 0.08 * sc, opts.h + 0.08 * sc);
       const slopeAng = Math.atan2(opts.h, hw);
       for (const side of [-1, 1] as const) {
-        const rake = new THREE.BoxGeometry(slopeLen, 0.20, 0.26);
-        applyWorldBoxUV(rake, slopeLen, 0.20, 0.26, 1.5);
+        const rake = new THREE.BoxGeometry(slopeLen, 0.22 * sc, 0.28 * sc);
+        applyWorldBoxUV(rake, slopeLen, 0.22 * sc, 0.28 * sc, 1.8);
         this.place(gg, rake, trim, {
           x: side * (hw * 0.5),
           y: opts.h * 0.5 + thick * 0.45,
-          z: 0.02,
+          z: 0.03 * sc,
           rz: -side * slopeAng,
           baseDark: 0.90,
           topDark: 1.0,
@@ -1795,20 +1931,20 @@ export class BauKit {
 
       // Kleines rundes Medaillon im Giebelfeld
       if (withMedallion) {
-        const med = new THREE.TorusGeometry(0.24, 0.045, 6, 12);
-        this.place(gg, med, trim, { y: opts.h * 0.42, z: 0.03, baseDark: 0.92 });
+        const med = new THREE.TorusGeometry(0.24 * sc, 0.048 * sc, 6, 12);
+        this.place(gg, med, trim, { y: opts.h * 0.42, z: 0.04 * sc, baseDark: 0.92 });
       }
 
       // Steinkreuz auf der Giebelspitze + kleine Eck-Urnen links/rechts
       if (opts.crosses !== false) {
-        this.box(gg, 0.14, 0.16, 0.14, trim, { y: opts.h + thick * 0.7, z: 0.01 });
-        this.box(gg, 0.08, 0.54, 0.08, trim, { y: opts.h + thick * 0.7 + 0.16, z: 0.01 });
-        this.box(gg, 0.30, 0.075, 0.08, trim, { y: opts.h + thick * 0.7 + 0.48, z: 0.01 });
+        this.box(gg, 0.16 * sc, 0.18 * sc, 0.16 * sc, trim, { y: opts.h + thick * 0.7, z: 0.01 });
+        this.box(gg, 0.085 * sc, 0.56 * sc, 0.085 * sc, trim, { y: opts.h + thick * 0.7 + 0.18 * sc, z: 0.01 });
+        this.box(gg, 0.32 * sc, 0.08 * sc, 0.085 * sc, trim, { y: opts.h + thick * 0.7 + 0.50 * sc, z: 0.01 });
       }
       if (opts.finials !== false) {
         for (const side of [-1, 1] as const) {
-          this.box(gg, 0.18, 0.20, 0.18, trim, { x: side * (gHalf + 0.06), y: 0.08, z: 0.02 });
-          this.cyl(gg, 0.04, 0.075, 0.26, 6, trim, { x: side * (gHalf + 0.06), y: 0.28, z: 0.02 });
+          this.box(gg, 0.20 * sc, 0.22 * sc, 0.20 * sc, trim, { x: side * (gHalf + 0.08 * sc), y: 0.08 * sc, z: 0.02 * sc });
+          this.cyl(gg, 0.045 * sc, 0.085 * sc, 0.30 * sc, 6, trim, { x: side * (gHalf + 0.08 * sc), y: 0.30 * sc, z: 0.02 * sc });
         }
       }
     };
@@ -1822,25 +1958,25 @@ export class BauKit {
     if (opts.dormers) {
       const addDormer = (dx: number, dz: number, ry: number) => {
         const dg = new THREE.Group();
-        dg.position.set(dx, y0 + opts.h * 0.46, dz);
+        dg.position.set(dx, y0 + opts.h * 0.45, dz);
         dg.rotation.y = ry;
         g.add(dg);
-        this.box(dg, 0.42, 0.42, 0.52, trim, { y: -0.08, z: -0.10, uv: 1.2, baseDark: 0.86 });
-        this.box(dg, 0.20, 0.24, 0.05, 'glassDom', { y: 0.04, z: 0.15, shadow: false });
+        this.box(dg, 0.44 * sc, 0.42 * sc, 0.54 * sc, trim, { y: -0.10 * sc, z: -0.10 * sc, uv: 1.4, baseDark: 0.86 });
+        this.box(dg, 0.22 * sc, 0.24 * sc, 0.06 * sc, 'glassDom', { y: 0.03 * sc, z: 0.16 * sc, shadow: false });
         // Kleines Satteldächlein auf der Gaube
         for (const s of [-1, 1] as const) {
-          const hood = new THREE.BoxGeometry(0.32, 0.06, 0.62);
-          this.place(dg, hood, roofMat, { x: s * 0.13, y: 0.40, z: -0.06, rz: -s * 0.55, baseDark: 0.88 });
+          const hood = new THREE.BoxGeometry(0.34 * sc, 0.065 * sc, 0.64 * sc);
+          this.place(dg, hood, roofMat, { x: s * 0.14 * sc, y: 0.38 * sc, z: -0.06 * sc, rz: -s * 0.55, baseDark: 0.88 });
         }
       };
 
-      const frontMid = (cz + hw + opts.naveFront) * 0.5;
-      const frontSpan = (opts.naveFront - (cz + hw)) * 0.28;
+      const frontStart = cz + hw + 0.6 * sc;
+      const frontSpanLen = Math.max(0.5, opts.naveFront - frontStart - 0.6 * sc);
       for (const side of [-1, 1] as const) {
         const xPos = side * (hw * 0.52);
         const ry = side > 0 ? Math.PI / 2 : -Math.PI / 2;
-        addDormer(xPos, frontMid - frontSpan, ry);
-        addDormer(xPos, frontMid + frontSpan, ry);
+        addDormer(xPos, frontStart + frontSpanLen * 0.28, ry);
+        addDormer(xPos, frontStart + frontSpanLen * 0.72, ry);
         // Eine Gaube je Querhaus-Arm (vordere & hintere Schräge)
         const trMid = (hw + opts.transRight) * 0.52;
         addDormer(side * trMid, cz + hw * 0.52, 0);
@@ -1979,60 +2115,68 @@ export class BauKit {
 
     const sz = opts.size;
     const h = opts.h;
+    const sc = Math.max(0.85, sz / 1.24);
     const wall = opts.wallMat ?? 'ashlar';
     const trim = opts.trimMat ?? 'limestoneTrim';
     const roof = opts.roofMat ?? 'terracottaTile';
     const bell = opts.bellMat ?? 'copperRib';
     const fin = opts.finialMat ?? 'gold';
 
-    // 1. Sockel-Gesims & niedrige Brüstung
-    this.cornice(g, { w: sz, d: sz, h: 0.16, overhang: 0.10, y: 0, mat: trim, uv: 1.4 });
-    const baseY = 0.16;
+    // 1. Sockel-Gesims & niedrige Balustrade (offene Baluster wie in der Vorlage!)
+    const baseCornH = 0.18 * sc;
+    this.cornice(g, { w: sz, d: sz, h: baseCornH, overhang: 0.12 * sc, y: 0, mat: trim, uv: 1.6 });
+    const baseY = baseCornH;
     const railH = h * 0.22;
-    this.box(g, sz * 0.94, railH, sz * 0.94, wall, { y: baseY, uv: 1.4, baseDark: 0.84 });
-    this.box(g, sz * 1.02, 0.08, sz * 1.02, trim, { y: baseY + railH, uv: 1.4, baseDark: 0.90 });
-
-    // 2. 4 schlanke Eckpfeiler der offenen Glockenstube + Bogenstürze auf allen 4 Seiten
-    const pierW = sz * 0.24;
+    const pierW = sz * 0.19;
     const off = sz * 0.5 - pierW * 0.5;
+    this.box(g, sz * 0.94, 0.08 * sc, sz * 0.94, wall, { y: baseY, uv: 1.5, baseDark: 0.88 });
+    this.box(g, sz * 1.00, 0.08 * sc, sz * 1.00, trim, { y: baseY + railH, uv: 1.5, baseDark: 0.94 });
+
+    // 2. 4 schlanke Eckpfeiler der offenen Glockenstube + Baluster + hohe Bogenöffnungen auf allen 4 Seiten
     for (const sx of [-off, off]) {
       for (const szp of [-off, off]) {
-        this.box(g, pierW, h, pierW, trim, { x: sx, y: baseY, z: szp, uv: 1.3, baseDark: 0.86, topDark: 0.98 });
+        this.box(g, pierW, h, pierW, trim, { x: sx, y: baseY, z: szp, uv: 1.5, baseDark: 0.90, topDark: 1.0 });
       }
     }
-    const archR = (sz - pierW * 2) * 0.5;
-    const archY = baseY + h - archR - 0.12;
+    const clearW = sz - pierW * 2;
+    const archR = clearW * 0.5;
+    const archY = baseY + h - archR - 0.14 * sc;
     for (let i = 0; i < 4; i++) {
       const a = (i * Math.PI) / 2;
       const ag = new THREE.Group();
       ag.rotation.y = a;
       g.add(ag);
-      this.box(ag, sz - pierW * 1.4, 0.12, pierW * 0.85, trim, { y: baseY + h - 0.12, z: off, uv: 1.2 });
-      const arc = new THREE.TorusGeometry(archR, 0.055, 6, 8, Math.PI);
+      // 3 zierliche Baluster je Seite
+      for (let b = -1; b <= 1; b++) {
+        this.cyl(ag, 0.036 * sc, 0.044 * sc, railH, 5, trim, { x: b * (clearW * 0.28), y: baseY, z: off, baseDark: 0.86 });
+      }
+      this.box(ag, sz - pierW * 1.3, 0.14 * sc, pierW * 0.88, trim, { y: baseY + h - 0.14 * sc, z: off, uv: 1.4 });
+      const arc = new THREE.TorusGeometry(archR, 0.062 * sc, 6, 8, Math.PI);
       this.place(ag, arc, trim, { y: archY, z: off, baseDark: 0.90 });
     }
 
     // 3. Kleine Bronzeglocke hängend in der offenen Glockenstube
-    this.box(g, 0.07, 0.28, 0.07, 'timberDark', { y: baseY + h - 0.34 });
-    this.cyl(g, 0.09, 0.20, 0.30, 8, bell, { y: baseY + railH + (h - railH) * 0.34, baseDark: 0.78 });
+    this.box(g, 0.08 * sc, 0.30 * sc, 0.08 * sc, 'timberDark', { y: baseY + h - 0.38 * sc });
+    this.cyl(g, 0.10 * sc, 0.22 * sc, 0.34 * sc, 8, bell, { y: baseY + railH + (h - railH) * 0.32, baseDark: 0.78 });
 
     // 4. Oberes Gesims + achteckige Terrakotta-Haube mit abwärts laufenden Ziegeln + Spitze
     const topY = baseY + h;
-    this.cornice(g, { w: sz, d: sz, h: 0.20, overhang: 0.12, y: topY, mat: trim, uv: 1.4 });
+    const topCornH = 0.22 * sc;
+    this.cornice(g, { w: sz, d: sz, h: topCornH, overhang: 0.14 * sc, y: topY, mat: trim, uv: 1.6 });
     this.hipEnd(g, {
-      radius: sz * 0.60,
-      h: sz * 0.62,
-      y: topY + 0.20,
+      radius: sz * 0.62,
+      h: sz * 0.66,
+      y: topY + topCornH,
       ry: Math.PI / 8,
       facets: 8,
       arc: Math.PI * 2,
       roofMat: roof,
       ridgeMat: trim,
-      uv: 0.95,
+      uv: 1.1,
     });
-    const tipY = topY + 0.20 + sz * 0.62;
-    this.place(g, new THREE.SphereGeometry(0.065, 6, 6), fin, { y: tipY + 0.05 });
-    this.box(g, 0.035, 0.28, 0.035, fin, { y: tipY + 0.08 });
+    const tipY = topY + topCornH + sz * 0.66;
+    this.place(g, new THREE.SphereGeometry(0.075 * sc, 6, 6), fin, { y: tipY + 0.06 * sc });
+    this.box(g, 0.042 * sc, 0.34 * sc, 0.042 * sc, fin, { y: tipY + 0.10 * sc });
     return g;
   }
 
@@ -2069,6 +2213,330 @@ export class BauKit {
   /** Flankierender Glockenturm-Aufsatz (Standard-Wrapper für `renaissanceTurret`). */
   bellTurret(parent: THREE.Object3D, x: number, y: number, z: number, size: number, h: number) {
     this.renaissanceTurret(parent, { x, y, z, size, h });
+  }
+
+  /**
+   * Geschwungene Renaissance-Volute / Konsol-Stütze (verbindet das höhere Mittelschiff
+   * harmonisch mit den niedrigeren Seitenschiffen oder Glockenturm-Unterbauten).
+   * Verläuft in lokalem +X (nach außen) und +Y (von 0 bis `h`). `side = 1` (+X) oder `-1` (-X).
+   */
+  volute(
+    parent: THREE.Object3D,
+    opts: {
+      w: number;
+      h: number;
+      depth?: number;
+      x: number;
+      y: number;
+      z: number;
+      side?: 1 | -1;
+      ry?: number;
+      mat?: BauMatKey;
+      trimMat?: BauMatKey;
+    },
+  ): THREE.Group {
+    const g = new THREE.Group();
+    g.position.set(opts.x, opts.y, opts.z);
+    if (opts.ry) g.rotation.y = opts.ry;
+    parent.add(g);
+
+    const sx = opts.side ?? 1;
+    const w = opts.w;
+    const h = opts.h;
+    const d = opts.depth ?? 0.36;
+    const mat = opts.mat ?? 'ashlar';
+    const trim = opts.trimMat ?? 'limestoneTrim';
+
+    const shape = new THREE.Shape();
+    shape.moveTo(0, 0);
+    shape.lineTo(sx * w, 0);
+    shape.lineTo(sx * w, h * 0.14);
+    shape.bezierCurveTo(sx * w * 0.72, h * 0.16, sx * w * 0.56, h * 0.56, sx * w * 0.16, h * 0.88);
+    shape.lineTo(0, h);
+    shape.closePath();
+
+    const geo = new THREE.ExtrudeGeometry(shape, { depth: d, bevelEnabled: false, curveSegments: 8 });
+    geo.translate(0, 0, -d * 0.5);
+    applyTriplanarUV(geo, 1.5);
+    this.place(g, geo, mat, { baseDark: 0.86, topDark: 0.98 });
+
+    // Zier-Schnecke unten außen & Deckleiste oben
+    const curl = new THREE.CylinderGeometry(h * 0.11, h * 0.11, d + 0.08, 10);
+    curl.rotateX(Math.PI / 2);
+    this.place(g, curl, trim, { x: sx * (w - h * 0.12), y: h * 0.12, baseDark: 0.92 });
+    return g;
+  }
+
+  // ── Platz-Baukasten (Domplatz, Kathedrale, Tempel, Rathaus) ───────────────
+
+  /**
+   * Steinplatten-Terrasse / Vorplatz-Platte (abgefast) mit sauberer Welt-UV und optionaler
+   * heller Randbordüre (`curb`).
+   */
+  plazaSlab(
+    parent: THREE.Object3D,
+    opts: {
+      w: number;
+      d: number;
+      h: number;
+      bevel?: number;
+      x?: number;
+      y?: number;
+      z?: number;
+      mat?: BauMatKey;
+      curbMat?: BauMatKey;
+      curb?: boolean;
+      uv?: number;
+      shadow?: boolean;
+    },
+  ): THREE.Group {
+    const g = new THREE.Group();
+    g.position.set(opts.x ?? 0, opts.y ?? 0, opts.z ?? 0);
+    parent.add(g);
+
+    const mat = opts.mat ?? 'stonePad';
+    const bev = opts.bevel ?? 0.35;
+    const uv = opts.uv ?? 2.6;
+    if (opts.curb) {
+      this.chamferBox(g, opts.w + 0.24, Math.max(0.06, opts.h - 0.02), opts.d + 0.24, bev + 0.08, opts.curbMat ?? 'limestoneTrim', {
+        y: 0,
+        uv: uv * 0.85,
+        baseDark: 0.82,
+        topDark: 0.96,
+        shadow: opts.shadow,
+      });
+    }
+    this.chamferBox(g, opts.w, opts.h, opts.d, bev, mat, {
+      y: 0,
+      uv,
+      baseDark: 0.80,
+      topDark: 1.02,
+      shadow: opts.shadow,
+    });
+    return g;
+  }
+
+  /** Quadratischer Steinpfeiler mit auskragender Deckplatte (für Brüstungen, Treppen & Plätze). */
+  plazaPier(
+    parent: THREE.Object3D,
+    x: number,
+    y: number,
+    z: number,
+    opts: { w?: number; h?: number; mat?: BauMatKey; capMat?: BauMatKey } = {},
+  ) {
+    const w = opts.w ?? 0.56;
+    const h = opts.h ?? 0.72;
+    const mat = opts.mat ?? 'limestoneTrim';
+    const cap = opts.capMat ?? 'limestoneTrim';
+    this.box(parent, w, h, w, mat, { x, y, z, uv: 1.5, baseDark: 0.84, topDark: 0.96 });
+    this.box(parent, w + 0.12, 0.12, w + 0.12, cap, { x, y: y + h, z, uv: 1.5, baseDark: 0.94, topDark: 1.0 });
+  }
+
+  /**
+   * Niedrige umlaufende Platz-Brüstungsmauer entlang einer Punktliste `[x, z]`
+   * mit überstehender Stein-Abdeckplatte und optionalen Eckpfeilern.
+   */
+  plazaParapet(
+    parent: THREE.Object3D,
+    points: ReadonlyArray<[number, number]>,
+    opts: {
+      y: number;
+      h?: number;
+      thickness?: number;
+      wallMat?: BauMatKey;
+      capMat?: BauMatKey;
+      piers?: boolean;
+      pierHeight?: number;
+      pierWidth?: number;
+    },
+  ) {
+    const h = opts.h ?? 0.56;
+    const th = opts.thickness ?? 0.34;
+    const wall = opts.wallMat ?? 'ashlar';
+    const cap = opts.capMat ?? 'limestoneTrim';
+    const pierH = opts.pierHeight ?? h + 0.14;
+    const pierW = opts.pierWidth ?? th + 0.22;
+
+    for (let i = 0; i < points.length - 1; i++) {
+      const [x1, z1] = points[i];
+      const [x2, z2] = points[i + 1];
+      const dx = x2 - x1;
+      const dz = z2 - z1;
+      const len = Math.hypot(dx, dz);
+      if (len < 0.08) continue;
+      const ry = Math.atan2(dx, dz);
+      const mx = (x1 + x2) * 0.5;
+      const mz = (z1 + z2) * 0.5;
+      this.box(parent, th, h, len, wall, { x: mx, y: opts.y, z: mz, ry, uv: 1.8, baseDark: 0.82, topDark: 0.96 });
+      this.box(parent, th + 0.12, 0.11, len + 0.10, cap, { x: mx, y: opts.y + h, z: mz, ry, uv: 1.8, baseDark: 0.94, topDark: 1.0 });
+    }
+    if (opts.piers !== false) {
+      for (const [px, pz] of points) {
+        this.plazaPier(parent, px, opts.y, pz, { w: pierW, h: pierH, mat: cap, capMat: cap });
+      }
+    }
+  }
+
+  /**
+   * Monumentale Freitreppe vor einem Portal (+Z abwärts) mit optionalen abgestuften Treppenwangen
+   * & Eingangspfeilern (für Dom, Kathedrale, Tempel, Rathaus).
+   */
+  grandStairs(
+    parent: THREE.Object3D,
+    opts: {
+      w: number;
+      h: number;
+      depth: number;
+      count: number;
+      x?: number;
+      y?: number;
+      z: number;
+      stepMat?: BauMatKey;
+      cheekMat?: BauMatKey;
+      spread?: number;
+      cheeks?: boolean;
+    },
+  ): THREE.Group {
+    const g = new THREE.Group();
+    g.position.set(opts.x ?? 0, opts.y ?? 0, opts.z);
+    parent.add(g);
+
+    const sm = opts.stepMat ?? 'limestoneTrim';
+    const cm = opts.cheekMat ?? 'limestoneTrim';
+    const sh = opts.h / opts.count;
+    const sd = opts.depth / opts.count;
+    const spread = opts.spread ?? 0.14;
+
+    for (let i = 0; i < opts.count; i++) {
+      const stepH = sh * (opts.count - i);
+      const stepZ = i * sd;
+      const stepW = opts.w + (opts.cheeks ? 0 : i * spread);
+      this.box(g, stepW, stepH, sd + 0.04, sm, {
+        y: 0,
+        z: stepZ + sd * 0.5,
+        uv: 1.8,
+        baseDark: 0.84,
+        topDark: 1.0,
+      });
+    }
+
+    if (opts.cheeks) {
+      const cw = 0.48;
+      for (const sx of [-1, 1] as const) {
+        const cx = sx * (opts.w * 0.5 + cw * 0.5);
+        // Abgestufte Wangenmauer + Abschluss-Pfeiler am Fuß der Treppe
+        this.box(g, cw, opts.h + 0.30, opts.depth * 0.52, cm, { x: cx, y: 0, z: opts.depth * 0.26, uv: 1.6, baseDark: 0.84 });
+        this.box(g, cw + 0.10, 0.10, opts.depth * 0.56, cm, { x: cx, y: opts.h + 0.30, z: opts.depth * 0.26, uv: 1.6, baseDark: 0.94 });
+        this.box(g, cw, opts.h * 0.55 + 0.24, opts.depth * 0.54, cm, { x: cx, y: 0, z: opts.depth * 0.74, uv: 1.6, baseDark: 0.84 });
+        this.plazaPier(g, cx, 0, opts.depth - 0.16, { w: cw + 0.10, h: opts.h * 0.55 + 0.30, mat: cm, capMat: cm });
+      }
+    }
+    return g;
+  }
+
+  /**
+   * Klassische Hof- & Platzlaterne (Steinsockel, schlanker schmiedeeiserner Mast, verglaste Laterne
+   * mit warmem Nachtlicht via `glassDom`, Kupfer-Haube). Teilt nur gemeinsame Materialien → 0 Extra-Drawcalls!
+   */
+  plazaLantern(
+    parent: THREE.Object3D,
+    opts: {
+      x: number;
+      y: number;
+      z: number;
+      h?: number;
+      withPedestal?: boolean;
+    },
+  ): THREE.Group {
+    const g = new THREE.Group();
+    g.position.set(opts.x, opts.y, opts.z);
+    parent.add(g);
+
+    const totalH = opts.h ?? 2.75;
+    let baseY = 0;
+    if (opts.withPedestal !== false) {
+      const pedH = 0.55;
+      this.box(g, 0.42, pedH, 0.42, 'limestoneTrim', { y: 0, uv: 1.2, baseDark: 0.82 });
+      this.box(g, 0.48, 0.08, 0.48, 'limestoneTrim', { y: pedH, uv: 1.2, baseDark: 0.92 });
+      baseY = pedH + 0.08;
+    }
+
+    const poleH = Math.max(0.75, totalH - baseY - 0.50);
+    this.cyl(g, 0.060, 0.085, 0.18, 6, 'iron', { y: baseY, baseDark: 0.80 });
+    this.cyl(g, 0.038, 0.052, poleH, 6, 'iron', { y: baseY + 0.16, baseDark: 0.84 });
+    const headY = baseY + 0.16 + poleH;
+    // Laternen-Sockel, verglastes Gehäuse (leuchtet nachts warm), 4 Eckstreben & Haube
+    this.cyl(g, 0.17, 0.08, 0.09, 6, 'iron', { y: headY, baseDark: 0.84 });
+    this.cyl(g, 0.15, 0.12, 0.30, 6, 'glassDom', { y: headY + 0.09, shadow: false, baseDark: 1.0 });
+    for (let i = 0; i < 4; i++) {
+      const a = (i / 4) * Math.PI * 2 + Math.PI / 4;
+      this.box(g, 0.022, 0.32, 0.022, 'iron', { x: Math.sin(a) * 0.15, y: headY + 0.08, z: Math.cos(a) * 0.15, shadow: false });
+    }
+    this.cyl(g, 0.035, 0.21, 0.15, 6, 'copperRib', { y: headY + 0.39, baseDark: 0.90 });
+    this.place(g, new THREE.SphereGeometry(0.048, 6, 5), 'gold', { y: headY + 0.56, shadow: false });
+    return g;
+  }
+
+  /** Klassischer steinerner Platz-Poller (Sockel, achteckiger Schaft, Kugelkopf). */
+  plazaBollard(parent: THREE.Object3D, x: number, y: number, z: number, h = 0.86) {
+    this.box(parent, 0.32, 0.14, 0.32, 'limestoneTrim', { x, y, z, uv: 1.0, baseDark: 0.80 });
+    this.cyl(parent, 0.105, 0.13, h - 0.26, 8, 'limestoneTrim', { x, y: y + 0.14, z, uv: 1.0, baseDark: 0.86, topDark: 0.96 });
+    this.cyl(parent, 0.13, 0.12, 0.06, 8, 'limestoneTrim', { x, y: y + h - 0.14, z, uv: 1.0, baseDark: 0.90 });
+    this.place(parent, new THREE.SphereGeometry(0.115, 7, 6), 'limestoneTrim', { x, y: y + h - 0.02, z, baseDark: 0.92 });
+  }
+
+  /**
+   * Klassischer achteckiger Renaissance-Platzbrunnen (gestufter Sockel, Steinbecken mit Rand,
+   * ruhige Wasserfläche, Mittelsäule mit Brunnenschale & Spitze).
+   */
+  plazaFountain(
+    parent: THREE.Object3D,
+    opts: { x: number; y: number; z: number; radius?: number },
+  ): THREE.Group {
+    const g = new THREE.Group();
+    g.position.set(opts.x, opts.y, opts.z);
+    parent.add(g);
+
+    const R = opts.radius ?? 1.45;
+    // Gestufter Sockel
+    this.cyl(g, R * 1.18, R * 1.24, 0.14, 8, 'stonePad', { y: 0, ry: Math.PI / 8, uv: 2.0, baseDark: 0.82 });
+    // Becken-Außenwand (8 gerade Segmente um hohles Wasserbecken)
+    const wallH = 0.56;
+    const apothem = R * Math.cos(Math.PI / 8);
+    const sideLen = 2 * R * Math.sin(Math.PI / 8) + 0.08;
+    for (let i = 0; i < 8; i++) {
+      const a = (i / 8) * Math.PI * 2;
+      this.box(g, sideLen, wallH, 0.22, 'ashlar', {
+        x: Math.sin(a) * apothem,
+        y: 0.14,
+        z: Math.cos(a) * apothem,
+        ry: a,
+        uv: 1.4,
+        baseDark: 0.84,
+      });
+      this.box(g, sideLen + 0.08, 0.09, 0.30, 'limestoneTrim', {
+        x: Math.sin(a) * apothem,
+        y: 0.14 + wallH,
+        z: Math.cos(a) * apothem,
+        ry: a,
+        uv: 1.4,
+        baseDark: 0.94,
+      });
+    }
+    // Wasserfläche im Becken
+    const waterDisc = new THREE.CircleGeometry(R * 0.92, 8);
+    waterDisc.rotateX(-Math.PI / 2);
+    this.place(g, waterDisc, 'water', { y: 0.14 + wallH - 0.06, ry: Math.PI / 8, shadow: false, baseDark: 0.96 });
+
+    // Mittlere Brunnensäule + geschwungene Schale + Spitze
+    this.cyl(g, 0.24, 0.34, 0.92, 8, 'limestoneTrim', { y: 0.14, uv: 1.2, baseDark: 0.84 });
+    this.cyl(g, R * 0.44, 0.20, 0.22, 8, 'limestoneTrim', { y: 1.04, uv: 1.2, baseDark: 0.90 });
+    const topWater = new THREE.CircleGeometry(R * 0.38, 8);
+    topWater.rotateX(-Math.PI / 2);
+    this.place(g, topWater, 'water', { y: 1.27, shadow: false });
+    this.cyl(g, 0.09, 0.16, 0.48, 8, 'limestoneTrim', { y: 1.24, uv: 1.0, baseDark: 0.90 });
+    this.place(g, new THREE.SphereGeometry(0.11, 7, 6), 'gold', { y: 1.78, shadow: false });
+    return g;
   }
 
   // ── Moderne Fassaden- & Technik-Bauteile (Epoche 7–9) ─────────────────────

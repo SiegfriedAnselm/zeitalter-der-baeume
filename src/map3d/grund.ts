@@ -136,10 +136,10 @@ const HALL_R = mapSlots.find((x) => x.id === 'k_hall')?.size ?? 6;
 const S = MAP_R / 112;
 const angleOf = (x: number, z: number) => ((Math.atan2(x, -z) * 180) / Math.PI + 360) % 360;
 
-// Vorberechnete Platz-Positionen für schnelles Abflachen der Bodenwellen unter Gebäuden
+// Vorberechnete Platz-Positionen für schnelles Abflachen der Bodenwellen unter Gebäuden (inkl. freiem Hof/Platz)
 const flatSlots = mapSlots.map((s) => {
   const p = polar(s.angle, s.radius);
-  return { x: p.x, z: p.z, r: s.size + 1.8 };
+  return { x: p.x, z: p.z, r: s.size + (s.free ?? 0) + 1.8 };
 });
 
 /**
@@ -625,10 +625,11 @@ export function updateSplatMask(
         radial(sCtx, p.x, p.z, s.def.size * 0.42, s.def.size * 1.08, 0.42);
         radial(aCtx, p.x, p.z, s.def.size * 0.28, s.def.size * 0.96, 0.36);
       } else if (bauYardSlots?.has(s.def.id) && s.def.id === 'r_dome') {
-        // Dom (?bau=1): sanfte Boden-Kontakt-AO direkt um Terrasse & Apsiden für feste Bodenhaftung
-        radial(dCtx, p.x, p.z, s.def.size * 0.62, s.def.size * 1.28, 0.64);
-        radial(sCtx, p.x, p.z, s.def.size * 0.50, s.def.size * 1.06, 0.34);
-        radial(aCtx, p.x, p.z, s.def.size * 0.48, s.def.size * 1.06, 0.50);
+        // Dom (?bau=1): sanfte Boden-Kontakt-AO direkt um Terrasse & Domplatz (size + free)
+        const outerR = s.def.size + (s.def.free ?? 0);
+        radial(dCtx, p.x, p.z, outerR * 0.62, outerR * 1.06, 0.42);
+        radial(sCtx, p.x, p.z, outerR * 0.56, outerR * 0.98, 0.22);
+        radial(aCtx, p.x, p.z, s.def.size * 0.66, outerR * 1.02, 0.48);
       } else {
         radial(dCtx, p.x, p.z, s.def.size * 0.65, s.def.size * 1.42, 0.72);
         radial(sCtx, p.x, p.z, s.def.size * 0.45, s.def.size * 1.05, 0.36);

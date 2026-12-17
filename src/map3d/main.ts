@@ -283,7 +283,7 @@ function render(rawLayout: MapLayout) {
 
     // Phase 6.6 Probe (?bau=1): Gebäude im Code auf ihren Plätzen statt KI-Modell
     if (s.status === 'built' && bauMode && bauSys && hasBauSlot(s.def.id)) {
-      const obj = buildBauSlot(bauSys, s.def.id, s.def.size, s.level, daylight, anims);
+      const obj = buildBauSlot(bauSys, s.def.id, s.def.size, s.level, daylight, anims, s.def.free ?? 0);
       if (obj) {
         obj.position.set(p.x, y, p.z);
         face(obj, s.def.angle, s.def.radius);
@@ -716,9 +716,9 @@ async function waitReady() {
   if (ki) await ki.waitForIdle();
   syncKiHolders(true);
 }
-function measureBauSlot(slotId: string, size: number, level = 3) {
+function measureBauSlot(slotId: string, size: number, level = 3, free = 0) {
   if (!bauSys || !hasBauSlot(slotId)) return null;
-  const obj = buildBauSlot(bauSys, slotId, size, level, daylight, []);
+  const obj = buildBauSlot(bauSys, slotId, size, level, daylight, [], free);
   if (!obj) return null;
   let meshes = 0;
   let triangles = 0;

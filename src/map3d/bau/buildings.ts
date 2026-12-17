@@ -12,11 +12,26 @@ import { BauKit, hash01 } from './kit';
 
 export type BauBuildingId = 'holzfaeller' | 'schmiede' | 'dom' | 'rechenzentrum';
 
+export interface BauPlazaContext {
+  /** Fußabdruck-Radius des Gebäudes laut map.ts (z. B. 14 m beim Dom). */
+  size: number;
+  /** Freier Ring laut map.ts (z. B. 8 m beim Dom). */
+  free: number;
+  /** Tatsächlicher Ziel-Radius des skalierten Gebäudes (`size * levelScale(level)`). */
+  buildingRadius: number;
+  /** Skalierungsfaktor des Gebäudes von lokalen Einheiten auf Weltmeter. */
+  buildingScale: number;
+  /** Maximal erlaubter Außenradius (`size + free`). Nichts im Platz darf darüber hinausragen. */
+  maxRadius: number;
+}
+
 export interface BauProbeSpec {
   id: BauBuildingId;
   slotId: string;
   age: number;
   build: (kit: BauKit, daylight: DaylightState, anims: Anim[]) => THREE.Group;
+  /** Optionaler eigenständiger Platz/Vorhof im freien Ring (`free`), unabhängig vom Gebäude skaliert. */
+  buildPlaza?: (kit: BauKit, ctx: BauPlazaContext, daylight: DaylightState, anims: Anim[]) => THREE.Group;
 }
 
 // ── 1. Holzfällerplatz (Epoche 1, Urzeit) ────────────────────────────────────
@@ -368,303 +383,265 @@ function buildSchmiede(kit: BauKit, daylight: DaylightState, anims: Anim[]): THR
 }
 
 // ── 3. Dom – Wunder (Epoche 6, Renaissance) ──────────────────────────────────
-// Vorlage: majestätische Renaissance-Kreuzbasilika (langes lateinisches Kreuz) aus hellem
-// Kalk-/Sandstein-Quaderwerk auf profiliertem Steinplatten-Vorplatz mit Brüstungsmäuerchen und
-// breiter Freitreppe, klassischer 4-Säulen-Portikus mit Dreiecksgiebel, Rosettenfenster,
-// zwei schlanke Glockentürmchen mit Terrakotta-Hauben, sauberes Kreuz-Satteldach mit 45°-Kehlen,
-// Seitenschiffe mit Pultdächern, 3 halbachteckige Apsiden mit Facettendächern, hoher achteckiger
-// Tambour mit gepaarten Säulen & tiefen Rundbogenfenstern, hohe schlanke Spitzbogen-Kuppel aus
-// patiniertem Kupfer (16 Rippen, ohne dunkle Okuli-Punkte), Laterne & vergoldetes Kreuz.
+// Vorlage: majestätische Renaissance-Kreuzbasilika (langes lateinisches Kreuz, Ø 28 m Gebäude +
+// eigenständiger 44-m-Domplatz im freien Ring) aus hellem Kalk-/Sandstein-Quaderwerk auf
+// konturfolgender Steinplatten-Terrasse mit Brüstungsmäuerchen, breiter Freitreppe, Laternen,
+// Pollern und zwei symmetrischen Renaissance-Brunnen; klassischer 4-Säulen-Portikus mit Relief-Giebel,
+// Kassetten-Hauptportal, 12-speichiges Rosettenfenster, geschwungene Renaissance-Voluten,
+// zwei stolze flankierende Glockentürme vorn, 4-jochige Seitenschiffe mit Pultdächern, 5-jochiger
+// Obergaden, sauberes Kreuz-Satteldach mit 45°-Kehlen und Dachgauben, 3 halbachteckige Apsiden,
+// hoher achteckiger Tambour mit gepaarten Ecksäulen & verkröpftem Gebälk, hohe schlanke
+// Spitzbogen-Kuppel aus patiniertem Kupfer (16 Rippen + 2 Ringe plastischer Lukarnen), Laterne & Goldkreuz.
+
+const DOM_TERRACE_H = 0.68;
 
 function buildDom(kit: BauKit): THREE.Group {
   const g = new THREE.Group();
 
-  const plazaH = 0.40;
-  const plinthH = 0.46;
-  const wallBaseY = plazaH + plinthH; // 0.86
+  const terraceH = DOM_TERRACE_H;
+  const plinthH = 0.78;
+  const wallBaseY = terraceH + plinthH; // 1.46 m
 
-  // Grundmaße des langen lateinischen Kreuzes (Langhaus- & Querhausbreite identisch → saubere 45°-Kehlen!)
-  const naveW = 3.80;
-  const transD = 3.80;
-  const crossZ = -1.60;
-  const frontZ = 5.45;
-  const rearZ = -4.95;
-  const transHalfW = 4.95;
-  const naveH = 4.55;
-  const eavesY = wallBaseY + naveH; // 5.41
-  const roofH = 1.42;
-  const ridgeY = eavesY + roofH; // 6.83
+  // Grundmaße des langen lateinischen Kreuzes direkt in echten Metern (Fußabdruck-Radius ≈ 14,0 m → Ø 28 m!)
+  const naveW = 6.20;
+  const transD = 6.20; // identisch mit naveW → exakte 45°-Kehlen im Kreuzdach
+  const crossZ = -3.30;
+  const frontZ = 11.65;
+  const rearZ = -10.85;
+  const transHalfW = 8.40;
+  const naveH = 8.45;
+  const eavesY = wallBaseY + naveH; // 9.91 m
+  const roofH = 2.35;
+  const ridgeY = eavesY + roofH; // 12.26 m
 
-  const aisleW = 1.76;
-  const aisleH = 2.38;
-  const towerBayD = 1.62;
-  const towerBayH = 3.12; // Turm-Unterbau an den vorderen Fassadenecken
-  const towerBayBackZ = frontZ - towerBayD; // 3.83
-  const transFrontZ = crossZ + transD * 0.5; // 0.30
-  const transBackZ = crossZ - transD * 0.5; // -3.50
+  const aisleW = 2.85;
+  const aisleH = 4.30;
+  const towerBayW = 3.10;
+  const towerBayD = 2.65;
+  const towerBayH = 5.55; // stolzer Turm-Unterbau bündig an der Hauptfassade
+  const towerBayBackZ = frontZ - towerBayD; // 9.00
+  const transFrontZ = crossZ + transD * 0.5; // -0.20
+  const transBackZ = crossZ - transD * 0.5; // -6.40
 
-  // ── 1. Konturfolgender Platz aus Steinplatten, niedriges Brüstungsmäuerchen & Freitreppe ──
-  // Haupt-Vorplatz & Langhaus-Terrasse (etwas breiter vorn wie in der Vorlage)
-  kit.chamferBox(g, 9.8, plazaH + 0.16, 7.6, 0.40, 'stonePad', { y: -0.16, z: 3.45, uv: 2.3, baseDark: 0.78, topDark: 1.02 });
-  // Querhaus- & Apsiden-Terrasse (fasst beide Seitenapsiden sauber ein)
-  kit.chamferBox(g, 13.8, plazaH + 0.16, 5.7, 0.85, 'stonePad', { y: -0.16, z: crossZ, uv: 2.3, baseDark: 0.78, topDark: 1.02 });
-  // Chor-Apsis-Terrasse hinten
-  kit.chamferBox(g, 6.2, plazaH + 0.16, 3.2, 0.75, 'stonePad', { y: -0.16, z: -5.35, uv: 2.3, baseDark: 0.78, topDark: 1.02 });
-  // Gepflasterter Zugangsweg vor der Freitreppe (innerhalb der Slot-Größe)
-  kit.box(g, 4.05, 0.14, 1.65, 'stonePad', { y: -0.06, z: 7.56, uv: 1.9, baseDark: 0.88, topDark: 1.02, shadow: false });
+  // ── 1. Hauptkörper: Langhaus & Querhaus mit Sockel, Fundament-Schürze & Gesimsen ──
+  const naveD = frontZ - rearZ; // 22.50 m
+  const naveCenterZ = (frontZ + rearZ) * 0.5; // +0.40 m
+  const transW = transHalfW * 2; // 16.80 m
+  const midCorniceY = wallBaseY + 5.84; // 7.30 m (sauber über den Seitenschiff-Pultdächern)
 
-  // Umlaufendes niedriges Brüstungsmäuerchen mit Deckplatten & Eckpfeilern (wie Vorlage)
-  const addParapet = (x1: number, z1: number, x2: number, z2: number) => {
-    const dx = x2 - x1;
-    const dz = z2 - z1;
-    const len = Math.hypot(dx, dz);
-    if (len < 0.1) return;
-    const ry = Math.atan2(dx, dz);
-    const mx = (x1 + x2) * 0.5;
-    const mz = (z1 + z2) * 0.5;
-    kit.box(g, 0.22, 0.34, len, 'ashlar', { x: mx, y: plazaH, z: mz, ry, uv: 1.4, baseDark: 0.84 });
-    kit.box(g, 0.30, 0.08, len + 0.08, 'limestoneTrim', { x: mx, y: plazaH + 0.34, z: mz, ry, uv: 1.6, baseDark: 0.94 });
-  };
-  const addPier = (px: number, pz: number) => {
-    kit.box(g, 0.34, 0.44, 0.34, 'limestoneTrim', { x: px, y: plazaH, z: pz, uv: 1.4, baseDark: 0.88 });
-    kit.box(g, 0.40, 0.08, 0.40, 'limestoneTrim', { x: px, y: plazaH + 0.44, z: pz, uv: 1.4, baseDark: 0.96 });
-  };
-  for (const sx of [-1, 1] as const) {
-    // Vorderkante links & rechts der Freitreppe
-    addParapet(sx * 2.15, 7.12, sx * 4.74, 7.12);
-    addPier(sx * 2.15, 7.12);
-    addPier(sx * 4.74, 7.12);
-    // Seitenkante entlang des Langhauses bis zum Querhaus
-    addParapet(sx * 4.74, 7.12, sx * 4.74, 1.15);
-    addPier(sx * 4.74, 1.15);
-    // Stufe hinaus um die Querhaus-Apsis
-    addParapet(sx * 4.74, 1.15, sx * 6.72, 1.15);
-    addParapet(sx * 6.72, 1.15, sx * 6.72, -4.30);
-    addPier(sx * 6.72, 0.45);
-    addPier(sx * 6.72, -3.70);
-    addParapet(sx * 6.72, -4.30, sx * 3.00, -4.30);
-    addParapet(sx * 3.00, -4.30, sx * 3.00, -6.82);
-  }
-  addParapet(-3.00, -6.82, 3.00, -6.82);
-
-  // Breite 5-stufige Freitreppe vorn zur Stadtmitte (+Z)
-  kit.steps(g, 4.05, plazaH + 0.16, 1.25, 5, 'limestoneTrim', 0, -0.02, 6.26);
-
-  // ── 2. Hauptkörper: Langhaus & Querhaus mit umlaufendem Sockel & Gesimsen ──
-  const naveD = frontZ - rearZ; // 10.40
-  const naveCenterZ = (frontZ + rearZ) * 0.5; // +0.25
-  const transW = transHalfW * 2; // 9.90
-  const midCorniceY = wallBaseY + 3.00; // 3.86 (über den Seitenschiffdächern)
-
-  // Umlaufender Sockel unter Lang- und Querhaus
-  kit.box(g, naveW + 0.34, plinthH, naveD + 0.34, 'limestoneTrim', { y: plazaH, z: naveCenterZ, uv: 1.6, baseDark: 0.76 });
-  kit.box(g, transW + 0.34, plinthH, transD + 0.34, 'limestoneTrim', { y: plazaH, z: crossZ, uv: 1.6, baseDark: 0.76 });
+  // Fundament-Schürze (y = 0..terraceH) + kräftiger umlaufender Sockel unter Lang- und Querhaus
+  kit.box(g, naveW + 0.52, terraceH + plinthH, naveD + 0.52, 'limestoneTrim', { y: 0, z: naveCenterZ, uv: 2.0, baseDark: 0.74 });
+  kit.box(g, transW + 0.52, terraceH + plinthH, transD + 0.52, 'limestoneTrim', { y: 0, z: crossZ, uv: 2.0, baseDark: 0.74 });
 
   // Hauptwände aus hellem Kalkstein-Quaderwerk (ashlar)
-  kit.box(g, naveW, naveH, naveD, 'ashlar', { y: wallBaseY, z: naveCenterZ, uv: 1.55, baseDark: 0.86, topDark: 0.99 });
-  kit.box(g, transW, naveH, transD, 'ashlar', { y: wallBaseY, z: crossZ, uv: 1.55, baseDark: 0.86, topDark: 0.99 });
+  kit.box(g, naveW, naveH, naveD, 'ashlar', { y: wallBaseY, z: naveCenterZ, uv: 2.1, baseDark: 0.86, topDark: 0.99 });
+  kit.box(g, transW, naveH, transD, 'ashlar', { y: wallBaseY, z: crossZ, uv: 2.1, baseDark: 0.86, topDark: 0.99 });
 
   // Mittelgesims (trennt Seitenschiffdach vom Obergaden) & kräftiges Traufgesims oben
-  kit.cornice(g, { w: naveW, d: naveD, h: 0.18, overhang: 0.13, y: midCorniceY, z: naveCenterZ, stepped: false, uv: 1.8 });
-  kit.cornice(g, { w: transW, d: transD, h: 0.18, overhang: 0.13, y: midCorniceY, z: crossZ, stepped: false, uv: 1.8 });
-  kit.cornice(g, { w: naveW, d: naveD, h: 0.24, overhang: 0.18, y: eavesY - 0.22, z: naveCenterZ, stepped: true, uv: 1.8 });
-  kit.cornice(g, { w: transW, d: transD, h: 0.24, overhang: 0.18, y: eavesY - 0.22, z: crossZ, stepped: true, uv: 1.8 });
+  kit.cornice(g, { w: naveW, d: naveD, h: 0.28, overhang: 0.20, y: midCorniceY, z: naveCenterZ, stepped: false, uv: 2.2 });
+  kit.cornice(g, { w: transW, d: transD, h: 0.28, overhang: 0.20, y: midCorniceY, z: crossZ, stepped: false, uv: 2.2 });
+  kit.cornice(g, { w: naveW, d: naveD, h: 0.38, overhang: 0.28, y: eavesY - 0.34, z: naveCenterZ, stepped: true, uv: 2.2 });
+  kit.cornice(g, { w: transW, d: transD, h: 0.38, overhang: 0.28, y: eavesY - 0.34, z: crossZ, stepped: true, uv: 2.2 });
 
-  // ── 3. Seitenschiffe, vordere Eck-Turmbauten & hintere Seitenkapellen ──
-  const mainAisleD = towerBayBackZ - transFrontZ; // 3.53
-  const mainAisleZ = (towerBayBackZ + transFrontZ) * 0.5; // 2.065
-  const clereY = midCorniceY + 0.18; // 4.04
+  // ── 2. Lange 4-jochige Seitenschiffe, vordere Eck-Turmpavillons & hintere Seitenkapellen ──
+  const mainAisleD = towerBayBackZ - transFrontZ; // 9.20 m → 4 großzügige Bogen-Joche wie in der Vorlage!
+  const mainAisleZ = (towerBayBackZ + transFrontZ) * 0.5; // +4.40 m
+  const clereY = midCorniceY + 0.28; // 7.58 m
 
   for (const sx of [-1, 1] as const) {
     const aisleCenterX = sx * (naveW * 0.5 + aisleW * 0.5);
     const aisleOutX = sx * (naveW * 0.5 + aisleW);
+    const tbCenterX = sx * (naveW * 0.5 + towerBayW * 0.5);
+    const tbOutX = sx * (naveW * 0.5 + towerBayW);
     const ryOut = sx > 0 ? Math.PI / 2 : -Math.PI / 2;
 
-    // Vordere Eck-Turmbauten (tragen die zwei Glockentürmchen)
-    const tbCenterZ = (frontZ + towerBayBackZ) * 0.5; // 4.64
-    kit.box(g, aisleW + 0.18, plinthH, towerBayD + 0.22, 'limestoneTrim', { x: aisleCenterX, y: plazaH, z: tbCenterZ, uv: 1.5, baseDark: 0.76 });
-    kit.box(g, aisleW, towerBayH, towerBayD, 'ashlar', { x: aisleCenterX, y: wallBaseY, z: tbCenterZ, uv: 1.5, baseDark: 0.86, topDark: 0.99 });
-    kit.cornice(g, { w: aisleW, d: towerBayD, h: 0.20, overhang: 0.14, y: wallBaseY + towerBayH - 0.16, x: aisleCenterX, z: tbCenterZ, stepped: true });
-    // Eckpilaster am Turm-Unterbau (Außenwand) + kleines schmales Fenster
-    kit.pilasterRow(g, { count: 2, span: towerBayD - 0.26, h: towerBayH - 0.16, y: wallBaseY, x: aisleOutX, z: tbCenterZ, ry: ryOut, width: 0.20, depth: 0.12 });
-    kit.deepArchedWindow(g, { w: 0.42, h: 0.96, x: aisleOutX, y: wallBaseY + 0.85, z: tbCenterZ, ry: ryOut, depth: 0.14 });
+    // Vordere Eck-Turmpavillons (tragen die zwei stolzen Glockentürme bündig zur Hauptfassade)
+    const tbCenterZ = (frontZ + towerBayBackZ) * 0.5; // 10.325
+    kit.box(g, towerBayW + 0.30, terraceH + plinthH, towerBayD + 0.34, 'limestoneTrim', { x: tbCenterX, y: 0, z: tbCenterZ, uv: 2.0, baseDark: 0.74 });
+    kit.box(g, towerBayW, towerBayH, towerBayD, 'ashlar', { x: tbCenterX, y: wallBaseY, z: tbCenterZ, uv: 2.0, baseDark: 0.86, topDark: 0.99 });
+    kit.cornice(g, { w: towerBayW, d: towerBayD, h: 0.32, overhang: 0.22, y: wallBaseY + towerBayH - 0.24, x: tbCenterX, z: tbCenterZ, stepped: true, uv: 2.0 });
+    // Eckpilaster am Turm-Unterbau (Außenwand) + schlankes hohes Fenster
+    kit.pilasterRow(g, { count: 2, span: towerBayD - 0.42, h: towerBayH - 0.24, y: wallBaseY, x: tbOutX, z: tbCenterZ, ry: ryOut, width: 0.30, depth: 0.18 });
+    kit.deepArchedWindow(g, { w: 0.68, h: 1.56, x: tbOutX, y: wallBaseY + 1.40, z: tbCenterZ, ry: ryOut, depth: 0.20 });
 
-    // Eigentliches Seitenschiff zwischen Eckturm und Querhaus (3 Joche)
-    kit.box(g, aisleW + 0.16, plinthH, mainAisleD + 0.12, 'limestoneTrim', { x: aisleCenterX, y: plazaH, z: mainAisleZ, uv: 1.5, baseDark: 0.76 });
-    kit.box(g, aisleW, aisleH, mainAisleD, 'ashlar', { x: aisleCenterX, y: wallBaseY, z: mainAisleZ, uv: 1.5, baseDark: 0.86, topDark: 0.98 });
-    kit.cornice(g, { w: aisleW, d: mainAisleD, h: 0.18, overhang: 0.14, y: wallBaseY + aisleH - 0.12, x: aisleCenterX, z: mainAisleZ, stepped: true });
+    // Langes 4-jochiges Seitenschiff zwischen Eckturm und Querhaus
+    kit.box(g, aisleW + 0.26, terraceH + plinthH, mainAisleD + 0.18, 'limestoneTrim', { x: aisleCenterX, y: 0, z: mainAisleZ, uv: 2.0, baseDark: 0.74 });
+    kit.box(g, aisleW, aisleH, mainAisleD, 'ashlar', { x: aisleCenterX, y: wallBaseY, z: mainAisleZ, uv: 2.0, baseDark: 0.86, topDark: 0.98 });
+    kit.cornice(g, { w: aisleW, d: mainAisleD, h: 0.28, overhang: 0.22, y: wallBaseY + aisleH - 0.18, x: aisleCenterX, z: mainAisleZ, stepped: true, uv: 2.0 });
 
-    // Sauberes Terrakotta-Pultdach (Ziegel laufen nach außen die Neigung hinab!)
+    // Sauberes Terrakotta-Pultdach (Ziegel laufen nach außen die Neigung hinab)
     kit.slopedRoofSlab(g, {
       w: aisleW,
-      d: mainAisleD + 0.04,
+      d: mainAisleD + 0.08,
       hBack: midCorniceY + 0.02,
-      hFront: wallBaseY + aisleH + 0.06,
+      hFront: wallBaseY + aisleH + 0.08,
       x: aisleCenterX,
       z: mainAisleZ,
       ry: sx > 0 ? 0 : Math.PI,
       roofMat: 'terracottaTile',
       trimMat: 'limestoneTrim',
-      overhangFront: 0.18,
+      thickness: 0.20,
+      overhangFront: 0.28,
       endCaps: false,
-      uv: 1.35,
+      uv: 1.75,
     });
 
-    // 3 hohe Rundbogenfenster + 4 Pilaster entlang der Seitenschiff-Außenwand
-    const bayStep = mainAisleD / 3;
-    for (let i = 0; i < 3; i++) {
+    // 4 hohe Rundbogenfenster + 5 Pilaster entlang der Seitenschiff-Außenwand (Vorlage!)
+    const bayCount = 4;
+    const bayStep = mainAisleD / bayCount;
+    for (let i = 0; i < bayCount; i++) {
       const wz = transFrontZ + (i + 0.5) * bayStep;
-      kit.deepArchedWindow(g, { w: 0.62, h: 1.36, x: aisleOutX, y: wallBaseY + 0.56, z: wz, ry: ryOut, depth: 0.16 });
+      kit.deepArchedWindow(g, { w: 1.02, h: 2.38, x: aisleOutX, y: wallBaseY + 0.96, z: wz, ry: ryOut, depth: 0.24 });
     }
     kit.pilasterRow(g, {
-      count: 4,
-      span: mainAisleD - 0.18,
-      h: aisleH - 0.12,
+      count: 5,
+      span: mainAisleD - 0.28,
+      h: aisleH - 0.18,
       y: wallBaseY,
       x: aisleOutX,
       z: mainAisleZ,
       ry: ryOut,
-      width: 0.20,
-      depth: 0.12,
+      width: 0.30,
+      depth: 0.18,
     });
 
-    // 4 Obergaden-Fenster + 5 Pilaster am hohen Langhaus über dem Seitenschiffdach
-    const clereSpan = frontZ - transFrontZ - 0.42;
+    // 5 Obergaden-Fenster + 6 Pilaster am hohen Langhaus über dem Seitenschiffdach
+    const clereSpan = frontZ - transFrontZ - 0.72;
     const clereCenterZ = (frontZ + transFrontZ) * 0.5;
-    for (let i = 0; i < 4; i++) {
-      const wz = transFrontZ + 0.58 + i * ((frontZ - transFrontZ - 1.16) / 3);
-      kit.deepArchedWindow(g, { w: 0.50, h: 0.92, x: sx * (naveW * 0.5), y: clereY + 0.14, z: wz, ry: ryOut, depth: 0.14 });
+    for (let i = 0; i < 5; i++) {
+      const wz = transFrontZ + 1.05 + i * ((frontZ - transFrontZ - 2.10) / 4);
+      kit.deepArchedWindow(g, { w: 0.86, h: 1.52, x: sx * (naveW * 0.5), y: clereY + 0.24, z: wz, ry: ryOut, depth: 0.20 });
     }
     kit.pilasterRow(g, {
-      count: 5,
+      count: 6,
       span: clereSpan,
-      h: eavesY - clereY - 0.18,
+      h: eavesY - clereY - 0.30,
       y: clereY,
       x: sx * (naveW * 0.5),
       z: clereCenterZ,
       ry: ryOut,
-      width: 0.17,
-      depth: 0.10,
+      width: 0.26,
+      depth: 0.15,
     });
 
     // Querhaus-Fenster & Pilaster (Vorder- und Rückseite der Querhausarme)
     const armOutStart = naveW * 0.5;
     const armCenterX = sx * ((armOutStart + transHalfW) * 0.5);
-    const armLen = transHalfW - armOutStart; // 3.05
+    const armLen = transHalfW - armOutStart; // 5.30 m
     for (const sz of [-1, 1] as const) {
       const wallZ = crossZ + sz * (transD * 0.5);
       const wallRy = sz > 0 ? 0 : Math.PI;
       // 2 Obergaden-Fenster oben
-      for (const frac of [0.30, 0.72]) {
+      for (const frac of [0.29, 0.71]) {
         const wx = sx * (armOutStart + armLen * frac);
-        kit.deepArchedWindow(g, { w: 0.52, h: 0.92, x: wx, y: clereY + 0.14, z: wallZ, ry: wallRy, depth: 0.14 });
+        kit.deepArchedWindow(g, { w: 0.88, h: 1.52, x: wx, y: clereY + 0.24, z: wallZ, ry: wallRy, depth: 0.20 });
       }
       // 1 großes unteres Fenster nahe dem äußeren Querhaus-Ende (frei neben dem Seitenschiff)
       kit.deepArchedWindow(g, {
-        w: 0.64,
-        h: 1.46,
-        x: sx * (transHalfW - 0.68),
-        y: wallBaseY + 0.68,
+        w: 1.08,
+        h: 2.50,
+        x: sx * (transHalfW - 1.22),
+        y: wallBaseY + 1.05,
         z: wallZ,
         ry: wallRy,
-        depth: 0.16,
+        depth: 0.24,
       });
       // Pilaster an den Querhauswänden
       kit.pilasterRow(g, {
         count: 3,
-        span: armLen - 0.30,
-        h: eavesY - clereY - 0.18,
+        span: armLen - 0.52,
+        h: eavesY - clereY - 0.30,
         y: clereY,
         x: armCenterX,
         z: wallZ,
         ry: wallRy,
-        width: 0.17,
-        depth: 0.10,
+        width: 0.26,
+        depth: 0.15,
       });
       kit.pilasterRow(g, {
         count: 2,
-        span: 1.20,
-        h: 3.00,
+        span: 2.10,
+        h: 5.55,
         y: wallBaseY,
-        x: sx * (transHalfW - 0.68),
+        x: sx * (transHalfW - 1.22),
         z: wallZ,
         ry: wallRy,
-        width: 0.20,
-        depth: 0.12,
+        width: 0.30,
+        depth: 0.18,
       });
     }
 
     // Hintere Seitenkapellen in den Winkeln zwischen Querhaus und Chor (Vorlage!)
-    const chapW = 1.48;
-    const chapD = 1.25;
+    const chapW = 2.65;
+    const chapD = 2.30;
     const chapX = sx * (naveW * 0.5 + chapW * 0.5);
     const chapZ = transBackZ - chapD * 0.5;
-    kit.box(g, chapW + 0.14, plinthH, chapD + 0.14, 'limestoneTrim', { x: chapX, y: plazaH, z: chapZ, uv: 1.5, baseDark: 0.76 });
-    kit.box(g, chapW, aisleH, chapD, 'ashlar', { x: chapX, y: wallBaseY, z: chapZ, uv: 1.5, baseDark: 0.86 });
-    kit.cornice(g, { w: chapW, d: chapD, h: 0.16, overhang: 0.12, y: wallBaseY + aisleH - 0.10, x: chapX, z: chapZ });
+    kit.box(g, chapW + 0.22, terraceH + plinthH, chapD + 0.22, 'limestoneTrim', { x: chapX, y: 0, z: chapZ, uv: 2.0, baseDark: 0.74 });
+    kit.box(g, chapW, aisleH, chapD, 'ashlar', { x: chapX, y: wallBaseY, z: chapZ, uv: 2.0, baseDark: 0.86 });
+    kit.cornice(g, { w: chapW, d: chapD, h: 0.26, overhang: 0.18, y: wallBaseY + aisleH - 0.16, x: chapX, z: chapZ, uv: 2.0 });
     kit.slopedRoofSlab(g, {
       w: chapW,
-      d: chapD + 0.04,
+      d: chapD + 0.06,
       hBack: midCorniceY + 0.02,
-      hFront: wallBaseY + aisleH + 0.06,
+      hFront: wallBaseY + aisleH + 0.08,
       x: chapX,
       z: chapZ,
       ry: sx > 0 ? 0 : Math.PI,
       roofMat: 'terracottaTile',
       trimMat: 'limestoneTrim',
-      overhangFront: 0.16,
-      uv: 1.35,
+      thickness: 0.20,
+      overhangFront: 0.24,
+      uv: 1.75,
     });
-    kit.deepArchedWindow(g, { w: 0.50, h: 1.20, x: sx * (naveW * 0.5 + chapW), y: wallBaseY + 0.60, z: chapZ, ry: ryOut, depth: 0.14 });
+    kit.deepArchedWindow(g, { w: 0.88, h: 2.15, x: sx * (naveW * 0.5 + chapW), y: wallBaseY + 1.02, z: chapZ, ry: ryOut, depth: 0.22 });
     // Chor-Obergadenfenster darüber
-    kit.deepArchedWindow(g, { w: 0.52, h: 0.92, x: sx * (naveW * 0.5), y: clereY + 0.14, z: (transBackZ + rearZ) * 0.5, ry: ryOut, depth: 0.14 });
+    kit.deepArchedWindow(g, { w: 0.88, h: 1.52, x: sx * (naveW * 0.5), y: clereY + 0.24, z: (transBackZ + rearZ) * 0.5, ry: ryOut, depth: 0.20 });
   }
 
-  // ── 4. Drei halbachteckige Apsiden (Querhaus links/rechts + Chor hinten) mit Facettendach ──
-  const apseR = 1.54;
-  const apseH = 2.95;
-  for (const [ax, az, ary] of [
-    [transHalfW, crossZ, Math.PI / 2],
-    [-transHalfW, crossZ, -Math.PI / 2],
-    [0, rearZ, Math.PI],
+  // ── 3. Drei halbachteckige Apsiden (Querhaus links/rechts + Chor hinten) mit Facettendach ──
+  const apseH = 5.15;
+  for (const [ax, az, ary, apseR] of [
+    [transHalfW, crossZ, Math.PI / 2, 2.55],
+    [-transHalfW, crossZ, -Math.PI / 2, 2.55],
+    [0, rearZ, Math.PI, 2.65],
   ] as const) {
-    // Apsis-Sockel & exakt senkrechter halbachteckiger Wandkörper (kein Fenster-Clipping!)
-    kit.cyl(g, apseR + 0.10, apseR + 0.14, plinthH, 8, 'limestoneTrim', { x: ax, y: plazaH, z: az, ry: Math.PI / 8, uv: 1.5, baseDark: 0.76 });
-    kit.cyl(g, apseR, apseR, apseH, 8, 'ashlar', { x: ax, y: wallBaseY, z: az, ry: Math.PI / 8, uv: 1.5, baseDark: 0.86, topDark: 0.98 });
+    // Apsis-Sockel & exakt senkrechter halbachteckiger Wandkörper
+    kit.cyl(g, apseR + 0.18, apseR + 0.24, terraceH + plinthH, 8, 'limestoneTrim', { x: ax, y: 0, z: az, ry: Math.PI / 8, uv: 2.0, baseDark: 0.74 });
+    kit.cyl(g, apseR, apseR, apseH, 8, 'ashlar', { x: ax, y: wallBaseY, z: az, ry: Math.PI / 8, uv: 2.0, baseDark: 0.86, topDark: 0.98 });
     // Gestuftes Apsis-Gesims
-    kit.cyl(g, apseR + 0.12, apseR + 0.06, 0.12, 8, 'limestoneTrim', { x: ax, y: wallBaseY + apseH - 0.10, z: az, ry: Math.PI / 8, uv: 1.6 });
-    kit.cyl(g, apseR + 0.18, apseR + 0.14, 0.12, 8, 'limestoneTrim', { x: ax, y: wallBaseY + apseH + 0.02, z: az, ry: Math.PI / 8, uv: 1.6 });
+    kit.cyl(g, apseR + 0.20, apseR + 0.10, 0.18, 8, 'limestoneTrim', { x: ax, y: wallBaseY + apseH - 0.14, z: az, ry: Math.PI / 8, uv: 2.0 });
+    kit.cyl(g, apseR + 0.30, apseR + 0.22, 0.20, 8, 'limestoneTrim', { x: ax, y: wallBaseY + apseH + 0.04, z: az, ry: Math.PI / 8, uv: 2.0 });
 
     // Eck-Pilaster & 3 tiefe Rundbogenfenster an den sichtbaren äußeren Facetten
     const apothem = apseR * Math.cos(Math.PI / 8);
     for (const offA of [-Math.PI / 4, 0, Math.PI / 4]) {
       const wa = ary + offA;
       kit.deepArchedWindow(g, {
-        w: 0.56,
-        h: 1.44,
-        x: ax + Math.sin(wa) * (apothem + 0.005),
-        y: wallBaseY + 0.70,
-        z: az + Math.cos(wa) * (apothem + 0.005),
+        w: 0.94,
+        h: 2.52,
+        x: ax + Math.sin(wa) * (apothem + 0.01),
+        y: wallBaseY + 1.15,
+        z: az + Math.cos(wa) * (apothem + 0.01),
         ry: wa,
-        depth: 0.15,
+        depth: 0.24,
       });
     }
     for (const cOff of [-3 * Math.PI / 8, -Math.PI / 8, Math.PI / 8, 3 * Math.PI / 8]) {
       const ca = ary + cOff;
-      kit.box(g, 0.18, apseH, 0.16, 'limestoneTrim', {
-        x: ax + Math.sin(ca) * (apseR + 0.02),
+      kit.box(g, 0.28, apseH, 0.24, 'limestoneTrim', {
+        x: ax + Math.sin(ca) * (apseR + 0.03),
         y: wallBaseY,
-        z: az + Math.cos(ca) * (apseR + 0.02),
+        z: az + Math.cos(ca) * (apseR + 0.03),
         ry: ca,
-        uv: 1.4,
+        uv: 1.8,
       });
     }
 
     // Sauberes Facetten-Halbkegeldach mit radial abwärts laufenden Ziegeln & Gratziegeln
     kit.hipEnd(g, {
-      radius: apseR + 0.22,
-      h: 1.18,
-      y: wallBaseY + apseH + 0.12,
+      radius: apseR + 0.36,
+      h: 2.05,
+      y: wallBaseY + apseH + 0.22,
       x: ax,
       z: az,
       ry: ary,
@@ -672,11 +649,11 @@ function buildDom(kit: BauKit): THREE.Group {
       arc: Math.PI,
       roofMat: 'terracottaTile',
       ridgeMat: 'limestoneTrim',
-      uv: 1.25,
+      uv: 1.70,
     });
   }
 
-  // ── 5. Sauberes Kreuz-Satteldach (exakte 45°-Kehlen, Ziegel abwärts, Giebel, Gauben, Kreuze) ──
+  // ── 4. Sauberes Kreuz-Satteldach (exakte 45°-Kehlen, Ziegel abwärts, Giebel, Gauben, Kreuze) ──
   kit.crossGableRoof(g, {
     naveW,
     naveFront: frontZ,
@@ -690,102 +667,119 @@ function buildDom(kit: BauKit): THREE.Group {
     trimMat: 'limestoneTrim',
     gableMat: 'ashlar',
     ridgeMat: 'limestoneTrim',
-    overhang: 0.22,
-    thickness: 0.15,
+    overhang: 0.34,
+    thickness: 0.22,
     dormers: true,
     crosses: true,
     finials: true,
-    uv: 1.40,
+    uv: 1.85,
   });
 
-  // ── 6. Hauptfassade vorn (+Z, zur Stadtmitte): Portikus, Portal, Seitentüren, Rosette, 2 Türmchen ──
-  // 4-Säulen-Portikus mit gepaarten Säulen & gerahmtem Dreiecksgiebel
+  // ── 5. Hauptfassade vorn (+Z, zur Stadtmitte): Portikus, Portal, Rosette, Voluten & 2 Glockentürme ──
+  // 4-Säulen-Portikus mit gepaarten korinthischen Säulen & Relief-Dreiecksgiebel (reicht bis z ≈ 14,0 m)
   kit.portico(g, {
-    w: 3.44,
-    d: 1.20,
-    colH: 2.12,
-    pedH: 0.68,
-    y: plazaH + 0.14,
+    w: 5.45,
+    d: 2.20,
+    colH: 3.65,
+    pedH: 1.16,
+    y: terraceH + 0.16,
     z: frontZ,
     columns: 4,
     paired: true,
     mat: 'limestoneTrim',
     wallMat: 'ashlar',
     roofMat: 'limestoneTrim',
+    uv: 2.0,
   });
 
-  // Großes Rundbogen-Hauptportal aus warmem Eichenholz im Schutz des Portikus
+  // Großes Rundbogen-Kassetten-Hauptportal aus warmem Eichenholz im Schutz des Portikus
   kit.archedDoor(g, {
-    w: 1.34,
-    h: 2.14,
+    w: 2.24,
+    h: 3.62,
     x: 0,
     y: wallBaseY,
     z: frontZ,
     surroundMat: 'limestoneTrim',
     doorMat: 'timber',
+    coffered: true,
   });
 
-  // Gepaarte Pilaster links & rechts der Hauptfassade (unteres & oberes Geschoss)
+  // Gepaarte Pilaster links & rechts der Hauptfassade + Voluten + Seitentüren + 2 Glockentürme
   for (const sx of [-1, 1] as const) {
+    // Gepaarte Fassaden-Pilaster links & rechts der Rosette
     kit.pilasterRow(g, {
       count: 1,
       span: 0,
-      h: naveH - 0.20,
+      h: naveH - 0.32,
       y: wallBaseY,
-      x: sx * 1.66,
+      x: sx * 2.55,
       z: frontZ,
-      width: 0.18,
-      depth: 0.14,
+      width: 0.28,
+      depth: 0.22,
       paired: true,
-      pairGap: 0.28,
+      pairGap: 0.44,
+    });
+
+    // Geschwungene Renaissance-Volute zwischen Obergeschoss-Fassade und Glockenturm-Unterbau (Vorlage!)
+    kit.volute(g, {
+      w: 1.48,
+      h: 2.38,
+      depth: 0.46,
+      x: sx * (naveW * 0.5),
+      y: wallBaseY + towerBayH + 0.04,
+      z: frontZ - 0.36,
+      side: sx,
+      mat: 'ashlar',
+      trimMat: 'limestoneTrim',
     });
 
     // Seiteneingang mit kleinem Dreiecksgiebel + rundem Okulus darüber (in den Turm-Unterbauten)
-    const sideX = sx * (naveW * 0.5 + aisleW * 0.5);
+    const sideX = sx * (naveW * 0.5 + towerBayW * 0.5);
     kit.archedDoor(g, {
-      w: 0.70,
-      h: 1.38,
+      w: 1.14,
+      h: 2.30,
       x: sideX,
       y: wallBaseY,
       z: frontZ,
       surroundMat: 'limestoneTrim',
       doorMat: 'timber',
+      coffered: true,
     });
     // Kleiner Tür-Giebel über dem Seiteneingang
-    kit.box(g, 1.04, 0.09, 0.20, 'limestoneTrim', { x: sideX, y: wallBaseY + 1.45, z: frontZ + 0.08 });
+    kit.box(g, 1.72, 0.14, 0.34, 'limestoneTrim', { x: sideX, y: wallBaseY + 2.40, z: frontZ + 0.14 });
     const miniPed = new THREE.Shape();
-    miniPed.moveTo(-0.48, 0);
-    miniPed.lineTo(0.48, 0);
-    miniPed.lineTo(0, 0.26);
+    miniPed.moveTo(-0.80, 0);
+    miniPed.lineTo(0.80, 0);
+    miniPed.lineTo(0, 0.44);
     miniPed.closePath();
-    const mpGeo = new THREE.ExtrudeGeometry(miniPed, { depth: 0.16, bevelEnabled: false });
-    kit.place(g, mpGeo, 'limestoneTrim', { x: sideX, y: wallBaseY + 1.54, z: frontZ + 0.02, baseDark: 0.90 });
+    const mpGeo = new THREE.ExtrudeGeometry(miniPed, { depth: 0.26, bevelEnabled: false });
+    kit.place(g, mpGeo, 'limestoneTrim', { x: sideX, y: wallBaseY + 2.54, z: frontZ + 0.04, baseDark: 0.90 });
 
     // Kleines rundes Okulus-Fenster über der Seitentür
-    const ocuY = wallBaseY + 2.22;
-    const ocu = new THREE.TorusGeometry(0.24, 0.052, 6, 14);
-    kit.place(g, ocu, 'limestoneTrim', { x: sideX, y: ocuY, z: frontZ + 0.07 });
-    kit.place(g, new THREE.CircleGeometry(0.20, 12), 'glassDom', { x: sideX, y: ocuY, z: frontZ + 0.04, shadow: false });
+    const ocuY = wallBaseY + 3.78;
+    const ocu = new THREE.TorusGeometry(0.40, 0.085, 6, 14);
+    kit.place(g, ocu, 'limestoneTrim', { x: sideX, y: ocuY, z: frontZ + 0.11 });
+    kit.place(g, new THREE.CircleGeometry(0.34, 12), 'glassDom', { x: sideX, y: ocuY, z: frontZ + 0.06, shadow: false });
 
     // Eckpilaster vorn am Turm-Unterbau
     kit.pilasterRow(g, {
       count: 2,
-      span: aisleW - 0.24,
-      h: towerBayH - 0.16,
+      span: towerBayW - 0.40,
+      h: towerBayH - 0.24,
       y: wallBaseY,
       x: sideX,
       z: frontZ,
-      width: 0.19,
-      depth: 0.12,
+      width: 0.30,
+      depth: 0.18,
     });
 
-    // Flankierende Renaissance-Glockentürmchen stolz auf den vorderen Fassadenecken
+    // Zwei stolze flankierende Renaissance-Glockentürme vorn auf den Eck-Pavillons (Vorlage!)
     kit.renaissanceTurret(g, {
-      size: 1.24,
-      h: 1.32,
-      x: sx * (naveW * 0.5 + aisleW * 0.52),
-      y: wallBaseY + towerBayH + 0.02,
-      z: frontZ - 0.74,
+      size: 2.38,
+      h: 2.95,
+      x: sx * (naveW * 0.5 + towerBayW * 0.52),
+      y: wallBaseY + towerBayH + 0.04,
+      z: frontZ - 1.12,
       wallMat: 'ashlar',
       trimMat: 'limestoneTrim',
       roofMat: 'terracottaTile',
@@ -793,35 +787,35 @@ function buildDom(kit: BauKit): THREE.Group {
   }
 
   // Großes detailliertes 12-speichiges Rosettenfenster frei zentriert über dem Portikus-Giebel
-  kit.roseWindow(g, 0.62, 0, 4.54, frontZ + 0.05, 0, 6);
+  kit.roseWindow(g, 1.22, 0, 8.18, frontZ + 0.08, 0, 6);
 
-  // ── 7. Sauberer Vierungs-Übergang + stattlicher Tambour + schlanke patinierte Kuppel + Laterne ──
-  // 4 kleine schräge Terrakotta-Vierungs-Eckdächer füllen die 4 Winkel unter dem achteckigen Tambour (wie Vorlage!)
+  // ── 6. Sauberer Vierungs-Übergang + hoher Tambour + schlanke patinierte Kuppel + Laterne ──
+  // 4 schräge Terrakotta-Vierungs-Eckdächer füllen die 4 Winkel unter dem achteckigen Tambour
   for (const sx of [-1, 1] as const) {
     for (const sz of [-1, 1] as const) {
       kit.hipEnd(g, {
-        radius: 1.48,
-        h: 0.88,
-        y: eavesY + 0.32,
-        x: sx * 1.48,
-        z: crossZ + sz * 1.48,
+        radius: 2.65,
+        h: 1.56,
+        y: eavesY + 0.45,
+        x: sx * 2.60,
+        z: crossZ + sz * 2.60,
         ry: Math.PI / 4,
         facets: 4,
         arc: Math.PI * 2,
         roofMat: 'terracottaTile',
         ridgeMat: 'limestoneTrim',
-        uv: 1.35,
+        uv: 1.80,
       });
     }
   }
-  // Achteckiger Tambour-Unterbau sitzt sauber im Dachkreuz (ohne aus den Kehlen zu ragen!)
-  kit.cyl(g, 2.74, 2.80, 1.35, 8, 'ashlar', { y: eavesY + 0.20, z: crossZ, ry: Math.PI / 8, uv: 1.5, baseDark: 0.80, topDark: 0.94 });
+  // Achteckiger Tambour-Unterbau sitzt sauber im Dachkreuz
+  kit.cyl(g, 5.10, 5.24, 2.35, 8, 'ashlar', { y: eavesY + 0.25, z: crossZ, ry: Math.PI / 8, uv: 2.0, baseDark: 0.84, topDark: 0.96 });
 
-  // Stattlicher achteckiger Tambour (Proportion exakt wie Vorlage: gepaarte Säulen, volle Bogenfenster, Attika & Fialen)
+  // Stattlicher achteckiger Tambour (gepaarte Säulen, verkröpftes Gebälk, hohe Bogenfenster, Attika & Fialen)
   const { topY: domeStartY } = kit.drum(g, {
-    radius: 2.50,
-    height: 1.82,
-    y: ridgeY - 0.22,
+    radius: 4.78,
+    height: 3.70,
+    y: ridgeY - 0.34,
     x: 0,
     z: crossZ,
     sides: 8,
@@ -833,16 +827,17 @@ function buildDom(kit: BauKit): THREE.Group {
     withFinials: true,
   });
 
-  // Edle überhöhte Renaissance-Kuppel mit 16 plastischen Rippen, organischer Kupfer-Patina & Laterne + Goldkreuz
+  // Hohe, schlanke überhöhte Renaissance-Kuppel mit 16 Rippen, Kupfer-Patina, 2 Ringen Lukarnen & Laterne + Goldkreuz
   kit.dome(g, {
-    radius: 2.48,
-    height: 3.18,
-    y: domeStartY - 0.04,
+    radius: 4.72,
+    height: 6.45,
+    y: domeStartY - 0.08,
     x: 0,
     z: crossZ,
     profile: 'ogival',
     ribs: 8,
     minorRibs: true,
+    oculi: true,
     seg: 32,
     mat: 'copper',
     ribMat: 'copperRib',
@@ -852,6 +847,189 @@ function buildDom(kit: BauKit): THREE.Group {
     lantern: true,
     cross: true,
   });
+
+  return g;
+}
+
+/**
+ * Eigenständiger Domplatz im freien Ring (`size` 14 m → `size + free` 22 m):
+ * - konturfolgende erhöhte Steinplatten-Terrasse & umlaufendes Brüstungsmäuerchen mit Eckpfeilern (Vorlage!)
+ * - breite monumentale 5-stufige Freitreppe vor dem Portal (zeigt zur Stadtmitte, +Z)
+ * - einheitlicher gepflasterter Dom-Vorplatz & breiter Zugangsweg bis knapp an den 22-m-Rand
+ * - 6 schlanke klassische Hof-Laternen (leuchten nachts warm), 8 Steinpoller und 2 symmetrisch auf dem
+ *   einheitlichen Vorplatz integrierte Renaissance-Brunnen.
+ * Alles bleibt strikt innerhalb von `maxRadius` (22 m euklidischer Abstand vom Mittelpunkt).
+ */
+function buildDomPlaza(kit: BauKit, ctx: BauPlazaContext): THREE.Group {
+  const g = new THREE.Group();
+  const s = ctx.buildingScale;
+  const tH = DOM_TERRACE_H * s; // exakte Höhe der Dom-Terrasse passend zum Gebäude-Sockel
+  const pH = 0.14; // Höhe des äußeren gepflasterten Vorplatzes über dem Rasen
+  const crossZ = -3.30 * s;
+
+  // 1. Konturfolgende erhöhte Dom-Terrasse (exakt wie in der Nano-Banana-Vorlage!)
+  const frontEdgeZ = 15.60 * s;
+  const frontHalfW = 8.15 * s;
+  const transHalfW = 12.60 * s;
+  const transFrontZ = 1.75 * s;
+  const transBackZ = -8.35 * s;
+  const rearEdgeZ = -15.50 * s;
+  const rearHalfW = 5.10 * s;
+
+  // Langhaus- & Vorplatz-Terrasse
+  const frontSlabD = frontEdgeZ - (-0.60 * s);
+  kit.plazaSlab(g, {
+    w: frontHalfW * 2,
+    d: frontSlabD,
+    h: tH + 0.24,
+    bevel: 0.45 * s,
+    y: -0.24,
+    z: (frontEdgeZ + -0.60 * s) * 0.5,
+    uv: 2.8,
+  });
+  // Querhaus- & Seitenapsiden-Terrasse
+  kit.plazaSlab(g, {
+    w: transHalfW * 2,
+    d: transFrontZ - transBackZ,
+    h: tH + 0.24,
+    bevel: 1.65 * s,
+    y: -0.24,
+    z: crossZ,
+    uv: 2.8,
+  });
+  // Chor-Apsis-Terrasse hinten
+  const rearSlabD = (-7.60 * s) - rearEdgeZ;
+  kit.plazaSlab(g, {
+    w: rearHalfW * 2,
+    d: rearSlabD,
+    h: tH + 0.24,
+    bevel: 1.35 * s,
+    y: -0.24,
+    z: (rearEdgeZ + -7.60 * s) * 0.5,
+    uv: 2.8,
+  });
+
+  // 2. Umlaufendes niedriges Brüstungsmäuerchen mit Deckplatten & Eckpfeilern (links & rechts der Freitreppe)
+  const stairHalfW = 3.75 * s;
+  const paraH = 0.56 * s;
+  const paraTh = 0.34 * s;
+  for (const sx of [-1, 1] as const) {
+    const pts: Array<[number, number]> = [
+      [sx * (stairHalfW + 0.18), frontEdgeZ - 0.16],
+      [sx * (frontHalfW - 0.18), frontEdgeZ - 0.16],
+      [sx * (frontHalfW - 0.18), transFrontZ - 0.16],
+      [sx * (transHalfW - 1.55 * s), transFrontZ - 0.16],
+      [sx * (transHalfW - 0.18), transFrontZ - 1.55 * s],
+      [sx * (transHalfW - 0.18), transBackZ + 1.55 * s],
+      [sx * (transHalfW - 1.55 * s), transBackZ + 0.16],
+      [sx * (rearHalfW - 0.18), transBackZ + 0.16],
+      [sx * (rearHalfW - 0.18), rearEdgeZ + 1.25 * s],
+      [sx * (rearHalfW - 1.25 * s), rearEdgeZ + 0.18],
+    ];
+    kit.plazaParapet(g, pts, {
+      y: tH,
+      h: paraH,
+      thickness: paraTh,
+      piers: true,
+      pierHeight: paraH + 0.14 * s,
+      pierWidth: paraTh + 0.22 * s,
+    });
+  }
+  // Hinteres Brüstungsstück hinter der Chor-Apsis
+  kit.plazaParapet(
+    g,
+    [
+      [-(rearHalfW - 1.25 * s), rearEdgeZ + 0.18],
+      [rearHalfW - 1.25 * s, rearEdgeZ + 0.18],
+    ],
+    { y: tH, h: paraH, thickness: paraTh, piers: false },
+  );
+
+  // 3. Breite monumentale 5-stufige Freitreppe vorn zur Stadtmitte (+Z) mit Treppenwangen
+  const stairDepth = 1.95;
+  kit.grandStairs(g, {
+    w: stairHalfW * 2,
+    h: Math.max(0.28, tH - pH + 0.04),
+    depth: stairDepth,
+    count: 5,
+    y: pH - 0.04,
+    z: frontEdgeZ - 0.14,
+    cheeks: true,
+  });
+
+  // 4. Einheitlicher, repräsentativer Dom-Vorplatz vor der Freitreppe (mit integrierten Brunnenflügeln, r ≤ 21,5 m < 22 m!)
+  const stairFootZ = frontEdgeZ - 0.14 + stairDepth;
+  const foreBackZ = frontEdgeZ - 1.05;
+  const foreFrontZ = Math.min(ctx.maxRadius - 2.75, Math.max(stairFootZ + 1.85, 19.05));
+  const foreW = 19.6; // mit Fase 2,6 m liegen alle Ecken bei r ≤ 20,7 m < 22 m!
+  kit.plazaSlab(g, {
+    w: foreW,
+    d: foreFrontZ - foreBackZ,
+    h: pH + 0.16,
+    bevel: 2.55,
+    y: -0.16,
+    z: (foreFrontZ + foreBackZ) * 0.5,
+    curb: true,
+    uv: 2.7,
+    shadow: false,
+  });
+
+  // Breiter gepflasterter Zugangsweg vorn am Domplatz (reicht bis z = 21,25 m → r_Ecke = 21,58 m < 22 m!)
+  const pathEndZ = Math.min(ctx.maxRadius - 0.72, 21.25);
+  const pathStartZ = foreFrontZ - 0.55;
+  const pathW = 7.4;
+  kit.plazaSlab(g, {
+    w: pathW,
+    d: Math.max(1.2, pathEndZ - pathStartZ),
+    h: pH + 0.12,
+    bevel: 0.22,
+    y: -0.12,
+    z: (pathEndZ + pathStartZ) * 0.5,
+    curb: true,
+    uv: 2.4,
+    shadow: false,
+  });
+
+  // 5. Schlanke klassische Hof-Laternen (6 Stück, leuchten nachts warm), Steinpoller (8 Stück) & 2 Brunnen auf dem Vorplatz
+  for (const sx of [-1, 1] as const) {
+    // 2 Laternen oben auf den Treppen-Eingangspfeilern
+    kit.plazaLantern(g, {
+      x: sx * (stairHalfW + 0.28),
+      y: tH + 0.34,
+      z: frontEdgeZ + 0.16,
+      h: 2.05,
+      withPedestal: false,
+    });
+    // 2 Laternen am Übergang Vorplatz → Zugangsweg
+    kit.plazaLantern(g, {
+      x: sx * (pathW * 0.5 + 0.48),
+      y: pH,
+      z: foreFrontZ - 0.35,
+      h: 2.45,
+    });
+    // 2 Laternen am Eingang des gepflasterten Zugangswegs
+    kit.plazaLantern(g, {
+      x: sx * (pathW * 0.5 + 0.42),
+      y: pH,
+      z: pathEndZ - 0.45,
+      h: 2.45,
+    });
+
+    // Steinpoller entlang der Vorderkante des Vorplatzes & des Zugangswegs
+    kit.plazaBollard(g, sx * (pathW * 0.5 + 0.42), pH, (foreFrontZ + pathEndZ) * 0.5);
+    kit.plazaBollard(g, sx * (pathW * 0.5 + 1.85), pH, foreFrontZ - 0.35);
+    kit.plazaBollard(g, sx * (foreW * 0.5 - 2.65), pH, foreFrontZ - 0.35);
+    kit.plazaBollard(g, sx * (foreW * 0.5 - 0.48), pH, (foreBackZ + foreFrontZ) * 0.5);
+
+    // 2 klassische achteckige Renaissance-Brunnen sauber auf den beiden Flügeln des einheitlichen Dom-Vorplatzes
+    // Position: (±7.25, 16.45) → r = 17.98 m (komplett auf der Vorplatz-Platte, ohne abgetrennte Seiteninseln!)
+    kit.plazaFountain(g, {
+      x: sx * 7.25,
+      y: pH,
+      z: (foreBackZ + foreFrontZ) * 0.5 + 0.35,
+      radius: 1.28,
+    });
+  }
 
   return g;
 }
@@ -1071,6 +1249,6 @@ function buildRechenzentrum(kit: BauKit, _daylight: DaylightState, anims: Anim[]
 export const BAU_PROBE_SPECS: Record<string, BauProbeSpec> = {
   r_lumber: { id: 'holzfaeller', slotId: 'r_lumber', age: 1, build: buildHolzfaeller },
   s_forge: { id: 'schmiede', slotId: 's_forge', age: 4, build: buildSchmiede },
-  r_dome: { id: 'dom', slotId: 'r_dome', age: 6, build: buildDom },
+  r_dome: { id: 'dom', slotId: 'r_dome', age: 6, build: buildDom, buildPlaza: buildDomPlaza },
   r_datacenter: { id: 'rechenzentrum', slotId: 'r_datacenter', age: 9, build: buildRechenzentrum },
 };
