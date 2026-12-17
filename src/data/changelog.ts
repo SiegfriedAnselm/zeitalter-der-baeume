@@ -12,6 +12,17 @@ export interface ChangelogEntry {
 
 export const changelog: ChangelogEntry[] = [
   {
+    version: '0.14.11',
+    date: '17.12.2026',
+    title: 'Probe: die gotische Kathedrale',
+    points: [
+      'Die Kathedrale ist jetzt eine echte gotische Kathedrale: langes Kirchenschiff mit Querhaus und Chor, zwei hohe Westtürme mit durchbrochenen Helmen, Rosette, drei Portale und Strebewerk mit Fialen.',
+      'Nachts leuchten die Buntglasfenster farbig von innen.',
+      'Davor liegt ein Kathedralplatz mit Treppe, Laternen und Marktkreuz. In den Türmen schwingen ab und zu die Glocken, tagsüber kreisen Tauben.',
+      'Zu sehen nur mit ?bau=1. Dein Spielstand bleibt erhalten.',
+    ],
+  },
+  {
     version: '0.14.10',
     date: '17.12.2026',
     title: 'Probe: der Renaissance-Palazzo, feiner',

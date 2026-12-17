@@ -72,11 +72,12 @@ export function buildBauSlot(
   anims: Anim[],
   free = 0,
   tier = 1,
+  age?: number,
 ): THREE.Group | null {
   const spec = BAU_PROBE_SPECS[slotId];
   if (!spec) return null;
 
-  const model = spec.build(sys.kit, daylight, anims, tier);
+  const model = spec.build(sys.kit, daylight, anims, tier, age);
   if (spec.flipFront !== false) model.rotation.y = Math.PI;
   const inner = new THREE.Group();
   inner.add(model);

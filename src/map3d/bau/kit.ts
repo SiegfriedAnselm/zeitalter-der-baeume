@@ -3,6 +3,7 @@
 // - Subtiles Vertex-AO (Abnutzung/Schmutz am Sockel, Schatten unter Traufen, Ruß am Schornstein)
 // - Alle Bauteile teilen denselben PBR-Material-Satz → `mergeStatic` fasst sie zu wenigen Zeichenaufrufen zusammen.
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import type { BauMatKey, BauMaterialMap } from './materials';
 
 /** Erzeugt eine deterministische Pseudozufallszahl [0..1) aus einem Index (kein Math.random). */
@@ -132,6 +133,50 @@ export class BauKit {
     const g = new THREE.BoxGeometry(w, h, d);
     applyWorldBoxUV(g, w, h, d, opts.uv ?? 1.6);
     g.translate(0, h * 0.5, 0);
+    return this.place(parent, g, matKey, opts);
+  }
+
+  /**
+   * Verwitterter Quader (`weatheredBox`) mit 3 Höhenzonen in den Vertex-Farben:
+   * - dunklerer Sockel (`baseDark`, Bodenfeuchtigkeit),
+   * - helle saubere Wandmitte (`midBright`),
+   * - abgedunkeltes Verwitterungsband direkt unter dem Gesims (`underEaveDark`, Regenspuren/Traufschatten).
+   * Kostet nur +16 Dreiecke gegenüber `box()`, verleiht hohen Kalksteinwänden spürbare historische Tiefe.
+   */
+  weatheredBox(
+    parent: THREE.Object3D,
+    w: number,
+    h: number,
+    d: number,
+    matKey: BauMatKey,
+    opts: PartOpts & { midBright?: number; underEaveDark?: number } = {},
+  ): THREE.Mesh {
+    const g = new THREE.BoxGeometry(w, h, d, 1, 3, 1);
+    applyWorldBoxUV(g, w, h, d, opts.uv ?? 1.6);
+    g.translate(0, h * 0.5, 0);
+
+    const pos = g.getAttribute('position');
+    const baseDark = opts.baseDark ?? 0.78;
+    const midBright = opts.midBright ?? 1.0;
+    const underEaveDark = opts.underEaveDark ?? 0.74;
+    const tintCol = opts.tint !== undefined ? new THREE.Color(opts.tint) : new THREE.Color(1, 1, 1);
+    const mul = opts.brighten ?? 1.0;
+    const colors = new Float32Array(pos.count * 3);
+    const invH = 1 / Math.max(0.001, h);
+
+    for (let i = 0; i < pos.count; i++) {
+      const f = THREE.MathUtils.clamp(pos.getY(i) * invH, 0, 1);
+      // 0.00 → baseDark, 0.33 → midBright, 0.67 → midBright * 0.98, 1.00 → underEaveDark (Regenband unter Gesims!)
+      let v: number;
+      if (f < 0.34) v = THREE.MathUtils.lerp(baseDark, midBright, f / 0.34);
+      else if (f < 0.68) v = THREE.MathUtils.lerp(midBright, midBright * 0.97, (f - 0.34) / 0.34);
+      else v = THREE.MathUtils.lerp(midBright * 0.97, underEaveDark, (f - 0.68) / 0.32);
+      v *= mul;
+      colors[i * 3] = Math.min(1.15, tintCol.r * v);
+      colors[i * 3 + 1] = Math.min(1.15, tintCol.g * v);
+      colors[i * 3 + 2] = Math.min(1.15, tintCol.b * v);
+    }
+    g.setAttribute('color', new THREE.BufferAttribute(colors, 3));
     return this.place(parent, g, matKey, opts);
   }
 
@@ -2030,6 +2075,9 @@ export class BauKit {
       dormers?: boolean;
       crosses?: boolean;
       finials?: boolean;
+      frontGable?: boolean;
+      backGable?: boolean;
+      ridgeCrest?: boolean;
       uv?: number;
     },
   ): THREE.Group {
@@ -2141,10 +2189,24 @@ export class BauKit {
       }
     };
 
-    addGableEnd(0, opts.naveFront, 0, true);
-    addGableEnd(0, opts.naveBack, Math.PI, false);
+    if (opts.frontGable !== false) addGableEnd(0, opts.naveFront, 0, true);
+    if (opts.backGable !== false) addGableEnd(0, opts.naveBack, Math.PI, false);
     addGableEnd(opts.transRight, cz, Math.PI / 2, true);
     addGableEnd(opts.transLeft, cz, -Math.PI / 2, true);
+
+    // Optionaler gotischer Metall-Firstkamm entlang der Dachfirste
+    if (opts.ridgeCrest) {
+      const crestH = 0.28 * sc;
+      const step = 0.88 * sc;
+      for (let z = opts.naveBack + 0.5; z <= opts.naveFront - 0.5; z += step) {
+        if (Math.abs(z - cz) < 1.35) continue;
+        this.cyl(g, 0.014, 0.045, crestH, 4, ridgeMat, { x: 0, y: topR + 0.10 * sc, z, baseDark: 0.84 });
+      }
+      for (let x = opts.transLeft + 0.5; x <= opts.transRight - 0.5; x += step) {
+        if (Math.abs(x) < 1.35) continue;
+        this.cyl(g, 0.014, 0.045, crestH, 4, ridgeMat, { x, y: topR + 0.10 * sc, z: cz, baseDark: 0.84 });
+      }
+    }
 
     // 4. Kleine Renaissance-Dachgauben sauber auf die Dachschrägen gesetzt
     if (opts.dormers) {
@@ -2583,6 +2645,7 @@ export class BauKit {
       x?: number;
       y?: number;
       z: number;
+      ry?: number;
       stepMat?: BauMatKey;
       cheekMat?: BauMatKey;
       spread?: number;
@@ -2591,6 +2654,7 @@ export class BauKit {
   ): THREE.Group {
     const g = new THREE.Group();
     g.position.set(opts.x ?? 0, opts.y ?? 0, opts.z);
+    if (opts.ry) g.rotation.y = opts.ry;
     parent.add(g);
 
     const sm = opts.stepMat ?? 'limestoneTrim';
@@ -2638,34 +2702,45 @@ export class BauKit {
       z: number;
       h?: number;
       withPedestal?: boolean;
+      pedMat?: BauMatKey;
+      poleMat?: BauMatKey;
+      capMat?: BauMatKey;
+      finialMat?: BauMatKey;
+      glassMat?: BauMatKey;
     },
   ): THREE.Group {
     const g = new THREE.Group();
     g.position.set(opts.x, opts.y, opts.z);
     parent.add(g);
 
+    const pedMat = opts.pedMat ?? 'limestoneTrim';
+    const poleMat = opts.poleMat ?? 'iron';
+    const capMat = opts.capMat ?? 'copperRib';
+    const finialMat = opts.finialMat ?? 'gold';
+    const glassMat = opts.glassMat ?? 'glassDom';
+
     const totalH = opts.h ?? 2.75;
     let baseY = 0;
     if (opts.withPedestal !== false) {
       const pedH = 0.55;
-      this.box(g, 0.42, pedH, 0.42, 'limestoneTrim', { y: 0, uv: 1.2, baseDark: 0.82 });
-      this.box(g, 0.48, 0.08, 0.48, 'limestoneTrim', { y: pedH, uv: 1.2, baseDark: 0.92 });
+      this.box(g, 0.42, pedH, 0.42, pedMat, { y: 0, uv: 1.2, baseDark: 0.82 });
+      this.box(g, 0.48, 0.08, 0.48, pedMat, { y: pedH, uv: 1.2, baseDark: 0.92 });
       baseY = pedH + 0.08;
     }
 
     const poleH = Math.max(0.75, totalH - baseY - 0.50);
-    this.cyl(g, 0.060, 0.085, 0.18, 6, 'iron', { y: baseY, baseDark: 0.80 });
-    this.cyl(g, 0.038, 0.052, poleH, 6, 'iron', { y: baseY + 0.16, baseDark: 0.84 });
+    this.cyl(g, 0.060, 0.085, 0.18, 6, poleMat, { y: baseY, baseDark: 0.80 });
+    this.cyl(g, 0.038, 0.052, poleH, 6, poleMat, { y: baseY + 0.16, baseDark: 0.84 });
     const headY = baseY + 0.16 + poleH;
     // Laternen-Sockel, verglastes Gehäuse (leuchtet nachts warm), 4 Eckstreben & Haube
-    this.cyl(g, 0.17, 0.08, 0.09, 6, 'iron', { y: headY, baseDark: 0.84 });
-    this.cyl(g, 0.15, 0.12, 0.30, 6, 'glassDom', { y: headY + 0.09, shadow: false, baseDark: 1.0 });
+    this.cyl(g, 0.17, 0.08, 0.09, 6, poleMat, { y: headY, baseDark: 0.84 });
+    this.cyl(g, 0.15, 0.12, 0.30, 6, glassMat, { y: headY + 0.09, shadow: false, baseDark: 1.0 });
     for (let i = 0; i < 4; i++) {
       const a = (i / 4) * Math.PI * 2 + Math.PI / 4;
-      this.box(g, 0.022, 0.32, 0.022, 'iron', { x: Math.sin(a) * 0.15, y: headY + 0.08, z: Math.cos(a) * 0.15, shadow: false });
+      this.box(g, 0.022, 0.32, 0.022, poleMat, { x: Math.sin(a) * 0.15, y: headY + 0.08, z: Math.cos(a) * 0.15, shadow: false });
     }
-    this.cyl(g, 0.035, 0.21, 0.15, 6, 'copperRib', { y: headY + 0.39, baseDark: 0.90 });
-    this.place(g, new THREE.SphereGeometry(0.048, 6, 5), 'gold', { y: headY + 0.56, shadow: false });
+    this.cyl(g, 0.035, 0.21, 0.15, 6, capMat, { y: headY + 0.39, baseDark: 0.90 });
+    this.place(g, new THREE.SphereGeometry(0.048, 6, 5), finialMat, { y: headY + 0.56, shadow: false });
     return g;
   }
 
@@ -4683,5 +4758,1620 @@ export class BauKit {
       this.cyl(g, 0.032, 0.032, opts.crossbarW, 6, poleMat, { y: opts.h - 0.14, rz: Math.PI / 2 });
     }
     return g;
+  }
+
+  // ── Gotischer Baukasten (Epoche 5 Kathedrale, Kloster; Epoche 10 Sanktum) ──
+
+  /** Hilfsfunktion: erzeugt die 2D-Kontur eines echten gotischen Spitzbogens (Basis y=0, Spitze y=h). */
+  private pointedArchPath(w: number, h: number, archH: number, segs = 5): Array<[number, number]> {
+    const hw = w * 0.5;
+    const ah = Math.min(h * 0.92, Math.max(hw * 0.65, archH));
+    const springY = h - ah;
+    // Bogenradius R so dass Kreis um (cx, springY) durch (hw, springY) und (0, h) geht:
+    // (hw - cx)^2 = cx^2 + ah^2  ⇒  cx = (hw^2 - ah^2) / (2 * hw) (negativ für spitzen Bogen)
+    const cx = (hw * hw - ah * ah) / Math.max(0.001, 2 * hw);
+    const R = hw - cx;
+    const endAng = Math.atan2(ah, -cx);
+
+    const pts: Array<[number, number]> = [[-hw, 0], [hw, 0]];
+    if (springY > 0.005) pts.push([hw, springY]);
+    // Rechte Bogenflanke von (hw, springY) nach (0, h)
+    for (let i = 1; i <= segs; i++) {
+      const a = (i / segs) * endAng;
+      pts.push([cx + Math.cos(a) * R, springY + Math.sin(a) * R]);
+    }
+    // Linke Bogenflanke von (0, h) nach (-hw, springY)
+    for (let i = segs - 1; i >= 0; i--) {
+      const a = (i / segs) * endAng;
+      pts.push([-(cx + Math.cos(a) * R), springY + Math.sin(a) * R]);
+    }
+    return pts;
+  }
+
+  /** Erzeugt eine extrudierte Spitzbogen-Rahmenleiste (Archivolte / Gewände) mit innerer Spitzbogen-Öffnung. */
+  private pointedArchFrameGeo(
+    innerW: number,
+    innerH: number,
+    archH: number,
+    border: number,
+    depth: number,
+    segs = 4,
+  ): THREE.BufferGeometry {
+    const outerPts = this.pointedArchPath(innerW + border * 2, innerH + border * 1.25, archH + border * 1.15, segs);
+    const shape = new THREE.Shape();
+    outerPts.forEach(([x, y], i) => (i === 0 ? shape.moveTo(x, y) : shape.lineTo(x, y)));
+    shape.closePath();
+
+    const innerPts = this.pointedArchPath(innerW, innerH, archH, segs);
+    const hole = new THREE.Path();
+    innerPts.forEach(([x, y], i) => (i === 0 ? hole.moveTo(x, y) : hole.lineTo(x, y)));
+    hole.closePath();
+    shape.holes.push(hole);
+
+    const geo = new THREE.ExtrudeGeometry(shape, { depth, bevelEnabled: false, curveSegments: 1 });
+    applyTriplanarUV(geo, 1.5);
+    return geo;
+  }
+
+  /**
+   * Erzeugt eine flache Spitzbogen-Füllplatte (z. B. Buntglas, Tympanon oder dunkler Laibungs-Hintergrund).
+   * Bei `depth <= 0.05` (Glas/Hintergrund): hocheffiziente flache Fan-Scheibe (6–9 Dreiecke) mit exakten 0..1-UVs
+   * für saubere Buntglas-Abbildung; bei `depth > 0.05` (Tympanon): plastisch extrudiert.
+   */
+  private pointedArchPlateGeo(w: number, h: number, archH: number, depth = 0.04, segs = 4): THREE.BufferGeometry {
+    const pts = this.pointedArchPath(w, h, archH, segs);
+    if (depth <= 0.055) {
+      const hw = Math.max(0.001, w * 0.5);
+      const invW = 1 / Math.max(0.001, w);
+      const invH = 1 / Math.max(0.001, h);
+      const pos: number[] = [];
+      const nor: number[] = [];
+      const uv: number[] = [];
+      const p0 = pts[0];
+      for (let i = 1; i < pts.length - 1; i++) {
+        const p1 = pts[i];
+        const p2 = pts[i + 1];
+        for (const p of [p0, p1, p2]) {
+          pos.push(p[0], p[1], depth);
+          nor.push(0, 0, 1);
+          uv.push(THREE.MathUtils.clamp((p[0] + hw) * invW, 0, 1), THREE.MathUtils.clamp(p[1] * invH, 0, 1));
+        }
+      }
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+      geo.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
+      geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+      return geo;
+    }
+    const shape = new THREE.Shape();
+    pts.forEach(([x, y], i) => (i === 0 ? shape.moveTo(x, y) : shape.lineTo(x, y)));
+    shape.closePath();
+    const geo = new THREE.ExtrudeGeometry(shape, { depth, bevelEnabled: false, curveSegments: 1 });
+    applyTriplanarUV(geo, 1.6);
+    return geo;
+  }
+
+  /**
+   * Gotische Fiale mit Kreuzblume (`pinnacle`):
+   * Quadratischer/achteckiger Schaft, Gesims, spitzer Pyramidenhelm mit optionalen Krabben und Kreuzblume.
+   * Wiederverwendbar für Türme, Giebel, Strebepfeiler (Abschnitt B), Kloster & Sanktum.
+   */
+  pinnacle(
+    parent: THREE.Object3D,
+    opts: {
+      x: number;
+      y: number;
+      z: number;
+      w?: number;
+      shaftH?: number;
+      spireH?: number;
+      ry?: number;
+      crockets?: boolean;
+      compact?: boolean;
+      mat?: BauMatKey;
+      shaftMat?: BauMatKey;
+      octagonal?: boolean;
+    },
+  ): THREE.Group {
+    const g = new THREE.Group();
+    g.position.set(opts.x, opts.y, opts.z);
+    if (opts.ry) g.rotation.y = opts.ry;
+    parent.add(g);
+
+    const w = opts.w ?? 0.44;
+    const shaftH = opts.shaftH ?? 1.40;
+    const spireH = opts.spireH ?? 1.65;
+    const mat = opts.mat ?? 'limestoneTrim';
+    const shaftMat = opts.shaftMat ?? 'ashlar';
+    const seg = opts.octagonal ? 8 : 4;
+    const rotY = opts.octagonal ? Math.PI / 8 : Math.PI / 4;
+
+    // Sockel & Schaft
+    let capY = shaftH;
+    if (opts.compact && !opts.octagonal) {
+      this.box(g, w, shaftH + w * 0.30, w, shaftMat, { y: 0, uv: 1.5, baseDark: 0.80, topDark: 0.98 });
+      capY = shaftH + w * 0.30;
+    } else {
+      this.box(g, w * 1.14, w * 0.34, w * 1.14, mat, { y: 0, uv: 1.4, baseDark: 0.80 });
+      if (opts.octagonal) {
+        this.cyl(g, w * 0.54, w * 0.58, shaftH, 8, shaftMat, { y: w * 0.32, ry: Math.PI / 8, uv: 1.5, baseDark: 0.86 });
+      } else {
+        this.box(g, w, shaftH, w, shaftMat, { y: w * 0.32, uv: 1.5, baseDark: 0.86, topDark: 0.98 });
+      }
+      capY = w * 0.32 + shaftH;
+    }
+    this.box(g, w * 1.24, w * 0.24, w * 1.24, mat, { y: capY - 0.02, uv: 1.4, baseDark: 0.88 });
+
+    // Spitzer Fialen-Helm
+    const helmY = capY + w * 0.20;
+    const helmR = opts.octagonal ? w * 0.55 : w * 0.68;
+    const cone = new THREE.CylinderGeometry(w * 0.06, helmR, spireH, seg);
+    cone.translate(0, spireH * 0.5, 0);
+    applyTriplanarUV(cone, 1.4);
+    this.place(g, cone, mat, { y: helmY, ry: rotY, baseDark: 0.88, topDark: 1.02 });
+
+    // Krabben entlang der 4 Kanten des Fialen-Helms
+    if (opts.crockets !== false && spireH >= 1.0) {
+      const tiers = Math.min(3, Math.max(2, Math.round(spireH / 0.72)));
+      for (let t = 0; t < tiers; t++) {
+        const frac = (t + 0.55) / (tiers + 0.55);
+        const cy = helmY + spireH * frac;
+        const cr = helmR * (1 - frac * 0.88) + w * 0.08;
+        const cSz = Math.max(0.06, w * (0.22 - frac * 0.08));
+        for (let k = 0; k < 4; k++) {
+          const a = k * (Math.PI / 2) + (opts.octagonal ? 0 : Math.PI / 4);
+          this.box(g, cSz, cSz * 1.15, cSz, mat, {
+            x: Math.sin(a) * cr,
+            y: cy,
+            z: Math.cos(a) * cr,
+            ry: a,
+            rx: -0.35,
+            baseDark: 0.92,
+          });
+        }
+      }
+    }
+
+    // Kreuzblume (Finial) an der Spitze (optional kompakt für Strebepfeiler-Reihen)
+    const finY = helmY + spireH - 0.02;
+    const finH = Math.max(0.24, w * 0.82);
+    this.box(g, w * 0.54, w * 0.14, w * 0.14, mat, { y: finY + finH * 0.34, baseDark: 0.96 });
+    this.box(g, w * 0.14, w * 0.14, w * 0.54, mat, { y: finY + finH * 0.34, baseDark: 0.96 });
+    this.cyl(g, w * 0.02, w * 0.13, finH * 0.92, opts.compact ? 3 : 4, mat, { y: finY, ry: Math.PI / 4, baseDark: 0.94, topDark: 0.99 });
+
+    return g;
+  }
+
+  /**
+   * Gotischer Spitzbogen (`pointedArch`):
+   * Parametrische Spitzbogen-Öffnung mit Stufen-Archivolten, optionalem Maßwerk (einfach/doppelt mit Dreipass-Okulus),
+   * Füllung (Glas, Schallläden für Glockentürme, Stein oder offen) und optionalem Wimperg-Giebel mit Krabben.
+   */
+  pointedArch(
+    parent: THREE.Object3D,
+    opts: {
+      w: number;
+      h: number;
+      archH?: number;
+      x: number;
+      y: number;
+      z: number;
+      ry?: number;
+      depth?: number;
+      orders?: number;
+      fill?: 'glass' | 'louver' | 'stone' | 'none';
+      tracery?: 'none' | 'lancet' | 'double';
+      gable?: boolean;
+      gableH?: number;
+      crockets?: boolean;
+      slats?: number;
+      /** Anteil der Öffnungshöhe mit Schallläden (Standard 1.0; z. B. 0.48 lässt den oberen Bogen für schwingende Glocken offen). */
+      louverMaxFrac?: number;
+      trimMat?: BauMatKey;
+      glassMat?: BauMatKey;
+      louverMat?: BauMatKey;
+    },
+  ): THREE.Group {
+    const g = new THREE.Group();
+    g.position.set(opts.x, opts.y, opts.z);
+    if (opts.ry) g.rotation.y = opts.ry;
+    parent.add(g);
+
+    const w = opts.w;
+    const h = opts.h;
+    const archH = opts.archH ?? Math.min(h * 0.36, w * 0.72);
+    const depth = opts.depth ?? 0.28;
+    const orders = Math.max(1, Math.min(3, opts.orders ?? 2));
+    const tm = opts.trimMat ?? 'limestoneTrim';
+    const gm = opts.glassMat ?? 'glassDom';
+    const lm = opts.louverMat ?? 'slateLead';
+    const fill = opts.fill ?? 'glass';
+
+    // Gestufte Spitzbogen-Archivolten von außen nach innen (bei 1-stufiger Schallarkade ultrakompakt aus 4 Profil-Balken)
+    const archSegs = w <= 1.25 ? 3 : 4;
+    const stepB = Math.max(0.07, w * 0.085);
+    const stepD = depth / orders;
+    let curW = w;
+    let curH = h;
+    let curArch = archH;
+    if (orders === 1 && fill === 'louver') {
+      const springY0 = Math.max(0.2, h - archH);
+      const jamb = stepB * 1.15;
+      for (const sx of [-1, 1] as const) {
+        this.box(g, jamb, springY0 + 0.04, depth, tm, { x: sx * (w * 0.5 + jamb * 0.45), y: 0, z: depth * 0.48, baseDark: 0.82, topDark: 0.96 });
+      }
+      const hwA = w * 0.5 + jamb * 0.95;
+      const apexY = h + jamb * 0.75;
+      const slLen = Math.hypot(hwA, apexY - springY0);
+      const slAng = Math.atan2(apexY - springY0, hwA);
+      for (const sx of [-1, 1] as const) {
+        this.place(g, new THREE.BoxGeometry(slLen + jamb * 0.3, jamb * 1.05, depth), tm, {
+          x: sx * (hwA * 0.5),
+          y: (springY0 + apexY) * 0.5,
+          z: depth * 0.48,
+          rz: -sx * slAng,
+          baseDark: 0.84,
+          topDark: 0.98,
+        });
+      }
+      curW = Math.max(0.18, w - stepB * 0.4);
+      curH = Math.max(0.32, h - stepB * 0.3);
+      curArch = Math.max(0.16, archH - stepB * 0.25);
+    } else {
+      for (let o = 0; o < orders; o++) {
+        const zBack = depth - (o + 1) * stepD - 0.04;
+        const fGeo = this.pointedArchFrameGeo(curW, curH, curArch, stepB * (o === 0 ? 1.15 : 0.92), stepD + 0.05, archSegs);
+        this.place(g, fGeo, tm, { z: zBack, baseDark: 0.82 + o * 0.04, topDark: 0.98 });
+        curW = Math.max(0.18, curW - stepB * 1.45);
+        curH = Math.max(0.32, curH - stepB * 0.85);
+        curArch = Math.max(0.16, curArch - stepB * 0.65);
+      }
+    }
+
+    // Sohlbank
+    this.box(g, w + stepB * 2.8, 0.10, depth + 0.12, tm, { y: -0.06, z: depth * 0.45, uv: 1.4, baseDark: 0.84 });
+
+    // Füllung im zurückgesetzten Bogenfeld
+    if (fill === 'glass' || fill === 'stone') {
+      const pGeo = this.pointedArchPlateGeo(curW + 0.06, curH + 0.04, curArch, 0.04, archSegs);
+      this.place(g, pGeo, fill === 'glass' ? gm : 'ashlar', { z: 0.01, shadow: false, baseDark: 0.86 });
+    } else if (fill === 'louver') {
+      // Tiefer dunkler Schatten-Hintergrund + geneigte Schallläden (typisch für gotische Glockentürme!)
+      const bg = this.pointedArchPlateGeo(curW + 0.06, curH + 0.04, curArch, 0.04, archSegs);
+      this.place(g, bg, 'iron', { z: 0.01, shadow: false, baseDark: 0.24, topDark: 0.32 });
+      const springY = curH - curArch;
+      const slats = opts.slats ?? Math.max(4, Math.min(5, Math.round(curH / 0.62)));
+      const maxSpan = (curH - 0.38) * (opts.louverMaxFrac ?? 1.0);
+      for (let i = 0; i < slats; i++) {
+        const sy = 0.28 + (i / slats) * maxSpan;
+        let sw = curW - 0.04;
+        if (sy > springY) {
+          const t = (sy - springY) / Math.max(0.05, curArch);
+          sw *= Math.max(0.18, Math.sqrt(Math.max(0, 1 - t * t)));
+        }
+        if (sw < 0.14) continue;
+        this.box(g, sw, 0.085, 0.19, lm, { y: sy, z: 0.15, rx: 0.38, shadow: false, baseDark: 0.86, topDark: 0.98 });
+      }
+    }
+
+    // Maßwerk-Füllung (einfacher Mittelpfosten oder gotisches Zweibahn-Maßwerk mit Okulus)
+    const springY = curH - curArch;
+    if (opts.tracery === 'double' && curW > 0.42) {
+      const mulW = Math.max(0.055, curW * 0.075);
+      // Mittelpfosten
+      this.box(g, mulW, springY + curArch * 0.22, 0.10, tm, { y: 0, z: 0.08, baseDark: 0.88 });
+      // Zwei innere Spitzbogen-Lanzetten + oberer Maßwerk-Ring (Okulus/Dreipass)
+      const subW = curW * 0.46;
+      for (const sx of [-1, 1] as const) {
+        const subArch = this.pointedArchFrameGeo(subW - mulW * 0.4, springY + curArch * 0.30, curArch * 0.42, mulW * 0.85, 0.09, 4);
+        this.place(g, subArch, tm, { x: sx * (curW * 0.25), z: 0.05, baseDark: 0.90 });
+      }
+      const ocuR = Math.min(curW * 0.22, curArch * 0.26);
+      const ocu = new THREE.TorusGeometry(ocuR, mulW * 0.55, 4, 10);
+      this.place(g, ocu, tm, { y: springY + curArch * 0.58, z: 0.09, baseDark: 0.92 });
+    } else if (opts.tracery === 'lancet' && curW > 0.28) {
+      const mulW = Math.max(0.045, curW * 0.08);
+      this.box(g, mulW, curH - 0.14, 0.07, tm, { y: 0.04, z: 0.07, baseDark: 0.88 });
+      this.box(g, curW - 0.06, mulW * 0.85, 0.07, tm, { y: springY * 0.56, z: 0.07, baseDark: 0.88 });
+    }
+
+    // Optionaler steiler Wimperg (gotischer Ziergiebel über dem Spitzbogen)
+    if (opts.gable) {
+      const gw = w + stepB * 2.6;
+      const gh = opts.gableH ?? Math.max(0.85, archH * 1.15);
+      const baseY = h - archH * 0.72;
+      const slopeLen = Math.hypot(gw * 0.5, gh);
+      const slopeAng = Math.atan2(gh, gw * 0.5);
+      for (const sx of [-1, 1] as const) {
+        const rake = new THREE.BoxGeometry(slopeLen + 0.08, 0.13, depth * 0.55 + 0.08);
+        applyWorldBoxUV(rake, slopeLen, 0.13, depth * 0.55, 1.4);
+        this.place(g, rake, tm, {
+          x: sx * (gw * 0.25),
+          y: baseY + gh * 0.5,
+          z: depth * 0.58,
+          rz: -sx * slopeAng,
+          baseDark: 0.92,
+        });
+        if (opts.crockets !== false) {
+          for (let c = 1; c <= 3; c++) {
+            const frac = c / 4;
+            this.box(g, 0.09, 0.11, 0.09, tm, {
+              x: sx * (gw * 0.5 * (1 - frac)),
+              y: baseY + gh * frac + 0.10,
+              z: depth * 0.62,
+              rz: -sx * 0.35,
+              baseDark: 0.95,
+            });
+          }
+        }
+      }
+      // Kleine Kreuzblume auf der Wimperg-Spitze
+      this.cyl(g, 0.025, 0.07, 0.28, 5, tm, { y: baseY + gh + 0.04, z: depth * 0.60, baseDark: 0.96 });
+      this.box(g, 0.22, 0.06, 0.07, tm, { y: baseY + gh + 0.20, z: depth * 0.60, baseDark: 0.96 });
+    }
+
+    return g;
+  }
+
+  /**
+   * Monumentales gotisches Spitzbogenportal (`pointedPortal`):
+   * Tief gestuftes Gewände (3–4 Archivolten), Figurengewände (Statuen auf Sockeln in den Laibungen),
+   * Tympanon-Relief, Einzel- oder Doppel-Holztür mit Trumeau-Mittelpfeiler und steilem Wimperg mit Krabben & Kreuzblume.
+   */
+  pointedPortal(
+    parent: THREE.Object3D,
+    opts: {
+      w: number;
+      h: number;
+      x: number;
+      y: number;
+      z: number;
+      ry?: number;
+      depth?: number;
+      orders?: number;
+      doubleDoor?: boolean;
+      jambStatues?: number;
+      gableH?: number;
+      trimMat?: BauMatKey;
+      wallMat?: BauMatKey;
+      doorMat?: BauMatKey;
+    },
+  ): THREE.Group {
+    const g = new THREE.Group();
+    g.position.set(opts.x, opts.y, opts.z);
+    if (opts.ry) g.rotation.y = opts.ry;
+    parent.add(g);
+
+    const w = opts.w;
+    const h = opts.h;
+    const depth = opts.depth ?? 1.05;
+    const orders = Math.max(2, Math.min(4, opts.orders ?? 3));
+    const archH = Math.min(h * 0.48, w * 0.68);
+    const tm = opts.trimMat ?? 'limestoneTrim';
+    const wm = opts.wallMat ?? 'ashlar';
+    const dm = opts.doorMat ?? 'timberDark';
+    const jambCount = opts.jambStatues ?? 3;
+
+    // Vorbau-Rahmen (Portal-Risalit) rund um die äußerste Archivolte
+    const outerPad = 0.28;
+    const outerArch = this.pointedArchFrameGeo(w, h, archH, outerPad, depth * 0.34, 3);
+    this.place(g, outerArch, tm, { z: depth * 0.66, baseDark: 0.82, topDark: 0.98 });
+
+    // Tief nach innen gestufte Spitzbogen-Archivolten (echtes offenes Trichterportal mit starker Tiefenschattierung!)
+    let curW = w;
+    let curH = h;
+    let curArch = archH;
+    const stepZ = (depth * 0.66) / orders;
+    const stepShrink = (w * 0.36) / orders;
+    for (let o = 0; o < orders; o++) {
+      const z0 = depth * 0.66 - (o + 1) * stepZ;
+      const border = stepShrink * 0.68;
+      curW = Math.max(0.65, curW - stepShrink);
+      curH = Math.max(1.20, curH - stepShrink * 0.62);
+      curArch = Math.max(0.45, curArch - stepShrink * 0.45);
+      const archGeo = this.pointedArchFrameGeo(curW, curH, curArch, border, stepZ + 0.04, 3);
+      const shade = 0.48 + (orders - 1 - o) * 0.13;
+      this.place(g, archGeo, tm, { z: z0, baseDark: shade * 0.86, topDark: Math.min(0.95, shade + 0.14) });
+    }
+
+    // Figurengewände (Statuen auf Sockeln mit kleinen Baldachinen in beiden schrägen Portallaibungen)
+    const doorH = Math.max(1.55, curH - curArch + 0.08);
+    const pedH = Math.min(0.60, doorH * 0.28);
+    const statH = Math.min(1.02, doorH * 0.48);
+    for (const sx of [-1, 1] as const) {
+      for (let i = 0; i < jambCount; i++) {
+        const frac = (i + 0.5) / jambCount;
+        const jx = sx * THREE.MathUtils.lerp(curW * 0.5 + 0.12, w * 0.5 - 0.10, frac);
+        const jz = THREE.MathUtils.lerp(0.24, depth * 0.78, frac);
+        this.box(g, 0.18, pedH + statH * 0.82, 0.18, tm, { x: jx, y: 0, z: jz, baseDark: 0.64, topDark: 0.94 });
+        this.cyl(g, 0.02, 0.12, 0.28, 4, tm, { x: jx, y: pedH + statH * 0.84, z: jz, ry: Math.PI / 4, baseDark: 0.88, topDark: 0.98 });
+      }
+    }
+
+    // Tief zurückgesetztes, schattiertes Tympanon-Relief über dem Türsturz + dunkle Eichenholz-Türflügel
+    const tympGeo = this.pointedArchPlateGeo(curW + 0.08, curH + 0.04, curArch, 0.10, 4);
+    this.place(g, tympGeo, wm, { z: 0.02, baseDark: 0.42, topDark: 0.58 });
+    this.box(g, curW * 0.92, 0.14, 0.12, tm, { y: doorH, z: 0.10, baseDark: 0.72 });
+    this.box(g, curW * 0.62, 0.10, 0.10, tm, { y: doorH + curArch * 0.36, z: 0.11, baseDark: 0.78 });
+
+    // Türöffnung + Holzflügel
+    this.box(g, curW * 0.94, doorH, 0.14, dm, { y: 0, z: 0.06, uv: 1.2, baseDark: 0.54, topDark: 0.76 });
+    if (opts.doubleDoor) {
+      this.box(g, 0.24, doorH + 0.06, 0.22, tm, { x: 0, y: 0, z: 0.14, baseDark: 0.76 });
+      this.cyl(g, 0.075, 0.095, statH * 0.70, 5, tm, { x: 0, y: pedH * 0.85, z: 0.24, baseDark: 0.86 });
+      this.cyl(g, 0.045, 0.065, 0.14, 5, tm, { x: 0, y: pedH * 0.85 + statH * 0.70, z: 0.24, baseDark: 0.92 });
+      for (const sx of [-1, 1] as const) {
+        this.box(g, curW * 0.34, doorH - 0.14, 0.06, 'timber', { x: sx * (curW * 0.26), y: 0.06, z: 0.13, uv: 1.1, baseDark: 0.58 });
+      }
+    } else {
+      this.box(g, curW * 0.72, doorH - 0.14, 0.06, 'timber', { x: 0, y: 0.06, z: 0.13, uv: 1.1, baseDark: 0.58 });
+    }
+
+    // Steiler gotischer Wimperg (Dreiecksgiebel) über dem Portal:
+    // Giebelschrägen + Zwickel-Füllung NUR oberhalb des Spitzbogens (lässt das Trichterportal komplett offen!)
+    const gw = w + outerPad * 2.2;
+    const gh = opts.gableH ?? Math.max(1.55, w * 0.78);
+    const gBaseY = h - archH * 0.58;
+    const spandrelBaseY = h + outerPad * 0.65;
+    if (gBaseY + gh > spandrelBaseY + 0.15) {
+      const fracSpan = (spandrelBaseY - gBaseY) / gh;
+      const spanHalfW = gw * 0.5 * (1 - fracSpan);
+      const spTri = new THREE.Shape();
+      spTri.moveTo(-spanHalfW, 0);
+      spTri.lineTo(spanHalfW, 0);
+      spTri.lineTo(0, (gBaseY + gh) - spandrelBaseY);
+      spTri.closePath();
+      const spGeo = new THREE.ExtrudeGeometry(spTri, { depth: 0.16, bevelEnabled: false });
+      applyTriplanarUV(spGeo, 1.5);
+      this.place(g, spGeo, wm, { y: spandrelBaseY, z: depth * 0.74, baseDark: 0.82, topDark: 0.94 });
+    }
+
+    // Kräftige Giebelschrägen + Krabben + Zier-Okulus + Kreuzblume
+    const slopeLen = Math.hypot(gw * 0.5, gh);
+    const slopeAng = Math.atan2(gh, gw * 0.5);
+    for (const sx of [-1, 1] as const) {
+      const rake = new THREE.BoxGeometry(slopeLen + 0.14, 0.18, 0.28);
+      applyWorldBoxUV(rake, slopeLen, 0.18, 0.28, 1.5);
+      this.place(g, rake, tm, {
+        x: sx * (gw * 0.25),
+        y: gBaseY + gh * 0.5 + 0.04,
+        z: depth * 0.86,
+        rz: -sx * slopeAng,
+        baseDark: 0.92,
+      });
+      for (let c = 1; c <= 3; c++) {
+        const frac = c / 4;
+        this.box(g, 0.11, 0.13, 0.11, tm, {
+          x: sx * (gw * 0.5 * (1 - frac)),
+          y: gBaseY + gh * frac + 0.14,
+          z: depth * 0.88,
+          rz: -sx * 0.36,
+          baseDark: 0.96,
+        });
+      }
+    }
+    const ocuY = Math.max(h + outerPad * 0.92, gBaseY + gh * 0.65);
+    if (ocuY < gBaseY + gh - 0.30) {
+      const ocuR = Math.min(0.24, (gBaseY + gh - ocuY) * 0.42);
+      this.place(g, new THREE.TorusGeometry(ocuR, 0.044, 4, 8), tm, { y: ocuY, z: depth * 0.90, baseDark: 0.94 });
+    }
+    this.cyl(g, 0.03, 0.085, 0.36, 5, tm, { y: gBaseY + gh + 0.04, z: depth * 0.86, baseDark: 0.96 });
+    this.box(g, 0.28, 0.08, 0.08, tm, { y: gBaseY + gh + 0.26, z: depth * 0.86, baseDark: 0.98 });
+
+    return g;
+  }
+
+  /**
+   * Gotische Maßwerk-Rosette (`gothicRoseWindow`):
+   * Tiefes rundes Maßwerkfenster mit 12 radialen Speichen, Innen-/Mittel-/Außenring,
+   * 12 umlaufenden Maßwerk-Blüten/Dreipass-Ringen, Glasfläche (`glassMat`, in Abschnitt B auf Buntglas umstellbar)
+   * und optionalem äußerem Spitzbogen-Rahmen.
+   */
+  gothicRoseWindow(
+    parent: THREE.Object3D,
+    opts: {
+      radius: number;
+      x: number;
+      y: number;
+      z: number;
+      ry?: number;
+      spokes?: number;
+      pointedHood?: boolean;
+      trimMat?: BauMatKey;
+      glassMat?: BauMatKey;
+    },
+  ): THREE.Group {
+    const g = new THREE.Group();
+    g.position.set(opts.x, opts.y, opts.z);
+    if (opts.ry) g.rotation.y = opts.ry;
+    parent.add(g);
+
+    const R = opts.radius;
+    const spokes = opts.spokes ?? 12;
+    const tm = opts.trimMat ?? 'limestoneTrim';
+    const gm = opts.glassMat ?? 'glassDom';
+
+    // Zurückgesetzte Glasscheibe
+    this.place(g, new THREE.CircleGeometry(R * 0.96, 16), gm, { z: 0.02, shadow: false, baseDark: 0.94 });
+
+    // Kräftige tief gestufte Steinringe (Gewände)
+    this.place(g, new THREE.TorusGeometry(R * 1.04, R * 0.11, 4, 14), tm, { z: 0.18, baseDark: 0.82, topDark: 0.98 });
+    this.place(g, new THREE.TorusGeometry(R * 0.93, R * 0.065, 3, 14), tm, { z: 0.11, baseDark: 0.88 });
+    this.place(g, new THREE.TorusGeometry(R * 0.58, R * 0.036, 3, 12), tm, { z: 0.09, baseDark: 0.92 });
+    this.place(g, new THREE.TorusGeometry(R * 0.24, R * 0.044, 3, 8), tm, { z: 0.10, baseDark: 0.94 });
+
+    // Radiale Maßwerk-Speichen (je Paar über den Durchmesser)
+    const spokeW = Math.max(0.036, R * 0.036);
+    const halfSpokes = Math.max(4, Math.floor(spokes / 2));
+    for (let i = 0; i < halfSpokes; i++) {
+      const a = (i / halfSpokes) * Math.PI;
+      const spoke = new THREE.BoxGeometry(spokeW, R * 1.84, 0.075);
+      this.place(g, spoke, tm, { z: 0.08, rz: a, baseDark: 0.92 });
+    }
+
+    // Äußerer Kranz aus Maßwerk-Medaillons (Blattbögen / Vierpässe zwischen den Speichen)
+    const petalR = R * 0.115;
+    const petalDist = R * 0.76;
+    for (let i = 0; i < spokes; i++) {
+      const a = ((i + 0.5) / spokes) * Math.PI * 2;
+      this.place(g, new THREE.TorusGeometry(petalR, R * 0.024, 3, 5), tm, {
+        x: Math.cos(a) * petalDist,
+        y: Math.sin(a) * petalDist,
+        z: 0.09,
+        baseDark: 0.93,
+      });
+    }
+
+    // Optionaler gotischer Spitzbogen-Überfangbogen über der Rosette (typisch für Reims / Westfassaden)
+    if (opts.pointedHood) {
+      const hoodGeo = this.pointedArchFrameGeo(R * 2.16, R * 2.55, R * 1.25, R * 0.12, 0.24, 3);
+      this.place(g, hoodGeo, tm, { y: -R * 1.08, z: 0.06, baseDark: 0.86, topDark: 0.98 });
+    }
+
+    return g;
+  }
+
+  /**
+   * Gotische Königsgalerie (`kingGallery`):
+   * Waagerechte Reihe schlanker Spitzbogen-Nischen mit Säulchen, kleinen Wimperg-Giebeln,
+   * stilisierten Königsstatuen und optionaler Maßwerk-Balustrade darüber.
+   */
+  kingGallery(
+    parent: THREE.Object3D,
+    opts: {
+      w: number;
+      h: number;
+      count: number;
+      x: number;
+      y: number;
+      z: number;
+      ry?: number;
+      depth?: number;
+      withBalustrade?: boolean;
+      trimMat?: BauMatKey;
+      backMat?: BauMatKey;
+    },
+  ): THREE.Group {
+    const g = new THREE.Group();
+    g.position.set(opts.x, opts.y, opts.z);
+    if (opts.ry) g.rotation.y = opts.ry;
+    parent.add(g);
+
+    const w = opts.w;
+    const h = opts.h;
+    const count = Math.max(2, opts.count);
+    const d = opts.depth ?? 0.34;
+    const tm = opts.trimMat ?? 'limestoneTrim';
+    const bm = opts.backMat ?? 'ashlar';
+
+    // Unteres Sohlgesims + tief schattierter Nischen-Hintergrund (starke plastische Tiefenwirkung!)
+    this.box(g, w + 0.16, 0.16, d + 0.18, tm, { y: 0, z: d * 0.45, uv: 1.5, baseDark: 0.78 });
+    this.box(g, w, h, 0.08, bm, { y: 0.14, z: 0.04, uv: 1.6, baseDark: 0.36, topDark: 0.48 });
+
+    const bayW = w / count;
+    const colH = h * 0.72;
+    const statH = h * 0.56;
+
+    // Trennsäulchen + Nischen-Bögen + Königsstatuen
+    for (let i = 0; i <= count; i++) {
+      const cx = -w * 0.5 + i * bayW;
+      this.box(g, 0.095, colH, 0.11, tm, { x: cx, y: 0.14, z: d * 0.80, baseDark: 0.86, topDark: 0.98 });
+      this.cyl(g, 0.015, 0.055, h * 0.30, 4, tm, { x: cx, y: 0.14 + colH, z: d * 0.82, ry: Math.PI / 4, baseDark: 0.94 });
+    }
+
+    for (let i = 0; i < count; i++) {
+      const bx = -w * 0.5 + (i + 0.5) * bayW;
+      const gableW = bayW * 0.94;
+      const gableH = h * 0.28;
+      const slopeLen = Math.hypot(gableW * 0.5, gableH);
+      const slopeAng = Math.atan2(gableH, gableW * 0.5);
+      for (const sx of [-1, 1] as const) {
+        this.place(g, new THREE.BoxGeometry(slopeLen, 0.065, 0.12), tm, {
+          x: bx + sx * gableW * 0.25,
+          y: 0.14 + colH + gableH * 0.45,
+          z: d * 0.82,
+          rz: -sx * slopeAng,
+          baseDark: 0.92,
+        });
+      }
+      // Stilisierte Königsstatue in der Nische (hell vor dunklem Hintergrund)
+      this.box(g, Math.min(0.16, bayW * 0.36), statH * 0.86, 0.15, tm, { x: bx, y: 0.14, z: d * 0.46, baseDark: 0.84, topDark: 0.96 });
+      this.box(g, 0.10, 0.13, 0.10, tm, { x: bx, y: 0.14 + statH * 0.86, z: d * 0.48, baseDark: 0.96 });
+    }
+
+    // Oberes Kranzgesims + optionale durchbrochene Maßwerk-Balustrade
+    this.box(g, w + 0.20, 0.16, d + 0.22, tm, { y: 0.14 + h, z: d * 0.50, uv: 1.5, baseDark: 0.88, topDark: 1.0 });
+    if (opts.withBalustrade) {
+      this.gothicBalustrade(g, { w: w + 0.08, h: 0.48, x: 0, y: 0.30 + h, z: d * 0.78, trimMat: tm });
+    }
+
+    return g;
+  }
+
+  /** Durchbrochene gotische Maßwerk-Balustrade (für Türme, Traufen, Königsgalerie). */
+  gothicBalustrade(
+    parent: THREE.Object3D,
+    opts: {
+      w: number;
+      h?: number;
+      x?: number;
+      y: number;
+      z?: number;
+      ry?: number;
+      step?: number;
+      trimMat?: BauMatKey;
+    },
+  ): THREE.Group {
+    const g = new THREE.Group();
+    g.position.set(opts.x ?? 0, opts.y, opts.z ?? 0);
+    if (opts.ry) g.rotation.y = opts.ry;
+    parent.add(g);
+
+    const w = opts.w;
+    const h = opts.h ?? 0.50;
+    const tm = opts.trimMat ?? 'limestoneTrim';
+
+    // Fuß- und Handlauf-Leiste
+    this.box(g, w, 0.08, 0.16, tm, { y: 0, baseDark: 0.86 });
+    this.box(g, w + 0.04, 0.09, 0.20, tm, { y: h - 0.09, baseDark: 0.94 });
+
+    // Rhythmische schlanke Maßwerk-Stäbe
+    const count = Math.max(3, Math.round(w / (opts.step ?? 0.50)));
+    const step = w / count;
+    for (let i = 0; i <= count; i++) {
+      const px = -w * 0.5 + i * step;
+      const isEnd = i === 0 || i === count;
+      this.box(g, isEnd ? 0.12 : 0.055, h - 0.14, isEnd ? 0.18 : 0.11, tm, { x: px, y: 0.07, baseDark: 0.88, topDark: 0.96 });
+    }
+    return g;
+  }
+
+  /**
+   * Durchbrochener gotischer Maßwerkhelm (`tracerySpire`):
+   * Achteckiger Übergangs-Tambour mit 8 Spitzbogen-Öffnungen & Wimpergen, 4 schlanke Ecktürmchen (Fialen),
+   * hoher durchbrochener 8-eckiger Stein-Maßwerkhelm (8 schräge Eckrippen, Horizontal-Ringe, offenes Rauten-Maßwerk,
+   * Krabben entlang aller 8 Rippen) und gotische Kreuzblume an der Spitze.
+   * Voll parametrisch & austauschbar für spätere Epochenstufen!
+   */
+  tracerySpire(
+    parent: THREE.Object3D,
+    opts: {
+      baseSize: number;
+      drumH?: number;
+      spireH: number;
+      x: number;
+      y: number;
+      z: number;
+      tiers?: number;
+      cornerPinnacles?: boolean;
+      wallMat?: BauMatKey;
+      trimMat?: BauMatKey;
+    },
+  ): THREE.Group {
+    const g = new THREE.Group();
+    g.position.set(opts.x, opts.y, opts.z);
+    parent.add(g);
+
+    const sz = opts.baseSize;
+    const drumH = opts.drumH ?? sz * 0.72;
+    const spireH = opts.spireH;
+    const tiers = Math.max(3, Math.min(6, opts.tiers ?? 5));
+    const wm = opts.wallMat ?? 'ashlar';
+    const tm = opts.trimMat ?? 'limestoneTrim';
+
+    const octR = sz * 0.47;
+
+    // 1. Achteckiger Übergangs-Tambour mit 8 durchbrochenen Spitzbogen-Fenstern, Eckpfeilern & Wimpergen
+    const faceW = 2 * octR * Math.sin(Math.PI / 8);
+    const apothem = octR * Math.cos(Math.PI / 8);
+
+    // 8 kräftige achteckige Eckpfeiler
+    for (let i = 0; i < 8; i++) {
+      const a = (i + 0.5) * (Math.PI / 4);
+      this.box(g, 0.24, drumH + 0.24, 0.24, tm, {
+        x: Math.sin(a) * octR,
+        y: 0,
+        z: Math.cos(a) * octR,
+        ry: a,
+        uv: 1.5,
+        baseDark: 0.84,
+        topDark: 0.98,
+      });
+    }
+    // 8 schlanke offene Spitzbogen-Wimperge an den 8 Tambour-Flächen (dreieckssparend & luftig durchbrochen!)
+    const gblH = drumH * 0.55;
+    const gSlopeLen = Math.hypot(faceW * 0.52, gblH);
+    const gSlopeAng = Math.atan2(gblH, faceW * 0.52);
+    for (let i = 0; i < 8; i++) {
+      const a = i * (Math.PI / 4);
+      const fg = new THREE.Group();
+      fg.position.set(Math.sin(a) * apothem, 0, Math.cos(a) * apothem);
+      fg.rotation.y = a;
+      g.add(fg);
+      // Mittelpfosten + Querriegel (Maßwerk-Lanzette)
+      this.box(fg, 0.085, drumH * 0.86, 0.10, tm, { y: 0.12, z: 0.02, baseDark: 0.86 });
+      // Steiler offener Wimperg-Giebel über jeder Achteckseite + kleine Kreuzblume
+      for (const sx of [-1, 1] as const) {
+        this.place(fg, new THREE.BoxGeometry(gSlopeLen, 0.13, 0.16), tm, {
+          x: sx * faceW * 0.26,
+          y: drumH * 0.62 + gblH * 0.5,
+          z: 0.08,
+          rz: -sx * gSlopeAng,
+          baseDark: 0.92,
+        });
+      }
+      this.cyl(fg, 0.02, 0.065, 0.42, 4, tm, { y: drumH * 0.62 + gblH, z: 0.08, ry: Math.PI / 4, baseDark: 0.96 });
+    }
+    // Unterer & oberer achteckiger Gesimsring des Tambours
+    this.cyl(g, octR + 0.14, octR + 0.16, 0.20, 8, tm, { y: 0, ry: Math.PI / 8, uv: 1.6, baseDark: 0.84 });
+    this.cyl(g, octR + 0.18, octR + 0.10, 0.24, 8, tm, { y: drumH - 0.04, ry: Math.PI / 8, uv: 1.6, baseDark: 0.88 });
+
+    // 2. Vier hohe schlanke Ecktürmchen (Fialen) auf den 4 quadratischen Turmecken rund um das Achteck
+    if (opts.cornerPinnacles !== false) {
+      const cOff = sz * 0.44;
+      for (const sx of [-1, 1] as const) {
+        for (const szDir of [-1, 1] as const) {
+          this.pinnacle(g, {
+            x: sx * cOff,
+            y: 0,
+            z: szDir * cOff,
+            w: sz * 0.18,
+            shaftH: drumH * 0.92,
+            spireH: drumH * 1.15,
+            crockets: false,
+            mat: tm,
+            shaftMat: wm,
+          });
+        }
+      }
+    }
+
+    // 3. Durchbrochener 8-eckiger Maßwerkhelm (8 schräge Rippen + Horizontal-Ringe + offenes Maßwerk-Gitter + Krabben)
+    const spireY0 = drumH + 0.16;
+    const rBot = octR * 0.96;
+    const rTop = 0.14;
+    const ribVec = new THREE.Vector3();
+    const up = new THREE.Vector3(0, 1, 0);
+
+    // 8 durchgehende schräge Eckrippen vom Tambour bis zur Spitze
+    for (let i = 0; i < 8; i++) {
+      const a = (i + 0.5) * (Math.PI / 4);
+      const p0 = new THREE.Vector3(Math.sin(a) * rBot, spireY0, Math.cos(a) * rBot);
+      const p1 = new THREE.Vector3(Math.sin(a) * rTop, spireY0 + spireH, Math.cos(a) * rTop);
+      ribVec.subVectors(p1, p0);
+      const len = ribVec.length();
+      const ribGeo = new THREE.CylinderGeometry(0.062, 0.145, len, 4);
+      ribGeo.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(up, ribVec.clone().normalize()));
+      applyTriplanarUV(ribGeo, 1.4);
+      this.place(g, ribGeo, tm, {
+        x: (p0.x + p1.x) * 0.5,
+        y: (p0.y + p1.y) * 0.5,
+        z: (p0.z + p1.z) * 0.5,
+        baseDark: 0.82,
+        topDark: 1.0,
+      });
+
+      // Krabben entlang jeder der 8 Rippen
+      const crockCount = Math.max(3, Math.round(spireH / 2.90));
+      for (let c = 1; c <= crockCount; c++) {
+        const t = c / (crockCount + 0.8);
+        const cx = THREE.MathUtils.lerp(p0.x, p1.x, t);
+        const cy = THREE.MathUtils.lerp(p0.y, p1.y, t);
+        const cz = THREE.MathUtils.lerp(p0.z, p1.z, t);
+        const cSz = THREE.MathUtils.lerp(0.14, 0.065, t);
+        this.box(g, cSz, cSz * 1.1, cSz, tm, {
+          x: cx + Math.sin(a) * (cSz * 0.72),
+          y: cy,
+          z: cz + Math.cos(a) * (cSz * 0.72),
+          ry: a,
+          rx: -0.35,
+          baseDark: 0.94,
+        });
+      }
+    }
+
+    // Horizontal-Ringe & echtes offenes X-/Rauten-Maßwerk zwischen benachbarten Rippen (jede Ebene 8 Felder)
+    for (let t = 0; t < tiers; t++) {
+      const f0 = t / tiers;
+      const f1 = (t + 1) / tiers;
+      const y0 = spireY0 + spireH * f0;
+      const y1 = spireY0 + spireH * f1;
+      const r0 = THREE.MathUtils.lerp(rBot, rTop, f0);
+      const r1 = THREE.MathUtils.lerp(rBot, rTop, f1);
+
+      // Profilierter achteckiger Ring auf Höhe y1 (außer ganz an der Spitze)
+      if (t < tiers - 1) {
+        const ringGeo = new THREE.TorusGeometry(r1 * 0.96, THREE.MathUtils.lerp(0.085, 0.045, f1), 3, 8);
+        ringGeo.rotateX(Math.PI / 2);
+        ringGeo.rotateY(Math.PI / 8);
+        this.place(g, ringGeo, tm, { y: y1, baseDark: 0.86, topDark: 0.98 });
+      }
+
+      // Offene diagonale Maßwerk-Streben (Rauten-/Spitzbogen-Gitter) in allen 8 Feldern (nicht im winzigen Spitzenfeld)
+      if (t === tiers - 1) continue;
+      const strutR = THREE.MathUtils.lerp(0.055, 0.028, (f0 + f1) * 0.5);
+      for (let i = 0; i < 8; i++) {
+        const a0 = (i + 0.5) * (Math.PI / 4);
+        const a1 = (i + 1.5) * (Math.PI / 4);
+        const aMid = (a0 + a1) * 0.5;
+        const botL = new THREE.Vector3(Math.sin(a0) * r0, y0, Math.cos(a0) * r0);
+        const botR = new THREE.Vector3(Math.sin(a1) * r0, y0, Math.cos(a1) * r0);
+        const topL = new THREE.Vector3(Math.sin(a0) * r1, y1, Math.cos(a0) * r1);
+        const topR = new THREE.Vector3(Math.sin(a1) * r1, y1, Math.cos(a1) * r1);
+
+        for (const [pa, pb] of [[botL, topR], [botR, topL]] as const) {
+          ribVec.subVectors(pb, pa);
+          const len = ribVec.length();
+          if (len < 0.14) continue;
+          const sGeo = new THREE.BoxGeometry(strutR * 1.65, len, strutR * 1.65);
+          sGeo.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(up, ribVec.clone().normalize()));
+          this.place(g, sGeo, tm, {
+            x: (pa.x + pb.x) * 0.5,
+            y: (pa.y + pb.y) * 0.5,
+            z: (pa.z + pb.z) * 0.5,
+            baseDark: 0.88,
+          });
+        }
+
+        // Maßwerk-Vierpass-Ring in der untersten, größten Ebene (plastisch & dreieckssparend)
+        if (t === 0) {
+          const midR = (r0 + r1) * 0.5 * Math.cos(Math.PI / 8);
+          const midY = (y0 + y1) * 0.5;
+          const ringRad = Math.max(0.09, (r0 + r1) * 0.135);
+          const slopeTilt = Math.atan2(rBot - rTop, spireH);
+          const quat = new THREE.TorusGeometry(ringRad, strutR * 0.85, 3, 5);
+          const m = this.place(g, quat, tm, {
+            x: Math.sin(aMid) * midR,
+            y: midY,
+            z: Math.cos(aMid) * midR,
+            ry: aMid,
+            baseDark: 0.90,
+          });
+          m.rotateX(-slopeTilt);
+        }
+      }
+    }
+
+    // 4. Gotische Kreuzblume (Finial) an der Spitze des Maßwerkhelms
+    const apexY = spireY0 + spireH;
+    const finH = Math.max(0.75, sz * 0.28);
+    this.cyl(g, 0.05, 0.16, finH * 0.34, 6, tm, { y: apexY - 0.04, baseDark: 0.92 });
+    this.box(g, finH * 0.58, finH * 0.14, finH * 0.14, tm, { y: apexY + finH * 0.30, baseDark: 0.96 });
+    this.box(g, finH * 0.14, finH * 0.14, finH * 0.58, tm, { y: apexY + finH * 0.30, baseDark: 0.96 });
+    this.cyl(g, 0.025, 0.11, finH * 0.60, 6, tm, { y: apexY + finH * 0.36, baseDark: 1.0 });
+    this.box(g, finH * 0.36, finH * 0.10, finH * 0.10, tm, { y: apexY + finH * 0.66, baseDark: 1.0 });
+    this.box(g, finH * 0.10, finH * 0.10, finH * 0.36, tm, { y: apexY + finH * 0.66, baseDark: 1.0 });
+
+    return g;
+  }
+
+  /**
+   * Gotischer Vierungs-Dachreiter (`fleche`):
+   * Schlanker achteckiger Blei-/Schiefer-Dachreiter über dem Dachkreuz mit offenem Glockengeschoss,
+   * 8 winzigen Eck-Fialen/Wimpergen, nadelschlanker Spitze und schlankem Kreuz.
+   * Separat aufrufbar & austauschbar für spätere Epochenstufen!
+   */
+  fleche(
+    parent: THREE.Object3D,
+    opts: {
+      radius?: number;
+      baseH?: number;
+      lanternH?: number;
+      spireH?: number;
+      x: number;
+      y: number;
+      z: number;
+      mat?: BauMatKey;
+      roofMat?: BauMatKey;
+      crossMat?: BauMatKey;
+    },
+  ): THREE.Group {
+    const g = new THREE.Group();
+    g.position.set(opts.x, opts.y, opts.z);
+    parent.add(g);
+
+    const R = opts.radius ?? 0.98;
+    const baseH = opts.baseH ?? 1.55;
+    const lanternH = opts.lanternH ?? 2.55;
+    const spireH = opts.spireH ?? 6.80;
+    const lm = opts.mat ?? 'slateLead';
+    const rm = opts.roofMat ?? 'slate';
+    const cm = opts.crossMat ?? 'slateLead';
+
+    // 1. Achteckiger Blei-Unterbau (schlank & wasserdicht in der Dachkreuzung)
+    this.cyl(g, R * 0.94, R * 1.06, baseH, 8, lm, { y: -0.55, ry: Math.PI / 8, uv: 1.5, baseDark: 0.78, topDark: 0.96 });
+    const deckY = baseH - 0.55;
+    this.cyl(g, R * 1.06, R * 0.96, 0.20, 8, lm, { y: deckY - 0.04, ry: Math.PI / 8, baseDark: 0.92 });
+
+    // 2. Offene achteckige Laterne (8 schlanke Pfeiler + dunkler Innenkern + 8 Mini-Wimperge & Ecktürmchen)
+    const lanR = R * 0.86;
+    this.cyl(g, lanR * 0.52, lanR * 0.52, lanternH * 0.92, 8, 'iron', { y: deckY + 0.14, ry: Math.PI / 8, baseDark: 0.26 });
+    for (let i = 0; i < 8; i++) {
+      const a = (i + 0.5) * (Math.PI / 4);
+      this.cyl(g, 0.068, 0.082, lanternH + 0.22, 6, lm, {
+        x: Math.sin(a) * lanR,
+        y: deckY + 0.12,
+        z: Math.cos(a) * lanR,
+        baseDark: 0.90,
+        topDark: 1.02,
+      });
+      // Schlanke Eck-Fiale am Rand der Laterne (gotische Krone um den Helmfuß)
+      const pinR = lanR * 1.12;
+      this.cyl(g, 0.014, 0.092, 1.55, 4, lm, {
+        x: Math.sin(a) * pinR,
+        y: deckY + lanternH * 0.76,
+        z: Math.cos(a) * pinR,
+        ry: a,
+        baseDark: 0.94,
+      });
+    }
+    const crownY = deckY + lanternH + 0.14;
+    this.cyl(g, lanR * 1.16, lanR * 0.96, 0.26, 8, lm, { y: crownY - 0.06, ry: Math.PI / 8, baseDark: 0.90 });
+
+    // 8 kleine steile Ziergiebelchen am Fuß der Nadelspitze
+    for (let i = 0; i < 8; i++) {
+      const a = i * (Math.PI / 4);
+      const gx = Math.sin(a) * (lanR * 0.92);
+      const gz = Math.cos(a) * (lanR * 0.92);
+      this.cyl(g, 0.018, 0.22, 1.05, 4, lm, { x: gx, y: crownY + 0.14, z: gz, ry: a, baseDark: 0.92 });
+    }
+
+    // 3. Nadelschlanke achteckige Schiefer-/Bleispitze + feine Rippen
+    const cone = new THREE.CylinderGeometry(0.055, lanR * 0.86, spireH, 8);
+    cone.translate(0, spireH * 0.5, 0);
+    applyTriplanarUV(cone, 1.6);
+    this.place(g, cone, rm, { y: crownY + 0.16, ry: Math.PI / 8, baseDark: 0.84, topDark: 1.02 });
+    // Zweite feine Blei-Rippen-Kontur + Knauf + hohes dünnes Kreuz
+    const tipY = crownY + 0.16 + spireH;
+    this.place(g, new THREE.SphereGeometry(0.13, 8, 6), cm, { y: tipY + 0.06, baseDark: 0.96 });
+    this.cyl(g, 0.022, 0.036, 1.25, 6, cm, { y: tipY + 0.12, baseDark: 0.96 });
+    this.box(g, 0.56, 0.055, 0.055, cm, { y: tipY + 0.96, baseDark: 0.98 });
+
+    return g;
+  }
+
+  /**
+   * Gotischer Chorabschluss mit Chorumgang und Kapellenkranz (`chevet`):
+   * Hoher polygonaler Chor (bis `eavesY`) mit steilem Facettendach bis `ridgeY`,
+   * niedriger Chorumgang (`aisleH`) mit radialem Schiefer-Pultdach und `chapelCount` strahlenförmig
+   * angesetzte polygonale Kranzkapellen mit steilen Facettendächern & Mini-Fialen.
+   * Orientierung: öffnet sich Richtung `-Z` (hinter `choirEndZ`).
+   */
+  chevet(
+    parent: THREE.Object3D,
+    opts: {
+      choirW: number;
+      choirEndZ: number;
+      terraceH: number;
+      plinthH: number;
+      eavesY: number;
+      ridgeY: number;
+      aisleH: number;
+      aisleRoofTopY: number;
+      chapelCount?: number;
+      ambW?: number;
+      chapelR?: number;
+      chapelRoofH?: number;
+      wallMat?: BauMatKey;
+      trimMat?: BauMatKey;
+      roofMat?: BauMatKey;
+      ridgeMat?: BauMatKey;
+    },
+  ): THREE.Group {
+    const g = new THREE.Group();
+    parent.add(g);
+
+    const wm = opts.wallMat ?? 'ashlar';
+    const tm = opts.trimMat ?? 'limestoneTrim';
+    const rm = opts.roofMat ?? 'slate';
+    const rdm = opts.ridgeMat ?? 'slateLead';
+    const wallBaseY = opts.terraceH + opts.plinthH;
+    const naveH = opts.eavesY - wallBaseY;
+    const cz = opts.choirEndZ;
+
+    // 1. Hoher polygonaler Chor (Achteck-Radius exakt auf halbe Chorbreite abgestimmt)
+    const apseR = (opts.choirW * 0.5) / Math.cos(Math.PI / 8);
+    this.cyl(g, apseR + 0.16, apseR + 0.22, wallBaseY, 8, tm, { y: 0, z: cz, ry: Math.PI / 8, uv: 2.0, baseDark: 0.74 });
+    this.cyl(g, apseR, apseR, naveH, 8, wm, { y: wallBaseY, z: cz, ry: Math.PI / 8, uv: 2.0, baseDark: 0.84, topDark: 0.98 });
+    // Mittel- & Traufgesims der hohen Chorapsis
+    this.cyl(g, apseR + 0.18, apseR + 0.12, 0.24, 8, tm, { y: opts.aisleRoofTopY, z: cz, ry: Math.PI / 8, uv: 2.0 });
+    this.cyl(g, apseR + 0.28, apseR + 0.18, 0.34, 8, tm, { y: opts.eavesY - 0.30, z: cz, ry: Math.PI / 8, uv: 2.0 });
+
+    // Eck-Lisenen an den 4 sichtbaren Kanten der Chorapsis (Richtung -Z)
+    for (const cOff of [-3 * Math.PI / 8, -Math.PI / 8, Math.PI / 8, 3 * Math.PI / 8]) {
+      const ca = Math.PI + cOff;
+      this.box(g, 0.28, naveH, 0.26, tm, {
+        x: Math.sin(ca) * (apseR + 0.04),
+        y: wallBaseY,
+        z: cz + Math.cos(ca) * (apseR + 0.04),
+        ry: ca,
+        uv: 1.8,
+        baseDark: 0.84,
+      });
+    }
+
+    // Steiles Facetten-Halbkegeldach der hohen Chorapsis (schließt exakt bündig an First `ridgeY` an!)
+    this.hipEnd(g, {
+      radius: apseR + 0.34,
+      h: opts.ridgeY - opts.eavesY + 0.20,
+      y: opts.eavesY,
+      x: 0,
+      z: cz,
+      ry: Math.PI,
+      facets: 4,
+      arc: Math.PI,
+      roofMat: rm,
+      ridgeMat: rdm,
+      uv: 2.2,
+    });
+    // Kleines Abschluss-Kreuz am Chor-Firstpunkt
+    this.cyl(g, 0.025, 0.055, 0.72, 5, rdm, { y: opts.ridgeY + 0.18, z: cz, baseDark: 0.92 });
+    this.box(g, 0.34, 0.055, 0.055, rdm, { y: opts.ridgeY + 0.68, z: cz, baseDark: 0.94 });
+
+    // 2. Niedriger Chorumgang (Ambulatory) um die Apsis
+    const ambR = apseR + (opts.ambW ?? 1.52);
+    this.cyl(g, ambR + 0.16, ambR + 0.22, wallBaseY, 10, tm, { y: 0, z: cz, ry: Math.PI / 10, uv: 2.0, baseDark: 0.74 });
+    this.cyl(g, ambR, ambR, opts.aisleH, 10, wm, { y: wallBaseY, z: cz, ry: Math.PI / 10, uv: 2.0, baseDark: 0.84, topDark: 0.96 });
+    this.cyl(g, ambR + 0.22, ambR + 0.14, 0.24, 10, tm, { y: wallBaseY + opts.aisleH - 0.18, z: cz, ry: Math.PI / 10, uv: 2.0 });
+    // Radial abfallendes Chorumgangs-Dach
+    this.hipEnd(g, {
+      radius: ambR + 0.28,
+      h: (opts.aisleRoofTopY - (wallBaseY + opts.aisleH)) + 1.05,
+      y: wallBaseY + opts.aisleH + 0.02,
+      x: 0,
+      z: cz,
+      ry: Math.PI,
+      facets: 6,
+      arc: Math.PI * 1.15,
+      roofMat: rm,
+      ridgeMat: rdm,
+      uv: 2.2,
+    });
+
+    // 3. Strahlenförmiger Kapellenkranz (5 polygonale Kranzkapellen mit steilen Facettendächern)
+    const count = opts.chapelCount ?? 5;
+    const chapelR = opts.chapelR ?? 1.34;
+    const chapelH = opts.aisleH * 0.86;
+    const ringR = ambR + chapelR * 0.42;
+    for (let i = 0; i < count; i++) {
+      const frac = count > 1 ? (i / (count - 1)) - 0.5 : 0;
+      const ang = Math.PI + frac * (Math.PI * 0.86); // -77° .. +77° rund um -Z
+      const cx = Math.sin(ang) * ringR;
+      const czPos = cz + Math.cos(ang) * ringR;
+
+      this.cyl(g, chapelR + 0.14, chapelR + 0.18, wallBaseY, 6, tm, { x: cx, y: 0, z: czPos, ry: ang, uv: 1.8, baseDark: 0.74 });
+      this.cyl(g, chapelR, chapelR, chapelH, 6, wm, { x: cx, y: wallBaseY, z: czPos, ry: ang, uv: 1.8, baseDark: 0.84, topDark: 0.96 });
+      this.cyl(g, chapelR + 0.18, chapelR + 0.10, 0.20, 6, tm, { x: cx, y: wallBaseY + chapelH - 0.14, z: czPos, ry: ang, uv: 1.8 });
+
+      // Steiles 6-eckiges Schiefer-Zeltdach auf jeder Kranzkapelle + kleine Spitze
+      const roofH = opts.chapelRoofH ?? 1.95;
+      this.hipEnd(g, {
+        radius: chapelR + 0.24,
+        h: roofH,
+        y: wallBaseY + chapelH + 0.04,
+        x: cx,
+        z: czPos,
+        ry: ang,
+        facets: 6,
+        arc: Math.PI * 2,
+        roofMat: rm,
+        ridgeMat: rdm,
+        uv: 2.0,
+      });
+      this.cyl(g, 0.02, 0.055, 0.45, 5, rdm, { x: cx, y: wallBaseY + chapelH + roofH, z: czPos, baseDark: 0.94 });
+
+      // Schlanke Eck-Lisenen an den 3 äußeren Kanten der Kapelle
+      for (const off of [-Math.PI / 3, 0, Math.PI / 3]) {
+        const ba = ang + off;
+        this.box(g, 0.20, chapelH + 0.12, 0.22, tm, {
+          x: cx + Math.sin(ba) * (chapelR + 0.04),
+          y: wallBaseY,
+          z: czPos + Math.cos(ba) * (chapelR + 0.04),
+          ry: ba,
+          uv: 1.6,
+          baseDark: 0.84,
+        });
+      }
+    }
+
+    return g;
+  }
+
+  /**
+   * Gotisches Lanzettfenster mit Maßwerk (`lancetWindow`):
+   * Hoch schlankes Spitzbogenfenster mit profiliertem Gewände, abgeschrägter Sohlbank,
+   * feinem 1-, 2- oder 3-bahnigem Steinmaßwerk samt Okulus in der Bogenspitze und
+   * exakter 0..1-UV-Buntglasfläche (extrem dreieckssparsam: ~90–130 Dreiecke je Fenster).
+   * Wiederverwendbar für Kathedrale, Kloster (E5) & Sanktum (E10).
+   */
+  lancetWindow(
+    parent: THREE.Object3D,
+    opts: {
+      w: number;
+      h: number;
+      x: number;
+      y: number;
+      z: number;
+      ry?: number;
+      archH?: number;
+      depth?: number;
+      bays?: 1 | 2 | 3;
+      hood?: boolean;
+      sill?: boolean;
+      trimMat?: BauMatKey;
+      glassMat?: BauMatKey;
+    },
+  ): THREE.Group {
+    const g = new THREE.Group();
+    g.position.set(opts.x, opts.y, opts.z);
+    if (opts.ry) g.rotation.y = opts.ry;
+    parent.add(g);
+
+    const w = opts.w;
+    const h = opts.h;
+    const archH = opts.archH ?? Math.min(h * 0.34, w * 0.72);
+    const depth = opts.depth ?? 0.22;
+    const bays = opts.bays ?? 2;
+    const tm = opts.trimMat ?? 'gothicTrim';
+    const gm = opts.glassMat ?? 'stainedGlass';
+    const springY = Math.max(0.25, h - archH);
+    const jambW = Math.max(0.075, w * 0.095);
+
+    // 1. Spitzbogen-Buntglasscheibe (flach mit 0..1-UVs → 6 Dreiecke!)
+    const glassGeo = this.pointedArchPlateGeo(w, h, archH, 0.035, 3);
+    this.place(g, glassGeo, gm, { z: 0.01, shadow: false, baseDark: 0.94, topDark: 1.0 });
+
+    // 2. Sohlbank & seitliche Profil-Gewände bis zum Bogenansatz (mit leichtem Regen-AO unter der Sohlbank)
+    if (opts.sill !== false) {
+      this.box(g, w + jambW * 2.5, 0.10, depth + 0.10, tm, { y: -0.07, z: depth * 0.45, uv: 1.4, baseDark: 0.74, topDark: 0.94 });
+    }
+    for (const sx of [-1, 1] as const) {
+      this.box(g, jambW, springY + 0.04, depth, tm, {
+        x: sx * (w * 0.5 + jambW * 0.42),
+        y: 0,
+        z: depth * 0.48,
+        uv: 1.4,
+        baseDark: 0.80,
+        topDark: 0.96,
+      });
+    }
+
+    // 3. Kräftige gotische Spitzbogen-Archivolte & Verdachung (2 klare spitz zulaufende Profil-Schenkel = 24 Dreiecke!)
+    const hwArch = w * 0.5 + jambW * 0.90;
+    const apexY = h + jambW * 0.72;
+    const archStartY = springY - jambW * 0.15;
+    const slLen = Math.hypot(hwArch, apexY - archStartY);
+    const slAng = Math.atan2(apexY - archStartY, hwArch);
+    const hoodBoost = opts.hood !== false ? 0.06 : 0;
+    for (const sx of [-1, 1] as const) {
+      this.place(g, new THREE.BoxGeometry(slLen + jambW * 0.35, jambW * 1.15, depth + hoodBoost), tm, {
+        x: sx * (hwArch * 0.5),
+        y: (archStartY + apexY) * 0.5,
+        z: depth * 0.48 + hoodBoost * 0.4,
+        rz: -sx * slAng,
+        baseDark: 0.84,
+        topDark: 0.98,
+      });
+    }
+
+    // 4. Inneres gotisches Stein-Maßwerk (Pfosten, Lanzett-Gabelung & plastische Maßwerk-Raute im Bogenfeld = ~48 Dreiecke)
+    const mulW = Math.max(0.044, w * 0.055);
+    const mulD = 0.085;
+    if (bays === 1) {
+      this.box(g, w * 0.92, mulW * 0.88, mulD * 0.8, tm, { y: springY * 0.54, z: 0.06, baseDark: 0.88 });
+      this.box(g, mulW * 0.9, h * 0.92, mulD * 0.8, tm, { y: 0.04, z: 0.06, baseDark: 0.88 });
+    } else {
+      for (let b = 1; b < bays; b++) {
+        const mx = -w * 0.5 + (b / bays) * w;
+        const mH = springY + archH * (bays === 2 ? 0.34 : 0.26);
+        this.box(g, mulW, mH, mulD, tm, { x: mx, y: 0, z: 0.07, baseDark: 0.86, topDark: 0.96 });
+      }
+      // Y-förmiges Maßwerk in der Spitzbogen-Krone (2 schräge Lanzett-Zungen + rautenförmiges Maßwerk-Auge)
+      const forkY0 = springY + archH * 0.05;
+      const forkY1 = springY + archH * 0.52;
+      const forkX = w * 0.38;
+      const forkLen = Math.hypot(forkX, forkY1 - forkY0);
+      const forkAng = Math.atan2(forkY1 - forkY0, forkX);
+      for (const sx of [-1, 1] as const) {
+        this.place(g, new THREE.BoxGeometry(forkLen, mulW * 0.85, mulD * 0.85), tm, {
+          x: sx * (forkX * 0.5),
+          y: (forkY0 + forkY1) * 0.5,
+          z: 0.07,
+          rz: sx * forkAng,
+          baseDark: 0.90,
+        });
+      }
+      // Plastisches rautenförmiges Maßwerk-Auge (Vierpass-Rahmen) in der Spitze
+      const eyeSz = Math.min(w * 0.24, archH * 0.30);
+      if (eyeSz >= 0.11) {
+        this.place(g, new THREE.BoxGeometry(eyeSz, eyeSz, mulD), tm, {
+          y: springY + archH * 0.56,
+          z: 0.075,
+          rz: Math.PI / 4,
+          baseDark: 0.92,
+        });
+      }
+    }
+
+    return g;
+  }
+
+  /**
+   * Gotischer Wasserspeier (`gargoyle`):
+   * Kompakte auskragende steinerne Konsole mit vorgestreckter Speierrinne & Flügelkontur (~36 Dreiecke).
+   * Zeigt lokal nach `+Z`.
+   */
+  gargoyle(
+    parent: THREE.Object3D,
+    opts: {
+      x: number;
+      y: number;
+      z: number;
+      ry?: number;
+      scale?: number;
+      mat?: BauMatKey;
+    },
+  ): THREE.Group {
+    const g = new THREE.Group();
+    g.position.set(opts.x, opts.y, opts.z);
+    if (opts.ry) g.rotation.y = opts.ry;
+    const sc = opts.scale ?? 1.0;
+    if (sc !== 1) g.scale.setScalar(sc);
+    parent.add(g);
+
+    const m = opts.mat ?? 'gothicTrim';
+    // Wandkonsole
+    this.box(g, 0.20, 0.20, 0.22, m, { y: -0.15, z: 0.09, baseDark: 0.70, topDark: 0.90 });
+    // Gestreckter Chimären-Leib / Speierrinne (kompakt & leicht abwärts geneigt)
+    this.place(g, new THREE.BoxGeometry(0.13, 0.12, 0.62), m, { y: -0.02, z: 0.34, rx: 0.16, baseDark: 0.78, topDark: 0.96 });
+    // Quer-Flügelprofil oben auf dem Rücken
+    this.place(g, new THREE.BoxGeometry(0.32, 0.16, 0.16), m, { y: 0.07, z: 0.28, rx: -0.28, baseDark: 0.84, topDark: 0.98 });
+    return g;
+  }
+
+  /**
+   * Gotisches Strebewerk-Joch (`flyingButtress`):
+   * Zweistufig abgetreppter äußerer Strebepfeiler mit Wasserschlägen, hohe Fiale mit Kreuzblume,
+   * 1 oder 2 offene geschwungene Strebebögen hinauf zum Obergaden (inkl. schräger Abdeckrinne & optionalen
+   * Maßwerk-Stützen) sowie optionaler Wasserspeier am Pfeilerkopf.
+   *
+   * Lokale Achsen: `z = 0` = Obergadenwand, `+Z` zeigt nach außen; `z = span` = Innenseite des äußeren Strebepfeilers.
+   */
+  flyingButtress(
+    parent: THREE.Object3D,
+    opts: {
+      x: number;
+      y: number;
+      z: number;
+      ry?: number;
+      /** Freie Spannweite zwischen Obergadenwand (z=0) und innerer Kante des äußeren Strebepfeilers. */
+      span: number;
+      pierW?: number;
+      pierD?: number;
+      pierH: number;
+      /** Ansatzhöhe des oberen Strebebogens außen am Pfeiler (relativ zu `y`). */
+      archLowY: number;
+      /** Anschlusshöhe des oberen Strebebogens innen am Obergaden (relativ zu `y`). */
+      archHighY: number;
+      /** Doppelte Strebebögen übereinander (Hochgotik, wie in der Vorlage). */
+      doubleTier?: boolean;
+      tierDrop?: number;
+      pinnacle?: boolean;
+      pinnacleShaftH?: number;
+      pinnacleSpireH?: number;
+      gargoyle?: boolean;
+      wallMat?: BauMatKey;
+      trimMat?: BauMatKey;
+    },
+  ): THREE.Group {
+    const g = new THREE.Group();
+    g.position.set(opts.x, opts.y, opts.z);
+    if (opts.ry) g.rotation.y = opts.ry;
+    parent.add(g);
+
+    const span = opts.span;
+    const pierW = opts.pierW ?? 0.56;
+    const pierD = opts.pierD ?? 1.12;
+    const pierH = opts.pierH;
+    const wm = opts.wallMat ?? 'gothicStone';
+    const tm = opts.trimMat ?? 'gothicTrim';
+    const pierCenterZ = span + pierD * 0.5;
+
+    // 1. Zweistufig abgetreppter äußerer Strebepfeiler (kräftiger Fuß → Wasserschlag → schlanker oberer Schaft)
+    const lowerH = Math.min(pierH * 0.56, opts.archLowY - 0.55);
+    const upperH = Math.max(1.2, pierH - lowerH);
+    const upperD = pierD * 0.72;
+    const upperCenterZ = span + upperD * 0.5;
+
+    // Fundament-Sockel + unterer breiter Pfeiler
+    this.box(g, pierW + 0.16, 0.52, pierD + 0.16, tm, { y: -0.42, z: pierCenterZ, uv: 1.6, baseDark: 0.68 });
+    this.box(g, pierW, lowerH, pierD, wm, { y: 0, z: pierCenterZ, uv: 1.8, baseDark: 0.72, topDark: 0.88 });
+    // Gesims & abgeschrägter Wasserschlag (Pultkappe) an der Abtreppung
+    this.box(g, pierW + 0.14, 0.14, pierD + 0.12, tm, { y: lowerH - 0.06, z: pierCenterZ, uv: 1.5, baseDark: 0.76, topDark: 0.94 });
+    const stepD = pierD - upperD;
+    if (stepD > 0.08) {
+      const capLen = Math.hypot(stepD + 0.06, 0.42);
+      const capAng = Math.atan2(0.42, stepD + 0.06);
+      this.place(g, new THREE.BoxGeometry(pierW + 0.06, 0.12, capLen), tm, {
+        y: lowerH + 0.22,
+        z: span + upperD + stepD * 0.5,
+        rx: capAng,
+        baseDark: 0.82,
+        topDark: 0.96,
+      });
+    }
+    // Oberer schlankerer Strebepfeiler (ragt hoch über das Seitenschiffdach hinaus)
+    this.box(g, pierW * 0.90, upperH, upperD, wm, {
+      y: lowerH,
+      z: upperCenterZ,
+      uv: 1.8,
+      baseDark: 0.78,
+      topDark: 0.90,
+    });
+    // Auskragendes Pfeilerkopf-Gesims
+    this.box(g, pierW + 0.14, 0.18, upperD + 0.16, tm, {
+      y: pierH - 0.12,
+      z: upperCenterZ,
+      uv: 1.5,
+      baseDark: 0.84,
+      topDark: 0.98,
+    });
+
+    // 2. Hohe gotische Fiale mit Kreuzblume auf dem Pfeilerkopf
+    if (opts.pinnacle !== false) {
+      this.pinnacle(g, {
+        x: 0,
+        y: pierH + 0.04,
+        z: upperCenterZ,
+        w: Math.min(pierW * 0.76, upperD * 0.64),
+        shaftH: opts.pinnacleShaftH ?? 1.45,
+        spireH: opts.pinnacleSpireH ?? 2.35,
+        crockets: false,
+        compact: true,
+        mat: tm,
+        shaftMat: wm,
+      });
+    }
+
+    // 3. Kräftige Wandvorlage (Widerlager) innen am Obergaden (z = 0)
+    const abutmentY0 = Math.max(0, (opts.doubleTier ? opts.archLowY - (opts.tierDrop ?? 1.40) : opts.archLowY) - 0.8);
+    const abutmentH = Math.max(1.2, opts.archHighY - abutmentY0 + 0.45);
+    this.box(g, pierW * 0.66, abutmentH, 0.26, tm, { y: abutmentY0, z: 0.08, uv: 1.6, baseDark: 0.80, topDark: 0.96 });
+
+    // 4. Hilfsfunktion für einen geschwungenen, offenen Strebebogen (2–3 Bogen-Segmente + gerade Abdeckrinne)
+    const addArchTier = (yOuter: number, yInner: number, thick: number, withCap: boolean, segs = 3) => {
+      const zOut = span + 0.08;
+      const zIn = 0.02;
+      const archLift = Math.min(0.46, span * 0.20);
+      const pts: Array<[number, number]> = [];
+      for (let i = 0; i <= segs; i++) {
+        const t = i / segs; // 0 = innen (Obergaden), 1 = außen (Strebepfeiler)
+        const pz = THREE.MathUtils.lerp(zIn, zOut, t);
+        // Echte leichte gotische Bogenwölbung (höher in der Bogenmitte!)
+        const py = THREE.MathUtils.lerp(yInner, yOuter, t) + Math.sin(t * Math.PI) * archLift;
+        pts.push([pz, py]);
+      }
+      const archW = pierW * 0.56;
+      for (let i = 0; i < segs; i++) {
+        const [z0, y0] = pts[i];
+        const [z1, y1] = pts[i + 1];
+        const dz = z1 - z0;
+        const dy = y1 - y0;
+        const len = Math.hypot(dz, dy);
+        const ang = Math.atan2(-dy, dz); // Rotation um X: +Z nach unten kippen wenn dy < 0
+        this.place(g, new THREE.BoxGeometry(archW, thick, len + 0.06), tm, {
+          y: (y0 + y1) * 0.5,
+          z: (z0 + z1) * 0.5,
+          rx: ang,
+          baseDark: 0.76,
+          topDark: 0.96,
+        });
+      }
+      // Gerade schräge Abdeck-Wasserrinne oben auf dem Schwibbogen (leitet Regenwasser nach außen zum Wasserspeier!)
+      if (withCap) {
+        const capYIn = yInner + thick * 0.72 + archLift * 0.45;
+        const capYOut = yOuter + thick * 0.65;
+        const capDz = zOut - zIn;
+        const capDy = capYOut - capYIn;
+        const capLen = Math.hypot(capDz, capDy);
+        const capAng = Math.atan2(-capDy, capDz);
+        this.place(g, new THREE.BoxGeometry(archW + 0.08, 0.13, capLen + 0.10), tm, {
+          y: (capYIn + capYOut) * 0.5,
+          z: (zIn + zOut) * 0.5,
+          rx: capAng,
+          baseDark: 0.86,
+          topDark: 0.98,
+        });
+      }
+    };
+
+    // Oberer Haupt-Strebebogen (mit schräger Abdeckrinne)
+    addArchTier(opts.archLowY, opts.archHighY, 0.24, true, 3);
+
+    // Optional zweiter Strebebogen darunter + 2 schlanke vertikale Maßwerk-Säulchen dazwischen (Hochgotik!)
+    if (opts.doubleTier) {
+      const drop = opts.tierDrop ?? 1.38;
+      const lowOutY = opts.archLowY - drop;
+      const lowInY = opts.archHighY - drop;
+      addArchTier(lowOutY, lowInY, 0.20, false, 2);
+
+      // Schlanke mittlere Maßwerk-Stütze zwischen unterem und oberem Schwibbogen (offenes Spandrel)
+      const archLift = Math.min(0.46, span * 0.20);
+      const t = 0.50;
+      const sz = THREE.MathUtils.lerp(0.02, span + 0.08, t);
+      const lift = Math.sin(t * Math.PI) * archLift;
+      const yBot = THREE.MathUtils.lerp(lowInY, lowOutY, t) + lift;
+      const yTop = THREE.MathUtils.lerp(opts.archHighY, opts.archLowY, t) + lift;
+      this.box(g, 0.13, Math.max(0.4, yTop - yBot), 0.13, tm, {
+        y: yBot,
+        z: sz,
+        baseDark: 0.82,
+        topDark: 0.96,
+      });
+    }
+
+    // 5. Optionaler gotischer Wasserspeier außen am Pfeilerkopf (Entwässerung der Strebebogen-Rinne)
+    if (opts.gargoyle) {
+      this.gargoyle(g, {
+        x: 0,
+        y: pierH - 0.18,
+        z: span + upperD - 0.02,
+        scale: 0.78,
+        mat: tm,
+      });
+    }
+
+    return g;
+  }
+
+  /**
+   * Gotisches Marktkreuz / Tabernakel-Hochkreuz (`gothicMarketCross`):
+   * Gestufter achteckiger Steinsockel, gotisches Nischen-Postament mit 4 Eck-Strebepfeilern & Fialen,
+   * schlanker Maßwerk-Turmhelm und krönendes Steinkreuz (wiederverwendbar für Kathedralplatz, Kloster & Marktplatz).
+   */
+  gothicMarketCross(
+    parent: THREE.Object3D,
+    opts: {
+      x: number;
+      y: number;
+      z: number;
+      scale?: number;
+      wallMat?: BauMatKey;
+      trimMat?: BauMatKey;
+    },
+  ): THREE.Group {
+    const g = new THREE.Group();
+    g.position.set(opts.x, opts.y, opts.z);
+    const sc = opts.scale ?? 1.0;
+    if (sc !== 1) g.scale.setScalar(sc);
+    parent.add(g);
+
+    const wm = opts.wallMat ?? 'gothicStone';
+    const tm = opts.trimMat ?? 'gothicTrim';
+
+    // 1. Dreistufiger achteckiger Stufen-Sockel (mit deutlicher Stufen-Schattierung wie in der Kathedral-Vorlage)
+    this.cyl(g, 1.18, 1.24, 0.16, 8, tm, { y: 0, ry: Math.PI / 8, uv: 1.8, baseDark: 0.68, topDark: 0.94 });
+    this.cyl(g, 0.92, 0.96, 0.18, 8, wm, { y: 0.16, ry: Math.PI / 8, uv: 1.8, baseDark: 0.72, topDark: 0.94 });
+    this.cyl(g, 0.64, 0.68, 0.22, 8, tm, { y: 0.34, ry: Math.PI / 8, uv: 1.6, baseDark: 0.74, topDark: 0.96 });
+
+    // 2. Gotischer Schaft & offener Tabernakel-Aufbau mit 4 Eck-Strebepfeilern & kleinen Fialen
+    const pedY = 0.56;
+    this.cyl(g, 0.38, 0.44, 0.92, 8, wm, { y: pedY, ry: Math.PI / 8, uv: 1.5, baseDark: 0.72, topDark: 0.94 });
+    this.cyl(g, 0.48, 0.44, 0.12, 8, tm, { y: pedY + 0.90, ry: Math.PI / 8, uv: 1.4, baseDark: 0.84, topDark: 0.98 });
+
+    const tabY = pedY + 1.02;
+    const tabH = 1.12;
+    // Dunkel schattierter Tabernakel-Kern + 4 helle Eckpfeilerchen mit Mini-Fialen (starkes Tiefenrelief!)
+    this.cyl(g, 0.19, 0.22, tabH, 6, wm, { y: tabY, uv: 1.4, baseDark: 0.52, topDark: 0.66 });
+    for (let i = 0; i < 4; i++) {
+      const a = (i / 4) * Math.PI * 2 + Math.PI / 4;
+      const px = Math.sin(a) * 0.34;
+      const pz = Math.cos(a) * 0.34;
+      this.box(g, 0.11, tabH + 0.14, 0.11, tm, { x: px, y: tabY, z: pz, ry: a, baseDark: 0.82, topDark: 0.98 });
+      this.cyl(g, 0.014, 0.075, 0.44, 4, tm, { x: px, y: tabY + tabH + 0.14, z: pz, ry: a, baseDark: 0.90, topDark: 1.0 });
+    }
+    // Tabernakel-Kranzgesims & 4 steile Wimperg-Giebelchen
+    const crownY = tabY + tabH;
+    this.cyl(g, 0.42, 0.38, 0.12, 8, tm, { y: crownY, ry: Math.PI / 8, baseDark: 0.86, topDark: 0.98 });
+    for (let i = 0; i < 4; i++) {
+      const a = (i / 4) * Math.PI * 2;
+      this.cyl(g, 0.015, 0.18, 0.48, 3, tm, {
+        x: Math.sin(a) * 0.28,
+        y: crownY + 0.08,
+        z: Math.cos(a) * 0.28,
+        ry: a,
+        baseDark: 0.86,
+        topDark: 0.98,
+      });
+    }
+
+    // 3. Schlanke gotische Fialenspitze & krönendes Steinkreuz
+    const spireY = crownY + 0.10;
+    this.cyl(g, 0.032, 0.30, 1.78, 6, tm, { y: spireY, uv: 1.4, baseDark: 0.84, topDark: 1.0 });
+    const crossY = spireY + 1.74;
+    this.box(g, 0.068, 0.56, 0.068, tm, { y: crossY, baseDark: 0.90, topDark: 1.0 });
+    this.box(g, 0.34, 0.068, 0.068, tm, { y: crossY + 0.32, baseDark: 0.92, topDark: 1.0 });
+    return g;
+  }
+
+  /**
+   * Parametrische Kirchenglocken-Geometrie (`churchBellGeo`):
+   * Klassisches gotisches Glockenprofil (Krone, Schulter, Flanke, ausladender Schlagring) +
+   * dunkles Holzjoch & Klöppel, verschmolzen zu EINER BufferGeometry mit Vertex-Farben.
+   * Drehpunkt liegt oben an der Joch-Achse (`y = 0`), Glocke hängt nach `-Y` → direkt schwingbar!
+   */
+  churchBellGeo(radius = 0.28, height = 0.56, segments = 7): THREE.BufferGeometry {
+    const parts: THREE.BufferGeometry[] = [];
+    const paint = (g: THREE.BufferGeometry, hex: number, bottomDark = 0.82) => {
+      const nonIdx = g.index ? g.toNonIndexed() : g;
+      if (nonIdx !== g) g.dispose();
+      const pos = nonIdx.getAttribute('position');
+      const col = new Float32Array(pos.count * 3);
+      const base = new THREE.Color(hex);
+      const tmp = new THREE.Color();
+      let minY = Infinity;
+      let maxY = -Infinity;
+      for (let i = 0; i < pos.count; i++) {
+        const py = pos.getY(i);
+        if (py < minY) minY = py;
+        if (py > maxY) maxY = py;
+      }
+      const span = Math.max(0.01, maxY - minY);
+      for (let i = 0; i < pos.count; i++) {
+        const frac = (pos.getY(i) - minY) / span;
+        tmp.copy(base).multiplyScalar(bottomDark + (1 - bottomDark) * frac);
+        col[i * 3] = tmp.r;
+        col[i * 3 + 1] = tmp.g;
+        col[i * 3 + 2] = tmp.b;
+      }
+      nonIdx.setAttribute('color', new THREE.BufferAttribute(col, 3));
+      return nonIdx;
+    };
+
+    // 1. Bronzeglocke als Drehkörper (hängt unter dem Joch von y = -0.08 bis y = -0.08 - height)
+    const yTop = -height * 0.14;
+    const pts = [
+      new THREE.Vector2(radius * 0.06, yTop),
+      new THREE.Vector2(radius * 0.44, yTop - height * 0.12),
+      new THREE.Vector2(radius * 0.56, yTop - height * 0.45),
+      new THREE.Vector2(radius * 0.72, yTop - height * 0.76),
+      new THREE.Vector2(radius * 1.00, yTop - height * 0.96),
+      new THREE.Vector2(radius * 0.86, yTop - height * 1.00),
+    ];
+    const bell = new THREE.LatheGeometry(pts, segments);
+    parts.push(paint(bell, 0xe8b956, 0.78));
+
+    // 2. Kräftiges dunkles Eichenholz-Glockenjoch oben an der Drehachse (y = 0)
+    const yoke = new THREE.BoxGeometry(radius * 2.15, height * 0.22, radius * 0.52);
+    parts.push(paint(yoke, 0x4c3724, 0.82));
+
+    // 3. Eiserner Klöppel knapp unterhalb des Schlagrings sichtbar
+    const clapper = new THREE.BoxGeometry(radius * 0.26, height * 0.26, radius * 0.26);
+    clapper.translate(0, yTop - height * 1.02, 0);
+    parts.push(paint(clapper, 0x2e2a26, 0.86));
+
+    const merged = mergeGeometries(parts, false)!;
+    for (const p of parts) p.dispose();
+    return merged;
   }
 }

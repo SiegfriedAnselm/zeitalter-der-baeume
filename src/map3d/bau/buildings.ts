@@ -8,10 +8,19 @@
 import * as THREE from 'three';
 import type { DaylightState } from '../grund';
 import { live, type Anim } from '../models';
-import { addClockTowerHands, addFlickeringFire, addFlickeringFires, addWavingBanner, addWavingBanners } from './effekte';
-import { applyTriplanarUV, BauKit, hash01 } from './kit';
+import {
+  addCirclingDoves,
+  addClockTowerHands,
+  addFlickeringFire,
+  addFlickeringFires,
+  addStainedGlassNightLight,
+  addSwingingBells,
+  addWavingBanner,
+  addWavingBanners,
+} from './effekte';
+import { applyTriplanarUV, applyWorldBoxUV, BauKit, hash01 } from './kit';
 
-export type BauBuildingId = 'holzfaeller' | 'schmiede' | 'dom' | 'rechenzentrum' | 'halle';
+export type BauBuildingId = 'holzfaeller' | 'schmiede' | 'dom' | 'rechenzentrum' | 'halle' | 'kathedrale';
 
 export interface BauPlazaContext {
   /** Fußabdruck-Radius des Gebäudes laut map.ts (z. B. 14 m beim Dom). */
@@ -30,7 +39,7 @@ export interface BauProbeSpec {
   id: BauBuildingId;
   slotId: string;
   age: number;
-  build: (kit: BauKit, daylight: DaylightState, anims: Anim[], tier?: number) => THREE.Group;
+  build: (kit: BauKit, daylight: DaylightState, anims: Anim[], tier?: number, age?: number) => THREE.Group;
   /** Optionaler eigenständiger Platz/Vorhof im freien Ring (`free`), unabhängig vom Gebäude skaliert. */
   buildPlaza?: (kit: BauKit, ctx: BauPlazaContext, daylight: DaylightState, anims: Anim[]) => THREE.Group;
   /** True = Modell wird direkt in echten Weltmetern gebaut (nicht auf `size * levelScale` aufgeblasen, nur auf ≤ `size` gekappt). */
@@ -2443,10 +2452,1239 @@ function buildHalle(kit: BauKit, daylight: DaylightState, anims: Anim[], tier = 
   }
 }
 
+// ── 6. Kathedrale (Wunder, Epoche 5, `r_cathedral`, Knoten `w_cathedral`) ────
+// Stufen lesen das Zeitalter (`age`), nicht Knoten-tier: Stufe 1 ab E5 (derzeit auch für E7+/E10),
+// modular aufgebaut (Körper, Strebewerk, Fenster/Buntglas, Dachreiter, Turmhelme, Westfassade getrennt & austauschbar).
+// Abschnitt A: Grundkörper, steiles Schieferdach + Dachreiter, Westfassade mit 2 Türmen.
+// Abschnitt B: Strebewerk (Strebepfeiler, Fialen mit Kreuzblumen, doppelte Strebebögen, Wasserspeier),
+//              hohe Lanzettfenster mit Maßwerk, farbiges Buntglas nachts (Innenlicht), Kalkstein-Verwitterung.
+
+export const CATHEDRAL_DIMS = {
+  terraceH: 0.62,
+  plinthH: 0.68,
+  wallBaseY: 1.30,
+  naveW: 3.60,
+  aisleW: 2.05,
+  aisleH: 4.50,
+  aisleRoofTopY: 8.15,
+  naveH: 9.90,
+  eavesY: 11.20,
+  roofH: 3.60,
+  ridgeY: 14.80,
+  naveBays: 7,
+  frontZ: 12.75,
+  crossZ: -4.35,
+  transD: 3.60,
+  transHalfW: 5.55,
+  choirEndZ: -9.45,
+  towerW: 2.65,
+  towerD: 2.55,
+  towerCenterX: 2.675,
+  towerTopY: 16.80,
+} as const;
+
+type CathedralDims = typeof CATHEDRAL_DIMS;
+
+const CATHEDRAL_STONE = 'gothicStone' as const;
+const CATHEDRAL_TRIM = 'gothicTrim' as const;
+
+type CathedralGlassSet = {
+  lancet: 'stainedGlass' | 'glassDom';
+  rose: 'stainedRose' | 'glassDom';
+};
+
+/** Fensterglas-Material je Epochenstufe (Stufe 1: prozedurales Buntglas; erweiterbar in E10 für Leucht-Maßwerk). */
+function kathedraleGlassMats(_stage: number): CathedralGlassSet {
+  return { lancet: 'stainedGlass', rose: 'stainedRose' };
+}
+
+/** Austauschbarer gotischer Turmhelm (Stufe 1: langer schlanker durchbrochener Maßwerkhelm, ca. so hoch wie der Turmschaft). */
+function buildKathedraleSpire(kit: BauKit, parent: THREE.Group, x: number, y: number, z: number, towerW: number, _stage: number) {
+  kit.tracerySpire(parent, {
+    baseSize: towerW,
+    drumH: 2.65,
+    spireH: 11.40,
+    x,
+    y,
+    z,
+    tiers: 5,
+    cornerPinnacles: true,
+    wallMat: CATHEDRAL_STONE,
+    trimMat: CATHEDRAL_TRIM,
+  });
+}
+
+/** Austauschbarer Vierungs-Dachreiter über dem Dachkreuz (Stufe 1: hoher nadelschlanker Blei-/Schiefer-Dachreiter). */
+function buildKathedraleFleche(kit: BauKit, parent: THREE.Group, d: CathedralDims, _stage: number) {
+  kit.fleche(parent, {
+    radius: 0.74,
+    baseH: 1.45,
+    lanternH: 2.85,
+    spireH: 8.95,
+    x: 0,
+    y: d.ridgeY - 0.15,
+    z: d.crossZ,
+    mat: 'slateLead',
+    roofMat: 'slate',
+    crossMat: 'slateLead',
+  });
+}
+
+/** Grundkörper: langes 7-jochiges Langhaus, schlanke Seitenschiffe, Querhaus mit Rosetten & Portalen, Chor mit Kapellenkranz, steiles Schieferdach. */
+function buildKathedraleBody(kit: BauKit, parent: THREE.Group, d: CathedralDims, glass: CathedralGlassSet) {
+  const { terraceH, plinthH, wallBaseY, naveW, aisleW, aisleH, aisleRoofTopY, naveH, eavesY, roofH, ridgeY, naveBays } = d;
+  const { frontZ, crossZ, transD, transHalfW, choirEndZ, towerD } = d;
+
+  const transFrontZ = crossZ + transD * 0.5; // -2.55
+  const transBackZ = crossZ - transD * 0.5; // -6.15
+  const towerBackZ = frontZ - towerD; // +10.20
+  const naveD = frontZ - choirEndZ; // 22.20
+  const naveCenterZ = (frontZ + choirEndZ) * 0.5; // +1.65
+  const transW = transHalfW * 2; // 11.10
+
+  // 1. Sockel, Fundament-Schürze & hohe verwitterte Kalkstein-Hauptwände (Regenspuren unter dem Traufgesims!)
+  kit.box(parent, naveW + 0.48, terraceH + plinthH, naveD + 0.40, CATHEDRAL_TRIM, { y: 0, z: naveCenterZ, uv: 2.0, baseDark: 0.72 });
+  kit.box(parent, transW + 0.48, terraceH + plinthH, transD + 0.48, CATHEDRAL_TRIM, { y: 0, z: crossZ, uv: 2.0, baseDark: 0.72 });
+
+  kit.weatheredBox(parent, naveW, naveH, naveD, CATHEDRAL_STONE, { y: wallBaseY, z: naveCenterZ, uv: 2.2, baseDark: 0.70, midBright: 0.97, underEaveDark: 0.54 });
+  kit.weatheredBox(parent, transW, naveH, transD, CATHEDRAL_STONE, { y: wallBaseY, z: crossZ, uv: 2.2, baseDark: 0.70, midBright: 0.97, underEaveDark: 0.54 });
+
+  // Kräftiges Triforium-/Mittelgesims & Traufgesims mit Maßwerk-Balustrade
+  kit.cornice(parent, { w: naveW, d: naveD, h: 0.22, overhang: 0.16, y: aisleRoofTopY, z: naveCenterZ, mat: CATHEDRAL_TRIM, stepped: false, uv: 2.1 });
+  kit.cornice(parent, { w: transW, d: transD, h: 0.22, overhang: 0.16, y: aisleRoofTopY, z: crossZ, mat: CATHEDRAL_TRIM, stepped: false, uv: 2.1 });
+  kit.cornice(parent, { w: naveW, d: naveD, h: 0.30, overhang: 0.22, y: eavesY - 0.26, z: naveCenterZ, mat: CATHEDRAL_TRIM, stepped: true, uv: 2.1 });
+  kit.cornice(parent, { w: transW, d: transD, h: 0.30, overhang: 0.22, y: eavesY - 0.26, z: crossZ, mat: CATHEDRAL_TRIM, stepped: true, uv: 2.1 });
+
+  // 2. Langes 7-jochiges Langhaus-Seitenschiff (12,75 m zwischen Westtürmen und Querhaus) + Chor-Seitenschiffe
+  const mainAisleD = towerBackZ - transFrontZ; // 12.75 m → 7 Joche à ~1,82 m!
+  const mainAisleZ = (towerBackZ + transFrontZ) * 0.5;
+  const bayD = mainAisleD / naveBays;
+  const choirAisleD = transBackZ - choirEndZ; // 3.30 m → 2 Chorjoche
+  const choirAisleZ = (transBackZ + choirEndZ) * 0.5;
+
+  for (const sx of [-1, 1] as const) {
+    const aisleCenterX = sx * (naveW * 0.5 + aisleW * 0.5);
+    const aisleOutX = sx * (naveW * 0.5 + aisleW);
+    const ryOut = sx > 0 ? Math.PI / 2 : -Math.PI / 2;
+
+    // Langhaus-Seitenschiff (mit verwitterter Kalksteinwand unter dem Seitenschiff-Gesims)
+    kit.box(parent, aisleW + 0.22, terraceH + plinthH, mainAisleD + 0.16, CATHEDRAL_TRIM, { x: aisleCenterX, y: 0, z: mainAisleZ, uv: 2.0, baseDark: 0.70 });
+    kit.weatheredBox(parent, aisleW, aisleH, mainAisleD, CATHEDRAL_STONE, { x: aisleCenterX, y: wallBaseY, z: mainAisleZ, uv: 2.1, baseDark: 0.72, midBright: 0.96, underEaveDark: 0.62 });
+    kit.cornice(parent, { w: aisleW, d: mainAisleD, h: 0.22, overhang: 0.16, y: wallBaseY + aisleH - 0.14, x: aisleCenterX, z: mainAisleZ, mat: CATHEDRAL_TRIM, stepped: true, uv: 2.0 });
+    kit.gothicBalustrade(parent, { w: mainAisleD - 0.12, h: 0.42, x: aisleOutX + sx * 0.04, y: wallBaseY + aisleH + 0.06, z: mainAisleZ, ry: ryOut, step: 0.88, trimMat: CATHEDRAL_TRIM });
+    // Steiles Schiefer-Pultdach auf dem Seitenschiff
+    kit.slopedRoofSlab(parent, {
+      w: aisleW,
+      d: mainAisleD + 0.08,
+      hBack: aisleRoofTopY + 0.04,
+      hFront: wallBaseY + aisleH + 0.08,
+      x: aisleCenterX,
+      z: mainAisleZ,
+      ry: sx > 0 ? 0 : Math.PI,
+      roofMat: 'slate',
+      trimMat: CATHEDRAL_TRIM,
+      thickness: 0.16,
+      overhangFront: 0.20,
+      endCaps: false,
+      uv: 1.75,
+    });
+
+    // Obere Trauf-Balustrade entlang des Hochschiffs (zwischen Turm und Querhaus)
+    kit.gothicBalustrade(parent, { w: mainAisleD - 0.10, h: 0.44, x: sx * (naveW * 0.5 + 0.06), y: eavesY + 0.02, z: mainAisleZ, ry: ryOut, step: 0.88, trimMat: CATHEDRAL_TRIM });
+
+    // Chor-Seitenschiff (verbindet Querhaus nahtlos mit dem Chorumgang)
+    kit.box(parent, aisleW + 0.18, terraceH + plinthH, choirAisleD + 0.22, CATHEDRAL_TRIM, { x: aisleCenterX, y: 0, z: choirAisleZ, uv: 2.0, baseDark: 0.70 });
+    kit.weatheredBox(parent, aisleW, aisleH, choirAisleD + 0.16, CATHEDRAL_STONE, { x: aisleCenterX, y: wallBaseY, z: choirAisleZ, uv: 2.1, baseDark: 0.72, midBright: 0.96, underEaveDark: 0.62 });
+    kit.cornice(parent, { w: aisleW, d: choirAisleD, h: 0.20, overhang: 0.14, y: wallBaseY + aisleH - 0.12, x: aisleCenterX, z: choirAisleZ, mat: CATHEDRAL_TRIM, uv: 2.0 });
+    kit.slopedRoofSlab(parent, {
+      w: aisleW,
+      d: choirAisleD + 0.16,
+      hBack: aisleRoofTopY + 0.04,
+      hFront: wallBaseY + aisleH + 0.08,
+      x: aisleCenterX,
+      z: choirAisleZ,
+      ry: sx > 0 ? 0 : Math.PI,
+      roofMat: 'slate',
+      trimMat: CATHEDRAL_TRIM,
+      thickness: 0.16,
+      overhangFront: 0.18,
+      endCaps: false,
+      uv: 1.75,
+    });
+
+    // 3. Querhaus-Stirnfassaden (links & rechts): Eckpfeiler mit Fialen & Wasserspeiern, Portal, große Rosette, Giebel-Okulus
+    const tx = sx * transHalfW;
+    for (const sz of [-1, 1] as const) {
+      const bz = crossZ + sz * (transD * 0.5 + 0.05);
+      kit.box(parent, 0.58, naveH + 0.58, 0.58, CATHEDRAL_TRIM, { x: tx + sx * 0.10, y: wallBaseY, z: bz, uv: 1.8, baseDark: 0.74, topDark: 0.94 });
+      kit.pinnacle(parent, {
+        x: tx + sx * 0.10,
+        y: eavesY + 0.56,
+        z: bz,
+        w: 0.42,
+        shaftH: 1.40,
+        spireH: 2.15,
+        crockets: false,
+        mat: CATHEDRAL_TRIM,
+        shaftMat: CATHEDRAL_STONE,
+      });
+      // Gotischer Wasserspeier an jeder der 4 äußeren Querhaus-Ecken
+      kit.gargoyle(parent, {
+        x: tx + sx * 0.34,
+        y: eavesY - 0.05,
+        z: bz + sz * 0.14,
+        ry: ryOut - sx * sz * 0.45,
+        scale: 0.72,
+        mat: CATHEDRAL_TRIM,
+      });
+    }
+    kit.pointedPortal(parent, {
+      w: 1.86,
+      h: 3.15,
+      x: tx,
+      y: wallBaseY,
+      z: crossZ,
+      ry: ryOut,
+      depth: 0.62,
+      orders: 2,
+      doubleDoor: false,
+      jambStatues: 2,
+      gableH: 1.32,
+      trimMat: CATHEDRAL_TRIM,
+      wallMat: CATHEDRAL_STONE,
+    });
+    kit.gothicRoseWindow(parent, {
+      radius: 1.18,
+      x: tx + sx * 0.06,
+      y: wallBaseY + 7.15,
+      z: crossZ,
+      ry: ryOut,
+      spokes: 12,
+      pointedHood: true,
+      trimMat: CATHEDRAL_TRIM,
+      glassMat: glass.rose,
+    });
+    // Kleines leuchtendes Buntglas-Okulus im Querhaus-Giebel über der Rosette (wie in der Vorlage!)
+    kit.place(parent, new THREE.TorusGeometry(0.38, 0.055, 4, 12), CATHEDRAL_TRIM, {
+      x: tx + sx * 0.08,
+      y: eavesY + roofH * 0.42,
+      z: crossZ,
+      ry: ryOut,
+      baseDark: 0.92,
+    });
+    kit.place(parent, new THREE.CircleGeometry(0.34, 12), glass.rose, {
+      x: tx + sx * 0.06,
+      y: eavesY + roofH * 0.42,
+      z: crossZ,
+      ry: ryOut,
+      shadow: false,
+    });
+    kit.gothicBalustrade(parent, { w: transD - 0.44, h: 0.42, x: tx + sx * 0.12, y: eavesY + 0.04, z: crossZ, ry: ryOut, step: 0.62, trimMat: CATHEDRAL_TRIM });
+  }
+
+  // 4. Steiles gotisches Kreuz-Satteldach aus gedecktem Schiefer (endet bündig an der Turm-Rückwand)
+  kit.crossGableRoof(parent, {
+    naveW,
+    naveFront: towerBackZ + 0.16,
+    naveBack: choirEndZ,
+    transLeft: -transHalfW,
+    transRight: transHalfW,
+    crossZ,
+    h: roofH,
+    y: eavesY,
+    roofMat: 'slate',
+    trimMat: CATHEDRAL_TRIM,
+    gableMat: CATHEDRAL_STONE,
+    ridgeMat: 'slateLead',
+    overhang: 0.20,
+    thickness: 0.18,
+    dormers: false,
+    crosses: true,
+    finials: false,
+    frontGable: false,
+    backGable: false,
+    ridgeCrest: true,
+    uv: 1.75,
+  });
+
+  // 5. Polygonaler Chorabschluss mit Chorumgang und 5-teiligem Kapellenkranz (`chevet`)
+  kit.chevet(parent, {
+    choirW: naveW,
+    choirEndZ,
+    terraceH,
+    plinthH,
+    eavesY,
+    ridgeY,
+    aisleH,
+    aisleRoofTopY,
+    chapelCount: 5,
+    ambW: 1.05,
+    chapelR: 0.88,
+    chapelRoofH: 1.85,
+    wallMat: CATHEDRAL_STONE,
+    trimMat: CATHEDRAL_TRIM,
+    roofMat: 'slate',
+    ridgeMat: 'slateLead',
+  });
+
+  // 6. Abschnitt B – Gotisches Strebewerk (Strebepfeiler, Fialen mit Kreuzblumen, doppelte offene Strebebögen, Wasserspeier)
+  //    & hohe Lanzettfenster mit Maßwerk rund um Langhaus, Querhaus, Chor & Kapellenkranz!
+  buildKathedraleButtressesAndWindows(kit, parent, d, glass, {
+    towerBackZ,
+    transFrontZ,
+    transBackZ,
+    bayD,
+  });
+}
+
+/**
+ * Abschnitt B (getrennt & modular):
+ * - Zweistufiges Strebewerk mit abgetreppten Strebepfeilern, hohen Fialen + Kreuzblumen, doppelten offenen Strebebögen
+ *   zum Obergaden und Wasserspeiern an Langhaus, Chor-Seitenschiffen & polygonalem Chor.
+ * - Hohe Lanzettfenster mit gotischem Maßwerk & farbigem Buntglas (Langhaus-Obergaden, Seitenschiffe, Querhaus, Chor & Kapellenkranz).
+ */
+function buildKathedraleButtressesAndWindows(
+  kit: BauKit,
+  parent: THREE.Group,
+  d: CathedralDims,
+  glass: CathedralGlassSet,
+  geom: { towerBackZ: number; transFrontZ: number; transBackZ: number; bayD: number },
+) {
+  const { wallBaseY, naveW, aisleW, aisleH, aisleRoofTopY, naveBays, crossZ, transD, transHalfW, choirEndZ } = d;
+  const { towerBackZ, transBackZ, bayD } = geom;
+  const naveHalfW = naveW * 0.5; // 1.80 m
+  const aisleOutAbsX = naveHalfW + aisleW; // 3.85 m
+
+  // A. Langhaus-Strebewerk & -Lanzettfenster (beide Flanken: 6 doppelte Strebebogen-Joche + 7+7 Lanzettfenster je Seite)
+  for (const sx of [-1, 1] as const) {
+    const ryOut = sx > 0 ? Math.PI / 2 : -Math.PI / 2;
+
+    // 6 freistehende Hochgotik-Strebewerks-Joche zwischen den 7 Langhaus-Jochen
+    for (let b = 1; b < naveBays; b++) {
+      const bz = towerBackZ - b * bayD;
+      kit.flyingButtress(parent, {
+        x: sx * naveHalfW,
+        y: wallBaseY,
+        z: bz,
+        ry: ryOut,
+        span: aisleW,
+        pierW: 0.52,
+        pierD: 1.08,
+        pierH: 8.15,
+        archLowY: 7.45,
+        archHighY: 9.25,
+        doubleTier: true,
+        tierDrop: 1.48,
+        pinnacle: true,
+        pinnacleShaftH: 1.38,
+        pinnacleSpireH: 2.30,
+        gargoyle: true,
+        wallMat: CATHEDRAL_STONE,
+        trimMat: CATHEDRAL_TRIM,
+      });
+    }
+
+    // 7 hohe Obergaden-Maßwerkfenster & 7 Seitenschiff-Lanzettfenster je Langhaus-Flanke
+    for (let b = 0; b < naveBays; b++) {
+      const wz = towerBackZ - (b + 0.5) * bayD;
+      // Großes Obergaden-Zweibahnfenster mit Maßwerk-Okulus (direkt zwischen den Strebebögen auf dem Gesims)
+      kit.lancetWindow(parent, {
+        w: 1.16,
+        h: 2.40,
+        x: sx * (naveHalfW - 0.01),
+        y: aisleRoofTopY + 0.30,
+        z: wz,
+        ry: ryOut,
+        depth: 0.20,
+        bays: 2,
+        hood: true,
+        sill: false,
+        trimMat: CATHEDRAL_TRIM,
+        glassMat: glass.lancet,
+      });
+      // Hohes schlankes Seitenschiff-Lanzettfenster zwischen den Strebepfeilern
+      kit.lancetWindow(parent, {
+        w: 0.94,
+        h: 3.35,
+        x: sx * (aisleOutAbsX - 0.01),
+        y: wallBaseY + 0.55,
+        z: wz,
+        ry: ryOut,
+        depth: 0.20,
+        bays: 2,
+        hood: true,
+        trimMat: CATHEDRAL_TRIM,
+        glassMat: glass.lancet,
+      });
+    }
+
+    // B. Chor-Seitenschiffe (2 Joche zwischen Querhaus-Rückwand und Apsis): Strebewerk + Fenster
+    const choirMidZ = (transBackZ + choirEndZ) * 0.5; // -7.80
+    for (const cz of [choirMidZ, choirEndZ + 0.10]) {
+      kit.flyingButtress(parent, {
+        x: sx * naveHalfW,
+        y: wallBaseY,
+        z: cz,
+        ry: ryOut,
+        span: aisleW,
+        pierW: 0.48,
+        pierD: 0.96,
+        pierH: 7.95,
+        archLowY: 7.35,
+        archHighY: 9.15,
+        doubleTier: true,
+        tierDrop: 1.45,
+        pinnacle: true,
+        pinnacleShaftH: 1.32,
+        pinnacleSpireH: 2.15,
+        gargoyle: true,
+        wallMat: CATHEDRAL_STONE,
+        trimMat: CATHEDRAL_TRIM,
+      });
+    }
+    for (const wz of [(transBackZ + choirMidZ) * 0.5, (choirMidZ + choirEndZ) * 0.5]) {
+      kit.lancetWindow(parent, {
+        w: 1.06,
+        h: 2.40,
+        x: sx * (naveHalfW - 0.01),
+        y: aisleRoofTopY + 0.30,
+        z: wz,
+        ry: ryOut,
+        depth: 0.18,
+        bays: 2,
+        hood: true,
+        sill: false,
+        trimMat: CATHEDRAL_TRIM,
+        glassMat: glass.lancet,
+      });
+      kit.lancetWindow(parent, {
+        w: 0.88,
+        h: 3.25,
+        x: sx * (aisleOutAbsX - 0.01),
+        y: wallBaseY + 0.55,
+        z: wz,
+        ry: ryOut,
+        depth: 0.18,
+        bays: 2,
+        hood: true,
+        trimMat: CATHEDRAL_TRIM,
+        glassMat: glass.lancet,
+      });
+    }
+
+    // C. Querhaus-Seitenflanken (außerhalb des Langhaus-Seitenschiffs: Obergaden- + Erdgeschoss-Lanzetten vorn & hinten)
+    const transSideX = sx * ((aisleOutAbsX + transHalfW) * 0.5); // ±4.70 m
+    for (const sz of [-1, 1] as const) {
+      const fz = crossZ + sz * (transD * 0.5 - 0.01);
+      const ryFace = sz > 0 ? 0 : Math.PI;
+      kit.lancetWindow(parent, {
+        w: 1.08,
+        h: 2.40,
+        x: transSideX,
+        y: aisleRoofTopY + 0.30,
+        z: fz,
+        ry: ryFace,
+        depth: 0.20,
+        bays: 2,
+        hood: true,
+        trimMat: CATHEDRAL_TRIM,
+        glassMat: glass.lancet,
+      });
+      kit.lancetWindow(parent, {
+        w: 0.92,
+        h: 3.35,
+        x: transSideX,
+        y: wallBaseY + 0.55,
+        z: fz,
+        ry: ryFace,
+        depth: 0.20,
+        bays: 2,
+        hood: true,
+        trimMat: CATHEDRAL_TRIM,
+        glassMat: glass.lancet,
+      });
+    }
+  }
+
+  // D. Polygonaler Chorabschluss (Apsis) & Kapellenkranz: radiale Strebebögen mit Fialen + Buntglas-Lanzetten
+  const apseR = naveHalfW / Math.cos(Math.PI / 8); // ~1.95 m
+  const ambW = 1.05;
+  const ambR = apseR + ambW; // ~3.00 m
+  const chapelR = 0.88;
+  const ringR = ambR + chapelR * 0.42;
+
+  // 4 radiale Chor-Strebebögen mit schlanken hohen Fialen auf dem Chorumgangs-Rand (erhöhen maxRadius nicht!)
+  for (const cOff of [-3 * Math.PI / 8, -Math.PI / 8, Math.PI / 8, 3 * Math.PI / 8]) {
+    const ca = Math.PI + cOff;
+    kit.flyingButtress(parent, {
+      x: Math.sin(ca) * apseR,
+      y: wallBaseY,
+      z: choirEndZ + Math.cos(ca) * apseR,
+      ry: ca,
+      span: ambW + 0.04,
+      pierW: 0.40,
+      pierD: 0.68,
+      pierH: 7.75,
+      archLowY: 7.25,
+      archHighY: 9.10,
+      doubleTier: false,
+      pinnacle: true,
+      pinnacleShaftH: 1.25,
+      pinnacleSpireH: 2.05,
+      gargoyle: true,
+      wallMat: CATHEDRAL_STONE,
+      trimMat: CATHEDRAL_TRIM,
+    });
+  }
+
+  // 3 hohe Obergaden-Lanzettfenster an den rückwärtigen Facetten der Chorapsis
+  const apseFlatR = apseR * Math.cos(Math.PI / 8);
+  for (const aOff of [-Math.PI / 4, 0, Math.PI / 4]) {
+    const aa = Math.PI + aOff;
+    kit.lancetWindow(parent, {
+      w: 0.96,
+      h: 2.38,
+      x: Math.sin(aa) * (apseFlatR - 0.01),
+      y: aisleRoofTopY + 0.30,
+      z: choirEndZ + Math.cos(aa) * (apseFlatR - 0.01),
+      ry: aa,
+      depth: 0.18,
+      bays: 2,
+      hood: true,
+      sill: false,
+      trimMat: CATHEDRAL_TRIM,
+      glassMat: glass.lancet,
+    });
+  }
+
+  // 5 hohe schlanke Buntglas-Lanzetten an den Außenfacetten der 5 Kranzkapellen
+  const chapelH = aisleH * 0.86;
+  const chapelFlatR = chapelR * Math.cos(Math.PI / 6);
+  for (let i = 0; i < 5; i++) {
+    const frac = i / 4 - 0.5;
+    const ang = Math.PI + frac * (Math.PI * 0.86);
+    const cx = Math.sin(ang) * ringR;
+    const czPos = choirEndZ + Math.cos(ang) * ringR;
+    kit.lancetWindow(parent, {
+      w: 0.64,
+      h: Math.min(2.62, chapelH - 0.95),
+      x: cx + Math.sin(ang) * (chapelFlatR - 0.01),
+      y: wallBaseY + 0.48,
+      z: czPos + Math.cos(ang) * (chapelFlatR - 0.01),
+      ry: ang,
+      depth: 0.15,
+      bays: 1,
+      hood: false,
+      trimMat: CATHEDRAL_TRIM,
+      glassMat: glass.lancet,
+    });
+  }
+}
+
+/** Monumentale gotische Westfassade: 3 Portale mit Figurengewände, Rosette, Königsgalerie, 2 hohe Türme & lange Maßwerkhelme. */
+function buildKathedraleWestFacade(kit: BauKit, parent: THREE.Group, d: CathedralDims, glass: CathedralGlassSet, stage: number) {
+  const { terraceH, plinthH, wallBaseY, frontZ, towerW, towerD, towerCenterX, towerTopY, ridgeY } = d;
+  const towerBackZ = frontZ - towerD; // +10.20
+  const towerMidZ = (frontZ + towerBackZ) * 0.5; // +11.475
+  const centerBayW = (towerCenterX - towerW * 0.5) * 2; // 2.70 m
+  const totalFacadeW = towerCenterX * 2 + towerW; // 8.00 m
+
+  // 1. Sockel & Mittelbau der Westfassade (reicht bis hinter die Königsgalerie & trägt den Westgiebel)
+  const centerTopY = 12.35;
+  kit.box(parent, totalFacadeW + 0.50, terraceH + plinthH, towerD + 0.48, CATHEDRAL_TRIM, { y: 0, z: towerMidZ, uv: 2.0, baseDark: 0.70 });
+  kit.weatheredBox(parent, centerBayW + 0.34, centerTopY - wallBaseY, towerD - 0.08, CATHEDRAL_STONE, { y: wallBaseY, z: towerMidZ - 0.04, uv: 2.1, baseDark: 0.74, midBright: 0.96, underEaveDark: 0.62 });
+
+  // 2. Zwei schlanke, hoch aufragende quadratische Westtürme (geschichtet mit Regenspuren unter jedem Turmgesims!)
+  const towerH = towerTopY - wallBaseY; // 15.50 m
+  const towerTiers: Array<[number, number]> = [
+    [wallBaseY, 5.65],
+    [5.65, 10.15],
+    [10.15, 12.15],
+    [12.15, towerTopY],
+  ];
+  for (const sx of [-1, 1] as const) {
+    const tx = sx * towerCenterX;
+    for (const [y0, y1] of towerTiers) {
+      kit.weatheredBox(parent, towerW, y1 - y0, towerD, CATHEDRAL_STONE, {
+        x: tx,
+        y: y0,
+        z: towerMidZ,
+        uv: 2.1,
+        baseDark: y0 === wallBaseY ? 0.70 : 0.84,
+        midBright: 0.97,
+        underEaveDark: 0.56,
+      });
+    }
+
+    // Kräftige horizontale Turmgesimse gliedern die Geschosse (Portal-, Rosetten-, Königsgalerie- & Schallarkaden-Zone)
+    for (const gy of [5.65, 10.15, 12.15]) {
+      kit.cornice(parent, { w: towerW + 0.08, d: towerD + 0.08, h: 0.22, overhang: 0.15, x: tx, y: gy, z: towerMidZ, mat: CATHEDRAL_TRIM, stepped: false, uv: 2.0 });
+    }
+    // Auskragendes oberes Turm-Kranzgesims + umlaufende durchbrochene Maßwerk-Balustrade
+    kit.cornice(parent, { w: towerW + 0.12, d: towerD + 0.12, h: 0.32, overhang: 0.24, x: tx, y: towerTopY - 0.28, z: towerMidZ, mat: CATHEDRAL_TRIM, stepped: true, uv: 2.0 });
+    for (let side = 0; side < 4; side++) {
+      const ry = side * (Math.PI / 2);
+      const isZFace = side === 0 || side === 2;
+      const dist = (isZFace ? towerD : towerW) * 0.5 + 0.12;
+      const span = (isZFace ? towerW : towerD) + 0.10;
+      kit.gothicBalustrade(parent, {
+        w: span,
+        h: 0.50,
+        x: tx + Math.sin(ry) * dist,
+        y: towerTopY + 0.02,
+        z: towerMidZ + Math.cos(ry) * dist,
+        ry,
+        step: 0.74,
+        trimMat: CATHEDRAL_TRIM,
+      });
+    }
+
+    // 4 abgestufte Eck-Strebepfeiler an jedem Westturm (mit Zwischen-Fialen & Wasserspeiern an den äußeren Turmecken)
+    const bxOff = towerW * 0.5 - 0.04;
+    const bzOff = towerD * 0.5 - 0.04;
+    for (const cx of [-1, 1] as const) {
+      for (const cz of [-1, 1] as const) {
+        const px = tx + cx * bxOff;
+        const pz = towerMidZ + cz * bzOff;
+        kit.box(parent, 0.52, 8.95, 0.52, CATHEDRAL_TRIM, { x: px + cx * 0.11, y: wallBaseY, z: pz + cz * 0.11, uv: 1.8, baseDark: 0.74, topDark: 0.94 });
+        kit.box(parent, 0.38, towerH - 8.80, 0.38, CATHEDRAL_TRIM, { x: px + cx * 0.08, y: wallBaseY + 8.80, z: pz + cz * 0.08, uv: 1.8, baseDark: 0.80, topDark: 0.96 });
+        if (cz > 0) {
+          kit.pinnacle(parent, {
+            x: px + cx * 0.16,
+            y: 5.80,
+            z: pz + 0.24,
+            w: 0.26,
+            shaftH: 0.65,
+            spireH: 0.95,
+            crockets: false,
+            mat: CATHEDRAL_TRIM,
+            shaftMat: CATHEDRAL_STONE,
+          });
+        }
+        // Wasserspeier an den 2 äußeren Ecken jedes Westturms direkt unter dem Kranzgesims
+        if (cx === sx) {
+          kit.gargoyle(parent, {
+            x: px + cx * 0.20,
+            y: towerTopY - 0.24,
+            z: pz + cz * 0.20,
+            ry: Math.atan2(cx, cz),
+            scale: 0.66,
+            mat: CATHEDRAL_TRIM,
+          });
+        }
+      }
+    }
+
+    // Seitliches Spitzbogenportal (unter jedem Westturm) mit tiefem Trichter, Figurengewände & Wimperg
+    kit.pointedPortal(parent, {
+      w: 1.72,
+      h: 3.32,
+      x: tx,
+      y: wallBaseY,
+      z: frontZ,
+      depth: 0.74,
+      orders: 2,
+      doubleDoor: false,
+      jambStatues: 2,
+      gableH: 1.48,
+      trimMat: CATHEDRAL_TRIM,
+      wallMat: CATHEDRAL_STONE,
+    });
+
+    // Mittleres Turmgeschoss (Rosetten-Ebene): gotisches Zweibahn-Spitzbogenfenster vorn & seitlich (mit Buntglas!)
+    kit.pointedArch(parent, {
+      w: 1.48,
+      h: 2.95,
+      x: tx,
+      y: 6.45,
+      z: frontZ - 0.02,
+      depth: 0.26,
+      orders: 1,
+      fill: 'glass',
+      tracery: 'double',
+      gable: true,
+      gableH: 0.85,
+      crockets: false,
+      trimMat: CATHEDRAL_TRIM,
+      glassMat: glass.lancet,
+    });
+    kit.pointedArch(parent, {
+      w: 1.42,
+      h: 2.90,
+      x: tx + sx * (towerW * 0.5 - 0.02),
+      y: 6.45,
+      z: towerMidZ,
+      ry: sx > 0 ? Math.PI / 2 : -Math.PI / 2,
+      depth: 0.24,
+      orders: 1,
+      fill: 'glass',
+      tracery: 'double',
+      gable: false,
+      trimMat: CATHEDRAL_TRIM,
+      glassMat: glass.lancet,
+    });
+
+    // Seitliches Spitzbogenfenster im unteren Turmgeschoss (außen, mit Buntglas!)
+    kit.pointedArch(parent, {
+      w: 1.24,
+      h: 2.95,
+      x: tx + sx * (towerW * 0.5 - 0.02),
+      y: wallBaseY + 0.65,
+      z: towerMidZ,
+      ry: sx > 0 ? Math.PI / 2 : -Math.PI / 2,
+      depth: 0.22,
+      orders: 1,
+      fill: 'glass',
+      tracery: 'lancet',
+      gable: false,
+      trimMat: CATHEDRAL_TRIM,
+      glassMat: glass.lancet,
+    });
+
+    // Königsgalerie-Fortsetzung auf Turmvorderseite & äußerer Turmseite (wie in der Vorlage!)
+    kit.kingGallery(parent, {
+      w: towerW - 0.52,
+      h: 1.68,
+      count: 4,
+      x: tx,
+      y: 10.32,
+      z: frontZ + 0.04,
+      depth: 0.26,
+      withBalustrade: false,
+      trimMat: CATHEDRAL_TRIM,
+      backMat: CATHEDRAL_STONE,
+    });
+    kit.kingGallery(parent, {
+      w: towerD - 0.50,
+      h: 1.68,
+      count: 3,
+      x: tx + sx * (towerW * 0.5 + 0.02),
+      y: 10.32,
+      z: towerMidZ,
+      ry: sx > 0 ? Math.PI / 2 : -Math.PI / 2,
+      depth: 0.24,
+      withBalustrade: false,
+      trimMat: CATHEDRAL_TRIM,
+      backMat: CATHEDRAL_STONE,
+    });
+
+    // Hohes Glockengeschoss (`Schallarkaden`): je 2 hohe schlanke gepaarte Spitzbogen-Schallöffnungen an ALLEN 4 Turmseiten
+    for (let side = 0; side < 4; side++) {
+      const ry = side * (Math.PI / 2);
+      const isZFace = side === 0 || side === 2;
+      const nx = Math.sin(ry);
+      const nz = Math.cos(ry);
+      const txDir = Math.cos(ry);
+      const tzDir = -Math.sin(ry);
+      const faceDist = (isZFace ? towerD : towerW) * 0.5 - 0.02;
+      const pairSep = isZFace ? 0.50 : 0.47;
+      const archW = isZFace ? 0.78 : 0.74;
+      kit.box(parent, 0.18, 3.85, 0.22, CATHEDRAL_TRIM, {
+        x: tx + nx * (faceDist + 0.04),
+        y: 12.50,
+        z: towerMidZ + nz * (faceDist + 0.04),
+        ry,
+        baseDark: 0.84,
+      });
+      const isInnerOrBack = side === 2 || (sx > 0 && side === 3) || (sx < 0 && side === 1);
+      for (const pairOff of [-pairSep, pairSep] as const) {
+        const isFrontOuterFlankBell = !isZFace && !isInnerOrBack && tzDir * pairOff > 0;
+        const hasBellOpening = side === 0 || isFrontOuterFlankBell;
+        kit.pointedArch(parent, {
+          w: archW,
+          h: 3.75,
+          archH: 0.78,
+          x: tx + nx * faceDist + txDir * pairOff,
+          y: 12.50,
+          z: towerMidZ + nz * faceDist + tzDir * pairOff,
+          ry,
+          depth: 0.24,
+          orders: 1,
+          fill: 'louver',
+          slats: hasBellOpening ? 3 : isInnerOrBack ? 3 : 5,
+          louverMaxFrac: hasBellOpening ? 0.44 : 1.0,
+          tracery: 'none',
+          gable: false,
+          trimMat: CATHEDRAL_TRIM,
+          louverMat: 'slateLead',
+        });
+      }
+    }
+
+    // Hoher, schlanker durchbrochener Maßwerkhelm auf jedem Westturm (getrennt & austauschbar!)
+    buildKathedraleSpire(kit, parent, tx, towerTopY, towerMidZ, Math.min(towerW, towerD) + 0.08, stage);
+  }
+
+  // 3. Mittelbau der Westfassade: Großes Hauptportal, Rosette, Königsgalerie & steiler Westgiebel
+  kit.pointedPortal(parent, {
+    w: 2.38,
+    h: 3.92,
+    x: 0,
+    y: wallBaseY,
+    z: frontZ,
+    depth: 0.92,
+    orders: 3,
+    doubleDoor: true,
+    jambStatues: 3,
+    gableH: 1.82,
+    trimMat: CATHEDRAL_TRIM,
+    wallMat: CATHEDRAL_STONE,
+  });
+
+  // Gesimsband über der Portalzone
+  kit.cornice(parent, { w: centerBayW + 0.20, d: 0.48, h: 0.22, overhang: 0.14, y: 5.65, z: frontZ + 0.04, mat: CATHEDRAL_TRIM, stepped: false, uv: 2.0 });
+
+  // Große zentrale gotische Maßwerk-Rosette mit Spitzbogen-Überfangbogen (radiales Buntglas!)
+  kit.gothicRoseWindow(parent, {
+    radius: 1.24,
+    x: 0,
+    y: 8.15,
+    z: frontZ + 0.04,
+    spokes: 12,
+    pointedHood: true,
+    trimMat: CATHEDRAL_TRIM,
+    glassMat: glass.rose,
+  });
+
+  // Zentrale Königsgalerie (7 Königsstatuen in Spitzbogennischen + durchbrochene Balustrade)
+  kit.kingGallery(parent, {
+    w: centerBayW - 0.10,
+    h: 1.72,
+    count: 7,
+    x: 0,
+    y: 10.32,
+    z: frontZ + 0.04,
+    depth: 0.30,
+    withBalustrade: true,
+    trimMat: CATHEDRAL_TRIM,
+    backMat: CATHEDRAL_STONE,
+  });
+
+  // Steiler gotischer Westgiebel über der Königsgalerie + sauber dahinter zurückgesetztes Schiefer-Verbindungsdach
+  const gableBaseY = 12.22;
+  const gableH = ridgeY - gableBaseY + 0.24; // ~2.82 m
+  const gableHalfW = centerBayW * 0.5 + 0.08;
+  const gShape = new THREE.Shape();
+  gShape.moveTo(-gableHalfW, 0);
+  gShape.lineTo(gableHalfW, 0);
+  gShape.lineTo(0, gableH);
+  gShape.closePath();
+  const gGeo = new THREE.ExtrudeGeometry(gShape, { depth: 0.38, bevelEnabled: false });
+  applyTriplanarUV(gGeo, 1.8);
+  kit.place(parent, gGeo, CATHEDRAL_STONE, { y: gableBaseY, z: frontZ - 0.34, baseDark: 0.86, topDark: 0.98 });
+
+  // Schiefer-Verbindungsdach exakt hinter dem Westgiebel (null Überstand vor oder über dem Giebel!)
+  const saddleFrontZ = frontZ - 0.38;
+  const saddleBackZ = towerBackZ + 0.08;
+  const saddleD = saddleFrontZ - saddleBackZ;
+  const saddleZ = (saddleFrontZ + saddleBackZ) * 0.5;
+  for (const sx of [-1, 1] as const) {
+    kit.slopedRoofSlab(parent, {
+      w: gableHalfW - 0.05,
+      d: saddleD,
+      hBack: ridgeY - 0.12,
+      hFront: gableBaseY - 0.16,
+      x: sx * ((gableHalfW - 0.05) * 0.5),
+      z: saddleZ,
+      ry: sx > 0 ? 0 : Math.PI,
+      roofMat: 'slate',
+      trimMat: CATHEDRAL_TRIM,
+      thickness: 0.15,
+      overhangFront: 0.02,
+      endCaps: false,
+      uv: 1.75,
+    });
+  }
+  kit.box(parent, 0.20, 0.16, saddleD + 0.14, 'slateLead', { y: ridgeY - 0.02, z: saddleZ, uv: 1.6 });
+
+  const slopeLen = Math.hypot(gableHalfW + 0.10, gableH + 0.10);
+  const slopeAng = Math.atan2(gableH, gableHalfW);
+  for (const sx of [-1, 1] as const) {
+    const rake = new THREE.BoxGeometry(slopeLen, 0.20, 0.30);
+    applyWorldBoxUV(rake, slopeLen, 0.20, 0.30, 1.6);
+    kit.place(parent, rake, CATHEDRAL_TRIM, {
+      x: sx * (gableHalfW * 0.5),
+      y: gableBaseY + gableH * 0.5 + 0.05,
+      z: frontZ - 0.04,
+      rz: -sx * slopeAng,
+      baseDark: 0.92,
+    });
+    for (let c = 1; c <= 4; c++) {
+      const frac = c / 5;
+      kit.box(parent, 0.10, 0.12, 0.10, CATHEDRAL_TRIM, {
+        x: sx * (gableHalfW * (1 - frac)),
+        y: gableBaseY + gableH * frac + 0.16,
+        z: frontZ - 0.02,
+        rz: -sx * 0.36,
+        baseDark: 0.96,
+      });
+    }
+  }
+  kit.place(parent, new THREE.TorusGeometry(0.34, 0.055, 5, 12), CATHEDRAL_TRIM, { y: gableBaseY + gableH * 0.40, z: frontZ + 0.08, baseDark: 0.94 });
+  kit.place(parent, new THREE.CircleGeometry(0.29, 10), glass.rose, { y: gableBaseY + gableH * 0.40, z: frontZ + 0.05, shadow: false });
+  kit.cyl(parent, 0.032, 0.075, 0.65, 5, CATHEDRAL_TRIM, { y: gableBaseY + gableH + 0.04, z: frontZ - 0.04, baseDark: 0.96 });
+  kit.box(parent, 0.34, 0.075, 0.075, CATHEDRAL_TRIM, { y: gableBaseY + gableH + 0.46, z: frontZ - 0.04, baseDark: 0.98 });
+}
+
+/**
+ * Gotische Kathedrale (`r_cathedral`, Wunder Epoche 5):
+ * Liest das Zeitalter (`age`, Standard 5). Derzeit Stufe 1 für Epoche ≥ 5 (spätere Ausbauten E7/E10 setzen modular auf).
+ */
+function buildKathedrale(kit: BauKit, daylight: DaylightState, anims: Anim[], _tier = 1, age = 5): THREE.Group {
+  const g = new THREE.Group();
+  // Stufe nach Epoche (vorerst überall Stufe 1; ab E7/E10 erweiterbar über stage = age >= 10 ? 3 : age >= 7 ? 2 : 1)
+  const stage = age >= 5 ? 1 : 1;
+  const glass = kathedraleGlassMats(stage);
+
+  buildKathedraleBody(kit, g, CATHEDRAL_DIMS, glass);
+  buildKathedraleFleche(kit, g, CATHEDRAL_DIMS, stage);
+  buildKathedraleWestFacade(kit, g, CATHEDRAL_DIMS, glass, stage);
+
+  // Warmes Innenlicht durch die Buntglasfenster bei Nacht (weich über Strebewerk & Westfassade ohne harte Hotspots)
+  addStainedGlassNightLight(g, kit, daylight, anims, {
+    lights: [
+      { x: 0, y: 8.2, z: CATHEDRAL_DIMS.frontZ + 3.8, color: 0xffc070, intensity: 3.2, range: 18 },
+      { x: 7.2, y: 7.8, z: 3.6, color: 0xffb45c, intensity: 2.5, range: 18 },
+      { x: -7.2, y: 7.8, z: 3.6, color: 0xffb45c, intensity: 2.5, range: 18 },
+    ],
+    seed: 5,
+  });
+
+  // Abschnitt C – Bewegliche Bronzeglocken in den offenen oberen Schallarkaden beider Westtürme (läuten ab und zu!)
+  const { frontZ, towerD, towerW, towerCenterX } = CATHEDRAL_DIMS;
+  const towerMidZ = frontZ - towerD * 0.5;
+  const bellY = 15.62;
+  addSwingingBells(g, kit, anims, [
+    // 4 Glocken in den vorderen Westturm-Schallarkaden (gut sichtbar & schwingen aus den Spitzbögen)
+    { x: -towerCenterX - 0.50, y: bellY, z: frontZ + 0.14, ry: 0, scale: 1.18, phase: 0.25, freq: 3.45 },
+    { x: -towerCenterX + 0.50, y: bellY, z: frontZ + 0.14, ry: 0, scale: 1.06, phase: 1.35, freq: 3.85 },
+    { x: towerCenterX - 0.50, y: bellY, z: frontZ + 0.14, ry: 0, scale: 1.06, phase: 2.15, freq: 3.85 },
+    { x: towerCenterX + 0.50, y: bellY, z: frontZ + 0.14, ry: 0, scale: 1.18, phase: 0.85, freq: 3.45 },
+    // 2 Glocken in den vorderen äußeren Turmflanken-Schallarkaden (seitlich gut sichtbar!)
+    { x: -(towerCenterX + towerW * 0.5 + 0.12), y: bellY, z: towerMidZ + 0.47, ry: -Math.PI / 2, scale: 1.12, phase: 1.7, freq: 3.65 },
+    { x: towerCenterX + towerW * 0.5 + 0.12, y: bellY, z: towerMidZ + 0.47, ry: Math.PI / 2, scale: 1.12, phase: 2.8, freq: 3.65 },
+  ]);
+
+  // Abschnitt C – Optional kreisende Tauben rund um die gotischen Westtürme & den Dachreiter (nur bei Tag aktiv)
+  addCirclingDoves(g, daylight, anims, {
+    centerX: 0,
+    centerY: 22.8,
+    centerZ: 5.2,
+    radiusX: 7.2,
+    radiusZ: 9.6,
+    count: 7,
+    seed: 5,
+  });
+
+  return g;
+}
+
+/**
+ * Austauschbare Ausstattung des Kathedralplatzes (Stufe 1: gotisches Marktkreuz & schmiedeeiserne Laternen;
+ * ab E7/E10 gezielt um Gaslaternen oder magische Leuchtstelen erweiterbar).
+ */
+function buildKathedralePlazaProps(
+  kit: BauKit,
+  parent: THREE.Group,
+  daylight: DaylightState,
+  opts: { pH: number; stairCheekTopY: number; stairHalfW: number; stairCheekZ: number; foreFrontZ: number },
+  _stage = 1,
+) {
+  const { pH, stairCheekTopY, stairHalfW, stairCheekZ, foreFrontZ } = opts;
+
+  // Gotisches Marktkreuz / Tabernakel-Hochkreuz auf der Mittelachse des Vorplatzes (wie in vorlage-kathedrale.png!)
+  kit.gothicMarketCross(parent, {
+    x: 0,
+    y: pH,
+    z: Math.min(foreFrontZ - 1.55, 19.35),
+    scale: 0.98,
+    wallMat: CATHEDRAL_STONE,
+    trimMat: CATHEDRAL_TRIM,
+  });
+
+  // 4 schlanke gotische Platzlaternen (wiederverwenden slateLead + gothicTrim + glassDom → minimalste Drawcalls!)
+  for (const sx of [-1, 1] as const) {
+    // 2 Laternen flankieren die breite West-Freitreppe direkt auf den Wangenpfeilern
+    kit.plazaLantern(parent, {
+      x: sx * (stairHalfW + 0.24),
+      y: stairCheekTopY,
+      z: stairCheekZ,
+      h: 2.22,
+      withPedestal: false,
+      pedMat: CATHEDRAL_TRIM,
+      poleMat: 'slateLead',
+      capMat: 'slateLead',
+      finialMat: 'slateLead',
+      glassMat: 'glassDom',
+    });
+    // 2 Laternen in einer Flucht am vorderen Rand des Kathedral-Vorplatzes
+    kit.plazaLantern(parent, {
+      x: sx * (stairHalfW + 0.24),
+      y: pH,
+      z: foreFrontZ - 1.05,
+      h: 2.52,
+      withPedestal: true,
+      pedMat: CATHEDRAL_TRIM,
+      poleMat: 'slateLead',
+      capMat: 'slateLead',
+      finialMat: 'slateLead',
+      glassMat: 'glassDom',
+    });
+  }
+
+  // Sanftes warmes Laternenlicht über Freitreppe & Marktkreuz bei Nacht (0 Mesh-Drawcalls)
+  if (daylight.nightGlow > 0.12) {
+    const lg = new THREE.Group();
+    live(lg);
+    const pt = new THREE.PointLight(0xffb662, 3.6 * daylight.nightGlow, 17, 1.5);
+    pt.position.set(0, 3.4, 18.2);
+    lg.add(pt);
+    parent.add(lg);
+  }
+}
+
+/**
+ * Abschnitt C – Gotischer Kathedralplatz im freien Ring (`size: 14, free: 8` → streng `r ≤ 22 m`):
+ * - Konturfolgende erhöhte Kalkstein-Plattenterrasse um Westfassade, Strebewerk, Querhaus & Chor-Kapellenkranz
+ * - Umlaufende niedrige gotische Brüstungsmauer mit Deckplatten & Eckpfeilern
+ * - Breite 5-stufige West-Freitreppe + 2 Seiten-Freitreppen an den Querhausportalen + Portal-Antrittsstufen
+ * - Großzügiger gepflasterter Vorplatz mit gotischem Marktkreuz und 4 schmiedeeisernen Platzlaternen.
+ */
+function buildKathedralePlaza(kit: BauKit, ctx: BauPlazaContext, daylight: DaylightState): THREE.Group {
+  const g = new THREE.Group();
+  const s = ctx.buildingScale;
+  const d = CATHEDRAL_DIMS;
+  const tH = 0.94 * s; // Terrasse bettet alle Strebepfeiler-Fundamente (y=0.88) sauber ein & lässt 0,36 m Wandsockel sichtbar
+  const pH = 0.16; // Gepflasterter unterer Vorplatz über dem Rasen
+
+  const frontEdgeZ = 15.55 * s;
+  const frontHalfW = 6.25 * s;
+  const transFrontZ = -1.25 * s;
+  const transBackZ = -7.45 * s;
+  const transTerraceHalfW = 7.95 * s;
+  const rearEdgeZ = -15.30 * s;
+  const rearHalfW = 5.90 * s;
+
+  // 1. Konturfolgende erhöhte Kalksteinplatten-Terrasse (3 sich sauber überschneidende Platten)
+  // Westfront + Langhaus-Strebewerk
+  const naveSlabBackZ = -2.20 * s;
+  kit.plazaSlab(g, {
+    w: frontHalfW * 2,
+    d: frontEdgeZ - naveSlabBackZ,
+    h: tH + 0.24,
+    bevel: 0.22 * s,
+    y: -0.24,
+    z: (frontEdgeZ + naveSlabBackZ) * 0.5,
+    mat: 'gothicPlaza',
+    uv: 2.15,
+  });
+  // Querhaus-Terrasse
+  kit.plazaSlab(g, {
+    w: transTerraceHalfW * 2,
+    d: transFrontZ - transBackZ,
+    h: tH + 0.24,
+    bevel: 0.28 * s,
+    y: -0.24,
+    z: d.crossZ * s,
+    mat: 'gothicPlaza',
+    uv: 2.15,
+  });
+  // Chor- & Kapellenkranz-Terrasse hinten (abgefast entsprechend dem polygonalen Chorumgang)
+  const rearSlabFrontZ = -6.80 * s;
+  kit.plazaSlab(g, {
+    w: rearHalfW * 2,
+    d: rearSlabFrontZ - rearEdgeZ,
+    h: tH + 0.24,
+    bevel: 2.05 * s,
+    y: -0.24,
+    z: (rearSlabFrontZ + rearEdgeZ) * 0.5,
+    mat: 'gothicPlaza',
+    uv: 2.15,
+  });
+
+  // 2. Saubere 2-stufige Portal-Antritte von der Terrasse (tH = 0.94 m) nahtlos an die Portalschwellen (wallBaseY = 1.30 m)
+  const portalStepH = Math.max(0.18, d.wallBaseY * s - tH);
+  kit.grandStairs(g, {
+    w: 7.95 * s,
+    h: portalStepH,
+    depth: 0.96 * s,
+    count: 2,
+    y: tH,
+    z: (d.frontZ + 0.52) * s,
+    stepMat: CATHEDRAL_TRIM,
+    cheeks: false,
+    spread: 0.12,
+  });
+  for (const sx of [-1, 1] as const) {
+    kit.grandStairs(g, {
+      w: 2.40 * s,
+      h: portalStepH,
+      depth: 0.68 * s,
+      count: 2,
+      x: sx * (d.transHalfW + 0.40) * s,
+      y: tH,
+      z: d.crossZ * s,
+      ry: sx > 0 ? Math.PI / 2 : -Math.PI / 2,
+      stepMat: CATHEDRAL_TRIM,
+      cheeks: false,
+      spread: 0.08,
+    });
+  }
+
+  // 3. Umlaufende niedrige gotische Brüstungsmauer mit Deckplatten & Eckpfeilern
+  const stairHalfW = 3.95 * s;
+  const paraH = 0.48 * s;
+  const paraTh = 0.30 * s;
+  const sideGapHalf = 1.55 * s;
+  for (const sx of [-1, 1] as const) {
+    // Westfront-Flanke entlang Langhaus-Strebewerk bis vor die Querhaus-Seitentreppe
+    kit.plazaParapet(
+      g,
+      [
+        [sx * (stairHalfW + 0.48), frontEdgeZ - 0.16],
+        [sx * (frontHalfW - 0.16), frontEdgeZ - 0.16],
+        [sx * (frontHalfW - 0.16), transFrontZ - 0.16],
+        [sx * (transTerraceHalfW - 0.16), transFrontZ - 0.16],
+        [sx * (transTerraceHalfW - 0.16), d.crossZ * s + sideGapHalf],
+      ],
+      {
+        y: tH,
+        h: paraH,
+        thickness: paraTh,
+        wallMat: CATHEDRAL_STONE,
+        capMat: CATHEDRAL_TRIM,
+        piers: true,
+        pierHeight: paraH + 0.12 * s,
+        pierWidth: paraTh + 0.16 * s,
+      },
+    );
+    // Ab hinter der Querhaus-Seitentreppe um Chor & Kapellenkranz
+    kit.plazaParapet(
+      g,
+      [
+        [sx * (transTerraceHalfW - 0.16), d.crossZ * s - sideGapHalf],
+        [sx * (transTerraceHalfW - 0.16), transBackZ + 0.16],
+        [sx * (rearHalfW - 0.16), transBackZ + 0.16],
+        [sx * (rearHalfW - 0.16), rearEdgeZ + 1.98 * s],
+        [sx * (rearHalfW - 1.98 * s), rearEdgeZ + 0.16],
+      ],
+      {
+        y: tH,
+        h: paraH,
+        thickness: paraTh,
+        wallMat: CATHEDRAL_STONE,
+        capMat: CATHEDRAL_TRIM,
+        piers: true,
+        pierHeight: paraH + 0.12 * s,
+        pierWidth: paraTh + 0.16 * s,
+      },
+    );
+  }
+  // Hinteres Brüstungsstück hinter der Chorapsis
+  kit.plazaParapet(
+    g,
+    [
+      [-(rearHalfW - 1.98 * s), rearEdgeZ + 0.16],
+      [rearHalfW - 1.98 * s, rearEdgeZ + 0.16],
+    ],
+    {
+      y: tH,
+      h: paraH,
+      thickness: paraTh,
+      wallMat: CATHEDRAL_STONE,
+      capMat: CATHEDRAL_TRIM,
+      piers: false,
+    },
+  );
+
+  // 4. Breite monumentale 5-stufige West-Freitreppe vor allen 3 Portalen + 2 Querhaus-Seitentreppen
+  const stairDepth = 1.82;
+  const stairH = Math.max(0.32, tH - pH + 0.04);
+  const stairStartZ = frontEdgeZ - 0.14;
+  kit.grandStairs(g, {
+    w: stairHalfW * 2,
+    h: stairH,
+    depth: stairDepth,
+    count: 5,
+    y: pH - 0.04,
+    z: stairStartZ,
+    stepMat: CATHEDRAL_TRIM,
+    cheekMat: CATHEDRAL_TRIM,
+    cheeks: true,
+  });
+
+  // 2 schlanke 4-stufige Seitentreppen bündig an der Querhaus-Brüstung mit schmalem Stein-Antritt (wie in der Vorlage!)
+  for (const sx of [-1, 1] as const) {
+    kit.grandStairs(g, {
+      w: sideGapHalf * 2 - 0.18,
+      h: tH - 0.04,
+      depth: 1.08,
+      count: 4,
+      x: sx * (transTerraceHalfW - 0.10),
+      y: 0.04,
+      z: d.crossZ * s,
+      ry: sx > 0 ? Math.PI / 2 : -Math.PI / 2,
+      stepMat: CATHEDRAL_TRIM,
+      cheeks: false,
+      spread: 0.06,
+    });
+    kit.plazaSlab(g, {
+      w: 0.85,
+      d: sideGapHalf * 2 + 0.45,
+      h: 0.18,
+      bevel: 0.14,
+      x: sx * (transTerraceHalfW + 1.05),
+      y: -0.10,
+      z: d.crossZ * s,
+      mat: 'gothicPlaza',
+      curb: false,
+      uv: 2.15,
+      shadow: false,
+    });
+  }
+
+  // 5. Großzügiger gepflasterter unterer Kathedral-Vorplatz (r_max ≈ 21,7 m < 22 m!)
+  const foreBackZ = frontEdgeZ - 0.85;
+  const foreFrontZ = Math.min(ctx.maxRadius - 0.90, 21.05);
+  const foreW = 12.60;
+  kit.plazaSlab(g, {
+    w: foreW,
+    d: foreFrontZ - foreBackZ,
+    h: pH + 0.16,
+    bevel: 1.65,
+    y: -0.16,
+    z: (foreFrontZ + foreBackZ) * 0.5,
+    mat: 'gothicPlaza',
+    curb: true,
+    curbMat: CATHEDRAL_TRIM,
+    uv: 2.15,
+    shadow: false,
+  });
+
+  // 6. Platz-Ausstattung (Marktkreuz & 4 gotische Laternen, getrennt & austauschbar für spätere Epochenstufen)
+  const stairCheekTopY = (pH - 0.04) + stairH * 0.55 + 0.30 + 0.12;
+  buildKathedralePlazaProps(
+    kit,
+    g,
+    daylight,
+    {
+      pH,
+      stairCheekTopY,
+      stairHalfW,
+      stairCheekZ: stairStartZ + stairDepth - 0.16,
+      foreFrontZ,
+    },
+    1,
+  );
+
+  return g;
+}
+
 export const BAU_PROBE_SPECS: Record<string, BauProbeSpec> = {
   k_hall: { id: 'halle', slotId: 'k_hall', age: 1, build: buildHalle, fixedScale: true, flipFront: false },
   r_lumber: { id: 'holzfaeller', slotId: 'r_lumber', age: 1, build: buildHolzfaeller },
   s_forge: { id: 'schmiede', slotId: 's_forge', age: 4, build: buildSchmiede },
+  r_cathedral: { id: 'kathedrale', slotId: 'r_cathedral', age: 5, build: buildKathedrale, buildPlaza: buildKathedralePlaza, fixedScale: true },
   r_dome: { id: 'dom', slotId: 'r_dome', age: 6, build: buildDom, buildPlaza: buildDomPlaza },
   r_datacenter: { id: 'rechenzentrum', slotId: 'r_datacenter', age: 9, build: buildRechenzentrum },
 };

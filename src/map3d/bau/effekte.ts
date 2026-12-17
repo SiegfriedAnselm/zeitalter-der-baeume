@@ -516,3 +516,290 @@ export function addClockTowerHands(
   updateHands(0);
   anims.push((t) => updateHands(t));
 }
+
+export interface StainedGlassLightSpec {
+  x: number;
+  y: number;
+  z: number;
+  color?: number;
+  intensity?: number;
+  range?: number;
+}
+
+/**
+ * Buntglas-Nachtlicht für gotische Sakralbauten (Kathedrale, Kloster, Sanktum):
+ * - Bei Tag inaktiv (0 Kosten).
+ * - Bei Nacht (`daylight.nightGlow > 0.12`): warme, ruhige Innenlicht-Quellen werfen farbigen/goldenen
+ *   Lichtschein auf Strebewerk, Maßwerk & Fassaden, und das Buntglas atmet sanft wie Kerzenschein.
+ * - Verursacht 0 zusätzliche Mesh-Drawcalls (nur Punktlichter + Material-Pulse, geschützt über `live()`).
+ */
+export function addStainedGlassNightLight(
+  parent: THREE.Object3D,
+  kit: BauKit,
+  daylight: DaylightState,
+  anims: Anim[],
+  opts: {
+    lights: StainedGlassLightSpec[];
+    pulseMats?: Array<'stainedGlass' | 'stainedRose'>;
+    seed?: number;
+  },
+): THREE.Group | null {
+  const glow = daylight.nightGlow;
+  if (glow <= 0.12) return null;
+
+  const g = new THREE.Group();
+  live(g);
+  parent.add(g);
+
+  const pts: Array<{ light: THREE.PointLight; base: number; phase: number }> = [];
+  const seed = opts.seed ?? 1;
+  opts.lights.forEach((spec, idx) => {
+    const base = (spec.intensity ?? 4.2) * glow;
+    const pt = new THREE.PointLight(spec.color ?? 0xffb866, base, spec.range ?? 14, 1.5);
+    pt.position.set(spec.x, spec.y, spec.z);
+    g.add(pt);
+    pts.push({ light: pt, base, phase: seed * 1.7 + idx * 2.1 });
+  });
+
+  const pulseTargets = (opts.pulseMats ?? ['stainedGlass', 'stainedRose']).map((k) => ({
+    mat: kit.mats[k],
+    base: kit.mats[k].emissiveIntensity,
+  }));
+
+  anims.push((t) => {
+    // Ruhiges, feierliches Kirchenkerzen-Atmen (sehr sanfte Amplitude ±6 %)
+    const breath = 0.94 + Math.sin(t * 1.35 + seed) * 0.04 + Math.sin(t * 2.85 + seed * 1.9) * 0.02;
+    for (const p of pts) {
+      const local = 0.93 + Math.sin(t * 1.55 + p.phase) * 0.05 + Math.cos(t * 3.1 + p.phase) * 0.02;
+      p.light.intensity = p.base * local;
+    }
+    for (const pm of pulseTargets) {
+      pm.mat.emissiveIntensity = pm.base * breath;
+    }
+  });
+
+  return g;
+}
+
+export interface SwingingBellSpec {
+  x: number;
+  y: number;
+  z: number;
+  /** Blickrichtung der Schallarkade (0 = +Z, PI/2 = +X, PI = -Z, -PI/2 = -X); Glocke schwingt quer zur Öffnung. */
+  ry?: number;
+  scale?: number;
+  phase?: number;
+  /** Schwingfrequenz in rad/s (Standard ~3.6). */
+  freq?: number;
+  /** Maximaler Ausschlag in Radiant (Standard ~0.50 ≈ 29°). */
+  maxSwing?: number;
+}
+
+/**
+ * Schwingende Kirchenglocken in den Schallarkaden (Kathedrale, Kloster, Sanktum):
+ * - Alle Glocken eines Gebäudes teilen sich EIN `InstancedMesh` (`live()` → nur 1 Zeichenaufruf).
+ * - Periodisches Läuten „ab und zu“ (ca. 7,5 s aktives Geläut mit weichem An- und Ausschwingen,
+ *   danach ca. 10,5 s Ruhepause; startet beim Öffnen der Karte mitten in einer Läutphase).
+ */
+export function addSwingingBells(
+  parent: THREE.Object3D,
+  kit: BauKit,
+  anims: Anim[],
+  bells: SwingingBellSpec[],
+): THREE.InstancedMesh | null {
+  if (!bells.length) return null;
+
+  const geo = kit.churchBellGeo(0.28, 0.56, 7);
+  const mat = kit.mats.bronze.clone();
+  mat.vertexColors = true;
+  mat.color.setHex(0xffffff);
+  mat.metalness = 0.68;
+  mat.roughness = 0.36;
+
+  const inst = new THREE.InstancedMesh(geo, mat, bells.length);
+  inst.castShadow = false;
+  inst.receiveShadow = true;
+  inst.frustumCulled = false;
+  live(inst);
+  parent.add(inst);
+
+  const m4 = new THREE.Matrix4();
+  const pos = new THREE.Vector3();
+  const qYaw = new THREE.Quaternion();
+  const qSwing = new THREE.Quaternion();
+  const qFinal = new THREE.Quaternion();
+  const scl = new THREE.Vector3();
+  const yAxis = new THREE.Vector3(0, 1, 0);
+  const xAxis = new THREE.Vector3(1, 0, 0);
+
+  const CYCLE = 18.0;
+  const RING_DUR = 7.6;
+
+  const update = (t: number) => {
+    // Versatz +2,4 s, damit beim Öffnen/Foto ein kurzes natürliches Geläut läuft und danach ab und zu wiederkehrt
+    const cyc = (t + 2.4) % CYCLE;
+    const env = cyc < RING_DUR ? Math.pow(Math.sin((cyc / RING_DUR) * Math.PI), 0.72) : 0;
+
+    for (let i = 0; i < bells.length; i++) {
+      const b = bells[i];
+      const ry = b.ry ?? 0;
+      const sc = b.scale ?? 1.0;
+      const ph = b.phase ?? i * 1.15;
+      const freq = b.freq ?? (3.55 + (i % 3) * 0.22);
+      const maxA = b.maxSwing ?? 0.48;
+      // Sanftes Ausschwingen nach dem Geläut + feines Pendeln im Wind
+      const swing = Math.sin(t * freq + ph) * maxA * env;
+
+      pos.set(b.x, b.y, b.z);
+      qYaw.setFromAxisAngle(yAxis, ry);
+      qSwing.setFromAxisAngle(xAxis, swing);
+      qFinal.copy(qYaw).multiply(qSwing);
+      scl.setScalar(sc);
+      m4.compose(pos, qFinal, scl);
+      inst.setMatrixAt(i, m4);
+    }
+    inst.instanceMatrix.needsUpdate = true;
+  };
+
+  update(0);
+  anims.push(update);
+  return inst;
+}
+
+/** Kompakte stilisierte Tauben-Geometrie (16 Dreiecke, weiß-graue Vertex-Farben, Flugrichtung +Z). */
+function buildDoveGeo(): THREE.BufferGeometry {
+  // Schlanker Körper + Schwanz + zwei leicht angehobene Gleitflügel (als sauberes Dreiecks-Mesh)
+  const verts = new Float32Array([
+    // Körper-Rücken (links & rechts)
+    0, 0.05, 0.22,   -0.06, 0.01, -0.05,  0, 0.04, -0.22,
+    0, 0.05, 0.22,    0, 0.04, -0.22,     0.06, 0.01, -0.05,
+    // Körper-Unterseite
+    0, 0.05, 0.22,    0.06, 0.01, -0.05,  0, -0.03, -0.04,
+    0, 0.05, 0.22,    0, -0.03, -0.04,   -0.06, 0.01, -0.05,
+    // Schwanzfächer (oben & unten)
+    -0.06, 0.01, -0.05, -0.10, 0.02, -0.26, 0.10, 0.02, -0.26,
+    -0.06, 0.01, -0.05,  0.10, 0.02, -0.26, 0.06, 0.01, -0.05,
+    // Linker Flügel (Oberseite & Unterseite)
+    -0.04, 0.03, 0.10,  -0.38, 0.11, -0.04, -0.05, 0.02, -0.08,
+    -0.04, 0.03, 0.10,  -0.05, 0.02, -0.08, -0.38, 0.11, -0.04,
+    // Rechter Flügel (Oberseite & Unterseite)
+    0.04, 0.03, 0.10,   0.05, 0.02, -0.08,  0.38, 0.11, -0.04,
+    0.04, 0.03, 0.10,   0.38, 0.11, -0.04,  0.05, 0.02, -0.08,
+  ]);
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.BufferAttribute(verts, 3));
+  const count = verts.length / 3;
+  const col = new Float32Array(count * 3);
+  for (let i = 0; i < count; i++) {
+    const absX = Math.abs(verts[i * 3]);
+    const v = absX > 0.24 ? 0.78 : 0.96; // helles Taubenweiß mit etwas dunkleren Flügelspitzen
+    col[i * 3] = v;
+    col[i * 3 + 1] = v * 0.98;
+    col[i * 3 + 2] = v * 0.95;
+  }
+  geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
+  geo.computeVertexNormals();
+  return geo;
+}
+
+export interface CirclingDovesOpts {
+  centerX?: number;
+  centerY: number;
+  centerZ?: number;
+  radiusX?: number;
+  radiusZ?: number;
+  count?: number;
+  seed?: number;
+}
+
+/**
+ * Kreisende Tauben über gotischen Türmen & Plätzen (Kathedrale, Kloster, Rathaus):
+ * - Bei Nacht automatisch inaktiv (Tauben schlafen nachts → 0 Kosten bei Nacht).
+ * - Alle Tauben in EINEM `InstancedMesh` (`live()` → nur 1 Zeichenaufruf, ~10 Dreiecke je Taube).
+ */
+export function addCirclingDoves(
+  parent: THREE.Object3D,
+  daylight: DaylightState,
+  anims: Anim[],
+  opts: CirclingDovesOpts,
+): THREE.InstancedMesh | null {
+  if (daylight.nightGlow > 0.35) return null;
+
+  const count = Math.max(1, Math.min(12, opts.count ?? 7));
+  const cx = opts.centerX ?? 0;
+  const cy = opts.centerY;
+  const cz = opts.centerZ ?? 0;
+  const rx = opts.radiusX ?? 7.5;
+  const rz = opts.radiusZ ?? 9.5;
+  const seed = opts.seed ?? 1;
+
+  const geo = buildDoveGeo();
+  const mat = new THREE.MeshStandardMaterial({
+    color: 0xffffff,
+    vertexColors: true,
+    roughness: 0.72,
+    metalness: 0.0,
+  });
+
+  const inst = new THREE.InstancedMesh(geo, mat, count);
+  inst.castShadow = false;
+  inst.receiveShadow = false;
+  inst.frustumCulled = false;
+  live(inst);
+  parent.add(inst);
+
+  const birds = Array.from({ length: count }, (_, i) => {
+    const f = i / count;
+    return {
+      phase: f * Math.PI * 2 + seed * 0.73,
+      speed: 0.34 + (i % 3) * 0.05,
+      rx: rx * (0.74 + ((i * 37) % 10) * 0.036),
+      rz: rz * (0.76 + ((i * 53) % 10) * 0.034),
+      yOff: ((i % 4) - 1.5) * 1.35,
+      yAmp: 0.45 + (i % 3) * 0.22,
+      flapFreq: 6.8 + (i % 4) * 0.9,
+      scale: 0.85 + (i % 3) * 0.14,
+    };
+  });
+
+  const m4 = new THREE.Matrix4();
+  const pos = new THREE.Vector3();
+  const qYaw = new THREE.Quaternion();
+  const qBank = new THREE.Quaternion();
+  const qFinal = new THREE.Quaternion();
+  const scl = new THREE.Vector3();
+  const yAxis = new THREE.Vector3(0, 1, 0);
+  const zAxis = new THREE.Vector3(0, 0, 1);
+
+  const update = (t: number) => {
+    for (let i = 0; i < birds.length; i++) {
+      const b = birds[i];
+      const ang = t * b.speed + b.phase;
+      const x = cx + Math.cos(ang) * b.rx;
+      const z = cz + Math.sin(ang) * b.rz;
+      const y = cy + b.yOff + Math.sin(ang * 2.0 + b.phase) * b.yAmp;
+
+      // Tangente der Ellipse → echte Flugrichtung
+      const dx = -Math.sin(ang) * b.rx;
+      const dz = Math.cos(ang) * b.rz;
+      const yaw = Math.atan2(dx, dz);
+
+      // Kurvenneigung + Wechsel zwischen kurzen Flügelschlägen und ruhigem Gleiten
+      const glide = Math.sin(t * 0.85 + b.phase) > 0.15 ? 0.18 : 1.0;
+      const flapY = 0.55 + Math.sin(t * b.flapFreq + b.phase) * 0.65 * glide;
+
+      pos.set(x, y, z);
+      qYaw.setFromAxisAngle(yAxis, yaw);
+      qBank.setFromAxisAngle(zAxis, -0.26);
+      qFinal.copy(qYaw).multiply(qBank);
+      scl.set(b.scale, b.scale * Math.max(0.25, flapY), b.scale);
+      m4.compose(pos, qFinal, scl);
+      inst.setMatrixAt(i, m4);
+    }
+    inst.instanceMatrix.needsUpdate = true;
+  };
+
+  update(0);
+  anims.push(update);
+  return inst;
+}

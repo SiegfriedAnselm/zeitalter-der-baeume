@@ -1794,6 +1794,26 @@ Rest der Phase (Punkte 2, 3, 6); Gemini/Antigravity hat gebaut (2 Runden), Claud
 5. Nachts: leuchten Fenster, Eingänge und Feuer warm?
 6. Läuft die Karte mit `?bau=1` noch flüssig?
 
+## Runde 3 – Phase 6.6: Gotische Kathedrale, Stufe 1 ✅ (0.14.11, nur `?bau=1`, Spielstand bleibt v31)
+
+**Fertig (Gemini gebaut in drei Abschnitten A/B/C, Claude nach jedem geprüft):**
+- `r_cathedral` im Code-Baukasten: langes Kreuz (Langhaus, Querhaus, Chor mit Kapellenkranz), Westfassade mit zwei Türmen und Maßwerkhelmen (Spitze ca. 2× Firsthöhe), drei Spitzbogenportale mit Figurengewände, Rosette, Königsgalerie, Dachreiter über der Vierung, Schieferdach.
+- Strebewerk mit Fialen, Kreuzblumen, offenen Strebebögen und Wasserspeiern; Lanzettfenster mit Maßwerk, nachts farbiges Buntglas. Kalkstein, Schiefer und Buntglas prozedural (0 KB Download).
+- Kathedralplatz im freien Ring (bis 21,7 m ≤ 22 m): Steinplatten, Freitreppe, 4 Laternen, Marktkreuz. Glocken schwingen ab und zu, tagsüber kreisen Tauben (Instanzen).
+- Stufe nach Epoche: Stufe 1 ab E5 (auch bei E ≥ 7 vorerst Stufe 1); Teile getrennt, damit Stufe 2 (11.5) und Stufe 3 (13.5) aufsetzen können.
+- Neue Kit-Teile: `pinnacle`, `pointedArch`, `pointedPortal`, `gothicRoseWindow`, `kingGallery`, `gothicBalustrade`, `tracerySpire`, `fleche`, `chevet`, `gothicMarketCross`, Glocke; Effekte: Glockenschwingen, kreisende Tauben.
+- 17 Meshes / 39.100 Dreiecke; Karte `?bau=1` Kern 86, Stadt 96, Ring 112 (+2); andere Gebäude unverändert. Vergleich: `docs/probe-bau/vergleich-kathedrale.png`.
+
+**Offen:** Stufe 2 (E7) und Stufe 3 (E10) kommen in 11.5 bzw. 13.5.
+
+### Bitte auf dem Handy testen (0.14.11)
+1. `karte.html?bau=1` ab Mittelalter mit gebauter Kathedrale (Ring, Erz-Sektor): Wirkt sie lang, hoch und schlank wie eine echte Kathedrale?
+2. Zeigen Hauptportal und Treppe zur Stadtmitte?
+3. Nachts: Leuchten die Fenster bunt?
+4. Schwingen ab und zu die Glocken, kreisen tagsüber Tauben?
+5. Ragt der Platz in nichts hinein (Mauer, Nachbarn, Straße)?
+6. Läuft die Karte noch flüssig?
+
 ## Offen / Ideen für später
 - Wellen: Der Bot hängt ohne Prestige lange um Welle 19 (2–5 h) und erreicht nach 20 h etwa Welle 59; der Gegnerschaden (×1,15/Welle) überholt die Mauer schnell. Spielbar, aber für echte Spieler beobachten.
 - Bronzezeit: Kupfer, Zinn, Federn und Wolle liegen oft (etwa 40–65 % der Zeit) am Lagerlimit.

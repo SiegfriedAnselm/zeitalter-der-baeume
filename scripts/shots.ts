@@ -2294,9 +2294,9 @@ try {
         if (s.screen !== 'game') s.continueGame();
         const g = s.game;
         g.state.age = 9;
-        // Realistische Stadt bis Epoche 9 mit allen 4 Probe-Gebäuden (lumberjack, forge, w_dome; r_datacenter über ?bau=1 / Layout)
+        // Realistische Stadt bis Epoche 9 mit allen Probe-Gebäuden inkl. Kathedrale (w_cathedral) & Dom (w_dome)
         for (const n of g.content.nodes) {
-          if (['lumberjack', 'forge', 'w_dome', 'campfire', 'house', 'b_townhall', 'forester', 'sawmill', 'woodstore',
+          if (['lumberjack', 'forge', 'w_cathedral', 'w_dome', 'campfire', 'house', 'b_townhall', 'forester', 'sawmill', 'woodstore',
             'gatherer', 'hunter', 'field', 'granary', 'stonecollector', 'quarry', 'mason', 'ironmine', 'bloomery',
             'smelter', 'library', 'temple', 'b_barracks', 'd_wall', 'd_wall2', 'd_wall3', 'tw_wood', 'tp_kern_1',
             'tp_kern_2', 'powerplant', 'refinery', 'siliconworks', 'chipfab', 'fusion'].includes(n.id)) {
@@ -2346,6 +2346,27 @@ try {
       { id: 'rechenzentrum', slot: 'r_datacenter', dist: 7.1, ty: 0.36, az: -34, el: 33 },
     ] as const;
 
+    const onlyKathedrale = Boolean(process.env.ONLY_KATHEDRALE);
+    const kathCamNah = { dist: 8.05, ty: 0.60, az: 43, el: 32 } as const;
+    const kathCamOben = { dist: 7.45, ty: 0.30, az: 41, el: 60 } as const;
+    const renderKathedraleE5 = async () => {
+      await page.evaluate(() => {
+        const m = (window as any).__map;
+        const game = new m.Game(m.content);
+        game.state.age = 5;
+        for (const id of ['lumberjack', 'forge', 'w_cathedral', 'campfire', 'house', 'b_townhall', 'forester', 'sawmill',
+          'woodstore', 'gatherer', 'hunter', 'field', 'granary', 'stonecollector', 'quarry', 'mason', 'ironmine',
+          'bloomery', 'smelter', 'library', 'temple', 'b_barracks', 'd_wall', 'd_wall2', 'tw_wood', 'tp_kern_1', 'tp_kern_2']) {
+          if (game.nodeById.has(id)) game.state.nodes[id] = { tier: 1, level: 3 };
+        }
+        game.state.nodes.d_wall = { tier: 4, level: 5 };
+        game.state.nodes.d_wall2 = { tier: 5, level: 4 };
+        game.recompute();
+        m.render(m.layoutFromGame(game));
+      });
+      await page.evaluate(() => (window as any).__map.waitReady());
+    };
+
     await setProbeState();
 
     // 1. Probe (?bau=1): Tag & Nacht – Nahaufnahmen + Gesamtkarte (Kern/Stadt/Ring)
@@ -2362,6 +2383,12 @@ try {
           });
         }, probes);
         console.log('BAU_GEBAEUDE:', JSON.stringify(perBuilding));
+        const kathedraleMeasure = await page.evaluate(() => {
+          const m = (window as any).__map;
+          const def = m.mapSlots.find((s: any) => s.id === 'r_cathedral');
+          return { id: 'kathedrale', slot: 'r_cathedral', age: 5, ...m.measureBauSlot('r_cathedral', def.size, 3, def.free ?? 0, 1, 5) };
+        });
+        console.log('BAU_KATHEDRALE:', JSON.stringify(kathedraleMeasure));
         const perHallTier = await page.evaluate(() => {
           const m = (window as any).__map;
           const def = m.mapSlots.find((s: any) => s.id === 'k_hall');
@@ -2373,44 +2400,53 @@ try {
         console.log('BAU_HALLE:', JSON.stringify(perHallTier));
       }
 
-      for (const ring of ['kern', 'stadt', 'ring'] as const) {
-        await page.evaluate((r) => (window as any).__map.goTo(r, true), ring);
-        await page.evaluate(() => (window as any).__map.waitReady());
-        await sleep(300);
-        await rawShot(`karte-${ring}-${tod}-${mode}.png`);
-        if (tod === 'tag' && mode === 'dunkel') {
-          const st = await page.evaluate(() => {
-            const r = (window as any).__map.renderer.info.render;
-            return { calls: r.calls, triangles: r.triangles };
-          });
-          console.log(`BAU_KARTE_${ring}:`, JSON.stringify(st));
+      if (!onlyKathedrale) {
+        for (const ring of ['kern', 'stadt', 'ring'] as const) {
+          await page.evaluate((r) => (window as any).__map.goTo(r, true), ring);
+          await page.evaluate(() => (window as any).__map.waitReady());
+          await sleep(300);
+          await rawShot(`karte-${ring}-${tod}-${mode}.png`);
+          if (tod === 'tag' && mode === 'dunkel') {
+            const st = await page.evaluate(() => {
+              const r = (window as any).__map.renderer.info.render;
+              return { calls: r.calls, triangles: r.triangles };
+            });
+            console.log(`BAU_KARTE_${ring}:`, JSON.stringify(st));
+          }
+        }
+
+        // HUD ausblenden für saubere Gebäude-Nahaufnahmen? Nein, echte Kartenansicht zeigen (nur Info-Blatt zu)
+        for (const p of probes) {
+          await aimAtSlot(p.slot, p.dist, p.ty, p.az, p.el);
+          await rawShot(`bau-${p.id}-${tod}-${mode}.png`);
+        }
+
+        // Hauptgebäude k_hall: Nahaufnahmen aller 6 Epochenstufen (Epoche per g.state.age = 1..6)
+        for (let tier = 1; tier <= 6; tier++) {
+          await page.evaluate((age) => {
+            const m = (window as any).__map;
+            const raw = localStorage.getItem('zeitalter-der-baeume/save');
+            const game = new m.Game(m.content);
+            if (raw) {
+              const parsed = JSON.parse(raw);
+              for (const [k, v] of Object.entries(parsed.nodes ?? {})) game.state.nodes[k] = v as any;
+            }
+            game.state.age = age;
+            game.recompute();
+            m.render(m.layoutFromGame(game));
+          }, tier);
+          await page.evaluate(() => (window as any).__map.waitReady());
+          await aimAtSlot('k_hall', 7.7, 0.42, 34, 34);
+          await rawShot(`bau-halle-${tier}-${tod}-${mode}.png`);
         }
       }
 
-      // HUD ausblenden für saubere Gebäude-Nahaufnahmen? Nein, echte Kartenansicht zeigen (nur Info-Blatt zu)
-      for (const p of probes) {
-        await aimAtSlot(p.slot, p.dist, p.ty, p.az, p.el);
-        await rawShot(`bau-${p.id}-${tod}-${mode}.png`);
-      }
-
-      // Hauptgebäude k_hall: Nahaufnahmen aller 6 Epochenstufen (Epoche per g.state.age = 1..6)
-      for (let tier = 1; tier <= 6; tier++) {
-        await page.evaluate((age) => {
-          const m = (window as any).__map;
-          const raw = localStorage.getItem('zeitalter-der-baeume/save');
-          const game = new m.Game(m.content);
-          if (raw) {
-            const parsed = JSON.parse(raw);
-            for (const [k, v] of Object.entries(parsed.nodes ?? {})) game.state.nodes[k] = v as any;
-          }
-          game.state.age = age;
-          game.recompute();
-          m.render(m.layoutFromGame(game));
-        }, tier);
-        await page.evaluate(() => (window as any).__map.waitReady());
-        await aimAtSlot('k_hall', 7.7, 0.42, 34, 34);
-        await rawShot(`bau-halle-${tier}-${tod}-${mode}.png`);
-      }
+      // Kathedrale r_cathedral (reiner Epoche-5-Spielstand, w_cathedral gebaut): Nahaufnahme (3/4-Vorlagenwinkel) & Draufsicht
+      await renderKathedraleE5();
+      await aimAtSlot('r_cathedral', kathCamNah.dist, kathCamNah.ty, kathCamNah.az, kathCamNah.el);
+      await rawShot(`bau-kathedrale-nah-${tod}-${mode}.png`);
+      await aimAtSlot('r_cathedral', kathCamOben.dist, kathCamOben.ty, kathCamOben.az, kathCamOben.el);
+      await rawShot(`bau-kathedrale-oben-${tod}-${mode}.png`);
 
       if (tod === 'tag' && mode === 'dunkel') {
         const resStats = await page.evaluate(() => {
@@ -2433,66 +2469,76 @@ try {
       await setProbeState();
       await page.goto('http://localhost:5199/karte.html?ki=1&zeit=12&spar=0');
       await waitMap();
-      // Rechenzentrum (geplant in Phase 12) im Layout als gebaut einblenden, damit auch ki-rechenzentrum-tag.png erscheint
-      await page.evaluate(() => {
-        const m = (window as any).__map;
-        // Layout aus aktuellem Stand bauen und r_datacenter auf gebaut setzen
-        const raw = localStorage.getItem('zeitalter-der-baeume/save');
-        const game = new m.Game(m.content);
-        if (raw) {
-          const parsed = JSON.parse(raw);
-          game.state.age = parsed.age ?? 9;
-          for (const [k, v] of Object.entries(parsed.nodes ?? {})) game.state.nodes[k] = v as any;
-          game.recompute();
-        }
-        const lay = m.layoutFromGame(game);
-        for (const s of lay.slots) {
-          if (s.def.id === 'r_datacenter') { s.status = 'built'; s.tier = 1; s.level = 3; }
-        }
-        m.render(lay);
-      });
-      await waitMap();
 
-      for (const p of probes) {
-        await aimAtSlot(p.slot, p.dist, p.ty, p.az, p.el);
-        await rawShot(`ki-${p.id}-tag.png`);
-      }
-
-      // Hauptgebäude k_hall im KI-Modus (?ki=1) für alle 6 Epochenstufen aus derselben Kamera
-      for (let tier = 1; tier <= 6; tier++) {
-        await page.evaluate((age) => {
+      if (!onlyKathedrale) {
+        // Rechenzentrum (geplant in Phase 12) im Layout als gebaut einblenden, damit auch ki-rechenzentrum-tag.png erscheint
+        await page.evaluate(() => {
           const m = (window as any).__map;
+          // Layout aus aktuellem Stand bauen und r_datacenter auf gebaut setzen
           const raw = localStorage.getItem('zeitalter-der-baeume/save');
           const game = new m.Game(m.content);
           if (raw) {
             const parsed = JSON.parse(raw);
+            game.state.age = parsed.age ?? 9;
             for (const [k, v] of Object.entries(parsed.nodes ?? {})) game.state.nodes[k] = v as any;
+            game.recompute();
           }
-          game.state.age = age;
-          game.recompute();
-          m.render(m.layoutFromGame(game));
-        }, tier);
-        await page.evaluate(() => (window as any).__map.waitReady());
-        await aimAtSlot('k_hall', 7.7, 0.42, 34, 34);
-        await rawShot(`ki-halle-${tier}-tag.png`);
-      }
-
-      // Vergleich Gesamtkarte ohne ?bau=1 (Epoche 9 wie oben)
-      await setProbeState();
-      await page.goto('http://localhost:5199/karte.html?ki=1&zeit=12&spar=0');
-      await waitMap();
-      for (const ring of ['kern', 'stadt', 'ring'] as const) {
-        await page.evaluate((r) => (window as any).__map.goTo(r, true), ring);
-        await page.evaluate(() => (window as any).__map.waitReady());
-        await sleep(250);
-        const st = await page.evaluate(() => {
-          const r = (window as any).__map.renderer.info.render;
-          return { calls: r.calls, triangles: r.triangles };
+          const lay = m.layoutFromGame(game);
+          for (const s of lay.slots) {
+            if (s.def.id === 'r_datacenter') { s.status = 'built'; s.tier = 1; s.level = 3; }
+          }
+          m.render(lay);
         });
-        console.log(`KI_KARTE_${ring}:`, JSON.stringify(st));
+        await waitMap();
+
+        for (const p of probes) {
+          await aimAtSlot(p.slot, p.dist, p.ty, p.az, p.el);
+          await rawShot(`ki-${p.id}-tag.png`);
+        }
+
+        // Hauptgebäude k_hall im KI-Modus (?ki=1) für alle 6 Epochenstufen aus derselben Kamera
+        for (let tier = 1; tier <= 6; tier++) {
+          await page.evaluate((age) => {
+            const m = (window as any).__map;
+            const raw = localStorage.getItem('zeitalter-der-baeume/save');
+            const game = new m.Game(m.content);
+            if (raw) {
+              const parsed = JSON.parse(raw);
+              for (const [k, v] of Object.entries(parsed.nodes ?? {})) game.state.nodes[k] = v as any;
+            }
+            game.state.age = age;
+            game.recompute();
+            m.render(m.layoutFromGame(game));
+          }, tier);
+          await page.evaluate(() => (window as any).__map.waitReady());
+          await aimAtSlot('k_hall', 7.7, 0.42, 34, 34);
+          await rawShot(`ki-halle-${tier}-tag.png`);
+        }
       }
 
-      // 3-Spalten-Vergleichsbilder je Stufe: Vorlage | KI-Modell (?ki=1, Stufe n) | Neues Ergebnis (?bau=1)
+      // Kathedrale im KI-Modus (?ki=1, gleicher Epoche-5-Spielstand & exakt gleiche Kamera wie bau-kathedrale-nah)
+      await renderKathedraleE5();
+      await aimAtSlot('r_cathedral', kathCamNah.dist, kathCamNah.ty, kathCamNah.az, kathCamNah.el);
+      await rawShot('ki-kathedrale-tag.png');
+
+      if (!onlyKathedrale) {
+        // Vergleich Gesamtkarte ohne ?bau=1 (Epoche 9 wie oben)
+        await setProbeState();
+        await page.goto('http://localhost:5199/karte.html?ki=1&zeit=12&spar=0');
+        await waitMap();
+        for (const ring of ['kern', 'stadt', 'ring'] as const) {
+          await page.evaluate((r) => (window as any).__map.goTo(r, true), ring);
+          await page.evaluate(() => (window as any).__map.waitReady());
+          await sleep(250);
+          const st = await page.evaluate(() => {
+            const r = (window as any).__map.renderer.info.render;
+            return { calls: r.calls, triangles: r.triangles };
+          });
+          console.log(`KI_KARTE_${ring}:`, JSON.stringify(st));
+        }
+      }
+
+      // 3-Spalten-Vergleichsbilder: Vorlage | KI-Modell (?ki=1) | Neues Ergebnis (?bau=1)
       const hallNames = ['Urzeit', 'Jungsteinzeit', 'Bronzezeit', 'Eisenzeit (Antike)', 'Mittelalter (Pfalz)', 'Renaissance (Palazzo)'];
       const W = 540;
       const H = 540;
@@ -2520,29 +2566,54 @@ try {
         const top = Math.max(0, Math.min(mh - s, Math.round(mh * topFrac)));
         return sharp(file).extract({ left: Math.floor((mw - s) / 2), top, width: s, height: s }).resize(W, H).toBuffer();
       };
-      for (let tier = 1; tier <= 6; tier++) {
-        const vorlagePath = `${out}/vorlage-halle-${tier}.png`;
-        const kiPath = `${out}/ki-halle-${tier}-tag.png`;
-        const bauPath = `${out}/bau-halle-${tier}-tag-dunkel.png`;
-        const topFrac = tier === 6 ? 0.21 : tier === 5 ? 0.24 : 0.29;
-        const col1 = existsSync(vorlagePath)
-          ? await sharp(vorlagePath).resize(W, H, { fit: 'cover' }).toBuffer()
-          : await sharp(missingVorlageSvg(tier)).png().toBuffer();
-        const col2 = await cropShot(kiPath, topFrac);
-        const col3 = await cropShot(bauPath, topFrac);
+      if (!onlyKathedrale) {
+        for (let tier = 1; tier <= 6; tier++) {
+          const vorlagePath = `${out}/vorlage-halle-${tier}.png`;
+          const kiPath = `${out}/ki-halle-${tier}-tag.png`;
+          const bauPath = `${out}/bau-halle-${tier}-tag-dunkel.png`;
+          const topFrac = tier === 6 ? 0.21 : tier === 5 ? 0.24 : 0.29;
+          const col1 = existsSync(vorlagePath)
+            ? await sharp(vorlagePath).resize(W, H, { fit: 'cover' }).toBuffer()
+            : await sharp(missingVorlageSvg(tier)).png().toBuffer();
+          const col2 = await cropShot(kiPath, topFrac);
+          const col3 = await cropShot(bauPath, topFrac);
+          await sharp({
+            create: { width: W * 3 + GAP * 2, height: H + HEADER, channels: 3, background: '#181b20' },
+          })
+            .composite([
+              { input: headerSvg(`Vorlage – Stufe ${tier}: ${hallNames[tier - 1]}`), left: 0, top: 0 },
+              { input: headerSvg(`KI-Modell (?ki=1, Stufe ${tier})`), left: W + GAP, top: 0 },
+              { input: headerSvg(`Neues Ergebnis (?bau=1, Stufe ${tier})`), left: (W + GAP) * 2, top: 0 },
+              { input: col1, left: 0, top: HEADER },
+              { input: col2, left: W + GAP, top: HEADER },
+              { input: col3, left: (W + GAP) * 2, top: HEADER },
+            ])
+            .png()
+            .toFile(`${out}/vergleich-halle-${tier}.png`);
+        }
+      }
+
+      // 3-Spalten-Vergleichsbild Kathedrale: Vorlage | KI-Modell (?ki=1) | Neues Ergebnis (?bau=1)
+      const kathVorlage = `${out}/vorlage-kathedrale.png`;
+      const kathKi = `${out}/ki-kathedrale-tag.png`;
+      const kathBau = `${out}/bau-kathedrale-nah-tag-dunkel.png`;
+      if (existsSync(kathVorlage) && existsSync(kathKi) && existsSync(kathBau)) {
+        const col1 = await sharp(kathVorlage).resize(W, H, { fit: 'cover' }).toBuffer();
+        const col2 = await cropShot(kathKi, 0.252);
+        const col3 = await cropShot(kathBau, 0.252);
         await sharp({
           create: { width: W * 3 + GAP * 2, height: H + HEADER, channels: 3, background: '#181b20' },
         })
           .composite([
-            { input: headerSvg(`Vorlage – Stufe ${tier}: ${hallNames[tier - 1]}`), left: 0, top: 0 },
-            { input: headerSvg(`KI-Modell (?ki=1, Stufe ${tier})`), left: W + GAP, top: 0 },
-            { input: headerSvg(`Neues Ergebnis (?bau=1, Stufe ${tier})`), left: (W + GAP) * 2, top: 0 },
+            { input: headerSvg('Vorlage – Kathedrale (E5)'), left: 0, top: 0 },
+            { input: headerSvg('KI-Modell (?ki=1)'), left: W + GAP, top: 0 },
+            { input: headerSvg('Neues Ergebnis (?bau=1)'), left: (W + GAP) * 2, top: 0 },
             { input: col1, left: 0, top: HEADER },
             { input: col2, left: W + GAP, top: HEADER },
             { input: col3, left: (W + GAP) * 2, top: HEADER },
           ])
           .png()
-          .toFile(`${out}/vergleich-halle-${tier}.png`);
+          .toFile(`${out}/vergleich-kathedrale.png`);
       }
     }
   }

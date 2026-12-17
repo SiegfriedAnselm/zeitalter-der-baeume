@@ -624,8 +624,8 @@ export function updateSplatMask(
         radial(dCtx, p.x, p.z, s.def.size * 0.72, s.def.size * 1.48, 0.92);
         radial(sCtx, p.x, p.z, s.def.size * 0.42, s.def.size * 1.08, 0.42);
         radial(aCtx, p.x, p.z, s.def.size * 0.28, s.def.size * 0.96, 0.36);
-      } else if (bauYardSlots?.has(s.def.id) && s.def.id === 'r_dome') {
-        // Dom (?bau=1): sanfte Boden-Kontakt-AO direkt um Terrasse & Domplatz (size + free)
+      } else if (bauYardSlots?.has(s.def.id) && (s.def.id === 'r_dome' || s.def.id === 'r_cathedral')) {
+        // Dom & Kathedrale (?bau=1): sanfte Boden-Kontakt-AO direkt um Terrasse & Vorplatz (size + free)
         const outerR = s.def.size + (s.def.free ?? 0);
         radial(dCtx, p.x, p.z, outerR * 0.62, outerR * 1.06, 0.42);
         radial(sCtx, p.x, p.z, outerR * 0.56, outerR * 0.98, 0.22);
