@@ -808,6 +808,8 @@ export interface ScoutState {
 }
 
 export interface FortBalance {
+  /** Abstand der Mauer- und Turmreihen von der Mitte (Meter) für den Kampf; seit Phase 6.5.5 unabhängig von der Kartengröße. */
+  rowRadius: Record<string, number>;
   /** Reparatur kostet diesen Anteil der Kosten des aktuellen Levels (× Schaden) … */
   repairShare: number;
   /** … und braucht diesen Anteil der Bauzeit des aktuellen Levels (× Schaden). */

@@ -22,6 +22,8 @@ describe('3D-Karte: Bebauungsplan', () => {
     expect(new Set(ids).size).toBe(ids.length);
   });
 
+  // Phase 6.5.5 (Spieler, 17.12.): Lage und Größe einmalig nach Gebäudegröße neu berechnet (scripts/karte-plaetze.ts),
+  // map-ids.json hält seitdem die neue Lage fest. Die IDs bleiben, jede weitere Verschiebung ist ab hier ein Fehler.
   it('IDs sind stabil: jeder einmal vergebene Platz bleibt mit Winkel und Radius erhalten', () => {
     const snap = JSON.parse(readFileSync(new URL('./map-ids.json', import.meta.url), 'utf8')) as Record<string, [number, number]>;
     const now = new Map<string, [number, number]>(mapSlots.map((s) => [s.id, [s.angle, s.radius]]));

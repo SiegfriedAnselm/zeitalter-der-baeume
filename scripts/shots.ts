@@ -14,6 +14,8 @@ const browser = await puppeteer.launch({
   executablePath: process.env.CHROME_PATH ?? '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
   headless: true,
   args: ['--no-sandbox'],
+  // Große Karte ohne Grafikkarte (Cloud): einzelne Schritte dauern länger als die üblichen 3 Minuten
+  protocolTimeout: 900000,
 });
 const page = await browser.newPage();
 // Breite per WIDTH (Standard 360 px – das schmalste Zielgerät)
@@ -2115,7 +2117,7 @@ try {
     // Runde 3, Phase 1.5 & 6.5: realistische Grundlage, Tag/Dämmerung/Nacht, LOD/Nachladen, Sparmodus, Tipp → Knoten
     await page.evaluateOnNewDocument(() => { performance.setResourceTimingBufferSize(1000); });
     const waitMap = async () => {
-      await page.waitForFunction(() => Boolean((window as any).__map?.waitReady), { timeout: 15000 });
+      await page.waitForFunction(() => Boolean((window as any).__map?.waitReady), { timeout: 60000 });
       await page.evaluate(() => (window as any).__map.waitReady());
       await sleep(300);
     };
@@ -2278,7 +2280,7 @@ try {
       await page.screenshot({ path: `${out}/${file}` });
     };
     const waitMap = async () => {
-      await page.waitForFunction(() => Boolean((window as any).__map?.waitReady), { timeout: 20000 });
+      await page.waitForFunction(() => Boolean((window as any).__map?.waitReady), { timeout: 60000 });
       await page.evaluate(() => (window as any).__map.waitReady());
       await sleep(350);
     };

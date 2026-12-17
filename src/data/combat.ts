@@ -1,4 +1,5 @@
 import type { CombatConfig, TowerDef, UnitDef } from '../engine/combat';
+import { balance } from './balance';
 import { ageCost } from './costs';
 import { mapSlots, mapTowerRows, towerAngles } from './map';
 
@@ -311,7 +312,7 @@ export const combat: CombatConfig = {
     rows: mapTowerRows.map((row) => ({
       id: row.ring,
       name: { kern: 'Kern', stadt: 'Stadt', ring: 'Ring' }[row.ring],
-      radius: row.radius,
+      radius: balance.fort.rowRadius[row.ring],
       angles: towerAngles(row.count),
       wall: fortWalls[row.ring],
       wallStat: { kern: 'wall.hp', stadt: 'wall2.hp', ring: 'wall3.hp' }[row.ring],
