@@ -391,6 +391,7 @@ Kein geändertes Spielverhalten. `src/engine/game.ts` in thematische Module unte
 4. Türme und Mauern im neuen Look; Turmplätze, Reihenfolge und Mauer-Regeln bleiben (Ausbau in Phase 8).
 5. **Gebäude am Wasser (Spieler, 15.12.: „die Karte muss realistisch aussehen“):** Werft, Fischer und Schilfsammler stehen direkt am Ufer, die Wasserseite zum Fluss gedreht; Steg, Helling und Schilf reichen sichtbar ins Wasser (Ufer und Wasserfläche passen sich an, das Modell steht nicht auf einer Platte im Wasser). Gebäude mit Wasserrad-Anbau (Mühle, Walkmühle, Hammerwerk, Papiermühle, Hochofen) liegen am Fluss oder an einem eigenen Mühlbach, der vom Fluss abzweigt; das Rad dreht im Wasser. Die Plätze verschiebt **Claude** vorab in `src/data/map.ts` (Winkel/Radius, IDs bleiben; heute 5–8 m vom Ufer bzw. 45–130 m vom Fluss entfernt), Gemini baut Ufer, Mühlbach und Wasser.
 6. **Danach gilt für jede Inhalts-Phase (7–13):** neue Gebäude bekommen ihr Modell aus derselben Quelle; fehlt eines, steht bis dahin der Platzhalter und es kommt auf die Liste in `docs/KARTE.md`.
+7. **Eigene Prompts für aufwendige Gebäude (Spieler, 17.12.):** Hauptgebäude (01, 01b) und Kathedrale (02) laufen einzeln aus `docs/prompts-aufwendig/` (Liste in `00-reihenfolge.md`), vor dem Rest der Epochen 1–6. Claude erinnert den Spieler beim Start daran, jeweils nach seinem Go.
 
 ### Phase 6.7 – Karte: Bedienung und Stimmung (Gemini baut, Claude prüft)
 1. **Antippen:** sichtbare Auswahl (Umriss/Hervorhebung), kurzes Namensschild, dann Sprung zum Knoten wie bisher; Tippziele ≥ 44 px auch bei weitem Zoom.
@@ -482,6 +483,7 @@ Braucht die Körper aus 6.9 und die Regeln aus 6.10.
 
 ### Phase 11.5 – Karte: Gebäude der Epochen 7–8 (Gemini baut, Claude prüft; Spieler, 17.12.)
 - Modelle im Code (wie 6.6) für alle Plätze der Epochen 7–8 aus `src/data/map.ts`, dazu die neuen Gebäude aus Phase 11, Stufen, Effekte (Rauch, bewegliche Teile) und Kleidung/Werkzeuge der Menschen für E7–8. Erst 2–3 Gebäude als Probe mit Fotos, dann der Rest. Grenzen wie „Für 6.5–6.9“.
+- **Eigene Prompts für aufwendige Gebäude (Spieler, 17.12.):** Bevor der normale Lauf dieser Phase startet, laufen erst einzeln die Prompts 03 (Palast) und 04 (Turm der Winde) aus `docs/prompts-aufwendig/` (Liste und Reihenfolge in `00-reihenfolge.md`). Claude erinnert den Spieler beim Start der Phase daran, jeweils nach seinem Go.
 
 ### Phase 12 – Zukunft und KI (Epoche 9)
 - Grundlage ist die Tabelle der Epoche 9 in `docs/REZEPTE.md` (Phase 0b); dazu die Berufe Datenanalyst (aus dem Professor) und Parapsychologe (aus dem Psychologen, 2.7).
@@ -494,6 +496,7 @@ Braucht die Körper aus 6.9 und die Regeln aus 6.10.
 
 ### Phase 12.5 – Karte: Gebäude der Epoche 9 (Gemini baut, Claude prüft; Spieler, 17.12.)
 - Modelle im Code (wie 6.6) für alle Plätze der Epoche 9 aus `src/data/map.ts`, dazu die neuen Gebäude aus Phase 12, Stufen, Effekte (Rauch, bewegliche Teile) und Kleidung der Menschen für E9 und Arbeitsroboter. Erst 2–3 Gebäude als Probe mit Fotos, dann der Rest. Grenzen wie „Für 6.5–6.9“.
+- **Eigene Prompts für aufwendige Gebäude (Spieler, 17.12.):** Bevor der normale Lauf dieser Phase startet, laufen erst einzeln die Prompts 05 (Weltraumlift) aus `docs/prompts-aufwendig/` (Liste und Reihenfolge in `00-reihenfolge.md`). Claude erinnert den Spieler beim Start der Phase daran, jeweils nach seinem Go.
 
 ### Phase 13 – Zeitalter der Magie und des Glaubens (Epoche 10)
 - Grundlage ist die Tabelle der Epoche 10 in `docs/REZEPTE.md` (Phase 0b).
@@ -508,6 +511,7 @@ Braucht die Körper aus 6.9 und die Regeln aus 6.10.
 
 ### Phase 13.5 – Karte: Gebäude der Epoche 10 (Gemini baut, Claude prüft; Spieler, 17.12.)
 - Modelle im Code (wie 6.6) für alle Plätze der Epoche 10 aus `src/data/map.ts`, dazu die neuen Gebäude aus Phase 13, Stufen, Effekte (Rauch, bewegliche Teile) und Kleidung der Menschen für E10, Golem-Arbeiter und Greif. Erst 2–3 Gebäude als Probe mit Fotos, dann der Rest. Grenzen wie „Für 6.5–6.9“.
+- **Eigene Prompts für aufwendige Gebäude (Spieler, 17.12.):** Bevor der normale Lauf dieser Phase startet, laufen erst einzeln die Prompts 10 (Effekt-Baukasten Mystik) und 11–22 (Himmelspforte, Höllentor und die übrigen mystischen Gebäude und Türme) aus `docs/prompts-aufwendig/` (Liste und Reihenfolge in `00-reihenfolge.md`). Claude erinnert den Spieler beim Start der Phase daran, jeweils nach seinem Go.
 
 ### Phase 13.6 – Bauzeiten-Feinschliff
 - Die echten Bau-, Forschungs- und Ausbildungszeiten über alle 10 Epochen (Platzhalter aus 2.8). In Epoche 10 bis zu 30 Tage oder mehr, ohne frühe Eskalation.
