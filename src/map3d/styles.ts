@@ -15,11 +15,14 @@ export function parseMapStyle(search: string): MapStyleId | null {
   return null;
 }
 
-export function isLightMode(): boolean {
+export function isLightMode(daylightUiLight?: boolean): boolean {
   try {
     const saved = JSON.parse(localStorage.getItem('zeitalter-der-baeume/settings') ?? '{}');
     if (saved.theme === 'light') return true;
     if (saved.theme === 'dark') return false;
+    if ((saved.theme === 'time' || saved.theme === undefined) && daylightUiLight !== undefined) {
+      return daylightUiLight;
+    }
   } catch { /* ignore */ }
   return typeof window !== 'undefined' && window.matchMedia?.('(prefers-color-scheme: light)').matches;
 }

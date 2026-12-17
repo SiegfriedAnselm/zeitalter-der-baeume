@@ -12,6 +12,17 @@ export interface ChangelogEntry {
 
 export const changelog: ChangelogEntry[] = [
   {
+    version: '0.14.5',
+    date: '17.12.2026',
+    title: 'Probe: Gebäude von Hand gebaut',
+    points: [
+      'Vier Gebäude gibt es zur Probe neu gebaut: Holzfällerplatz, Schmiede, Dom und Rechenzentrum – mit echten Holz-, Stein-, Ziegel- und Betonoberflächen.',
+      'Zu sehen nur, wenn du die Karte mit ?bau=1 öffnest; sonst bleibt alles wie bisher.',
+      'Auf schwachen Handys sind die Kanten der Karte jetzt glatter.',
+      'Dein Spielstand bleibt erhalten.',
+    ],
+  },
+  {
     version: '0.14.4',
     date: '17.12.2026',
     title: 'Die Karte sieht echt aus',

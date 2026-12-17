@@ -30,6 +30,7 @@ import { layoutFromGame, polar, type MapLayout } from './layout';
 import { nodeLink } from './link';
 import { mergeStatic } from './merge';
 import { buildLowPowerLodBatch, KiModels, type KiDetail, type KiRequest } from './ki';
+import { BAU_PROBE_SPECS, buildBauSlot, hasBauSlot, initBauSystem, type BauSystem } from './bau';
 import './map.css';
 
 // ── Grundgerüst & Optionen ──────────────────────────
@@ -38,11 +39,12 @@ const canvas = document.getElementById('map') as HTMLCanvasElement;
 const weak = (navigator.hardwareConcurrency ?? 8) <= 4 || ((navigator as unknown as { deviceMemory?: number }).deviceMemory ?? 8) <= 3;
 const legacyStyle = parseMapStyle(location.search); // optionaler Vergleich (?stil=diorama|atlas|aquarell)
 const mapOpts = parseMapOptions(location.search, weak);
+const bauMode = new URLSearchParams(location.search).get('bau') === '1';
 const lowPower = mapOpts.lowPower;
 const daylight = computeDaylight(mapOpts.hour);
-const lightMode = isLightMode();
+const lightMode = isLightMode(legacyStyle ? undefined : daylight.uiLight);
 
-const renderer = new THREE.WebGLRenderer({ canvas, antialias: !lowPower, powerPreference: 'high-performance' });
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
 renderer.setPixelRatio(lowPower ? 1 : Math.min(window.devicePixelRatio, 2));
 renderer.shadowMap.enabled = !lowPower;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -59,7 +61,7 @@ if (legacyStyle) {
   setupStyleAtmosphere(legacyStyle, lightMode, scene, renderer, lowPower);
   scene.add(buildStyledGround(legacyStyle, lightMode, staticAnims));
 } else {
-  document.body.classList.add('stil-real', daylight.uiLight ? 'map-light' : 'map-dark');
+  document.body.classList.add('stil-real', lightMode ? 'map-light' : 'map-dark');
   setupGrundAtmosphere(daylight, scene, renderer, lowPower);
 }
 
@@ -67,7 +69,7 @@ const camera = new THREE.PerspectiveCamera(42, 1, 0.5, 920);
 const controls = new MapControls(camera, canvas);
 controls.enableDamping = true;
 controls.dampingFactor = 0.12;
-controls.minDistance = 18;
+controls.minDistance = bauMode ? 8 : 18;
 controls.maxDistance = 300;
 controls.maxPolarAngle = Math.PI * 0.42;
 controls.minPolarAngle = Math.PI * 0.12;
@@ -157,9 +159,11 @@ function disposeTree(obj: THREE.Object3D) {
   });
 }
 
-// ── KI-Modelle: Priorisiertes Nachladen & Distanz-LOD ──
+// ── KI-Modelle & Gebäude im Code (?bau=1) ──
 let ki: KiModels | null = null;
 const kiOff = new URLSearchParams(location.search).get('ki') === '0';
+let bauSys: BauSystem | null = null;
+const bauGlowSkip = new Set(Object.keys(BAU_PROBE_SPECS));
 const frustum = new THREE.Frustum();
 const projScreen = new THREE.Matrix4();
 const tmpSphere = new THREE.Sphere();
@@ -235,7 +239,18 @@ function syncKiHolders(force = false) {
   if (requests.length) ki.request(requests);
 }
 
-function render(layout: MapLayout) {
+function render(rawLayout: MapLayout) {
+  // Probe ?bau=1: geplantes Rechenzentrum (Phase 12) ab Epoche 9 auf seinem Platz zeigen, damit alle 4 Probe-Gebäude sichtbar sind
+  const layout: MapLayout = bauMode && rawLayout.age >= 9
+    ? {
+        ...rawLayout,
+        slots: rawLayout.slots.map((s) =>
+          s.def.id === 'r_datacenter' && s.status === 'hidden'
+            ? { ...s, status: 'built' as const, tier: 1, level: 3 }
+            : s,
+        ),
+      }
+    : rawLayout;
   current = layout;
   scene.remove(world);
   disposeTree(world);
@@ -250,8 +265,8 @@ function render(layout: MapLayout) {
   const useGrund = Boolean(!legacyStyle && grundAssets);
 
   if (useGrund) {
-    updateSplatMask(grundAssets!, layout);
-    world.add(buildGrundRoadsAndGlows(grundAssets!, daylight, layout, anims));
+    updateSplatMask(grundAssets!, layout, bauMode ? bauGlowSkip : undefined);
+    world.add(buildGrundRoadsAndGlows(grundAssets!, daylight, layout, anims, bauMode ? bauGlowSkip : undefined));
     world.add(buildGrundForest(grundAssets!, forestSpots, Math.max(F.minShare, layout.land.forest)));
   } else if (legacyStyle) {
     world.add(buildStyledRoads(legacyStyle, lightMode, layout.land.paved, layout.land.rail));
@@ -262,6 +277,19 @@ function render(layout: MapLayout) {
     if (s.status === 'hidden') continue;
     const p = polar(s.def.angle, s.def.radius);
     const y = s.def.model === 'waterwheel' ? -0.32 : groundY(p.x, p.z);
+
+    // Phase 6.6 Probe (?bau=1): Gebäude im Code auf ihren Plätzen statt KI-Modell
+    if (s.status === 'built' && bauMode && bauSys && hasBauSlot(s.def.id)) {
+      const obj = buildBauSlot(bauSys, s.def.id, s.def.size, s.level, daylight, anims);
+      if (obj) {
+        obj.position.set(p.x, y, p.z);
+        face(obj, s.def.angle, s.def.radius);
+        world.add(obj);
+        pick(p.x, p.z, s.def.size, 6, { slot: s });
+        continue;
+      }
+    }
+
     const kiKey = s.status === 'built' && ki
       ? (ki.variant(kiModelId(s.def), s.tier) ?? ki.variant(s.def.id.replace(/^[ksr]_/, ''), s.tier))
       : undefined;
@@ -479,6 +507,13 @@ const grundReady: Promise<void> = legacyStyle
       render(current ?? initialLayout);
     });
 
+const bauReady: Promise<void> = !bauMode
+  ? Promise.resolve()
+  : initBauSystem(renderer, daylight, lowPower).then((sys) => {
+      bauSys = sys;
+      if (current) render(current);
+    });
+
 const kiReady: Promise<void> = kiOff
   ? Promise.resolve()
   : KiModels.open().then((k) => {
@@ -627,7 +662,7 @@ goTo('kern', true);
 setActiveChip('kern');
 const wanted = new URLSearchParams(location.search).get('slot');
 if (wanted) {
-  void Promise.all([grundReady, kiReady]).then(() => focusSlot(wanted));
+  void Promise.all([grundReady, bauReady, kiReady]).then(() => focusSlot(wanted));
 }
 
 const clock = new THREE.Clock();
@@ -669,17 +704,39 @@ function setCamera(pos: [number, number, number], target: [number, number, numbe
   syncKiHolders(true);
 }
 async function waitReady() {
-  await Promise.all([grundReady, kiReady]);
+  await Promise.all([grundReady, bauReady, kiReady]);
   syncKiHolders(true);
   if (ki) await ki.waitForIdle();
   syncKiHolders(true);
 }
+function measureBauSlot(slotId: string, size: number, level = 3) {
+  if (!bauSys || !hasBauSlot(slotId)) return null;
+  const obj = buildBauSlot(bauSys, slotId, size, level, daylight, []);
+  if (!obj) return null;
+  let meshes = 0;
+  let triangles = 0;
+  obj.traverse((o) => {
+    const m = o as THREE.Mesh;
+    if (!m.isMesh || !m.geometry) return;
+    meshes++;
+    const idx = m.geometry.index;
+    const pos = m.geometry.getAttribute('position');
+    triangles += idx ? idx.count / 3 : (pos ? pos.count / 3 : 0);
+  });
+  disposeTree(obj);
+  return { meshes, triangles: Math.round(triangles) };
+}
 if (import.meta.env?.DEV) {
   (window as unknown as { __map: Record<string, unknown> }).__map = {
     goTo, setCamera, render, renderer, layoutFromGame, focusSlot, screenOf, Game, content,
-    ready: Promise.all([grundReady, kiReady]),
+    ready: Promise.all([grundReady, bauReady, kiReady]),
     waitReady,
     daylight,
     lowPower,
+    bauMode,
+    measureBauSlot,
+    polar,
+    groundY: (x: number, z: number) => (legacyStyle ? styleGroundY(legacyStyle, x, z) : grundGroundY(x, z)),
+    mapSlots,
   };
 }

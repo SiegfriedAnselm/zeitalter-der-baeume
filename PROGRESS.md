@@ -1686,6 +1686,31 @@ Rest der Phase (Punkte 2, 3, 6); Gemini/Antigravity hat gebaut (2 Runden), Claud
 7. Wald fällen lassen: Werden Stümpfe sichtbar, schrumpft der Wald?
 8. Ohne Netz (Flugmodus) noch einmal öffnen: Kommen die schon geladenen Gebäude aus dem Speicher?
 
+## Runde 3 – Phase 6.6, Schritt 1: Probe „Gebäude im Code“ (Gemini baut, Claude prüft) ✅ (0.14.5, Spielstand bleibt v31)
+
+**Fertig:**
+- Entscheidung des Spielers (17.12.): Gebäude baut Gemini im Code statt der KI-Modelle (TRELLIS). Probe mit 4 Gebäuden aus verschiedenen Epochen: Holzfällerplatz (E1), Schmiede (E4), Dom (E6), Rechenzentrum (E9).
+- Baukasten `src/map3d/bau/` (`kit.ts` ~40 parametrische Bauteile: Dächer mit Überstand/Sparrenköpfen, Fachwerk, Fenster mit Laibung und Kreuz, Türen, Schornstein/Esse, Kuppel, Glasfassade, Requisiten; `materials.ts`, `buildings.ts`, `index.ts`). Nur bei `karte.html?bau=1`; ohne Parameter bleibt die Karte wie in 0.14.4 (Zeichenaufrufe/Dreiecke gleich).
+- Texturen `public/models/bau/` (1024 px WebP, 4,5 MB): 12 CC0-Sets (Poly Haven, ambientCG), 1 nahtlose Textur „KI-erzeugt (Nano Banana)“ (Server-Glasfassade); Quellen in `docs/KARTE-STIL.md` („Gebäude im Code (6.6)“).
+- Nano-Banana-Vorlage je Gebäude, Code-Gebäude in 2 Runden daran angeglichen. Vergleichsbilder (Vorlage | Probe | KI-Modell) in `docs/probe-bau/`.
+- Antialiasing jetzt auch im Sparmodus. Karten-Leiste folgt einer fest eingestellten Farbwahl (hell/dunkel/System); Standard „Nach Tageszeit“ unverändert.
+- Szenario `karte-bau` in `scripts/shots.ts` (Nahaufnahmen Tag/Nacht, hell/dunkel, KI-Vergleich, ganze Karte).
+- Messung (Epoche 9, mit `?bau=1`): +15 bis +28 Zeichenaufrufe gegenüber nur KI; je Gebäude 5–19k Dreiecke. Tests 483/483, Build OK, Engine nicht berührt (Sim unverändert).
+
+**Offen:**
+- Der Spieler wählt nach der Probe; erst dann die übrigen 211 Gebäude. Geminis Schätzung: +45–55 Bauteile, +10–14 Material-Sets (alle Texturen zusammen ~9–11 MB), 8–10 Bau-Durchläufe nach Epochen à 1,5–2,5 h; Tiere/Statuen und Effekte der Epoche 10 sind die schwierigsten Teile.
+- Holzfällerplatz wirkt noch dunkel und flach gegenüber der Vorlage; Erdhof und Dom-Sockel laufen über Sonderfälle in `updateSplatMask` (beim Ausbau allgemein regeln).
+- Rechenzentrum ist bei `?bau=1` ab Epoche 9 immer zu sehen (geplanter Platz, nur für die Probe).
+
+### Bitte auf dem Handy testen (0.14.5)
+1. `karte.html?bau=1` öffnen und zu Holzfällerplatz, Schmiede, Dom, Rechenzentrum zoomen (soweit gebaut): Gefällt der Stil? Trägt er von der Urzeit bis in die Zukunft?
+2. Dieselbe Karte ohne `?bau=1`: Sind die Probe-Gebäude besser als die KI-Modelle?
+3. Ganz nah heranzoomen: Wirken Dächer, Fenster, Balken scharf und detailreich?
+4. Abends/nachts: Leuchten die Esse der Schmiede, die Dom-Fenster, die LEDs am Rechenzentrum?
+5. Ruckelt die Karte mit `?bau=1` mehr als ohne?
+6. `?spar=1`: Sind die Kanten jetzt glatter, läuft es weiter flüssig?
+7. Vergleichsbilder in `docs/probe-bau/` ansehen: Soll so für alle 215 Gebäude gebaut werden?
+
 ## Offen / Ideen für später
 - Wellen: Der Bot hängt ohne Prestige lange um Welle 19 (2–5 h) und erreicht nach 20 h etwa Welle 59; der Gegnerschaden (×1,15/Welle) überholt die Mauer schnell. Spielbar, aber für echte Spieler beobachten.
 - Bronzezeit: Kupfer, Zinn, Federn und Wolle liegen oft (etwa 40–65 % der Zeit) am Lagerlimit.

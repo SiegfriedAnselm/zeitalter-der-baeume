@@ -305,3 +305,36 @@ Alle Dateien stehen unter **CC0 1.0 Universal (Public Domain)** – frei für ko
 | `oak_cluster.webp` (512 px RGBA) + `low/oak_cluster.webp` (256 px) | Laub-Büschel zusammengesetzt aus `LeafSet005` | Lennart Demes | [ambientCG – LeafSet005](https://ambientcg.com/a/LeafSet005) | CC0 1.0 |
 | `reeds.webp` (256 px RGBA) + `low/reeds.webp` (128 px) | Uferschilf-Büschel zusammengesetzt aus `Foliage006` | Lennart Demes | [ambientCG – Foliage006](https://ambientcg.com/a/Foliage006) | CC0 1.0 |
 | Wasser-Normalmap, Welt-Splat-Maske, Nacht-Glow-Sprite | Prozedural zur Laufzeit im Canvas (0 KB Download) | Projektcode (`src/map3d/grund.ts`) | – | – |
+
+---
+
+# Gebäude im Code (6.6)
+
+Stand: Runde 3, Phase 6.6 – Schritt 1 (Probe, umschaltbar über `?bau=1`; ohne Parameter bleibt der bisherige Stand mit KI-Modellen unverändert).
+
+## Konzept: Parametrischer Architektur-Baukasten (`src/map3d/bau/`)
+Statt einzelner KI-`.glb`-Dateien mit 512-px-Texturen entstehen die Gebäude aus einem wiederverwendbaren, parametrischen **Baukasten im Code** (`src/map3d/bau/kit.ts`, `materials.ts`, `buildings.ts`, `index.ts`), abgestimmt auf die realistische PBR-Grundlage (`src/map3d/grund.ts`) und den Palisadenwall:
+- **Bauteile:** abgefaste Blöcke, Naturholz-Stämme mit Rinde & Schnittenden, Trockenmauern, Freitreppen, reale Satteldächer mit Überstand/Sparren/Ortgang/First/Windlatten/Gauben, Pultdächer mit Pfosten & Kopfbändern, vertiefte Fenster mit Laibung/Fensterkreuz/Läden, Rundbogenfenster & Rosettenfenster, Rundbogentüren mit Eisenbändern, Fachwerk-Giebel, verjüngte Feldstein-Schornsteine mit echter Feuerkammer & glühender Esse, achteckige Tamboure & gerippte Renaissance-Kuppeln mit Laterne, moderne Glas-Vorhangfassaden, Kühllamellen, Photovoltaik-Felder, runde Industrie-Dachlüfter, gebogene Kühlrohre, Satellitenschüssel & Requisiten (Holzstapel, Brennholz, Sägebock, Hackklotz mit Axt, Zaun, Kisten, Körbe, Fässer, Amboss auf Stumpf, Kohlehaufen, Barren-Gestell, Schleifstein, Wagenrad).
+- **Material- & Zeichenaufruf-Effizienz:** Alle Gebäude teilen sich einen gemeinsamen Satz aus 1024-px-PBR-Texturen (`public/models/bau/`, WebP, nahtlos, echte Weltmaßstab-UVs und subtiles Vertex-AO gegen den Sockel). `mergeStatic()` (`src/map3d/merge.ts`, erweitert um Vertex-Farben) verschmilzt statische Teile je Material über die Karte hinweg, sodass die Zeichenaufrufe auch bei vielen Gebäuden klein bleiben.
+- **Kanten & Nachtlicht:** Hardware-Antialiasing (`antialias: true`) greift nun auch im Sparmodus (`?spar=1`). Nachts leuchten nur passende Stellen dezent (Schmiede-Esse & Fenster, Dom-Fenster & Laterne, Rechenzentrum-Server-LEDs & Vordach-Leiste, Werkplatz-Laterne am Holzfäller).
+- **Workflow mit Nano Banana:** Vor dem Bauen wurde je Probe-Gebäude ein einheitliches Referenzbild (3/4-Schrägansicht von oben, Mittagssonne, Wiese) erzeugt (`.tmp/probe-bau/vorlage-<gebaeude>.png`) und in drei visuellen Durchläufen mit der Code-Umsetzung abgeglichen.
+
+## Verwendete Texturen, Quellen, Autoren & Lizenzen (`public/models/bau/`, 1024×1024 WebP)
+
+Alle CC0-Texturen (12 Sets) stammen von **Poly Haven** oder **ambientCG** (CC0 1.0 Universal – frei für Web und spätere App). Einzig die moderne Server-Glasfassade (für die es keine passende CC0-Textur gibt) wurde nahtlos mit Nano Banana erzeugt und ist entsprechend gekennzeichnet. Gesamtgröße aller 38 WebP-Dateien: **4,46 MB** (gemeinsam genutzt über alle Epochen).
+
+| Datei(en) unter `public/models/bau/` (alle 1024×1024) | Asset / Ursprung | Autor | Quelle & URL | Lizenz |
+|---|---|---|---|---|
+| `bark_{diff,nor,rough}.webp` | `bark_brown_02` (1K → WebP) | Rob Tuytel | [Poly Haven – Bark Brown 02](https://polyhaven.com/a/bark_brown_02) | CC0 1.0 |
+| `timber_{diff,nor,rough}.webp` | `weathered_planks` (1K → WebP) | Dario Barresi, Dimitrios Savva | [Poly Haven – Weathered Planks](https://polyhaven.com/a/weathered_planks) | CC0 1.0 |
+| `thatch_{diff,nor,rough}.webp` | `reed_roof_04` (1K → WebP) | Rob Tuytel | [Poly Haven – Reed Roof 04](https://polyhaven.com/a/reed_roof_04) | CC0 1.0 |
+| `shakes_{diff,nor}.webp` | `WoodSiding011` (1K-JPG → WebP) | Lennart Demes | [ambientCG – WoodSiding011](https://ambientcg.com/a/WoodSiding011) | CC0 1.0 |
+| `fieldstone_{diff,nor,rough}.webp` | `old_stone_wall` (1K → WebP) | Charlotte Baglioni | [Poly Haven – Old Stone Wall](https://polyhaven.com/a/old_stone_wall) | CC0 1.0 |
+| `plaster_{diff,nor,rough}.webp` | `plastered_wall_02` (1K → WebP) | Charlotte Baglioni | [Poly Haven – Plastered Wall 02](https://polyhaven.com/a/plastered_wall_02) | CC0 1.0 |
+| `terracotta_{diff,nor,rough}.webp` | `clay_roof_tiles_02` (1K → WebP) | Amal Kumar | [Poly Haven – Clay Roof Tiles 02](https://polyhaven.com/a/clay_roof_tiles_02) | CC0 1.0 |
+| `limestone_{diff,nor,rough}.webp` | `sandstone_blocks_04` (1K → WebP) | Rob Tuytel | [Poly Haven – Sandstone Blocks 04](https://polyhaven.com/a/sandstone_blocks_04) | CC0 1.0 |
+| `copper_{diff,nor,rough}.webp` | `Metal058C` (1K-JPG → WebP) | Lennart Demes | [ambientCG – Metal058C](https://ambientcg.com/a/Metal058C) | CC0 1.0 |
+| `concrete_{diff,nor,rough}.webp` | `concrete_wall_001` (1K → WebP) | Dimitrios Savva, Rico Cilliers | [Poly Haven – Concrete Wall 001](https://polyhaven.com/a/concrete_wall_001) | CC0 1.0 |
+| `metal_{diff,nor,rough}.webp` | `Metal032` (1K-JPG → WebP) | Lennart Demes | [ambientCG – Metal032](https://ambientcg.com/a/Metal032) | CC0 1.0 |
+| `solar_{diff,nor,rough}.webp` | `SolarPanel003` (1K-JPG → WebP) | Lennart Demes | [ambientCG – SolarPanel003](https://ambientcg.com/a/SolarPanel003) | CC0 1.0 |
+| `server_glass_{diff,rough,emissive}.webp` | Nahtlose Rechenzentrum-Glasfassade mit Serverschränken (inkl. abgeleiteter Rauheits- & LED-Emissive-Map) | **KI-erzeugt (Nano Banana)** | Eigenerzeugung (Nano Banana) | KI-erzeugt (Nano Banana) |

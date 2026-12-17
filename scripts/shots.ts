@@ -2270,6 +2270,176 @@ try {
     await openMap('zeit=12&spar=1');
     await views('karte-alles-spar');
   }
+  if (scenario === 'karte-bau') {
+    // Runde 3, Phase 6.6 Probe: 4 Code-Gebäude (?bau=1) im Nahvergleich mit KI-Modellen und in der Gesamtkarte
+    await page.evaluateOnNewDocument(() => { performance.setResourceTimingBufferSize(1000); });
+    const mode = process.env.LIGHT ? 'hell' : 'dunkel';
+    const rawShot = async (file: string) => {
+      await page.screenshot({ path: `${out}/${file}` });
+    };
+    const waitMap = async () => {
+      await page.waitForFunction(() => Boolean((window as any).__map?.waitReady), { timeout: 20000 });
+      await page.evaluate(() => (window as any).__map.waitReady());
+      await sleep(350);
+    };
+    const setProbeState = async () => {
+      await page.goto('http://localhost:5199/');
+      await sleep(500);
+      await page.evaluate(() => {
+        localStorage.setItem('zeitalter-der-baeume/map-waves-open', '0');
+        const s = (window as any).__store;
+        if (s.screen !== 'game') s.continueGame();
+        const g = s.game;
+        g.state.age = 9;
+        // Realistische Stadt bis Epoche 9 mit allen 4 Probe-Gebäuden (lumberjack, forge, w_dome; r_datacenter über ?bau=1 / Layout)
+        for (const n of g.content.nodes) {
+          if (['lumberjack', 'forge', 'w_dome', 'campfire', 'house', 'b_townhall', 'forester', 'sawmill', 'woodstore',
+            'gatherer', 'hunter', 'field', 'granary', 'stonecollector', 'quarry', 'mason', 'ironmine', 'bloomery',
+            'smelter', 'library', 'temple', 'b_barracks', 'd_wall', 'd_wall2', 'd_wall3', 'tw_wood', 'tp_kern_1',
+            'tp_kern_2', 'powerplant', 'refinery', 'siliconworks', 'chipfab', 'fusion'].includes(n.id)) {
+            g.state.nodes[n.id] = { tier: 1, level: 3 };
+          }
+        }
+        g.state.nodes.d_wall = { tier: 4, level: 5 };
+        g.state.nodes.d_wall2 = { tier: 5, level: 4 };
+        g.recompute();
+        const D = g.res('trees').constructor;
+        g.state.res.trees = new D((g.cap('trees')?.toNumber() ?? 40) * 0.72);
+        s.save();
+      });
+    };
+    const aimAtSlot = async (slotId: string, distFactor: number, targetYFrac: number, azDeg = 32, elevDeg = 35) => {
+      await page.evaluate((slotId, distFactor, targetYFrac, azDeg, elevDeg) => {
+        const m = (window as any).__map;
+        const def = m.mapSlots.find((s: any) => s.id === slotId);
+        if (!def) throw new Error('Slot nicht gefunden: ' + slotId);
+        const p = m.polar(def.angle, def.radius);
+        const gy = m.groundY(p.x, p.z);
+        const rLen = Math.max(1, Math.hypot(p.x, p.z));
+        // Vorderseite schaut zur Stadtmitte (-p/r)
+        const fx = -p.x / rLen;
+        const fz = -p.z / rLen;
+        // Betrachter-Links beim Blick auf die Vorderseite = (fz, -fx)
+        const lx = fz;
+        const lz = -fx;
+        const az = (azDeg * Math.PI) / 180;
+        const el = (elevDeg * Math.PI) / 180;
+        const dx = fx * Math.cos(az) + lx * Math.sin(az);
+        const dz = fz * Math.cos(az) + lz * Math.sin(az);
+        const dist = def.size * distFactor;
+        const horiz = dist * Math.cos(el);
+        const vert = dist * Math.sin(el);
+        const ty = gy + def.size * targetYFrac;
+        m.setCamera([p.x + dx * horiz, ty + vert, p.z + dz * horiz], [p.x, ty, p.z]);
+      }, slotId, distFactor, targetYFrac, azDeg, elevDeg);
+      await page.evaluate(() => (window as any).__map.waitReady());
+      await sleep(300);
+    };
+
+    const probes = [
+      { id: 'holzfaeller', slot: 'r_lumber', dist: 5.9, ty: 0.15, az: -26, el: 36 },
+      { id: 'schmiede', slot: 's_forge', dist: 7.2, ty: 0.44, az: -36, el: 32 },
+      { id: 'dom', slot: 'r_dome', dist: 7.2, ty: 0.48, az: -28, el: 32 },
+      { id: 'rechenzentrum', slot: 'r_datacenter', dist: 7.1, ty: 0.36, az: -34, el: 33 },
+    ] as const;
+
+    await setProbeState();
+
+    // 1. Probe (?bau=1): Tag & Nacht – Nahaufnahmen + Gesamtkarte (Kern/Stadt/Ring)
+    for (const [tod, zeit] of [['tag', 12], ['nacht', 23]] as const) {
+      await page.goto(`http://localhost:5199/karte.html?bau=1&zeit=${zeit}&spar=0`);
+      await waitMap();
+
+      if (tod === 'tag' && mode === 'dunkel') {
+        const perBuilding = await page.evaluate((list) => {
+          const m = (window as any).__map;
+          return list.map((p: any) => {
+            const def = m.mapSlots.find((s: any) => s.id === p.slot);
+            return { id: p.id, slot: p.slot, ...m.measureBauSlot(p.slot, def.size, 3) };
+          });
+        }, probes);
+        console.log('BAU_GEBAEUDE:', JSON.stringify(perBuilding));
+      }
+
+      for (const ring of ['kern', 'stadt', 'ring'] as const) {
+        await page.evaluate((r) => (window as any).__map.goTo(r, true), ring);
+        await page.evaluate(() => (window as any).__map.waitReady());
+        await sleep(300);
+        await rawShot(`karte-${ring}-${tod}-${mode}.png`);
+        if (tod === 'tag' && mode === 'dunkel') {
+          const st = await page.evaluate(() => {
+            const r = (window as any).__map.renderer.info.render;
+            return { calls: r.calls, triangles: r.triangles };
+          });
+          console.log(`BAU_KARTE_${ring}:`, JSON.stringify(st));
+        }
+      }
+
+      // HUD ausblenden für saubere Gebäude-Nahaufnahmen? Nein, echte Kartenansicht zeigen (nur Info-Blatt zu)
+      for (const p of probes) {
+        await aimAtSlot(p.slot, p.dist, p.ty, p.az, p.el);
+        await rawShot(`bau-${p.id}-${tod}-${mode}.png`);
+      }
+
+      if (tod === 'tag' && mode === 'dunkel') {
+        const resStats = await page.evaluate(() => {
+          const entries = performance.getEntriesByType('resource') as PerformanceResourceTiming[];
+          let bauB = 0, bauN = 0, grundB = 0, kiB = 0;
+          for (const e of entries) {
+            const b = e.encodedBodySize || e.transferSize || e.decodedBodySize || 0;
+            if (e.name.includes('/models/bau/')) { bauB += b; bauN++; }
+            else if (e.name.includes('/models/grund/')) grundB += b;
+            else if (e.name.includes('/models/ki/')) kiB += b;
+          }
+          return { bauMB: +(bauB / 1048576).toFixed(2), bauN, grundMB: +(grundB / 1048576).toFixed(2), kiMB: +(kiB / 1048576).toFixed(2) };
+        });
+        console.log('BAU_LADEGROESSE:', JSON.stringify(resStats));
+      }
+    }
+
+    // 2. KI-Vergleich (ohne ?bau=1, Tag, dunkel) aus exakt denselben Kamerapositionen
+    if (mode === 'dunkel') {
+      await setProbeState();
+      await page.goto('http://localhost:5199/karte.html?zeit=12&spar=0');
+      await waitMap();
+      // Rechenzentrum (geplant in Phase 12) im Layout als gebaut einblenden, damit auch ki-rechenzentrum-tag.png erscheint
+      await page.evaluate(() => {
+        const m = (window as any).__map;
+        // Layout aus aktuellem Stand bauen und r_datacenter auf gebaut setzen
+        const raw = localStorage.getItem('zeitalter-der-baeume/save');
+        const game = new m.Game(m.content);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          game.state.age = parsed.age ?? 9;
+          for (const [k, v] of Object.entries(parsed.nodes ?? {})) game.state.nodes[k] = v as any;
+          game.recompute();
+        }
+        const lay = m.layoutFromGame(game);
+        for (const s of lay.slots) {
+          if (s.def.id === 'r_datacenter') { s.status = 'built'; s.tier = 1; s.level = 3; }
+        }
+        m.render(lay);
+      });
+      await waitMap();
+
+      for (const p of probes) {
+        await aimAtSlot(p.slot, p.dist, p.ty, p.az, p.el);
+        await rawShot(`ki-${p.id}-tag.png`);
+      }
+
+      // Vergleich Gesamtkarte ohne ?bau=1
+      for (const ring of ['kern', 'stadt', 'ring'] as const) {
+        await page.evaluate((r) => (window as any).__map.goTo(r, true), ring);
+        await page.evaluate(() => (window as any).__map.waitReady());
+        await sleep(250);
+        const st = await page.evaluate(() => {
+          const r = (window as any).__map.renderer.info.render;
+          return { calls: r.calls, triangles: r.triangles };
+        });
+        console.log(`KI_KARTE_${ring}:`, JSON.stringify(st));
+      }
+    }
+  }
 } catch (e) {
   errors.push(String(e));
   await shot('fehler');

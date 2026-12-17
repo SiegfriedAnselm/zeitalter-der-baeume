@@ -21,9 +21,11 @@ export function mergeStatic(root: THREE.Object3D): number {
     else g.computeVertexNormals();
     const hasUv = Boolean(src.getAttribute('uv'));
     if (hasUv) g.setAttribute('uv', src.getAttribute('uv').clone());
+    const hasColor = Boolean(src.getAttribute('color'));
+    if (hasColor) g.setAttribute('color', src.getAttribute('color').clone());
     g.applyMatrix4(m4.multiplyMatrices(inv, m.matrixWorld));
     if (src !== m.geometry) src.dispose();
-    const key = `${m.material.uuid}-${m.castShadow}-${hasUv}`;
+    const key = `${m.material.uuid}-${m.castShadow}-${hasUv}-${hasColor}`;
     let grp = groups.get(key);
     if (!grp) groups.set(key, (grp = { mat: m.material, shadow: m.castShadow, geos: [] }));
     grp.geos.push(g);

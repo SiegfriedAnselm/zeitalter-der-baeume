@@ -421,7 +421,11 @@ export async function loadGrundAssets(renderer: THREE.WebGLRenderer, lowPower: b
  * - B = Flussufer-Sand & Kies
  * - A = weiches Kontakt-AO (0 = voll dunkel, 255 = hell)
  */
-export function updateSplatMask(assets: GrundAssets, layout: MapLayout): void {
+export function updateSplatMask(
+  assets: GrundAssets,
+  layout: MapLayout,
+  bauYardSlots?: ReadonlySet<string>,
+): void {
   const canvas = assets.splatCanvas;
   const size = canvas.width;
   const ctx = canvas.getContext('2d')!;
@@ -590,9 +594,36 @@ export function updateSplatMask(assets: GrundAssets, layout: MapLayout): void {
     if (s.status === 'hidden') continue;
     const p = polar(s.def.angle, s.def.radius);
     if (s.status === 'built') {
-      radial(dCtx, p.x, p.z, s.def.size * 0.65, s.def.size * 1.42, 0.72);
-      radial(sCtx, p.x, p.z, s.def.size * 0.45, s.def.size * 1.05, 0.36);
-      radial(aCtx, p.x, p.z, s.def.size * 0.25, s.def.size * 0.96, 0.32);
+      if (bauYardSlots?.has(s.def.id) && s.def.id === 'r_lumber') {
+        // Holzfällerplatz (?bau=1): weicher, organischer Erdhof direkt über die Gelände-Dirt-Textur ohne harte Scheibenkante
+        const fwd = polar(s.def.angle + 180, 1); // Richtung Stadtmitte (+Z im Modell)
+        const rgt = { x: -fwd.z, z: fwd.x };
+        const lobes: ReadonlyArray<[number, number, number, number, number]> = [
+          [0.0, 0.0, s.def.size * 0.56, s.def.size * 1.18, 0.96],
+          [fwd.x * 1.6 - rgt.x * 0.8, fwd.z * 1.6 - rgt.z * 0.8, s.def.size * 0.40, s.def.size * 0.96, 0.92],
+          [-fwd.x * 1.3 + rgt.x * 1.5, -fwd.z * 1.3 + rgt.z * 1.5, s.def.size * 0.36, s.def.size * 0.88, 0.88],
+          [fwd.x * 2.2 + rgt.x * 2.1, fwd.z * 2.2 + rgt.z * 2.1, s.def.size * 0.28, s.def.size * 0.72, 0.80],
+        ];
+        for (const [ox, oz, rIn, rOut, alpha] of lobes) {
+          radial(dCtx, p.x + ox, p.z + oz, rIn, rOut, alpha);
+        }
+        radial(sCtx, p.x + fwd.x * 0.6, p.z + fwd.z * 0.6, s.def.size * 0.30, s.def.size * 0.82, 0.34);
+        radial(aCtx, p.x - fwd.x * 1.2 + rgt.x * 1.1, p.z - fwd.z * 1.2 + rgt.z * 1.1, s.def.size * 0.18, s.def.size * 0.74, 0.36);
+      } else if (bauYardSlots?.has(s.def.id) && s.def.id === 's_forge') {
+        // Schmiede (?bau=1): weicher festgetretener Werkplatz-Hof unter Amboss, Kohle & Trittplatten
+        radial(dCtx, p.x, p.z, s.def.size * 0.72, s.def.size * 1.48, 0.92);
+        radial(sCtx, p.x, p.z, s.def.size * 0.42, s.def.size * 1.08, 0.42);
+        radial(aCtx, p.x, p.z, s.def.size * 0.28, s.def.size * 0.96, 0.36);
+      } else if (bauYardSlots?.has(s.def.id) && s.def.id === 'r_dome') {
+        // Dom (?bau=1): sanfte Boden-Kontakt-AO direkt um Terrasse & Apsiden für feste Bodenhaftung
+        radial(dCtx, p.x, p.z, s.def.size * 0.62, s.def.size * 1.28, 0.64);
+        radial(sCtx, p.x, p.z, s.def.size * 0.50, s.def.size * 1.06, 0.34);
+        radial(aCtx, p.x, p.z, s.def.size * 0.48, s.def.size * 1.06, 0.50);
+      } else {
+        radial(dCtx, p.x, p.z, s.def.size * 0.65, s.def.size * 1.42, 0.72);
+        radial(sCtx, p.x, p.z, s.def.size * 0.45, s.def.size * 1.05, 0.36);
+        radial(aCtx, p.x, p.z, s.def.size * 0.25, s.def.size * 0.96, 0.32);
+      }
     } else {
       // Baustelle: aufgewühlte Erde
       radial(dCtx, p.x, p.z, s.def.size * 0.5, s.def.size * 1.15, 0.58);
@@ -1697,6 +1728,7 @@ export function buildGrundRoadsAndGlows(
   daylight: DaylightState,
   layout: MapLayout,
   anims: Anim[],
+  skipGlowSlots?: ReadonlySet<string>,
 ): THREE.Group {
   const g = new THREE.Group();
   const R = mapLandscape.roads;
@@ -1823,6 +1855,7 @@ export function buildGrundRoadsAndGlows(
       glowPositions.push({ x: p.x, y: gy + 1.15, z: p.z, size: 3.4 + glow * 2.4 });
     } else if (glow > 0.18) {
       // Warmer Fenster-/Eingangs-Schein an gebauten Gebäuden (günstiger Glow-Sprite statt vieler Punktlichter!)
+      if (skipGlowSlots?.has(s.def.id)) continue;
       const toCenter = s.def.radius > 0 ? polar(s.def.angle + 180, s.def.size * 0.42) : { x: 0, z: 2.2 };
       glowPositions.push({
         x: p.x + toCenter.x,
