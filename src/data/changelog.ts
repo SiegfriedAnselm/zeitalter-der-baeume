@@ -12,6 +12,16 @@ export interface ChangelogEntry {
 
 export const changelog: ChangelogEntry[] = [
   {
+    version: '0.14.3',
+    date: '17.12.2026',
+    title: 'Echte 3D-Gebäude auf der Karte',
+    points: [
+      'Alle 215 Gebäude und Türme haben jetzt ein eigenes 3D-Modell auf der Karte.',
+      'Neue Modelle erscheinen gleich beim ersten Öffnen der Karte.',
+      'Dein Spielstand bleibt erhalten.',
+    ],
+  },
+  {
     version: '0.14.2',
     date: '15.12.2026',
     title: 'Karte bereit für echte 3D-Modelle',
