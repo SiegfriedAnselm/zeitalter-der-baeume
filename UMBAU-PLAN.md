@@ -365,7 +365,7 @@ Kein geändertes Spielverhalten. `src/engine/game.ts` in thematische Module unte
 6. **Leistung:** flüssig auf einem schwachen Handy, mit Sparmodus (weniger Schatten, niedrigere Detailstufe, kleinere Texturen). Ladegröße: die Grundlage plus die Modelle einer Epoche zusammen höchstens etwa 15 MB, alles Weitere wird nachgeladen.
 
 ### Phase 6.6 – Karte: Modelle aller fertigen Epochen (Gemini baut, Claude prüft)
-1. **Ein schönes Modell je Gebäude und Objekt**, im einheitlichen Look. **Quelle (Spieler, 17.12.): von Gemini im Code gebaut, aus Grundformen + CC0-PBR-Texturen von Poly Haven/ambientCG; die KI-Modelle unter `public/models/ki` bleiben vorerst als Rückfall, `?ki=1`.** Stil wie Boden und Palisadenwall, Bauteile als Baukasten für alle 215 Gebäude. Erst 4 Gebäude als Probe mit Fotos (Holzfällerplatz E1, Schmiede E4, Dom E6, Rechenzentrum E9; Umschalten mit `?bau=1`), dann der Rest. **Übernommen wird alles, was schon fertig erzeugt ist – aus allen Epochen, nicht nur bis Epoche 4** (Spieler, 15.12.: der PC erzeugt alle 215 Objekte auf einmal, die Phasen 7–10 sind schon gebaut).
+1. **Ein schönes Modell je Gebäude und Objekt**, im einheitlichen Look. **Quelle (Spieler, 17.12.): von Gemini im Code gebaut, aus Grundformen + CC0-PBR-Texturen von Poly Haven/ambientCG; die KI-Modelle unter `public/models/ki` bleiben vorerst als Rückfall, `?ki=1`.** Stil wie Boden und Palisadenwall, Bauteile als Baukasten für alle 215 Gebäude. Erst 4 Gebäude als Probe mit Fotos (Holzfällerplatz E1, Schmiede E4, Dom E6, Rechenzentrum E9; Umschalten mit `?bau=1`), dann der Rest **der Epochen 1–6** (die schon im Spiel sind, rund 160 Plätze samt Epoche 0 und Türmen). **Gebäude der Epochen 7–10 (Spieler, 17.12.):** baut Gemini erst in den Karten-Phasen 11.5 (E7–8), 12.5 (E9) und 13.4 (E10), jeweils direkt nach der Inhalts-Phase, die die Epoche ins Spiel bringt; bis dahin steht der Platzhalter. **Übernommen wird alles, was schon fertig erzeugt ist – aus allen Epochen, nicht nur bis Epoche 4** (Spieler, 15.12.: der PC erzeugt alle 215 Objekte auf einmal, die Phasen 7–10 sind schon gebaut).
 2. **Level und Stufe sichtbar** (Phase 1.5, Punkt 3), Baustelle für „freigeschaltet, nicht gebaut“. **Stufen-Modelle (Spieler, 15.12.):** Jede Stufe muss ein sichtbares Upgrade der vorherigen sein (Stufe 3 nie schlichter als Stufe 2). Deshalb entstehen Stufen nicht unabhängig aus Text, sondern aus dem gewählten Bild der Vorstufe (Bild-zu-Bild im Werkzeug `scripts/ki-modelle/`), und erst nach den Grundmodellen. **Füllstand der Lager** (leer/25/50/75/100 %, `PlacedSlot.fill`, seit 0.14.1): ein KI-Modell je Lager, die Waren je Stufe setzt die Karte als eigene Teile vor den Eingang (wie `fillGoods` in `models.ts`), keine fünf Modelle je Lager.
 3. **Leben:** Rauch, Wasserräder, Mühlenflügel, Feuerschein (Tiere: eigene Phase 6.8); nachts Licht in den Fenstern. **Vom Spieler gewünscht (15.12.):** Windmühle mit vier drehenden Gitterflügeln mit Segeltuch (Galerieholländer, Teil `part_windmill_sails` auf der roten Nabe); Feuerturm mit großem, loderndem Feuerball über dem Glutkessel (das Modell hat bewusst keine Flammen); Höllentor mit Nebel, schwarzen Wolken und Blitzen. Feste Flammen, Rauch oder Nebel im KI-Modell gelten als Fehler.
 4. Türme und Mauern im neuen Look; Turmplätze, Reihenfolge und Mauer-Regeln bleiben (Ausbau in Phase 8).
@@ -383,11 +383,11 @@ Kein geändertes Spielverhalten. `src/engine/game.ts` in thematische Module unte
 1. **Im Code gebaut** wie die Gebäude (Baukasten `src/map3d/bau/`, gleicher Look), keine KI-GLBs. Die zehn Tiere der Grafik-Liste (`docs/GRAFIK-LISTE-GEMINI.md` Abschnitt 9): Hirsch, Wildschwein (Jäger), Fische (Fischer), Ziege, Schaf, Huhn, Schwein, Kuh, Ochse, Pferd. Greif (E10) und Spürhund kommen mit ihrer Phase.
 2. **Verhalten:** grasen, ein Stück laufen, sich drehen, ruhen; Hirsche ziehen am Waldrand, Fische springen ab und zu. Ochsen ziehen sichtbar am Pflug/Göpel, wenn das Gebäude Energie bekommt.
 3. **Zahl nach Spielstand:** Wie viele Tiere eine Weide zeigt, folgt Level und Stufe (mehr Level = mehr Tiere); Baustelle und gesperrte Plätze ohne Tiere. Die Karte liest nur aus dem Spiel.
-4. **Handy:** je Tierart ein Modell, alle Tiere einer Art in einem Zeichenaufruf (Instanzen); bewegt wird nur, was nahe an der Kamera ist; feste Obergrenze, im Sparmodus weniger und ohne Bewegung in der Ferne. Für First Person später eine Nah-Fassung mit Gelenken (nicht in dieser Phase).
+4. **Handy:** je Tierart ein Modell, alle Tiere einer Art in einem Zeichenaufruf (Instanzen); bewegt wird nur, was nahe an der Kamera ist; feste Obergrenze, im Sparmodus weniger und ohne Bewegung in der Ferne. Für First Person später eine Nah-Fassung mit Gelenken (nicht in dieser Phase). Tiere späterer Epochen (Greif, Spürhund) kommen mit den Karten-Phasen ihrer Epoche.
 5. Fotos Tag und Nacht, nah und weit; Leistung wie in 6.5.
 
 ### Phase 6.9 – Karte: Menschen (Gemini baut, Claude prüft; Spieler, 17.12.)
-1. **Ein Baukasten-Körper** (Mann/Frau) mit Kleidung je Epoche (alle 10) und Werkzeug/Requisite je Beruf (Axt, Hammer, Korb, Schaufel …; Liste in `docs/GRAFIK-LISTE-GEMINI.md` Abschnitt 8). Roboter und Golem-Arbeiter kommen mit ihrer Phase (12/13).
+1. **Ein Baukasten-Körper** (Mann/Frau) mit Kleidung je Epoche (erst E1–6; Kleidung E7–10 kommt in 11.5, 12.5 und 13.4) und Werkzeug/Requisite je Beruf (Axt, Hammer, Korb, Schaufel …; Liste in `docs/GRAFIK-LISTE-GEMINI.md` Abschnitt 8). Roboter und Golem-Arbeiter kommen in 12.5 bzw. 13.4.
 2. **Arbeiter am Gebäude:** je besetztem Arbeitsplatz eine Figur, die am Gebäude arbeitet (hacken, hämmern, tragen); leere Arbeitsplätze bleiben leer – man sieht, wo Leute fehlen.
 3. **Bewohner im Dorf:** ein Teil der Bewohner läuft zwischen Wohnhaus, Arbeit und Dorfmitte; nachts weniger, mit Fackel/Laterne je Epoche.
 4. **Träger und Karren** (aus 6.7 hierher verschoben) fahren auf den Straßen, sobald Logistik läuft; Bauarbeiter stehen an Baustellen.
@@ -395,7 +395,7 @@ Kein geändertes Spielverhalten. `src/engine/game.ts` in thematische Module unte
 6. **Handy:** wie 6.8 (Instanzen, Bewegung nur nahe der Kamera, Obergrenze etwa 40 Menschen, Sparmodus weniger). Die Karte liest nur aus dem Spiel.
 7. Fotos früher, mittlerer und später Spielstand, Tag und Nacht.
 
-**Für 6.5–6.9 (und später 13.5):** Gemini ändert nur `src/map3d/`, Modell-Dateien unter `public/models/` (o. ä.), das Feld `model` in `src/data/map.ts` und den Typ `MapModel`, `docs/KARTE.md`, `docs/KARTE-STIL.md`, `docs/KI-MODELLE.md`, `scripts/ki-modelle/` und das Szenario `karte` in `scripts/shots.ts`; neue npm-Pakete nur für das Laden und Komprimieren von 3D-Modellen (z. B. Teile von three.js, gltf-transform) und nur mit Begründung im Bericht. Nie: Engine, Spielstand, Balancing, Knoten, Plätze (IDs, Winkel, Radius, Größe), Versteck-Regeln, „Tipp springt zum Knoten“, Einstellungen der Oberfläche (die macht Claude). **Lizenzen:** nur Modelle und Texturen, die das Spiel auch veröffentlicht (Web, später App) nutzen darf; Quelle und Lizenz je Datei in `docs/KARTE-STIL.md`. Kostenpflichtiges kauft nur der Spieler selbst. Wellen auf der Karte und der Ausbau der Türme bleiben bei Claude (Phase 8).
+**Für 6.5–6.9 (und später 11.5, 12.5, 13.4, 13.5):** Gemini ändert nur `src/map3d/`, Modell-Dateien unter `public/models/` (o. ä.), das Feld `model` in `src/data/map.ts` und den Typ `MapModel`, `docs/KARTE.md`, `docs/KARTE-STIL.md`, `docs/KI-MODELLE.md`, `scripts/ki-modelle/` und das Szenario `karte` in `scripts/shots.ts`; neue npm-Pakete nur für das Laden und Komprimieren von 3D-Modellen (z. B. Teile von three.js, gltf-transform) und nur mit Begründung im Bericht. Nie: Engine, Spielstand, Balancing, Knoten, Plätze (IDs, Winkel, Radius, Größe), Versteck-Regeln, „Tipp springt zum Knoten“, Einstellungen der Oberfläche (die macht Claude). **Lizenzen:** nur Modelle und Texturen, die das Spiel auch veröffentlicht (Web, später App) nutzen darf; Quelle und Lizenz je Datei in `docs/KARTE-STIL.md`. Kostenpflichtiges kauft nur der Spieler selbst. Wellen auf der Karte und der Ausbau der Türme bleiben bei Claude (Phase 8).
 
 ### Phase 7 – Kampf: Schadensarten, Rüstungen, Konter
 - **Schadensarten** (AS B.1) und **Rüstungsarten als Tabelle** (AS B.2) in `src/data/combat.ts`, Schadensformel nach AS B.6 (Mindestschaden 1, Immunität = 0).
@@ -440,6 +440,9 @@ Kein geändertes Spielverhalten. `src/engine/game.ts` in thematische Module unte
 - Funkgeräte verbinden Türme; **Radar** liefert Aufklärung Stufe 7.
 - Neue Einheiten und Stufen als neue Knoten an ihrem Vorgänger (2.8): Infanterie, Schützen (7); Soldaten, Scharfschützen, Panzer (8).
 
+### Phase 11.5 – Karte: Gebäude der Epochen 7–8 (Gemini baut, Claude prüft; Spieler, 17.12.)
+- Modelle im Code (wie 6.6) für alle Plätze der Epochen 7–8 aus `src/data/map.ts`, dazu die neuen Gebäude aus Phase 11, Stufen, Effekte (Rauch, bewegliche Teile) und Kleidung/Werkzeuge der Menschen für E7–8. Erst 2–3 Gebäude als Probe mit Fotos, dann der Rest. Grenzen wie „Für 6.5–6.9“.
+
 ### Phase 12 – Zukunft und KI (Epoche 9)
 - Grundlage ist die Tabelle der Epoche 9 in `docs/REZEPTE.md` (Phase 0b); dazu die Berufe Datenanalyst (aus dem Professor) und Parapsychologe (aus dem Psychologen, 2.7).
 - Inhalte nach PK Epoche 9: Silizium, Chip, Lithium, Akku, Solarpanel, Drohne, Roboter, Laser, bestückte Platine, Prozessor, Kühlmittel, Daten, Recycling (aus Schrott aller Epochen), Nanomaterial, Fusionsreaktor, Satellit.
@@ -448,6 +451,9 @@ Kein geändertes Spielverhalten. `src/engine/game.ts` in thematische Module unte
 - **Universität** (ab Epoche 9): Geschichtsstudium für Linien-Bewohner, Herkunft „Pfropfreis“, erzeugt keine fertigen Bewohner.
 - Aufklärung Stufe 8 (Drohnen) und 9 (Satellit). Der Satellit entdeckt die Ley-Linien → schaltet Epoche 10 frei.
 - Neue Einheiten und Stufen als neue Knoten an ihrem Vorgänger (2.8): Exo-Soldaten, Drohnenpiloten, Kampfroboter.
+
+### Phase 12.5 – Karte: Gebäude der Epoche 9 (Gemini baut, Claude prüft; Spieler, 17.12.)
+- Modelle im Code (wie 6.6) für alle Plätze der Epoche 9 aus `src/data/map.ts`, dazu die neuen Gebäude aus Phase 12, Stufen, Effekte (Rauch, bewegliche Teile) und Kleidung der Menschen für E9 und Arbeitsroboter. Erst 2–3 Gebäude als Probe mit Fotos, dann der Rest. Grenzen wie „Für 6.5–6.9“.
 
 ### Phase 13 – Zeitalter der Magie und des Glaubens (Epoche 10)
 - Grundlage ist die Tabelle der Epoche 10 in `docs/REZEPTE.md` (Phase 0b).
@@ -459,6 +465,9 @@ Kein geändertes Spielverhalten. `src/engine/game.ts` in thematische Module unte
 - Held mit Ausrichtung (göttlich, satanisch, Bann). Meisterberufe Hohepriester und Hexenmeister, Engel und Dämonen als Einheiten, letzte Wunder „Himmelspforte“ / „Höllentor“, Weihe oder Pakt als Keystone-artige Wahl, **fest bis zum Prestige** (2.7).
 - Aufklärung Stufe 10 (Seherkugel).
 - Neue Einheiten (Engel, Dämonen) und Stufen als neue Knoten an ihrem Vorgänger (2.8).
+
+### Phase 13.4 – Karte: Gebäude der Epoche 10 (Gemini baut, Claude prüft; Spieler, 17.12.)
+- Modelle im Code (wie 6.6) für alle Plätze der Epoche 10 aus `src/data/map.ts`, dazu die neuen Gebäude aus Phase 13, Stufen, Effekte (Rauch, bewegliche Teile) und Kleidung der Menschen für E10, Golem-Arbeiter und Greif. Erst 2–3 Gebäude als Probe mit Fotos, dann der Rest. Grenzen wie „Für 6.5–6.9“.
 
 ### Phase 13.5 – Optik je Epoche (Gemini baut, Claude prüft; realistische Modelle auf der Grundlage aus 6.5–6.9)
 - Gebäude und 3D-Karte (Boden, Wege, Häuser, Beleuchtung) sehen in jeder Epoche moderner aus, ein Aufstieg wie bei Age of Empires, die Zukunft sehr futuristisch.
