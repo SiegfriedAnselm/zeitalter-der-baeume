@@ -897,7 +897,7 @@ Grundregel: heute Ring 1 (Steinzeit) → Urzeit **oder** Jungsteinzeit nach Plan
 
 ## 24. Ideen für später (Architektur offen halten)
 
-- Kampf selbst steuern auf der 3D-Karte (First/Third Person, AS B.9), Küche mit Spezialmahlzeiten, bezahlte Offline-Boni.
+- [GEPLANT: Phase 6.10/6.11, UMBAU-PLAN 2.10] Kampf selbst steuern auf der 3D-Karte (Third/First Person, Held + Sammelpunkt, Lehren Technik/Glaube, Verwundung mit Rückfall). Außerdem: Küche mit Spezialmahlzeiten, bezahlte Offline-Boni.
 - Aufgaben und Herausforderungen (Phase 15), Online-Spielstand (16), Prolog/Tutorial (17), App (18).
 - Neue Inhalte nach Epoche 10 per Update.
 - Ideen aus `PROJEKTWISSEN.md` F nur, wenn eine Phase sie ausdrücklich nennt.

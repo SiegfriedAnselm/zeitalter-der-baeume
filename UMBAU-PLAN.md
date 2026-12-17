@@ -174,6 +174,18 @@ Gespielt bis in die Eisenzeit. Umsetzung in den Phasen 6.1–6.3, das Bewohner-B
 - **Bewohner zu knapp:** In der Eisenzeit 54 Bewohner bei 119 Arbeitsplätzen. Kommt ins Balancing (Phase 14); Phase 6.3 misst das Verhältnis je Epoche in der Sim und behebt es vorher nur, wenn es den Fortschritt blockiert.
 - **Phase 6.5 wartet** auf die DINOv3-Freischaltung (Hugging Face); bis dahin laufen 6.1–6.3.
 
+### 2.10 Kampfsystem (Spieler, 17.12.)
+Umsetzung in Phase 6.10 (Held-Regeln) und 6.11 (selbst kämpfen).
+- **Freiwillig mit kleinem Bonus:** Wellen laufen weiter automatisch (auch offline). Wer selbst kämpft, bekommt **mehr Beute und Erfahrung für den Helden**; der Automat wird dadurch nicht schwächer.
+- **Gesteuert wird der Held**, dazu ein **Sammelpunkt für die Truppen** (ein Tipp legt fest, wo sie sich sammeln). Türme und Truppen kämpfen sonst automatisch.
+- **Sicht:** Third Person hinter dem Helden als Standard, per Knopf First Person.
+- **Steuerung auf dem Handy:** schwebender Joystick (erscheint dort, wo der Daumen die linke Hälfte berührt), rechts Angriff (zielt automatisch auf den nächsten Gegner) und **genau 4 Fertigkeiten-Knöpfe** (3 normale, 1 Ultimate); Wischen rechts dreht die Kamera.
+- **Anzeige:** Lebensbalken über Gegnern und Schadenszahlen (kritisch und abgeprallt erkennbar), in den Einstellungen abschaltbar.
+- **Held verwundet:** Fällt der Held, ist er für den Rest der Welle raus; die Welle wird zu Ende gerechnet. Danach liegt er im Krankenhaus. **Ohne Held startet keine Welle**, auch keine automatische (er ist der Anführer). Fällt er an derselben Welle erneut, wird es schlimmer: Beispiel 5 min → 20 min → 1 h, beim 4. Mal fällt das Dorf **5–10 Wellen zurück**. Ein Sieg setzt den Zähler zurück. Ziel: nie einfach durchprobieren können, mehrere Versuche haben Folgen.
+- **Klasse und Lehre (Vorbild Metin2):** Erst Nah- oder Fernkampf, dann je Klasse eine von zwei **Lehren**: **A Technik** (Waffe und Können; Fernkampf z. B. Bogen → Armbrust → Gewehr) oder **B Glaube** (früh Ahnen, Rituale, Kriegsbemalung, Kräutergift; je Epoche stärker, in Epoche 10 echte Magie, Himmel/Hölle). Jede Lehre hat genau 3 Fertigkeiten und 1 Ultimate. Die einzelnen Fertigkeiten werden noch gefeilt.
+- **Wechsel** von Klasse oder Lehre: möglich, aber richtig teuer und schmerzhaft (u. a. Vermächtnis), alle Fertigkeiten müssen neu gelernt werden. Genaue Kosten im Balancing.
+- **Merken (Spieler):** ein **Level-System für den Helden** (Erfahrung aus Wellen); wie es sich in Baum und Lehren einfügt, ist noch offen.
+
 ## 3. Regeln für jede Phase
 
 ### Leitlinien für alle Inhalte
@@ -379,7 +391,7 @@ Kein geändertes Spielverhalten. `src/engine/game.ts` in thematische Module unte
 4. Fotos früher, mittlerer und später Spielstand, Tag und Nacht; Leistung wie in 6.5.
 
 ### Phase 6.8 – Karte: Tiere (Gemini baut, Claude prüft; Spieler, 17.12.)
-**Reihenfolge (17.12.):** 6.6 → 6.7 → 6.8 Tiere → 6.9 Menschen → Phase 11. Begründung: Tiere und Menschen brauchen die fertigen Gebäude (wo sie stehen und arbeiten) und den fertigen Look; die Karte wird in einem Zug fertig, die Inhalts-Phasen 11–13 bringen danach nur noch ihre neuen Lebewesen mit (Regel wie 6.6 Punkt 6).
+**Reihenfolge (17.12.):** 6.6 → 6.7 → 6.8 Tiere → 6.9 Menschen → 6.10 Held-Regeln → 6.11 Selbst kämpfen → Phase 11. Begründung: Tiere und Menschen brauchen die fertigen Gebäude (wo sie stehen und arbeiten) und den fertigen Look; die Karte wird in einem Zug fertig, die Inhalts-Phasen 11–13 bringen danach nur noch ihre neuen Lebewesen mit (Regel wie 6.6 Punkt 6).
 1. **Im Code gebaut** wie die Gebäude (Baukasten `src/map3d/bau/`, gleicher Look), keine KI-GLBs. Die zehn Tiere der Grafik-Liste (`docs/GRAFIK-LISTE-GEMINI.md` Abschnitt 9): Hirsch, Wildschwein (Jäger), Fische (Fischer), Ziege, Schaf, Huhn, Schwein, Kuh, Ochse, Pferd. Greif (E10) und Spürhund kommen mit ihrer Phase.
 2. **Verhalten:** grasen, ein Stück laufen, sich drehen, ruhen; Hirsche ziehen am Waldrand, Fische springen ab und zu. Ochsen ziehen sichtbar am Pflug/Göpel, wenn das Gebäude Energie bekommt.
 3. **Zahl nach Spielstand:** Wie viele Tiere eine Weide zeigt, folgt Level und Stufe (mehr Level = mehr Tiere); Baustelle und gesperrte Plätze ohne Tiere. Die Karte liest nur aus dem Spiel.
@@ -394,6 +406,26 @@ Kein geändertes Spielverhalten. `src/engine/game.ts` in thematische Module unte
 5. **Soldaten und Gegner:** Die Kegel-Figuren der Wellen nutzen den neuen Körper (Gegner in Feindfarben); der Ablauf der Wellen bleibt bei Claude (Phase 8).
 6. **Handy:** wie 6.8 (Instanzen, Bewegung nur nahe der Kamera, Obergrenze etwa 40 Menschen, Sparmodus weniger). Die Karte liest nur aus dem Spiel.
 7. Fotos früher, mittlerer und später Spielstand, Tag und Nacht.
+
+### Phase 6.10 – Held: Lehren, Fertigkeiten, Verwundung (Claude; Spieler, 17.12.)
+Regeln aus 2.10, die auch ohne Selbstkämpfen gelten. Nur Engine, Daten und Oberfläche, keine Karte.
+1. **Klasse und Lehre:** nach der Klassenwahl (Nah-/Fernkampf) die Wahl der Lehre **Technik** oder **Glaube** (vier Lehren). Jede Lehre hat genau **3 Fertigkeiten und 1 Ultimate**; die heutigen 4 Fertigkeiten und 3 Ultimates je Klasse werden darauf verteilt oder zu Verbesserungen der vier (Migration, Level bleiben so weit wie möglich). Glaubens-Fertigkeiten wachsen je Epoche und werden in Epoche 10 zu echter Magie (Anschluss an Licht/Schatten/Bann aus Phase 13). Liste der 16 Fertigkeiten vorab dem Spieler zeigen (er will daran feilen).
+2. **Wechsel** von Klasse oder Lehre: sehr teuer (u. a. Vermächtnis), alle Fertigkeiten der alten Lehre verfallen und müssen neu gelernt werden. Zahlen in `balance.ts`.
+3. **Verwundung:** Fällt der Held, ist er nach der Welle **verwundet** (Zeit nach Zahl der Fehlversuche an derselben Welle: 5 min, 20 min, 1 h als Startwerte); das Krankenhaus kann sie verkürzen. **Solange er verwundet ist, startet keine Welle** (auch nicht die Wachglocke/Auto-Wellen); Anzeige mit Restzeit. Beim 4. Fehlversuch fällt das Dorf **5 Wellen zurück** (Startwert, 5–10). Ein Sieg setzt den Zähler zurück. Offline gilt dasselbe.
+4. **Bonus fürs Selbstkämpfen vorbereiten:** Kampfbericht merkt, ob selbst gekämpft wurde; Beute-Faktor und Held-Erfahrung als Zahlen in `balance.ts` (wirksam ab 6.11).
+5. Bot und Sim: der Bot wählt beide Lehren (zwei Bots), kämpft nie selbst; die Stillstand-Regel muss mit Verwundung und Rückfall halten.
+6. Spielstand-Version + Migration + Ladetest.
+
+### Phase 6.11 – Selbst kämpfen auf der Karte (Gemini baut die Karte, Claude Engine und Prüfung; Spieler, 17.12.)
+Braucht die Körper aus 6.9 und die Regeln aus 6.10.
+1. **Engine (Claude):** Die Kampfsimulation bekommt eine **Position für Held und Truppen-Sammelpunkt** auf der Karte (Gegner haben heute schon Richtung und Abstand). Im Selbstkampf ersetzt die Eingabe des Spielers nur das Verhalten des Helden (laufen, Ziel, Fertigkeiten); alles andere rechnet dieselbe Simulation wie der Automat, deterministisch und ohne Browser testbar. Der Sammelpunkt verschiebt, an welcher Seite die Truppen kämpfen. **Bonus** bei Sieg im Selbstkampf: mehr Beute und Held-Erfahrung (6.10 Punkt 4).
+2. **Karte (Gemini):** Held-Figur mit Waffe je Klasse/Lehre, Gegner und Truppen als Körper aus 6.9 mit einfachen Kampf-Animationen (laufen, schlagen, schießen, fallen), Treffer-Effekte je Schadensart, Fertigkeiten-Effekte.
+3. **Kamera:** Third Person hinter dem Helden, Knopf für First Person (Augenhöhe, Nah-Fassung der Modelle wo vorhanden); nach Wellenende zurück in die Draufsicht.
+4. **Bedienung (Claude, Oberfläche):** schwebender Joystick links, rechts Angriff (Auto-Ziel) und 4 Fertigkeiten-Knöpfe (3 + Ultimate) mit Abklingzeit, Wischen rechts dreht die Kamera, Tipp auf den Boden in der Draufsicht setzt den Sammelpunkt. Tippziele ≥ 44 px, Hoch- und Querformat.
+5. **Anzeige:** Lebensbalken über Gegnern, fliegende Schadenszahlen (gelb kritisch, grau abgeprallt), eigenes Leben; abschaltbar in den Einstellungen.
+6. Fällt der Held: Kamera geht in die Draufsicht, Rest der Welle automatisch, danach Verwundung nach 6.10.
+7. **Handy:** flüssig auf einem schwachen Handy (Obergrenze sichtbarer Kämpfer, Sparmodus); Fotos Third und First Person, Tag und Nacht.
+8. Offen, vorher mit dem Spieler klären: Level-System des Helden (Erfahrung) und die genauen Fertigkeiten der vier Lehren.
 
 **Für 6.5–6.9 (und später 11.5, 12.5, 13.5):** Gemini ändert nur `src/map3d/`, Modell-Dateien unter `public/models/` (o. ä.), das Feld `model` in `src/data/map.ts` und den Typ `MapModel`, `docs/KARTE.md`, `docs/KARTE-STIL.md`, `docs/KI-MODELLE.md`, `scripts/ki-modelle/` und das Szenario `karte` in `scripts/shots.ts`; neue npm-Pakete nur für das Laden und Komprimieren von 3D-Modellen (z. B. Teile von three.js, gltf-transform) und nur mit Begründung im Bericht. Nie: Engine, Spielstand, Balancing, Knoten, Plätze (IDs, Winkel, Radius, Größe), Versteck-Regeln, „Tipp springt zum Knoten“, Einstellungen der Oberfläche (die macht Claude). **Lizenzen:** nur Modelle und Texturen, die das Spiel auch veröffentlicht (Web, später App) nutzen darf; Quelle und Lizenz je Datei in `docs/KARTE-STIL.md`. Kostenpflichtiges kauft nur der Spieler selbst. Wellen auf der Karte und der Ausbau der Türme bleiben bei Claude (Phase 8).
 
@@ -483,7 +515,7 @@ Kein geändertes Spielverhalten. `src/engine/game.ts` in thematische Module unte
 - **Phase 16 – Online-Spielstand** (Anmeldung, Cloud-Speicher; Dienst und Kosten vorher mit dem Spieler klären).
 - **Phase 17 – Prolog, Tutorial und Wiki** (erst wenn der Anfang feststeht): dazu ein vollständiges Wiki (Spieltest 0.8.0).
 - **Phase 18 – App zum Herunterladen** (Capacitor; Entwicklerkonten vorher klären).
-- **Später:** Kampf selbst steuern auf der 3D-Karte (First/Third Person, AS B.9 erwähnt es), Küche mit Spezialmahlzeiten, bezahlte Offline-Boni.
+- **Später:** ~~Kampf selbst steuern auf der 3D-Karte~~ (jetzt Phase 6.10/6.11), Küche mit Spezialmahlzeiten, bezahlte Offline-Boni.
 
 ## 6. Offene Punkte (vor der jeweiligen Phase mit dem Spieler klären, sonst entscheidet die Phase)
 - Genaue Wellenziele, Tribute und Epochen-Meilensteine (2.4, 2.5) – Startwerte, nach Phase 4 testen.
@@ -493,3 +525,4 @@ Kein geändertes Spielverhalten. `src/engine/game.ts` in thematische Module unte
 - ~~Gruppierung der Rohstoff-Leiste bei vielen Naturrohstoffen~~ – entschieden (2.8: feste Gruppen als Daten), umgesetzt in Phase 2.6.
 - Echte Bau-, Forschungs- und Ausbildungsdauern – bis Phase 13.6 offen (Platzhalter in 2.8).
 - Look je Epoche (Boden, Wege, Beleuchtung) – vor der Karten-Phase der Epoche mit dem Spieler klären.
+- Level-System des Helden (Erfahrung aus Wellen) und die 16 Fertigkeiten der vier Lehren – vor Phase 6.10/6.11 mit dem Spieler klären (2.10).

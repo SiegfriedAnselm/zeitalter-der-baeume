@@ -51,7 +51,7 @@ Handy-Incremental-Spiel nur aus radialen Skillbäumen, mit **10 Epochen** (1 Urz
 ## 4. Feste Regeln
 
 - Phasen aus `UMBAU-PLAN.md` der Reihe nach, je Auftrag eine, ohne Rückfragen.
-- **Karten-Phasen 6.5–6.9, 11.5, 12.5 und 13.5 baut Gemini** (Bau-Rolle in `GEMINI.md`, Bauauftrag `.tmp/gemini-bau.md`, Stop-Hook ist dann aus). Claude legt den Bauauftrag an, prüft danach selbst (Tests, Build, Sim unverändert, Fotos hell/dunkel, Grenzen aus `UMBAU-PLAN.md` „Für 6.5–6.9“ eingehalten), gibt Fehler als Liste an Gemini zurück und macht bei OK Schritt 6–8; danach `.tmp/gemini-bau.md` löschen.
+- **Karten-Phasen 6.5–6.9 (in 6.11 der Karten-Teil), 11.5, 12.5 und 13.5 baut Gemini** (Bau-Rolle in `GEMINI.md`, Bauauftrag `.tmp/gemini-bau.md`, Stop-Hook ist dann aus). Claude legt den Bauauftrag an, prüft danach selbst (Tests, Build, Sim unverändert, Fotos hell/dunkel, Grenzen aus `UMBAU-PLAN.md` „Für 6.5–6.9“ eingehalten), gibt Fehler als Liste an Gemini zurück und macht bei OK Schritt 6–8; danach `.tmp/gemini-bau.md` löschen.
 - Nie committete Arbeit verwerfen. Nichts außerhalb des Projektordners anfassen, außer dem Push nach origin nichts veröffentlichen.
 - Steckt etwas fest: in `PROGRESS.md` beschreiben, committen, Rest der Phase fertig machen.
 - Texte im Spiel auf **Deutsch**, Code und Bezeichner auf Englisch.
