@@ -216,5 +216,6 @@
     "wiredrawing": {},
     "woodstore": {},
     "workbench": {}
-  }
+  },
+  "lod": "lod/"
 }

@@ -17,7 +17,7 @@ body.map-page { font: 15px/1.3 'Source Sans 3', system-ui, sans-serif; color: #f
 .map-bottom button { flex: 1; max-width: 110px; padding: 0 8px; }
 .map-bottom button[aria-pressed='true'] { background: #e0a640; color: #1c1b19; border-color: #e0a640; }
 /* Wellen-Reiter (0.9.3): echte Wellen-Tafel oben, einklappbar */
-.map-waves { position: fixed; top: calc(env(safe-area-inset-top) + 66px); left: 12px; right: 12px; max-width: 560px; margin: 0 auto; z-index: 6; display: grid; gap: 8px; max-height: calc(100% - env(safe-area-inset-top) - 160px); overflow: auto; overscroll-behavior: contain; border-radius: 14px; }
+.map-waves { position: fixed; top: calc(env(safe-area-inset-top) + 78px); left: 12px; right: 12px; max-width: 560px; margin: 0 auto; z-index: 6; display: grid; gap: 8px; max-height: calc(100% - env(safe-area-inset-top) - 170px); overflow: auto; overscroll-behavior: contain; border-radius: 14px; }
 .map-waves .map-waves-toggle { display: flex; justify-content: space-between; align-items: center; gap: 8px; width: 100%; padding: 0 14px; text-align: left; }
 .map-waves .map-waves-toggle.fighting { background: rgba(198,61,54,.88); border-color: #c63d36; }
 .map-waves .wavepanel { margin: 0; }

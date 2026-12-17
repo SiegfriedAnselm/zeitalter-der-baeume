@@ -2112,24 +2112,64 @@ try {
     await shot('blatt-foerster-arbeiter');
   }
   if (scenario === 'karte') {
-    // Runde 3, Phase 1.5: Bebauungsplan, Versteck, einzelne Türme, Mauer je Stufe, Tipp → Knoten und zurück
-    const views = async (name: string) => {
+    // Runde 3, Phase 1.5 & 6.5: realistische Grundlage, Tag/Dämmerung/Nacht, LOD/Nachladen, Sparmodus, Tipp → Knoten
+    await page.evaluateOnNewDocument(() => { performance.setResourceTimingBufferSize(1000); });
+    const waitMap = async () => {
+      await page.waitForFunction(() => Boolean((window as any).__map?.waitReady), { timeout: 15000 });
+      await page.evaluate(() => (window as any).__map.waitReady());
+      await sleep(300);
+    };
+    const stats = async () => page.evaluate(() => {
+      const r = (window as any).__map.renderer.info.render;
+      const entries = performance.getEntriesByType('resource') as PerformanceResourceTiming[];
+      let grundB = 0, kiHiB = 0, kiLodB = 0, otherB = 0;
+      let kiHiN = 0, kiLodN = 0;
+      for (const e of entries) {
+        const bytes = e.encodedBodySize || e.transferSize || e.decodedBodySize || 0;
+        if (e.name.includes('/models/grund/')) grundB += bytes;
+        else if (e.name.includes('/models/ki/lod/')) { kiLodB += bytes; kiLodN++; }
+        else if (e.name.includes('/models/ki/') && e.name.endsWith('.glb')) { kiHiB += bytes; kiHiN++; }
+        else if (!e.name.includes('/node_modules/')) otherB += bytes;
+      }
+      return {
+        calls: r.calls,
+        triangles: r.triangles,
+        grundMB: (grundB / 1048576).toFixed(2),
+        kiMB: ((kiHiB + kiLodB) / 1048576).toFixed(2),
+        kiHiN,
+        kiLodN,
+        totalMB: ((grundB + kiHiB + kiLodB + otherB) / 1048576).toFixed(2),
+      };
+    });
+    const views = async (name: string, logMetrics = true) => {
+      const ringStats: Array<{ ring: string; calls: number; triangles: number }> = [];
       for (const ring of ['kern', 'stadt', 'ring']) {
         await page.evaluate((r) => (window as any).__map.goTo(r, true), ring);
-        await sleep(700);
+        await page.evaluate(() => (window as any).__map.waitReady());
+        await sleep(300);
         await shot(`${name}-${ring}`);
+        const s = await page.evaluate(() => {
+          const r = (window as any).__map.renderer.info.render;
+          return { calls: r.calls, triangles: r.triangles };
+        });
+        ringStats.push({ ring, ...s });
       }
-      const info = await page.evaluate(() => {
-        const r = (window as any).__map.renderer.info.render;
-        return { calls: r.calls, triangles: r.triangles };
-      });
-      console.log(`${name}: ${info.calls} Zeichenaufrufe, ${info.triangles} Dreiecke`);
+      if (logMetrics) {
+        const st = await stats();
+        const perRing = ringStats.map((x) => `${x.ring}=${x.calls} Aufrufe/${Math.round(x.triangles / 1000)}k Tris`).join(', ');
+        console.log(`${name}: ${perRing} | geladen: ${st.totalMB} MB (Grund ${st.grundMB} MB, KI ${st.kiMB} MB [${st.kiHiN} LOD0 + ${st.kiLodN} LOD1])`);
+      }
     };
-    /** Spielstand setzen: Knoten mit [Stufe, Level], Epoche, Bäume-Anteil. */
+    const openMap = async (query: string) => {
+      await page.goto(`http://localhost:5199/karte.html?${query}`);
+      await waitMap();
+    };
+    /** Spielstand setzen: Knoten mit [Stufe, Level], Epoche, Bäume-Anteil; Wellen-Tafel eingeklappt für freie Sicht. */
     const setState = async (nodes: Record<string, [number, number]>, age: number, forest = 1) => {
       await page.goto('http://localhost:5199/');
-      await sleep(600);
+      await sleep(500);
       await page.evaluate((nodes, age, forest) => {
+        localStorage.setItem('zeitalter-der-baeume/map-waves-open', '0');
         const s = (window as any).__store;
         if (s.screen !== 'game') s.continueGame();
         const g = s.game;
@@ -2141,55 +2181,80 @@ try {
         s.save();
       }, nodes, age, forest);
     };
-    // Früher Stand: Urzeit, einige Gebäude, Palisade L2 mit Holzturm, Wald halb gefällt
+
+    // 1. Früher Stand: Urzeit, einige Gebäude, Palisade L2 mit Holzturm, Wald halb gefällt
     await setState({
       campfire: [1, 2], house: [1, 1], lumberjack: [1, 3], forester: [1, 1], gatherer: [1, 2], hunter: [1, 1],
       stonecollector: [1, 1], reedcutter: [1, 1], woodstore: [1, 1], d_wall: [1, 2], tw_wood: [1, 1], tp_kern_1: [1, 2], b_townhall: [1, 1],
     }, 1, 0.45);
-    await page.goto('http://localhost:5199/karte.html');
-    await sleep(2500);
-    await views('karte-frueh');
-    // Echtes Antippen: Lagerfeuer im Kern
+    await openMap('zeit=12&spar=0');
+    // Dämmerungszeit dynamisch aus sunTimes (src/ui/daylight.ts), damit es in jeder Jahreszeit goldene Stunde trifft
+    const duskHour = await page.evaluate(() => Number(((window as any).__map.daylight.set - 0.16).toFixed(2)));
+    await views('karte-frueh-tag');
+
+    // Bestehende Prüfungen: echtes Antippen Lagerfeuer, Fokus Holzfäller, Sprung zum Knoten, „← Karte“
     await page.evaluate(() => (window as any).__map.goTo('kern', true));
-    await sleep(600);
+    await sleep(400);
     const pos = await page.evaluate(() => (window as any).__map.screenOf('k_fire'));
     if (!pos) throw new Error('Lagerfeuer nicht auf der Karte');
     await page.mouse.click(pos.x, pos.y);
-    await sleep(500);
+    await sleep(400);
     if (!(await page.$('.map-info:not([hidden])'))) throw new Error('Antippen zeigt keine Infos');
     await shot('karte-frueh-tipp-lagerfeuer');
-    // Tipp auf den Holzfällerplatz → Info → Sprung in den Skillbaum → zurück zur Karte
     await page.evaluate(() => (window as any).__map.focusSlot('r_lumber'));
-    await sleep(1200);
+    await sleep(1000);
     await shot('karte-frueh-tipp-holzfaeller');
     await page.click('.map-go');
-    await sleep(1500);
+    await sleep(1200);
     await shot('karte-sprung-knoten');
     await clickText('← Karte');
-    await sleep(2500);
+    await waitMap();
     await shot('karte-zurueck');
-    // Später Stand: Mittelalter, alle vorhandenen Knoten bis Epoche 5 gebaut, Steinmauer IV mit Zinnen und Glocke
-    const late = await page.evaluate(() => {
-      const { content } = (window as any).__map;
-      const cats = new Map(content.categories.map((c: any) => [c.id, c]));
-      const out: Record<string, [number, number]> = {};
-      for (const n of content.nodes) {
-        const c: any = cats.get(n.category);
-        const ep = Math.max(n.ring ?? 0, c.ring);
-        if (!['resources', 'buildings', 'faith', 'guilds', 'defense'].includes(c.realm) || ep > 5) continue;
-        out[n.id] = [Math.max(1, 5 - ep), 3 + ((n.id.length * 7) % 5)];
-      }
-      out.d_wall = [4, 6];
-      return out;
-    });
+
+    await openMap(`zeit=${duskHour}&spar=0`);
+    await views('karte-frueh-daemmerung', false);
+    await openMap('zeit=23&spar=0');
+    await views('karte-frueh-nacht', false);
+
+    // 2. Mittlerer Stand: Eisenzeit (Epoche 4), gepflasterte Straßen, Steinmauer III, Türme
+    const buildByAge = async (maxAge: number, wallTier: number, wallLvl: number) =>
+      page.evaluate((maxAge, wallTier, wallLvl) => {
+        const { content } = (window as any).__map;
+        const cats = new Map(content.categories.map((c: any) => [c.id, c]));
+        const out: Record<string, [number, number]> = {};
+        for (const n of content.nodes) {
+          const c: any = cats.get(n.category);
+          const ep = Math.max(n.ring ?? 0, c.ring);
+          if (!['resources', 'buildings', 'faith', 'guilds', 'defense', 'storage'].includes(c.realm) || ep > maxAge) continue;
+          out[n.id] = [Math.max(1, maxAge - ep), 2 + ((n.id.length * 7) % 4)];
+        }
+        out.d_wall = [wallTier, wallLvl];
+        return out;
+      }, maxAge, wallTier, wallLvl);
+
+    const mid = await buildByAge(4, 3, 5);
+    await setState(mid, 4, 0.72);
+    await openMap('zeit=12&spar=0');
+    await views('karte-mittel-tag');
+    await openMap(`zeit=${duskHour}&spar=0`);
+    await views('karte-mittel-daemmerung', false);
+    await openMap('zeit=23&spar=0');
+    await views('karte-mittel-nacht', false);
+
+    // 3. Später Stand: Mittelalter (Epoche 5), Steinmauer IV mit Zinnen und Glocke
+    const late = await buildByAge(5, 4, 6);
     await setState(late, 5, 0.85);
-    await page.goto('http://localhost:5199/karte.html');
-    await sleep(3000);
-    await views('karte-spaet');
+    await openMap('zeit=12&spar=0');
+    await views('karte-spaet-tag');
     await page.evaluate(() => (window as any).__map.focusSlot('t_kern_1'));
-    await sleep(1200);
+    await sleep(900);
     await shot('karte-spaet-turm');
-    // Schwerster Fall: Epoche 10, alles gebaut (Leistung)
+    await openMap(`zeit=${duskHour}&spar=0`);
+    await views('karte-spaet-daemmerung', false);
+    await openMap('zeit=23&spar=0');
+    await views('karte-spaet-nacht', false);
+
+    // 4. Schwerster Fall: Epoche 10, alles gebaut (Normal + Sparmodus)
     const all = await page.evaluate(() => {
       const { content } = (window as any).__map;
       const out: Record<string, [number, number]> = {};
@@ -2198,9 +2263,12 @@ try {
       return out;
     });
     await setState(all, 10, 1);
-    await page.goto('http://localhost:5199/karte.html');
-    await sleep(3000);
-    await views('karte-alles');
+    await openMap('zeit=12&spar=0');
+    await views('karte-alles-tag');
+    // Identischen Spielstand neu schreiben, damit Offline-Fortschritt zwischen Normal und Sparmodus die Lager nicht füllt
+    await setState(all, 10, 1);
+    await openMap('zeit=12&spar=1');
+    await views('karte-alles-spar');
   }
 } catch (e) {
   errors.push(String(e));

@@ -12,6 +12,18 @@ export interface ChangelogEntry {
 
 export const changelog: ChangelogEntry[] = [
   {
+    version: '0.14.4',
+    date: '17.12.2026',
+    title: 'Die Karte sieht echt aus',
+    points: [
+      'Echtes Gras, Erdwege und Pflaster, ein Fluss mit Wasser und Ufer, ein Wald aus echten Bäumen und Berge am Rand.',
+      'Tag, Dämmerung und Nacht folgen der Uhrzeit deines Handys – nachts leuchten Lagerfeuer, Laternen und Fenster.',
+      'Die Karte lädt schneller: Gebäude kommen erst, wenn du sie siehst, weit entfernte als einfachere Modelle.',
+      'Auf schwachen Handys schaltet die Karte von selbst in einen Sparmodus.',
+      'Dein Spielstand bleibt erhalten.',
+    ],
+  },
+  {
     version: '0.14.3',
     date: '17.12.2026',
     title: 'Echte 3D-Gebäude auf der Karte',

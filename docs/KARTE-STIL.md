@@ -270,3 +270,38 @@ Alle eingebundenen Dateien stehen unter **CC0 1.0 Universal (Public Domain)** �
 | `tex/dirt_{diff,nor,rough}.jpg` (257 KB ges.) | `dirt_floor` (auf 512×512 skaliert) | [Poly Haven](https://polyhaven.com/a/dirt_floor) | CC0 1.0 |
 | `tex/cobble_{diff,nor,rough}.jpg` (150 KB ges.) | `cobblestone_pavement` (auf 512×512 skaliert) | [Poly Haven](https://polyhaven.com/a/cobblestone_pavement) | CC0 1.0 |
 | `tex/rock_{diff,nor,rough}.jpg` (252 KB ges.) | `rocky_terrain_02` (auf 512×512 skaliert) | [Poly Haven](https://polyhaven.com/a/rocky_terrain_02) | CC0 1.0 |
+
+---
+
+# Grundlage 6.5 (Standard der 3D-Karte)
+
+Stand: Runde 3, Phase 6.5 (Abschluss – realistische Grundlage als Standard ohne URL-Parameter).
+
+Der realistische Look (`src/map3d/grund.ts`) ersetzt die alte einfarbige Prototyp-Grundlage direkt als **Standard** der 3D-Karte (`karte.html`) und ist farblich, lichttechnisch und materiell auf die 215 fotorealistischen KI-Gebäude (`public/models/ki/`) abgestimmt.
+
+## Aufbau & Technik
+- **Gelände (1 Zeichenaufruf):** 5-fach-PBR-Splatting (`Gras`, `Erde/Waldboden`, `Sand/Kies`, `Fels`, `Pflaster`) mit Dual-Scale Anti-Tiling, organischer fBM-Wiesenvariation (ohne Kachel- oder Fleckenmuster), Normal- & Rauheitskarten und einer dynamischen Welt-Splat-Maske (`CanvasTexture` 1024×1024, im Sparmodus 512×512). Dadurch gehen Straßen (Erdwege mit doppelten Fahrspuren früh, verwittertes Gras-Kopfsteinpflaster ab Epoche 4), Dorfplatz, Kies-/Lehm-Umfeld um gebaute Gebäude (Versteck gewahrt) und Flussufer mit organischem Rauschrand weich ins Gras über – ohne harte Bänder. Außerhalb der Plätze, Straßen und Mauern liegen natürliche Bodenwellen; die Ostberge und bewaldete nördliche/nordöstliche Hügel- und Bergketten mit felsigen Gipfeln rahmen die Karte am Horizont der Ring-Ansicht ein.
+- **Fluss & Ufer:** Animiertes PBR-Flusswasser mit Dual-Scroll-Wellen-Normalmap, Tiefen-Farbverlauf (durchscheinendes flaches Ufer → tiefes Flussblau), Schlick-Fresnel-Spiegelung und Ufersaum; dazu instanzierte Ufersteine und echte CC0-Schilfbüschel (`InstancedMesh`, im Sparmodus weggelassen).
+- **Wald & Umland:** Realistische Fichten/Tannen und Eichen/Buchen aus Rinden-Stämmen und echten CC0-Blatt-/Nadel-Karten (`alphaTest`, gebackenes Kronen-AO, Farbvariation je Baum), Unterholz/Büsche und Rinden-Baumstümpfe beim Schrumpfen des Walds (`InstancedMesh`). Fernbäume im Umland nutzen dieselben Laub-/Nadel-Karten statt digitaler Kegel.
+- **Tag, Dämmerung & Nacht:** Synchron zur Geräteuhr und zu `sunTimes()` aus `src/ui/daylight.ts` (`?zeit=<Stunde>` zum Testen). Physikalischer `Sky`-Shader + fein dosiertes PMREM-Umgebungslicht und ausgewogene Belichtung am Tag (ohne ausgewaschene Highlights auf hellen Gebäuden), goldene Dämmerung, Sternenhimmel + Mondlicht bei Nacht, flackernde Lagerfeuer-Flammen, Weglaternen (`InstancedMesh`) und ein einzelnes Additives Glow-Sprite-Feld für warmes Gebäude-/Eingangslicht (höchstens 2 Punktlichter im Kern).
+- **Grundformen-Materialien:** Mauern (Rinden-Palisade, Natursteinmauer, Energiefeld), Baustellen, Lagerwaren und Platzhalter nutzen passende PBR-Texturen (`bark`, `wood`, `stonewall`, `dirt`, `rock`).
+- **Nachladen, LOD & Sparmodus (`src/map3d/ki.ts`, `src/map3d/main.ts`):** KI-Modelle werden priorisiert nach Sichtfeld und Kamera-Nähe geladen (Fernes/Unsichtbares im Leerlauf); das Detail richtet sich nach **projizierter Bildschirmgröße** – in den Ansichten **Kern** und **Stadt** sowie im nahen Vordergrund der **Ring**-Ansicht stehen alle sichtbaren Gebäude in LOD0 (`512 px WebP`, UV-treu, Ø 338 KB), nur kleine/ferne Hintergrundgebäude nutzen das wasserdicht verschweißte LOD1 (`lod/*.glb`, lineare Vertex-Farben + echte Rauheit/Metalligkeit, Ø ~3,9k Dreiecke, Ø 24 KB, automatischer Rückfall auf LOD0 falls ein LOD1 fehlt). Im **Sparmodus** (`?spar=1` oder automatisch bei schwacher Hardware): DPR 1, keine Schattenkarte, 256-px-Bodentexturen (`public/models/grund/low/`, ~152 KB), weniger Bäume ohne Deko-Büsche/Schilf und räumliches Chunk-Batching aller LOD1-Gebäude auf ein gemeinsames Material.
+
+## Verwendete Texturen, Quellen, Autoren & Lizenzen (`public/models/grund/`)
+
+Alle Dateien stehen unter **CC0 1.0 Universal (Public Domain)** – frei für kommerzielle Web- und App-Veröffentlichungen ohne Namensnennungspflicht. Jede Diffuse- und Laub-Datei liegt zusätzlich in einer 256-px-Sparmodus-Version unter `public/models/grund/low/`.
+
+| Datei(en) unter `public/models/grund/` | Asset / Ursprung | Autor | Quelle & URL | Lizenz |
+|---|---|---|---|---|
+| `grass_{diff,nor,rough}.webp` (512 px) + `low/grass_diff.webp` (256 px) | `Grass004` (1K-JPG → WebP) | Lennart Demes | [ambientCG – Grass004](https://ambientcg.com/a/Grass004) | CC0 1.0 |
+| `dirt_{diff,nor,rough}.webp` (512 px) + `low/dirt_diff.webp` (256 px) | `brown_mud_leaves_01` (1K → WebP) | Rob Tuytel | [Poly Haven – Brown Mud Leaves 01](https://polyhaven.com/a/brown_mud_leaves_01) | CC0 1.0 |
+| `sand_{diff,nor,rough}.webp` (512 px) + `low/sand_diff.webp` (256 px) | `gravelly_sand` (1K → WebP) | Dario Barresi | [Poly Haven – Gravelly Sand](https://polyhaven.com/a/gravelly_sand) | CC0 1.0 |
+| `rock_{diff,nor,rough}.webp` (512 px) + `low/rock_diff.webp` (256 px) | `rocky_terrain_02` (1K → WebP) | Amal Kumar | [Poly Haven – Rocky Terrain 02](https://polyhaven.com/a/rocky_terrain_02) | CC0 1.0 |
+| `cobble_{diff,nor,rough}.webp` (512 px) + `low/cobble_diff.webp` (256 px) | `grassy_cobblestone` (1K → WebP) | Dario Barresi, Charlotte Baglioni | [Poly Haven – Grassy Cobblestone](https://polyhaven.com/a/grassy_cobblestone) | CC0 1.0 |
+| `bark_{diff,nor}.webp` (512 px) + `low/bark_diff.webp` (256 px) | `bark_brown_02` (1K → WebP) | Rob Tuytel | [Poly Haven – Bark Brown 02](https://polyhaven.com/a/bark_brown_02) | CC0 1.0 |
+| `stonewall_{diff,nor}.webp` (512 px) + `low/stonewall_diff.webp` (256 px) | `rustic_stone_wall` (1K → WebP) | Dimitrios Savva | [Poly Haven – Rustic Stone Wall](https://polyhaven.com/a/rustic_stone_wall) | CC0 1.0 |
+| `wood_{diff,nor}.webp` (512 px) + `low/wood_diff.webp` (256 px) | `rough_wood` (1K → WebP) | Rob Tuytel | [Poly Haven – Rough Wood](https://polyhaven.com/a/rough_wood) | CC0 1.0 |
+| `pine_bough.webp` (512 px RGBA) + `low/pine_bough.webp` (256 px) | Nadelast-Büschel zusammengesetzt aus `LeafSet019` | Lennart Demes | [ambientCG – LeafSet019](https://ambientcg.com/a/LeafSet019) | CC0 1.0 |
+| `oak_cluster.webp` (512 px RGBA) + `low/oak_cluster.webp` (256 px) | Laub-Büschel zusammengesetzt aus `LeafSet005` | Lennart Demes | [ambientCG – LeafSet005](https://ambientcg.com/a/LeafSet005) | CC0 1.0 |
+| `reeds.webp` (256 px RGBA) + `low/reeds.webp` (128 px) | Uferschilf-Büschel zusammengesetzt aus `Foliage006` | Lennart Demes | [ambientCG – Foliage006](https://ambientcg.com/a/Foliage006) | CC0 1.0 |
+| Wasser-Normalmap, Welt-Splat-Maske, Nacht-Glow-Sprite | Prozedural zur Laufzeit im Canvas (0 KB Download) | Projektcode (`src/map3d/grund.ts`) | – | – |

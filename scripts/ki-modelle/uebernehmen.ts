@@ -13,10 +13,11 @@ import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSy
 import { basename, dirname, extname, join, resolve } from 'node:path';
 import { Document, Logger, NodeIO, getBounds, type Scene } from '@gltf-transform/core';
 import { ALL_EXTENSIONS, EXTMeshoptCompression, EXTTextureWebP } from '@gltf-transform/extensions';
-import { dedup, meshopt, prune, simplify, textureCompress, weld } from '@gltf-transform/functions';
+import { dedup, meshopt, prune, quantize, simplify, textureCompress, weld } from '@gltf-transform/functions';
 import { MeshoptDecoder, MeshoptEncoder, MeshoptSimplifier } from 'meshoptimizer';
 import sharp from 'sharp';
 import type { GebaeudeListeDatei } from './liste';
+import { DEFAULT_LOD1_TRIS, generateLod1File } from './optimieren';
 
 interface CliOptions {
   quelle: string;
@@ -27,14 +28,18 @@ interface CliOptions {
   webpQualitaet: number;
   boden: boolean;
   ueberschreiben: boolean;
+  mitLod: boolean;
+  lodTris: number;
 }
 
 interface ModellErgebnis {
   datei: string;
   vorherKB: number;
   nachherKB: number;
+  lodKB: number;
   vorherTris: number;
   nachherTris: number;
+  lodTris: number;
   zielTris: number;
   texturen: number;
   status: string;
@@ -44,11 +49,13 @@ function parseArgs(argv: string[]): CliOptions {
   const opts: CliOptions = {
     quelle: '.tmp/ki-roh',
     ziel: 'public/models/ki',
-    maxTex: 1024,
+    maxTex: 512,
     textur: 'webp',
-    webpQualitaet: 82,
+    webpQualitaet: 78,
     boden: true,
     ueberschreiben: false,
+    mitLod: true,
+    lodTris: DEFAULT_LOD1_TRIS,
   };
 
   for (let i = 0; i < argv.length; i++) {
@@ -60,6 +67,8 @@ function parseArgs(argv: string[]): CliOptions {
     else if (a === '--max-tex') opts.maxTex = Number(next());
     else if (a === '--textur') opts.textur = next() as CliOptions['textur'];
     else if (a === '--qualitaet') opts.webpQualitaet = Number(next());
+    else if (a === '--lod-tris') opts.lodTris = Number(next());
+    else if (a === '--ohne-lod') opts.mitLod = false;
     else if (a === '--kein-boden') opts.boden = false;
     else if (a === '--ueberschreiben') opts.ueberschreiben = true;
     else if (a === '--hilfe' || a === '-h') {
@@ -69,9 +78,11 @@ function parseArgs(argv: string[]): CliOptions {
           '  --quelle <pfad>      Ordner mit Roh-.glb oder einzelne .glb-Datei (Standard: .tmp/ki-roh)',
           '  --ziel <ordner>      Zielordner (Standard: public/models/ki; zum Testen z. B. .tmp/ki-test)',
           '  --dreiecke <zahl>    Feste Dreiecke-Obergrenze (sonst Wert aus gebaeude.json bzw. 10000)',
-          '  --max-tex <px>       Maximale Texturgröße in Pixeln (Standard: 1024)',
+          '  --max-tex <px>       Maximale Texturgröße in Pixeln (Standard: 512)',
           '  --textur <art>       webp (Standard) | ktx2 (braucht toktx) | keine',
-          '  --qualitaet <1-100>  WebP-Qualität (Standard: 82)',
+          '  --qualitaet <1-100>  WebP-Qualität (Standard: 78)',
+          `  --lod-tris <zahl>    Dreiecks-Ziel für automatisches LOD1 unter lod/ (Standard: ${DEFAULT_LOD1_TRIS})`,
+          '  --ohne-lod           Kein LOD1 unter lod/ erzeugen',
           '  --kein-boden         Modell nicht automatisch auf (0,0,0) zentrieren/erden',
           '  --ueberschreiben     Vorhandene Zieldateien überschreiben',
         ].join('\n'),
@@ -187,6 +198,8 @@ async function processFile(
   const fileName = basename(srcPath);
   const slug = basename(srcPath, '.glb').replace(/_s[123]$/, '').toLowerCase();
   const dstPath = join(zielDir, fileName);
+  const lodDir = join(zielDir, 'lod');
+  const lodPath = join(lodDir, fileName);
 
   const vorherKB = statSync(srcPath).size / 1024;
   const zielTris = opts.dreiecke ?? targetMap.get(slug) ?? 10000;
@@ -195,15 +208,32 @@ async function processFile(
     const existingDoc = await io.read(dstPath);
     const nachherKB = statSync(dstPath).size / 1024;
     const nachherTris = countTriangles(existingDoc);
+    let lodKB = 0;
+    let lodTris = 0;
+    let status = 'ÜBERSPRUNGEN';
+    if (opts.mitLod) {
+      mkdirSync(lodDir, { recursive: true });
+      if (!existsSync(lodPath)) {
+        const res = await generateLod1File(io, dstPath, lodPath, opts.lodTris);
+        lodKB = res.lodKB;
+        lodTris = res.lodTris;
+        status = 'LOD1 NACHGEHOLT';
+      } else {
+        lodKB = statSync(lodPath).size / 1024;
+        lodTris = countTriangles(await io.read(lodPath));
+      }
+    }
     return {
       datei: fileName,
       vorherKB,
       nachherKB,
+      lodKB,
       vorherTris: nachherTris,
       nachherTris,
+      lodTris,
       zielTris,
       texturen: existingDoc.getRoot().listTextures().length,
-      status: 'ÜBERSPRUNGEN',
+      status,
     };
   }
 
@@ -272,10 +302,11 @@ async function processFile(
     );
   }
 
-  // 5. Meshopt-Geometrie-Kompression (schnelle Dekodierung auf Handy-CPUs)
+  // 5. Meshopt-Geometrie-Kompression (12/8/11-Bit Quantisierung, schnelle Dekodierung auf Handy-CPUs)
   doc.createExtension(EXTMeshoptCompression).setRequired(true);
   await doc.transform(
     prune(),
+    quantize({ quantizePosition: 12, quantizeNormal: 8, quantizeTexcoord: 11 }),
     meshopt({
       encoder: MeshoptEncoder,
       level: 'medium',
@@ -288,6 +319,16 @@ async function processFile(
     compressKtx2WithCli(dstPath, opts.maxTex);
   }
 
+  // 6. Passendes LOD1 gleich mit erzeugen (für Fernzoom & Sparmodus)
+  let lodKB = 0;
+  let lodTris = 0;
+  if (opts.mitLod) {
+    mkdirSync(lodDir, { recursive: true });
+    const res = await generateLod1File(io, dstPath, lodPath, opts.lodTris);
+    lodKB = res.lodKB;
+    lodTris = res.lodTris;
+  }
+
   const nachherKB = statSync(dstPath).size / 1024;
   const nachherTris = countTriangles(doc);
   let status = 'OK';
@@ -298,8 +339,10 @@ async function processFile(
     datei: fileName,
     vorherKB,
     nachherKB,
+    lodKB,
     vorherTris,
     nachherTris,
+    lodTris,
     zielTris,
     texturen: texCount,
     status,
@@ -307,27 +350,28 @@ async function processFile(
 }
 
 function printSummary(rows: ModellErgebnis[], zielDir: string, opts: CliOptions): void {
-  console.log(`\n=== Übersicht (${rows.length} Dateien → ${zielDir}, Meshopt + ${opts.textur.toUpperCase()} ≤ ${opts.maxTex}px) ===`);
-  const header = `${'Datei'.padEnd(22)} | ${'Vorher'.padStart(9)} | ${'Nachher'.padStart(9)} | ${'Gespart'.padStart(7)} | ${'Dreiecke'.padStart(19)} | ${'Tex'.padStart(3)} | Status`;
+  console.log(`\n=== Übersicht (${rows.length} Dateien → ${zielDir}, Meshopt + ${opts.textur.toUpperCase()} ≤ ${opts.maxTex}px${opts.mitLod ? `, LOD1 ≤ ${opts.lodTris} Tris` : ''}) ===`);
+  const header = `${'Datei'.padEnd(22)} | ${'Vorher'.padStart(9)} | ${'LOD0'.padStart(9)} | ${'LOD1'.padStart(7)} | ${'Dreiecke'.padStart(19)} | ${'Tex'.padStart(3)} | Status`;
   console.log(header);
   console.log('-'.repeat(header.length));
 
   let sumBefore = 0;
   let sumAfter = 0;
+  let sumLod = 0;
   for (const r of rows) {
     sumBefore += r.vorherKB;
     sumAfter += r.nachherKB;
-    const savedPct = r.vorherKB > 0 ? Math.round((1 - r.nachherKB / r.vorherKB) * 100) : 0;
+    sumLod += r.lodKB;
     const trisStr = `${r.vorherTris} → ${r.nachherTris}`;
+    const lodStr = r.lodKB > 0 ? `${r.lodKB.toFixed(0)} KB` : '–';
     console.log(
-      `${r.datei.padEnd(22)} | ${(r.vorherKB.toFixed(1) + ' KB').padStart(9)} | ${(r.nachherKB.toFixed(1) + ' KB').padStart(9)} | ${(savedPct + ' %').padStart(7)} | ${trisStr.padStart(19)} | ${String(r.texturen).padStart(3)} | ${r.status}`,
+      `${r.datei.padEnd(22)} | ${(r.vorherKB.toFixed(1) + ' KB').padStart(9)} | ${(r.nachherKB.toFixed(1) + ' KB').padStart(9)} | ${lodStr.padStart(7)} | ${trisStr.padStart(19)} | ${String(r.texturen).padStart(3)} | ${r.status}`,
     );
   }
 
   console.log('-'.repeat(header.length));
-  const totalSaved = sumBefore > 0 ? Math.round((1 - sumAfter / sumBefore) * 100) : 0;
   console.log(
-    `${'GESAMT'.padEnd(22)} | ${(sumBefore.toFixed(1) + ' KB').padStart(9)} | ${(sumAfter.toFixed(1) + ' KB').padStart(9)} | ${(totalSaved + ' %').padStart(7)} |`,
+    `${'GESAMT'.padEnd(22)} | ${(sumBefore.toFixed(1) + ' KB').padStart(9)} | ${(sumAfter.toFixed(1) + ' KB').padStart(9)} | ${(sumLod.toFixed(0) + ' KB').padStart(7)} |`,
   );
 }
 
@@ -368,14 +412,19 @@ async function main(): Promise<void> {
  */
 function writeManifest(zielDir: string): void {
   const path = join(zielDir, 'modelle.json');
-  const old: { modelle?: Record<string, Record<string, unknown>> } = existsSync(path) ? JSON.parse(readFileSync(path, 'utf8')) : {};
+  const old: { lod?: string; modelle?: Record<string, Record<string, unknown>> } = existsSync(path) ? JSON.parse(readFileSync(path, 'utf8')) : {};
   const modelle: Record<string, Record<string, unknown>> = {};
   const files = readdirSync(zielDir).filter((f) => extname(f).toLowerCase() === '.glb').sort();
   for (const f of files) {
     const key = basename(f, extname(f));
     modelle[key] = old.modelle?.[key] ?? {};
   }
-  writeFileSync(path, JSON.stringify({ hinweis: 'Von uebernehmen.ts geschrieben. drehung (Grad) und groesse (Faktor) je Modell dürfen von Hand gesetzt werden.', modelle }, null, 2) + '\n', 'utf8');
+  const out: Record<string, unknown> = {
+    hinweis: 'Von uebernehmen.ts geschrieben. drehung (Grad) und groesse (Faktor) je Modell dürfen von Hand gesetzt werden.',
+  };
+  if (old.lod || existsSync(join(zielDir, 'lod'))) out.lod = old.lod ?? 'lod/';
+  out.modelle = modelle;
+  writeFileSync(path, JSON.stringify(out, null, 2) + '\n', 'utf8');
   console.log(`modelle.json: ${files.length} Modelle für die Karte eingetragen (${path}).`);
 }
 

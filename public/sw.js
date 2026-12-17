@@ -1,6 +1,6 @@
 // Offline-Cache: App-Hülle beim Installieren. Startseite zuerst aus dem Netz, alles andere „erst Cache, im Hintergrund aktualisieren“
 // (gebaute Dateien haben Hash-Namen, ändern sich also nie unter demselben Namen).
-const CACHE = 'zeitalter-v3';
+const CACHE = 'zeitalter-v4';
 const SHELL = ['./', './index.html', './manifest.webmanifest', './icon.svg', './icon-192.png', './icon-512.png'];
 
 self.addEventListener('install', (e) => {

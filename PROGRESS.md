@@ -1505,7 +1505,7 @@ Fertig:
 
 Offen:
 - Spieler: Einrichtung auf dem PC und die 3 Probe-Gebäude (Lagerfeuer, Rennofen, Bäckerei; die Mühle bekommt ein eigenes bewegliches Wasserrad), dann Entscheidung über den Look.
-- Punkte 2–4 und 6 der Phase (Lade-Technik, Grundlage im Look, „Nach Tageszeit“ in den Einstellungen durch Claude, Leistung).
+- ~~Punkte 2–4 und 6 der Phase~~ – erledigt: „Nach Tageszeit“ mit Phase 7 (0.11.0), Grundlage, Nachladen und Leistung mit 0.14.4 (Abschnitt unten).
 
 ## Spielerwunsch nach 0.11.0: Gebäude-Übersicht, Verbraucher-Hinweis, Grafik-Liste ✅ (0.11.1, Spielstand bleibt v29)
 - **Verbraucher-Hinweis:** Fehlt beim Kauf ein Gut, nennt das Knoten-Blatt Abnehmer, die selbst stehen, als „würde es verbrauchen, steht aber selbst (wartet auf …)“ mit Sprung zur fehlenden Zutat; Gebäude mit mehreren Rezepten, deren laufendes Rezept das Gut nicht nimmt, als „verbraucht es nur abwechselnd“. Nur wer wirklich verbraucht, bekommt „auf 0 %“.
@@ -1654,6 +1654,37 @@ Spielerwunsch 15.12.2026: Die KI-Kette liefert jetzt alle Modelle, das Spiel war
 3. Wirkt ein Modell zu groß oder zu klein? `groesse` (z. B. 0.8) setzen.
 4. Ruckelt die Karte mit vielen Modellen? Vergleich mit `karte.html?ki=0`.
 5. Lager mit Waren davor: passt der Stapel zum Modell?
+
+## Runde 3 – Phase 6.5: Karte realistisch – Grundlage, Nachladen, Leistung ✅ (0.14.4, Spielstand bleibt v31)
+Rest der Phase (Punkte 2, 3, 6); Gemini/Antigravity hat gebaut (2 Runden), Claude geprüft. Rückmeldung des Spielers (17.12.): „Die Gebäude sind gut, aber die Karte selbst sieht noch viel zu digital aus.“
+- **Realistische Grundlage ist jetzt Standard** (`src/map3d/grund.ts`, ohne URL-Parameter): Gelände mit fünf PBR-Texturen (Gras, Erde, Kies/Sand, Fels, Pflaster) über eine Splat-Maske, Erdwege mit Fahrspuren bis Epoche 3, Pflaster ab Epoche 4, Kies-Umfeld nur um gebaute Gebäude (Versteck bleibt), sanfte Bodenwellen außerhalb der Plätze, Hügel und Bergkette am Rand.
+- **Fluss** mit animiertem Wasser (Fresnel, Tiefenverlauf), Ufersaum, Ufersteinen und Schilf; Brücken je Epoche (Holz, Stein, Gleise). Lauf unverändert.
+- **Wald** aus instanzierten Laub- und Nadelbäumen mit echten Blatt-/Rindentexturen, Unterholz, Stümpfe beim Schrumpfen.
+- **Tag, Dämmerung, Nacht nach der Geräteuhr** (Sonnenzeiten aus `src/ui/daylight.ts`, `?zeit=` zum Testen): Himmel-Shader, Umgebungslicht, Sterne und Mond, Lagerfeuer-Flammen, Laternen, warmes Fensterlicht.
+- **Modelle:** Texturen der 215 KI-Modelle auf 512 px WebP, Geometrie quantisiert (130 → 71 MB); neue Fernstufe (LOD1, ~3 900 Dreiecke, zusammen 5 MB) unter `public/models/ki/lod/`. Welche Stufe ein Gebäude zeigt, hängt von seiner Größe auf dem Bildschirm ab: Kern und Stadt voll, nur Kleines im Hintergrund vereinfacht. Geladen wird nach Sichtfeld und Nähe, der Rest im Leerlauf; bis dahin steht der Platzhalter. `uebernehmen.ts` erzeugt das LOD1 neuer Modelle mit (`scripts/ki-modelle/optimieren.ts`).
+- **Sparmodus** (automatisch bei schwacher Hardware, `?spar=1`): Pixelverhältnis 1, ohne Schatten, kleine Bodentexturen, nur LOD1 (zusammengefasst), weniger Deko.
+- **Messung** (`scripts/shots.ts … karte`, Stand „alles“, Epoche 10): vorher 155 Zeichenaufrufe / 1,89 Mio Dreiecke; jetzt 79–184 / 0,72–1,39 Mio, Sparmodus 51–108 / 0,33–0,58 Mio. Ladegröße Grundlage + eine Epoche (alles LOD0): 4,8–13,4 MB (Epoche 2 am größten), Sparmodus „alles“ 3,5–4,2 MB.
+- Texturen nur CC0 (Poly Haven, ambientCG), Quelle je Datei in `docs/KARTE-STIL.md` („Grundlage 6.5“). Keine neuen npm-Pakete.
+- Service-Worker-Cache auf `zeitalter-v4`, damit die alten 1024-px-Modelle vom Handy verschwinden.
+- Szenario `karte`: früh, mittel (Eisenzeit), spät je bei Tag, Dämmerung und Nacht, dazu „alles“ normal und sparsam, mit Messwerten.
+- **Sim (12 h):** unverändert (Engine nicht berührt): Stillstand erste 30 min 1:15, danach 0 s; längste Lücke ohne Neuigkeit 2:00 wie in Phase 9; zwei Bots ab E4 ohne Stillstand. Tests 483/483, Build OK, Fotos 360 px hell/dunkel ohne Konsolenfehler.
+
+**Offen:**
+- Einstellung „Sparmodus“ in der Oberfläche (Claude, später); heute nur automatisch oder per `?spar=1`.
+- Phase 6.6: Mauern/Türme im neuen Look (bisher nur Materialien), Effekte (Mühlenflügel, Feuerball, Höllentor, Rauch), Gebäude am Wasser.
+- Die alte Probe `public/models/real/` (4,8 MB, Quaternius) wird nicht mehr geladen und kann weg; die Vergleichsstile `?stil=diorama|atlas|aquarell` gibt es noch.
+- Platz `s_carpentry` (Knoten `joiner`) findet sein Modell `carpentry.glb` über einen Rückfall auf die Platz-ID; `kiModelId` könnte das sauber regeln.
+- Im Stand „alles“ bleiben in der Stadt-Ansicht bis 1,4 Mio Dreiecke (volle Modelle bewusst für die Qualität); auf schwachen Handys greift der Sparmodus.
+
+### Bitte auf dem Handy testen (0.14.4)
+1. Karte öffnen: Wirkt sie jetzt realistisch (Gras, Wege, Fluss, Wald) und passt sie zu den Gebäuden?
+2. Abends/nachts öffnen: Stimmen Dämmerung und Nacht zur Uhrzeit, sind Lagerfeuer und Fenster zu sehen, ist es hell genug?
+3. Zwischen Kern, Stadt und Ring wechseln und zoomen: Sehen die Gebäude in Kern und Stadt scharf aus? Fällt der Wechsel auf die vereinfachten Modelle im Hintergrund auf?
+4. Läuft die Karte flüssig, wird das Handy warm? Zum Vergleich `karte.html?spar=1`.
+5. Wie lange dauert das erste Öffnen der Karte, und wie lange stehen Platzhalter, bis die Gebäude da sind?
+6. Fluss: Sieht das Wasser echt aus, passt das Ufer?
+7. Wald fällen lassen: Werden Stümpfe sichtbar, schrumpft der Wald?
+8. Ohne Netz (Flugmodus) noch einmal öffnen: Kommen die schon geladenen Gebäude aus dem Speicher?
 
 ## Offen / Ideen für später
 - Wellen: Der Bot hängt ohne Prestige lange um Welle 19 (2–5 h) und erreicht nach 20 h etwa Welle 59; der Gegnerschaden (×1,15/Welle) überholt die Mauer schnell. Spielbar, aber für echte Spieler beobachten.

@@ -1,74 +1,69 @@
 // 3D-Karte: eigenes Modul. Seit 0.9.3 läuft hier das Spiel weiter (Wellen-Reiter), die Bebauung zeigt den Stand beim Öffnen.
-// Runde 3, Phase 1.5: fester Bebauungsplan, nur der echte Spielstand (keine Vorschau), Versteck, Tipp springt zum Knoten.
+// Runde 3, Phase 1.5 & 6.5: fester Bebauungsplan, realistische PBR-Grundlage als Standard, Tag/Dämmerung/Nacht nach
+// echter Uhrzeit (`src/ui/daylight.ts`), priorisiertes Nachladen & LOD für KI-Modelle, Sparmodus (`?spar=1`).
 import * as THREE from 'three';
 import { MapControls } from 'three/examples/jsm/controls/MapControls.js';
 import { content } from '../data';
-import { kiModelId, mapLandscape, mapRings, mapSectors, mapSlots, riverDistance, roadDistance, type MapRingId } from '../data/map';
+import {
+  kiModelId, mapLandscape, mapRings, mapSectors, mapSlots, riverDistance, roadDistance,
+  type FillStage, type MapModel, type MapRingId,
+} from '../data/map';
 import { ages } from '../data/ages';
 import { Game } from '../engine/game';
 import { store } from '../ui/store';
 import { mountWaves } from './waves';
 import {
-  buildBridge, buildForest, buildLeyStone, buildRiver, buildSite, buildSlotModel, buildTower, buildWall, buildWallSite, buildWilds,
-  C, mat, setStyleAppearance, type Anim,
+  buildLeyStone, buildSite, buildSlotModel, buildTower, buildWall, buildWallSite,
+  C, levelScale, mat, setStyleAppearance, type Anim,
 } from './models';
 import {
   buildStyledForest, buildStyledGround, buildStyledRoads, buildStyledWilds, createStyleMaterialFactory,
   getStylePalette, isLightMode, parseMapStyle, setupStyleAtmosphere, styleGroundY,
 } from './styles';
 import {
-  buildRealForest, buildRealGround, buildRealRoads, buildRealSlotModel, buildRealWall, buildRealWilds,
-  computeDaylight, createRealMaterialFactory, isRealStyle, loadRealAssets, parseRealOptions,
-  REAL_PALETTE, realGroundY, setupRealAtmosphere, type RealAssetBundle,
-} from './real';
+  buildGrundForest, buildGrundRoadsAndGlows, buildGrundTerrain, buildGrundWall, buildGrundWilds,
+  computeDaylight, createGrundMaterialFactory, GRUND_PALETTE, grundGroundY, grundHeightAt,
+  loadGrundAssets, parseMapOptions, setupGrundAtmosphere, updateSplatMask,
+  type GrundAssets,
+} from './grund';
 import { layoutFromGame, polar, type MapLayout } from './layout';
 import { nodeLink } from './link';
 import { mergeStatic } from './merge';
-import { KiModels } from './ki';
+import { buildLowPowerLodBatch, KiModels, type KiDetail, type KiRequest } from './ki';
 import './map.css';
 
-// ── Grundgerüst ─────────────────────────────────────
+// ── Grundgerüst & Optionen ──────────────────────────
 const canvas = document.getElementById('map') as HTMLCanvasElement;
-const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
-renderer.setPixelRatio(Math.min(window.devicePixelRatio, (navigator.hardwareConcurrency ?? 8) <= 4 ? 1.5 : 2));
-renderer.shadowMap.enabled = true;
+// Schwache Handys (wenige Kerne oder wenig Speicher): automatisch Sparmodus (per ?spar=0/1 überschreibbar)
+const weak = (navigator.hardwareConcurrency ?? 8) <= 4 || ((navigator as unknown as { deviceMemory?: number }).deviceMemory ?? 8) <= 3;
+const legacyStyle = parseMapStyle(location.search); // optionaler Vergleich (?stil=diorama|atlas|aquarell)
+const mapOpts = parseMapOptions(location.search, weak);
+const lowPower = mapOpts.lowPower;
+const daylight = computeDaylight(mapOpts.hour);
+const lightMode = isLightMode();
+
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: !lowPower, powerPreference: 'high-performance' });
+renderer.setPixelRatio(lowPower ? 1 : Math.min(window.devicePixelRatio, 2));
+renderer.shadowMap.enabled = !lowPower;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 1.05;
+renderer.toneMappingExposure = 0.90;
 
 const scene = new THREE.Scene();
-// Schwache Handys (wenige Kerne oder wenig Speicher): kleinere Schattenkarte
-const weak = (navigator.hardwareConcurrency ?? 8) <= 4 || ((navigator as any).deviceMemory ?? 8) <= 3;
-const realMode = isRealStyle(location.search);
-const realOpts = realMode ? parseRealOptions(location.search, weak) : null;
-const realDaylight = realOpts ? computeDaylight(realOpts.hour) : null;
-let realAssets: RealAssetBundle | null = null;
-const activeStyle = realMode ? null : parseMapStyle(location.search);
-const lightMode = isLightMode();
-if (realMode && realOpts && realDaylight) {
-  if (realOpts.lowPower) renderer.setPixelRatio(1);
-  document.body.classList.add('stil-real', realDaylight.uiLight ? 'map-light' : 'map-dark');
-  setStyleAppearance(REAL_PALETTE, createRealMaterialFactory(realDaylight));
-  setupRealAtmosphere(realDaylight, scene, renderer, realOpts.lowPower);
-} else if (activeStyle) {
-  document.body.classList.add(`stil-${activeStyle}`, lightMode ? 'map-light' : 'map-dark');
-  setStyleAppearance(getStylePalette(activeStyle, lightMode), createStyleMaterialFactory(activeStyle, lightMode));
-  setupStyleAtmosphere(activeStyle, lightMode, scene, renderer, weak);
+let grundAssets: GrundAssets | null = null;
+const staticAnims: Anim[] = [];
+
+if (legacyStyle) {
+  document.body.classList.add(`stil-${legacyStyle}`, lightMode ? 'map-light' : 'map-dark');
+  setStyleAppearance(getStylePalette(legacyStyle, lightMode), createStyleMaterialFactory(legacyStyle, lightMode));
+  setupStyleAtmosphere(legacyStyle, lightMode, scene, renderer, lowPower);
+  scene.add(buildStyledGround(legacyStyle, lightMode, staticAnims));
 } else {
-  const SKY = 0xbcd3dc;
-  scene.background = new THREE.Color(SKY);
-  scene.fog = new THREE.Fog(SKY, 220, 420);
-  scene.add(new THREE.HemisphereLight(0xfff4e0, 0x5a6b4a, 1.6));
-  const sun = new THREE.DirectionalLight(0xfff1d6, 2.4);
-  sun.position.set(-60, 110, 70);
-  sun.castShadow = true;
-  sun.shadow.mapSize.set(weak ? 1024 : 2048, weak ? 1024 : 2048);
-  Object.assign(sun.shadow.camera, { left: -120, right: 120, top: 120, bottom: -120, near: 10, far: 320 });
-  sun.shadow.bias = -0.0005;
-  scene.add(sun);
+  document.body.classList.add('stil-real', daylight.uiLight ? 'map-light' : 'map-dark');
+  setupGrundAtmosphere(daylight, scene, renderer, lowPower);
 }
 
-const camera = new THREE.PerspectiveCamera(42, 1, 0.5, 900);
+const camera = new THREE.PerspectiveCamera(42, 1, 0.5, 920);
 const controls = new MapControls(camera, canvas);
 controls.enableDamping = true;
 controls.dampingFactor = 0.12;
@@ -80,112 +75,17 @@ controls.screenSpacePanning = false;
 // Ein Finger verschiebt, zwei Finger zoomen und drehen – wie bei Kartenspielen üblich.
 controls.touches = { ONE: THREE.TOUCH.PAN, TWO: THREE.TOUCH.DOLLY_ROTATE };
 
-// ── Boden: drei Ringe, Berge im Osten, Umland ──────
-const M = mapLandscape.mountains;
+// ── Landschafts-Helfer ──────────────────────────────
 const angleOf = (x: number, z: number) => ((Math.atan2(x, -z) * 180) / Math.PI + 360) % 360;
-/** Höhe des Bodens: flach auf der Karte, Hügel ringsum, Berge im Osten hinter den Minen. */
-function heightAt(x: number, z: number): number {
-  const d = Math.hypot(x, z);
-  let h = d > 118 ? (Math.sin(x * 0.05) * Math.cos(z * 0.04) + 1) * Math.min(1, (d - 118) / 60) * 9 : 0;
-  const a = angleOf(x, z);
-  if (d > M.inner && a > M.from - 15 && a < M.to + 15) {
-    const edge = Math.min(1, Math.min(a - (M.from - 15), M.to + 15 - a) / 15);
-    const rise = Math.min(1, (d - M.inner) / 50);
-    h += rise * edge * M.height * (0.65 + 0.35 * Math.abs(Math.sin(x * 0.09 + z * 0.05)));
-  }
-  return h;
-}
-function buildGround() {
-  const g = new THREE.Group();
-  // Gitter statt Kreis: ein Kreis hat Fächer-Dreiecke, die als Strahlen sichtbar würden
-  const geo = new THREE.PlaneGeometry(700, 700, 140, 140);
-  geo.rotateX(-Math.PI / 2);
-  const pos = geo.attributes.position;
-  const colors: number[] = [];
-  const col = new THREE.Color();
-  for (let i = 0; i < pos.count; i++) {
-    const x = pos.getX(i), z = pos.getZ(i);
-    const d = Math.hypot(x, z);
-    const h = heightAt(x, z);
-    pos.setY(i, h);
-    const base = h > 12 ? 0x8a8478 : h > 6 ? 0x6f7a5a : d < 26 ? 0x8aa65a : d < 58 ? 0x7c9d4e : d < 112 ? 0x6f9a48 : 0x5f8a42;
-    col.setHex(base).offsetHSL(0, 0, (Math.sin(x * 0.3) * Math.cos(z * 0.27)) * 0.025);
-    colors.push(col.r, col.g, col.b);
-  }
-  geo.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
-  geo.computeVertexNormals();
-  const ground = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true }));
-  ground.receiveShadow = true;
-  g.add(ground);
-  // Platz um das Hauptgebäude und Ringweg im Kern
-  const plaza = new THREE.Mesh(new THREE.CircleGeometry(8, 24), mat(0xb5a07a));
-  plaza.rotation.x = -Math.PI / 2;
-  plaza.position.y = 0.03;
-  plaza.receiveShadow = true;
-  g.add(plaza);
-  const ring = new THREE.Mesh(new THREE.RingGeometry(22.2, 23.8, 96), mat(0xa58a5c));
-  ring.rotation.x = -Math.PI / 2;
-  ring.position.y = 0.04;
-  ring.receiveShadow = true;
-  g.add(ring);
-  // Fluss im Westen
-  g.add(buildRiver(mapLandscape.river.points.map(([a, r]) => polar(a, r)), mapLandscape.river.halfWidth, staticAnims));
-  return g;
-}
-const staticAnims: Anim[] = [];
-if (!realMode) {
-  scene.add(activeStyle ? buildStyledGround(activeStyle, lightMode, staticAnims) : buildGround());
-}
-
-/** Straßenachsen: Erdwege, ab Epoche 4 gepflastert, ab Epoche 7 mit Bahn; Brücken, wo sie den Fluss kreuzen. */
-function buildRoads(paved: boolean, rail: boolean): THREE.Group {
-  const g = new THREE.Group();
-  const R = mapLandscape.roads;
-  const surface = mat(paved ? 0x9c968a : 0xa58a5c);
-  for (const a of R.axes) {
-    const gate = a === R.gate;
-    const from = gate ? 8 : 26, to = gate ? 136 : 112;
-    const len = to - from;
-    const road = new THREE.Mesh(new THREE.PlaneGeometry((gate ? R.gateHalfWidth : R.halfWidth) * 2, len), surface);
-    road.rotation.x = -Math.PI / 2;
-    road.rotation.z = -(a * Math.PI) / 180;
-    const p = polar(a, from + len / 2);
-    road.position.set(p.x, 0.035, p.z);
-    road.receiveShadow = true;
-    g.add(road);
-    if (rail && R.railAxes.includes(a)) {
-      for (const off of [-0.45, 0.45]) {
-        const t = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.12, len), mat(0x5a5650));
-        const q = polar(a, from + len / 2);
-        const n = polar(a + 90, off);
-        t.position.set(q.x + n.x, 0.1, q.z + n.z);
-        t.rotation.y = -(a * Math.PI) / 180;
-        g.add(t);
-      }
-    }
-    // Brücke über den Fluss
-    let best = { r: 0, d: Infinity };
-    for (let r = from; r < to; r += 0.5) { const p2 = polar(a, r); const d = riverDistance(p2.x, p2.z); if (d < best.d) best = { r, d }; }
-    if (best.d < mapLandscape.river.halfWidth) {
-      const b = polar(a, best.r);
-      g.add(buildBridge(b.x, b.z, a, mapLandscape.river.halfWidth * 2 + 4));
-    }
-  }
-  return g;
-}
-
-/** Freie Flächen, auf denen kein wilder Baum stehen darf (Karte, Torstraße, Fluss). */
-const avoid = (x: number, z: number) => {
+const avoidWilds = (x: number, z: number) => {
   const d = Math.hypot(x, z);
   if (d < 112) return true;
-  if (riverDistance(x, z) < mapLandscape.river.halfWidth + 3) return true;
-  if (heightAt(x, z) > 14) return true;
-  return Math.abs(angleOf(x, z) - 180) < 4;
+  if (riverDistance(x, z) < mapLandscape.river.halfWidth + 3.5) return true;
+  if (grundHeightAt(x, z) > 17.5) return true;
+  return Math.abs(angleOf(x, z) - 180) < 4.5;
 };
-if (!realMode) {
-  scene.add(activeStyle
-    ? buildStyledWilds(activeStyle, lightMode, 7, 114, 260, 900, avoid, (c) => mat(c))
-    : buildWilds(7, 114, 260, 900, avoid));
+if (legacyStyle) {
+  scene.add(buildStyledWilds(legacyStyle, lightMode, 7, 114, 260, 900, avoidWilds, (c) => mat(c)));
 }
 
 /** Mögliche Baumstandorte im Wald (fest, aus einem Startwert); Plätze, Straßen und Fluss bleiben frei. */
@@ -217,9 +117,23 @@ let anims: Anim[] = [];
 const pickables: THREE.Object3D[] = [];
 let towerTops: Array<{ pos: THREE.Vector3; ring: MapRingId }> = [];
 
+interface KiHolder {
+  group: THREE.Group;
+  key: string;
+  chunk: string;
+  pos: THREE.Vector3;
+  size: number;
+  level: number;
+  fill?: FillStage;
+  fillKind?: MapModel;
+  shown: 'placeholder' | 'lod' | 'hi';
+  want: KiDetail;
+}
+let kiHolders: KiHolder[] = [];
+let lowPowerBatch: THREE.Group | null = null;
+
 let current: MapLayout | null = null;
 const sectorColor = new Map(mapSectors.map((x) => [x.id, x.color] as const));
-/** Unsichtbarer Zylinder zum Antippen (die sichtbaren Teile werden zusammengefasst und tragen keine Platz-Daten mehr). */
 const pickMat = new THREE.MeshBasicMaterial();
 function pick(x: number, z: number, radius: number, height: number, data: Record<string, unknown>) {
   const m = new THREE.Mesh(new THREE.CylinderGeometry(radius, radius, height, 8), pickMat);
@@ -231,62 +145,161 @@ function pick(x: number, z: number, radius: number, height: number, data: Record
   return m;
 }
 function face(obj: THREE.Object3D, angle: number, radius: number) {
-  // Eingang zur Mitte (Zonen: Hütte zur Stadt hin)
   if (radius > 0) obj.rotation.y = Math.PI - (angle * Math.PI) / 180;
 }
-// KI-Modelle (Phase 6.6): Liste laden, gebaute Plätze bekommen ihr Modell, sobald es geladen ist.
+
+function disposeTree(obj: THREE.Object3D) {
+  obj.traverse((o) => {
+    const m = o as THREE.Mesh;
+    if (m.isMesh && m.geometry && !o.userData.sharedKi && !o.userData.sharedGeo) {
+      m.geometry.dispose();
+    }
+  });
+}
+
+// ── KI-Modelle: Priorisiertes Nachladen & Distanz-LOD ──
 let ki: KiModels | null = null;
 const kiOff = new URLSearchParams(location.search).get('ki') === '0';
-/** Welche KI-Dateien braucht dieser Stand? (gebaute Plätze und Türme, je Stufe) */
-function kiKeys(layout: MapLayout): string[] {
-  if (!ki) return [];
-  const keys = new Set<string>();
-  for (const s of layout.slots) if (s.status === 'built') { const k = ki.variant(kiModelId(s.def), s.tier); if (k) keys.add(k); }
-  for (const t of layout.towers) if (t.status === 'built' && t.node) { const k = ki.variant(t.node, t.tier); if (k) keys.add(k); }
-  return [...keys];
+const frustum = new THREE.Frustum();
+const projScreen = new THREE.Matrix4();
+const tmpSphere = new THREE.Sphere();
+const lastLodCam = new THREE.Vector3(Infinity, Infinity, Infinity);
+let lodCheckTimer = 0;
+
+/** Bestimmt das gewünschte KI-Detail nach projizierter Bildschirmgröße (Kern & Stadt komplett LOD0, Ring nah ebenfalls LOD0). */
+function desiredKiDetail(pos: THREE.Vector3, size: number, level: number, inView: boolean, curShown: KiHolder['shown']): KiDetail {
+  if (lowPower || !inView) return 'lod';
+  const dist = Math.max(1, camera.position.distanceTo(pos));
+  const halfFovTan = Math.tan(THREE.MathUtils.degToRad(camera.fov * 0.5));
+  const effR = Math.max(size, 3.0) * levelScale(level);
+  const screenFrac = effR / (dist * halfFovTan);
+  if (curShown === 'hi') return screenFrac < 0.041 ? 'lod' : 'hi';
+  return screenFrac >= 0.045 ? 'hi' : 'lod';
 }
-function kiLoadFor(layout: MapLayout) {
-  const keys = kiKeys(layout);
-  if (!ki || keys.every((k) => ki!.isLoaded(k))) return;
-  void ki.preload(keys).then(() => { if (current) render(current); });
+
+function rebuildLowPowerBatch() {
+  if (!lowPower) return;
+  if (lowPowerBatch) {
+    world.remove(lowPowerBatch);
+    disposeTree(lowPowerBatch);
+    lowPowerBatch = null;
+  }
+  lowPowerBatch = buildLowPowerLodBatch(world, kiHolders);
+  world.add(lowPowerBatch);
+}
+
+/**
+ * Aktualisiert alle KI-Platzhalter im Bestand (ohne Neuaufbau der ganzen Szene):
+ * - Bestimmt je Platz nach projizierter Bildschirmgröße das gewünschte Detail (`hi` nah/groß, `lod` fern/klein oder Sparmodus).
+ * - Fordert fehlende Modelle mit Priorität an (im Sichtfeld + nah zuerst, Rest im Leerlauf).
+ * - Tauscht geladene Modelle direkt im Holder aus; im Sparmodus werden alle geladenen LOD1-Gebäude je Chunk zusammengefasst.
+ */
+function syncKiHolders(force = false) {
+  if (!ki || !kiHolders.length) return;
+  if (!force && camera.position.distanceTo(lastLodCam) < 4) return;
+  lastLodCam.copy(camera.position);
+
+  camera.updateMatrixWorld();
+  projScreen.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
+  frustum.setFromProjectionMatrix(projScreen);
+
+  const requests: KiRequest[] = [];
+  let changed = false;
+  for (const h of kiHolders) {
+    const dist = camera.position.distanceTo(h.pos);
+    const inView = frustum.intersectsSphere(tmpSphere.set(h.pos, Math.max(h.size * 1.5, 4)));
+    const want = desiredKiDetail(h.pos, h.size, h.level, inView, h.shown);
+    h.want = want;
+
+    // Sichtbares & Nahes zuerst (<1000), Unsichtbares/Fernes im Leerlauf (≥1000)
+    const prio = inView ? Math.round(dist) : 1000 + Math.round(dist);
+    if (!ki.isLoaded(h.key, want)) {
+      requests.push({ key: h.key, detail: want, priority: prio });
+    }
+
+    const best = ki.bestLoaded(h.key, want);
+    if (best && best !== h.shown) {
+      const inst = ki.instance(h.key, h.size, h.level, h.fill, h.fillKind, best);
+      if (inst) {
+        for (const child of [...h.group.children]) {
+          disposeTree(child);
+          h.group.remove(child);
+        }
+        h.group.add(inst);
+        h.shown = best;
+        changed = true;
+      }
+    }
+  }
+  if (lowPower && (changed || (force && !lowPowerBatch))) rebuildLowPowerBatch();
+  if (requests.length) ki.request(requests);
 }
 
 function render(layout: MapLayout) {
   current = layout;
-  kiLoadFor(layout);
   scene.remove(world);
-  world.traverse((o) => { if ((o as THREE.Mesh).geometry) (o as THREE.Mesh).geometry.dispose(); });
+  disposeTree(world);
   world = new THREE.Group();
   anims = [...staticAnims];
   pickables.length = 0;
   towerTops = [];
-  const groundY = (x: number, z: number) => (realMode ? realGroundY(x, z) : activeStyle ? styleGroundY(activeStyle, x, z) : 0);
-  const useReal = Boolean(realMode && realAssets && realDaylight && realOpts);
-  world.add(useReal
-    ? buildRealRoads(realAssets!, realDaylight!, layout.land.paved, layout.land.rail, realOpts!.lowPower)
-    : activeStyle
-      ? buildStyledRoads(activeStyle, lightMode, layout.land.paved, layout.land.rail)
-      : buildRoads(layout.land.paved, layout.land.rail));
-  world.add(useReal
-    ? buildRealForest(realAssets!, forestSpots, Math.max(F.minShare, layout.land.forest), realOpts!.lowPower)
-    : activeStyle
-      ? buildStyledForest(activeStyle, lightMode, forestSpots, Math.max(F.minShare, layout.land.forest), (c) => mat(c))
-      : buildForest(forestSpots, Math.max(F.minShare, layout.land.forest)));
+  kiHolders = [];
+  lowPowerBatch = null;
+
+  const groundY = (x: number, z: number) => (legacyStyle ? styleGroundY(legacyStyle, x, z) : grundGroundY(x, z));
+  const useGrund = Boolean(!legacyStyle && grundAssets);
+
+  if (useGrund) {
+    updateSplatMask(grundAssets!, layout);
+    world.add(buildGrundRoadsAndGlows(grundAssets!, daylight, layout, anims));
+    world.add(buildGrundForest(grundAssets!, forestSpots, Math.max(F.minShare, layout.land.forest)));
+  } else if (legacyStyle) {
+    world.add(buildStyledRoads(legacyStyle, lightMode, layout.land.paved, layout.land.rail));
+    world.add(buildStyledForest(legacyStyle, lightMode, forestSpots, Math.max(F.minShare, layout.land.forest), (c) => mat(c)));
+  }
+
   for (const s of layout.slots) {
     if (s.status === 'hidden') continue;
     const p = polar(s.def.angle, s.def.radius);
-    const kiKey = s.status === 'built' && ki ? ki.variant(kiModelId(s.def), s.tier) : undefined;
-    const obj = s.status === 'built'
-      ? (kiKey && ki!.instance(kiKey, s.def.size, s.level, s.fill, s.def.model))
-        || (useReal && buildRealSlotModel(realAssets!, s.def.id, s.def.model, s.def.size, s.level, realDaylight!, anims))
-        || buildSlotModel(s.def.model, s.def.size, s.tier, s.level, anims, sectorColor.get(s.def.sector), s.def.age, s.fill)
-      : buildSite(s.def.size, anims);
-    const y = s.def.model === 'waterwheel' && (activeStyle === 'diorama' || realMode) ? -0.35 : groundY(p.x, p.z);
-    obj.position.set(p.x, y, p.z);
-    face(obj, s.def.angle, s.def.radius);
-    world.add(obj);
+    const y = s.def.model === 'waterwheel' ? -0.32 : groundY(p.x, p.z);
+    const kiKey = s.status === 'built' && ki
+      ? (ki.variant(kiModelId(s.def), s.tier) ?? ki.variant(s.def.id.replace(/^[ksr]_/, ''), s.tier))
+      : undefined;
+
+    if (s.status === 'built' && kiKey && ki) {
+      const holder = new THREE.Group();
+      holder.userData.live = true;
+      holder.position.set(p.x, y, p.z);
+      face(holder, s.def.angle, s.def.radius);
+      const want = desiredKiDetail(holder.position, s.def.size, s.level, true, 'placeholder');
+      const best = ki.bestLoaded(kiKey, want);
+      let shown: KiHolder['shown'] = 'placeholder';
+      if (best) {
+        const inst = ki.instance(kiKey, s.def.size, s.level, s.fill, s.def.model, best);
+        if (inst) { holder.add(inst); shown = best; }
+      }
+      if (shown === 'placeholder') {
+        holder.add(buildSlotModel(s.def.model, s.def.size, s.tier, s.level, anims, sectorColor.get(s.def.sector), s.def.age, s.fill));
+      }
+      world.add(holder);
+      kiHolders.push({
+        group: holder, key: kiKey,
+        chunk: s.def.ring === 'kern' ? 'kern' : `${s.def.ring}:${s.def.sector}`,
+        pos: holder.position.clone(),
+        size: s.def.size, level: s.level, fill: s.fill, fillKind: s.def.model,
+        shown, want,
+      });
+    } else {
+      const obj = s.status === 'built'
+        ? buildSlotModel(s.def.model, s.def.size, s.tier, s.level, anims, sectorColor.get(s.def.sector), s.def.age, s.fill)
+        : buildSite(s.def.size, anims);
+      obj.position.set(p.x, y, p.z);
+      face(obj, s.def.angle, s.def.radius);
+      world.add(obj);
+    }
     pick(p.x, p.z, s.def.size, 6, { slot: s });
   }
+
   if (layout.land.ley) {
     for (const id of mapLandscape.ley.slots) {
       const def = mapSlots.find((x) => x.id === id);
@@ -297,32 +310,65 @@ function render(layout: MapLayout) {
       world.add(stone);
     }
   }
+
   for (const w of layout.walls) {
     if (w.status === 'hidden') continue;
     const obj = w.status === 'built'
-      ? (useReal ? buildRealWall(realAssets!, w.radius, w.material, w.level, realOpts!.lowPower) : buildWall(w.radius, w.material, w.level, w.details, anims))
+      ? (useGrund ? buildGrundWall(grundAssets!, w.radius, w.material, w.level, w.details, anims) : buildWall(w.radius, w.material, w.level, w.details, anims))
       : buildWallSite(w.radius);
     obj.position.y = groundY(0, w.radius);
     world.add(obj);
-    const gate = polar(180, w.radius); // das Tor ist antippbar
+    const gate = polar(180, w.radius);
     pick(gate.x, gate.z, 3.4, 6, { wall: w });
   }
+
   for (const t of layout.towers) {
     if (t.status === 'hidden') continue;
     const p = polar(t.angle, t.radius);
+    const y = groundY(p.x, p.z);
     const kiTower = t.status === 'built' && ki && t.node ? ki.variant(t.node, t.tier) : undefined;
-    const tower = t.status === 'built'
-      ? (kiTower && ki!.instance(kiTower, 1.8, t.level)) || buildTower(t.node, t.tier, t.level, anims)
-      : buildSite(1.8, anims);
-    tower.position.set(p.x, groundY(p.x, p.z), p.z);
-    world.add(tower);
+
+    if (t.status === 'built' && kiTower && ki) {
+      const holder = new THREE.Group();
+      holder.userData.live = true;
+      holder.position.set(p.x, y, p.z);
+      const want = desiredKiDetail(holder.position, 1.8, t.level, true, 'placeholder');
+      const best = ki.bestLoaded(kiTower, want);
+      let shown: KiHolder['shown'] = 'placeholder';
+      if (best) {
+        const inst = ki.instance(kiTower, 1.8, t.level, undefined, undefined, best);
+        if (inst) { holder.add(inst); shown = best; }
+      }
+      if (shown === 'placeholder') {
+        holder.add(buildTower(t.node, t.tier, t.level, anims));
+      }
+      world.add(holder);
+      kiHolders.push({
+        group: holder, key: kiTower,
+        chunk: `${t.ring}:q${Math.floor((((t.angle % 360) + 360) % 360) / 90)}`,
+        pos: holder.position.clone(),
+        size: 1.8, level: t.level, shown, want,
+      });
+    } else {
+      const tower = t.status === 'built' ? buildTower(t.node, t.tier, t.level, anims) : buildSite(1.8, anims);
+      tower.position.set(p.x, y, p.z);
+      world.add(tower);
+    }
     pick(p.x, p.z, 1.9, 9, { tower: t });
-    if (t.status === 'built') towerTops.push({ pos: new THREE.Vector3(p.x, 6 + groundY(p.x, p.z), p.z), ring: t.ring });
+    if (t.status === 'built') towerTops.push({ pos: new THREE.Vector3(p.x, 6 + y, p.z), ring: t.ring });
   }
+
   scene.add(world);
-  world.traverse((o) => { const m = o as THREE.Mesh; if (m.isMesh) { m.castShadow = m.castShadow !== false; m.receiveShadow = true; } });
+  world.traverse((o) => {
+    const m = o as THREE.Mesh;
+    if (m.isMesh) {
+      m.castShadow = !lowPower && m.castShadow !== false;
+      m.receiveShadow = true;
+    }
+  });
   mergeStatic(world);
   updateHud(layout);
+  syncKiHolders(true);
 }
 
 // ── Kamera: drei Zoomstufen ─────────────────────────
@@ -335,12 +381,19 @@ const focus = new THREE.Vector3();
 let tween: { from: THREE.Vector3; to: THREE.Vector3; tFrom: THREE.Vector3; tTo: THREE.Vector3; t: number } | null = null;
 function goTo(ring: MapRingId, instant = false) {
   const v = VIEWS[ring];
-  const az = Math.PI * 0.12; // leicht von Südwesten, damit die Häuser Tiefe haben
+  const az = Math.PI * 0.12;
   const phi = Math.PI * v.polar;
   const to = new THREE.Vector3(Math.sin(phi) * Math.sin(az) * v.dist, Math.cos(phi) * v.dist, Math.sin(phi) * Math.cos(az) * v.dist);
   const tTo = new THREE.Vector3(0, 0, ring === 'kern' ? 2 : 0).add(focus);
   focus.set(0, 0, 0);
-  if (instant) { camera.position.copy(to); controls.target.copy(tTo); controls.update(); setActiveChip(ring); return; }
+  if (instant) {
+    camera.position.copy(to);
+    controls.target.copy(tTo);
+    controls.update();
+    setActiveChip(ring);
+    syncKiHolders(true);
+    return;
+  }
   tween = { from: camera.position.clone(), to, tFrom: controls.target.clone(), tTo, t: 0 };
   setActiveChip(ring);
 }
@@ -378,7 +431,6 @@ function showInfo(obj: THREE.Object3D | null) {
     if (slot.status === 'site') body = `Baustelle im ${where}. Freigeschaltet, aber noch nicht gebaut.`;
     else body = node ? `${where} · ${stage(n, slot.tier, slot.level)}` : `${where} · ${ages[slot.tier - 1]?.name ?? ''}`;
   } else if (tower) {
-    // Runde 3, Phase 8: Der Tipp springt zum Turmplatz (Typ steht im Namen)
     const n = nodeDef(tower.slot ?? tower.node);
     node = tower.slot ?? tower.node;
     place = tower.id;
@@ -412,33 +464,34 @@ canvas.addEventListener('pointerup', (e) => {
   showInfo(o);
 });
 
-// Nur der eigene Spielstand (Runde 3, Phase 1.5: keine Vorschau-Modi mehr). Ohne Spielstand: Hauptgebäude und Landschaft.
-// Spielerwunsch 0.9.3: Der Store lädt den Stand (samt Migration) und lässt ihn auf der Karte weiterlaufen.
+// ── Spielstand, Grundlage & KI-Modelle laden ────────
 const game: Game | null = store.hasSave ? store.game : null;
 $('#empty').hidden = !!game;
 const initialLayout = layoutFromGame(game ?? new Game(content));
-let realReady: Promise<void> = Promise.resolve();
-if (realMode && realOpts && realDaylight) {
-  realReady = loadRealAssets(renderer, realDaylight, realOpts.lowPower).then((bundle) => {
-    realAssets = bundle;
-    scene.add(buildRealGround(bundle, realDaylight, staticAnims, realOpts.lowPower));
-    scene.add(buildRealWilds(bundle, 7, 114, 260, 900, avoid, realOpts.lowPower));
-    render(current ?? initialLayout);
-    if (import.meta.env?.DEV) (window as any).__map.realBytes = bundle.loadedBytes;
-  });
-} else {
-  render(initialLayout);
-}
-if (!kiOff) {
-  void KiModels.open().then((k) => {
-    ki = k;
-    if (k.count) kiLoadFor(current ?? initialLayout);
-    if (import.meta.env?.DEV) (window as any).__map.ki = k;
-  });
-}
 
-// Füllstände der Lager (Spielerwunsch 15.12.2026): Das Spiel läuft auf der Karte weiter; ändert sich eine Füllstufe,
-// wird die Karte neu aufgebaut (höchstens alle 5 Sekunden, nur bei echter Änderung).
+const grundReady: Promise<void> = legacyStyle
+  ? Promise.resolve()
+  : loadGrundAssets(renderer, lowPower).then((assets) => {
+      grundAssets = assets;
+      setStyleAppearance(GRUND_PALETTE, createGrundMaterialFactory(assets, daylight));
+      scene.add(buildGrundTerrain(assets, daylight, staticAnims));
+      scene.add(buildGrundWilds(assets, 7, 114, 265, 900, avoidWilds));
+      render(current ?? initialLayout);
+    });
+
+const kiReady: Promise<void> = kiOff
+  ? Promise.resolve()
+  : KiModels.open().then((k) => {
+      k.setCastShadow(!lowPower);
+      ki = k;
+      k.onUpdate(() => syncKiHolders(true));
+      if (k.count && current) render(current);
+      if (import.meta.env?.DEV) (window as unknown as { __map: Record<string, unknown> }).__map.ki = k;
+    });
+
+if (legacyStyle) render(initialLayout);
+
+// Füllstände der Lager: ändert sich eine Füllstufe, Karte neu aufbauen (höchstens alle 5 s)
 const fillSig = (l: MapLayout) => l.slots.map((s) => s.fill ?? '').join(',');
 if (game) {
   setInterval(() => {
@@ -458,9 +511,7 @@ function focusSlot(id: string) {
   if (obj) showInfo(obj);
 }
 
-// ── Echte Welle (Wellen-Tafel): Gegner aus dem laufenden Kampf, aus ihrer Richtung, Türme schießen ──
-// Runde 3, Phase 8: Jeder Gegner auf der Karte folgt einem Gegner des echten Kampfes (Richtung, Abstand zur vordersten
-// stehenden Mauer, Leben). Höchstens 24 werden gezeigt, die übrigen kommen nach, wenn vordere fallen.
+// ── Echte Welle (Wellen-Tafel): Gegner aus dem laufenden Kampf, Türme schießen ──
 interface Foe { mesh: THREE.Group; idx: number; hp: number; angle: number; r: number; jitter: number }
 interface Shot { mesh: THREE.Mesh; from: THREE.Vector3; foe: Foe; t: number }
 const foes: Foe[] = [];
@@ -468,7 +519,6 @@ const shots: Shot[] = [];
 const arrowGeo = new THREE.CylinderGeometry(0.08, 0.08, 1.4, 4);
 arrowGeo.rotateX(Math.PI / 2);
 const FOE_MAX = 24;
-/** Meter im Kampf → Karteneinheiten (die Kampfstrecke ist länger als der Platz vor der Mauer). */
 const DIST_SCALE = 0.45;
 function makeFoe(idx: number, flying: boolean, boss: boolean): Foe {
   const m = new THREE.Group();
@@ -479,9 +529,8 @@ function makeFoe(idx: number, flying: boolean, boss: boolean): Foe {
   m.add(head);
   if (boss) m.scale.setScalar(1.6);
   m.userData.fly = flying ? 6 : 0;
-  m.traverse((o) => (o.castShadow = true));
+  m.traverse((o) => (o.castShadow = !lowPower));
   scene.add(m);
-  // feste Streuung je Gegner (kein Zufall nötig: nur Optik)
   return { mesh: m, idx, hp: 1, angle: 180, r: 110, jitter: ((idx * 37) % 23) - 11 };
 }
 function syncFoes() {
@@ -514,13 +563,12 @@ mountWaves($('#waves'), (start) => {
   if (start) {
     focused = false;
     syncFoes();
-  } else for (const f of foes) f.hp = 0; // Kampf vorbei: übrige Gegner verschwinden
+  } else for (const f of foes) f.hp = 0;
 });
 let fireCd = 0;
 function stepWave(dt: number) {
   syncFoes();
   if (foes.length && !focused) {
-    // Blick auf die Seite, von der die meisten Gegner kommen
     focused = true;
     const a = foes[0].angle;
     const p = polar(a, 45);
@@ -529,7 +577,6 @@ function stepWave(dt: number) {
   }
   for (const f of foes) {
     const p = polar(f.angle, f.r);
-    // weich zur echten Lage gleiten
     f.mesh.position.x += (p.x - f.mesh.position.x) * Math.min(1, dt * 4);
     f.mesh.position.z += (p.z - f.mesh.position.z) * Math.min(1, dt * 4);
     f.mesh.position.y = (f.mesh.userData.fly ?? 0) + Math.abs(Math.sin(performance.now() / 120 + f.idx)) * 0.25;
@@ -579,7 +626,9 @@ resize();
 goTo('kern', true);
 setActiveChip('kern');
 const wanted = new URLSearchParams(location.search).get('slot');
-if (wanted) focusSlot(wanted);
+if (wanted) {
+  void Promise.all([grundReady, kiReady]).then(() => focusSlot(wanted));
+}
 
 const clock = new THREE.Clock();
 renderer.setAnimationLoop(() => {
@@ -593,8 +642,12 @@ renderer.setAnimationLoop(() => {
     if (tween.t >= 1) tween = null;
   }
   controls.update();
-  // Karte nicht aus dem Blick schieben
   if (controls.target.length() > 120) controls.target.setLength(120);
+  lodCheckTimer += dt;
+  if (lodCheckTimer >= 0.18) {
+    lodCheckTimer = 0;
+    syncKiHolders(false);
+  }
   for (const a of anims) a(t, dt);
   stepWave(dt);
   renderer.render(scene, camera);
@@ -613,5 +666,20 @@ function setCamera(pos: [number, number, number], target: [number, number, numbe
   camera.position.set(pos[0], pos[1], pos[2]);
   controls.target.set(target[0], target[1], target[2]);
   controls.update();
+  syncKiHolders(true);
 }
-if (import.meta.env?.DEV) (window as any).__map = { goTo, setCamera, render, renderer, layoutFromGame, focusSlot, screenOf, Game, content, ready: realReady, realBytes: 0 };
+async function waitReady() {
+  await Promise.all([grundReady, kiReady]);
+  syncKiHolders(true);
+  if (ki) await ki.waitForIdle();
+  syncKiHolders(true);
+}
+if (import.meta.env?.DEV) {
+  (window as unknown as { __map: Record<string, unknown> }).__map = {
+    goTo, setCamera, render, renderer, layoutFromGame, focusSlot, screenOf, Game, content,
+    ready: Promise.all([grundReady, kiReady]),
+    waitReady,
+    daylight,
+    lowPower,
+  };
+}

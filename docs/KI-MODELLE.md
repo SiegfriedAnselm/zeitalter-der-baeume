@@ -483,16 +483,24 @@ npx tsx scripts/ki-modelle/uebernehmen.ts --quelle .tmp/ki-roh --ziel public/mod
 
 Das Skript:
 - zentriert jedes Modell auf `(0, 0)` und stellt es exakt auf den Boden (`y = 0`),
-- vereinfacht die Dreiecke auf das Ziel aus `gebaeude.json` (6.000–14.000 Dreiecke je nach Größe),
-- verkleinert Texturen auf max. 1024 px und komprimiert sie als **WebP** (direkt von Three.js & allen Mobilbrowsern ohne Extra-Decoder ladbar!) oder optional **KTX2**,
-- packt die Geometrie mit **Meshopt** (`EXT_meshopt_compression`),
-- gibt eine übersichtliche Tabelle (Vorher/Nachher KB, Dreiecke, Status) aus.
+- vereinfacht die Dreiecke auf das Ziel aus `gebaeude.json` (6.000–14.000 Dreiecke je nach Größe bzw. den Wert aus dem PC-Manifest),
+- verkleinert Texturen auf max. **512 px** und komprimiert sie als **WebP** (Qualität 78, direkt von Three.js & allen Mobilbrowsern ohne Extra-Decoder ladbar!) oder optional **KTX2**,
+- packt die Geometrie mit **Meshopt** (`EXT_meshopt_compression`, 12/8/11-Bit Quantisierung),
+- erzeugt für jedes übernommene Modell automatisch das passende **LOD1** unter `<ziel>/lod/<id>.glb` (~4.000 Dreiecke, ~24 KB, optional abschaltbar per `--ohne-lod`),
+- gibt eine übersichtliche Tabelle (Vorher, LOD0, LOD1, Dreiecke, Status) aus.
 
-### Was das Spiel daraus macht (seit 0.14.2)
+### Was das Spiel daraus macht (seit 0.14.2, erweitert in Phase 6.5)
 
-- `uebernehmen.ts` schreibt zusätzlich `public/models/ki/modelle.json` mit allen Modellen im Zielordner.
-- Die Karte (`src/map3d/ki.ts`) lädt daraus nur, was gerade gebaut steht, und stellt es auf seinen Platz: Vorderseite (glTF +Z) zur Stadtmitte, Größe passend zum Platz und Level. Fehlt ein Modell, steht das bisherige Grundformen-Modell.
-- Steht ein Modell falsch herum oder wirkt zu groß/klein, in `modelle.json` beim Modell z. B. `{ "drehung": 90, "groesse": 0.85 }` eintragen. Diese Werte bleiben beim nächsten Übernehmen erhalten.
+- `uebernehmen.ts` schreibt zusätzlich `public/models/ki/modelle.json` mit allen Modellen im Zielordner sowie `"lod": "lod/"`.
+- **Nachoptimierung & LOD1-Neuaufbau (`scripts/ki-modelle/optimieren.ts`):**
+  ```bash
+  # Alle Modelle in public/models/ki/ nachoptimieren (Meshopt 12/8/11-Bit, UV-treu) und LOD1 unter lod/ neu erzeugen:
+  npx tsx scripts/ki-modelle/optimieren.ts --quelle public/models/ki --ziel public/models/ki
+  ```
+  - **LOD0 (`public/models/ki/<id>.glb`):** 100 % UV-treu mit 512 px WebP + Meshopt (Ø 338 KB, alle 215 Modelle zusammen 71,0 MB statt 129,0 MB; jede einzelne Epoche samt Grundlage klar unter 15 MB).
+  - **LOD1 (`public/models/ki/lod/<id>.glb`):** Bäckt die BaseColor-Textur mit 3×3-Gutter-Filter linear in `COLOR_0`, übernimmt die echte Durchschnitts-Rauheit/Metalligkeit, verschweißt UV-Naht-Vertices nach Position zu einem wasserdichten Netz und vereinfacht mit `MeshoptSimplifier.simplifyWithAttributes` (ohne `simplifySloppy`) auf ~3.900 Dreiecke (Ø 24 KB, alle 215 Modelle zusammen 5,11 MB).
+- Die Karte (`src/map3d/ki.ts`, `src/map3d/main.ts`) lädt nur gebaute Plätze, priorisiert nach Sichtfeld und Kamera-Nähe (Rest im Leerlauf) und wählt LOD0/LOD1 nach **projizierter Bildschirmgröße**: in den Ansichten **Kern** und **Stadt** sowie im nahen Vordergrund der **Ring**-Ansicht stehen alle sichtbaren Gebäude in LOD0; nur wirklich kleine/ferne Gebäude im Hintergrund der Ring-Ansicht sowie der **Sparmodus (`?spar=1`)** nutzen LOD1. **Fehlt ein LOD1**, fällt `ki.ts` automatisch und nahtlos auf **LOD0** zurück. Im Sparmodus werden alle geladenen LOD1-Gebäude je räumlichem Chunk in ein gemeinsames Material zusammengefasst.
+- Steht ein Modell falsch herum oder wirkt zu groß/klein, in `modelle.json` beim Modell z. B. `{ "drehung": 90, "groesse": 0.85 }` eintragen. Diese Werte bleiben beim nächsten Übernehmen und Optimieren erhalten.
 - Stufen-Varianten heißen `<id>_s2.glb` / `<id>_s3.glb` und werden ab der passenden Stufe genommen.
 - Zum Vergleich ohne KI-Modelle: `karte.html?ki=0`.
 
