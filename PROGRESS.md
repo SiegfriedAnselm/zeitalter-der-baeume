@@ -1782,7 +1782,9 @@ Rest der Phase (Punkte 2, 3, 6); Gemini/Antigravity hat gebaut (2 Runden), Claud
 - Stufe 6: 11 Meshes / 27.600 Dreiecke; Karte `?bau=1` +8 Zeichenaufrufe (Kern 84, Stadt 92, Ring 108); keine neuen Texturen. Holzfäller, Schmiede, Dom, Rechenzentrum unverändert.
 - Vergleich je Stufe (Vorlage | KI-Modell | Ergebnis): `docs/probe-bau/vergleich-halle-1.png` … `-6.png`.
 
-**Offen:** Vorlage für Stufe 6 fehlt (Nano-Banana-Limit, HTTP 429); Stufe 6 ist ohne Vorlage gebaut. Stufe 1 wirkt im großen Erdhof eher klein. Das KI-Modell `hall.glb` gibt es nur in einer Stufe.
+**Nachtrag 0.14.10:** Vorlage 6 nachgeholt, Stufe 6 daran angeglichen (Walmdach rundum, weiter Arkadenhof mit Brunnen, Loggia, Glockengeschoss über der Uhr; 11 Meshes / 36.100 Dreiecke, Zeichenaufrufe unverändert). Vergleich: `docs/probe-bau/vergleich-halle-6.png`.
+
+**Offen:** Stufe 1 wirkt im großen Erdhof eher klein. Das KI-Modell `hall.glb` gibt es nur in einer Stufe.
 
 ### Bitte auf dem Handy testen (0.14.9)
 1. `karte.html?bau=1`: Steht das Hauptgebäude passend zu deiner Epoche in der Mitte?

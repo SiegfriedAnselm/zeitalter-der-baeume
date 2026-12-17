@@ -12,6 +12,16 @@ export interface ChangelogEntry {
 
 export const changelog: ChangelogEntry[] = [
   {
+    version: '0.14.10',
+    date: '17.12.2026',
+    title: 'Probe: der Renaissance-Palazzo, feiner',
+    points: [
+      'Das Hauptgebäude der Renaissance hat jetzt ein umlaufendes Walmdach, einen weiten Arkadenhof mit Brunnen und eine Loggia mit Balkon zum Hauptplatz.',
+      'Der Uhrturm trägt über der Uhr ein offenes Glockengeschoss und eine Kupferkuppel.',
+      'Zu sehen nur mit ?bau=1. Dein Spielstand bleibt erhalten.',
+    ],
+  },
+  {
     version: '0.14.9',
     date: '17.12.2026',
     title: 'Probe: das Hauptgebäude wächst mit der Epoche',

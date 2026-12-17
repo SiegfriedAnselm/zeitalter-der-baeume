@@ -9,7 +9,7 @@ import * as THREE from 'three';
 import type { DaylightState } from '../grund';
 import { live, type Anim } from '../models';
 import { addClockTowerHands, addFlickeringFire, addFlickeringFires, addWavingBanner, addWavingBanners } from './effekte';
-import { BauKit, hash01 } from './kit';
+import { applyTriplanarUV, BauKit, hash01 } from './kit';
 
 export type BauBuildingId = 'holzfaeller' | 'schmiede' | 'dom' | 'rechenzentrum' | 'halle';
 
@@ -1890,201 +1890,479 @@ function buildHalleStage5(kit: BauKit, daylight: DaylightState, anims: Anim[]): 
   return g;
 }
 
-/** Stufe 6 (Renaissance, gilt auch für Stufe > 6): Palazzo mit Arkadenhof, Uhrturm mit Laterne, Pilastern, Gesimsen & Balkon. */
+/** Stufe 6 (Renaissance, gilt auch für Stufe > 6): Palazzo mit Arkadenhof, Uhrturm mit Glockengeschoss & Laterne, Pilastern, Gesimsen & Balkon. */
 function buildHalleStage6(kit: BauKit, daylight: DaylightState, anims: Anim[]): THREE.Group {
   const g = new THREE.Group();
   const mul = { mullionMat: 'limestoneTrim' as const, mullionTint: 0x26292e, mullionShadow: true };
 
-  // 1. Repräsentative abgefast-quadratische Stein-Terrasse (r_Ecke = hypot(7.25, 4.85) = 8,72 m < 9 m!)
-  const plazaH = 0.28;
-  kit.plazaSlab(g, { w: 14.5, d: 14.5, h: plazaH + 0.16, bevel: 2.40, y: -0.16, mat: 'ashlar', curb: true, uv: 2.2 });
-  // 4 gepflasterte Zufahrts-Podeste zu den 4 Straßenachsen (bis z/x = ±8,62 m)
+  // 1. Sauberer Renaissance-Steinsockel bündig unter dem Palazzo + gepflasterte Zufahrts-Podeste zu allen 4 Straßen
+  const outerHalf = 6.08; // 12,16 × 12,16 m (Traufecke bei 6,28 → r = 8,88 m < 9,0 m, volle 100 %-Skalierung!)
+  const courtHalf = 4.18; // Sehr weiter, sonniger Arkadenhof (8,36 × 8,36 m → Arkaden & Brunnen voll sichtbar!)
+  const wingD = outerHalf - courtHalf; // 1,90 m elegante Flügeltiefe (wie in der Vorlage!)
+  const gfH = 2.24; // Erdgeschoss (stately horizontale Renaissance-Proportionen)
+  const pfH = 2.26; // Piano Nobile (Obergeschoss)
+  const totalH = gfH + pfH; // 4,50 m einheitliche Renaissance-Traufhöhe rundum
+  const plazaH = 0.26;
+  const y0 = plazaH;
+  const midCornY = y0 + gfH;
+  const eavesY = y0 + totalH;
+
+  // Grundsockel (unter Palazzo + Innenhofboden)
+  kit.plazaSlab(g, {
+    w: outerHalf * 2 + 0.28,
+    d: outerHalf * 2 + 0.28,
+    h: plazaH + 0.16,
+    bevel: 0.14,
+    y: -0.16,
+    mat: 'ashlar',
+    curb: true,
+    uv: 2.1,
+  });
+  // 4 saubere Eingangs-Podeste bündig zu den 4 Straßenachsen
   for (const [ax, az, aw, ad] of [
-    [0, 7.88, 4.3, 1.40],
-    [0, -7.88, 2.9, 1.40],
-    [7.88, 0, 1.40, 2.9],
-    [-7.88, 0, 1.40, 2.9],
+    [0, outerHalf + 1.32, 5.10, 2.38],
+    [0, -(outerHalf + 0.88), 2.70, 1.50],
+    [outerHalf + 0.88, 0, 1.50, 2.70],
+    [-(outerHalf + 0.88), 0, 1.50, 2.70],
   ] as const) {
-    kit.plazaSlab(g, { w: aw, d: ad, h: plazaH + 0.10, bevel: 0.16, y: -0.10, x: ax, z: az, mat: 'ashlar', curb: true, uv: 2.0 });
+    kit.plazaSlab(g, { w: aw, d: ad, h: plazaH + 0.10, bevel: 0.10, y: -0.10, x: ax, z: az, mat: 'ashlar', curb: false, uv: 2.0 });
   }
 
-  // 2. Vierflügeliger Renaissance-Palazzo (12,0 × 12,0 m, Ecken r = 8,49 m) um einen weiten offenen Arkadenhof (7,64 × 7,64 m)!
-  const outerHalf = 6.0;
-  const courtHalf = 3.82;
-  const wingD = outerHalf - courtHalf; // 2,18 m elegante Flügeltiefe → sonniger, weit sichtbarer Arkadenhof!
-  const gfH = 2.65; // Erdgeschoss (Arkaden-Höhe)
-  const pfH = 2.85; // Piano Nobile (Obergeschoss)
-  const totalH = gfH + pfH; // 5,50 m Traufhöhe der Seiten-/Vorderflügel
-  const rearExtraH = 1.05; // Hinterer Haupt-Saalbau (Kern aus Stufe 5) ragt repräsentativ höher auf!
-  const y0 = plazaH;
+  // 2. Weiter, sonniger Arkadenhof (offene Rundbogen-Arkaden im EG + dunkler Kreuzgang + Brunnen)
+  const courtSpan = courtHalf * 2; // 8,36 m
+  const towerW = 3.04;
+  const towerZ = -4.52; // bündig im Nordflügel, ragt ~1,18 m in den Hof → lässt Platz für den zentralen Hofbrunnen!
+  const towerFrontZ = towerZ + towerW * 0.5; // -3,00 m
 
-  // 2a. Offene Arkaden-Erdgeschosse an allen 4 Seiten des sonnigen Innenhofs (Arkadenhof!)
-  const courtSpan = courtHalf * 2; // 7,64 m
-  const arcadeSides: Array<[number, number, number]> = [
-    [0, -courtHalf + 0.18, 0],           // Nord-Arkade (schaut nach +Z in den Hof)
+  // Süd-, Ost- & West-Arkade mit je 5 schlanken Rundbögen + tief schattigem Kreuzgang dahinter
+  const fullArcadeSides: Array<[number, number, number]> = [
     [0, courtHalf - 0.18, Math.PI],      // Süd-Arkade (schaut nach -Z in den Hof)
     [-courtHalf + 0.18, 0, Math.PI / 2], // West-Arkade (schaut nach +X in den Hof)
     [courtHalf - 0.18, 0, -Math.PI / 2], // Ost-Arkade (schaut nach -X in den Hof)
   ];
-  for (const [ax, az, ry] of arcadeSides) {
-    kit.arcadeRow(g, { w: courtSpan, h: gfH, depth: 0.42, bays: 3, x: ax, y: y0, z: az, ry, wallMat: 'ashlar', trimMat: 'limestoneTrim' });
-    // Dunkle schattige Gewölbe-Tiefe + warmes Eingangslicht im Arkadengang (nachts warm sichtbar!)
-    kit.box(g, courtSpan - 0.65, gfH - 0.28, 0.14, 'glassWarm', {
-      x: ax - Math.sin(ry) * 0.85,
-      y: y0 + 0.14,
-      z: az - Math.cos(ry) * 0.85,
+  for (const [ax, az, ry] of fullArcadeSides) {
+    kit.arcadeRow(g, {
+      w: courtSpan,
+      h: gfH,
+      depth: 0.36,
+      bays: 5,
+      x: ax,
+      y: y0,
+      z: az,
       ry,
+      wallMat: 'ashlar',
+      trimMat: 'limestoneTrim',
+      uv: 1.8,
+    });
+    // Schattige Rückwand des Arkadengangs (0,78 m zurückgesetzt → plastische Tiefe am Tag!)
+    const bx = ax - Math.sin(ry) * 0.78;
+    const bz = az - Math.cos(ry) * 0.78;
+    kit.box(g, courtSpan - 0.40, gfH - 0.10, 0.18, 'ashlar', {
+      x: bx,
+      y: y0,
+      z: bz,
+      ry,
+      tint: 0x332c24,
+      baseDark: 0.55,
+      topDark: 0.68,
+    });
+    // Dezente warm beleuchtete Kreuzgang-Türöffnungen im Hintergrund (nachts warmes Licht aus dem Hof!)
+    for (const off of [-2.4, 0, 2.4]) {
+      const tx = Math.cos(ry) * off;
+      const tz = -Math.sin(ry) * off;
+      kit.box(g, 0.68, 1.28, 0.06, 'glassWarm', {
+        x: bx + Math.sin(ry) * 0.10 + tx,
+        y: y0 + 0.14,
+        z: bz + Math.cos(ry) * 0.10 + tz,
+        ry,
+        shadow: false,
+      });
+    }
+  }
+  // Nord-Arkade links & rechts neben dem in den Hof vortretenden Uhrturm (je 2 schlanke Bögen)
+  const northSideSpan = courtHalf - towerW * 0.5 + 0.08; // 2,74 m je Seite
+  for (const sx of [-1, 1] as const) {
+    const cx = sx * (towerW * 0.5 + northSideSpan * 0.5 - 0.04);
+    kit.arcadeRow(g, {
+      w: northSideSpan,
+      h: gfH,
+      depth: 0.34,
+      bays: 2,
+      x: cx,
+      y: y0,
+      z: -courtHalf + 0.17,
+      ry: 0,
+      wallMat: 'ashlar',
+      trimMat: 'limestoneTrim',
+      uv: 1.8,
+    });
+    kit.box(g, northSideSpan - 0.20, gfH - 0.10, 0.18, 'ashlar', {
+      x: cx,
+      y: y0,
+      z: -courtHalf - 0.62,
+      tint: 0x332c24,
+      baseDark: 0.55,
+      topDark: 0.68,
+    });
+    kit.box(g, 0.68, 1.24, 0.06, 'glassWarm', {
+      x: cx,
+      y: y0 + 0.14,
+      z: -courtHalf - 0.51,
       shadow: false,
     });
   }
-  // Zentrales achteckiges Renaissance-Schmuckbecken / Brunnen leicht erhöht mitten im sonnigen Arkadenhof
-  kit.cyl(g, 1.56, 1.64, 0.16, 8, 'limestoneTrim', { x: 0, y: y0, z: 0, ry: Math.PI / 8, uv: 1.8, baseDark: 0.84 });
+
+  // Sonniger achteckiger Renaissance-Hofbrunnen (100 % frei im Blickfeld mitten im weiten Arkadenhof!)
+  const ftnX = -0.40;
+  const ftnZ = -0.84;
+  kit.cyl(g, 1.48, 1.58, 0.14, 8, 'limestoneTrim', { x: ftnX, y: y0, z: ftnZ, ry: Math.PI / 8, uv: 1.8, baseDark: 0.88 });
   kit.plazaFountain(g, {
-    x: 0,
-    y: y0 + 0.16,
-    z: 0,
-    radius: 1.24,
+    x: ftnX,
+    y: y0 + 0.14,
+    z: ftnZ,
+    radius: 1.18,
     baseMat: 'ashlar',
     waterMat: 'copper',
-    waterTint: 0x225878,
+    waterTint: 0x46a2be,
     waterShadow: true,
     finialShadow: true,
   });
 
-  // 2b. Vier Palazzo-Flügel (Mauerwerk, Piano Nobile, Pilaster, gestufte Gesimse, saubere Walm-/Satteldächer ohne Eck-Überstand)
-  const midCornY = y0 + gfH;
-  const eavesY = y0 + totalH;
-  const rearEavesY = eavesY + rearExtraH;
+  // 3. Vier Palazzo-Flügel (einheitliche 2-geschossige Renaissance-Proportionen + umlaufendes 45°-Gehrungs-Walmdach)
+  const wingCenter = courtHalf + wingD * 0.5; // 5,13 m
+  const solidBackD = wingD - 0.90; // Äußerer Mauerwerks-Kern im EG hinter dem offenen Arkadengang
+  const solidCenter = outerHalf - solidBackD * 0.5;
 
-  // Nord-Hauptflügel (erhöhter Saalbau-Kern aus Stufe 5)
-  const nCenterZ = -(courtHalf + wingD * 0.5);
-  kit.box(g, outerHalf * 2, totalH + rearExtraH, wingD, 'ashlar', { y: y0, z: nCenterZ, uv: 2.0, baseDark: 0.84, topDark: 0.99 });
-  kit.cornice(g, { w: outerHalf * 2, d: wingD, h: 0.24, overhang: 0.16, y: midCornY - 0.10, z: nCenterZ, stepped: false, uv: 2.0 });
-  kit.cornice(g, { w: outerHalf * 2, d: wingD, h: 0.36, overhang: 0.26, y: rearEavesY - 0.28, z: nCenterZ, stepped: true, uv: 2.0 });
-  kit.gableRoof(g, {
-    w: wingD,
-    d: outerHalf * 2,
-    h: 1.44,
-    y: rearEavesY + 0.04,
-    z: nCenterZ,
-    ry: Math.PI / 2,
-    roofMat: 'terracottaTile',
-    trimMat: 'limestoneTrim',
-    ridgeMat: 'limestoneTrim',
-    gableFillMat: 'ashlar',
-    overhangX: 0.22,
-    overhangZ: 0.22,
-    thickness: 0.15,
-    rafters: 0,
-    uv: 1.75,
-  });
-
-  // Süd-Hauptplatzflügel (+Z, trägt den Balkon zum Hauptplatz & das repräsentative Hauptportal)
-  const sCenterZ = courtHalf + wingD * 0.5;
-  const loggiaW = 4.6;
-  const sideWingW = (outerHalf * 2 - loggiaW) * 0.5;
+  // EG-Außenmauern aller 4 Flügel (lassen die Arkadengänge zum Hof & die Südloggia frei)
+  // Nordflügel EG
+  kit.box(g, outerHalf * 2, gfH, solidBackD, 'ashlar', { y: y0, z: -solidCenter, uv: 2.0, baseDark: 0.82 });
+  // Südflügel EG (links & rechts der breiten zentralen Eingangshalle)
+  const risalitW = 4.62;
+  const southFlankW = (outerHalf * 2 - risalitW) * 0.5;
   for (const sx of [-1, 1] as const) {
-    kit.box(g, sideWingW, gfH, wingD, 'ashlar', { x: sx * (loggiaW * 0.5 + sideWingW * 0.5), y: y0, z: sCenterZ, uv: 2.0, baseDark: 0.80 });
+    kit.box(g, southFlankW, gfH, solidBackD, 'ashlar', {
+      x: sx * (risalitW * 0.5 + southFlankW * 0.5),
+      y: y0,
+      z: solidCenter,
+      uv: 2.0,
+      baseDark: 0.82,
+    });
   }
-  // Offene 3-Bogen-Eingangsloggia zum Hauptplatz (+Z)
-  kit.arcadeRow(g, { w: loggiaW, h: gfH, depth: 0.46, bays: 3, x: 0, y: y0, z: outerHalf - 0.22, wallMat: 'ashlar', trimMat: 'limestoneTrim' });
-  // Durchgehendes Obergeschoss (Piano Nobile) über die volle Südfront
-  kit.box(g, outerHalf * 2, pfH, wingD, 'ashlar', { y: midCornY, z: sCenterZ, uv: 2.0, baseDark: 0.86, topDark: 0.99 });
-  kit.cornice(g, { w: outerHalf * 2, d: wingD, h: 0.26, overhang: 0.18, y: midCornY - 0.10, z: sCenterZ, stepped: false, uv: 2.0 });
-  kit.cornice(g, { w: outerHalf * 2, d: wingD, h: 0.36, overhang: 0.26, y: eavesY - 0.28, z: sCenterZ, stepped: true, uv: 2.0 });
-  kit.gableRoof(g, {
-    w: wingD,
-    d: outerHalf * 2,
-    h: 1.24,
-    y: eavesY + 0.04,
-    z: sCenterZ,
-    ry: Math.PI / 2,
+  // Mittlere Eingangswand im Südflügel (etwas hinter der vorgelagerten 3-Bogen-Loggia)
+  kit.box(g, risalitW + 0.12, gfH, solidBackD, 'ashlar', { y: y0, z: solidCenter, uv: 2.0, baseDark: 0.78 });
+  // Ost- & Westflügel EG
+  for (const sx of [-1, 1] as const) {
+    kit.box(g, solidBackD, gfH, courtSpan + 0.16, 'ashlar', { x: sx * solidCenter, y: y0, z: 0, uv: 2.0, baseDark: 0.82 });
+  }
+
+  // Piano Nobile (durchgehendes Obergeschoss über allen 4 Flügeln)
+  kit.box(g, outerHalf * 2, pfH, wingD, 'ashlar', { y: midCornY, z: -wingCenter, uv: 2.0, baseDark: 0.86, topDark: 0.99 });
+  kit.box(g, outerHalf * 2, pfH, wingD, 'ashlar', { y: midCornY, z: wingCenter, uv: 2.0, baseDark: 0.86, topDark: 0.99 });
+  for (const sx of [-1, 1] as const) {
+    kit.box(g, wingD, pfH, courtSpan + 0.08, 'ashlar', { x: sx * wingCenter, y: midCornY, z: 0, uv: 2.0, baseDark: 0.86, topDark: 0.99 });
+  }
+
+  // Durchlaufende horizontale Renaissance-Gesimse NUR an den 4 einzelnen Flügeln (lässt den gesamten Arkadenhof 100 % offen!)
+  const wingCorniceSpecs: Array<[number, number, number, number]> = [
+    [0, -wingCenter, outerHalf * 2, wingD],   // Nordflügel
+    [0, wingCenter, outerHalf * 2, wingD],    // Südflügel
+    [-wingCenter, 0, wingD, courtSpan + 0.16], // Westflügel
+    [wingCenter, 0, wingD, courtSpan + 0.16],  // Ostflügel
+  ];
+  for (const [cx, cz, cw, cd] of wingCorniceSpecs) {
+    // Gurtgesims zwischen Erdgeschoss & Piano Nobile
+    kit.cornice(g, { w: cw, d: cd, h: 0.24, overhang: 0.15, y: midCornY - 0.10, x: cx, z: cz, stepped: false, uv: 2.0 });
+    // Kräftiges gestuftes Kranzgesims unter der Traufe (außen & zum Hof)
+    kit.cornice(g, { w: cw, d: cd, h: 0.34, overhang: 0.21, y: eavesY - 0.26, x: cx, z: cz, stepped: true, uv: 2.0 });
+  }
+  // Geerdete Sockel-Leiste rund um die 4 Außenwände des Erdgeschosses
+  kit.box(g, outerHalf * 2 + 0.12, 0.32, 0.14, 'limestoneTrim', { y: y0, z: outerHalf + 0.02, uv: 1.8, baseDark: 0.78 });
+  kit.box(g, outerHalf * 2 + 0.12, 0.32, 0.14, 'limestoneTrim', { y: y0, z: -(outerHalf + 0.02), uv: 1.8, baseDark: 0.78 });
+  kit.box(g, 0.14, 0.32, outerHalf * 2 + 0.12, 'limestoneTrim', { x: outerHalf + 0.02, y: y0, uv: 1.8, baseDark: 0.78 });
+  kit.box(g, 0.14, 0.32, outerHalf * 2 + 0.12, 'limestoneTrim', { x: -(outerHalf + 0.02), y: y0, uv: 1.8, baseDark: 0.78 });
+
+  // Umlaufendes 45°-Gehrungs-Walmdach aus Terrakotta-Ziegeln (mit Terrakotta-First- & Gratziegeln wie in der Vorlage!)
+  kit.quadCourtyardRoof(g, {
+    outerHalf,
+    innerHalf: courtHalf,
+    h: 1.10,
+    y: eavesY + 0.02,
+    overhangOut: 0.20,
+    overhangIn: 0.16,
+    thickness: 0.13,
     roofMat: 'terracottaTile',
-    trimMat: 'limestoneTrim',
-    ridgeMat: 'limestoneTrim',
-    gableFillMat: 'ashlar',
-    overhangX: 0.22,
-    overhangZ: 0.22,
-    thickness: 0.15,
-    rafters: 0,
-    uv: 1.75,
+    ridgeMat: 'terracottaTile',
+    uv: 1.55,
   });
 
-  // Ost- & Westflügel (verbinden Nord- und Südflügel entlang ±X – Dach sauber zwischen den beiden Hauptflügeln!)
+  // 4. Hofseitige Piano-Nobile-Fenster (Zwillingsbogen-Biforen + Pilaster über allen Arkaden!)
+  for (const pos of [-3.08, -1.54, 0, 1.54, 3.08]) {
+    // Süd-Hofwand (-Z)
+    kit.biforaWindow(g, { w: 1.00, h: 1.26, x: pos, y: midCornY + 0.44, z: courtHalf, ry: Math.PI, depth: 0.14, glassMat: 'glassWarm', ...mul });
+    // West-Hofwand (+X)
+    kit.biforaWindow(g, { w: 1.00, h: 1.26, x: -courtHalf, y: midCornY + 0.44, z: pos, ry: Math.PI / 2, depth: 0.14, glassMat: 'glassWarm', ...mul });
+    // Ost-Hofwand (-X)
+    kit.biforaWindow(g, { w: 1.00, h: 1.26, x: courtHalf, y: midCornY + 0.44, z: pos, ry: -Math.PI / 2, depth: 0.14, glassMat: 'glassWarm', ...mul });
+  }
+  for (const pos of [-3.35, -2.18, 2.18, 3.35]) {
+    // Nord-Hofwand (+Z, je 2 Biforen links & rechts des Turms)
+    kit.biforaWindow(g, { w: 0.90, h: 1.24, x: pos, y: midCornY + 0.44, z: -courtHalf, ry: 0, depth: 0.14, glassMat: 'glassWarm', ...mul });
+  }
+  // Pilaster im Hof-Obergeschoss
+  kit.pilasterRow(g, { count: 6, span: courtSpan - 0.52, h: pfH - 0.22, y: midCornY, x: 0, z: courtHalf, ry: Math.PI, width: 0.18, depth: 0.11 });
+  kit.pilasterRow(g, { count: 6, span: courtSpan - 0.52, h: pfH - 0.22, y: midCornY, x: -courtHalf, z: 0, ry: Math.PI / 2, width: 0.18, depth: 0.11 });
+  kit.pilasterRow(g, { count: 6, span: courtSpan - 0.52, h: pfH - 0.22, y: midCornY, x: courtHalf, z: 0, ry: -Math.PI / 2, width: 0.18, depth: 0.11 });
+
+  // 5. Hauptfassade Süd (+Z zum Hauptplatz): Mittelrisalit mit vorgelagerter 3-Bogen-Loggia, Balkon, Bannern & Dreiecksgiebel!
+  const loggiaProj = 1.12; // Loggia kragt +1,12 m vor die Südfassade → bildet die echte Balkon-Terrasse!
+  const loggiaFrontZ = outerHalf + loggiaProj; // 7,18 m
+
+  // 5a. Vorgelagerte 3-Bogen-Eingangsloggia im EG (+ 2 offene Seitenbögen links/rechts + schattiger Portikus-Innenraum)
+  kit.arcadeRow(g, {
+    w: risalitW,
+    h: gfH,
+    depth: 0.42,
+    bays: 3,
+    x: 0,
+    y: y0,
+    z: loggiaFrontZ - 0.20,
+    wallMat: 'ashlar',
+    trimMat: 'limestoneTrim',
+    uv: 1.75,
+  });
   for (const sx of [-1, 1] as const) {
-    const cx = sx * (courtHalf + wingD * 0.5);
-    const outX = sx * outerHalf;
-    const ryOut = sx > 0 ? Math.PI / 2 : -Math.PI / 2;
-    const midSpan = courtSpan + 0.08;
-    // Solide Außenwand im EG (mit Nebeneingangs-Portal) + Piano Nobile über den Arkaden
-    kit.box(g, wingD - 0.72, gfH, midSpan, 'ashlar', { x: sx * (outerHalf - (wingD - 0.72) * 0.5), y: y0, z: 0, uv: 2.0, baseDark: 0.82 });
-    kit.box(g, wingD, pfH, midSpan, 'ashlar', { x: cx, y: midCornY, z: 0, uv: 2.0, baseDark: 0.86, topDark: 0.99 });
-    kit.cornice(g, { w: wingD, d: midSpan, h: 0.24, overhang: 0.16, y: midCornY - 0.10, x: cx, stepped: false, uv: 2.0 });
-    kit.cornice(g, { w: wingD, d: midSpan, h: 0.34, overhang: 0.24, y: eavesY - 0.26, x: cx, stepped: true, uv: 2.0 });
-    // Sauberes Satteldach der Seitenflügel bündig zwischen Nord- & Südflügel
-    kit.gableRoof(g, {
-      w: wingD,
-      d: midSpan + 0.85,
-      h: 1.20,
-      y: eavesY + 0.02,
-      x: cx,
-      roofMat: 'terracottaTile',
+    kit.arcadeRow(g, {
+      w: loggiaProj + 0.12,
+      h: gfH,
+      depth: 0.34,
+      bays: 1,
+      x: sx * (risalitW * 0.5 - 0.17),
+      y: y0,
+      z: outerHalf + loggiaProj * 0.5,
+      ry: sx > 0 ? Math.PI / 2 : -Math.PI / 2,
+      wallMat: 'ashlar',
       trimMat: 'limestoneTrim',
-      ridgeMat: 'limestoneTrim',
-      gableFillMat: 'ashlar',
-      overhangX: 0.20,
-      overhangZ: 0.0,
-      thickness: 0.15,
-      rafters: 0,
       uv: 1.75,
     });
+  }
+  // Schattige Decke & Boden der Loggia + repräsentatives kassettiertes Rundbogen-Hauptportal dahinter
+  kit.box(g, risalitW - 0.10, 0.22, loggiaProj + 0.14, 'limestoneTrim', { y: midCornY - 0.14, z: outerHalf + loggiaProj * 0.5, uv: 1.6 });
+  kit.archedDoor(g, {
+    w: 1.58,
+    h: 1.98,
+    x: 0,
+    y: y0,
+    z: outerHalf + 0.02,
+    surroundMat: 'limestoneTrim',
+    doorMat: 'timber',
+    coffered: true,
+  });
 
-    // Äußere Pilaster, Fensterreihen & repräsentative Renaissance-Nebeneingänge (Ost & West)
-    kit.pilasterRow(g, { count: 7, span: outerHalf * 2 - 0.65, h: totalH - 0.28, y: y0, x: outX, z: 0, ry: ryOut, width: 0.28, depth: 0.16 });
-    kit.archedDoor(g, { w: 1.48, h: 2.28, x: outX, y: y0, z: 0, ry: ryOut, surroundMat: 'limestoneTrim', doorMat: 'timber', coffered: true });
-    kit.steps(g, 2.35, plazaH, 0.72, 2, 'limestoneTrim', sx * (outerHalf + 0.62), 0, 0, ryOut);
-    for (const wz of [-4.5, -2.25, 0, 2.25, 4.5]) {
-      kit.deepArchedWindow(g, { w: 0.86, h: 1.56, x: outX, y: midCornY + 0.56, z: wz, ry: ryOut, depth: 0.20, glassMat: 'glassWarm', ...mul });
-      if (wz !== 0) {
-        kit.deepArchedWindow(g, { w: 0.78, h: 1.40, x: outX, y: y0 + 0.58, z: wz, ry: ryOut, depth: 0.18, glassMat: 'glassWarm', ...mul });
-      }
-    }
-    // Hofseitige Piano-Nobile-Fenster über den Arkaden
-    for (const wz of [-2.40, 0, 2.40]) {
-      kit.deepArchedWindow(g, { w: 0.82, h: 1.48, x: sx * courtHalf, y: midCornY + 0.54, z: wz, ry: -ryOut, depth: 0.18, glassMat: 'glassWarm', ...mul });
-    }
-  }
-
-  // 2c. Äußere Pilaster, Fenster, Hauptbalkon & Nordportal (Süd +Z und Nord -Z)
-  kit.pilasterRow(g, { count: 7, span: outerHalf * 2 - 0.65, h: totalH - 0.28, y: y0, x: 0, z: outerHalf, width: 0.28, depth: 0.18 });
-  for (const wx of [-4.65, -2.95, 2.95, 4.65]) {
-    kit.deepArchedWindow(g, { w: 0.86, h: 1.58, x: wx, y: midCornY + 0.56, z: outerHalf, depth: 0.20, glassMat: 'glassWarm', ...mul });
-    kit.deepArchedWindow(g, { w: 0.80, h: 1.44, x: wx, y: y0 + 0.58, z: outerHalf, depth: 0.18, glassMat: 'glassWarm', ...mul });
-  }
-  // Repräsentativer Renaissance-Balkon über der Süd-Eingangsloggia!
-  kit.balcony(g, { w: 4.15, d: 1.18, x: 0, y: midCornY + 0.04, z: outerHalf, withDoor: true, glassMat: 'glassWarm', ...mul });
-  // Hofseitige Obergeschoss-Fenster an Nord- & Südflügel
-  for (const wx of [-2.40, 0, 2.40]) {
-    kit.deepArchedWindow(g, { w: 0.84, h: 1.52, x: wx, y: midCornY + 0.56, z: -courtHalf, depth: 0.18, glassMat: 'glassWarm', ...mul });
-    kit.deepArchedWindow(g, { w: 0.82, h: 1.48, x: wx, y: midCornY + 0.54, z: courtHalf, ry: Math.PI, depth: 0.18, glassMat: 'glassWarm', ...mul });
-  }
-  // Nordfassade (-Z) zur Nordstraße:
-  kit.pilasterRow(g, { count: 7, span: outerHalf * 2 - 0.65, h: totalH + rearExtraH - 0.30, y: y0, x: 0, z: -outerHalf, ry: Math.PI, width: 0.28, depth: 0.16 });
-  kit.archedDoor(g, { w: 1.56, h: 2.32, x: 0, y: y0, z: -outerHalf, ry: Math.PI, surroundMat: 'limestoneTrim', doorMat: 'timber', coffered: true });
-  kit.steps(g, 2.45, plazaH, 0.72, 2, 'limestoneTrim', 0, 0, -(outerHalf + 0.62), Math.PI);
-  for (const wx of [-4.5, -2.25, 0, 2.25, 4.5]) {
-    kit.deepArchedWindow(g, { w: 0.86, h: 1.56, x: wx, y: midCornY + 0.62, z: -outerHalf, ry: Math.PI, depth: 0.20, glassMat: 'glassWarm', ...mul });
-    if (wx !== 0) {
-      kit.deepArchedWindow(g, { w: 0.80, h: 1.42, x: wx, y: y0 + 0.58, z: -outerHalf, ry: Math.PI, depth: 0.18, glassMat: 'glassWarm', ...mul });
+  // 5b. Balkon-Balustrade direkt auf der 3-Bogen-Loggia + hohes Balkonportal + 2 Seitenfenster + 2 Wappenbanner!
+  const balBaseY = midCornY + 0.08;
+  const railH = 0.70;
+  const balW = risalitW + 0.10;
+  // Eck- & Zwischenpfeiler der Balkon-Balustrade
+  for (const sx of [-1, 1] as const) {
+    kit.box(g, 0.24, railH + 0.06, 0.24, 'limestoneTrim', { x: sx * (balW * 0.5 - 0.10), y: balBaseY, z: loggiaFrontZ - 0.10, uv: 1.2 });
+    kit.box(g, 0.20, railH + 0.04, 0.20, 'limestoneTrim', { x: sx * (balW * 0.5 - 0.10), y: balBaseY, z: outerHalf + 0.12, uv: 1.2 });
+    // Seiten-Handlauf + Docken
+    kit.box(g, 0.14, 0.09, loggiaProj, 'limestoneTrim', { x: sx * (balW * 0.5 - 0.10), y: balBaseY + railH - 0.05, z: outerHalf + loggiaProj * 0.5 });
+    for (let j = 1; j <= 3; j++) {
+      kit.cyl(g, 0.042, 0.052, railH - 0.10, 6, 'limestoneTrim', {
+        x: sx * (balW * 0.5 - 0.10),
+        y: balBaseY + 0.03,
+        z: outerHalf + (j / 4) * (loggiaProj - 0.10),
+      });
     }
   }
+  // Front-Handlauf + Zwischenpfeiler über den Loggia-Säulen + Docken
+  kit.box(g, balW + 0.08, 0.10, 0.16, 'limestoneTrim', { y: balBaseY + railH - 0.05, z: loggiaFrontZ - 0.10 });
+  for (const px of [-risalitW / 6, risalitW / 6]) {
+    kit.box(g, 0.22, railH + 0.04, 0.22, 'limestoneTrim', { x: px, y: balBaseY, z: loggiaFrontZ - 0.10, uv: 1.2 });
+  }
+  for (let i = 0; i < 12; i++) {
+    const bx = -(balW * 0.5 - 0.34) + (i / 11) * (balW - 0.68);
+    if (Math.abs(Math.abs(bx) - risalitW / 6) < 0.14) continue;
+    kit.cyl(g, 0.040, 0.052, railH - 0.10, 6, 'limestoneTrim', { x: bx, y: balBaseY + 0.03, z: loggiaFrontZ - 0.10 });
+  }
+  // Leicht vortretender Mittelrisalit-Wandrahmen im Piano Nobile + hohes Balkonportal + 2 schmale Seitenfenster
+  kit.box(g, risalitW + 0.16, pfH, 0.18, 'ashlar', { y: midCornY, z: outerHalf + 0.06, uv: 1.9, baseDark: 0.88, topDark: 0.99 });
+  kit.deepArchedWindow(g, {
+    w: 1.12,
+    h: 1.76,
+    x: 0,
+    y: midCornY + 0.14,
+    z: outerHalf + 0.14,
+    depth: 0.20,
+    glassMat: 'glassWarm',
+    ...mul,
+  });
+  for (const sx of [-1, 1] as const) {
+    kit.deepArchedWindow(g, {
+      w: 0.64,
+      h: 1.26,
+      x: sx * 1.72,
+      y: midCornY + 0.46,
+      z: outerHalf + 0.14,
+      depth: 0.16,
+      glassMat: 'glassWarm',
+      ...mul,
+    });
+  }
 
-  // 3. Majestätischer Renaissance-Uhrturm bündig im Nord-Hauptflügel (lässt den gesamten Arkadenhof & Brunnen frei sichtbar!)
-  const towerZ = -4.78;
-  const towerW = 3.28;
-  const shaftTopY = 9.25;
+  // 5c. Krönender klassischer Dreiecksgiebel (Mittelrisalit-Pediment) über dem Hauptbalkon (wie in der Vorlage!)
+  const pedW = risalitW + 0.36;
+  const pedH = 1.06;
+  const pedY = eavesY + 0.05;
+  const pedZ = outerHalf + 0.14;
+  // Klassisches Gebälk unter dem Giebeldreieck
+  kit.box(g, pedW + 0.22, 0.22, 0.36, 'limestoneTrim', { y: pedY - 0.20, z: pedZ + 0.06, uv: 1.6, baseDark: 0.88 });
+  // Zurückgesetztes Giebel-Tympanon + dreieckiges Relief-Medaillon in der Mitte
+  const tymp = new THREE.Shape();
+  tymp.moveTo(-pedW * 0.5, 0);
+  tymp.lineTo(pedW * 0.5, 0);
+  tymp.lineTo(0, pedH);
+  tymp.closePath();
+  const tympGeo = new THREE.ExtrudeGeometry(tymp, { depth: 0.22, bevelEnabled: false });
+  applyTriplanarUV(tympGeo, 1.8);
+  kit.place(g, tympGeo, 'ashlar', { y: pedY, z: pedZ - 0.10, baseDark: 0.86, topDark: 0.96 });
+  // Dezentes Wappen-/Medaillon-Relief im Giebelfeld
+  const crestGeo = new THREE.CylinderGeometry(0.30, 0.32, 0.10, 10);
+  crestGeo.rotateX(Math.PI / 2);
+  kit.place(g, crestGeo, 'limestoneTrim', { y: pedY + pedH * 0.38, z: pedZ + 0.12, baseDark: 0.92 });
+  // Schräge profilierte Giebel-Gesimsschenkel links & rechts
+  const rakeLen = Math.hypot(pedW * 0.5 + 0.18, pedH + 0.08);
+  const rakeAng = Math.atan2(pedH + 0.08, pedW * 0.5 + 0.18);
+  for (const sx of [-1, 1] as const) {
+    kit.box(g, rakeLen, 0.18, 0.34, 'limestoneTrim', {
+      x: sx * (pedW * 0.25 + 0.04),
+      y: pedY + pedH * 0.5 + 0.02,
+      z: pedZ + 0.08,
+      rz: -sx * rakeAng,
+      uv: 1.5,
+      baseDark: 0.92,
+    });
+  }
+  // Kurzes Ziegel-Anschlussdach hinter dem Dreiecksgiebel (sauber bündig im vorderen Walmdach, nicht höher als der First!)
+  kit.gableRoof(g, {
+    w: pedW - 0.18,
+    d: 1.10,
+    h: pedH - 0.04,
+    y: pedY - 0.04,
+    z: outerHalf - 0.44,
+    roofMat: 'terracottaTile',
+    trimMat: 'limestoneTrim',
+    ridgeMat: 'terracottaTile',
+    overhangX: 0.08,
+    overhangZ: 0.02,
+    thickness: 0.12,
+    rafters: 0,
+    uv: 1.55,
+  });
+
+  // 5d. Breite Zeremonial-Freitreppe + 2 kräftige Wangen-Postamente mit flackernden Bronze-Feuerschalen (exakt wie Vorlage!)
+  kit.grandStairs(g, { w: 3.68, h: plazaH + 0.08, depth: 1.24, count: 4, y: -0.08, z: loggiaFrontZ + 1.24, cheeks: true });
+  for (const sx of [-1, 1] as const) {
+    const px = sx * 2.22;
+    const pz = loggiaFrontZ + 0.58;
+    // Kräftiger Sockel-Pfeiler neben der Treppe
+    kit.box(g, 0.78, 0.52, 0.78, 'ashlar', { x: px, y: 0, z: pz, uv: 1.5, baseDark: 0.80 });
+    kit.box(g, 0.88, 0.11, 0.88, 'limestoneTrim', { x: px, y: 0.52, z: pz, uv: 1.5, baseDark: 0.92 });
+    // Warm glänzende Bronze-Dreibein-Feuerschale direkt auf dem Treppen-Postament!
+    kit.brazier(g, { x: px, y: 0.63, z: pz, scale: 0.94, style: 'tripod', mat: 'gold', tint: 0xdca954, ember: false });
+  }
+  addFlickeringFires(g, daylight, anims, [
+    {
+      x: -2.22,
+      y: 0.63 + 0.78,
+      z: loggiaFrontZ + 0.58,
+      radius: 0.27,
+      height: 0.62,
+      seed: 59,
+      light: true,
+      lightRange: 8.8,
+      lightPos: [0, plazaH + 2.05, loggiaFrontZ + 0.95],
+    },
+    { x: 2.22, y: 0.63 + 0.78, z: loggiaFrontZ + 0.58, radius: 0.27, height: 0.62, seed: 69 },
+  ]);
+
+  // 5e. Flankierende Süd-Fassadenachsen (je 3 Fensterachsen links & rechts des Mittelrisalits + rhythmische Pilaster)
+  for (const px of [-5.88, -4.64, -3.48, -2.38, 2.38, 3.48, 4.64, 5.88]) {
+    kit.box(g, 0.22, totalH - 0.24, 0.15, 'limestoneTrim', { x: px, y: y0, z: outerHalf + 0.04, uv: 1.6, baseDark: 0.84, topDark: 0.98 });
+  }
+  for (const wx of [-5.26, -4.06, -2.93, 2.93, 4.06, 5.26]) {
+    kit.deepArchedWindow(g, { w: 0.66, h: 1.14, x: wx, y: y0 + 0.46, z: outerHalf, depth: 0.16, glassMat: 'glassWarm', ...mul });
+    kit.biforaWindow(g, { w: 0.86, h: 1.24, x: wx, y: midCornY + 0.44, z: outerHalf, depth: 0.16, glassMat: 'glassWarm', ...mul });
+  }
+
+  // 6. Ost- (+X), West- (-X) & Nordfassade (-Z): je 3+1+3 Achsen, vorspringendes Portal mit kleinem Balkon & Freitreppe!
+  const sideFacades: Array<{ ry: number; withBalcony: boolean }> = [
+    { ry: Math.PI / 2, withBalcony: true },   // Ost (+X, im Foto rechts voll sichtbar!)
+    { ry: -Math.PI / 2, withBalcony: true },  // West (-X)
+    { ry: Math.PI, withBalcony: false },      // Nord (-Z, zur Nordstraße)
+  ];
+  for (const { ry, withBalcony } of sideFacades) {
+    const fg = new THREE.Group();
+    fg.rotation.y = ry;
+    g.add(fg);
+
+    // Leicht vorspringender zentraler Portal-Risalit (w = 2,26 m, Vorsprung 0,38 m)
+    kit.box(fg, 2.26, totalH - 0.10, 0.38, 'ashlar', { y: y0, z: outerHalf + 0.18, uv: 1.9, baseDark: 0.83, topDark: 0.98 });
+    kit.cornice(fg, { w: 2.30, d: 0.42, h: 0.22, overhang: 0.14, y: midCornY - 0.09, z: outerHalf + 0.18, stepped: false, uv: 1.8 });
+    kit.cornice(fg, { w: 2.30, d: 0.42, h: 0.30, overhang: 0.18, y: eavesY - 0.24, z: outerHalf + 0.18, stepped: true, uv: 1.8 });
+    // Kassettiertes Rundbogen-Seitenportal + Freitreppe zur Straße
+    kit.archedDoor(fg, {
+      w: 1.32,
+      h: 1.92,
+      x: 0,
+      y: y0,
+      z: outerHalf + 0.38,
+      surroundMat: 'limestoneTrim',
+      doorMat: 'timber',
+      coffered: true,
+    });
+    kit.grandStairs(fg, { w: 2.15, h: plazaH + 0.06, depth: 0.96, count: 3, y: -0.06, z: outerHalf + 1.34, cheeks: true });
+
+    if (withBalcony) {
+      // Kleiner repräsentativer Renaissance-Balkon mit sauberem hohem Bogenportal (wie an der Ostseite der Vorlage!)
+      kit.balcony(fg, {
+        w: 2.04,
+        d: 0.56,
+        x: 0,
+        y: midCornY + 0.06,
+        z: outerHalf + 0.36,
+        withDoor: false,
+      });
+      kit.deepArchedWindow(fg, {
+        w: 0.98,
+        h: 1.56,
+        x: 0,
+        y: midCornY + 0.22,
+        z: outerHalf + 0.38,
+        depth: 0.18,
+        glassMat: 'glassWarm',
+        ...mul,
+      });
+    } else {
+      kit.biforaWindow(fg, { w: 1.02, h: 1.28, x: 0, y: midCornY + 0.44, z: outerHalf + 0.38, depth: 0.16, glassMat: 'glassWarm', ...mul });
+    }
+
+    // Pilaster & je 3 symmetrische Fensterachsen links & rechts (3 + 1 + 3 = 7 Achsen, genau wie in der Vorlage!)
+    for (const px of [-5.88, -4.38, -2.84, -1.24, 1.24, 2.84, 4.38, 5.88]) {
+      kit.box(fg, 0.22, totalH - 0.24, 0.15, 'limestoneTrim', { x: px, y: y0, z: outerHalf + 0.04, uv: 1.6, baseDark: 0.84, topDark: 0.98 });
+    }
+    for (const wx of [-5.12, -3.60, -2.04, 2.04, 3.60, 5.12]) {
+      kit.deepArchedWindow(fg, { w: 0.70, h: 1.14, x: wx, y: y0 + 0.46, z: outerHalf, depth: 0.16, glassMat: 'glassWarm', ...mul });
+      kit.biforaWindow(fg, { w: 0.92, h: 1.24, x: wx, y: midCornY + 0.44, z: outerHalf, depth: 0.16, glassMat: 'glassWarm', ...mul });
+    }
+  }
+
+  // 7. Majestätischer Renaissance-Uhrturm im Nordflügel (weiterentwickelter Bergfried aus Stufe 5!)
+  // Schaft (EG-Hofportal + OG-Bifora) → Uhrgeschoss (4 römische Zifferblätter) → Offenes Doppelbogen-Glockengeschoss → Balustrade → Kupfer-Laterne!
+  const shaftTopY = eavesY + 1.24; // 6,00 m – bündig knapp über dem Dachfirst
   kit.box(g, towerW, shaftTopY - y0, towerW, 'ashlar', { y: y0, z: towerZ, uv: 2.0, baseDark: 0.84, topDark: 0.98 });
-  // Gepaarte Eckpilaster & hohes Rundbogen-Glockengeschoss unter der Uhr
+  // Eckpilaster am Turmschaft (Hofseite voll sichtbar)
   for (let side = 0; side < 4; side++) {
     const ry = side * (Math.PI / 2);
     const nx = Math.sin(ry);
@@ -2092,34 +2370,48 @@ function buildHalleStage6(kit: BauKit, daylight: DaylightState, anims: Anim[]): 
     kit.pilasterRow(g, {
       count: 2,
       span: towerW - 0.34,
-      h: shaftTopY - (rearEavesY - 0.5),
-      y: rearEavesY - 0.5,
+      h: shaftTopY - y0 - 0.22,
+      y: y0,
       x: nx * (towerW * 0.5),
       z: towerZ + nz * (towerW * 0.5),
       ry,
       width: 0.26,
-      depth: 0.16,
-    });
-    kit.deepArchedWindow(g, {
-      w: 0.92,
-      h: 1.50,
-      x: nx * (towerW * 0.5),
-      y: rearEavesY + 0.42,
-      z: towerZ + nz * (towerW * 0.5),
-      ry,
-      depth: 0.20,
-      glassMat: 'glassWarm',
-      ...mul,
+      depth: 0.14,
     });
   }
-  kit.cornice(g, { w: towerW, d: towerW, h: 0.30, overhang: 0.24, y: shaftTopY - 0.24, z: towerZ, stepped: true, uv: 1.9 });
-
-  // Uhrgeschoss + 4 Zifferblätter + laufende 3D-Zeiger (1 gemeinsames InstancedMesh) + Balustrade + Kupfer-Laterne + Goldspitze
-  const { clockFaces, finialY } = kit.clockTowerCrown(g, {
-    w: towerW - 0.14,
-    stageH: 2.95,
+  // Hofseitiges Erdgeschoss-Rundbogenportal am Turmfuß (Eingang zum alten Pfalz-Kern!) + Gurtgesims + Bifora im OG
+  kit.archedDoor(g, {
+    w: 1.24,
+    h: 1.84,
     x: 0,
-    y: shaftTopY,
+    y: y0,
+    z: towerFrontZ,
+    surroundMat: 'limestoneTrim',
+    doorMat: 'timber',
+    coffered: true,
+  });
+  kit.cornice(g, { w: towerW, d: towerW, h: 0.20, overhang: 0.14, y: midCornY - 0.08, z: towerZ, stepped: false, uv: 1.8 });
+  kit.biforaWindow(g, {
+    w: 1.08,
+    h: 1.28,
+    x: 0,
+    y: midCornY + 0.44,
+    z: towerFrontZ,
+    depth: 0.16,
+    glassMat: 'glassWarm',
+    ...mul,
+  });
+  // Kräftiges Übergangs-Gesims zum Uhrgeschoss (knapp über dem Dachfirst)
+  kit.cornice(g, { w: towerW, d: towerW, h: 0.28, overhang: 0.22, y: shaftTopY - 0.20, z: towerZ, stepped: true, uv: 1.8 });
+
+  // Uhrgeschoss (4 laufende Zifferblätter) + offenes Doppelbogen-Glockengeschoss darüber + Balustrade + Kupfer-Kuppel-Laterne!
+  const { clockFaces, finialY } = kit.clockTowerCrown(g, {
+    w: towerW - 0.06,
+    stageH: 2.75,
+    withBelfry: true,
+    belfryH: 2.26,
+    x: 0,
+    y: shaftTopY + 0.06,
     z: towerZ,
     wallMat: 'ashlar',
     trimMat: 'limestoneTrim',
@@ -2128,34 +2420,11 @@ function buildHalleStage6(kit: BauKit, daylight: DaylightState, anims: Anim[]): 
   });
   addClockTowerHands(g, kit, daylight, anims, clockFaces);
 
-  // Alle 3 wehenden Renaissance-Banner (Uhrturm-Spitze + 2× Balkon) gemeinsam in EINEM animierten Mesh
+  // Alle 3 wehenden Renaissance-Banner (Uhrturm-Spitze + 2× Balkon links/rechts der Balkontür) gemeinsam in EINEM Mesh!
   addWavingBanners(g, kit, anims, [
-    { x: 0, y: finialY - 0.38, z: towerZ, ry: 0.20, w: 1.48, h: 0.68, mode: 'flag', goldTrim: true, seed: 60 },
-    { x: -2.18, y: midCornY + 2.18, z: outerHalf + 0.26, w: 0.54, h: 1.62, mode: 'hanging', goldTrim: true, seed: 65 },
-    { x: 2.18, y: midCornY + 2.18, z: outerHalf + 0.26, w: 0.54, h: 1.62, mode: 'hanging', goldTrim: true, seed: 67 },
-  ]);
-
-  // 4. Hauptplatz-Freitreppe, 2 flackernde Feuerschalen (gebündelt in 1 InstancedMesh!) & 2 klassische Steinpoller
-  kit.grandStairs(g, { w: 4.35, h: plazaH, depth: 0.92, count: 3, y: 0, z: outerHalf + 0.92, cheeks: true });
-  for (const sx of [-1, 1] as const) {
-    // 2 flackernde Feuerschalen neben dem Hauptportal
-    kit.brazier(g, { x: sx * 2.80, y: plazaH, z: outerHalf + 0.94, scale: 1.04, style: 'tripod', mat: 'gold', tint: 0x9b7438, ember: false });
-    // 2 klassische Steinpoller an den vorderen Ecken des Palazzo-Vorplatzes
-    kit.plazaBollard(g, sx * 5.20, plazaH, outerHalf + 0.68, 0.92);
-  }
-  addFlickeringFires(g, daylight, anims, [
-    {
-      x: -2.80,
-      y: plazaH + 0.89,
-      z: outerHalf + 0.94,
-      radius: 0.26,
-      height: 0.62,
-      seed: 59,
-      light: true,
-      lightRange: 8.6,
-      lightPos: [0, plazaH + 1.95, outerHalf + 1.45],
-    },
-    { x: 2.80, y: plazaH + 0.89, z: outerHalf + 0.94, radius: 0.26, height: 0.62, seed: 69 },
+    { x: 0, y: finialY - 0.36, z: towerZ, ry: 0.22, w: 1.56, h: 0.70, mode: 'flag', goldTrim: true, seed: 60 },
+    { x: -0.96, y: midCornY + 1.94, z: outerHalf + 0.24, w: 0.48, h: 1.44, mode: 'hanging', goldTrim: true, seed: 65 },
+    { x: 0.96, y: midCornY + 1.94, z: outerHalf + 0.24, w: 0.48, h: 1.44, mode: 'hanging', goldTrim: true, seed: 67 },
   ]);
 
   return g;

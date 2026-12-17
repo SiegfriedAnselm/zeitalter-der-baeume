@@ -1141,6 +1141,170 @@ export class BauKit {
   }
 
   /**
+   * Klassisches Renaissance-Zwillingsbogenfenster (Bifora) in rechteckiger Steinrahmung
+   * mit gerader Gebälk-Verdachung, Fensterbank und schlanker Mittelsäule (für Palazzo, Rathaus, Palast).
+   */
+  biforaWindow(
+    parent: THREE.Object3D,
+    opts: {
+      w: number;
+      h: number;
+      x: number;
+      y: number;
+      z: number;
+      ry?: number;
+      depth?: number;
+      trimMat?: BauMatKey;
+      glassMat?: BauMatKey;
+      mullionMat?: BauMatKey;
+      mullionTint?: number;
+      mullionShadow?: boolean;
+    },
+  ): THREE.Group {
+    const g = new THREE.Group();
+    g.position.set(opts.x, opts.y, opts.z);
+    if (opts.ry) g.rotation.y = opts.ry;
+    parent.add(g);
+
+    const tm = opts.trimMat ?? 'limestoneTrim';
+    const gm = opts.glassMat ?? 'glassWarm';
+    const dep = opts.depth ?? 0.16;
+    const w = opts.w;
+    const h = opts.h;
+    const jambW = Math.max(0.08, w * 0.105);
+    const innerW = Math.max(0.32, w - jambW * 2);
+    const colW = Math.max(0.065, innerW * 0.12);
+    const lightW = (innerW - colW) * 0.5;
+    const archR = lightW * 0.5;
+    const springY = Math.max(0.20, h - archR - 0.12);
+
+    // Zurückgesetzte dunkle / nachts warm leuchtende Scheibe hinter den beiden Bögen
+    const pane = new THREE.PlaneGeometry(innerW - 0.02, h - 0.08);
+    pane.translate(0, (h - 0.08) * 0.5 + 0.02, 0.025);
+    this.place(g, pane, gm, { shadow: false, baseDark: 0.94 });
+
+    // Äußere Rahmung: Fensterbank, seitliche Pilaster-Gewände & kräftige gerade Gebälk-Verdachung
+    this.box(g, w + 0.14, 0.09, dep + 0.08, tm, { y: -0.07, z: dep * 0.54, uv: 1.4, baseDark: 0.82 });
+    this.box(g, jambW, h, dep, tm, { x: -(innerW * 0.5 + jambW * 0.5), y: 0, z: dep * 0.48, uv: 1.4, baseDark: 0.85 });
+    this.box(g, jambW, h, dep, tm, { x: innerW * 0.5 + jambW * 0.5, y: 0, z: dep * 0.48, uv: 1.4, baseDark: 0.85 });
+    // Fries + auskragende Verdachung oben
+    this.box(g, w + 0.06, 0.10, dep + 0.03, tm, { y: h - 0.02, z: dep * 0.50, uv: 1.4, baseDark: 0.88 });
+    this.box(g, w + 0.22, 0.09, dep + 0.12, tm, { y: h + 0.07, z: dep * 0.58, uv: 1.4, baseDark: 0.95 });
+
+    // Zwillingsbogen-Zwickel (2 Rundbögen nebeneinander als saubere Extrusion)
+    const sp = new THREE.Shape();
+    sp.moveTo(-innerW * 0.5, 0);
+    for (const side of [-1, 1] as const) {
+      const cx = side * (colW * 0.5 + archR);
+      sp.lineTo(cx - archR, 0);
+      sp.absarc(cx, 0, archR, Math.PI, 0, true);
+    }
+    sp.lineTo(innerW * 0.5, 0);
+    sp.lineTo(innerW * 0.5, h - springY);
+    sp.lineTo(-innerW * 0.5, h - springY);
+    sp.closePath();
+    const spGeo = new THREE.ExtrudeGeometry(sp, { depth: dep * 0.72, bevelEnabled: false, curveSegments: 5 });
+    spGeo.translate(0, springY, 0.04);
+    applyTriplanarUV(spGeo, 1.4);
+    this.place(g, spGeo, tm, { baseDark: 0.88, topDark: 0.96 });
+
+    // Schlanke Mittelsäule zwischen den beiden Bögen
+    this.cyl(g, colW * 0.42, colW * 0.48, Math.max(0.18, springY - 0.10), 6, tm, {
+      y: 0.05,
+      z: dep * 0.45,
+      uv: 1.2,
+      baseDark: 0.86,
+      topDark: 0.96,
+    });
+    this.box(g, colW * 1.4, 0.07, dep * 0.70, tm, { y: springY - 0.06, z: dep * 0.44 });
+
+    // Dezenter dunkler Querriegel
+    const mm = opts.mullionMat ?? 'metalDark';
+    this.box(g, innerW - 0.06, 0.032, 0.04, mm, {
+      y: springY * 0.52,
+      z: 0.055,
+      shadow: opts.mullionShadow ?? false,
+      tint: opts.mullionTint,
+    });
+    return g;
+  }
+
+  /**
+   * Umlaufendes 4-Flügel-Walmdach auf 45°-Gehrung um einen quadratischen Innenhof (Arkadenhof):
+   * alle 8 Dachschrägen (4 außen, 4 hofseitig) sind wasserdicht ohne überstehende Giebel oder Ecklücken,
+   * mit abwärts laufenden Ziegel-UVs, Firstziegeln & diagonalen Gratziegeln (Palazzo, Rathaus, Kloster).
+   */
+  quadCourtyardRoof(
+    parent: THREE.Object3D,
+    opts: {
+      outerHalf: number;
+      innerHalf: number;
+      h: number;
+      y: number;
+      x?: number;
+      z?: number;
+      overhangOut?: number;
+      overhangIn?: number;
+      thickness?: number;
+      roofMat?: BauMatKey;
+      ridgeMat?: BauMatKey;
+      uv?: number;
+    },
+  ): THREE.Group {
+    const g = new THREE.Group();
+    g.position.set(opts.x ?? 0, opts.y, opts.z ?? 0);
+    parent.add(g);
+
+    const roofMat = opts.roofMat ?? 'terracottaTile';
+    const ridgeMat = opts.ridgeMat ?? 'limestoneTrim';
+    const ovOut = opts.overhangOut ?? 0.24;
+    const ovIn = opts.overhangIn ?? 0.20;
+    const thick = opts.thickness ?? 0.14;
+    const tile = opts.uv ?? 1.65;
+    const h = opts.h;
+
+    const O = opts.outerHalf + ovOut;
+    const I = opts.innerHalf - ovIn;
+    const R = (opts.outerHalf + opts.innerHalf) * 0.5;
+    const ridgeR = Math.max(0.06, thick * 0.56);
+
+    for (let side = 0; side < 4; side++) {
+      const sg = new THREE.Group();
+      sg.rotation.y = side * (Math.PI / 2);
+      g.add(sg);
+
+      // Äußere Trapez-Dachschräge (First bei z = +R → äußere Traufe bei z = +O)
+      this.slopedPrism(sg, [-R, h, R], [R, h, R], [O, 0, O], [-O, 0, O], thick, roofMat, tile);
+      // Hofseitige Trapez-Dachschräge (First bei z = +R → Hoftraufe bei z = +I)
+      this.slopedPrism(sg, [R, h, R], [-R, h, R], [-I, 0, I], [I, 0, I], thick, roofMat, tile);
+
+      // Durchlaufender Firstziegel entlang der Seite (mittig von -R bis +R!)
+      const ridgeGeo = new THREE.CylinderGeometry(ridgeR, ridgeR, R * 2 + 0.12, 6);
+      ridgeGeo.rotateZ(Math.PI / 2);
+      this.place(sg, ridgeGeo, ridgeMat, {
+        y: h + ridgeR * 0.35,
+        z: R,
+        baseDark: 0.92,
+      });
+
+      // Diagonaler äußerer Gratziegel von Ecke (+R, h, +R) zur Traufecke (+O, 0, +O)
+      const dx = O - R;
+      const hipLen = Math.hypot(dx * Math.SQRT2, h);
+      const hipGeo = new THREE.CylinderGeometry(ridgeR * 0.78, ridgeR * 0.88, hipLen + 0.08, 6);
+      const dir = new THREE.Vector3(dx, -h, dx).normalize();
+      const quat = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir);
+      hipGeo.applyQuaternion(quat);
+      this.place(sg, hipGeo, ridgeMat, {
+        x: (R + O) * 0.5,
+        y: h * 0.5 + ridgeR * 0.3,
+        z: (R + O) * 0.5,
+        baseDark: 0.90,
+      });
+    }
+    return g;
+  }
+
+  /**
    * Klassischer Säulenportikus mit Stylobat, Säulen (einzeln oder gepaart), gestuftem Gebälk
    * und gerahmtem Dreiecksgiebel (für Dom, Tempel, Rathaus).
    * Parameter: `w` Gesamtbreite, `d` Tiefe vor der Fassade (+Z), `colH` Säulenhöhe, `pedH` Giebelhöhe,
@@ -4242,8 +4406,9 @@ export class BauKit {
   }
 
   /**
-   * Renaissance-Uhrturm-Aufsatz mit gepaarten Eckpilastern, gestuftem Gebälk, Balustrade,
-   * achteckiger Kuppel-Laterne aus patiniertem Kupfer & Goldspitze.
+   * Renaissance-Uhrturm-Aufsatz mit gepaarten Eckpilastern, gestuftem Gebälk, optionalem offenen
+   * Doppelbogen-Glockengeschoss über der Uhr (`withBelfry`), Balustrade, achteckiger Kuppel-Laterne
+   * aus patiniertem Kupfer & Goldspitze.
    * Gibt die 4 Zifferblatt-Positionen für `addClockTowerHands` aus `effekte.ts` zurück.
    */
   clockTowerCrown(
@@ -4254,6 +4419,8 @@ export class BauKit {
       x?: number;
       y: number;
       z?: number;
+      withBelfry?: boolean;
+      belfryH?: number;
       wallMat?: BauMatKey;
       trimMat?: BauMatKey;
       glassMat?: BauMatKey;
@@ -4268,6 +4435,8 @@ export class BauKit {
     const oz = opts.z ?? 0;
     const w = opts.w;
     const stageH = opts.stageH;
+    const withBelfry = opts.withBelfry === true;
+    const belfryH = withBelfry ? (opts.belfryH ?? 2.15) : 0;
     const wallMat = opts.wallMat ?? 'ashlar';
     const trimMat = opts.trimMat ?? 'limestoneTrim';
     const glassMat = opts.glassMat ?? 'glassDom';
@@ -4295,17 +4464,107 @@ export class BauKit {
         mat: trimMat,
       });
     }
-    this.cornice(g, { w, d: w, h: 0.34, overhang: 0.28, y: stageH - 0.24, mat: trimMat, stepped: true, uv: 1.8 });
+    this.cornice(g, { w, d: w, h: 0.30, overhang: 0.24, y: stageH - 0.20, mat: trimMat, stepped: true, uv: 1.8 });
 
-    // 2. Umlaufende Dach-Balustrade mit 4 Eck-Fialen/Urnen
-    const balY = stageH + 0.10;
-    const balW = w + 0.30;
+    // 1b. Optionales offenes Doppelbogen-Glockengeschoss (Belfry) über der Uhr (wie in Renaissance-Palazzo-Vorlage!)
+    const crownTopY = stageH + belfryH;
+    const topW = withBelfry ? w - 0.06 : w;
+    if (withBelfry) {
+      const bfY = stageH + 0.06;
+      const bfNetH = belfryH - 0.06;
+      const pierS = 0.36;
+      const openSpan = topW - pierS * 1.15;
+      // 4 kräftige Eckpfeiler mit feinen Pilaster-Kanten
+      for (const sx of [-1, 1] as const) {
+        for (const sz of [-1, 1] as const) {
+          this.box(g, pierS, bfNetH, pierS, wallMat, {
+            x: sx * (topW * 0.5 - pierS * 0.5),
+            y: bfY,
+            z: sz * (topW * 0.5 - pierS * 0.5),
+            uv: 1.6,
+            baseDark: 0.84,
+            topDark: 0.98,
+          });
+        }
+      }
+      // Tief zurückgesetzte dunkle Glockenkammer + Bronzeglocke + Decke oben
+      const coreW = topW * 0.28;
+      this.box(g, coreW, bfNetH - 0.42, coreW, wallMat, {
+        y: bfY + 0.16,
+        tint: 0x1d1813,
+        baseDark: 0.48,
+        topDark: 0.58,
+      });
+      this.box(g, topW - 0.20, 0.16, topW - 0.20, wallMat, {
+        y: crownTopY - 0.26,
+        tint: 0x26201a,
+        baseDark: 0.55,
+      });
+      this.cyl(g, 0.19, 0.36, 0.58, 8, 'gold', { y: bfY + bfNetH * 0.42, tint: 0xb68a44, baseDark: 0.78 });
+      // Alle 4 Seiten: 2 hohe, luftige offene Rundbögen mit schlanker Mittelsäule + steinerne Brüstungs-Balustrade
+      for (let side = 0; side < 4; side++) {
+        const ry = side * (Math.PI / 2);
+        const nx = Math.sin(ry);
+        const nz = Math.cos(ry);
+        const tx = Math.cos(ry);
+        const tz = -Math.sin(ry);
+        const faceDist = topW * 0.5 - 0.16;
+        this.arcadeRow(g, {
+          w: openSpan,
+          h: bfNetH - 0.08,
+          depth: 0.32,
+          bays: 2,
+          x: nx * faceDist,
+          y: bfY,
+          z: nz * faceDist,
+          ry,
+          wallMat,
+          trimMat,
+          uv: 1.6,
+        });
+        // Markanter Mittelpfeiler mit Kapitell zwischen den beiden Glockengeschoss-Bögen (tagsüber klar als Doppelbogen lesbar!)
+        this.box(g, 0.24, bfNetH - 0.42, 0.34, trimMat, {
+          x: nx * faceDist,
+          y: bfY,
+          z: nz * faceDist,
+          ry,
+          uv: 1.4,
+          baseDark: 0.88,
+          topDark: 0.99,
+        });
+        // Kleine Stein-Balustrade unten in beiden Bogenöffnungen
+        const sillY = bfY + 0.34;
+        this.box(g, openSpan - 0.14, 0.07, 0.15, trimMat, {
+          x: nx * faceDist,
+          y: sillY,
+          z: nz * faceDist,
+          ry,
+        });
+        for (const bx of [-0.74, -0.48, 0.48, 0.74]) {
+          this.cyl(g, 0.034, 0.042, 0.32, 5, trimMat, {
+            x: nx * faceDist + tx * bx,
+            y: bfY + 0.02,
+            z: nz * faceDist + tz * bx,
+          });
+        }
+      }
+      // Kräftiges Kranzgesims über dem Glockengeschoss
+      this.cornice(g, { w: topW, d: topW, h: 0.36, overhang: 0.32, y: crownTopY - 0.26, mat: trimMat, stepped: true, uv: 1.8 });
+    }
+
+    // 2. Umlaufende Dach-Balustrade mit 4 Eckpfeilern
+    const balY = crownTopY + 0.10;
+    const balW = topW + (withBelfry ? 0.36 : 0.30);
     for (const sx of [-1, 1] as const) {
       for (const sz of [-1, 1] as const) {
         const px = sx * (balW * 0.5 - 0.14);
         const pz = sz * (balW * 0.5 - 0.14);
-        this.box(g, 0.28, 0.62, 0.28, trimMat, { x: px, y: balY, z: pz, uv: 1.2 });
-        this.cyl(g, 0.04, 0.12, 0.34, 8, trimMat, { x: px, y: balY + 0.62, z: pz });
+        this.box(g, 0.28, 0.64, 0.28, trimMat, { x: px, y: balY, z: pz, uv: 1.2 });
+        if (withBelfry) {
+          this.box(g, 0.34, 0.09, 0.34, trimMat, { x: px, y: balY + 0.64, z: pz, uv: 1.2 });
+        } else {
+          this.cyl(g, 0.04, 0.12, 0.34, 8, trimMat, { x: px, y: balY + 0.62, z: pz });
+        }
       }
     }
     for (let side = 0; side < 4; side++) {
@@ -4316,12 +4575,12 @@ export class BauKit {
       const tz = -Math.sin(ry);
       this.box(g, balW - 0.24, 0.10, 0.14, trimMat, {
         x: nx * (balW * 0.5 - 0.12),
-        y: balY + 0.50,
+        y: balY + 0.52,
         z: nz * (balW * 0.5 - 0.12),
         ry,
       });
       for (let k = -2; k <= 2; k++) {
-        this.cyl(g, 0.042, 0.052, 0.48, 6, trimMat, {
+        this.cyl(g, 0.042, 0.052, 0.50, 6, trimMat, {
           x: nx * (balW * 0.5 - 0.12) + tx * (k * balW * 0.16),
           y: balY + 0.02,
           z: nz * (balW * 0.5 - 0.12) + tz * (k * balW * 0.16),
@@ -4330,29 +4589,38 @@ export class BauKit {
     }
 
     // 3. Achteckige Renaissance-Laterne (Tambour + offene Säulen/Bogenfenster + Kupfer-Kuppel + Goldspitze)
-    const lanR = w * 0.36;
-    const lanH = 1.65;
-    this.cyl(g, lanR + 0.18, lanR + 0.26, 0.34, 8, trimMat, { y: balY, ry: Math.PI / 8, uv: 1.5 });
-    const lanBaseY = balY + 0.34;
-    this.cyl(g, lanR * 0.78, lanR * 0.78, lanH, 8, glassMat, { y: lanBaseY, ry: Math.PI / 8, shadow: false });
+    const lanR = topW * 0.37;
+    const lanH = withBelfry ? 1.42 : 1.65;
+    this.cyl(g, lanR + 0.20, lanR + 0.28, 0.30, 8, trimMat, { y: balY, ry: Math.PI / 8, uv: 1.5 });
+    const lanBaseY = balY + 0.30;
+    this.cyl(g, lanR * (withBelfry ? 0.62 : 0.76), lanR * (withBelfry ? 0.62 : 0.76), lanH, 8, glassMat, {
+      y: lanBaseY,
+      ry: Math.PI / 8,
+      shadow: false,
+    });
     for (let i = 0; i < 8; i++) {
       const a = (i / 8) * Math.PI * 2 + Math.PI / 8;
-      this.cyl(g, 0.09, 0.105, lanH, 8, trimMat, {
+      this.cyl(g, withBelfry ? 0.115 : 0.095, withBelfry ? 0.13 : 0.115, lanH, 8, trimMat, {
         x: Math.cos(a) * lanR,
         y: lanBaseY,
         z: Math.sin(a) * lanR,
       });
     }
-    this.cyl(g, lanR + 0.24, lanR + 0.14, 0.24, 8, trimMat, { y: lanBaseY + lanH - 0.04, ry: Math.PI / 8, uv: 1.5 });
+    if (withBelfry) {
+      // Steinerne Bogen-Friese & kleine Brüstungen an der Laterne (wie helle Stein-Laterne in der Vorlage)
+      this.cyl(g, lanR + 0.12, lanR + 0.12, 0.32, 8, wallMat, { y: lanBaseY + lanH - 0.32, ry: Math.PI / 8, uv: 1.5 });
+      this.cyl(g, lanR + 0.08, lanR + 0.08, 0.24, 8, trimMat, { y: lanBaseY, ry: Math.PI / 8, uv: 1.5 });
+    }
+    this.cyl(g, lanR + 0.26, lanR + 0.16, 0.24, 8, trimMat, { y: lanBaseY + lanH - 0.04, ry: Math.PI / 8, uv: 1.5 });
 
-    // Patinierte Kupfer-Spitzkuppel + kleine obere Laterne & vergoldete Kugelspitze
+    // Patinierte Kupfer-Kuppel + kleine obere Spitze & vergoldete Kugelspitze
     const domeY = lanBaseY + lanH + 0.18;
-    const domeH = w * 0.54;
+    const domeH = withBelfry ? topW * 0.42 : topW * 0.50;
     this.dome(g, {
-      radius: lanR + 0.06,
+      radius: lanR + (withBelfry ? 0.13 : 0.08),
       height: domeH,
       y: domeY,
-      profile: 'ogival',
+      profile: withBelfry ? 'hemisphere' : 'ogival',
       ribs: 8,
       minorRibs: false,
       oculi: false,
@@ -4366,14 +4634,14 @@ export class BauKit {
       cross: false,
     });
     const finialBaseY = domeY + domeH - 0.04;
-    this.cyl(g, 0.12, 0.24, 0.34, 8, 'copper', { y: finialBaseY });
-    const orb = new THREE.SphereGeometry(0.16, 10, 8);
-    this.place(g, orb, 'gold', { y: finialBaseY + 0.44 });
-    this.cyl(g, 0.025, 0.045, 0.85, 6, 'gold', { y: finialBaseY + 0.52 });
+    this.cyl(g, 0.11, 0.22, 0.28, 8, 'copper', { y: finialBaseY });
+    const orb = new THREE.SphereGeometry(0.15, 10, 8);
+    this.place(g, orb, 'gold', { y: finialBaseY + 0.38 });
+    this.cyl(g, 0.025, 0.045, 0.92, 6, 'gold', { y: finialBaseY + 0.46 });
 
     // 4 Zifferblatt-Koordinaten im Eltern-Koordinatensystem
-    const clockR = Math.min(w * 0.31, stageH * 0.34);
-    const clockY = oy + stageH * 0.52;
+    const clockR = Math.min(w * 0.33, stageH * 0.36);
+    const clockY = oy + stageH * 0.50;
     const clockFaces = [0, 1, 2, 3].map((side) => {
       const ry = side * (Math.PI / 2);
       return {
