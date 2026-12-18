@@ -12,6 +12,16 @@ export interface ChangelogEntry {
 
 export const changelog: ChangelogEntry[] = [
   {
+    version: '0.14.12',
+    date: '18.12.2026',
+    title: 'Probe: Hauptgebäude und Kathedrale breiter',
+    points: [
+      'Das Hauptgebäude hat mehr Platz: Die Pfalz im Mittelalter und der Palazzo der Renaissance sind breiter und länger, aber nicht höher. Der Palazzo hat jetzt lange Fassaden und einen weiten Arkadenhof.',
+      'Die Kathedrale ist etwa ein Drittel breiter und wirkt von der Seite nicht mehr zusammengedrückt. Länge und Höhe bleiben.',
+      'Zu sehen nur mit ?bau=1. Dein Spielstand bleibt erhalten.',
+    ],
+  },
+  {
     version: '0.14.11',
     date: '17.12.2026',
     title: 'Probe: die gotische Kathedrale',

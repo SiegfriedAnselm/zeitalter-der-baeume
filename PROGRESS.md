@@ -1814,6 +1814,20 @@ Rest der Phase (Punkte 2, 3, 6); Gemini/Antigravity hat gebaut (2 Runden), Claud
 5. Ragt der Platz in nichts hinein (Mauer, Nachbarn, Straße)?
 6. Läuft die Karte noch flüssig?
 
+## Spielerwunsch: Hauptgebäude und Kathedrale breiter ✅ (0.14.12, nur `?bau=1`, Spielstand bleibt v31)
+
+**Fertig (Claude):**
+- Hauptgebäude: Platz `k_hall` 9 → 12 m. Stufe 5 (Pfalz) und 6 (Palazzo) nutzen die volle Fläche, die Höhe bleibt gleich. Palazzo 15,8 × 15,8 m statt 12,2 m, Arkadenhof mit 7 statt 5 Bögen, 5 statt 3 Fensterachsen je Seite der Fassaden. Die Pfalz hat eine weitere Ringmauer und einen breiteren Saalbau. Stufe 1–4 bleiben wie bisher (~9 m), der Hauptplatz drumherum wächst mit.
+- Kathedrale: Platz `r_cathedral` 14 → 15 m (`free` 8 bleibt). Langhaus, Seitenschiffe, Querhaus, Westfassade und Türme ≈ 30 % breiter, Länge und Höhe gleich; Terrasse und Vorplatz wachsen mit (`CATHEDRAL_DIMS`).
+- Lagerfeuer und Ahnenfeuer bleiben auf ihren Plätzen (Abstand reicht, `tests/map.test.ts` grün). Vergleich: `docs/probe-bau/vergleich-breiter.png`.
+
+### Bitte auf dem Handy testen (0.14.12)
+1. `karte.html?bau=1` im Mittelalter: Wirkt die Pfalz breiter, ohne höher zu sein?
+2. Renaissance: Kommt der Palazzo der Vorlage näher (lange Fassaden, weiter Hof)?
+3. Steht nichts im Hauptgebäude (Lagerfeuer, Ahnenfeuer, Straßen)?
+4. Kathedrale von der Seite: Wirkt sie nicht mehr zusammengedrückt?
+5. Läuft die Karte noch flüssig?
+
 ## Offen / Ideen für später
 - Wellen: Der Bot hängt ohne Prestige lange um Welle 19 (2–5 h) und erreicht nach 20 h etwa Welle 59; der Gegnerschaden (×1,15/Welle) überholt die Mauer schnell. Spielbar, aber für echte Spieler beobachten.
 - Bronzezeit: Kupfer, Zinn, Federn und Wolle liegen oft (etwa 40–65 % der Zeit) am Lagerlimit.

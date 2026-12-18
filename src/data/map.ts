@@ -66,7 +66,7 @@ export const mapSectors: Array<{ id: MapSectorId; name: string; from: number; to
 
 export const mapSlots: MapSlotDef[] = [
   // ── Kern · Kern
-  { id: 'k_hall', ring: 'kern', sector: 'kern', angle: 0, radius: 0, size: 9, name: 'Hauptgebäude', age: 1, model: 'hall' },
+  { id: 'k_hall', ring: 'kern', sector: 'kern', angle: 0, radius: 0, size: 12, name: 'Hauptgebäude', age: 1, model: 'hall' },
   { id: 's_scribe', ring: 'kern', sector: 'kern', angle: 296.3, radius: 26, size: 4, name: 'Schreiber', node: 'scribe', age: 3, model: 'library' },
   { id: 'k_library', ring: 'kern', sector: 'kern', angle: 45, radius: 22.2, size: 6.5, name: 'Bibliothek', node: 'library', age: 3, model: 'library' },
   { id: 's_shrine', ring: 'kern', sector: 'kern', angle: 23.5, radius: 39, size: 2.5, free: 2.5, name: 'Schrein', node: 'shrine', age: 4, model: 'temple' },
@@ -240,7 +240,7 @@ export const mapSlots: MapSlotDef[] = [
   { id: 'r_coal', ring: 'ring', sector: 'erz', angle: 72.3, radius: 175.8, size: 10, name: 'Kohlemine', node: 'coalpit', age: 6, model: 'mine' },
   { id: 'r_lithium', ring: 'ring', sector: 'erz', angle: 79.3, radius: 175.8, size: 9, name: 'Lithiummine', planned: 'lithiummine', age: 9 },
   { id: 'r_mana', ring: 'ring', sector: 'erz', angle: 84.9, radius: 175.8, size: 6, name: 'Manaquelle', planned: 'manaspring', age: 10 },
-  { id: 'r_cathedral', ring: 'ring', sector: 'erz', angle: 59.1, radius: 211.8, size: 14, free: 8, name: 'Kathedrale (Wunder)', node: 'w_cathedral', age: 5 },
+  { id: 'r_cathedral', ring: 'ring', sector: 'erz', angle: 59.1, radius: 211.8, size: 15, free: 8, name: 'Kathedrale (Wunder)', node: 'w_cathedral', age: 5 },
   { id: 'r_coke', ring: 'ring', sector: 'erz', angle: 69, radius: 211.8, size: 8, name: 'Kokerei', planned: 'cokery', age: 7 },
   { id: 'r_bessemer', ring: 'ring', sector: 'erz', angle: 75.5, radius: 211.8, size: 9, name: 'Bessemer-Werk', planned: 'bessemer', age: 7 },
   { id: 'r_rolling', ring: 'ring', sector: 'erz', angle: 82.5, radius: 211.8, size: 10, name: 'Walzwerk', planned: 'rollingmill', age: 7 },

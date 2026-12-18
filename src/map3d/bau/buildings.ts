@@ -1260,7 +1260,7 @@ function buildRechenzentrum(kit: BauKit, _daylight: DaylightState, anims: Anim[]
   return g;
 }
 
-// ── 5. Hauptgebäude `k_hall` (Epoche 1–6, alle im selben 9-m-Fußabdruck) ─────
+// ── 5. Hauptgebäude `k_hall` (Epoche 1–6, Platz 12 m; Stufe 1–4 nutzen ~9 m, ab Stufe 5 die volle Fläche) ─────
 // Ausrichtung: +Z = Süden (Hauptstraße 180°), -Z = Norden (0°), +X = Osten (90°), -X = Westen (270°).
 // Direkt in echten Weltmetern gebaut (`fixedScale: true`, `flipFront: false`): jede Stufe wächst sichtbar
 // in Größe, Höhe und Pracht, und die vorige Stufe bleibt als architektonischer Kern erkennbar erhalten.
@@ -1742,17 +1742,19 @@ function buildHalleStage4(kit: BauKit, daylight: DaylightState, anims: Anim[]): 
 function buildHalleStage5(kit: BauKit, daylight: DaylightState, anims: Anim[]): THREE.Group {
   const g = new THREE.Group();
 
-  // 1. Gepflasterter achteckiger Burghof (r_Ecke ≈ 8,70 m < 9 m)
+  // 1. Gepflasterter achteckiger Burghof (Spielerwunsch 18.12.: mehr Grundfläche bei gleicher Höhe, r_Ecke < 12 m)
   const plazaH = 0.22;
-  kit.plazaSlab(g, { w: 16.2, d: 16.2, h: plazaH + 0.14, bevel: 4.74, y: -0.14, curb: true, uv: 2.5 });
+  const apothem = 9.85; // Ringmauer: Ecken bei r ≈ 10,7 m; Haupttor-Außenkante bei r ≈ 10,9 m < 12 m
+  const yard = (apothem + 0.45) * 2;
+  kit.plazaSlab(g, { w: yard, d: yard, h: plazaH + 0.14, bevel: yard * (4.74 / 16.2), y: -0.14, curb: true, uv: 2.5 });
 
   // 2. Zweistöckiger romanischer Saalbau (Kreuz-Grundriss über dem Kern der Stufe 4) mit Rundbogenfenstern
-  const crossZ = -0.55;
-  const naveW = 4.95;
-  const frontZ = 2.65;
-  const rearZ = -3.75;
-  const transHalfW = 4.35;
-  const transD = 4.95; // identisch mit naveW → exakte 45°-Kehlen im Kreuzdach!
+  const crossZ = -0.75;
+  const naveW = 6.40;
+  const frontZ = 3.65;
+  const rearZ = -5.05;
+  const transHalfW = 6.00;
+  const transD = 6.40; // identisch mit naveW → exakte 45°-Kehlen im Kreuzdach!
   const podH = 0.78;
   const wallH = 4.45;
   const wallBaseY = plazaH + podH;
@@ -1800,7 +1802,7 @@ function buildHalleStage5(kit: BauKit, daylight: DaylightState, anims: Anim[]): 
   // Romanische Rundbogenfenster (2 Stockwerke an allen 4 Fassaden, leuchten nachts warm!)
   const mul = { mullionMat: 'limestoneTrim' as const, mullionTint: 0x26292e, mullionShadow: true };
   // Südfassade (+Z): 3 obere Rundbogenfenster + gewölbte Eingangs-Vorhalle + Freitreppe
-  for (const wx of [-1.52, 0, 1.52]) {
+  for (const wx of [-2.45, 0, 2.45]) {
     kit.deepArchedWindow(g, { w: 0.88, h: 1.48, x: wx, y: midY + 0.36, z: frontZ, depth: 0.20, glassMat: 'glassWarm', ...mul });
   }
   kit.box(g, 2.25, 2.38, 0.92, 'ashlar', { y: wallBaseY, z: frontZ + 0.44, uv: 1.6, baseDark: 0.82 });
@@ -1827,10 +1829,10 @@ function buildHalleStage5(kit: BauKit, daylight: DaylightState, anims: Anim[]): 
   for (const sx of [-1, 1] as const) {
     const outX = sx * transHalfW;
     const ryOut = sx > 0 ? Math.PI / 2 : -Math.PI / 2;
-    for (const wz of [crossZ - 1.48, crossZ, crossZ + 1.48]) {
+    for (const wz of [crossZ - 2.0, crossZ, crossZ + 2.0]) {
       kit.deepArchedWindow(g, { w: 0.84, h: 1.42, x: outX, y: midY + 0.36, z: wz, ry: ryOut, depth: 0.18, glassMat: 'glassWarm', ...mul });
     }
-    for (const wz of [crossZ - 1.52, crossZ + 1.52]) {
+    for (const wz of [crossZ - 1.95, crossZ + 1.95]) {
       kit.deepArchedWindow(g, { w: 0.78, h: 1.32, x: outX, y: wallBaseY + 0.46, z: wz, ry: ryOut, depth: 0.18, glassMat: 'glassWarm', ...mul });
     }
     kit.archedDoor(g, { w: 1.18, h: 2.02, x: outX, y: wallBaseY, z: crossZ, ry: ryOut, surroundMat: 'limestoneTrim', doorMat: 'timberDark' });
@@ -1839,23 +1841,24 @@ function buildHalleStage5(kit: BauKit, daylight: DaylightState, anims: Anim[]): 
     // Flanken-Fenster an den vorderen Langhaus-Wangen
     kit.deepArchedWindow(g, { w: 0.76, h: 1.32, x: sx * (naveW * 0.5), y: midY + 0.38, z: (frontZ + (crossZ + transD * 0.5)) * 0.5, ry: ryOut, depth: 0.16, glassMat: 'glassWarm', ...mul });
     // Querhaus-Vorderseiten-Fenster
-    kit.deepArchedWindow(g, { w: 0.82, h: 1.38, x: sx * 3.42, y: midY + 0.38, z: crossZ + transD * 0.5, depth: 0.18, glassMat: 'glassWarm', ...mul });
-    kit.deepArchedWindow(g, { w: 0.82, h: 1.38, x: sx * 3.42, y: midY + 0.38, z: crossZ - transD * 0.5, ry: Math.PI, depth: 0.18, glassMat: 'glassWarm', ...mul });
+    kit.deepArchedWindow(g, { w: 0.82, h: 1.38, x: sx * (naveW * 0.5 + transHalfW) * 0.5, y: midY + 0.38, z: crossZ + transD * 0.5, depth: 0.18, glassMat: 'glassWarm', ...mul });
+    kit.deepArchedWindow(g, { w: 0.82, h: 1.38, x: sx * (naveW * 0.5 + transHalfW) * 0.5, y: midY + 0.38, z: crossZ - transD * 0.5, ry: Math.PI, depth: 0.18, glassMat: 'glassWarm', ...mul });
   }
   // Nordfassade (-Z)
-  for (const wx of [-1.42, 0, 1.42]) {
+  for (const wx of [-2.2, 0, 2.2]) {
     kit.deepArchedWindow(g, { w: 0.84, h: 1.42, x: wx, y: midY + 0.36, z: rearZ, ry: Math.PI, depth: 0.18, glassMat: 'glassWarm', ...mul });
   }
   kit.archedDoor(g, { w: 1.24, h: 2.05, x: 0, y: wallBaseY, z: rearZ, ry: Math.PI, surroundMat: 'limestoneTrim', doorMat: 'timberDark' });
   kit.steps(g, 1.75, podH, 0.82, 3, 'limestoneTrim', 0, plazaH, rearZ - 0.72, Math.PI);
 
   // 3. Mächtiger Bergfried aus der Mitte/Rückseite des Saalbaus mit Zinnen, Ecktürmchen & wehender Fahne
+  const keepZ = -1.95;
   const { spireTipY } = kit.keepTower(g, {
     w: 3.48,
     h: 9.85,
     x: 0,
     y: plazaH,
-    z: -1.45,
+    z: keepZ,
     wallMat: 'ashlar',
     trimMat: 'limestoneTrim',
     roofMat: 'terracottaTile',
@@ -1866,23 +1869,22 @@ function buildHalleStage5(kit: BauKit, daylight: DaylightState, anims: Anim[]): 
     spireH: 2.95,
   });
   // Fahnenmast & alle 6 wehenden Wappenbanner (Bergfried-Spitze, Bergfried-Front, 2× Saalbau, 2× Torhaus) in 1 animierten Mesh
-  const apothem = 7.56; // Ecken bei r = 8,18 m; Haupttor-Außenkante bei r = 8,62 m < 9 m
-  kit.bannerPole(g, { x: 0, y: spireTipY - 0.05, z: -1.45, h: 1.85, mat: 'iron', finialMat: 'gold' });
+  kit.bannerPole(g, { x: 0, y: spireTipY - 0.05, z: keepZ, h: 1.85, mat: 'iron', finialMat: 'gold' });
   addWavingBanners(g, kit, anims, [
-    { x: 0, y: spireTipY + 1.32, z: -1.45, ry: 0.22, w: 1.55, h: 0.72, mode: 'flag', goldTrim: true, seed: 50 },
-    { x: 0, y: 9.25, z: -1.45 + 1.80, w: 0.68, h: 1.95, mode: 'hanging', goldTrim: true, seed: 51 },
-    { x: -1.65, y: wallBaseY + 2.08, z: frontZ + 0.14, w: 0.58, h: 1.65, mode: 'hanging', goldTrim: true, seed: 54 },
-    { x: 1.65, y: wallBaseY + 2.08, z: frontZ + 0.14, w: 0.58, h: 1.65, mode: 'hanging', goldTrim: true, seed: 56 },
+    { x: 0, y: spireTipY + 1.32, z: keepZ, ry: 0.22, w: 1.55, h: 0.72, mode: 'flag', goldTrim: true, seed: 50 },
+    { x: 0, y: 9.25, z: keepZ + 1.80, w: 0.68, h: 1.95, mode: 'hanging', goldTrim: true, seed: 51 },
+    { x: -1.55, y: wallBaseY + 2.08, z: frontZ + 0.14, w: 0.58, h: 1.65, mode: 'hanging', goldTrim: true, seed: 54 },
+    { x: 1.55, y: wallBaseY + 2.08, z: frontZ + 0.14, w: 0.58, h: 1.65, mode: 'hanging', goldTrim: true, seed: 56 },
     { x: -1.24, y: plazaH + 2.28, z: apothem + 0.90, w: 0.44, h: 1.30, mode: 'hanging', goldTrim: true, seed: 58 },
     { x: 1.24, y: plazaH + 2.28, z: apothem + 0.90, w: 0.44, h: 1.30, mode: 'hanging', goldTrim: true, seed: 59 },
   ]);
   for (const sx of [-1, 1] as const) {
     // Flackernde Hof-Feuerschalen neben der Saalbau-Treppe
-    kit.brazier(g, { x: sx * 2.05, y: plazaH, z: frontZ + 1.45, scale: 1.02, style: 'tripod', ember: false });
+    kit.brazier(g, { x: sx * 2.4, y: plazaH, z: frontZ + 1.45, scale: 1.02, style: 'tripod', ember: false });
   }
   addFlickeringFires(g, daylight, anims, [
-    { x: -2.05, y: plazaH + 0.88, z: frontZ + 1.45, radius: 0.26, height: 0.62, seed: 54, light: true, lightPos: [0, plazaH + 1.75, frontZ + 1.55] },
-    { x: 2.05, y: plazaH + 0.88, z: frontZ + 1.45, radius: 0.26, height: 0.62, seed: 62 },
+    { x: -2.4, y: plazaH + 0.88, z: frontZ + 1.45, radius: 0.26, height: 0.62, seed: 54, light: true, lightPos: [0, plazaH + 1.75, frontZ + 1.55] },
+    { x: 2.4, y: plazaH + 0.88, z: frontZ + 1.45, radius: 0.26, height: 0.62, seed: 62 },
   ]);
 
   // 4. Achteckige Ringmauer mit überdachtem Holz-Wehrgang (`outwardSign: -1` fällt bei Uhrzeigersinn nach AUSSEN ab!) + Torhäuser
@@ -1905,8 +1907,9 @@ function buildHalleStage6(kit: BauKit, daylight: DaylightState, anims: Anim[]): 
   const mul = { mullionMat: 'limestoneTrim' as const, mullionTint: 0x26292e, mullionShadow: true };
 
   // 1. Sauberer Renaissance-Steinsockel bündig unter dem Palazzo + gepflasterte Zufahrts-Podeste zu allen 4 Straßen
-  const outerHalf = 6.08; // 12,16 × 12,16 m (Traufecke bei 6,28 → r = 8,88 m < 9,0 m, volle 100 %-Skalierung!)
-  const courtHalf = 4.18; // Sehr weiter, sonniger Arkadenhof (8,36 × 8,36 m → Arkaden & Brunnen voll sichtbar!)
+  // Spielerwunsch (18.12.): mehr Grundfläche bei gleicher Höhe, näher an der Vorlage (lange Fassaden mit vielen Achsen)
+  const outerHalf = 7.90; // 15,8 × 15,8 m (Traufecke bei 8,10 → r = 11,46 m; Südtreppe bis r ≈ 11,9 m < 12 m)
+  const courtHalf = 5.60; // Weiter Arkadenhof (11,2 × 11,2 m)
   const wingD = outerHalf - courtHalf; // 1,90 m elegante Flügeltiefe (wie in der Vorlage!)
   const gfH = 2.24; // Erdgeschoss (stately horizontale Renaissance-Proportionen)
   const pfH = 2.26; // Piano Nobile (Obergeschoss)
@@ -1940,7 +1943,12 @@ function buildHalleStage6(kit: BauKit, daylight: DaylightState, anims: Anim[]): 
   // 2. Weiter, sonniger Arkadenhof (offene Rundbogen-Arkaden im EG + dunkler Kreuzgang + Brunnen)
   const courtSpan = courtHalf * 2; // 8,36 m
   const towerW = 3.04;
-  const towerZ = -4.52; // bündig im Nordflügel, ragt ~1,18 m in den Hof → lässt Platz für den zentralen Hofbrunnen!
+  const towerZ = -(outerHalf - towerW * 0.5 - 0.10); // bündig im Nordflügel, ragt etwas in den Hof
+  /** n gleich breite Achsen zwischen `from` und `to` (Mitten). */
+  const axes = (from: number, to: number, n: number) => Array.from({ length: n }, (_, i) => from + ((i + 0.5) / n) * (to - from));
+  /** Grenzen zwischen diesen Achsen (n + 1 Pilaster). */
+  const bounds = (from: number, to: number, n: number) => Array.from({ length: n + 1 }, (_, i) => from + (i / n) * (to - from));
+  const mirror = (xs: number[]) => [...xs.map((x) => -x).reverse(), ...xs];
   const towerFrontZ = towerZ + towerW * 0.5; // -3,00 m
 
   // Süd-, Ost- & West-Arkade mit je 5 schlanken Rundbögen + tief schattigem Kreuzgang dahinter
@@ -1954,7 +1962,7 @@ function buildHalleStage6(kit: BauKit, daylight: DaylightState, anims: Anim[]): 
       w: courtSpan,
       h: gfH,
       depth: 0.36,
-      bays: 5,
+      bays: 7,
       x: ax,
       y: y0,
       z: az,
@@ -1976,7 +1984,7 @@ function buildHalleStage6(kit: BauKit, daylight: DaylightState, anims: Anim[]): 
       topDark: 0.68,
     });
     // Dezente warm beleuchtete Kreuzgang-Türöffnungen im Hintergrund (nachts warmes Licht aus dem Hof!)
-    for (const off of [-2.4, 0, 2.4]) {
+    for (const off of [-3.6, 0, 3.6]) {
       const tx = Math.cos(ry) * off;
       const tz = -Math.sin(ry) * off;
       kit.box(g, 0.68, 1.28, 0.06, 'glassWarm', {
@@ -1989,14 +1997,14 @@ function buildHalleStage6(kit: BauKit, daylight: DaylightState, anims: Anim[]): 
     }
   }
   // Nord-Arkade links & rechts neben dem in den Hof vortretenden Uhrturm (je 2 schlanke Bögen)
-  const northSideSpan = courtHalf - towerW * 0.5 + 0.08; // 2,74 m je Seite
+  const northSideSpan = courtHalf - towerW * 0.5 + 0.08; // 4,16 m je Seite
   for (const sx of [-1, 1] as const) {
     const cx = sx * (towerW * 0.5 + northSideSpan * 0.5 - 0.04);
     kit.arcadeRow(g, {
       w: northSideSpan,
       h: gfH,
       depth: 0.34,
-      bays: 2,
+      bays: 3,
       x: cx,
       y: y0,
       z: -courtHalf + 0.17,
@@ -2022,8 +2030,8 @@ function buildHalleStage6(kit: BauKit, daylight: DaylightState, anims: Anim[]): 
   }
 
   // Sonniger achteckiger Renaissance-Hofbrunnen (100 % frei im Blickfeld mitten im weiten Arkadenhof!)
-  const ftnX = -0.40;
-  const ftnZ = -0.84;
+  const ftnX = 0;
+  const ftnZ = 0.45;
   kit.cyl(g, 1.48, 1.58, 0.14, 8, 'limestoneTrim', { x: ftnX, y: y0, z: ftnZ, ry: Math.PI / 8, uv: 1.8, baseDark: 0.88 });
   kit.plazaFountain(g, {
     x: ftnX,
@@ -2046,7 +2054,7 @@ function buildHalleStage6(kit: BauKit, daylight: DaylightState, anims: Anim[]): 
   // Nordflügel EG
   kit.box(g, outerHalf * 2, gfH, solidBackD, 'ashlar', { y: y0, z: -solidCenter, uv: 2.0, baseDark: 0.82 });
   // Südflügel EG (links & rechts der breiten zentralen Eingangshalle)
-  const risalitW = 4.62;
+  const risalitW = 5.40;
   const southFlankW = (outerHalf * 2 - risalitW) * 0.5;
   for (const sx of [-1, 1] as const) {
     kit.box(g, southFlankW, gfH, solidBackD, 'ashlar', {
@@ -2105,7 +2113,7 @@ function buildHalleStage6(kit: BauKit, daylight: DaylightState, anims: Anim[]): 
   });
 
   // 4. Hofseitige Piano-Nobile-Fenster (Zwillingsbogen-Biforen + Pilaster über allen Arkaden!)
-  for (const pos of [-3.08, -1.54, 0, 1.54, 3.08]) {
+  for (const pos of [-4.62, -3.08, -1.54, 0, 1.54, 3.08, 4.62]) {
     // Süd-Hofwand (-Z)
     kit.biforaWindow(g, { w: 1.00, h: 1.26, x: pos, y: midCornY + 0.44, z: courtHalf, ry: Math.PI, depth: 0.14, glassMat: 'glassWarm', ...mul });
     // West-Hofwand (+X)
@@ -2113,14 +2121,14 @@ function buildHalleStage6(kit: BauKit, daylight: DaylightState, anims: Anim[]): 
     // Ost-Hofwand (-X)
     kit.biforaWindow(g, { w: 1.00, h: 1.26, x: courtHalf, y: midCornY + 0.44, z: pos, ry: -Math.PI / 2, depth: 0.14, glassMat: 'glassWarm', ...mul });
   }
-  for (const pos of [-3.35, -2.18, 2.18, 3.35]) {
+  for (const pos of mirror(axes(towerW * 0.5 + 0.2, courtHalf - 0.25, 3))) {
     // Nord-Hofwand (+Z, je 2 Biforen links & rechts des Turms)
     kit.biforaWindow(g, { w: 0.90, h: 1.24, x: pos, y: midCornY + 0.44, z: -courtHalf, ry: 0, depth: 0.14, glassMat: 'glassWarm', ...mul });
   }
   // Pilaster im Hof-Obergeschoss
-  kit.pilasterRow(g, { count: 6, span: courtSpan - 0.52, h: pfH - 0.22, y: midCornY, x: 0, z: courtHalf, ry: Math.PI, width: 0.18, depth: 0.11 });
-  kit.pilasterRow(g, { count: 6, span: courtSpan - 0.52, h: pfH - 0.22, y: midCornY, x: -courtHalf, z: 0, ry: Math.PI / 2, width: 0.18, depth: 0.11 });
-  kit.pilasterRow(g, { count: 6, span: courtSpan - 0.52, h: pfH - 0.22, y: midCornY, x: courtHalf, z: 0, ry: -Math.PI / 2, width: 0.18, depth: 0.11 });
+  kit.pilasterRow(g, { count: 8, span: courtSpan - 0.52, h: pfH - 0.22, y: midCornY, x: 0, z: courtHalf, ry: Math.PI, width: 0.18, depth: 0.11 });
+  kit.pilasterRow(g, { count: 8, span: courtSpan - 0.52, h: pfH - 0.22, y: midCornY, x: -courtHalf, z: 0, ry: Math.PI / 2, width: 0.18, depth: 0.11 });
+  kit.pilasterRow(g, { count: 8, span: courtSpan - 0.52, h: pfH - 0.22, y: midCornY, x: courtHalf, z: 0, ry: -Math.PI / 2, width: 0.18, depth: 0.11 });
 
   // 5. Hauptfassade Süd (+Z zum Hauptplatz): Mittelrisalit mit vorgelagerter 3-Bogen-Loggia, Balkon, Bannern & Dreiecksgiebel!
   const loggiaProj = 1.12; // Loggia kragt +1,12 m vor die Südfassade → bildet die echte Balkon-Terrasse!
@@ -2211,7 +2219,7 @@ function buildHalleStage6(kit: BauKit, daylight: DaylightState, anims: Anim[]): 
     kit.deepArchedWindow(g, {
       w: 0.64,
       h: 1.26,
-      x: sx * 1.72,
+      x: sx * 1.98,
       y: midCornY + 0.46,
       z: outerHalf + 0.14,
       depth: 0.16,
@@ -2271,9 +2279,9 @@ function buildHalleStage6(kit: BauKit, daylight: DaylightState, anims: Anim[]): 
   });
 
   // 5d. Breite Zeremonial-Freitreppe + 2 kräftige Wangen-Postamente mit flackernden Bronze-Feuerschalen (exakt wie Vorlage!)
-  kit.grandStairs(g, { w: 3.68, h: plazaH + 0.08, depth: 1.24, count: 4, y: -0.08, z: loggiaFrontZ + 1.24, cheeks: true });
+  kit.grandStairs(g, { w: 4.30, h: plazaH + 0.08, depth: 1.24, count: 4, y: -0.08, z: loggiaFrontZ + 1.24, cheeks: true });
   for (const sx of [-1, 1] as const) {
-    const px = sx * 2.22;
+    const px = sx * 2.55;
     const pz = loggiaFrontZ + 0.58;
     // Kräftiger Sockel-Pfeiler neben der Treppe
     kit.box(g, 0.78, 0.52, 0.78, 'ashlar', { x: px, y: 0, z: pz, uv: 1.5, baseDark: 0.80 });
@@ -2283,7 +2291,7 @@ function buildHalleStage6(kit: BauKit, daylight: DaylightState, anims: Anim[]): 
   }
   addFlickeringFires(g, daylight, anims, [
     {
-      x: -2.22,
+      x: -2.55,
       y: 0.63 + 0.78,
       z: loggiaFrontZ + 0.58,
       radius: 0.27,
@@ -2293,14 +2301,16 @@ function buildHalleStage6(kit: BauKit, daylight: DaylightState, anims: Anim[]): 
       lightRange: 8.8,
       lightPos: [0, plazaH + 2.05, loggiaFrontZ + 0.95],
     },
-    { x: 2.22, y: 0.63 + 0.78, z: loggiaFrontZ + 0.58, radius: 0.27, height: 0.62, seed: 69 },
+    { x: 2.55, y: 0.63 + 0.78, z: loggiaFrontZ + 0.58, radius: 0.27, height: 0.62, seed: 69 },
   ]);
 
   // 5e. Flankierende Süd-Fassadenachsen (je 3 Fensterachsen links & rechts des Mittelrisalits + rhythmische Pilaster)
-  for (const px of [-5.88, -4.64, -3.48, -2.38, 2.38, 3.48, 4.64, 5.88]) {
+  const southFrom = risalitW * 0.5 + 0.05;
+  const southTo = outerHalf - 0.22;
+  for (const px of mirror(bounds(southFrom, southTo, 5))) {
     kit.box(g, 0.22, totalH - 0.24, 0.15, 'limestoneTrim', { x: px, y: y0, z: outerHalf + 0.04, uv: 1.6, baseDark: 0.84, topDark: 0.98 });
   }
-  for (const wx of [-5.26, -4.06, -2.93, 2.93, 4.06, 5.26]) {
+  for (const wx of mirror(axes(southFrom, southTo, 5))) {
     kit.deepArchedWindow(g, { w: 0.66, h: 1.14, x: wx, y: y0 + 0.46, z: outerHalf, depth: 0.16, glassMat: 'glassWarm', ...mul });
     kit.biforaWindow(g, { w: 0.86, h: 1.24, x: wx, y: midCornY + 0.44, z: outerHalf, depth: 0.16, glassMat: 'glassWarm', ...mul });
   }
@@ -2358,10 +2368,10 @@ function buildHalleStage6(kit: BauKit, daylight: DaylightState, anims: Anim[]): 
     }
 
     // Pilaster & je 3 symmetrische Fensterachsen links & rechts (3 + 1 + 3 = 7 Achsen, genau wie in der Vorlage!)
-    for (const px of [-5.88, -4.38, -2.84, -1.24, 1.24, 2.84, 4.38, 5.88]) {
+    for (const px of mirror(bounds(1.24, outerHalf - 0.22, 5))) {
       kit.box(fg, 0.22, totalH - 0.24, 0.15, 'limestoneTrim', { x: px, y: y0, z: outerHalf + 0.04, uv: 1.6, baseDark: 0.84, topDark: 0.98 });
     }
-    for (const wx of [-5.12, -3.60, -2.04, 2.04, 3.60, 5.12]) {
+    for (const wx of mirror(axes(1.24, outerHalf - 0.22, 5))) {
       kit.deepArchedWindow(fg, { w: 0.70, h: 1.14, x: wx, y: y0 + 0.46, z: outerHalf, depth: 0.16, glassMat: 'glassWarm', ...mul });
       kit.biforaWindow(fg, { w: 0.92, h: 1.24, x: wx, y: midCornY + 0.44, z: outerHalf, depth: 0.16, glassMat: 'glassWarm', ...mul });
     }
@@ -2463,8 +2473,9 @@ export const CATHEDRAL_DIMS = {
   terraceH: 0.62,
   plinthH: 0.68,
   wallBaseY: 1.30,
-  naveW: 3.60,
-  aisleW: 2.05,
+  // Spielerwunsch (18.12.): Länge und Höhe bleiben, Breite ≈ +30 % (wirkte seitlich zusammengedrückt)
+  naveW: 4.70,
+  aisleW: 2.70,
   aisleH: 4.50,
   aisleRoofTopY: 8.15,
   naveH: 9.90,
@@ -2475,11 +2486,11 @@ export const CATHEDRAL_DIMS = {
   frontZ: 12.75,
   crossZ: -4.35,
   transD: 3.60,
-  transHalfW: 5.55,
+  transHalfW: 7.40,
   choirEndZ: -9.45,
-  towerW: 2.65,
-  towerD: 2.55,
-  towerCenterX: 2.675,
+  towerW: 3.30,
+  towerD: 3.05,
+  towerCenterX: 3.60,
   towerTopY: 16.80,
 } as const;
 
@@ -3457,13 +3468,16 @@ function buildKathedralePlaza(kit: BauKit, ctx: BauPlazaContext, daylight: Dayli
   const tH = 0.94 * s; // Terrasse bettet alle Strebepfeiler-Fundamente (y=0.88) sauber ein & lässt 0,36 m Wandsockel sichtbar
   const pH = 0.16; // Gepflasterter unterer Vorplatz über dem Rasen
 
+  // Breiten folgen CATHEDRAL_DIMS (Westfassade, Querhaus, Kapellenkranz), damit die Terrasse mit dem Bau mitwächst
+  const facadeHalfW = d.towerCenterX + d.towerW * 0.5;
+  const chevetR = (d.naveW * 0.5) / Math.cos(Math.PI / 8) + 1.05 + 0.88 * 1.42;
   const frontEdgeZ = 15.55 * s;
-  const frontHalfW = 6.25 * s;
-  const transFrontZ = -1.25 * s;
-  const transBackZ = -7.45 * s;
-  const transTerraceHalfW = 7.95 * s;
-  const rearEdgeZ = -15.30 * s;
-  const rearHalfW = 5.90 * s;
+  const frontHalfW = (facadeHalfW + 2.25) * s;
+  const transFrontZ = (d.crossZ + d.transD * 0.5 + 0.85) * s;
+  const transBackZ = (d.crossZ - d.transD * 0.5 - 1.30) * s;
+  const transTerraceHalfW = (d.transHalfW + 2.40) * s;
+  const rearEdgeZ = (d.choirEndZ - chevetR - 1.60) * s;
+  const rearHalfW = (chevetR + 1.65) * s;
 
   // 1. Konturfolgende erhöhte Kalksteinplatten-Terrasse (3 sich sauber überschneidende Platten)
   // Westfront + Langhaus-Strebewerk
@@ -3490,7 +3504,7 @@ function buildKathedralePlaza(kit: BauKit, ctx: BauPlazaContext, daylight: Dayli
     uv: 2.15,
   });
   // Chor- & Kapellenkranz-Terrasse hinten (abgefast entsprechend dem polygonalen Chorumgang)
-  const rearSlabFrontZ = -6.80 * s;
+  const rearSlabFrontZ = transBackZ + 0.65 * s;
   kit.plazaSlab(g, {
     w: rearHalfW * 2,
     d: rearSlabFrontZ - rearEdgeZ,
@@ -3505,7 +3519,7 @@ function buildKathedralePlaza(kit: BauKit, ctx: BauPlazaContext, daylight: Dayli
   // 2. Saubere 2-stufige Portal-Antritte von der Terrasse (tH = 0.94 m) nahtlos an die Portalschwellen (wallBaseY = 1.30 m)
   const portalStepH = Math.max(0.18, d.wallBaseY * s - tH);
   kit.grandStairs(g, {
-    w: 7.95 * s,
+    w: (facadeHalfW * 2 - 0.05) * s,
     h: portalStepH,
     depth: 0.96 * s,
     count: 2,
@@ -3532,7 +3546,7 @@ function buildKathedralePlaza(kit: BauKit, ctx: BauPlazaContext, daylight: Dayli
   }
 
   // 3. Umlaufende niedrige gotische Brüstungsmauer mit Deckplatten & Eckpfeilern
-  const stairHalfW = 3.95 * s;
+  const stairHalfW = (facadeHalfW - 0.05) * s;
   const paraH = 0.48 * s;
   const paraTh = 0.30 * s;
   const sideGapHalf = 1.55 * s;
@@ -3646,7 +3660,7 @@ function buildKathedralePlaza(kit: BauKit, ctx: BauPlazaContext, daylight: Dayli
   // 5. Großzügiger gepflasterter unterer Kathedral-Vorplatz (r_max ≈ 21,7 m < 22 m!)
   const foreBackZ = frontEdgeZ - 0.85;
   const foreFrontZ = Math.min(ctx.maxRadius - 0.90, 21.05);
-  const foreW = 12.60;
+  const foreW = facadeHalfW * 2 * s + 4.60;
   kit.plazaSlab(g, {
     w: foreW,
     d: foreFrontZ - foreBackZ,
