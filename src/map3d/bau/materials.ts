@@ -74,6 +74,8 @@ export type BauMatKey =
   | 'stonePad'
   | 'bronze'
   | 'fur'
+  | 'hide'
+  | 'birchBark'
   | 'clay'
   | 'bannerRed'
   | 'clockFace'
@@ -733,6 +735,160 @@ function createStainedGlassTextures(lowPower: boolean): {
   };
 }
 
+/**
+ * Prozedurale gegerbte Hirschhaut-/Fell-Textur (Epoche 1: Hütten, Tipis, Langhütten, Trockengestelle, Beutel).
+ * Warme natürliche Lederflecken, feine Falten und zarte Stichnähte (0 KB Download, per `tint` fein abtönbar).
+ */
+function createHideTextures(lowPower: boolean): {
+  diff: THREE.CanvasTexture;
+  nor: THREE.CanvasTexture;
+} | null {
+  if (typeof document === 'undefined') return null;
+  const s = lowPower ? 256 : 512;
+
+  const dc = document.createElement('canvas');
+  dc.width = dc.height = s;
+  const dctx = dc.getContext('2d')!;
+
+  const nc = document.createElement('canvas');
+  nc.width = nc.height = s;
+  const nctx = nc.getContext('2d')!;
+
+  // Grundton: warmes helles gegerbtes Hirschleder (ideal für warme Sand- bis Rehbraun-Tints)
+  dctx.fillStyle = '#e2ccb0';
+  dctx.fillRect(0, 0, s, s);
+  nctx.fillStyle = 'rgb(128,128,255)';
+  nctx.fillRect(0, 0, s, s);
+
+  // Weiche organische Fell-Fleckung (mehrere Überlagerungen)
+  for (let i = 0; i < 75; i++) {
+    const x = slateHash(i * 1.37, 2.1) * s;
+    const y = slateHash(3.7, i * 1.91) * s;
+    const r = s * (0.09 + slateHash(i, i * 0.73) * 0.22);
+    const warm = slateHash(i * 2.3, 5.4);
+    const col = warm < 0.34
+      ? 'rgba(154, 102, 62, 0.22)'
+      : warm < 0.70
+        ? 'rgba(246, 226, 194, 0.28)'
+        : 'rgba(190, 138, 92, 0.20)';
+    for (const ox of [-s, 0, s]) {
+      for (const oy of [-s, 0, s]) {
+        const g = dctx.createRadialGradient(x + ox, y + oy, r * 0.1, x + ox, y + oy, r);
+        g.addColorStop(0, col);
+        g.addColorStop(1, 'rgba(0,0,0,0)');
+        dctx.fillStyle = g;
+        dctx.fillRect(x + ox - r, y + oy - r, r * 2, r * 2);
+      }
+    }
+  }
+
+  // Feine Leder-Poren & Haarstrich-Textur + dezente Normal-Struktur
+  for (let i = 0; i < 950; i++) {
+    const x = slateHash(i * 4.13, 1.7) * s;
+    const y = slateHash(9.2, i * 3.17) * s;
+    const len = 3 + slateHash(i, 7.1) * 7;
+    const ang = (slateHash(i * 1.9, 2.8) - 0.5) * 0.55 + Math.PI * 0.5;
+    const dark = slateHash(i, 11.3) > 0.45;
+    dctx.strokeStyle = dark ? 'rgba(84, 52, 28, 0.14)' : 'rgba(244, 224, 192, 0.11)';
+    dctx.lineWidth = Math.max(1, s * 0.0025);
+    dctx.beginPath();
+    dctx.moveTo(x, y);
+    dctx.lineTo(x + Math.cos(ang) * len, y + Math.sin(ang) * len);
+    dctx.stroke();
+
+    nctx.strokeStyle = dark ? 'rgb(112,120,250)' : 'rgb(144,136,250)';
+    nctx.lineWidth = Math.max(1, s * 0.003);
+    nctx.beginPath();
+    nctx.moveTo(x, y);
+    nctx.lineTo(x + Math.cos(ang) * len, y + Math.sin(ang) * len);
+    nctx.stroke();
+  }
+
+  // Subtile zusammengenähte Haut-Bahnen (dunklere Nahtlinien + kleine Quer-Stiche)
+  const seams = [s * 0.34, s * 0.72];
+  for (const sy of seams) {
+    dctx.strokeStyle = 'rgba(66, 39, 20, 0.42)';
+    dctx.lineWidth = Math.max(1.5, s * 0.004);
+    dctx.beginPath();
+    dctx.moveTo(0, sy);
+    for (let x = 0; x <= s; x += s / 16) {
+      dctx.lineTo(x, sy + Math.sin((x / s) * Math.PI * 4 + sy) * (s * 0.012));
+    }
+    dctx.stroke();
+
+    // Kleine Kreuzstiche entlang der Naht
+    const step = s / 26;
+    dctx.strokeStyle = 'rgba(204, 174, 128, 0.52)';
+    dctx.lineWidth = Math.max(1.2, s * 0.003);
+    for (let x = step * 0.5; x < s; x += step) {
+      const yy = sy + Math.sin((x / s) * Math.PI * 4 + sy) * (s * 0.012);
+      dctx.beginPath();
+      dctx.moveTo(x - step * 0.16, yy - s * 0.012);
+      dctx.lineTo(x + step * 0.16, yy + s * 0.012);
+      dctx.stroke();
+    }
+  }
+
+  const wrap = (canvas: HTMLCanvasElement, isColor: boolean) => {
+    const tex = new THREE.CanvasTexture(canvas);
+    tex.wrapS = THREE.RepeatWrapping;
+    tex.wrapT = THREE.RepeatWrapping;
+    tex.colorSpace = isColor ? THREE.SRGBColorSpace : THREE.NoColorSpace;
+    tex.generateMipmaps = true;
+    tex.minFilter = THREE.LinearMipmapLinearFilter;
+    tex.magFilter = THREE.LinearFilter;
+    tex.anisotropy = lowPower ? 2 : 4;
+    tex.needsUpdate = true;
+    return tex;
+  };
+  return { diff: wrap(dc, true), nor: wrap(nc, false) };
+}
+
+/**
+ * Prozedurale Birkenrinden-Textur (helles Silbergrau-Creme mit waagerechten dunklen Lentizellen-Bändern).
+ * Ideal für gebogene Birkenstangen der Urzeit-Kuppelhütten (`k_house1`), 0 KB Download.
+ */
+function createBirchBarkTexture(lowPower: boolean): THREE.CanvasTexture | null {
+  if (typeof document === 'undefined') return null;
+  const s = lowPower ? 256 : 512;
+  const c = document.createElement('canvas');
+  c.width = c.height = s;
+  const ctx = c.getContext('2d')!;
+
+  ctx.fillStyle = '#cfc5b4';
+  ctx.fillRect(0, 0, s, s);
+
+  // Sanfte helle/graue Rindenschattierung
+  for (let i = 0; i < 48; i++) {
+    const y = slateHash(i * 2.1, 4.3) * s;
+    const h = s * (0.015 + slateHash(i, 9.1) * 0.048);
+    ctx.fillStyle = i % 2 === 0 ? 'rgba(150, 138, 120, 0.36)' : 'rgba(232, 224, 210, 0.34)';
+    ctx.fillRect(0, y, s, h);
+  }
+
+  // Charakteristische dunkle waagerechte Birken-Lentizellen und Rindenrisse
+  for (let i = 0; i < 240; i++) {
+    const x = slateHash(i * 3.7, 1.9) * s;
+    const y = slateHash(5.1, i * 2.8) * s;
+    const w = s * (0.06 + slateHash(i * 1.4, 7.2) * 0.28);
+    const h = Math.max(1.5, s * (0.005 + slateHash(i, 3.3) * 0.013));
+    ctx.fillStyle = i % 4 === 0 ? 'rgba(48, 38, 28, 0.80)' : 'rgba(84, 70, 54, 0.56)';
+    ctx.fillRect(x, y, w, h);
+    if (x + w > s) ctx.fillRect(x - s, y, w, h);
+  }
+
+  const tex = new THREE.CanvasTexture(c);
+  tex.wrapS = THREE.RepeatWrapping;
+  tex.wrapT = THREE.RepeatWrapping;
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.generateMipmaps = true;
+  tex.minFilter = THREE.LinearMipmapLinearFilter;
+  tex.magFilter = THREE.LinearFilter;
+  tex.anisotropy = lowPower ? 2 : 4;
+  tex.needsUpdate = true;
+  return tex;
+}
+
 /** Erstellt den gemeinsamen PBR-Material-Satz abgestimmt auf Tageszeit, Tonemapping und Vertex-AO. */
 export function createBauMaterials(assets: BauAssets, daylight: DaylightState): BauMaterialMap {
   const t = assets.textures;
@@ -887,6 +1043,33 @@ export function createBauMaterials(assets: BauAssets, daylight: DaylightState): 
       metalness: 0.0,
       normalScale: new THREE.Vector2(1.05, 1.05),
     }),
+    ...(() => {
+      const ht = createHideTextures(assets.lowPower);
+      const bt = createBirchBarkTexture(assets.lowPower);
+      return {
+        hide: new THREE.MeshStandardMaterial({
+          map: ht?.diff ?? t.plaster.diff,
+          normalMap: ht?.nor ?? t.plaster.nor,
+          color: 0xffffff,
+          roughness: 0.91,
+          metalness: 0.0,
+          vertexColors: true,
+          side: THREE.DoubleSide,
+          envMapIntensity: 0.34,
+          normalScale: new THREE.Vector2(1.1, 1.1),
+        }),
+        birchBark: new THREE.MeshStandardMaterial({
+          map: bt ?? t.bark.diff,
+          normalMap: t.bark.nor,
+          color: 0xd8cfc0,
+          roughness: 0.90,
+          metalness: 0.0,
+          vertexColors: true,
+          envMapIntensity: 0.30,
+          normalScale: new THREE.Vector2(0.95, 0.95),
+        }),
+      };
+    })(),
     clay: pbr(t.plaster, {
       color: 0xdbb47c,
       roughness: 0.92,

@@ -1828,6 +1828,19 @@ Rest der Phase (Punkte 2, 3, 6); Gemini/Antigravity hat gebaut (2 Runden), Claud
 4. Kathedrale von der Seite: Wirkt sie nicht mehr zusammengedrückt?
 5. Läuft die Karte noch flüssig?
 
+## Phase 6.6 Rest – Gebäude der Epochen 1–6 in 14 Läufen (ab 0.14.13, nur `?bau=1`, Spielstand bleibt v31)
+
+Gemini baut je Lauf, Claude prüft; je Lauf ein Commit. Vergleichsbilder `docs/probe-bau/lauf-<n>.png` (Vorlage | KI-Modell | neu).
+
+- **Lauf 1 ✅ (0.14.13) E1 Kern und Militär:** Lagerfeuer, Wohnhaus (Fellkuppel), Rathaus (Schilfdach-Versammlungshaus), Kaserne (zwei Fell-Langhütten, Palisade, Speergestelle), Schießhaus (Wurfunterstand, Strohziele), Lager der Krieger (drei Tipis). Neue Gebäude in `src/map3d/bau/e1.ts`, Urzeit-Bauteile in `kit.ts`, Effekte `addCampfireFlames`, `addFireSparks`, `addRisingSmoke`; Lager bekommen im `?bau=1`-Pfad ihre Waren davor. Fotos: `LAUF=<n> npx tsx scripts/shots.ts .tmp/probe-bau karte-bau`. 1 Korrekturrunde (firePit-Standard, Feuerlicht, Flammenkegel). Je Gebäude 3–6 k Dreiecke.
+- **Bekannt:** Zeichenaufrufe der Karte steigen je Gebäude um 3–7 (E1-Kern 35 → 77); bei allen Läufen im Auge behalten.
+
+### Bitte auf dem Handy testen (Lauf 1)
+1. `karte.html?bau=1` in der Urzeit: Passen Lagerfeuer, Wohnhaus, Rathaus, Kaserne, Schießhaus und Kriegerlager zum Holzfällerplatz und zum Hauptgebäude?
+2. Flackern die Feuer lebendig, ohne nachts alles orange zu färben?
+3. Zeigen die Eingänge zur Stadtmitte?
+4. Läuft die Karte noch flüssig?
+
 ## Offen / Ideen für später
 - Wellen: Der Bot hängt ohne Prestige lange um Welle 19 (2–5 h) und erreicht nach 20 h etwa Welle 59; der Gegnerschaden (×1,15/Welle) überholt die Mauer schnell. Spielbar, aber für echte Spieler beobachten.
 - Bronzezeit: Kupfer, Zinn, Federn und Wolle liegen oft (etwa 40–65 % der Zeit) am Lagerlimit.

@@ -18,9 +18,22 @@ import {
   addWavingBanner,
   addWavingBanners,
 } from './effekte';
+import { E1_BAU_SPECS } from './e1';
 import { applyTriplanarUV, applyWorldBoxUV, BauKit, hash01 } from './kit';
 
-export type BauBuildingId = 'holzfaeller' | 'schmiede' | 'dom' | 'rechenzentrum' | 'halle' | 'kathedrale';
+export type BauBuildingId =
+  | 'holzfaeller'
+  | 'schmiede'
+  | 'dom'
+  | 'rechenzentrum'
+  | 'halle'
+  | 'kathedrale'
+  | 'lagerfeuer'
+  | 'wohnhaus'
+  | 'rathaus'
+  | 'kaserne'
+  | 'schiesshaus'
+  | 'kriegerlager';
 
 export interface BauPlazaContext {
   /** Fußabdruck-Radius des Gebäudes laut map.ts (z. B. 14 m beim Dom). */
@@ -3701,4 +3714,5 @@ export const BAU_PROBE_SPECS: Record<string, BauProbeSpec> = {
   r_cathedral: { id: 'kathedrale', slotId: 'r_cathedral', age: 5, build: buildKathedrale, buildPlaza: buildKathedralePlaza, fixedScale: true },
   r_dome: { id: 'dom', slotId: 'r_dome', age: 6, build: buildDom, buildPlaza: buildDomPlaza },
   r_datacenter: { id: 'rechenzentrum', slotId: 'r_datacenter', age: 9, build: buildRechenzentrum },
+  ...E1_BAU_SPECS,
 };

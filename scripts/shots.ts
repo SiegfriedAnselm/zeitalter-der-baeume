@@ -2346,6 +2346,201 @@ try {
       { id: 'rechenzentrum', slot: 'r_datacenter', dist: 7.1, ty: 0.36, az: -34, el: 33 },
     ] as const;
 
+    // ── Lauf-spezifischer Fotodurchlauf (`LAUF=<n>`) für Phase 6.6 Rest ──
+    const laufEnv = process.env.LAUF ? Number(process.env.LAUF) : 0;
+    if (laufEnv > 0) {
+      type LaufSlotSpec = {
+        slot: string;
+        name: string;
+        node: string;
+        dist: number;
+        ty: number;
+        az: number;
+        el: number;
+        cropTop?: number;
+      };
+      const LAUF_SPECS: Record<number, { age: number; extraNodes?: string[]; slots: LaufSlotSpec[] }> = {
+        1: {
+          age: 1,
+          extraNodes: ['lumberjack', 'gatherer', 'hunter', 'stonecollector', 'woodstore', 'granary', 'd_wall'],
+          slots: [
+            { slot: 'k_fire', name: 'Lagerfeuer', node: 'campfire', dist: 5.1, ty: 0.24, az: -42, el: 36, cropTop: 0.29 },
+            { slot: 'k_house1', name: 'Wohnhaus', node: 'house', dist: 5.8, ty: 0.24, az: 26, el: 35, cropTop: 0.29 },
+            { slot: 'k_townhall', name: 'Rathaus', node: 'b_townhall', dist: 6.0, ty: 0.24, az: 34, el: 35, cropTop: 0.28 },
+            { slot: 'k_barracks', name: 'Kaserne', node: 'b_barracks', dist: 6.1, ty: 0.20, az: 32, el: 36, cropTop: 0.28 },
+            { slot: 'k_range', name: 'Schießhaus', node: 'b_range', dist: 5.9, ty: 0.20, az: 16, el: 36, cropTop: 0.28 },
+            { slot: 'k_camp', name: 'Lager der Krieger', node: 'b_camp', dist: 6.0, ty: 0.22, az: 8, el: 36, cropTop: 0.28 },
+          ],
+        },
+      };
+      const spec = LAUF_SPECS[laufEnv];
+      if (!spec) throw new Error(`Unbekannter LAUF=${laufEnv}`);
+      const laufDir = `${out}/lauf-${laufEnv}`;
+      mkdirSync(laufDir, { recursive: true });
+      const onlySlot = process.env.ONLY_SLOT || '';
+      const activeSlots = onlySlot ? spec.slots.filter((s) => s.slot === onlySlot) : spec.slots;
+
+      const setLaufState = async () => {
+        await page.goto('http://localhost:5199/');
+        await sleep(450);
+        await page.evaluate((cfg) => {
+          localStorage.setItem('zeitalter-der-baeume/map-waves-open', '0');
+          const s = (window as any).__store;
+          if (s.screen !== 'game') s.continueGame();
+          const g = s.game;
+          g.state.age = cfg.age;
+          const wanted = new Set<string>([...cfg.nodes, ...(cfg.extraNodes ?? [])]);
+          for (const n of g.content.nodes) {
+            if (wanted.has(n.id)) {
+              g.state.nodes[n.id] = { tier: 1, level: 3 };
+            } else {
+              delete g.state.nodes[n.id];
+            }
+          }
+          if (g.state.nodes.d_wall) g.state.nodes.d_wall = { tier: Math.min(cfg.age, 4), level: 2 };
+          g.recompute();
+          const D = g.res('trees').constructor;
+          // Lager halb gefüllt, Wald 72 %
+          for (const r of g.content.resources) {
+            const cap = g.cap(r.id)?.toNumber() ?? 0;
+            if (cap > 0) g.state.res[r.id] = new D(cap * (r.id === 'trees' ? 0.72 : 0.52));
+          }
+          s.save();
+        }, { age: spec.age, nodes: spec.slots.map((x) => x.node), extraNodes: spec.extraNodes ?? [] });
+      };
+
+      const laufShot = async (file: string) => {
+        await page.screenshot({ path: `${laufDir}/${file}` });
+      };
+
+      await setLaufState();
+
+      // 1. Neue Code-Gebäude (?bau=1): Tag & Nacht (bei ONLY_SLOT optional nur Tag für schnelle Runden)
+      const tods = process.env.ONLY_DAY ? ([['tag', 12]] as const) : ([['tag', 12], ['nacht', 23]] as const);
+      for (const [tod, zeit] of tods) {
+        await page.goto(`http://localhost:5199/karte.html?bau=1&zeit=${zeit}&spar=0`);
+        await waitMap();
+
+        if (tod === 'tag' && mode === 'dunkel') {
+          const measures = await page.evaluate((list, age) => {
+            const m = (window as any).__map;
+            return list.map((p: any) => {
+              const def = m.mapSlots.find((s: any) => s.id === p.slot);
+              return { slot: p.slot, name: p.name, size: def?.size, ...(m.measureBauSlot(p.slot, def.size, 3, def.free ?? 0, 1, age) ?? { missing: true }) };
+            });
+          }, activeSlots, spec.age);
+          console.log(`LAUF_${laufEnv}_GEBAEUDE:`, JSON.stringify(measures));
+        }
+
+        if (!onlySlot) {
+          for (const ring of ['kern', 'stadt', 'ring'] as const) {
+            await page.evaluate((r) => (window as any).__map.goTo(r, true), ring);
+            await page.evaluate(() => (window as any).__map.waitReady());
+            await sleep(280);
+            await laufShot(`karte-${ring}-${tod}-${mode}.png`);
+            if (tod === 'tag' && mode === 'dunkel') {
+              const st = await page.evaluate(() => {
+                const r = (window as any).__map.renderer.info.render;
+                return { calls: r.calls, triangles: r.triangles };
+              });
+              console.log(`LAUF_${laufEnv}_KARTE_${ring}:`, JSON.stringify(st));
+            }
+          }
+        }
+
+        for (const p of activeSlots) {
+          await aimAtSlot(p.slot, p.dist, p.ty, p.az, p.el);
+          await laufShot(`bau-${p.slot}-${tod}-${mode}.png`);
+        }
+      }
+
+      // 2. KI-Vergleich (?ki=1, Tag, dunkel) + Sammel-Vergleichsbild `lauf-<n>.png`
+      if (mode === 'dunkel' && !process.env.SKIP_KI) {
+        await setLaufState();
+        await page.goto('http://localhost:5199/karte.html?ki=1&zeit=12&spar=0');
+        await waitMap();
+
+        if (!onlySlot) {
+          for (const ring of ['kern', 'stadt', 'ring'] as const) {
+            await page.evaluate((r) => (window as any).__map.goTo(r, true), ring);
+            await page.evaluate(() => (window as any).__map.waitReady());
+            await sleep(240);
+            const st = await page.evaluate(() => {
+              const r = (window as any).__map.renderer.info.render;
+              return { calls: r.calls, triangles: r.triangles };
+            });
+            console.log(`KI_LAUF_${laufEnv}_KARTE_${ring}:`, JSON.stringify(st));
+          }
+        }
+
+        for (const p of activeSlots) {
+          await aimAtSlot(p.slot, p.dist, p.ty, p.az, p.el);
+          await laufShot(`ki-${p.slot}-tag.png`);
+        }
+
+        // Sammel-Vergleichsbild `.tmp/probe-bau/lauf-<n>/lauf-<n>.png`
+        if (!onlySlot) {
+          const W = 540;
+          const H = 540;
+          const ROW_HDR = 44;
+          const SUB_HDR = 34;
+          const GAP = 8;
+          const escXml = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+          const fullW = W * 3 + GAP * 2;
+          const rowH = ROW_HDR + SUB_HDR + H;
+          const totalH = spec.slots.length * rowH + (spec.slots.length - 1) * GAP;
+          const titleSvg = (txt: string) => Buffer.from(
+            `<svg width="${fullW}" height="${ROW_HDR}" xmlns="http://www.w3.org/2000/svg">` +
+            `<rect width="100%" height="100%" fill="#13161b"/>` +
+            `<text x="50%" y="30" text-anchor="middle" font-family="system-ui, -apple-system, sans-serif" font-size="22" font-weight="700" fill="#f3d68a">${escXml(txt)}</text></svg>`,
+          );
+          const colSvg = (txt: string) => Buffer.from(
+            `<svg width="${W}" height="${SUB_HDR}" xmlns="http://www.w3.org/2000/svg">` +
+            `<rect width="100%" height="100%" fill="#1e232b"/>` +
+            `<text x="50%" y="23" text-anchor="middle" font-family="system-ui, -apple-system, sans-serif" font-size="16" font-weight="600" fill="#e5eaf0">${escXml(txt)}</text></svg>`,
+          );
+          const cropShot = async (file: string, topFrac: number) => {
+            const meta = await sharp(file).metadata();
+            const mw = meta.width ?? 720;
+            const mh = meta.height ?? 1560;
+            const s = Math.min(mw, mh);
+            const top = Math.max(0, Math.min(mh - s, Math.round(mh * topFrac)));
+            return sharp(file).extract({ left: Math.floor((mw - s) / 2), top, width: s, height: s }).resize(W, H).toBuffer();
+          };
+          const ops: Array<{ input: Buffer; left: number; top: number }> = [];
+          for (let i = 0; i < spec.slots.length; i++) {
+            const p = spec.slots[i];
+            const y0 = i * (rowH + GAP);
+            const vorlagePath = `${out}/vorlage-${p.slot}.png`;
+            const kiPath = `${laufDir}/ki-${p.slot}-tag.png`;
+            const bauPath = `${laufDir}/bau-${p.slot}-tag-dunkel.png`;
+            const topFrac = p.cropTop ?? 0.28;
+            const col1 = await sharp(vorlagePath).resize(W, H, { fit: 'cover' }).toBuffer();
+            const col2 = await cropShot(kiPath, topFrac);
+            const col3 = await cropShot(bauPath, topFrac);
+            ops.push(
+              { input: titleSvg(`${p.name} (${p.slot})`), left: 0, top: y0 },
+              { input: colSvg('Vorlage (Nano Banana)'), left: 0, top: y0 + ROW_HDR },
+              { input: colSvg('KI-Modell (?ki=1)'), left: W + GAP, top: y0 + ROW_HDR },
+              { input: colSvg('Neues Ergebnis (?bau=1)'), left: (W + GAP) * 2, top: y0 + ROW_HDR },
+              { input: col1, left: 0, top: y0 + ROW_HDR + SUB_HDR },
+              { input: col2, left: W + GAP, top: y0 + ROW_HDR + SUB_HDR },
+              { input: col3, left: (W + GAP) * 2, top: y0 + ROW_HDR + SUB_HDR },
+            );
+          }
+          await sharp({
+            create: { width: fullW, height: totalH, channels: 3, background: '#111418' },
+          })
+            .composite(ops)
+            .png()
+            .toFile(`${laufDir}/lauf-${laufEnv}.png`);
+        }
+      }
+
+      // Lauf-Durchlauf abgeschlossen – Haupt-Probe nicht zusätzlich ausführen
+      console.log(`LAUF_${laufEnv}_FERTIG`);
+    } else {
+
     const onlyKathedrale = Boolean(process.env.ONLY_KATHEDRALE);
     const kathCamNah = { dist: 8.05, ty: 0.60, az: 43, el: 32 } as const;
     const kathCamOben = { dist: 7.45, ty: 0.30, az: 41, el: 60 } as const;
@@ -2615,6 +2810,7 @@ try {
           .png()
           .toFile(`${out}/vergleich-kathedrale.png`);
       }
+    }
     }
   }
 } catch (e) {

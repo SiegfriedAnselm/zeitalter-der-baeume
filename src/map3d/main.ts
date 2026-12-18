@@ -62,7 +62,7 @@ if (legacyStyle) {
   scene.add(buildStyledGround(legacyStyle, lightMode, staticAnims));
 } else {
   document.body.classList.add('stil-real', lightMode ? 'map-light' : 'map-dark');
-  setupGrundAtmosphere(daylight, scene, renderer, lowPower);
+  setupGrundAtmosphere(daylight, scene, renderer, lowPower, bauMode && hasBauSlot('k_fire'));
 }
 
 // Phase 6.5.5: Größe der Karte (Außenrand des Rings); seitdem etwa doppelt so groß wie vorher (112 m)
@@ -283,7 +283,10 @@ function render(rawLayout: MapLayout) {
 
     // Phase 6.6 Probe (?bau=1): Gebäude im Code auf ihren Plätzen statt KI-Modell
     if (s.status === 'built' && bauMode && bauSys && hasBauSlot(s.def.id)) {
-      const obj = buildBauSlot(bauSys, s.def.id, s.def.size, s.level, daylight, anims, s.def.free ?? 0, s.tier, layout.age);
+      const obj = buildBauSlot(
+        bauSys, s.def.id, s.def.size, s.level, daylight, anims,
+        s.def.free ?? 0, s.tier, layout.age, s.fill, s.def.model,
+      );
       if (obj) {
         obj.position.set(p.x, y, p.z);
         face(obj, s.def.angle, s.def.radius);

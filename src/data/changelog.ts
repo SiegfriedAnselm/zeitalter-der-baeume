@@ -12,6 +12,16 @@ export interface ChangelogEntry {
 
 export const changelog: ChangelogEntry[] = [
   {
+    version: '0.14.13',
+    date: '18.12.2026',
+    title: 'Probe: Urzeit-Kern und Militär',
+    points: [
+      'Lagerfeuer, Wohnhaus, Rathaus, Kaserne, Schießhaus und das Lager der Krieger sind jetzt eigene Modelle im Stil der Urzeit: Felle, Rundholz, Schilf und Feldsteine.',
+      'Die Feuer flackern mit einzelnen Flammenzungen, Funken und Rauch.',
+      'Zu sehen nur mit ?bau=1. Dein Spielstand bleibt erhalten.',
+    ],
+  },
+  {
     version: '0.14.12',
     date: '18.12.2026',
     title: 'Probe: Hauptgebäude und Kathedrale breiter',

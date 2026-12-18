@@ -665,7 +665,6 @@ export function addSwingingBells(
   anims.push(update);
   return inst;
 }
-
 /** Kompakte stilisierte Tauben-Geometrie (16 Dreiecke, weiß-graue Vertex-Farben, Flugrichtung +Z). */
 function buildDoveGeo(): THREE.BufferGeometry {
   // Schlanker Körper + Schwanz + zwei leicht angehobene Gleitflügel (als sauberes Dreiecks-Mesh)
@@ -802,4 +801,489 @@ export function addCirclingDoves(
   update(0);
   anims.push(update);
   return inst;
+}
+export interface RisingSmokeOpts {
+  x: number;
+  y: number;
+  z: number;
+  /** Aufstiegshöhe in Modell-Metern (Standard 2.2). */
+  height?: number;
+  /** Basis-Radius der Rauchwölkchen (Standard 0.22). */
+  radius?: number;
+  /** Anzahl der Rauchwölkchen im InstancedMesh (Standard 8). */
+  count?: number;
+  /** Deckkraft am Tag (Standard 0.24; für dünnen Hüttenrauch z. B. 0.16). */
+  opacity?: number;
+  /** Leichte Winddrift in X/Z (Standard 0.38). */
+  drift?: number;
+  /** Aufstiegsgeschwindigkeit (Standard 0.42). */
+  speed?: number;
+  seed?: number;
+}
+
+let smokePuffTex: THREE.CanvasTexture | null = null;
+function getSmokePuffTex(): THREE.CanvasTexture | null {
+  if (typeof document === 'undefined') return null;
+  if (smokePuffTex) return smokePuffTex;
+  const s = 64;
+  const c = document.createElement('canvas');
+  c.width = c.height = s;
+  const ctx = c.getContext('2d')!;
+  ctx.clearRect(0, 0, s, s);
+  // Mehrere leicht versetzte weiche Radial-Wölkchen für organischen, nicht-kugeligen Rauch
+  const puffs = [
+    [0.50, 0.50, 0.44, 0.55],
+    [0.38, 0.46, 0.32, 0.36],
+    [0.62, 0.54, 0.30, 0.34],
+    [0.48, 0.38, 0.28, 0.28],
+  ];
+  for (const [ux, uy, ur, a] of puffs) {
+    const g = ctx.createRadialGradient(ux * s, uy * s, 1, ux * s, uy * s, ur * s);
+    g.addColorStop(0, `rgba(235, 234, 230, ${a})`);
+    g.addColorStop(0.55, `rgba(215, 214, 210, ${a * 0.42})`);
+    g.addColorStop(1, 'rgba(200, 200, 198, 0)');
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, s, s);
+  }
+  smokePuffTex = new THREE.CanvasTexture(c);
+  smokePuffTex.colorSpace = THREE.SRGBColorSpace;
+  return smokePuffTex;
+}
+
+/** Kreuz-Quad für weiche 3D-Rauchwölkchen aus jedem Blickwinkel (nur 4 Dreiecke je Instanz!). */
+function buildCrossPuffGeo(): THREE.BufferGeometry {
+  const p1 = new THREE.PlaneGeometry(2, 2);
+  const p2 = new THREE.PlaneGeometry(2, 2);
+  p2.rotateY(Math.PI / 2);
+  const p3 = new THREE.PlaneGeometry(2, 2);
+  p3.rotateX(Math.PI / 2);
+  const merged = mergeGeometries([p1, p2, p3], false)!;
+  p1.dispose();
+  p2.dispose();
+  p3.dispose();
+  return merged;
+}
+
+/**
+ * Aufsteigender, sanft verwehender Rauch (Lagerfeuer, Rauchloch, Öfen):
+ * - Alle Rauchwölkchen eines Gebäudes in EINEM `InstancedMesh` (`live()` → 1 Zeichenaufruf, ~48 Dreiecke).
+ * - Weiche prozedurale Rauch-Alpha-Textur ohne eckige Polygon-Kanten; rein beweglicher Effekt.
+ */
+export function addRisingSmoke(
+  parent: THREE.Object3D,
+  daylight: DaylightState,
+  anims: Anim[],
+  opts: RisingSmokeOpts,
+): THREE.InstancedMesh {
+  const count = Math.max(4, Math.min(14, opts.count ?? 8));
+  const h = opts.height ?? 2.2;
+  const r = opts.radius ?? 0.22;
+  const drift = opts.drift ?? 0.38;
+  const speed = opts.speed ?? 0.42;
+  const seed = opts.seed ?? 1;
+  const baseOp = opts.opacity ?? 0.32;
+
+  const geo = buildCrossPuffGeo();
+  const mat = new THREE.MeshBasicMaterial({
+    map: getSmokePuffTex(),
+    color: daylight.nightGlow > 0.25 ? 0x8a909e : 0xe4e2dc,
+    transparent: true,
+    opacity: baseOp * (1 - daylight.nightGlow * 0.45),
+    depthWrite: false,
+    side: THREE.DoubleSide,
+  });
+
+  const inst = new THREE.InstancedMesh(geo, mat, count);
+  inst.castShadow = false;
+  inst.receiveShadow = false;
+  inst.frustumCulled = false;
+  live(inst);
+  parent.add(inst);
+
+  const m4 = new THREE.Matrix4();
+  const pos = new THREE.Vector3();
+  const quat = new THREE.Quaternion();
+  const scl = new THREE.Vector3();
+  const eul = new THREE.Euler();
+
+  const update = (t: number) => {
+    for (let i = 0; i < count; i++) {
+      const f = ((t * speed + i / count + seed * 0.17) % 1 + 1) % 1;
+      // Weiches Ein- und Ausblenden der Größe: unten schmal, Mitte fein bauschig, oben verweht
+      const env = Math.sin(f * Math.PI);
+      const sc = r * (0.48 + f * 1.65) * Math.pow(env, 0.62);
+      const swayX = Math.sin(f * 5.2 + seed * 2.1 + i * 1.3) * r * 0.65 + f * f * drift;
+      const swayZ = Math.cos(f * 4.4 + seed * 1.7 + i * 1.9) * r * 0.55 - f * f * drift * 0.45;
+      pos.set(opts.x + swayX, opts.y + f * h, opts.z + swayZ);
+      eul.set(0, f * 1.8 + seed + i * 0.9, 0);
+      quat.setFromEuler(eul);
+      scl.set(sc, sc * 1.12, sc);
+      m4.compose(pos, quat, scl);
+      inst.setMatrixAt(i, m4);
+    }
+    inst.instanceMatrix.needsUpdate = true;
+  };
+
+  update(0);
+  anims.push(update);
+  return inst;
+}
+export interface FireSparksOpts {
+  x: number;
+  y: number;
+  z: number;
+  radius?: number;
+  height?: number;
+  count?: number;
+  seed?: number;
+}
+
+/**
+ * Aufsteigende glühende Funken über Lagerfeuern & Schmieden:
+ * - Alle Funken in EINEM `InstancedMesh` (`live()` → 1 Zeichenaufruf, ~80 Dreiecke).
+ */
+export function addFireSparks(
+  parent: THREE.Object3D,
+  daylight: DaylightState,
+  anims: Anim[],
+  opts: FireSparksOpts,
+): THREE.InstancedMesh {
+  const count = Math.max(4, Math.min(16, opts.count ?? 10));
+  const r = opts.radius ?? 0.36;
+  const h = opts.height ?? 1.85;
+  const seed = opts.seed ?? 1;
+
+  const geo = new THREE.OctahedronGeometry(0.032, 0);
+  const mat = new THREE.MeshStandardMaterial({
+    color: 0xffe49a,
+    emissive: new THREE.Color(0xff9820),
+    emissiveIntensity: 2.2 + daylight.nightGlow * 3.2,
+    roughness: 0.2,
+    metalness: 0.0,
+  });
+
+  const inst = new THREE.InstancedMesh(geo, mat, count);
+  inst.castShadow = false;
+  inst.receiveShadow = false;
+  inst.frustumCulled = false;
+  live(inst);
+  parent.add(inst);
+
+  const m4 = new THREE.Matrix4();
+  const pos = new THREE.Vector3();
+  const quat = new THREE.Quaternion();
+  const scl = new THREE.Vector3();
+
+  const update = (t: number) => {
+    for (let i = 0; i < count; i++) {
+      const spd = 0.48 + (i % 4) * 0.12;
+      const f = ((t * spd + i / count + seed * 0.23) % 1 + 1) % 1;
+      const ang = i * 2.399 + t * (1.2 + (i % 3) * 0.4) + seed;
+      const rad = r * (0.25 + f * 0.95);
+      const sc = Math.sin(f * Math.PI) * (0.65 + (i % 3) * 0.28);
+      pos.set(
+        opts.x + Math.cos(ang) * rad,
+        opts.y + f * h,
+        opts.z + Math.sin(ang) * rad,
+      );
+      scl.setScalar(Math.max(0.001, sc));
+      m4.compose(pos, quat, scl);
+      inst.setMatrixAt(i, m4);
+    }
+    inst.instanceMatrix.needsUpdate = true;
+  };
+
+  update(0);
+  anims.push(update);
+  return inst;
+}
+
+export interface CampfireFlamesOpts {
+  x: number;
+  y: number;
+  z: number;
+  /** Grundradius der Flammenverteilung zwischen den Scheiten (Standard 0.34). */
+  radius?: number;
+  /** Höhe der höchsten Flammenzunge in Modell-Metern (Standard 0.60). */
+  height?: number;
+  /** Deckkraft am Tag (Standard 0.72 – bewusst nicht deckend, Scheite schimmern durch). */
+  dayOpacity?: number;
+  /** Deckkraft bei Nacht (Standard 0.90). */
+  nightOpacity?: number;
+  seed?: number;
+  /** Optionales lokales Nacht-Punktlicht (bei Tag aus, nachts sanft auf die Feuergröße abgestimmt). */
+  light?: boolean;
+  /** Stärke des Nacht-Punktlichts bei nightGlow=1 (Standard 3.8). */
+  lightIntensity?: number;
+  /** Reichweite des Nacht-Punktlichts in Modell-Metern (Standard 6.0). */
+  lightRange?: number;
+  /** Lichtabfall (Standard 1.85 für klaren, nicht überstrahlten Lichtkreis). */
+  lightDecay?: number;
+  /** Dezenter Nacht-Halo direkt über der Glut (Standard false). */
+  halo?: boolean;
+  /** Skalierungsfaktor für den Nacht-Halo (Standard 0.65). */
+  haloScale?: number;
+  /** Maximale Nacht-Deckkraft des Halos (Standard 0.30). */
+  haloOpacity?: number;
+}
+
+let campfireTongueTex: THREE.CanvasTexture | null = null;
+function getCampfireTongueTex(): THREE.CanvasTexture | null {
+  if (typeof document === 'undefined') return null;
+  if (campfireTongueTex) return campfireTongueTex;
+
+  const s = 128;
+  const c = document.createElement('canvas');
+  c.width = c.height = s;
+  const ctx = c.getContext('2d')!;
+  const img = ctx.createImageData(s, s);
+  const d = img.data;
+
+  const smoothstep = (e0: number, e1: number, x: number) => {
+    const t = THREE.MathUtils.clamp((x - e0) / (e1 - e0), 0, 1);
+    return t * t * (3 - 2 * t);
+  };
+  const mix = (a: number, b: number, t: number) => a + (b - a) * t;
+
+  for (let py = 0; py < s; py++) {
+    // uy = 0 am Boden (Canvas unten), uy = 1 an der Spitze (Canvas oben)
+    const uy = 1 - py / (s - 1);
+    // Geschwungene Mittellinie der Hauptzunge + zarte seitliche Nebenzunge
+    const cx = 0.5 + 0.068 * Math.sin(uy * 6.8 + 0.35) * Math.pow(uy, 0.85);
+    const bodyProfile = Math.sin(Math.pow(THREE.MathUtils.clamp(uy, 0, 0.98) / 0.98, 0.62) * Math.PI);
+    const hw = Math.max(0.014, (0.27 * bodyProfile * (1 - 0.32 * uy)) + 0.018 * Math.sin(uy * 16.0) * bodyProfile);
+
+    // Zarte Neben-Zunge rechts/links für lebendig gezackte Kontur
+    const sideCx = 0.5 - 0.13 * Math.sin(uy * 4.5 + 0.6);
+    const sideEnv = smoothstep(0.14, 0.30, uy) * (1 - smoothstep(0.46, 0.74, uy));
+    const sideHw = 0.12 * sideEnv;
+
+    const botFade = smoothstep(0.0, 0.12, uy);
+    const tipFade = Math.pow(1 - smoothstep(0.44, 0.98, uy), 1.12);
+
+    for (let px = 0; px < s; px++) {
+      const ux = px / (s - 1);
+      const distMain = Math.abs(ux - cx) / hw;
+      const maskMain = 1 - smoothstep(0.16, 1.0, distMain);
+
+      let maskSide = 0;
+      if (sideHw > 0.01) {
+        const distSide = Math.abs(ux - sideCx) / sideHw;
+        maskSide = (1 - smoothstep(0.18, 1.0, distSide)) * 0.78;
+      }
+
+      const shape = Math.min(1, Math.max(maskMain, maskSide * 0.9));
+      const alpha = THREE.MathUtils.clamp(shape * botFade * tipFade * 0.88, 0, 1);
+
+      // Farbverlauf: unten sattes Orange-Rot → Mitte warmes Orange → oben leuchtendes Gelb, Rand rötlicher
+      let r: number;
+      let g: number;
+      let b: number;
+      if (uy < 0.34) {
+        const k = uy / 0.34;
+        r = mix(226, 252, k);
+        g = mix(42, 108, k);
+        b = mix(8, 16, k);
+      } else if (uy < 0.70) {
+        const k = (uy - 0.34) / 0.36;
+        r = mix(252, 255, k);
+        g = mix(108, 204, k);
+        b = mix(16, 42, k);
+      } else {
+        const k = (uy - 0.70) / 0.30;
+        r = 255;
+        g = mix(204, 240, k);
+        b = mix(42, 122, k);
+      }
+
+      // Innerer Kern wärmer-gelb, äußere Flammenkanten etwas satter orange-rot
+      const core = Math.max(0, 1 - distMain * 1.45) * smoothstep(0.10, 0.36, uy) * (1 - smoothstep(0.62, 0.92, uy));
+      r = mix(r, 255, core * 0.45);
+      g = mix(g, 232, core * 0.45);
+      b = mix(b, 104, core * 0.40);
+
+      const outerCool = smoothstep(0.42, 0.96, distMain);
+      g = mix(g, g * 0.64, outerCool * 0.55);
+      b = mix(b, b * 0.45, outerCool * 0.55);
+
+      const idx = (py * s + px) * 4;
+      d[idx] = Math.round(THREE.MathUtils.clamp(r, 0, 255));
+      d[idx + 1] = Math.round(THREE.MathUtils.clamp(g, 0, 255));
+      d[idx + 2] = Math.round(THREE.MathUtils.clamp(b, 0, 255));
+      d[idx + 3] = Math.round(alpha * 255);
+    }
+  }
+
+  ctx.putImageData(img, 0, 0);
+  campfireTongueTex = new THREE.CanvasTexture(c);
+  campfireTongueTex.colorSpace = THREE.SRGBColorSpace;
+  campfireTongueTex.needsUpdate = true;
+  return campfireTongueTex;
+}
+
+/** Gekreuzte, leicht geschwungene schmale Flammenzunge (16 Dreiecke je Instanz, aus jedem Winkel voll sichtbar). */
+function buildFlameTongueGeo(): THREE.BufferGeometry {
+  const makeBlade = (rotY: number, bend: number) => {
+    const g = new THREE.PlaneGeometry(1, 1, 1, 4);
+    g.translate(0, 0.5, 0);
+    const pos = g.getAttribute('position');
+    for (let i = 0; i < pos.count; i++) {
+      const y = pos.getY(i);
+      const wave = Math.sin(y * Math.PI) * bend;
+      pos.setZ(i, pos.getZ(i) + wave);
+    }
+    pos.needsUpdate = true;
+    if (rotY !== 0) g.rotateY(rotY);
+    return g;
+  };
+  const a = makeBlade(0, 0.08);
+  const b = makeBlade(Math.PI * 0.46, -0.07);
+  const merged = mergeGeometries([a, b], false)!;
+  a.dispose();
+  b.dispose();
+  return merged;
+}
+
+/**
+ * Lebendiges Lagerfeuer aus mehreren schmalen, unterschiedlich hohen, halbtransparenten Flammenzungen:
+ * - Farbverlauf unten orange-rot → Mitte orange → oben gelb mit weich ausblendender Spitze (bei Tag nicht deckend!).
+ * - Alle 9 Flammenzungen gemeinsam in EINEM `InstancedMesh` (`live()` → 1 Zeichenaufruf, 144 Dreiecke).
+ * - Separater neuer Effekt – lässt `addFlickeringFire`/`addFlickeringFires` (Hauptgebäude, Schmiede, Kathedrale) unverändert.
+ */
+export function addCampfireFlames(
+  parent: THREE.Object3D,
+  daylight: DaylightState,
+  anims: Anim[],
+  opts: CampfireFlamesOpts,
+): THREE.Group {
+  const g = new THREE.Group();
+  live(g);
+  parent.add(g);
+
+  const glow = daylight.nightGlow;
+  const r = opts.radius ?? 0.34;
+  const h = opts.height ?? 0.60;
+  const seed = opts.seed ?? 1;
+  const dayOp = opts.dayOpacity ?? 0.72;
+  const nightOp = opts.nightOpacity ?? 0.90;
+
+  // 9 eigenständige, schmale, unterschiedlich hohe Flammenzungen rund um die gekreuzten Scheite
+  const tongueSpecs: Array<{
+    ox: number;
+    oz: number;
+    w: number;
+    h: number;
+    tx: number;
+    tz: number;
+    rot: number;
+    col: number;
+  }> = [
+    { ox: 0.00, oz: 0.00, w: 0.56, h: 1.00, tx: 0.03, tz: -0.04, rot: 0.2, col: 0xfff4d4 },
+    { ox: -0.26, oz: 0.16, w: 0.46, h: 0.84, tx: -0.08, tz: 0.11, rot: 1.1, col: 0xffe6b2 },
+    { ox: 0.28, oz: -0.14, w: 0.44, h: 0.78, tx: 0.10, tz: -0.09, rot: 2.3, col: 0xffdca0 },
+    { ox: -0.36, oz: -0.24, w: 0.40, h: 0.66, tx: 0.12, tz: 0.12, rot: 0.8, col: 0xffcc84 },
+    { ox: 0.18, oz: 0.36, w: 0.38, h: 0.62, tx: -0.13, tz: -0.06, rot: 2.0, col: 0xffd08c },
+    { ox: -0.52, oz: 0.18, w: 0.34, h: 0.50, tx: -0.08, tz: 0.18, rot: 1.6, col: 0xffb464 },
+    { ox: 0.50, oz: 0.18, w: 0.34, h: 0.48, tx: -0.10, tz: -0.18, rot: 0.5, col: 0xffae5c },
+    { ox: 0.06, oz: -0.48, w: 0.32, h: 0.44, tx: 0.18, tz: 0.05, rot: 2.8, col: 0xffa652 },
+    { ox: -0.18, oz: 0.48, w: 0.30, h: 0.40, tx: -0.18, tz: 0.08, rot: 1.9, col: 0xffa04c },
+  ];
+
+  const geo = buildFlameTongueGeo();
+  const mat = new THREE.MeshBasicMaterial({
+    map: getCampfireTongueTex(),
+    color: glow > 0.25 ? 0xfff8ea : 0xffffff,
+    transparent: true,
+    opacity: dayOp + glow * (nightOp - dayOp),
+    depthWrite: false,
+    side: THREE.DoubleSide,
+  });
+
+  const inst = new THREE.InstancedMesh(geo, mat, tongueSpecs.length);
+  inst.castShadow = false;
+  inst.receiveShadow = false;
+  inst.frustumCulled = false;
+  inst.renderOrder = 2;
+  const colTmp = new THREE.Color();
+  tongueSpecs.forEach((sp, i) => {
+    colTmp.setHex(sp.col);
+    inst.setColorAt(i, colTmp);
+  });
+  if (inst.instanceColor) inst.instanceColor.needsUpdate = true;
+  g.add(inst);
+
+  // Dezenter warmer Halo nur bei Nacht direkt über den Flammen
+  let haloSprite: THREE.Sprite | null = null;
+  let baseHalo = 0;
+  const haloTex = glow > 0.12 && opts.halo ? getFireHaloTex() : null;
+  if (haloTex) {
+    baseHalo = r * 2.2 * (opts.haloScale ?? 0.65) * (0.72 + glow * 0.58);
+    const hMat = new THREE.SpriteMaterial({
+      map: haloTex,
+      color: 0xff7c22,
+      transparent: true,
+      opacity: (opts.haloOpacity ?? 0.30) * glow,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+    });
+    haloSprite = new THREE.Sprite(hMat);
+    haloSprite.position.set(opts.x, opts.y + h * 0.42, opts.z);
+    haloSprite.scale.set(baseHalo, baseHalo * 0.88, 1);
+    g.add(haloSprite);
+  }
+
+  // Sanftes, auf die Feuergröße abgestimmtes Nacht-Punktlicht (am Tag aus!)
+  let pt: THREE.PointLight | null = null;
+  const baseLight = opts.light && glow > 0.05 ? glow * (opts.lightIntensity ?? 3.8) : 0;
+  if (baseLight > 0) {
+    pt = new THREE.PointLight(0xff842a, baseLight, opts.lightRange ?? 6.0, opts.lightDecay ?? 1.85);
+    pt.position.set(opts.x, opts.y + h * 0.72 + 0.16, opts.z);
+    g.add(pt);
+  }
+
+  const m4 = new THREE.Matrix4();
+  const pos = new THREE.Vector3();
+  const quat = new THREE.Quaternion();
+  const scl = new THREE.Vector3();
+  const eul = new THREE.Euler();
+
+  const update = (t: number) => {
+    let fSum = 0;
+    for (let i = 0; i < tongueSpecs.length; i++) {
+      const sp = tongueSpecs[i];
+      const ph = seed * 2.13 + i * 1.47;
+      const sway = Math.sin(t * (7.2 + (i % 3) * 1.6) + ph);
+      const lick = Math.sin(t * (12.4 + (i % 4) * 1.9) + ph * 1.3);
+      const hMod = 0.84 + sway * 0.14 + lick * 0.09;
+      const wMod = 0.92 + Math.cos(t * (8.8 + (i % 3) * 1.4) + ph) * 0.10;
+      fSum += 0.88 + sway * 0.08 + lick * 0.04;
+
+      pos.set(
+        opts.x + sp.ox * r + sway * r * 0.04,
+        opts.y,
+        opts.z + sp.oz * r + lick * r * 0.03,
+      );
+      eul.set(
+        sp.tx + sway * 0.08,
+        sp.rot + seed * 0.7 + sway * 0.12,
+        sp.tz + lick * 0.08,
+      );
+      quat.setFromEuler(eul);
+      scl.set(sp.w * r * 2.0 * wMod, sp.h * h * hMod, sp.w * r * 2.0 * wMod);
+      m4.compose(pos, quat, scl);
+      inst.setMatrixAt(i, m4);
+    }
+    inst.instanceMatrix.needsUpdate = true;
+
+    const fAvg = fSum / tongueSpecs.length;
+    if (haloSprite) {
+      const hs = baseHalo * (0.94 + fAvg * 0.08);
+      haloSprite.scale.set(hs, hs * 0.88, 1);
+    }
+    if (pt) pt.intensity = baseLight * fAvg;
+  };
+
+  update(0);
+  anims.push(update);
+  return g;
 }

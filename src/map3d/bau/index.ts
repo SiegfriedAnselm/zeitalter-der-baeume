@@ -1,7 +1,8 @@
 // Einstiegspunkt für Gebäude im Code (Phase 6.6 Probe, aktiv über ?bau=1).
 import * as THREE from 'three';
+import type { FillStage, MapModel } from '../../data/map';
 import type { DaylightState } from '../grund';
-import { footprint, levelScale, type Anim } from '../models';
+import { buildFillGoods, FILL_EXTENT, footprint, levelScale, type Anim } from '../models';
 import { mergeStatic } from '../merge';
 import { BAU_PROBE_SPECS, type BauBuildingId } from './buildings';
 import { BauKit } from './kit';
@@ -73,6 +74,8 @@ export function buildBauSlot(
   free = 0,
   tier = 1,
   age?: number,
+  fill?: FillStage,
+  fillKind?: MapModel,
 ): THREE.Group | null {
   const spec = BAU_PROBE_SPECS[slotId];
   if (!spec) return null;
@@ -81,6 +84,9 @@ export function buildBauSlot(
   if (spec.flipFront !== false) model.rotation.y = Math.PI;
   const inner = new THREE.Group();
   inner.add(model);
+
+  const goods = fill !== undefined && fillKind && FILL_EXTENT[fillKind] ? buildFillGoods(fillKind, fill) : null;
+  const share = goods ? 0.72 : 1;
 
   let targetR = size * levelScale(level);
   let buildingScale = 1;
@@ -94,12 +100,18 @@ export function buildBauSlot(
     targetR = Math.min(size, ext * buildingScale);
   } else {
     const fp = Math.max(0.1, footprint(inner));
-    buildingScale = targetR / fp;
+    buildingScale = (targetR * share) / fp;
     inner.scale.setScalar(buildingScale);
   }
 
   const root = new THREE.Group();
   root.add(inner);
+
+  if (goods) {
+    inner.position.z = targetR * 0.25;
+    goods.scale.setScalar(targetR / FILL_EXTENT[fillKind!]!);
+    root.add(goods);
+  }
 
   if (spec.buildPlaza) {
     const maxRadius = size + Math.max(0, free);

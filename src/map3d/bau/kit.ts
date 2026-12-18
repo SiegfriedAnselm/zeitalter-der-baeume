@@ -3612,10 +3612,22 @@ export class BauKit {
     return g;
   }
 
-  /** Steinring-Feuerstelle mit gekreuzten Holzscheiten und Glutbett (kombiniert mit `addFlickeringFire`). */
+  /** Steinring-Feuerstelle mit gekreuzten Holzscheiten und Glutbett (kombiniert mit `addFlickeringFire` oder `addCampfireFlames`). */
   firePit(
     parent: THREE.Object3D,
-    opts: { x: number; y?: number; z: number; radius?: number; raised?: boolean },
+    opts: {
+      x: number;
+      y?: number;
+      z: number;
+      radius?: number;
+      raised?: boolean;
+      /** Optionale Skalierung des Glutkerns (Standard 1.0 = unveränderter Look für fertige Gebäude). */
+      emberScale?: number;
+      /** Optionale Aufhellung der Feldsteine (Standard 1.0). */
+      stoneBright?: number;
+      /** Optionales breiteres Aschebett, leicht hellerer Steinring & kräftigere Scheite (Standard false). */
+      natural?: boolean;
+    },
   ): THREE.Group {
     const g = new THREE.Group();
     g.position.set(opts.x, opts.y ?? 0, opts.z);
@@ -3623,12 +3635,24 @@ export class BauKit {
 
     const r = opts.radius ?? 0.88;
     const baseY = opts.raised ? 0.16 : 0;
+    const nat = opts.natural === true;
+    const embSc = opts.emberScale ?? 1.0;
+    const stB = opts.stoneBright ?? 1.0;
     if (opts.raised) {
       this.cyl(g, r * 1.05, r * 1.12, 0.18, 12, 'fieldstone', { y: 0, uv: 1.0, baseDark: 0.74 });
     }
-    // Dunkles Asche- & Glutbett
-    this.cyl(g, r * 0.76, r * 0.82, 0.09, 10, 'coal', { y: baseY, baseDark: 0.55 });
-    this.cyl(g, r * 0.46, r * 0.52, 0.12, 8, 'forgeGlow', { y: baseY + 0.04, shadow: false });
+    // Dunkles Asche- & Glutbett (Standardwerte exakt unverändert für Hauptgebäude)
+    if (nat) {
+      this.cyl(g, r * 0.82, r * 0.88, 0.08, 10, 'coal', { y: baseY, baseDark: 0.52, topDark: 0.74 });
+      if (embSc > 0.05) {
+        this.cyl(g, r * 0.46 * embSc, r * 0.52 * embSc, 0.11, 8, 'forgeGlow', { y: baseY + 0.03, shadow: false });
+      }
+    } else {
+      this.cyl(g, r * 0.76, r * 0.82, 0.09, 10, 'coal', { y: baseY, baseDark: 0.55 });
+      if (embSc > 0.05) {
+        this.cyl(g, r * 0.46 * embSc, r * 0.52 * embSc, 0.12, 8, 'forgeGlow', { y: baseY + 0.04, shadow: false });
+      }
+    }
 
     // 11 unregelmäßige Feldsteine als Steinring
     const stones = 11;
@@ -3644,17 +3668,21 @@ export class BauKit {
         y: baseY + sr * 0.48,
         z: Math.sin(a) * r,
         ry: hash01(s + 2) * Math.PI,
-        baseDark: 0.72,
-        brighten: 0.88 + hash01(s + 3) * 0.24,
+        baseDark: nat ? 0.76 : 0.72,
+        brighten: (0.88 + hash01(s + 3) * 0.24) * stB,
       });
     }
     // 5 gekreuzte verkohlte Holzscheite
+    const logR = nat ? 0.068 : 0.065;
+    const logLen = nat ? r * 1.08 : r * 1.05;
+    const logOff = nat ? 0.20 : 0.18;
+    const logY = nat ? 0.17 : 0.15;
     for (let i = 0; i < 5; i++) {
       const a = (i / 5) * Math.PI * 2 + 0.2;
-      this.log(g, 0.065, r * 1.05, {
-        x: Math.cos(a) * r * 0.18,
-        y: baseY + 0.15,
-        z: Math.sin(a) * r * 0.18,
+      this.log(g, logR, logLen, {
+        x: Math.cos(a) * r * logOff,
+        y: baseY + logY,
+        z: Math.sin(a) * r * logOff,
         ry: a,
         rz: Math.PI / 2 - 0.34,
         seg: 6,
@@ -6373,5 +6401,1210 @@ export class BauKit {
     const merged = mergeGeometries(parts, false)!;
     for (const p of parts) p.dispose();
     return merged;
+  }
+
+  // ── Epoche 1 (Urzeit): Wiederverwendbare Naturholz-, Fell-, Lager- & Waffen-Bauteile ──
+
+  /** Setzt eine gerade Holzstange exakt von `a` nach `b` (z. B. Dreibein, Schrägstützen, Gestell-Streben). */
+  poleBetween(
+    parent: THREE.Object3D,
+    a: [number, number, number],
+    b: [number, number, number],
+    rBot: number,
+    rTop: number,
+    matKey: BauMatKey = 'bark',
+    opts: { seg?: number; uv?: number; baseDark?: number; topDark?: number; tint?: number; shadow?: boolean } = {},
+  ): THREE.Mesh {
+    const vA = new THREE.Vector3(a[0], a[1], a[2]);
+    const vB = new THREE.Vector3(b[0], b[1], b[2]);
+    const dir = vB.clone().sub(vA);
+    const len = Math.max(0.02, dir.length());
+    const seg = opts.seg ?? 6;
+    const g = new THREE.CylinderGeometry(rTop, rBot, len, seg);
+    const uv = g.getAttribute('uv');
+    const tile = opts.uv ?? 1.1;
+    for (let i = 0; i < uv.count; i++) {
+      uv.setY(i, (uv.getY(i) * len) / tile);
+    }
+    uv.needsUpdate = true;
+    const mid = vA.clone().addScaledVector(dir, 0.5);
+    const quat = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir.normalize());
+    g.applyQuaternion(quat);
+    g.translate(mid.x, mid.y, mid.z);
+    return this.place(parent, g, matKey, {
+      baseDark: opts.baseDark ?? 0.78,
+      topDark: opts.topDark ?? 1.0,
+      tint: opts.tint,
+      shadow: opts.shadow,
+    });
+  }
+
+  /** Setzt einen gebogenen Naturast / eine Birkenstange entlang mehrerer 3D-Punkte. */
+  bentPole(
+    parent: THREE.Object3D,
+    pts: Array<[number, number, number]>,
+    radius: number,
+    matKey: BauMatKey = 'birchBark',
+    opts: { tubularSeg?: number; radialSeg?: number; baseDark?: number; topDark?: number; tint?: number } = {},
+  ): THREE.Mesh {
+    const curve = new THREE.CatmullRomCurve3(pts.map(([x, y, z]) => new THREE.Vector3(x, y, z)));
+    const g = new THREE.TubeGeometry(curve, opts.tubularSeg ?? 10, radius, opts.radialSeg ?? 5, false);
+    applyTriplanarUV(g, 0.75);
+    return this.place(parent, g, matKey, {
+      baseDark: opts.baseDark ?? 0.78,
+      topDark: opts.topDark ?? 1.02,
+      tint: opts.tint,
+    });
+  }
+
+  /** Naturbelassener Sitz-Baumstamm (ohne gesägte Kanten, mit rauen Bruchenden und kleinen Haltepflöcken). */
+  sittingLog(
+    parent: THREE.Object3D,
+    opts: { x: number; y?: number; z: number; len?: number; r?: number; ry?: number; pegs?: boolean; seed?: number },
+  ): THREE.Group {
+    const g = new THREE.Group();
+    g.position.set(opts.x, opts.y ?? 0, opts.z);
+    if (opts.ry) g.rotation.y = opts.ry;
+    parent.add(g);
+
+    const len = opts.len ?? 1.28;
+    const r = opts.r ?? 0.165;
+    const s = opts.seed ?? 7;
+
+    // Rinden-Stamm leicht unregelmäßig
+    const body = new THREE.CylinderGeometry(r * 0.94, r * 1.06, len, 8, 3);
+    const pos = body.getAttribute('position');
+    for (let i = 0; i < pos.count; i++) {
+      const py = pos.getY(i);
+      const px = pos.getX(i);
+      const pz = pos.getZ(i);
+      const endFrac = Math.abs(py) / (len * 0.5);
+      const ang = Math.atan2(pz, px);
+      const wob = 1 + Math.sin(ang * 3 + py * 4 + s) * 0.06;
+      // Ausgefranste Bruchenden statt glatter Sägeschnitte
+      const jag = endFrac > 0.92 ? (hash01(Math.round(ang * 10) + s) - 0.5) * 0.10 : 0;
+      pos.setXYZ(i, px * wob, py + Math.sign(py) * jag, pz * wob);
+    }
+    body.computeVertexNormals();
+    body.rotateZ(Math.PI / 2);
+    applyTriplanarUV(body, 0.95);
+    this.place(g, body, 'bark', { y: r * 0.86, baseDark: 0.84, topDark: 1.12, brighten: 1.18 });
+
+    // Helle Holz-Bruchstellen an beiden Enden
+    for (const sx of [-1, 1] as const) {
+      const cap = new THREE.CylinderGeometry(r * 0.76, r * 0.84, 0.06, 7);
+      cap.rotateZ(Math.PI / 2);
+      this.place(g, cap, 'woodCut', { x: sx * (len * 0.48), y: r * 0.86, baseDark: 0.84, brighten: 1.08 });
+    }
+
+    // Kleine Haltepflöcke, damit der Stamm nicht wegrollt
+    if (opts.pegs !== false) {
+      for (const sx of [-1, 1] as const) {
+        this.cyl(g, 0.032, 0.038, r * 1.45, 5, 'bark', { x: sx * (len * 0.34), z: r * 0.98, rz: -sx * 0.08 });
+        this.cyl(g, 0.032, 0.038, r * 1.45, 5, 'bark', { x: sx * (len * 0.34), z: -r * 0.98, rz: sx * 0.08 });
+      }
+    }
+    return g;
+  }
+
+  /** Flacher, unbehauener Sitz-Feldstein. */
+  sittingStone(
+    parent: THREE.Object3D,
+    opts: { x: number; y?: number; z: number; rx?: number; ry?: number; r?: number; h?: number; seed?: number },
+  ): THREE.Mesh {
+    const r = opts.r ?? 0.36;
+    const h = opts.h ?? 0.24;
+    const s = opts.seed ?? 13;
+    const rock = new THREE.DodecahedronGeometry(r, 0);
+    const pos = rock.getAttribute('position');
+    for (let i = 0; i < pos.count; i++) {
+      const x = pos.getX(i);
+      const y = pos.getY(i);
+      const z = pos.getZ(i);
+      const k = 0.88 + hash01(i * 17 + s) * 0.22;
+      // Oberseite leicht abflachen zum Sitzen
+      const yy = y > 0 ? Math.min(y * (h / r) * 0.78, h * 0.56) : y * (h / r) * 0.65;
+      pos.setXYZ(i, x * k * 1.15, yy, z * k * 0.92);
+    }
+    rock.computeVertexNormals();
+    applyTriplanarUV(rock, 0.75);
+    return this.place(parent, rock, 'fieldstone', {
+      x: opts.x,
+      y: (opts.y ?? 0) + h * 0.44,
+      z: opts.z,
+      ry: opts.ry ?? hash01(s) * Math.PI,
+      baseDark: 0.80,
+      topDark: 1.08,
+      brighten: 1.16,
+    });
+  }
+
+  /** Urzeit-Holz-Dreibein über einer Feuerstelle mit Seilwicklung oben und angehängtem Bratspieß. */
+  cookingTripod(
+    parent: THREE.Object3D,
+    opts: { x?: number; y?: number; z?: number; radius?: number; height?: number; ry?: number },
+  ): THREE.Group {
+    const g = new THREE.Group();
+    g.position.set(opts.x ?? 0, opts.y ?? 0, opts.z ?? 0);
+    if (opts.ry) g.rotation.y = opts.ry;
+    parent.add(g);
+
+    const r = opts.radius ?? 1.08;
+    const h = opts.height ?? 1.95;
+    const knotY = h * 0.80;
+
+    // 3 schräge raue Stangen (vorn-links, vorn-rechts, hinten-mitte), kreuzen sich bei knotY und ragen darüber hinaus
+    const angles = [Math.PI * 0.74, Math.PI * 0.26, -Math.PI * 0.50];
+    const feet: Array<[number, number, number]> = angles.map((a) => [Math.cos(a) * r, -0.04, Math.sin(a) * r]);
+    for (let i = 0; i < 3; i++) {
+      const [fx, fy, fz] = feet[i];
+      const topX = -fx * 0.26;
+      const topZ = -fz * 0.26;
+      this.poleBetween(g, [fx, fy, fz], [topX, h * (0.98 + (i % 2) * 0.05), topZ], 0.056, 0.040, 'woodCut', {
+        seg: 6,
+        tint: 0xb69e82,
+        baseDark: 0.90,
+        topDark: 1.12,
+      });
+    }
+
+    // Dicke Seilwicklung am Kreuzungspunkt
+    for (let w = 0; w < 3; w++) {
+      const bind = new THREE.TorusGeometry(0.105, 0.024, 5, 10);
+      bind.rotateX(Math.PI / 2 + (w - 1) * 0.22);
+      this.place(g, bind, 'rope', { y: knotY - 0.04 + w * 0.04, brighten: 1.15 });
+    }
+
+    // Waagerechter Bratspieß/Querstange zwischen den beiden vorderen Beinen + Aufhängeseile zur Spitze
+    const spY = h * 0.44;
+    const t = spY / knotY;
+    const pL: [number, number, number] = [feet[0][0] * (1 - t), spY, feet[0][2] * (1 - t)];
+    const pR: [number, number, number] = [feet[1][0] * (1 - t), spY, feet[1][2] * (1 - t)];
+    const extL: [number, number, number] = [pL[0] - 0.24, spY - 0.03, pL[2] + 0.06];
+    const extR: [number, number, number] = [pR[0] + 0.24, spY + 0.04, pR[2] - 0.06];
+    this.poleBetween(g, extL, extR, 0.036, 0.032, 'woodCut', { seg: 6, tint: 0xc2aa8c, baseDark: 0.92, topDark: 1.14 });
+
+    // Seilbindungen an beiden Enden des Spießes + Aufhängeschnüre zur Spitze
+    for (const p of [pL, pR]) {
+      const knot = new THREE.TorusGeometry(0.062, 0.016, 5, 8);
+      this.place(g, knot, 'rope', { x: p[0], y: p[1], z: p[2] });
+      this.poleBetween(g, [0, knotY - 0.06, 0], [p[0] * 0.58, spY + 0.02, p[2] * 0.58], 0.012, 0.012, 'rope', { seg: 4, shadow: false });
+    }
+    return g;
+  }
+
+  /** Kleiner gebundener Leder-Vorratsbeutel (Epoche 1–2). */
+  leatherPouch(
+    parent: THREE.Object3D,
+    opts: { x: number; y?: number; z: number; scale?: number; ry?: number; tint?: number },
+  ): THREE.Group {
+    const g = new THREE.Group();
+    g.position.set(opts.x, opts.y ?? 0, opts.z);
+    if (opts.ry) g.rotation.y = opts.ry;
+    const sc = opts.scale ?? 1.0;
+    parent.add(g);
+
+    const pts = [
+      new THREE.Vector2(0.01, 0),
+      new THREE.Vector2(0.17 * sc, 0.02 * sc),
+      new THREE.Vector2(0.20 * sc, 0.14 * sc),
+      new THREE.Vector2(0.15 * sc, 0.29 * sc),
+      new THREE.Vector2(0.075 * sc, 0.36 * sc),
+      new THREE.Vector2(0.125 * sc, 0.43 * sc),
+      new THREE.Vector2(0.06 * sc, 0.44 * sc),
+    ];
+    const bag = new THREE.LatheGeometry(pts, 9);
+    applyTriplanarUV(bag, 0.55);
+    this.place(g, bag, 'hide', { tint: opts.tint ?? 0xf0dcc0, baseDark: 0.84, topDark: 1.08, brighten: 1.12 });
+
+    const cord = new THREE.TorusGeometry(0.082 * sc, 0.017 * sc, 5, 10);
+    cord.rotateX(Math.PI / 2);
+    this.place(g, cord, 'rope', { y: 0.355 * sc, brighten: 1.15 });
+    return g;
+  }
+
+  /** Offener geflochtener Korb (mit hohlem Innerem und Randwulst, Epoche 1–4). */
+  openBasket(
+    parent: THREE.Object3D,
+    opts: { x: number; y?: number; z: number; r?: number; h?: number },
+  ): THREE.Group {
+    const g = new THREE.Group();
+    g.position.set(opts.x, opts.y ?? 0, opts.z);
+    parent.add(g);
+    const r = opts.r ?? 0.24;
+    const h = opts.h ?? 0.24;
+    const wall = new THREE.CylinderGeometry(r, r * 0.78, h, 10, 1, true);
+    wall.translate(0, h * 0.5, 0);
+    this.place(g, wall, 'wicker', { baseDark: 0.78, topDark: 1.08, brighten: 1.12 });
+    const inner = new THREE.CylinderGeometry(r * 0.94, r * 0.74, h * 0.88, 9);
+    inner.translate(0, h * 0.44, 0);
+    this.place(g, inner, 'timberDark', { baseDark: 0.45, topDark: 0.62, shadow: false });
+    const rim = new THREE.TorusGeometry(r, 0.024, 5, 12);
+    rim.rotateX(Math.PI / 2);
+    this.place(g, rim, 'rope', { y: h, brighten: 1.10 });
+    return g;
+  }
+
+  /** Aufgerolltes Fell-/Vorratsbündel mit Seilbindungen (für Lager & Werkplätze). */
+  supplyBundle(
+    parent: THREE.Object3D,
+    opts: { x: number; y?: number; z: number; len?: number; r?: number; ry?: number; tint?: number },
+  ): THREE.Group {
+    const g = new THREE.Group();
+    g.position.set(opts.x, opts.y ?? 0, opts.z);
+    if (opts.ry) g.rotation.y = opts.ry;
+    parent.add(g);
+
+    const len = opts.len ?? 0.78;
+    const r = opts.r ?? 0.20;
+    const roll = new THREE.CylinderGeometry(r * 0.94, r, len, 9);
+    roll.rotateZ(Math.PI / 2);
+    applyTriplanarUV(roll, 0.7);
+    this.place(g, roll, 'hide', { y: r * 0.92, tint: opts.tint ?? 0xc89a6e, baseDark: 0.74, topDark: 1.02 });
+
+    // Zwei Seilbindungen um die Rolle
+    for (const ox of [-len * 0.26, len * 0.26]) {
+      const rope = new THREE.TorusGeometry(r * 1.01, 0.020, 5, 10);
+      rope.rotateY(Math.PI / 2);
+      this.place(g, rope, 'rope', { x: ox, y: r * 0.92 });
+    }
+    return g;
+  }
+
+  /** Kleiner natürlich geschichteter Reisig-/Feuerholz-Haufen (wie vor der Urzeit-Hütte). */
+  firewoodTeepee(
+    parent: THREE.Object3D,
+    opts: { x: number; y?: number; z: number; radius?: number; count?: number; seed?: number },
+  ): THREE.Group {
+    const g = new THREE.Group();
+    g.position.set(opts.x, opts.y ?? 0, opts.z);
+    parent.add(g);
+    const r = opts.radius ?? 0.46;
+    const count = opts.count ?? 9;
+    const seed = opts.seed ?? 5;
+    for (let i = 0; i < count; i++) {
+      const layer = i < Math.ceil(count * 0.55) ? 0 : 1;
+      const a = hash01(seed + i * 19) * Math.PI * 2;
+      const ox = (hash01(seed + i * 11) - 0.5) * r * 0.55;
+      const oz = (hash01(seed + i * 29) - 0.5) * r * 0.55;
+      const len = r * (1.05 + hash01(seed + i * 13) * 0.55);
+      const y0 = 0.025 + layer * 0.055;
+      const y1 = 0.055 + layer * 0.09 + hash01(seed + i * 7) * 0.07;
+      this.poleBetween(
+        g,
+        [ox + Math.cos(a) * len * 0.5, y0, oz + Math.sin(a) * len * 0.5],
+        [ox - Math.cos(a) * len * 0.5, y1, oz - Math.sin(a) * len * 0.5],
+        0.036,
+        0.028,
+        i % 2 === 0 ? 'woodCut' : 'timber',
+        { seg: 5, tint: i % 2 === 0 ? 0xb69c7e : 0xa6896b, baseDark: 0.84, topDark: 1.06 },
+      );
+    }
+    return g;
+  }
+
+  /** Rustikales Fell-Trockengestell aus Ast-Stützen, Querstangen, Seilbindungen & aufgespannter Hirschhaut. */
+  hideDryingRack(
+    parent: THREE.Object3D,
+    opts: { x: number; y?: number; z: number; w?: number; h?: number; ry?: number; tint?: number; double?: boolean },
+  ): THREE.Group {
+    const g = new THREE.Group();
+    g.position.set(opts.x, opts.y ?? 0, opts.z);
+    if (opts.ry) g.rotation.y = opts.ry;
+    parent.add(g);
+
+    const w = opts.w ?? 1.12;
+    const h = opts.h ?? 1.15;
+    const hw = w * 0.46;
+
+    // Zwei A-förmige Ast-Stützen links und rechts (helleres verwittertes Naturholz)
+    for (const sx of [-1, 1] as const) {
+      this.poleBetween(g, [sx * hw, -0.02, 0.24], [sx * hw, h, -0.04], 0.042, 0.032, 'woodCut', { seg: 5, tint: 0xb69e82, baseDark: 0.86, topDark: 1.08 });
+      this.poleBetween(g, [sx * hw, -0.02, -0.34], [sx * hw, h * 0.90, 0.04], 0.038, 0.030, 'woodCut', { seg: 5, tint: 0xad9578, baseDark: 0.84, topDark: 1.06 });
+      const knot = new THREE.TorusGeometry(0.055, 0.015, 4, 8);
+      this.place(g, knot, 'rope', { x: sx * hw, y: h * 0.86, z: 0, brighten: 1.15 });
+    }
+    // Obere und untere Querstange
+    this.poleBetween(g, [-hw - 0.16, h * 0.86, 0.02], [hw + 0.16, h * 0.86, 0.02], 0.036, 0.034, 'woodCut', { seg: 5, tint: 0xbca488, baseDark: 0.88, topDark: 1.08 });
+    this.poleBetween(g, [-hw - 0.12, h * 0.20, 0.18], [hw + 0.12, h * 0.20, 0.18], 0.030, 0.028, 'woodCut', { seg: 5, tint: 0xb69e82, baseDark: 0.86, topDark: 1.06 });
+
+    // Aufgespannte Hirschhaut (leicht trapez-/fellförmig mit 4 Eck-Zipfeln und Seilschlaufen)
+    const addPelt = (ox: number, pw: number, ph: number, tint: number) => {
+      const sh = new THREE.Shape();
+      const xw = pw * 0.5;
+      const yh = ph * 0.5;
+      sh.moveTo(-xw, yh);
+      sh.quadraticCurveTo(0, yh * 0.84, xw, yh);
+      sh.quadraticCurveTo(xw * 0.78, 0, xw * 0.96, -yh);
+      sh.quadraticCurveTo(0, -yh * 0.82, -xw * 0.96, -yh);
+      sh.quadraticCurveTo(-xw * 0.78, 0, -xw, yh);
+      const geo = new THREE.ExtrudeGeometry(sh, { depth: 0.035, bevelEnabled: false, curveSegments: 5 });
+      applyTriplanarUV(geo, 0.65);
+      this.place(g, geo, 'hide', {
+        x: ox,
+        y: h * 0.54,
+        z: 0.09,
+        rx: -0.22,
+        tint,
+        baseDark: 0.90,
+        topDark: 1.10,
+        brighten: 1.10,
+      });
+      // Eck-Spannseile zu den Stangen
+      for (const sx of [-1, 1] as const) {
+        this.poleBetween(
+          g,
+          [ox + sx * xw * 0.88, h * 0.54 + yh * 0.85, 0.03],
+          [ox + sx * xw * 0.95, h * 0.85, 0.02],
+          0.010,
+          0.010,
+          'rope',
+          { seg: 4, shadow: false },
+        );
+      }
+    };
+
+    if (opts.double) {
+      addPelt(-w * 0.21, w * 0.34, h * 0.52, opts.tint ?? 0xf2dfc0);
+      addPelt(w * 0.21, w * 0.32, h * 0.48, 0xc89a70);
+    } else {
+      addPelt(0, w * 0.64, h * 0.58, opts.tint ?? 0xf4e2c2);
+    }
+    return g;
+  }
+
+  /**
+   * Runde Urzeit-Kuppelhütte (`k_house1`):
+   * Gebogene Birkenstangen-Rippen + Querringe + vernähte mehrfarbige Hirschhaut-Bahnen
+   * (obere Fell-Kappe liegt authentisch ÜBER den Stangen rund ums Rauchloch!)
+   * + gekreuzte Astspitzen am Rauchloch + Feldstein-Ring am Sockel + geraffter Fellvorhang.
+   */
+  hideDomeHut(
+    parent: THREE.Object3D,
+    opts: { x?: number; y?: number; z?: number; radius?: number; height?: number; ry?: number; seed?: number },
+  ): THREE.Group {
+    const g = new THREE.Group();
+    g.position.set(opts.x ?? 0, opts.y ?? 0, opts.z ?? 0);
+    if (opts.ry) g.rotation.y = opts.ry;
+    parent.add(g);
+
+    const R = opts.radius ?? 2.15;
+    const H = opts.height ?? 1.72;
+    const s = opts.seed ?? 11;
+    // Eingangs-Winkelbereich um +Z (ang = 0 → sin=0, cos=1 → +Z)
+    const doorHalfAng = 0.34;
+    const doorTopFrac = 0.56;
+
+    // Kuppel-Profilfunktion: v in [0..1] (0 = Boden, 1 = Rauchlochrand)
+    const domeR = (v: number) => R * Math.cos(v * Math.PI * 0.425);
+    const domeY = (v: number) => H * Math.sin(v * Math.PI * 0.485);
+
+    // 1. Tiefer dunkler Innenraum (zurückgesetzt, damit der Eingang echte Raumtiefe zeigt!)
+    const innerGeo = new THREE.SphereGeometry(R * 0.72, 10, 6, 0, Math.PI * 2, 0.24, Math.PI * 0.48);
+    innerGeo.scale(1, (H * 0.84) / (R * 0.72), 1);
+    this.place(g, innerGeo, 'coal', { z: -R * 0.14, baseDark: 0.18, topDark: 0.26, shadow: false });
+    // Dunkler Hüttenboden
+    this.cyl(g, R * 0.88, R * 0.90, 0.03, 10, 'earthPad', { y: 0.005, baseDark: 0.45, shadow: false });
+
+    // 2. Vernähte Hirschhaut-Bahnen in 3 versetzten Kränzen (ohne vertikale Zirkus-Streifen!)
+    const segs = 12;
+    const palette = [0xecd5b0, 0xd4a474, 0xf2dfc0, 0xc28d5e, 0xe4c598, 0xcfa070];
+    const bands: Array<{ v0: number; v1: number; rOff: number; scalloped: boolean; aOff: number }> = [
+      { v0: 0.0, v1: 0.45, rOff: 0.0, scalloped: false, aOff: 0 },
+      { v0: 0.36, v1: 0.74, rOff: 0.036, scalloped: true, aOff: Math.PI / segs },
+      { v0: 0.61, v1: 0.93, rOff: 0.105, scalloped: true, aOff: Math.PI / (segs * 1.5) }, // obere Kappe über Stangen!
+    ];
+
+    for (let b = 0; b < bands.length; b++) {
+      const band = bands[b];
+      for (let i = 0; i < segs; i++) {
+        const a0 = -Math.PI + (i / segs) * Math.PI * 2 + band.aOff;
+        const a1 = -Math.PI + ((i + 1) / segs) * Math.PI * 2 + band.aOff;
+        const aMid = (a0 + a1) * 0.5;
+        const dDoor = Math.abs(Math.atan2(Math.sin(aMid), Math.cos(aMid)));
+        if (b === 0 && dDoor < doorHalfAng) continue;
+
+        const vStart = b === 1 && dDoor < doorHalfAng * 0.85 ? doorTopFrac : band.v0;
+        const vEnd = band.v1;
+        const subA = 2;
+        const subV = 2;
+        const verts: number[] = [];
+        const uvs: number[] = [];
+        const indices: number[] = [];
+
+        for (let iv = 0; iv <= subV; iv++) {
+          const vf = iv / subV;
+          const v = THREE.MathUtils.lerp(vStart, vEnd, vf);
+          const rr = domeR(v) + band.rOff;
+          const yy = domeY(v);
+          for (let ia = 0; ia <= subA; ia++) {
+            const af = ia / subA;
+            const a = THREE.MathUtils.lerp(a0 - 0.03, a1 + 0.03, af);
+            // Deutlich welliger Fellsaum an den überlappenden oberen Lagen (wie genähte Häute in der Vorlage)
+            const hemDip = iv === 0 && band.scalloped ? Math.sin(af * Math.PI) * (b === 2 ? 0.14 : 0.08) : 0;
+            const bulge = Math.sin(af * Math.PI) * 0.04;
+            verts.push(Math.sin(a) * (rr + bulge), Math.max(0.02, yy - hemDip), Math.cos(a) * (rr + bulge));
+            uvs.push(af * 1.15 + i * 0.37, vf * 1.1 + b * 0.4);
+          }
+        }
+        const stride = subA + 1;
+        for (let iv = 0; iv < subV; iv++) {
+          for (let ia = 0; ia < subA; ia++) {
+            const p00 = iv * stride + ia;
+            const p10 = p00 + 1;
+            const p01 = p00 + stride;
+            const p11 = p01 + 1;
+            indices.push(p00, p10, p11, p00, p11, p01);
+          }
+        }
+        const pGeo = new THREE.BufferGeometry();
+        pGeo.setAttribute('position', new THREE.Float32BufferAttribute(verts, 3));
+        pGeo.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+        pGeo.setIndex(indices);
+        pGeo.computeVertexNormals();
+        const tint = b === 2
+          ? [0xf0dab8, 0xe2c092, 0xd4a474][(i + s) % 3]
+          : palette[(i * 5 + b * 3 + s) % palette.length];
+        this.place(g, pGeo, 'hide', {
+          tint,
+          baseDark: b === 0 ? 0.80 : 0.92,
+          topDark: 1.10,
+          brighten: b === 2 ? 1.10 : 1.03,
+        });
+      }
+    }
+
+    // 3. Geraffter Fellvorhang an der linken Eingangsseite (schräg geraffter Lappen mit Raffschnur)
+    const doorAngL = -doorHalfAng * 0.92;
+    const doorAngR = doorHalfAng * 0.92;
+    const doorH = domeY(doorTopFrac);
+    const curShape = new THREE.Shape();
+    curShape.moveTo(0, 0);
+    curShape.lineTo(0.26, 0);
+    curShape.quadraticCurveTo(0.18, doorH * 0.38, 0.56, doorH * 0.96);
+    curShape.lineTo(0, doorH * 0.98);
+    curShape.closePath();
+    const curGeo = new THREE.ExtrudeGeometry(curShape, { depth: 0.045, bevelEnabled: false, curveSegments: 5 });
+    applyTriplanarUV(curGeo, 0.6);
+    this.place(g, curGeo, 'hide', {
+      x: Math.sin(doorAngL) * (R * 0.98),
+      y: 0.04,
+      z: Math.cos(doorAngL) * (R * 0.98),
+      ry: doorAngL * 0.55,
+      rx: -0.26,
+      tint: 0xd9a878,
+      baseDark: 0.84,
+      topDark: 1.08,
+    });
+    const tie = new THREE.TorusGeometry(0.10, 0.018, 4, 8);
+    tie.rotateX(Math.PI / 2);
+    this.place(g, tie, 'rope', {
+      x: Math.sin(doorAngL + 0.06) * (R * 0.98),
+      y: doorH * 0.36,
+      z: Math.cos(doorAngL + 0.06) * (R * 0.98),
+      brighten: 1.12,
+    });
+
+    // 4. Gebogene Birkenstangen-Rippen (schlanker, 10 Rippen) + markante schräg gekreuzte Astspitzen am Rauchloch!
+    const ribs = 10;
+    for (let i = 0; i < ribs; i++) {
+      const a = -Math.PI + (i / ribs) * Math.PI * 2;
+      const dDoor = Math.abs(Math.atan2(Math.sin(a), Math.cos(a)));
+      if (dDoor < doorHalfAng * 0.82) continue;
+      const pts: Array<[number, number, number]> = [
+        [Math.sin(a) * (R + 0.075), 0, Math.cos(a) * (R + 0.075)],
+        [Math.sin(a) * (domeR(0.35) + 0.075), domeY(0.35), Math.cos(a) * (domeR(0.35) + 0.075)],
+        [Math.sin(a) * (domeR(0.70) + 0.072), domeY(0.70), Math.cos(a) * (domeR(0.70) + 0.072)],
+        [Math.sin(a) * (domeR(0.96) + 0.055), domeY(0.96), Math.cos(a) * (domeR(0.96) + 0.055)],
+      ];
+      this.bentPole(g, pts, 0.042, 'birchBark', { tubularSeg: 6, radialSeg: 5, baseDark: 0.80, topDark: 1.04 });
+
+      // Über das Rauchloch steil gekreuzt hinausragende Birken-Spitzen (wie in der Vorlage!)
+      if (i % 2 === 0 || i === 1 || i === 7) {
+        const startR = domeR(0.94);
+        const startY = domeY(0.94);
+        this.poleBetween(
+          g,
+          [Math.sin(a) * startR, startY - 0.05, Math.cos(a) * startR],
+          [-Math.sin(a) * 0.34, H + 0.56 + (i % 3) * 0.09, -Math.cos(a) * 0.34],
+          0.044,
+          0.034,
+          'birchBark',
+          { seg: 5, baseDark: 0.86, topDark: 1.08 },
+        );
+      }
+    }
+
+    // Zwei Birken-Türpfosten + Türsturz
+    for (const ang of [doorAngL, doorAngR]) {
+      const pts: Array<[number, number, number]> = [
+        [Math.sin(ang) * (R + 0.065), 0, Math.cos(ang) * (R + 0.065)],
+        [Math.sin(ang) * (domeR(0.36) + 0.075), domeY(0.36), Math.cos(ang) * (domeR(0.36) + 0.075)],
+        [Math.sin(ang) * (domeR(0.72) + 0.072), domeY(0.72), Math.cos(ang) * (domeR(0.72) + 0.072)],
+        [Math.sin(ang) * (domeR(0.96) + 0.05), domeY(0.96), Math.cos(ang) * (domeR(0.96) + 0.05)],
+      ];
+      this.bentPole(g, pts, 0.046, 'birchBark', { tubularSeg: 6, radialSeg: 5 });
+    }
+    const lintelY = domeY(doorTopFrac);
+    const lintelR = domeR(doorTopFrac) + 0.085;
+    this.poleBetween(
+      g,
+      [Math.sin(doorAngL) * lintelR, lintelY, Math.cos(doorAngL) * lintelR],
+      [Math.sin(doorAngR) * lintelR, lintelY, Math.cos(doorAngR) * lintelR],
+      0.042,
+      0.042,
+      'birchBark',
+      { seg: 5 },
+    );
+
+    // 5. Ein mittlerer Birken-Querring + Rauchloch-Kranz mit Seilbindungen (nicht 3 schwere weiße Ringe!)
+    for (const vRing of [0.46, 0.93]) {
+      const rr = domeR(vRing) + (vRing > 0.8 ? 0.06 : 0.085);
+      const yy = domeY(vRing);
+      const rSegs = 12;
+      for (let i = 0; i < rSegs; i++) {
+        const a0 = -Math.PI + (i / rSegs) * Math.PI * 2;
+        const a1 = -Math.PI + ((i + 1) / rSegs) * Math.PI * 2;
+        const am = (a0 + a1) * 0.5;
+        if (vRing < 0.5 && Math.abs(Math.atan2(Math.sin(am), Math.cos(am))) < doorHalfAng) continue;
+        this.poleBetween(
+          g,
+          [Math.sin(a0) * rr, yy, Math.cos(a0) * rr],
+          [Math.sin(a1) * rr, yy, Math.cos(a1) * rr],
+          0.032,
+          0.032,
+          'birchBark',
+          { seg: 4 },
+        );
+      }
+      for (let i = 0; i < ribs; i += 2) {
+        const a = -Math.PI + (i / ribs) * Math.PI * 2;
+        if (vRing < 0.5 && Math.abs(Math.atan2(Math.sin(a), Math.cos(a))) < doorHalfAng) continue;
+        const knot = new THREE.TorusGeometry(0.052, 0.015, 4, 7);
+        this.place(g, knot, 'rope', { x: Math.sin(a) * rr, y: yy, z: Math.cos(a) * rr, ry: a, brighten: 1.12 });
+      }
+    }
+
+    // 6. Feldstein-Kranz rund um den Sockel (hellere graubeige Feldsteine, Lücke vor dem Eingang)
+    const stones = 18;
+    for (let i = 0; i < stones; i++) {
+      const a = -Math.PI + (i / stones) * Math.PI * 2;
+      if (Math.abs(Math.atan2(Math.sin(a), Math.cos(a))) < doorHalfAng * 0.95) continue;
+      const sr = 0.21 + hash01(s + i * 23) * 0.08;
+      const rock = new THREE.DodecahedronGeometry(sr, 0);
+      rock.scale(1.15, 0.72 + hash01(s + i * 11) * 0.25, 0.95);
+      applyTriplanarUV(rock, 0.65);
+      this.place(g, rock, 'fieldstone', {
+        x: Math.sin(a) * (R + 0.14),
+        y: sr * 0.44,
+        z: Math.cos(a) * (R + 0.14),
+        ry: hash01(s + i * 31) * Math.PI,
+        baseDark: 0.78,
+        brighten: 1.04 + hash01(s + i * 17) * 0.22,
+      });
+    }
+
+    return g;
+  }
+
+  /**
+   * Kegelförmiges Urzeit-Fellzelt / Tipi (`k_camp`, Jagdlager):
+   * Gekreuzte Holzstangen-Krone oben, genähte mehrfarbige Hirschhaut-Bahnen,
+   * offener dreieckiger Eingang (+Z) mit zurückgeschlagenen Lappen & Bodenfell, Feldstein-Ring.
+   */
+  hideTipi(
+    parent: THREE.Object3D,
+    opts: { x?: number; y?: number; z?: number; radius?: number; height?: number; ry?: number; seed?: number },
+  ): THREE.Group {
+    const g = new THREE.Group();
+    g.position.set(opts.x ?? 0, opts.y ?? 0, opts.z ?? 0);
+    if (opts.ry) g.rotation.y = opts.ry;
+    parent.add(g);
+
+    const R = opts.radius ?? 1.48;
+    const H = opts.height ?? 2.65;
+    const s = opts.seed ?? 19;
+    const doorHalfAng = 0.34;
+    const doorH = H * 0.44;
+    const crownY = H * 0.86;
+    const topR = R * 0.14;
+
+    // 1. Tiefer dunkler Innenkegel (zurückgesetzt) + helles Bodenfell drinnen gut sichtbar
+    const inner = new THREE.ConeGeometry(R * 0.72, crownY * 0.90, 9, 1, true);
+    inner.translate(0, crownY * 0.45, -R * 0.14);
+    this.place(g, inner, 'coal', { baseDark: 0.20, topDark: 0.26, shadow: false });
+    this.cyl(g, R * 0.78, R * 0.82, 0.04, 9, 'hide', { y: 0.015, tint: 0xebd2aa, baseDark: 0.82, shadow: false });
+
+    // 2. Patchwork-Fellhülle in 2 versetzten kegelförmigen Ringen (unten & oben) mit Türöffnung vorn (+Z)
+    const segs = 10;
+    const palette = [0xf4e0be, 0xc9905e, 0xe8cca0, 0xb4784a, 0xdfb888, 0xd4a272];
+    const rings: Array<{ v0: number; v1: number; rOff: number; aOff: number }> = [
+      { v0: 0.0, v1: 0.52, rOff: 0.0, aOff: 0 },
+      { v0: 0.45, v1: 1.0, rOff: 0.032, aOff: Math.PI / segs },
+    ];
+    for (let b = 0; b < rings.length; b++) {
+      const ring = rings[b];
+      for (let i = 0; i < segs; i++) {
+        const a0 = -Math.PI + (i / segs) * Math.PI * 2 + ring.aOff;
+        const a1 = -Math.PI + ((i + 1) / segs) * Math.PI * 2 + ring.aOff;
+        const am = (a0 + a1) * 0.5;
+        const dDoor = Math.abs(Math.atan2(Math.sin(am), Math.cos(am)));
+        if (b === 0 && dDoor < doorHalfAng) continue;
+
+        const verts: number[] = [];
+        const uvs: number[] = [];
+        const idx: number[] = [];
+        for (let iv = 0; iv <= 2; iv++) {
+          const vf = iv / 2;
+          const v = THREE.MathUtils.lerp(ring.v0, ring.v1, vf);
+          const rr = THREE.MathUtils.lerp(R, topR, v) + ring.rOff;
+          const yy = v * crownY;
+          for (let ia = 0; ia <= 2; ia++) {
+            const af = ia / 2;
+            const a = THREE.MathUtils.lerp(a0 - 0.03, a1 + 0.03, af);
+            const sag = iv === 1 ? -0.025 : 0;
+            verts.push(Math.sin(a) * (rr + sag), yy, Math.cos(a) * (rr + sag));
+            uvs.push(af * 1.1 + i * 0.29, vf * 1.2 + b * 0.5);
+          }
+        }
+        for (let iv = 0; iv < 2; iv++) {
+          for (let ia = 0; ia < 2; ia++) {
+            const p00 = iv * 3 + ia;
+            idx.push(p00, p00 + 1, p00 + 4, p00, p00 + 4, p00 + 3);
+          }
+        }
+        const geo = new THREE.BufferGeometry();
+        geo.setAttribute('position', new THREE.Float32BufferAttribute(verts, 3));
+        geo.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+        geo.setIndex(idx);
+        geo.computeVertexNormals();
+        this.place(g, geo, 'hide', {
+          tint: palette[(i * 3 + b * 2 + s) % palette.length],
+          baseDark: b === 0 ? 0.78 : 0.90,
+          topDark: 1.08,
+          brighten: 1.05,
+        });
+      }
+    }
+
+    // 3. Dreieckig zurückgeschlagene Eingangslappen links & rechts an der Zeltöffnung
+    for (const side of [-1, 1] as const) {
+      const a = side * doorHalfAng;
+      const fSh = new THREE.Shape();
+      fSh.moveTo(0, 0);
+      fSh.lineTo(side * 0.34, 0.04);
+      fSh.quadraticCurveTo(side * 0.18, doorH * 0.48, 0, doorH * 0.96);
+      fSh.closePath();
+      const flap = new THREE.ExtrudeGeometry(fSh, { depth: 0.035, bevelEnabled: false, curveSegments: 4 });
+      applyTriplanarUV(flap, 0.6);
+      this.place(g, flap, 'hide', {
+        x: Math.sin(a) * (R * 0.92),
+        y: 0.02,
+        z: Math.cos(a) * (R * 0.92),
+        ry: a + side * 0.42,
+        rx: -0.34,
+        tint: side < 0 ? 0xe0b484 : 0xf4dec0,
+        baseDark: 0.86,
+        topDark: 1.08,
+      });
+    }
+
+    // 4. 7 Zeltstangen, die sich am Kragen (`crownY`) kreuzen und oben als markante Tipi-Krone hinausragen!
+    const poles = 7;
+    for (let i = 0; i < poles; i++) {
+      const a = -Math.PI + ((i + 0.5) / poles) * Math.PI * 2;
+      const fx = Math.sin(a) * (R * 0.98);
+      const fz = Math.cos(a) * (R * 0.98);
+      const topSpread = 0.30 + (i % 2) * 0.14;
+      const tx = -Math.sin(a) * topSpread;
+      const tz = -Math.cos(a) * topSpread;
+      const tipH = H + 0.42 + (i % 3) * 0.12;
+      this.poleBetween(g, [fx, -0.02, fz], [tx, tipH, tz], 0.042, 0.028, 'woodCut', { seg: 4, tint: 0xc0a88a, baseDark: 0.84, topDark: 1.08 });
+    }
+    // Dicke Seilwicklung am Zelt-Hals (crownY)
+    for (let w = 0; w < 2; w++) {
+      const collar = new THREE.TorusGeometry(topR + 0.04, 0.028, 4, 9);
+      collar.rotateX(Math.PI / 2);
+      this.place(g, collar, 'rope', { y: crownY + w * 0.05, brighten: 1.15 });
+    }
+
+    // 5. Feldsteine rund um den Zeltfuß (sparsame Octahedron-Steine, Lücke am Eingang)
+    const stones = 10;
+    for (let i = 0; i < stones; i++) {
+      const a = -Math.PI + (i / stones) * Math.PI * 2;
+      if (Math.abs(Math.atan2(Math.sin(a), Math.cos(a))) < doorHalfAng * 1.05) continue;
+      const sr = 0.18 + hash01(s + i * 19) * 0.06;
+      const rock = new THREE.OctahedronGeometry(sr, 0);
+      rock.scale(1.15, 0.72, 0.95);
+      applyTriplanarUV(rock, 0.6);
+      this.place(g, rock, 'fieldstone', {
+        x: Math.sin(a) * (R + 0.08),
+        y: sr * 0.42,
+        z: Math.cos(a) * (R + 0.08),
+        ry: hash01(s + i * 29) * Math.PI,
+        baseDark: 0.78,
+        brighten: 1.18,
+      });
+    }
+    return g;
+  }
+
+  /**
+   * Urzeit-Krieger-Langhütte mit Felldeckung (`k_barracks`):
+   * Stangen- und Fellwände, schräge Außenstützen, Satteldach aus geschichteten mehrfarbigen Hirschhäuten,
+   * Schilf-Firstkamm mit gekreuzten Windstangen, Feldstein-Randsteinen & Eingang in der Längswand (+Z).
+   */
+  hideLongHut(
+    parent: THREE.Object3D,
+    opts: {
+      w: number;
+      d: number;
+      wallH: number;
+      roofH: number;
+      x?: number;
+      y?: number;
+      z?: number;
+      ry?: number;
+      smokeVents?: boolean;
+      seed?: number;
+    },
+  ): THREE.Group {
+    const g = new THREE.Group();
+    g.position.set(opts.x ?? 0, opts.y ?? 0, opts.z ?? 0);
+    if (opts.ry) g.rotation.y = opts.ry;
+    parent.add(g);
+
+    const { w, d, wallH, roofH } = opts;
+    const hw = w * 0.5;
+    const hd = d * 0.5;
+    const s = opts.seed ?? 23;
+
+    // 1. Wände aus vernähten Fellen/Rinde + dunkler Eingang in der Mitte von +Z
+    this.box(g, w, wallH, d, 'hide', { y: 0, uv: 1.25, tint: 0xdab488, baseDark: 0.76, topDark: 1.02 });
+    // Dunkle Eingangsöffnung mittig an +Z
+    this.box(g, Math.min(1.05, w * 0.24), wallH * 0.92, 0.14, 'coal', { y: 0, z: hd - 0.01, baseDark: 0.18, shadow: false });
+    // Türpfosten & Sturz
+    const dw = Math.min(1.05, w * 0.24);
+    for (const sx of [-1, 1] as const) {
+      this.cyl(g, 0.065, 0.078, wallH + 0.08, 6, 'woodCut', { x: sx * (dw * 0.52), y: 0, z: hd + 0.05, tint: 0xb69e80 });
+    }
+    this.poleBetween(g, [-dw * 0.60, wallH * 0.94, hd + 0.06], [dw * 0.60, wallH * 0.94, hd + 0.06], 0.055, 0.055, 'woodCut', { seg: 5, tint: 0xb69e80 });
+
+    // Giebeldreiecke links & rechts (entlang X)
+    const gableSh = new THREE.Shape();
+    gableSh.moveTo(-hd, 0);
+    gableSh.lineTo(hd, 0);
+    gableSh.lineTo(0, roofH);
+    gableSh.closePath();
+    for (const sx of [-1, 1] as const) {
+      const gGeo = new THREE.ExtrudeGeometry(gableSh, { depth: 0.12, bevelEnabled: false });
+      gGeo.rotateY(Math.PI / 2);
+      applyTriplanarUV(gGeo, 1.1);
+      this.place(g, gGeo, 'hide', {
+        x: sx * hw - (sx > 0 ? 0.12 : 0),
+        y: wallH,
+        tint: 0xd0a476,
+        baseDark: 0.82,
+      });
+      // Giebel-Firstständer & Diagonalstreben
+      this.cyl(g, 0.065, 0.08, wallH + roofH, 6, 'woodCut', { x: sx * (hw + 0.05), y: 0, z: 0, tint: 0xb69e80 });
+      for (const sz of [-1, 1] as const) {
+        this.poleBetween(
+          g,
+          [sx * (hw + 0.42), -0.02, sz * (hd * 0.56)],
+          [sx * (hw + 0.05), wallH * 0.95, sz * (hd * 0.56)],
+          0.052,
+          0.044,
+          'woodCut',
+          { seg: 5, tint: 0xb69e80 },
+        );
+      }
+    }
+
+    // 2. Steiles Satteldach aus geschichteten, überlappenden Hirschhaut-Feldern (Patchwork!)
+    const overX = 0.28;
+    const overZ = 0.34;
+    const slopeRun = hd + overZ;
+    const slopeLen = Math.hypot(slopeRun, roofH);
+    const slopeAng = Math.atan2(roofH, slopeRun);
+    const palette = [0xf2dfc0, 0xc89262, 0xe8cca0, 0xba8252, 0xdfb888];
+    const cols = Math.max(4, Math.round(w / 0.95));
+    const totalW = w + overX * 2;
+    const colW = totalW / cols;
+
+    // Grund-Dachschale (dicht, kein Durchblick)
+    for (const side of [-1, 1] as const) {
+      const baseSlab = new THREE.BoxGeometry(totalW, 0.08, slopeLen);
+      applyWorldBoxUV(baseSlab, totalW, 0.08, slopeLen, 1.2);
+      const midZ = side * (slopeRun * 0.5);
+      const midY = wallH + roofH * 0.5 - (overZ * roofH) / (hd * 2) * 0.3;
+      this.place(g, baseSlab, 'hide', {
+        y: midY,
+        z: midZ,
+        rx: side * slopeAng,
+        tint: 0xc89a6e,
+        baseDark: 0.80,
+      });
+
+      // Überlappende Patchwork-Fellbahnen auf beiden Dachseiten (versetzt zwischen oben & unten)
+      for (let c = 0; c < cols; c++) {
+        for (let r = 0; r < 2; r++) {
+          const px = -totalW * 0.5 + (c + 0.5) * colW;
+          const frac = r === 0 ? 0.28 : 0.70;
+          const pz = side * (slopeRun * (1 - frac));
+          const py = wallH + roofH * frac + 0.055;
+          const pw = colW * 1.06;
+          const pd = slopeLen * 0.44;
+          const tint = palette[(c * 3 + r * 2 + (side > 0 ? 1 : 0) + s) % palette.length];
+          this.box(g, pw, 0.045, pd, 'hide', {
+            x: px,
+            y: py,
+            z: pz,
+            rx: side * slopeAng,
+            ry: (hash01(s + c * 11 + r * 7) - 0.5) * 0.08,
+            uv: 0.9,
+            tint,
+            baseDark: 0.86,
+            topDark: 1.08,
+            brighten: 1.05,
+          });
+        }
+      }
+
+      // Optionale kleine dunkle Rauchöffnungen oben im Dach (wie in vorlage-k_barracks.png)
+      if (opts.smokeVents && side > 0) {
+        for (const vx of [-w * 0.22, w * 0.24]) {
+          this.box(g, 0.44, 0.08, 0.34, 'coal', {
+            x: vx,
+            y: wallH + roofH * 0.74 + 0.07,
+            z: slopeRun * 0.25,
+            rx: slopeAng,
+            baseDark: 0.16,
+            shadow: false,
+          });
+        }
+      }
+    }
+
+    // 3. Dachförmiger Schilf-Firstkamm (2 schmale Schilf-Deckstreifen am First statt klobiger Box) + Firststange
+    for (const side of [-1, 1] as const) {
+      this.box(g, totalW + 0.08, 0.14, 0.44, 'thatch', {
+        x: 0,
+        y: wallH + roofH - 0.08,
+        z: side * 0.18,
+        rx: side * slopeAng,
+        uv: 1.25,
+        baseDark: 0.88,
+        topDark: 1.10,
+      });
+    }
+    this.poleBetween(
+      g,
+      [-totalW * 0.5 - 0.16, wallH + roofH + 0.16, 0],
+      [totalW * 0.5 + 0.16, wallH + roofH + 0.16, 0],
+      0.052,
+      0.052,
+      'woodCut',
+      { seg: 5, tint: 0xd0ba9c },
+    );
+
+    // Außenliegende Dachsparren, waagerechte Haltestangen und schräge Außenstützen (charakteristisch für die Vorlage!)
+    const ribs = Math.max(4, Math.round(w / 1.25) + 1);
+    for (let i = 0; i < ribs; i++) {
+      const rx = -hw + (i / (ribs - 1)) * w;
+      for (const side of [-1, 1] as const) {
+        this.poleBetween(
+          g,
+          [rx, wallH - 0.08, side * (hd + overZ + 0.09)],
+          [rx, wallH + roofH + 0.34, -side * 0.16],
+          0.044,
+          0.036,
+          'woodCut',
+          { seg: 4, tint: 0xd2bc9e, baseDark: 0.90, topDark: 1.12 },
+        );
+        if (!(side > 0 && Math.abs(rx) < dw * 0.65)) {
+          this.poleBetween(
+            g,
+            [rx, -0.02, side * (hd + 0.58)],
+            [rx, wallH + 0.05, side * (hd + 0.08)],
+            0.046,
+            0.038,
+            'woodCut',
+            { seg: 4, tint: 0xc6ae90 },
+          );
+        }
+      }
+    }
+    // Waagerechte Dach-Haltestange auf beiden Seiten
+    for (const side of [-1, 1] as const) {
+      this.poleBetween(
+        g,
+        [-hw - 0.25, wallH + roofH * 0.44 + 0.14, side * (slopeRun * 0.56 + 0.06)],
+        [hw + 0.25, wallH + roofH * 0.44 + 0.14, side * (slopeRun * 0.56 + 0.06)],
+        0.040,
+        0.040,
+        'woodCut',
+        { seg: 4, tint: 0xd2bc9e },
+      );
+    }
+
+    // 4. Feldsteine am unteren Wandfuß (sparsame Octahedron-Felsen für niedriges Dreiecksbudget)
+    const stoneStep = 1.05;
+    const countX = Math.max(3, Math.round(w / stoneStep));
+    for (let i = 0; i <= countX; i++) {
+      const sx = -hw + (i / countX) * w;
+      for (const side of [-1, 1] as const) {
+        if (side > 0 && Math.abs(sx) < dw * 0.68) continue;
+        const sr = 0.19 + hash01(s + i * 19 + side * 7) * 0.06;
+        const rock = new THREE.OctahedronGeometry(sr, 0);
+        rock.scale(1.18, 0.72, 0.95);
+        applyTriplanarUV(rock, 0.6);
+        this.place(g, rock, 'fieldstone', {
+          x: sx,
+          y: sr * 0.42,
+          z: side * (hd + 0.18),
+          ry: hash01(s + i * 13) * Math.PI,
+          baseDark: 0.80,
+          brighten: 1.18,
+        });
+      }
+    }
+    return g;
+  }
+
+  /**
+   * Lockere Urzeit-Pfahlpalisade (Epoche 1, z. B. Rückseite der Kaserne):
+   * Zugespitzte verwitterte Holzpfähle mit höheren Eckpfosten, zwei Querlatten und niedrigem Dreiecksbudget.
+   */
+  stakePalisade(
+    parent: THREE.Object3D,
+    x1: number,
+    z1: number,
+    x2: number,
+    z2: number,
+    opts: { h?: number; y?: number; step?: number; endPosts?: boolean } = {},
+  ): THREE.Group {
+    const dx = x2 - x1;
+    const dz = z2 - z1;
+    const len = Math.hypot(dx, dz);
+    const ry = Math.atan2(dx, dz);
+    const h = opts.h ?? 1.28;
+    const step = opts.step ?? 0.38;
+    const g = new THREE.Group();
+    g.position.set((x1 + x2) * 0.5, opts.y ?? 0, (z1 + z2) * 0.5);
+    g.rotation.y = ry;
+    parent.add(g);
+
+    const count = Math.max(2, Math.round(len / step));
+    const actual = len / count;
+    for (let i = 0; i <= count; i++) {
+      const pz = -len * 0.5 + i * actual;
+      const isEnd = opts.endPosts !== false && (i === 0 || i === count);
+      const s = Math.round((x1 * 7 + z1 * 13 + i * 19));
+      const ph = isEnd ? h * 1.32 : h * (0.90 + hash01(s) * 0.18);
+      const r = isEnd ? 0.095 : 0.056;
+      // Pfahlschaft (4-seitig → sehr sparsam) + helle angespitzte Spitze
+      this.cyl(g, r * 0.88, r, ph - 0.22, 4, 'woodCut', {
+        z: pz,
+        y: 0,
+        tint: isEnd ? 0xbaa284 : 0xc4ac8e,
+        baseDark: 0.78,
+        topDark: 1.06,
+      });
+      this.cyl(g, 0.008, r * 0.88, 0.24, 4, 'woodCut', {
+        z: pz,
+        y: ph - 0.22,
+        tint: 0xdcc6a6,
+        baseDark: 0.90,
+      });
+    }
+    // Zwei horizontale Verbindungsstangen
+    for (const ryH of [h * 0.28, h * 0.68]) {
+      this.box(g, 0.075, 0.075, len + 0.08, 'woodCut', { x: 0.07, y: ryH, uv: 1.2, tint: 0xb69e80 });
+    }
+    return g;
+  }
+
+  /**
+   * Urzeit-Waffen- und Schildgestell (`k_barracks`, `k_range`):
+   * A-förmiges Rundholz-Gestell mit Holzspeeren samt Feuersteinspitzen, optionaler Keule & runden Fellschilden.
+   */
+  weaponRack(
+    parent: THREE.Object3D,
+    opts: {
+      x: number;
+      y?: number;
+      z: number;
+      ry?: number;
+      w?: number;
+      spears?: number;
+      shields?: number;
+      withClub?: boolean;
+    },
+  ): THREE.Group {
+    const g = new THREE.Group();
+    g.position.set(opts.x, opts.y ?? 0, opts.z);
+    if (opts.ry) g.rotation.y = opts.ry;
+    parent.add(g);
+
+    const w = opts.w ?? 1.42;
+    const hw = w * 0.48;
+    const h = 1.02;
+
+    // A-Stützen links & rechts + zwei Querlatten (helleres verwittertes Naturholz, 4-seitig sparsam)
+    for (const sx of [-1, 1] as const) {
+      this.poleBetween(g, [sx * hw, -0.02, 0.34], [sx * hw, h, 0], 0.042, 0.032, 'woodCut', { seg: 4, tint: 0xc4ac8e });
+      this.poleBetween(g, [sx * hw, -0.02, -0.34], [sx * hw, h, 0], 0.042, 0.032, 'woodCut', { seg: 4, tint: 0xc4ac8e });
+      this.poleBetween(g, [sx * hw, 0.26, 0.28], [sx * hw, 0.26, -0.28], 0.028, 0.028, 'woodCut', { seg: 4, tint: 0xbaa284 });
+    }
+    this.poleBetween(g, [-hw - 0.14, h * 0.84, 0], [hw + 0.14, h * 0.84, 0], 0.036, 0.034, 'woodCut', { seg: 4, tint: 0xc8b296 });
+    this.poleBetween(g, [-hw - 0.10, h * 0.30, 0.22], [hw + 0.10, h * 0.30, 0.22], 0.030, 0.028, 'woodCut', { seg: 4, tint: 0xc8b296 });
+
+    // Holzspeere mit geschlagenen hell-grauen Feuerstein-Spitzen
+    const spears = opts.spears ?? 5;
+    for (let i = 0; i < spears; i++) {
+      const sx = spears === 1 ? 0 : -hw * 0.78 + (i / (spears - 1)) * (hw * 1.56);
+      const spH = 1.62 + (i % 3) * 0.10;
+      this.poleBetween(g, [sx, 0, 0.18], [sx, spH, -0.06], 0.022, 0.018, 'woodCut', { seg: 4, tint: 0xd8c2a0 });
+      // Geschlagene Steinspitze (kontrastreiches Steingrau, gut erkennbar auf 360 px)
+      const tip = new THREE.ConeGeometry(0.056, 0.26, 4);
+      tip.scale(1.0, 1.0, 0.45);
+      tip.translate(0, 0.13, 0);
+      this.place(g, tip, 'fieldstone', { x: sx, y: spH - 0.01, z: -0.06, rx: -0.14, baseDark: 0.78, topDark: 1.15, brighten: 1.18 });
+    }
+
+    // Optionale schwere Urzeit-Holzkeule angelehnt
+    if (opts.withClub) {
+      this.poleBetween(g, [hw * 0.38, 0.02, 0.30], [hw * 0.44, 0.92, 0.06], 0.028, 0.068, 'timber', { seg: 5 });
+      const head = new THREE.OctahedronGeometry(0.088, 0);
+      applyTriplanarUV(head, 0.4);
+      this.place(g, head, 'timber', { x: hw * 0.44, y: 0.96, z: 0.05, baseDark: 0.78 });
+    }
+
+    // Optionale runde Holz-/Fellschilde angelehnt
+    const shields = opts.shields ?? 0;
+    for (let i = 0; i < shields; i++) {
+      const shX = shields === 1 ? hw * 0.46 : -hw * 0.42 + i * (hw * 0.84);
+      const rSh = 0.32;
+      const disk = new THREE.CylinderGeometry(rSh, rSh, 0.055, 10);
+      disk.rotateX(Math.PI / 2);
+      applyTriplanarUV(disk, 0.6);
+      this.place(g, disk, 'hide', {
+        x: shX,
+        y: rSh + 0.02,
+        z: 0.30,
+        rx: -0.26,
+        ry: i % 2 === 0 ? 0.12 : -0.14,
+        tint: 0xd0a272,
+        baseDark: 0.86,
+        brighten: 1.08,
+      });
+      const rim = new THREE.TorusGeometry(rSh, 0.026, 4, 10);
+      this.place(g, rim, 'timber', { x: shX, y: rSh + 0.02, z: 0.30, rx: -0.26, ry: i % 2 === 0 ? 0.12 : -0.14 });
+      const boss = new THREE.OctahedronGeometry(0.068, 0);
+      boss.scale(1, 1, 0.55);
+      this.place(g, boss, 'woodCut', { x: shX, y: rSh + 0.03, z: 0.33, rx: -0.26, tint: 0xb69e80 });
+    }
+    return g;
+  }
+
+  /**
+   * Übungsziel aus gebundenem Strohbündel & bemaltem Fell auf Holz-Dreibein (`k_range`).
+   * Konzentrische Zielringe über Vertex-Farben auf `hide` → 0 zusätzliche Materialien!
+   */
+  strawTarget(
+    parent: THREE.Object3D,
+    opts: { x: number; y?: number; z: number; ry?: number; scale?: number },
+  ): THREE.Group {
+    const g = new THREE.Group();
+    g.position.set(opts.x, opts.y ?? 0, opts.z);
+    if (opts.ry) g.rotation.y = opts.ry;
+    const sc = opts.scale ?? 1.0;
+    parent.add(g);
+
+    // 3 schräge Dreibein-Beine + Mittelpfahl
+    const footR = 0.42 * sc;
+    const midY = 0.72 * sc;
+    for (let i = 0; i < 3; i++) {
+      const a = (i / 3) * Math.PI * 2 + Math.PI / 6;
+      this.poleBetween(
+        g,
+        [Math.sin(a) * footR, -0.02, Math.cos(a) * footR],
+        [0, midY + 0.48 * sc, 0],
+        0.040 * sc,
+        0.032 * sc,
+        'bark',
+        { seg: 5 },
+      );
+    }
+    // Mittelpfahl ragt oben aus dem Strohbündel heraus
+    this.cyl(g, 0.044 * sc, 0.052 * sc, 1.72 * sc, 6, 'bark', { y: 0 });
+
+    // Dickes gebundenes Strohbündel (leicht fassförmig mit auskragenden Enden)
+    const bPts = [
+      new THREE.Vector2(0.32 * sc, 0.56 * sc),
+      new THREE.Vector2(0.27 * sc, 0.70 * sc),
+      new THREE.Vector2(0.34 * sc, 1.02 * sc),
+      new THREE.Vector2(0.27 * sc, 1.34 * sc),
+      new THREE.Vector2(0.33 * sc, 1.48 * sc),
+    ];
+    const bundle = new THREE.LatheGeometry(bPts, 10);
+    applyTriplanarUV(bundle, 0.65);
+    this.place(g, bundle, 'thatch', { baseDark: 0.80, topDark: 1.06 });
+
+    // Zwei Seilbindungen um das Strohbündel
+    for (const ryH of [0.71 * sc, 1.33 * sc]) {
+      const rope = new THREE.TorusGeometry(0.285 * sc, 0.022 * sc, 5, 12);
+      rope.rotateX(Math.PI / 2);
+      this.place(g, rope, 'rope', { y: ryH });
+    }
+
+    // Aufgebundene runde Fell-Zielscheibe vorn (+Z) mit kräftigen ocker-roten Zielringen (Vertex-Farben auf `hide`!)
+    const tR = 0.34 * sc;
+    const rings = [
+      { r: tR, z: 0.345 * sc, col: 0xf6ead6 },       // äußeres helles Fell
+      { r: tR * 0.74, z: 0.354 * sc, col: 0xc23c26 }, // kräftiger roter Ocker-Ring
+      { r: tR * 0.46, z: 0.362 * sc, col: 0xf6ead6 }, // innerer heller Ring
+      { r: tR * 0.22, z: 0.370 * sc, col: 0xb62e1a }, // roter Mittelpunkt
+    ];
+    for (const rg of rings) {
+      const disc = new THREE.CircleGeometry(rg.r, 12);
+      this.place(g, disc, 'hide', { y: 1.02 * sc, z: rg.z, tint: rg.col, baseDark: 0.96, topDark: 1.05, brighten: 1.06, shadow: false });
+    }
+    return g;
+  }
+
+  /** Kleiner Haufen runder Schleuder- oder Feldsteine (z. B. `k_range`, `k_barracks`). */
+  stoneHeap(
+    parent: THREE.Object3D,
+    opts: { x: number; y?: number; z: number; radius?: number; count?: number; seed?: number },
+  ): THREE.Group {
+    const g = new THREE.Group();
+    g.position.set(opts.x, opts.y ?? 0, opts.z);
+    parent.add(g);
+    const R = opts.radius ?? 0.34;
+    const count = opts.count ?? 10;
+    const seed = opts.seed ?? 31;
+
+    for (let i = 0; i < count; i++) {
+      const layer = i < Math.ceil(count * 0.65) ? 0 : 1;
+      const idx = layer === 0 ? i : i - Math.ceil(count * 0.65);
+      const total = layer === 0 ? Math.ceil(count * 0.65) : Math.max(1, count - Math.ceil(count * 0.65));
+      const a = (idx / total) * Math.PI * 2 + layer * 0.7 + hash01(seed + i) * 0.4;
+      const dist = layer === 0 ? R * (0.45 + hash01(seed + i * 7) * 0.45) : R * 0.26 * (total > 1 ? 1 : 0);
+      const sr = R * (0.24 + hash01(seed + i * 13) * 0.08);
+      const st = new THREE.OctahedronGeometry(sr, 0);
+      st.scale(1.12, 0.76, 0.95);
+      applyTriplanarUV(st, 0.4);
+      this.place(g, st, 'fieldstone', {
+        x: Math.cos(a) * dist,
+        y: sr * 0.6 + layer * sr * 1.18,
+        z: Math.sin(a) * dist,
+        ry: hash01(seed + i * 19) * Math.PI,
+        baseDark: 0.80,
+        brighten: 1.04 + hash01(seed + i * 23) * 0.22,
+      });
+    }
+    return g;
   }
 }

@@ -756,6 +756,7 @@ export function setupGrundAtmosphere(
   scene: THREE.Scene,
   renderer: THREE.WebGLRenderer,
   lowPower: boolean,
+  skipFireLight = false,
 ): void {
   const { nightFactor, duskFactor, sunDir, lightDir } = daylight;
 
@@ -835,7 +836,7 @@ export function setupGrundAtmosphere(
     const coreWarm = new THREE.PointLight(0xffa448, (lowPower ? 58 : 48) * g, 68 * (KERN_R / 26), 1.45);
     coreWarm.position.set(0, 8.5, 0);
     scene.add(coreWarm);
-    if (!lowPower) {
+    if (!lowPower && !skipFireLight) {
       const fire = mapSlots.find((x) => x.id === 'k_fire');
       const fp = polar(fire?.angle ?? 209.2, fire?.radius ?? 11);
       const fireLight = new THREE.PointLight(0xff7d26, 36 * g, 34, 1.5);
@@ -1845,6 +1846,7 @@ export function buildGrundRoadsAndGlows(
   // Lagerfeuer / Ahnenfeuer: sanfte flackernde Flamme + warmer Feuerschein auch auf den KI-Modellen
   for (const s of layout.slots) {
     if (s.status !== 'built') continue;
+    if (skipGlowSlots?.has(s.def.id)) continue;
     const p = polar(s.def.angle, s.def.radius);
     const gy = grundGroundY(p.x, p.z);
     if (s.def.model === 'campfire' || s.def.model === 'ancestorfire') {
@@ -1868,7 +1870,6 @@ export function buildGrundRoadsAndGlows(
       glowPositions.push({ x: p.x, y: gy + 1.15, z: p.z, size: 3.4 + glow * 2.4 });
     } else if (glow > 0.18) {
       // Warmer Fenster-/Eingangs-Schein an gebauten Gebäuden (günstiger Glow-Sprite statt vieler Punktlichter!)
-      if (skipGlowSlots?.has(s.def.id)) continue;
       const toCenter = s.def.radius > 0 ? polar(s.def.angle + 180, s.def.size * 0.42) : { x: 0, z: 2.2 };
       glowPositions.push({
         x: p.x + toCenter.x,
