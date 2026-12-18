@@ -54,7 +54,7 @@ Alte Turmtypen vor Phase 8 (Migration v29 → v30 auf Kern 1–8): tw_wood, tw_b
 ### Kern
 | ID | Gebäude | Ring | Winkel | Radius | Größe | Epoche | Knoten | Modell |
 |---|---|---|---|---|---|---|---|---|
-| k_hall | Hauptgebäude | Kern | 0° | 0 m | 9 m | 1 | *geplant:* undefined | hall |
+| k_hall | Hauptgebäude | Kern | 0° | 0 m | 12 m | 1 | *geplant:* undefined | hall |
 | k_ancestor | Ahnenfeuer | Kern | 315° | 15 m | 3 m | 2 | ancestorfire | ancestorfire |
 | k_fire | Lagerfeuer | Kern | 226.2° | 15.1 m | 2.5 m | 1 | campfire | campfire |
 | k_library | Bibliothek | Kern | 45° | 22.2 m | 6.5 m | 3 | library | library |
@@ -136,7 +136,7 @@ Alte Turmtypen vor Phase 8 (Migration v29 → v30 auf Kern 1–8): tw_wood, tw_b
 | r_coal | Kohlemine | Ring | 72.3° | 175.8 m | 10 m | 6 | coalpit | mine |
 | r_lithium | Lithiummine | Ring | 79.3° | 175.8 m | 9 m | 9 | *geplant:* lithiummine | Platzhalter |
 | r_mana | Manaquelle | Ring | 84.9° | 175.8 m | 6 m | 10 | *geplant:* manaspring | Platzhalter |
-| r_cathedral | Kathedrale (Wunder) | Ring | 59.1° | 211.8 m | 14 m | 5 | w_cathedral | Platzhalter |
+| r_cathedral | Kathedrale (Wunder) | Ring | 59.1° | 211.8 m | 15 m | 5 | w_cathedral | Platzhalter |
 | r_coke | Kokerei | Ring | 69° | 211.8 m | 8 m | 7 | *geplant:* cokery | Platzhalter |
 | r_bessemer | Bessemer-Werk | Ring | 75.5° | 211.8 m | 9 m | 7 | *geplant:* bessemer | Platzhalter |
 | r_rolling | Walzwerk | Ring | 82.5° | 211.8 m | 10 m | 7 | *geplant:* rollingmill | Platzhalter |

@@ -802,3 +802,4 @@ Eigene Entscheidungen bei der Umsetzung:
 - **6.5.5 – Kampf nutzt die Turm-Winkel der Karte:** Die Abdeckung der Seiten im Kampf (Turmschaden, Plünder-Gewichte) rechnet mit denselben Winkeln wie die Karte, höchstens ein paar Grad neben den alten; die Abstände bleiben 25/56/106 m.
 - **6.5.5 – Alter Kartenstil ohne neue Tore:** Nur der aktuelle Stil (Grundformen) zeichnet mehrere Tore; der alte Stil (`?alt`) behält das eine Südtor.
 - **6.5.5 – Alte Stil-Proben nicht angepasst:** `?stil=diorama|atlas|aquarell` (abgelöst seit 6.5) rechnen noch mit den alten Maßen und sehen auf der größeren Karte verschoben aus.
+- **0.14.12 – Mehr Grundfläche (Spieler, 18.12.):** `k_hall` 12 m statt 9 m, `r_cathedral` 15 m statt 14 m. Hauptgebäude Stufe 5/6 und Kathedrale sind breiter gebaut, nicht nur gestreckt, damit Fenster, Turm und Helme ihre Form behalten; die Höhe bleibt.
