@@ -30,6 +30,9 @@ export interface BauAssets {
     metal: BauPbrSet;
     solar: BauPbrSet;
     serverGlass: BauPbrSet;
+    oakCluster: THREE.Texture | null;
+    pineBough: THREE.Texture | null;
+    reedsTex: THREE.Texture | null;
   };
   lowPower: boolean;
 }
@@ -85,7 +88,14 @@ export type BauMatKey =
   | 'gothicTrim'
   | 'gothicPlaza'
   | 'stainedGlass'
-  | 'stainedRose';
+  | 'stainedRose'
+  | 'foliage'
+  | 'pineBough'
+  | 'reedsCard'
+  | 'flint'
+  | 'bone'
+  | 'berry'
+  | 'meat';
 
 export type BauMaterialMap = Record<BauMatKey, THREE.MeshStandardMaterial>;
 
@@ -128,9 +138,27 @@ async function loadPbr(
 export async function loadBauAssets(renderer: THREE.WebGLRenderer, lowPower: boolean): Promise<BauAssets> {
   const loader = new THREE.TextureLoader();
   const maxAniso = lowPower ? 2 : Math.min(8, renderer.capabilities.getMaxAnisotropy());
+  const grundBase = lowPower ? './models/grund/low/' : './models/grund/';
+  const loadGrundCard = async (file: string): Promise<THREE.Texture | null> => {
+    try {
+      const tex = await loader.loadAsync(`${grundBase}${file}`);
+      tex.wrapS = THREE.ClampToEdgeWrapping;
+      tex.wrapT = THREE.ClampToEdgeWrapping;
+      tex.anisotropy = maxAniso;
+      tex.colorSpace = THREE.SRGBColorSpace;
+      tex.generateMipmaps = true;
+      tex.minFilter = THREE.LinearMipmapLinearFilter;
+      tex.magFilter = THREE.LinearFilter;
+      tex.needsUpdate = true;
+      return tex;
+    } catch {
+      return null;
+    }
+  };
   const [
     bark, timber, shakes, thatch, fieldstone, plaster,
     terracotta, terracottaLight, limestone, ashlar, plaza, copper, concrete, metal, solar, serverGlass,
+    oakCluster, pineBough, reedsTex,
   ] = await Promise.all([
     loadPbr(loader, 'bark', maxAniso),
     loadPbr(loader, 'timber', maxAniso),
@@ -148,11 +176,15 @@ export async function loadBauAssets(renderer: THREE.WebGLRenderer, lowPower: boo
     loadPbr(loader, 'metal', maxAniso),
     loadPbr(loader, 'solar', maxAniso),
     loadPbr(loader, 'server_glass', maxAniso, { hasNor: false, hasRough: true, hasEmissive: true }),
+    loadGrundCard('oak_cluster.webp'),
+    loadGrundCard('pine_bough.webp'),
+    loadGrundCard('reeds.webp'),
   ]);
   return {
     textures: {
       bark, timber, shakes, thatch, fieldstone, plaster,
       terracotta, terracottaLight, limestone, ashlar, plaza, copper, concrete, metal, solar, serverGlass,
+      oakCluster, pineBough, reedsTex,
     },
     lowPower,
   };
@@ -1181,5 +1213,62 @@ export function createBauMaterials(assets: BauAssets, daylight: DaylightState): 
         }),
       };
     })(),
+    // Wiederverwendete Vegetations-Karten aus public/models/grund/ (CC0, bereits im Cache, 0 KB Zusatz-Assets)
+    foliage: new THREE.MeshStandardMaterial({
+      map: t.oakCluster,
+      alphaTest: 0.42,
+      side: THREE.DoubleSide,
+      vertexColors: true,
+      roughness: 0.84,
+      metalness: 0.0,
+      color: 0xc2dc9c,
+      envMapIntensity: 0.42,
+    }),
+    pineBough: new THREE.MeshStandardMaterial({
+      map: t.pineBough,
+      alphaTest: 0.40,
+      side: THREE.DoubleSide,
+      vertexColors: true,
+      roughness: 0.86,
+      metalness: 0.0,
+      color: 0xaac498,
+      envMapIntensity: 0.40,
+    }),
+    reedsCard: new THREE.MeshStandardMaterial({
+      map: t.reedsTex,
+      alphaTest: 0.36,
+      side: THREE.DoubleSide,
+      vertexColors: true,
+      roughness: 0.86,
+      metalness: 0.0,
+      color: 0xd0d4b0,
+      envMapIntensity: 0.34,
+    }),
+    // Urzeit-Naturmaterialien: dunkler angeschlagener Feuerstein, Knochen/Geweih, Waldbeeren, getrocknetes Fleisch
+    flint: pbr(t.fieldstone, {
+      color: 0x8e95a0,
+      roughness: 0.56,
+      metalness: 0.04,
+      envMapIntensity: 0.55,
+      normalScale: new THREE.Vector2(1.35, 1.35),
+    }),
+    bone: pbr(t.plaster, {
+      color: 0xeee2c8,
+      roughness: 0.64,
+      metalness: 0.02,
+      normalScale: new THREE.Vector2(0.45, 0.45),
+    }),
+    berry: pbr(null, {
+      color: 0xffffff,
+      roughness: 0.62,
+      metalness: 0.02,
+      envMapIntensity: 0.42,
+    }),
+    meat: pbr(t.plaster, {
+      color: 0x8c3528,
+      roughness: 0.74,
+      metalness: 0.02,
+      normalScale: new THREE.Vector2(0.8, 0.8),
+    }),
   };
 }

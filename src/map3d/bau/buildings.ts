@@ -33,7 +33,18 @@ export type BauBuildingId =
   | 'rathaus'
   | 'kaserne'
   | 'schiesshaus'
-  | 'kriegerlager';
+  | 'kriegerlager'
+  | 'werkzeuglager'
+  | 'holzlager'
+  | 'vorratsgrube'
+  | 'steinlager'
+  | 'schilflager'
+  | 'waffenkammer'
+  | 'werkplatz'
+  | 'jagdgrund'
+  | 'sammelplatz'
+  | 'steinsammler'
+  | 'schilfsammler';
 
 export interface BauPlazaContext {
   /** Fußabdruck-Radius des Gebäudes laut map.ts (z. B. 14 m beim Dom). */

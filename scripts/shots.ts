@@ -2372,13 +2372,31 @@ try {
             { slot: 'k_camp', name: 'Lager der Krieger', node: 'b_camp', dist: 6.0, ty: 0.22, az: 8, el: 36, cropTop: 0.28 },
           ],
         },
+        2: {
+          age: 1,
+          extraNodes: ['campfire', 'house', 'b_townhall', 'b_barracks', 'b_range', 'b_camp', 'lumberjack', 'd_wall'],
+          slots: [
+            { slot: 's_toolstore', name: 'Werkzeuglager', node: 'toolstore', dist: 5.8, ty: 0.22, az: 30, el: 35, cropTop: 0.28 },
+            { slot: 's_woodstore', name: 'Holzlager', node: 'woodstore', dist: 5.8, ty: 0.22, az: 28, el: 35, cropTop: 0.28 },
+            { slot: 's_granary', name: 'Vorratsgrube', node: 'granary', dist: 5.8, ty: 0.22, az: 26, el: 36, cropTop: 0.28 },
+            { slot: 's_stonestore', name: 'Steinlager', node: 'stonestore', dist: 5.8, ty: 0.20, az: 28, el: 36, cropTop: 0.28 },
+            { slot: 's_reedstore', name: 'Schilflager', node: 'reedstore', dist: 5.8, ty: 0.22, az: 28, el: 35, cropTop: 0.28 },
+            { slot: 's_armorystore', name: 'Waffenkammer', node: 'armory_store', dist: 5.8, ty: 0.24, az: 28, el: 35, cropTop: 0.28 },
+            { slot: 's_workbench', name: 'Werkplatz', node: 'workbench', dist: 5.6, ty: 0.20, az: 26, el: 36, cropTop: 0.28 },
+            { slot: 'r_hunt', name: 'Jagdgrund', node: 'hunter', dist: 5.8, ty: 0.20, az: 24, el: 36, cropTop: 0.28 },
+            { slot: 'r_bushes', name: 'Sammelplatz', node: 'gatherer', dist: 5.8, ty: 0.18, az: 24, el: 36, cropTop: 0.28 },
+            { slot: 'r_stones', name: 'Steinsammler', node: 'stonecollector', dist: 5.8, ty: 0.20, az: 24, el: 36, cropTop: 0.28 },
+            { slot: 'r_reeds', name: 'Schilfsammler', node: 'reedcutter', dist: 5.8, ty: 0.18, az: 24, el: 36, cropTop: 0.28 },
+          ],
+        },
       };
       const spec = LAUF_SPECS[laufEnv];
       if (!spec) throw new Error(`Unbekannter LAUF=${laufEnv}`);
       const laufDir = `${out}/lauf-${laufEnv}`;
       mkdirSync(laufDir, { recursive: true });
       const onlySlot = process.env.ONLY_SLOT || '';
-      const activeSlots = onlySlot ? spec.slots.filter((s) => s.slot === onlySlot) : spec.slots;
+      const onlySet = onlySlot ? new Set(onlySlot.split(',').map((s) => s.trim()).filter(Boolean)) : null;
+      const activeSlots = onlySet ? spec.slots.filter((s) => onlySet.has(s.slot)) : spec.slots;
 
       const setLaufState = async () => {
         await page.goto('http://localhost:5199/');

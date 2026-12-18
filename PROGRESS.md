@@ -1833,13 +1833,20 @@ Rest der Phase (Punkte 2, 3, 6); Gemini/Antigravity hat gebaut (2 Runden), Claud
 Gemini baut je Lauf, Claude prüft; je Lauf ein Commit. Vergleichsbilder `docs/probe-bau/lauf-<n>.png` (Vorlage | KI-Modell | neu).
 
 - **Lauf 1 ✅ (0.14.13) E1 Kern und Militär:** Lagerfeuer, Wohnhaus (Fellkuppel), Rathaus (Schilfdach-Versammlungshaus), Kaserne (zwei Fell-Langhütten, Palisade, Speergestelle), Schießhaus (Wurfunterstand, Strohziele), Lager der Krieger (drei Tipis). Neue Gebäude in `src/map3d/bau/e1.ts`, Urzeit-Bauteile in `kit.ts`, Effekte `addCampfireFlames`, `addFireSparks`, `addRisingSmoke`; Lager bekommen im `?bau=1`-Pfad ihre Waren davor. Fotos: `LAUF=<n> npx tsx scripts/shots.ts .tmp/probe-bau karte-bau`. 1 Korrekturrunde (firePit-Standard, Feuerlicht, Flammenkegel). Je Gebäude 3–6 k Dreiecke.
-- **Bekannt:** Zeichenaufrufe der Karte steigen je Gebäude um 3–7 (E1-Kern 35 → 77); bei allen Läufen im Auge behalten.
+- **Lauf 2 ✅ (0.14.14) E1 Lager und Rohstoffe:** Werkzeuglager, Holzlager, Vorratsgrube, Steinlager, Schilflager, Waffenkammer, Werkplatz, Jagdgrund, Sammelplatz, Steinsammler, Schilfsammler (alle in `e1.ts`, 1,5–5,7 k Dreiecke). Lager lassen vorn Platz für die Waren. Ein Abbruch (Gemini-Kontingent), danach ab Stand fortgesetzt; keine Korrekturrunde nötig.
+- **Bekannt:** Zeichenaufrufe der Karte steigen je Gebäude um 3–7 (E1 mit 19 Gebäuden: Kern 37 → 87, Ring 61 → 97); bei den späteren Läufen im Auge behalten, ggf. gleiche Materialien über Gebäude hinweg zusammenfassen. Steinsammler und Holzlager liegen etwas weiter von der Vorlage weg (Haufen wirken klumpig, Holzstapel hell).
 
 ### Bitte auf dem Handy testen (Lauf 1)
 1. `karte.html?bau=1` in der Urzeit: Passen Lagerfeuer, Wohnhaus, Rathaus, Kaserne, Schießhaus und Kriegerlager zum Holzfällerplatz und zum Hauptgebäude?
 2. Flackern die Feuer lebendig, ohne nachts alles orange zu färben?
 3. Zeigen die Eingänge zur Stadtmitte?
 4. Läuft die Karte noch flüssig?
+
+### Bitte auf dem Handy testen (Lauf 2)
+1. Urzeit mit `?bau=1`: Erkennt man jedes Lager an seiner Bauart (Werkzeug, Holz, Stein, Schilf, Waffen)?
+2. Stehen die Waren der Lager vor dem Eingang und verdecken nichts Wichtiges?
+3. Jagdgrund, Sammelplatz, Steinsammler, Schilfsammler: Füllen sie ihren Platz im Ring gut aus?
+4. Läuft die Karte im Ring noch flüssig?
 
 ## Offen / Ideen für später
 - Wellen: Der Bot hängt ohne Prestige lange um Welle 19 (2–5 h) und erreicht nach 20 h etwa Welle 59; der Gegnerschaden (×1,15/Welle) überholt die Mauer schnell. Spielbar, aber für echte Spieler beobachten.

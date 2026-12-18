@@ -12,6 +12,16 @@ export interface ChangelogEntry {
 
 export const changelog: ChangelogEntry[] = [
   {
+    version: '0.14.14',
+    date: '18.12.2026',
+    title: 'Probe: Urzeit-Lager und Rohstoffe',
+    points: [
+      'Die sechs Lager der Urzeit (Werkzeug, Holz, Vorratsgrube, Stein, Schilf, Waffen) und der Werkplatz haben eigene Modelle aus Rundholz, Fell, Schilf und Feldstein.',
+      'Jagdgrund, Sammelplatz, Steinsammler und Schilfsammler zeigen jetzt Lichtung, Sträucher, Geröllfeld und Schilfufer.',
+      'Zu sehen nur mit ?bau=1. Dein Spielstand bleibt erhalten.',
+    ],
+  },
+  {
     version: '0.14.13',
     date: '18.12.2026',
     title: 'Probe: Urzeit-Kern und Militär',
