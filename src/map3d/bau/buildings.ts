@@ -18,15 +18,19 @@ import {
   addWavingBanner,
   addWavingBanners,
 } from './effekte';
+import { buildBibliothek } from './bibliothek';
 import { E1_BAU_SPECS } from './e1';
 import { buildKraftwerk } from './kraftwerk';
 import { applyTriplanarUV, applyWorldBoxUV, BauKit, hash01 } from './kit';
+import { buildFusionsreaktor } from './fusionsreaktor';
+import { buildLokwerk } from './lokwerk';
 import { buildSternwarte } from './sternwarte';
 import { buildWindmuehle } from './windmuehle';
 
 export type BauBuildingId =
   | 'holzfaeller'
   | 'kraftwerk'
+  | 'bibliothek'
   | 'schmiede'
   | 'dom'
   | 'rechenzentrum'
@@ -50,6 +54,8 @@ export type BauBuildingId =
   | 'steinsammler'
   | 'schilfsammler'
   | 'windmuehle'
+  | 'fusionsreaktor'
+  | 'lokwerk'
   | 'sternwarte';
 
 export interface BauPlazaContext {
@@ -3728,10 +3734,13 @@ export const BAU_PROBE_SPECS: Record<string, BauProbeSpec> = {
   k_hall: { id: 'halle', slotId: 'k_hall', age: 1, build: buildHalle, fixedScale: true, flipFront: false },
   r_lumber: { id: 'holzfaeller', slotId: 'r_lumber', age: 1, build: buildHolzfaeller },
   r_powerplant: { id: 'kraftwerk', slotId: 'r_powerplant', age: 8, build: buildKraftwerk },
+  k_library: { id: 'bibliothek', slotId: 'k_library', age: 3, build: buildBibliothek },
   s_forge: { id: 'schmiede', slotId: 's_forge', age: 4, build: buildSchmiede },
   s_windmill: { id: 'windmuehle', slotId: 's_windmill', age: 5, build: buildWindmuehle },
+  r_locoworks: { id: 'lokwerk', slotId: 'r_locoworks', age: 7, build: buildLokwerk },
   r_cathedral: { id: 'kathedrale', slotId: 'r_cathedral', age: 5, build: buildKathedrale, buildPlaza: buildKathedralePlaza, fixedScale: true },
   r_dome: { id: 'dom', slotId: 'r_dome', age: 6, build: buildDom, buildPlaza: buildDomPlaza },
+  r_fusion: { id: 'fusionsreaktor', slotId: 'r_fusion', age: 9, build: buildFusionsreaktor },
   k_observatory: { id: 'sternwarte', slotId: 'k_observatory', age: 6, build: buildSternwarte },
   r_datacenter: { id: 'rechenzentrum', slotId: 'r_datacenter', age: 9, build: buildRechenzentrum },
   ...E1_BAU_SPECS,

@@ -1870,6 +1870,8 @@ Gemini baut je Lauf, Claude prüft; je Lauf ein Commit. Vergleichsbilder `docs/p
 5. Leuchten nachts Fenster und Laterne?
 
 - **Sternwarte ✅ (0.14.16, von Claude gebaut, außerhalb der Läufe):** `k_observatory` in `src/map3d/bau/sternwarte.ts`. **Im Gemini-Lauf für Epoche 6 auslassen.** Vom Spieler freigegeben (22.12.). Fern rund 23 k, nah rund 142 k Dreiecke. Der Knoten `observatory` fehlt im Spiel noch: Mit `?bau=1` zeigt die Karte geplante Gebäude mit Code-Modell ab ihrer Epoche. Offen: auf einem echten Handy noch nicht gemessen.
+- **Lokwerk ✅ (0.14.17, von Claude gebaut, außerhalb der Läufe):** `r_locoworks` in `src/map3d/bau/lokwerk.ts`, vom Spieler freigegeben (22.12.). **In Karten-Phase 11.5 übernehmen, nicht neu bauen**; mit `?bau=1` zeigt die Karte es wie die Sternwarte ab seiner Epoche, auch solange der Knoten `locoworks` fehlt. Fern rund 18 k, nah rund 174 k Dreiecke (doppelt so viel wie die Windmühle). Offen: auf einem echten Handy noch nicht gemessen, geht erst mit Epoche 7.
+- **Holzturm ✅ (0.14.18, von Claude gebaut, außerhalb der Läufe):** `tw_wood` Stufe 1 in `src/map3d/bau/holzturm.ts`. **Beim Bau der Türme auslassen.** Türme laufen in `main.ts` über `layout.towers` (Abzweig `bauTower`), nicht über `buildBauSlot`. Fern rund 2,3 k Dreiecke (bis zu 36 Türme), nah rund 176 k, Umschalten bei 55 m. Offen: **Palisadenwall ist viel dunkler als der Turm und soll beim Bau der Mauern heller werden** (Spieler, 22.12., siehe `UMBAU-PLAN.md` Phase 6.6 Punkt 4); höhere Stufen des Holzturms zeigen noch das alte Modell; auf einem echten Handy noch nicht gemessen.
 
 ### Bitte auf dem Handy testen (Sternwarte)
 1. Epoche 6 mit `?bau=1`: Steht die Sternwarte im Kern, auch ohne dass du sie gebaut hast?
@@ -1877,3 +1879,28 @@ Gemini baut je Lauf, Claude prüft; je Lauf ein Commit. Vergleichsbilder `docs/p
 3. Ruckelt es beim ersten Heranzoomen?
 4. Dreht sich die Kuppel ruhig, auch beim Umschalten zwischen nah und fern?
 5. Leuchten nachts Fenster und Laternen?
+
+- **Fusionsreaktor ✅ (0.14.19, von Claude gebaut, außerhalb der Läufe):** `r_fusion` in `src/map3d/bau/fusionsreaktor.ts`. **In Karten-Phase 12.5 übernehmen, nicht neu bauen.** Vom Spieler freigegeben (22.12.). Fern rund 30 k, nah rund 208 k Dreiecke. Steht auf der Karte, sobald der Knoten `fusion` gebaut ist (Epoche 9). Offen: auf einem echten Handy noch nicht gemessen.
+
+### Bitte auf dem Handy testen (Fusionsreaktor, in der 3D-Ansicht, auf der Karte erst mit Epoche 9)
+1. Läuft das Drehen und Heranzoomen flüssig?
+2. Bewegt sich der Plasmaring, ohne zu flackern?
+3. Kann man durch die Glastüren ins Foyer und durch die Fenster in die Leitwarte sehen?
+4. Drehen sich hinten die drei Lüfter?
+5. Leuchten nachts Plasma und Lichtlinien?
+
+### Bitte auf dem Handy testen (Holzturm)
+1. Urzeit mit `?bau=1`, Turm in der Kernmauer gebaut: Sieht er von nah so aus wie in der 3D-Ansicht?
+2. Ruckelt es beim ersten Heranzoomen oder mit mehreren Türmen im Bild?
+3. Fällt das Umschalten zwischen nah und fern auf?
+4. Lässt sich der Turm weiter antippen?
+5. Weht ab Level 5 der Wimpel an der Dachspitze?
+
+- **Bibliothek ✅ (0.14.20, von Claude gebaut, außerhalb der Läufe):** `k_library` in `src/map3d/bau/bibliothek.ts`. **Im Gemini-Lauf für Epoche 3 auslassen.** Vom Spieler freigegeben (22.12.). Fern rund 20 k, nah rund 113 k Dreiecke, Umschaltung bei 60 m. Offen: auf einem echten Handy noch nicht gemessen.
+
+### Bitte auf dem Handy testen (Bibliothek)
+1. Epoche 3 mit `?bau=1` und gebauter Bibliothek: Steht sie im Kern, mit den Säulen zum Hauptgebäude?
+2. Sieht sie von nah so aus wie in der 3D-Ansicht?
+3. Ruckelt es beim ersten Heranzoomen?
+4. Wehen die beiden Wimpel ruhig, auch beim Umschalten zwischen nah und fern?
+5. Leuchten nachts Fenster und Feuerbecken?
