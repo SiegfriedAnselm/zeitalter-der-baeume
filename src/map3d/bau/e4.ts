@@ -1,13 +1,24 @@
 // Epoche 4 (Eisenzeit, Antike): Tabelle der Gebäude im Code. Gemeinsame Teile stehen in `antike.ts` (Marmor, Säulen, Gebälk, Ziegeldach,
-// Figuren, Bäume), der Rahmen mit Feuern, Wasser, Mauern und Dachkrone in `antikhof.ts`.
+// Figuren, Bäume), der Rahmen mit Feuern, Wasser, Mauern und Dachkrone in `antikhof.ts`,
+// runde Bauteile, Schrift, Masken, Pferde und Schriftrollen in `kultur.ts`.
 // Hauptgebäude Stufe 4 = `saeulenhof.ts` (über `buildHalle`), sein Baum = `ahnenbaum.ts`; der Tempel steht noch in `buildings.ts`.
+import { buildBildhauer } from './bildhauer';
 import type { BauProbeSpec } from './buildings';
+import { buildFestplatz } from './festplatz';
+import { buildLyzeum } from './lyzeum';
 import { buildPilgerweg } from './pilgerweg';
 import { buildPriesterhaus } from './priesterhaus';
 import { buildSchrein } from './schrein';
+import { buildTheater } from './theater';
+import { buildVolksbildung } from './volksbildung';
 
 export const E4_BAU_SPECS: Record<string, BauProbeSpec> = {
   s_shrine: { id: 'schrein', slotId: 's_shrine', age: 4, build: buildSchrein, earthYard: true },
   k_priests: { id: 'priesterhaus', slotId: 'k_priests', age: 4, build: buildPriesterhaus, earthYard: true },
   k_pilgrims: { id: 'pilgerweg', slotId: 'k_pilgrims', age: 4, build: buildPilgerweg, earthYard: true },
+  k_university: { id: 'lyzeum', slotId: 'k_university', age: 4, build: buildLyzeum, earthYard: true },
+  s_theater: { id: 'theater', slotId: 's_theater', age: 4, build: buildTheater, earthYard: true },
+  s_schools: { id: 'volksbildung', slotId: 's_schools', age: 4, build: buildVolksbildung, earthYard: true },
+  s_festivals: { id: 'festplatz', slotId: 's_festivals', age: 4, build: buildFestplatz, earthYard: true },
+  s_artists: { id: 'bildhauer', slotId: 's_artists', age: 4, build: buildBildhauer, earthYard: true },
 };
