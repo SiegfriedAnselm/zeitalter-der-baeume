@@ -478,7 +478,7 @@ export function stroke(t: UrzeitBuilder, pts: V[], nrm: (p: V, i: number) => V, 
 }
 
 /** Höhlenmalerei: Strichfiguren in Einheiten von rund 1 (x nach rechts, y nach oben). */
-export const MOTIFS: Record<'stag' | 'aurochs' | 'hunter' | 'sun' | 'spiral' | 'hand' | 'zigzag' | 'axe' | 'logs' | 'stones' | 'reeds' | 'spears' | 'fish' | 'berries' | 'jar' | 'leaf' | 'tree' | 'grain' | 'goat' | 'blocks' | 'spade' | 'chisel' | 'drops' | 'fox' | 'flame' | 'bricks' | 'bread' | 'saw' | 'point' | 'vest' | 'rope' | 'pelt' | 'horse' | 'ram' | 'tablet', Array<{ w: number; p: Array<[number, number]> }>> = (() => {
+export const MOTIFS: Record<'stag' | 'aurochs' | 'hunter' | 'sun' | 'spiral' | 'hand' | 'zigzag' | 'axe' | 'logs' | 'stones' | 'reeds' | 'spears' | 'fish' | 'berries' | 'jar' | 'leaf' | 'tree' | 'grain' | 'goat' | 'blocks' | 'spade' | 'chisel' | 'drops' | 'fox' | 'flame' | 'bricks' | 'bread' | 'saw' | 'point' | 'vest' | 'rope' | 'pelt' | 'horse' | 'ram' | 'tablet' | 'hen' | 'flax' | 'bull', Array<{ w: number; p: Array<[number, number]> }>> = (() => {
   const arc = (x: number, y: number, r: number, a0: number, a1: number, n: number, grow = 0) => range(a0, a1, n).map((a, i): [number, number] => [x + Math.cos(a) * (r + grow * i), y + Math.sin(a) * (r + grow * i)]);
   return {
     stag: [
@@ -555,6 +555,18 @@ export const MOTIFS: Record<'stag' | 'aurochs' | 'hunter' | 'sun' | 'spiral' | '
     ram: [
       { w: 0.36, p: [[-0.3, 0.04], [-0.06, 0.07], [0.12, 0.05]] }, { w: 0.17, p: [[0.2, 0.16], [0.36, 0.14], [0.46, 0.04]] }, { w: 0.05, p: arc(0.24, 0.24, 0.03, 0.4, TAU * 1.5, 22, 0.0066) },
       ...[-0.34, -0.2, 0.04, 0.16].map((q) => ({ w: 0.055, p: [[q, -0.1], [q, -0.44]] as Array<[number, number]> })), { w: 0.06, p: [[-0.48, 0.06], [-0.54, -0.08]] },
+    ],
+    bull: [
+      { w: 0.3, p: [[-0.42, 0.04], [-0.1, 0.03], [0.14, 0.08], [0.24, 0.1]] }, { w: 0.24, p: [[0.1, 0.16], [0.28, 0.17]] }, { w: 0.2, p: [[0.24, 0.14], [0.42, 0.12]] }, { w: 0.13, p: [[0.4, 0.12], [0.5, 0.05], [0.56, -0.02]] },
+      ...[[-0.48, -0.02], [-0.36, 0.04], [0.14, 0.03], [0.26, -0.01]].map(([x, dx]) => ({ w: 0.085, p: [[x, -0.02], [x + dx, -0.24], [x + dx * 0.4, -0.45]] as Array<[number, number]> })),
+      { w: 0.045, p: [[0.4, 0.2], [0.47, 0.32], [0.62, 0.36], [0.7, 0.46]] }, { w: 0.045, p: [[0.36, 0.2], [0.36, 0.34], [0.46, 0.43], [0.47, 0.54]] }, { w: 0.035, p: [[-0.52, 0.12], [-0.64, 0.04], [-0.64, -0.2]] }, { w: 0.07, p: [[-0.64, -0.2], [-0.65, -0.28]] },
+    ],
+    hen: [
+      { w: 0.34, p: [[-0.2, -0.04], [0.0, -0.08], [0.12, -0.02]] }, { w: 0.17, p: [[0.12, 0.04], [0.22, 0.22], [0.24, 0.34]] }, { w: 0.07, p: [[0.3, 0.34], [0.44, 0.29]] }, { w: 0.08, p: [[0.14, 0.46], [0.24, 0.5], [0.33, 0.44]] },
+      ...[[-0.52, 0.32], [-0.58, 0.16], [-0.42, 0.42]].map(([x, y]) => ({ w: 0.075, p: [[-0.26, 0.0], [x * 0.8, y * 0.7], [x, y]] as Array<[number, number]> })), ...[-0.08, 0.07].map((x) => ({ w: 0.04, p: [[x, -0.2], [x, -0.46], [x + 0.11, -0.48]] as Array<[number, number]> })),
+    ],
+    flax: [
+      ...[-0.24, 0, 0.24].map((x) => ({ w: 0.04, p: [[x * 0.2, -0.54], [x * 0.5, -0.1], [x, 0.22]] as Array<[number, number]> })), ...[[-0.24, 0.32], [0, 0.42], [0.24, 0.32]].flatMap(([x, y]) => range(0, 4, 4).map((i) => ({ w: 0.1, p: [[x, y], [x + Math.sin(i * 1.257) * 0.1, y + Math.cos(i * 1.257) * 0.1]] as Array<[number, number]> }))),
     ],
     tablet: [
       { w: 0.06, p: [[-0.34, -0.46], [0.34, -0.46], [0.34, 0.46], [-0.34, 0.46], [-0.34, -0.49]] },

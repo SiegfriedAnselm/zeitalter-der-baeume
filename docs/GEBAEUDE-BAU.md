@@ -90,6 +90,11 @@ Plätze, Größen und `free` in `src/data/map.ts` bleiben (Ausnahme: Pferch 7 �
 | 3 | Schreiber | `s_scribe` | `schreiber.ts` | ✅ 0.14.40 |
 | 3 | Stall | `k_stable` | `stall.ts` | ✅ 0.14.40 |
 | 3 | Scheune | `s_barn` | `scheune.ts` | ✅ 0.14.40 |
+| 3 | Schafhirte | `r_pasture` | `schafhirte.ts` | ✅ 0.14.41 |
+| 3 | Viehweide | `r_cattle` | `viehweide.ts` | ✅ 0.14.41 |
+| 3 | Ochsenzucht | `r_oxen` | `ochsenzucht.ts` | ✅ 0.14.41 |
+| 3 | Hühnerhof | `r_chickens` | `huehnerhof.ts` | ✅ 0.14.41 |
+| 3 | Flachsfeld | `r_flax` | `flachsfeld.ts` | ✅ 0.14.41 |
 | 3 | Bibliothek | `k_library` | `bibliothek.ts` | ✅ 0.14.20 |
 | 4 | Tempel | `k_temple` | `tempel.ts` | ✅ 0.14.21 |
 | 5 | Windmühle | `s_windmill` | `windmuehle.ts` | ✅ 0.14.15 |
@@ -153,7 +158,9 @@ Vorschlag für Höhe und Einbau (Feinheiten entscheidet Claude je Stufe, der Spi
 ### Feld und Pferch wachsen mit jeder Epoche (Spieler, 22.12.)
 **Verbindlich:** Das Feld wird in jeder Epoche sichtbar größer („immer größer und größer“) und darf dafür bis an den Rand der Karte gehen. Der Pferch wächst genauso mit. Heute wächst ein Gebäude auf der Karte nur mit dem Level (Level 1 = 80 %, ab Level 5 = 100 % seines Platzes), nicht mit der Epoche.
 
-Vorschlag für die Umsetzung (noch nicht gebaut, Feinheiten entscheidet Claude je Epoche):
+**Umgesetzt mit Gruppe 3.2 (Bronzezeit):** drei Äcker (reif, grün, frisch gepflügt) und zwei Ziegenkoppeln. Tabelle `mapPlots` in `src/data/map.ts` (`from`/`until` = Epochen), Aussehen in `flur.ts`, das Gelände darunter ist eben. Ab Epoche 7 bauen Fabriken auf den drei Äckern: Spätestens Gruppe 5.3 (Land) legt Ersatz weiter außen an, jede Land-Gruppe hängt neue Zeilen an. Große Äcker nutzen `striped` in `crop` (halb so viele Dreiecke je Halm).
+
+Leitlinien (Feinheiten entscheidet Claude je Epoche):
 - **Hof und Flächen trennen:** Der Hof mit Speicher und Dreschplatz bleibt auf `r_field`, der Pferch mit Stall auf `r_pen`. Dazu kommen je Epoche weitere Äcker und Koppeln als Landschaft wie der Wald (`mapLandscape`), keine neuen Bauplätze. Ein Tipp darauf öffnet denselben Knoten.
 - **Wohin:** Äcker zuerst rund um den Hof auf Flächen, die noch kein Gebäude nutzt, dann nach außen über den Ring hinaus im Südwesten (etwa 185–215°, 270 m und weiter, diesseits des Flusses). Koppeln im Sektor Vieh, danach ebenfalls außen. Angriffsweg im Süden, Straßen, Tore und Fluss bleiben frei. Baut eine spätere Epoche auf eine Fläche, weicht der Acker nach außen aus, die Gesamtfläche wird dabei nie kleiner.
 - **Wie viel:** Richtwert je Epoche etwa das Anderthalbfache der Fläche davor. Aussehen je Epoche: Hacke und Furchen, dann Ochsenpflug, Dreifelderwirtschaft, Dampfpflug, Traktor, automatische Felder.
@@ -186,12 +193,14 @@ Vorschlag für die Umsetzung (noch nicht gebaut, Feinheiten entscheidet Claude j
 | Gruppe | Gebäude |
 |---|---|
 | 3.1 Kern ✅ | Schreiber `s_scribe`, Stall `k_stable`, Scheune `s_barn`, Hauptgebäude Stufe 3 |
-| 3.2 Weiden | Schafhirte `r_pasture`, Viehweide `r_cattle`, Ochsenzucht `r_oxen`, Hühnerhof `r_chickens`, Flachsfeld `r_flax` |
+| 3.2 Weiden ✅ | Schafhirte `r_pasture`, Viehweide `r_cattle`, Ochsenzucht `r_oxen`, Hühnerhof `r_chickens`, Flachsfeld `r_flax` |
 | 3.3 Bronze | Kupfermine `r_copper`, Zinnmine `r_tin`, Metalllager `s_metalstore`, Schmelze `s_smelter`, Gießerei `s_foundry` |
 | 3.4 Handwerk | Weberei `s_weaver`, Webstube `s_linen`, Bogenbauer `s_bowyer`, Pfeilmacher `s_fletcher` |
 | 3.5 Platten und Salz | Plattenwerk `s_platemill`, Pökelei `s_pickling`, Salzsiederei `s_saltworks` |
 
 **Stand 3.1:** Alle vier sind fertig und vom Spieler freigegeben (22.12., 0.14.40). Gemeinsame Teile der Bronzezeit (Putzwände mit Öffnungen, Quadersockel, rote Säulen, Spiralfries, Ziegeldach, Tontafeln, Krüge, Türen, Speichenräder) liegen in `bronze.ts`, der Rahmen mit Wimpeln und Feuerbecken in `bronzehof.ts`, die Gebäudetabelle in `e3.ts`. Der Palast liegt nah knapp unter der Grenze (rund 189k Dreiecke) und hat fern rund 19 700. Der Stall hat noch keine Pferde (Phase 6.8). Als Nächstes: 3.2 Weiden, dort wachsen auch Feld und Pferch zum ersten Mal.
+
+**Stand 3.2:** Alle fünf sind fertig und vom Spieler freigegeben (22.12., 0.14.41), dazu das erste Wachsen von Feld und Pferch (siehe oben). Gemeinsame Teile: `weide.ts` (Weidegras mit Trittstellen, Feldsteinmauer, Riegelzaun, Tor, offener Stall, Teich, Joch, Hakenpflug, Scheibenrad), auch für Gestüt und Schäferei gedacht. Weiden tragen in der Gebäudetabelle `meadow` statt `earthYard`: Das Gras der Karte läuft durch, kein brauner Ring. Tiere kommen in Phase 6.8. Als Nächstes: 3.3 Bronze.
 
 ### Epoche 4 – Eisenzeit (Antike)
 | Gruppe | Gebäude |

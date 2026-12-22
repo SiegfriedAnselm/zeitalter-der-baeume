@@ -13,7 +13,7 @@ import * as THREE from 'three';
 import { Sky } from 'three/examples/jsm/objects/Sky.js';
 import {
   GATE_HALF, mapLandscape, mapRings, mapSlots, mapWalls, polar, riverDistance, roadDistance,
-  type WallMaterial,
+  type WallMaterial, mapPlots, plotLocal,
 } from '../data/map';
 import { sunTimes } from '../ui/daylight';
 import { cutLandHoles, landUniforms } from './boden';
@@ -172,6 +172,12 @@ function waveMask(x: number, z: number, d: number, rd: number): number {
       if (dist <= s.flat) return 0;
       mask = Math.min(mask, (dist - s.flat) / 3.2);
     }
+  }
+  // Äcker und Koppeln liegen eben
+  for (const p of mapPlots) {
+    const l = plotLocal(p, x, z), out = Math.hypot(Math.max(0, Math.abs(l.x) - p.w / 2), Math.max(0, Math.abs(l.z) - p.d / 2)) - TERRAIN_CELL;
+    if (out <= 0) return 0;
+    mask = Math.min(mask, out / 3.2);
   }
   return mask;
 }
@@ -453,6 +459,7 @@ export function updateSplatMask(
   layout: MapLayout,
   bauYardSlots?: ReadonlySet<string>,
   earthYards?: ReadonlySet<string>,
+  meadows?: ReadonlySet<string>,
 ): void {
   const key = splatKey(layout, bauYardSlots);
   if (splatDone.get(assets) === key) return;
@@ -658,6 +665,9 @@ export function updateSplatMask(
         radial(dCtx, p.x, p.z, outerR * 0.62, outerR * 1.06, 0.42);
         radial(sCtx, p.x, p.z, outerR * 0.56, outerR * 0.98, 0.22);
         radial(aCtx, p.x, p.z, s.def.size * 0.66, outerR * 1.02, 0.48);
+      } else if (bauYardSlots?.has(s.def.id) && meadows?.has(s.def.id)) {
+        // Weide: das Gras der Karte läuft durch, Trittspuren bringt das Modell selbst mit
+        radial(aCtx, p.x, p.z, s.def.size * 0.5, s.def.size * 1.08, 0.1);
       } else if (bauYardSlots?.has(s.def.id) && earthYards?.has(s.def.id)) {
         // Gebäude mit eigenem Erdhof: ringsum unregelmäßig abgetreten, damit der Hof ohne Kreiskante ins Gras übergeht
         const R = s.def.size + (s.def.free ?? 0) * 0.6;

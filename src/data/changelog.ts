@@ -12,6 +12,17 @@ export interface ChangelogEntry {
 
 export const changelog: ChangelogEntry[] = [
   {
+    version: '0.14.41',
+    date: '22.12.2026',
+    title: 'Weiden der Bronzezeit',
+    points: [
+      'Neu gebaut sind Schafweide, Viehweide, Ochsenzucht, Hühnerhof und das Flachsfeld mit blau blühendem Lein.',
+      'Feld und Pferch wachsen: In der Bronzezeit kommen drei große Äcker und zwei Ziegenkoppeln dazu. Ein Tipp darauf öffnet Feld oder Pferch.',
+      'Die Weiden sind noch leer, die Tiere kommen später.',
+      'Du siehst alles ab der Bronzezeit, wenn in den Einstellungen „Gebäude auf der Karte“ auf „Neu (Probe)“ steht. Dein Spielstand bleibt erhalten.',
+    ],
+  },
+  {
     version: '0.14.40',
     date: '22.12.2026',
     title: 'Kern der Bronzezeit',

@@ -2,7 +2,7 @@
 // Garbenhocken, Heuhaufen, Tröge aus halben Stämmen, Wasserjoch. Alles in Metern, Boden bei y = 0.
 import * as THREE from 'three';
 import type { Anim } from '../models';
-import { log, POLE, pot, stalk, type Ctx } from './jungstein';
+import { lashing, log, POLE, pot, stalk, type Ctx } from './jungstein';
 import { hash01 } from './kit';
 import { sheaf } from './lager';
 import { frame, pick, pol, range, shade, soft, TAU, v3, type V } from './teile';
@@ -46,6 +46,8 @@ export interface CropOptions {
   ears?: boolean;
   /** Abstand der Saatreihen. */
   row?: number;
+  /** Große Äcker: Die Fernfassung zeigt Saatstreifen statt Flecken. */
+  striped?: boolean;
 }
 /**
  * Bestand aus stehendem Getreide im Rechteck `box` (x0, z0, x1, z1). `inside(x, z)` = Abstand zum Rand in Metern (negativ = außerhalb).
@@ -55,9 +57,11 @@ export function crop(t: UrzeitBuilder, box: [number, number, number, number], in
   const { b, hi } = t, mat = cropWind(), [x0, z0, x1, z1] = box, ears = o.ears ?? true, row = o.row ?? 0.24, up = v3(0, 1, 0);
   const tall = (x: number, z: number) => o.h * (0.88 + 0.24 * soft(x * 0.5 + 40, z * 0.5 + 40, 511));
   const tone = (list: number[], x: number, z: number, s: number) => shade(list[Math.floor(hash01(s) * list.length)], s, 0.12).multiplyScalar(0.92 + 0.18 * soft(x * 0.7 + 60, z * 0.7 + 60, 512));
-  const step = hi ? 0.3 : 0.75, dense = hi ? 0.5 : 0.97, xs = range(x0, x1, Math.ceil((x1 - x0) / step)), zs = range(z1, z0, Math.ceil((z1 - z0) / step));
+  const step = hi ? 0.3 : 0.75, dense = hi ? (o.striped ? 0.56 : 0.5) : 0.97, main = (ears ? o.ear : o.stem)[0], xs = range(x0, x1, Math.ceil((x1 - x0) / step)), zs = range(z1, z0, Math.ceil((z1 - z0) / step));
   b.grid(mat, xs, zs, (x, z) => {
-    const d = inside(x, z), k = hi ? smoothstep(d, 0.3, 0.95) : smoothstep(d, -0.05, 0.4), s = Math.round(x * 40) * 3 + Math.round(z * 40) * 7;
+    const d = inside(x, z), k = hi ? smoothstep(d, 0.3, 0.95) : smoothstep(d, -0.05, 0.4), s = Math.round(x * 40) * 3 + (o.striped && !hi ? 0 : Math.round(z * 40) * 7);
+    // Große Äcker: der Grund ist heller und ruhiger, damit nah und fern gleich wirken
+    if (o.striped) return { p: v3(x, k > 0 ? tall(x, z) * dense * k * (hi ? 1 : 0.94 + 0.12 * hash01(s)) : -0.06, z), uv: [0, k * dense], c: tone(hi ? o.stem : ears ? o.ear : o.stem, x, z, s).lerp(new THREE.Color(main), 0.55).multiplyScalar(hi ? lerp(0.2, 0.46 + 0.12 * hash01(s), k) : 0.58 + 0.26 * k) };
     return { p: v3(x, tall(x, z) * dense * k * (hi ? 1 : 0.9 + 0.2 * hash01(s)), z), uv: [0, k * dense], c: tone(hi ? o.stem : ears ? o.ear : o.stem, x, z, s).multiplyScalar(hi ? lerp(0.05, 0.31 + 0.12 * hash01(s), k * k) : 0.58 + 0.3 * k) };
   }, { skip: (x, z) => inside(x, z) < -step * 0.45 });
   const put = (p: V, n: V, k: number, c: THREE.Color, s: number) => b.vertex(mat, p, n, 0, k, c, s);
@@ -66,13 +70,23 @@ export function crop(t: UrzeitBuilder, box: [number, number, number, number], in
     const s = o.seed + i * 1013 + j * 7, x = x0 + (i + (hash01(s) - 0.5) * (hi ? 0.6 : 1)) * row, z = z0 + ((j + hash01(s + 1)) / n) * (z1 - z0);
     const edge = inside(x, z);
     // am Rand dicht an dicht, innen lockerer: dort sieht man nur die Ähren
-    if (edge < 0.02 || (hi && hash01(s + 9) < 0.34 * smoothstep(edge, 0.4, 1.8))) continue;
+    if (edge < 0.02 || (hi && !o.striped && hash01(s + 9) < 0.34 * smoothstep(edge, 0.4, 1.8))) continue;
     const H = tall(x, z) * (0.86 + hash01(s + 2) * 0.26), a = hash01(s + 3) * TAU, f = v3(Math.sin(a), 0, Math.cos(a)), side = v3(f.z, 0, -f.x), lean = H * (0.05 + hash01(s + 4) * 0.12), base = v3(x, 0, z), top = base.clone().addScaledVector(f, lean).setY(H);
     const sc = tone(o.stem, x, z, s + 5), ec = tone(o.ear, x, z, s + 6), nn = up.clone().addScaledVector(f, 0.5).normalize(), w = hi ? 0.012 : 0.09;
     if (!hi) {
       // von weitem: breite Büschel über der Fläche
       const e = base.clone().setY(H * 0.6);
       put(e.clone().addScaledVector(side, -w), nn, 0.6, ears ? ec : sc, 0.8); put(e.clone().addScaledVector(side, w), nn, 0.6, ears ? ec : sc, 0.8); put(top.clone().setY(H * 1.12), nn, 1, ears ? ec : sc, 1.18);
+      continue;
+    }
+    if (o.striped) {
+      // sparsamer Halm: Stängel, einfache Blätter, Ähre als eine breite Raute mit Granne (rund halb so viele Dreiecke)
+      put(base.clone().addScaledVector(side, -w), nn, 0, sc, 0.55); put(base.clone().addScaledVector(side, w), nn, 0, sc, 0.55); put(top, nn, 1, sc, 1.05);
+      for (let e = 0; e < (ears ? 1 : 4); e++) { const q = pol(a + 1.4 + e * 1.9, 1, 0), l = base.clone().lerp(top, 0.25 + e * 0.15), sd = v3(q.z, 0, -q.x).multiplyScalar(0.02); put(l.clone().add(sd), nn, 0.3 + e * 0.12, sc, 0.75); put(l.clone().sub(sd), nn, 0.3 + e * 0.12, sc, 0.75); put(l.clone().addScaledVector(q, H * 0.3).add(v3(0, H * 0.3, 0)), nn, 0.7, sc, 1.2); }
+      if (!ears) continue;
+      const d = v3(f.x * 0.4, 1, f.z * 0.4).normalize(), mid = top.clone().addScaledVector(d, 0.09), tip = top.clone().addScaledVector(d, 0.23), l = mid.clone().addScaledVector(side, -0.03), r = mid.clone().addScaledVector(side, 0.03);
+      put(top, nn, 1, ec, 0.85); put(r, nn, 1, ec, 1.08); put(l, nn, 1, ec, 1); put(l, nn, 1, ec, 1); put(r, nn, 1, ec, 1.08); put(tip, nn, 1, ec, 1.2);
+      put(l, nn, 1, ec, 1.1); put(r, nn, 1, ec, 1.1); put(tip.addScaledVector(d, 0.12).addScaledVector(side, (hash01(s + 8) - 0.5) * 0.1), nn, 1, ec, 1.35);
       continue;
     }
     put(base.clone().addScaledVector(side, -w), nn, 0, sc, 0.5); put(base.clone().addScaledVector(side, w), nn, 0, sc, 0.5); put(top, nn, 1, sc, 1);
@@ -128,6 +142,24 @@ export function haystack(t: UrzeitBuilder, x: Ctx, at: V, R: number, H: number, 
     log(x, v3(0, H * 0.85, 0), v3(0.02, H + 0.45, 0), 0.05, 0.035, POLE, seed, 0.01);
     // Seile mit Steinen halten das Heu im Wind
     for (let i = 0; i < 4; i++) { const a = i * (TAU / 4) + 0.5; t.tube(m.rope, range(0, 1, hi ? 10 : 3).map((q) => pol(a, rad(0.94 - q * 0.62) + 0.035, y(0.94 - q * 0.62))), hi ? 0.014 : 0.03, pol(a, 1, 0), shade(ROPE, i), { sides: 4 }); t.pebble(pol(a, R * 1.0, H * 0.32), 0.11, 0.1, 0.1, seed + i); }
+  });
+}
+
+/** Heuraufe: V aus Sprossen, darin Heu. */
+export function hayRack(t: UrzeitBuilder, x: Ctx, local: THREE.Matrix4, L: number, seed: number) {
+  const { b, m, hi } = t, HAYS = [0xd8b86c, 0xc0a65e, 0xe8cc84, 0xb09c58];
+  b.within(local, () => {
+    for (const s of [-1, 1]) {
+      for (const f of [-1, 1]) log(x, v3(s * L * 0.5, -0.04, f * 0.36), v3(s * L * 0.5, 1.32, -f * 0.4), 0.052, 0.045, POLE, seed + s + f * 3, 0.012);
+      lashing(x, v3(s * L * 0.5, 0.62, 0), v3(1, 0, 0), 0.085, seed + 9 + s, 5);
+      log(x, v3(-L * 0.56, 1.24, s * 0.4), v3(L * 0.56, 1.24, s * 0.4), 0.045, 0.04, POLE, seed + 12 + s, 0.01, 'both');
+      const n = hi ? Math.round(L / 0.17) : 5;
+      for (let i = 0; i <= n; i++) log(x, v3(lerp(-L / 2, L / 2, i / n), 0.6, s * 0.02), v3(lerp(-L / 2, L / 2, i / n), 1.26, s * 0.4), 0.02, 0.018, POLE, seed + 20 + i + s * 50, 0.01, 'none');
+    }
+    log(x, v3(-L * 0.56, 0.6, 0), v3(L * 0.56, 0.6, 0), 0.05, 0.045, POLE, seed + 15, 0.01, 'both');
+    const prof = [[0.03, 0.66], [0.3, 1.12], [0.36, 1.32], [0.22, 1.5], [0, 1.55], [-0.22, 1.5], [-0.36, 1.32], [-0.3, 1.12], [-0.03, 0.66]];
+    b.grid(m.straw, range(-L * 0.47, L * 0.47, hi ? 14 : 2), range(0, 8, 8).reverse(), (px, k) => { const e = 1 - 0.35 * Math.pow(Math.abs(px) / (L * 0.47), 4), j = hi ? (hash01(Math.round(px * 9) + k * 7) - 0.5) * 0.07 : 0; return { p: v3(px, 0.66 + (prof[k][1] - 0.66) * e + j, prof[k][0] * e), uv: [px * 1.3, k * 0.16], c: pick(HAYS, Math.floor(px * 5) + k * 9) }; });
+    if (hi) for (let i = 0; i < 700; i++) { const s = seed + 100 + i * 4, a = lerp(-1.5, 1.5, hash01(s)), px = lerp(-L * 0.48, L * 0.48, hash01(s + 1)), p = v3(px, 1.2 + 0.32 * Math.cos(a), 0.36 * Math.sin(a)), d = v3(hash01(s + 2) - 0.5, (hash01(s + 3) - 0.6) * 1.2, Math.sin(a) * 0.9).normalize(); stalk(x, p, p.clone().addScaledVector(d, 0.16 + hash01(s) * 0.2), v3(1, 0, 0), v3(0, Math.cos(a), Math.sin(a)), 0.013, pick(HAYS, s), 0.85, 1.15); }
   });
 }
 

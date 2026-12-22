@@ -465,6 +465,35 @@ export const mapLandscape = {
   ley: { from: 10, slots: ['l_ley1', 'l_ley2', 'l_ley3', 'l_ley4'] },
 };
 
+export interface MapPlot {
+  /** Platz, zu dem die Fläche gehört: Sie erscheint, sobald er bebaut ist, und ein Tipp darauf öffnet ihn. */
+  slot: 'r_field' | 'r_pen';
+  kind: 'grain' | 'green' | 'plough' | 'paddock' | 'paddock2';
+  angle: number; radius: number;
+  /** Breite quer und Tiefe längs zur Kartenmitte, in Metern. */
+  w: number; d: number;
+  /** Sichtbar ab Epoche `from`; ab `until` steht hier ein späteres Gebäude, dann rückt die Fläche nach außen (neuer Eintrag). */
+  from: number; until?: number;
+}
+/**
+ * Äcker und Koppeln, die mit den Epochen zu Feld und Pferch dazukommen (Spieler, 22.12.: „immer größer und größer“, bis an den Kartenrand).
+ * Landschaft wie der Wald, keine Bauplätze. Jede Land-Gruppe hängt Zeilen an; die Gesamtfläche wird nie kleiner (Test in tests/map.test.ts).
+ */
+export const mapPlots: MapPlot[] = [
+  { slot: 'r_field', kind: 'grain', angle: 198.6, radius: 201.5, w: 26, d: 18, from: 3, until: 7 },
+  { slot: 'r_field', kind: 'green', angle: 206.4, radius: 201.5, w: 26, d: 18, from: 3, until: 7 },
+  { slot: 'r_field', kind: 'plough', angle: 202.5, radius: 222, w: 26, d: 18, from: 3, until: 7 },
+  { slot: 'r_pen', kind: 'paddock', angle: 232, radius: 198.5, w: 24, d: 16, from: 3 },
+  { slot: 'r_pen', kind: 'paddock2', angle: 239.3, radius: 195.4, w: 22, d: 16, from: 3 },
+];
+export const plotsAt = (age: number): MapPlot[] => mapPlots.filter((p) => age >= p.from && !(p.until && age >= p.until));
+
+/** Punkt der Karte in den Maßen einer Fläche: x quer, z zur Stadt hin. */
+export function plotLocal(p: MapPlot, x: number, z: number): { x: number; z: number } {
+  const c = polar(p.angle, p.radius), a = (-p.angle * Math.PI) / 180, dx = x - c.x, dz = z - c.z;
+  return { x: dx * Math.cos(a) - dz * Math.sin(a), z: dx * Math.sin(a) + dz * Math.cos(a) };
+}
+
 /** Polarkoordinaten der Karte (0° = Norden, im Uhrzeigersinn) in x/z der Szene. */
 export function polar(angleDeg: number, radius: number): { x: number; z: number } {
   const a = (angleDeg * Math.PI) / 180;
