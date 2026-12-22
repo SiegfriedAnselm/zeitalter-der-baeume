@@ -12,6 +12,16 @@ export interface ChangelogEntry {
 
 export const changelog: ChangelogEntry[] = [
   {
+    version: '0.14.36',
+    date: '22.12.2026',
+    title: 'Steinbruch, Lehmgrube, Steinmetz und Brunnen',
+    points: [
+      'Steinbruch und Lehmgrube gehen jetzt wirklich in die Tiefe. Im Steinbruch schwenkt ein Hebebaum die Blöcke nach oben, in der Lehmgrube holt ein Schwingbaum den Lehm im Korb herauf.',
+      'Beim Steinmetz läuft der Steinbohrer, daneben steht ein Pfeiler mit einem Fuchs. Am Brunnen sinkt der Eimer bis zum Wasser und kommt wieder hoch.',
+      'Du siehst sie, wenn in den Einstellungen „Gebäude auf der Karte“ auf „Neu (Probe)“ steht. Dein Spielstand bleibt erhalten.',
+    ],
+  },
+  {
     version: '0.14.35',
     date: '22.12.2026',
     title: 'Förster, Feld und Pferch',
