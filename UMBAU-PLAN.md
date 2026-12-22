@@ -394,13 +394,14 @@ Kein geändertes Spielverhalten. `src/engine/game.ts` in thematische Module unte
 6. **Danach gilt für jede Inhalts-Phase (7–13):** neue Gebäude bekommen ihr Modell aus derselben Quelle; fehlt eines, steht bis dahin der Platzhalter und es kommt auf die Liste in `docs/KARTE.md`.
 7. **Aufwendige Gebäude:** Hauptgebäude (je Stufe mit ihrer Epoche), Kathedrale (mit Epoche 5) und Dom (mit Epoche 6) sind eigene Gruppen; Beschreibungen in `docs/prompts-aufwendig/`.
 
-### Phase 6.7 – Karte: Bedienung und Stimmung (wer baut: offen)
+### Phase 6.7 – Karte: Bedienung und Stimmung (Claude baut; Spieler, 22.12.)
 1. **Antippen:** sichtbare Auswahl (Umriss/Hervorhebung), kurzes Namensschild, dann Sprung zum Knoten wie bisher; Tippziele ≥ 44 px auch bei weitem Zoom.
 2. **Was läuft, sieht man:** Gebäude, die stehen (Engpass, Nebenprodukt voll, keine Arbeiter), zeigen ein kleines Zeichen. Träger und Karren auf den Straßen kommen in Phase 6.9 (Menschen). Die Karte **liest** nur aus dem Spiel und ändert nichts daran.
 3. **Wetter** (Regen, Nebel, Schnee nach Jahreszeit), wenn die Leistung es hergibt, abschaltbar.
 4. Fotos früher, mittlerer und später Spielstand, Tag und Nacht; Leistung wie in 6.5.
 
-### Phase 6.8 – Karte: Tiere (wer baut: offen; Spieler, 17.12.)
+### Phase 6.8 – Karte: Tiere (Claude baut, erst Probe; Spieler, 22.12.)
+**Probe zuerst (Spieler, 22.12.):** Vor allen anderen Tieren und Menschen baut Claude eine Kuh und einen Arbeiter, beide bewegt, als Ansicht zum Drehen. Gefallen sie dem Spieler, baut Claude 6.8 und 6.9. Sonst baut Gemini dieselben zwei zum Vergleich, und der Spieler entscheidet.
 **Reihenfolge (17.12.):** 6.6 → 6.7 → 6.8 Tiere → 6.9 Menschen → 6.10 Held-Regeln → 6.11 Selbst kämpfen → Phase 11. Begründung: Tiere und Menschen brauchen die fertigen Gebäude (wo sie stehen und arbeiten) und den fertigen Look; die Karte wird in einem Zug fertig, die Inhalts-Phasen 11–13 bringen danach nur noch ihre neuen Lebewesen mit (Regel wie 6.6 Punkt 6).
 1. **Im Code gebaut** wie die Gebäude (Baukasten `src/map3d/bau/`, gleicher Look), keine KI-GLBs. Die zehn Tiere der Grafik-Liste (`docs/GRAFIK-LISTE-GEMINI.md` Abschnitt 9): Hirsch, Wildschwein (Jäger), Fische (Fischer), Ziege, Schaf, Huhn, Schwein, Kuh, Ochse, Pferd. Greif (E10) und Spürhund kommen mit ihrer Phase.
 2. **Verhalten:** grasen, ein Stück laufen, sich drehen, ruhen; Hirsche ziehen am Waldrand, Fische springen ab und zu. Ochsen ziehen sichtbar am Pflug/Göpel, wenn das Gebäude Energie bekommt.
@@ -408,7 +409,7 @@ Kein geändertes Spielverhalten. `src/engine/game.ts` in thematische Module unte
 4. **Handy:** je Tierart ein Modell, alle Tiere einer Art in einem Zeichenaufruf (Instanzen); bewegt wird nur, was nahe an der Kamera ist; feste Obergrenze, im Sparmodus weniger und ohne Bewegung in der Ferne. Für First Person später eine Nah-Fassung mit Gelenken (nicht in dieser Phase). Tiere späterer Epochen (Greif, Spürhund) kommen mit den Karten-Phasen ihrer Epoche.
 5. Fotos Tag und Nacht, nah und weit; Leistung wie in 6.5.
 
-### Phase 6.9 – Karte: Menschen (wer baut: offen; Spieler, 17.12.)
+### Phase 6.9 – Karte: Menschen (Claude baut, nach der Probe aus 6.8; Spieler, 22.12.)
 1. **Ein Baukasten-Körper** (Mann/Frau) mit Kleidung je Epoche (erst E1–6; Kleidung E7–10 kommt in 11.5, 12.5 und 13.5) und Werkzeug/Requisite je Beruf (Axt, Hammer, Korb, Schaufel …; Liste in `docs/GRAFIK-LISTE-GEMINI.md` Abschnitt 8). Roboter und Golem-Arbeiter kommen in 12.5 bzw. 13.5.
 2. **Arbeiter am Gebäude:** je besetztem Arbeitsplatz eine Figur, die am Gebäude arbeitet (hacken, hämmern, tragen); leere Arbeitsplätze bleiben leer – man sieht, wo Leute fehlen.
 3. **Bewohner im Dorf:** ein Teil der Bewohner läuft zwischen Wohnhaus, Arbeit und Dorfmitte; nachts weniger, mit Fackel/Laterne je Epoche.
@@ -426,7 +427,7 @@ Regeln aus 2.10, die auch ohne Selbstkämpfen gelten. Nur Engine, Daten und Ober
 5. Bot und Sim: der Bot wählt beide Lehren (zwei Bots), kämpft nie selbst; die Stillstand-Regel muss mit Verwundung und Rückfall halten.
 6. Spielstand-Version + Migration + Ladetest.
 
-### Phase 6.11 – Selbst kämpfen auf der Karte (Claude Engine und Oberfläche; wer die Karte baut: offen; Spieler, 17.12.)
+### Phase 6.11 – Selbst kämpfen auf der Karte (Claude baut alles; Spieler, 22.12.)
 Braucht die Körper aus 6.9 und die Regeln aus 6.10.
 1. **Engine (Claude):** Die Kampfsimulation bekommt eine **Position für Held und Truppen-Sammelpunkt** auf der Karte (Gegner haben heute schon Richtung und Abstand). Im Selbstkampf ersetzt die Eingabe des Spielers nur das Verhalten des Helden (laufen, Ziel, Fertigkeiten); alles andere rechnet dieselbe Simulation wie der Automat, deterministisch und ohne Browser testbar. Der Sammelpunkt verschiebt, an welcher Seite die Truppen kämpfen. **Bonus** bei Sieg im Selbstkampf: mehr Beute und Held-Erfahrung (6.10 Punkt 4).
 2. **Karte:** Held-Figur mit Waffe je Klasse/Lehre, Gegner und Truppen als Körper aus 6.9 mit einfachen Kampf-Animationen (laufen, schlagen, schießen, fallen), Treffer-Effekte je Schadensart, Fertigkeiten-Effekte.
@@ -437,7 +438,7 @@ Braucht die Körper aus 6.9 und die Regeln aus 6.10.
 7. **Handy:** flüssig auf einem schwachen Handy (Obergrenze sichtbarer Kämpfer, Sparmodus); Fotos Third und First Person, Tag und Nacht.
 8. Offen, vorher mit dem Spieler klären: Level-System des Helden (Erfahrung) und die genauen Fertigkeiten der vier Lehren.
 
-**Wer baut 6.7, 6.8, 6.9 und den Karten-Teil von 6.11?** Gefragt am 22.12., Vorschlag Claude: auch Claude, damit Tiere und Menschen zum Stil der Gebäude passen. Bis zur Antwort des Spielers keine dieser Phasen an Gemini geben.
+**Wer baut (Spieler, 22.12.):** Claude baut auch 6.7, 6.8, 6.9 und den Karten-Teil von 6.11. Bei Tieren und Menschen entscheidet die Probe zu Beginn von 6.8.
 
 **Grenzen für alle Karten-Phasen (6.6–6.9, 11.5, 12.5, 13.5):** Geändert werden nur `src/map3d/`, Modell-Dateien unter `public/models/`, das Feld `model` in `src/data/map.ts` und der Typ `MapModel`, die zugehörigen Tests, `docs/KARTE.md`, `docs/KARTE-STIL.md`, `docs/GEBAEUDE-BAU.md` und die Karten-Szenarien in `scripts/shots.ts`; neue npm-Pakete nur mit Begründung. Nie: Engine, Spielstand, Balancing, Knoten, Plätze (IDs, Winkel, Radius, Größe), Versteck-Regeln, „Tipp springt zum Knoten“. **Lizenzen:** nur Modelle und Texturen, die das Spiel auch veröffentlicht (Web, später App) nutzen darf; Quelle und Lizenz je Datei in `docs/KARTE-STIL.md`. Kostenpflichtiges kauft nur der Spieler selbst.
 

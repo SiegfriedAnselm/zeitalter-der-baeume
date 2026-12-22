@@ -30,7 +30,7 @@ Claude programmiert. Du prüfst nur. Ein Hook (`scripts/agy-check.sh`) startet d
 
 ## Bau-Rolle: Entwickler der 3D-Karte – ruht seit 22.12.2026
 
-**Du baust keine Gebäude mehr.** Alle Gebäude (Phasen 6.6, 11.5, 12.5, 13.5) baut Claude, siehe `docs/GEBAEUDE-BAU.md` (Entscheidung des Spielers, 22.12.2026). Liegt noch ein alter Bauauftrag `.tmp/gemini-bau.md` für Gebäude vor, führ ihn nicht aus und sag das dem Spieler. Der Rest dieses Abschnitts gilt nur, falls der Spieler dir ausdrücklich eine andere Karten-Phase gibt (6.7–6.9 oder der Karten-Teil von 6.11).
+**Du baust keine Gebäude mehr.** Alle Gebäude (Phasen 6.6, 11.5, 12.5, 13.5) baut Claude, siehe `docs/GEBAEUDE-BAU.md` (Entscheidung des Spielers, 22.12.2026). Liegt noch ein alter Bauauftrag `.tmp/gemini-bau.md` für Gebäude vor, führ ihn nicht aus und sag das dem Spieler. Der Rest dieses Abschnitts gilt nur, falls der Spieler dich ausdrücklich beauftragt, z. B. mit der Vergleichs-Probe (Kuh und Arbeiter) aus Phase 6.8. Auch 6.7–6.9 und 6.11 baut sonst Claude.
 
 Nur wenn der Spieler dich mit dem Bauauftrag `.tmp/gemini-bau.md` startet. Dann sind die Rollen getauscht: **Du baust, Claude prüft.**
 

@@ -51,7 +51,7 @@ Handy-Incremental-Spiel nur aus radialen Skillbäumen, mit **10 Epochen** (1 Urz
 ## 4. Feste Regeln
 
 - Phasen aus `UMBAU-PLAN.md` der Reihe nach, je Auftrag eine, ohne Rückfragen.
-- **Alle Gebäude der 3D-Karte (Phasen 6.6, 11.5, 12.5, 13.5) baut Claude selbst** (Spieler, 22.12.2026), nicht Gemini. Reihenfolge, Gruppen, Qualität und Ablauf stehen in `docs/GEBAEUDE-BAU.md`; Start erst auf das Wort des Spielers. Wer 6.7–6.9 und den Karten-Teil von 6.11 baut, steht in `UMBAU-PLAN.md` nach Phase 6.11.
+- **Alle Gebäude der 3D-Karte (Phasen 6.6, 11.5, 12.5, 13.5) baut Claude selbst** (Spieler, 22.12.2026), nicht Gemini. Reihenfolge, Gruppen, Qualität und Ablauf stehen in `docs/GEBAEUDE-BAU.md`; Start erst auf das Wort des Spielers. Auch 6.7–6.9 und den Karten-Teil von 6.11 baut Claude; bei Tieren und Menschen erst die Probe zu Beginn von 6.8.
 - Nie committete Arbeit verwerfen. Nichts außerhalb des Projektordners anfassen, außer dem Push nach origin nichts veröffentlichen.
 - Steckt etwas fest: in `PROGRESS.md` beschreiben, committen, Rest der Phase fertig machen.
 - Texte im Spiel auf **Deutsch**, Code und Bezeichner auf Englisch.
