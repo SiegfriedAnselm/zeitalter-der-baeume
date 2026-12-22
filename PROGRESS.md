@@ -2024,3 +2024,12 @@ Bisher von Gemini gebaut (Claude hat geprüft), wird ersetzt; Vergleichsbilder `
 3. Bewegen sich Hebebaum, Lehmkorb, Steinbohrer und Brunneneimer?
 4. Leuchten nachts die Fackeln?
 5. Lassen sich alle vier weiter antippen?
+
+- **Köhlerei, Brennofen, Steinofen ✅ (0.14.37, Gruppe 2.4):** `s_charcoal` (`koehlerei.ts`), `s_brickkiln` (`brennofen.ts`), `s_oven` (`steinofen.ts`), alle in `src/map3d/bau/`. Vom Spieler freigegeben (22.12.). Gemeinsame Teile in `ofen.ts`. Glut, Flammen und Rauch sind Effekte. Fern rund 8,2 / 5,4 / 5,4k, nah rund 130 / 74 / 98k Dreiecke. Offen: auf einem echten Handy nicht gemessen; Sim nicht gelaufen, weil nur die Karte geändert wurde.
+
+### Bitte auf dem Handy testen (Öfen der Jungsteinzeit)
+1. „Neu (Probe)“: Passen Köhlerei, Brennofen und Steinofen in der Größe zu den Nachbarn?
+2. Steigt überall Rauch auf, und flackert die Glut?
+3. Leuchten nachts Glut und Fackeln?
+4. Ruckelt es, wenn du nah heranzoomst?
+5. Lassen sich alle drei weiter antippen?
