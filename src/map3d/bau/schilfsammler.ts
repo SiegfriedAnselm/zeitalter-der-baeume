@@ -80,18 +80,19 @@ function buildJetty(t: UrzeitBuilder) {
 /** Einbaum, Ursprung = Mitte auf der Wasserlinie, Länge entlang Z; bewegtes Teil. */
 function buildBoat(t: UrzeitBuilder) {
   const { b, m, hi } = t, L = 1.72, W = 0.44, seg = hi ? 28 : 9, arc = hi ? 12 : 5, wood = new THREE.Color(0xc99a62), inner = new THREE.Color(0xf0c88c), char = new THREE.Color(0x8a6340);
-  const w = (k: number) => W * Math.pow(Math.max(0, 1 - Math.pow(Math.abs(k), 3.2)), 0.55), sheer = (k: number) => 0.27 + 0.16 * Math.pow(Math.abs(k), 3), keel = (k: number) => -0.2 + 0.3 * Math.pow(Math.abs(k), 4);
-  const hull = (k: number, q: number, inn: number): V => { const a = q * Math.PI * 0.5, top = sheer(k), low = keel(k) + inn * 0.09; return v3(Math.sin(a) * Math.max(0.001, w(k) - inn * 0.055), low + (top - low) * (1 - Math.cos(a)), k * (L - inn * 0.12)); };
+  const w = (k: number) => W * Math.pow(Math.max(0, 1 - Math.pow(Math.abs(k), 3.2)), 0.55), sheer = (k: number) => 0.36 + 0.16 * Math.pow(Math.abs(k), 3), keel = (k: number) => -0.17 + 0.3 * Math.pow(Math.abs(k), 4);
+  // Der Innenboden liegt 9 cm über der Wasserlinie (y = 0), sonst stünde beim Schaukeln der Fluss im Boot
+  const hull = (k: number, q: number, inn: number): V => { const a = q * Math.PI * 0.5, top = sheer(k), low = keel(k) + inn * lerp(0.26, 0.12, Math.pow(Math.abs(k), 4)); return v3(Math.sin(a) * Math.max(0.001, w(k) - inn * 0.055), low + (top - low) * (1 - Math.cos(a)), k * (L - inn * 0.12)); };
   b.grid(m.wood, range(-1, 1, arc * 2), range(-1, 1, seg), (q, k) => { const p = hull(k, q, 0), adze = hi ? 0.006 * Math.sin(k * 60 + q * 9) : 0; return { p: p.setX(p.x + adze), uv: [q * 0.6, k * L], c: wood.clone().lerp(char, 0.4 * smoothstep(-p.y, -0.1, 0.15)).multiplyScalar(0.94 + 0.12 * soft(k * 20 + 30, q * 5 + 30, 395)) }; });
   b.grid(m.wood, range(-1, 1, arc * 2), range(-1, 1, seg), (q, k) => ({ p: hull(k, q, 1), uv: [q * 0.6, k * L], c: inner.clone().lerp(char, 0.35 * soft(k * 7 + 30, q * 4 + 30, 396)), s: 0.72 + 0.28 * Math.abs(q) }), { flip: true });
   for (const s of [-1, 1]) b.grid(m.wood, [0, 1], range(-1, 1, seg), (e, k) => ({ p: hull(k, s, s > 0 ? e : 1 - e), uv: [e * 0.06, k * L], c: new THREE.Color(FRESH) }), { flip: true });
-  for (const z of [-0.95, 1.0]) t.log(v3(-W * 0.9, 0.19, z), v3(W * 0.9, 0.19, z), 0.055, 0.052, { mat: m.wood, tint: peeled(51000 + z), seed: 51000 + z, seg: 9 });
+  for (const z of [-0.95, 1.0]) t.log(v3(-W * 0.9, 0.29, z), v3(W * 0.9, 0.29, z), 0.055, 0.052, { mat: m.wood, tint: peeled(51000 + z), seed: 51000 + z, seg: 9 });
   // Ladung: frisch geschnittene Garben
-  for (const [i, [x, y, z]] of [[-0.17, 0.1, -0.72], [0.17, 0.1, -0.66], [0, 0.31, -0.7]].entries()) b.within(frame(v3(x, y, z), (hash01(i) - 0.5) * 0.1, Math.PI / 2 - 0.02), () => sheaf(t, 1.35, 0.16, 51010 + i * 11, { cut: true, plume: true, blades: 60, heads: 3 }));
+  for (const [i, [x, y, z]] of [[-0.17, 0.25, -0.72], [0.17, 0.25, -0.66], [0, 0.46, -0.7]].entries()) b.within(frame(v3(x, y, z), (hash01(i) - 0.5) * 0.1, Math.PI / 2 - 0.02), () => sheaf(t, 1.35, 0.16, 51010 + i * 11, { cut: true, plume: true, blades: 60, heads: 3 }));
   // Paddel, außen am Bug das Seil
-  t.log(v3(0.3, 0.33, -1.35), v3(0.34, 0.34, 0.1), 0.022, 0.02, { mat: m.wood, tint: peeled(51040), seed: 51040, seg: 8, rings: 5 });
-  b.blob(m.wood, v3(0.345, 0.34, 0.33), 0.09, 0.016, 0.27, shade(0xe6b67c, 3), 2, 0.8, 0, 12, 8);
-  for (const s of [-1, 1]) t.coil(v3(0, 0.24, s * L * 0.93), v3(0, 0.2, 1), 0.13, 3, 0.016, 51050 + s);
+  t.log(v3(0.3, 0.42, -1.35), v3(0.34, 0.43, 0.1), 0.022, 0.02, { mat: m.wood, tint: peeled(51040), seed: 51040, seg: 8, rings: 5 });
+  b.blob(m.wood, v3(0.345, 0.43, 0.33), 0.09, 0.016, 0.27, shade(0xe6b67c, 3), 2, 0.8, 0, 12, 8);
+  for (const s of [-1, 1]) t.coil(v3(0, 0.33, s * L * 0.93), v3(0, 0.2, 1), 0.13, 3, 0.016, 51050 + s);
 }
 
 /** Zwei Schilfgürtel im flachen Wasser, ein Streifen dazwischen ist schon geschnitten. Bewegtes Teil je Gürtel, Ursprung = Mitte am Boden. */
