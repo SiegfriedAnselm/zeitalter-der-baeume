@@ -2006,3 +2006,12 @@ Bisher von Gemini gebaut (Claude hat geprüft), wird ersetzt; Vergleichsbilder `
 3. Lagerhaus: Liegt mehr darin, wenn deine Lager voller werden?
 4. Leuchten nachts Ahnenfeuer, Fackeln und Fenster?
 5. Lassen sich alle vier weiter antippen?
+
+- **Förster, Feld, Pferch ✅ (0.14.35, Gruppe 2.2):** `r_forest` (`forsthaus.ts`), `r_field` (`feld.ts`), `r_pen` (`pferch.ts`), alle in `src/map3d/bau/`. Vom Spieler freigegeben (22.12.). Gemeinsame Teile für Äcker und Weiden in `landbau.ts`. Auf Wunsch des Spielers steht der Förster mitten im Wald (Baumgürtel bleibt stehen), und der Pferch-Platz ist von 7 auf 11 m gewachsen. Fern rund 13,3 / 11,5 / 11,7k, nah rund 154 / 186 / 172k Dreiecke. Offen: Feld und Pferch wachsen mit jeder Epoche (Plan in `docs/GEBAEUDE-BAU.md`, noch nicht gebaut); Ziegen kommen in 6.8; auf einem echten Handy nicht gemessen; Sim nicht gelaufen, weil nur die Karte geändert wurde.
+
+### Bitte auf dem Handy testen (Land der Jungsteinzeit)
+1. „Neu (Probe)“: Steht der Förster mitten im Wald, und findest du ihn gut?
+2. Bleiben die Bäume um ihn stehen, wenn du viel fällst?
+3. Wiegt sich das Getreide im Wind, und ruckelt es dabei?
+4. Ist der Pferch jetzt groß genug?
+5. Lassen sich alle drei weiter antippen?

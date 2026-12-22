@@ -12,6 +12,16 @@ export interface ChangelogEntry {
 
 export const changelog: ChangelogEntry[] = [
   {
+    version: '0.14.35',
+    date: '22.12.2026',
+    title: 'Förster, Feld und Pferch',
+    points: [
+      'Der Förster wohnt jetzt mitten im Wald, mit Saatbeeten, Reihen junger Bäume und einem Ausguck in der alten Eiche. Die Bäume um ihn herum bleiben immer stehen.',
+      'Auf dem Feld wiegt sich das Getreide im Wind, vorn wird geerntet und gesät. Der Pferch ist viel größer und hat Stall, Kletterfelsen und eine Ecke für die Zicklein. Die Ziegen selbst kommen später.',
+      'Du siehst sie, wenn in den Einstellungen „Gebäude auf der Karte“ auf „Neu (Probe)“ steht. Dein Spielstand bleibt erhalten.',
+    ],
+  },
+  {
     version: '0.14.34',
     date: '22.12.2026',
     title: 'Langhaus, Ahnenfeuer, Heilerhütte und Lagerhaus',

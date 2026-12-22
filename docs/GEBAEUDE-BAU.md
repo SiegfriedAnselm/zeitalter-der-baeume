@@ -69,6 +69,9 @@ Plätze, Größen und `free` in `src/data/map.ts` bleiben (Ausnahme: Pferch 7 �
 | 2 | Ahnenfeuer | `k_ancestor` | `ahnenfeuer.ts` | ✅ 0.14.34 |
 | 2 | Heilerhütte | `k_hospital` | `heilerhuette.ts` | ✅ 0.14.34 |
 | 2 | Lagerhaus | `s_warehouse` | `lagerhaus.ts` | ✅ 0.14.34 |
+| 2 | Förster | `r_forest` | `forsthaus.ts` | ✅ 0.14.35 |
+| 2 | Feld | `r_field` | `feld.ts` | ✅ 0.14.35 |
+| 2 | Pferch | `r_pen` | `pferch.ts` | ✅ 0.14.35 |
 | 2 | Töpferei | `s_pottery` | `toepferei.ts` | ✅ 0.14.22 |
 | 3 | Bibliothek | `k_library` | `bibliothek.ts` | ✅ 0.14.20 |
 | 4 | Tempel | `k_temple` | `tempel.ts` | ✅ 0.14.21 |
@@ -144,13 +147,15 @@ Vorschlag für die Umsetzung (noch nicht gebaut, Feinheiten entscheidet Claude j
 | Gruppe | Gebäude |
 |---|---|
 | 2.1 Kern ✅ | Ahnenfeuer `k_ancestor`, Heilerhütte `k_hospital`, Lagerhaus `s_warehouse`, Hauptgebäude Stufe 2 |
-| 2.2 Land | Förster `r_forest`, Feld `r_field`, Pferch `r_pen` |
+| 2.2 Land ✅ | Förster `r_forest`, Feld `r_field`, Pferch `r_pen` |
 | 2.3 Stein und Lehm | Steinbruch `r_quarry`, Lehmgrube `r_clay`, Steinmetz `s_mason`, Brunnen `s_well` |
 | 2.4 Öfen | Köhlerei `s_charcoal`, Brennofen `s_brickkiln`, Steinofen `s_oven` |
 | 2.5 Holz und Waffen | Sägewerk `s_sawmill`, Spitzenmacher `s_tipmaker`, Rüstmacher `s_armorer` |
 | 2.6 Fasern und Fluss | Seilerei `s_ropery`, Gerberei `s_tannery`, Fischer `r_fish` |
 
-**Stand 2.1:** Alle vier sind fertig und vom Spieler freigegeben (22.12., 0.14.34). Gemeinsame Teile der Jungsteinzeit (Lehmwände, Strohdächer, Muster) liegen in `jungstein.ts`, die Gebäudetabelle in `e2.ts`. Das Langhaus liegt nah knapp unter der Grenze (rund 190k Dreiecke). Als Nächstes: 2.2 Land.
+**Stand 2.1:** Alle vier sind fertig und vom Spieler freigegeben (22.12., 0.14.34). Gemeinsame Teile der Jungsteinzeit (Lehmwände, Strohdächer, Muster) liegen in `jungstein.ts`, die Gebäudetabelle in `e2.ts`. Das Langhaus liegt nah knapp unter der Grenze (rund 190k Dreiecke).
+
+**Stand 2.2:** Alle drei sind fertig und vom Spieler freigegeben (22.12., 0.14.35). Gemeinsame Teile für Äcker und Weiden (Getreide im Wind, Furchen, Garben, Heuhaufen, Tröge) liegen in `landbau.ts`. Der Förster steht mitten im Wald: Ein Gürtel aus Bäumen bleibt auch bei kleinem Bestand stehen (`forestFor` in `main.ts`). Der Pferch hat noch keine Tiere (Phase 6.8). Das Feld liegt nah knapp unter der Grenze (rund 186k Dreiecke). Als Nächstes: 2.3 Stein und Lehm.
 
 ### Epoche 3 – Bronzezeit
 | Gruppe | Gebäude |
