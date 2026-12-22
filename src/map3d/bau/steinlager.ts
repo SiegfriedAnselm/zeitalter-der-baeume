@@ -7,7 +7,7 @@ import type { FillStage } from '../../data/map';
 import type { Anim } from '../models';
 import { hash01, type BauKit } from './kit';
 import { PAINT_WHITE } from './krieger';
-import { buildStore, dryWall, forkPost, heap, hideRoof, planeRoof, pole, rafters, ropeCoil, stocked, storeModel, type StoreSpec } from './lager';
+import { buildStore, dryWall, forkPost, heap, hideRoof, planeRoof, pole, rafters, ropeCoil, sled, stocked, storeModel, type StoreSpec } from './lager';
 import { frame, pol, range, shade, TAU, v3, type V } from './teile';
 import { basket, OCHRE, peeled, ROPE, STONE, type UrzeitBuilder } from './urzeit';
 
@@ -79,17 +79,6 @@ function slab(t: UrzeitBuilder, r: number, h: number, seed: number) {
   }, { closed: true });
 }
 
-/** Schlitten aus zwei Kufen auf Rollen. */
-function buildSled(t: UrzeitBuilder) {
-  const { b, m, hi } = t;
-  b.within(SLED, () => {
-    for (const [i, z] of [-0.55, -0.05, 0.5].entries()) t.log(v3(-0.55, 0.085, z), v3(0.55, 0.085, z), 0.085, 0.08, { mat: i % 2 ? m.wood : m.bark, tint: peeled(11700 + i), seed: 11700 + i, seg: 12 });
-    for (const s of [-1, 1]) t.tube(m.wood, range(0, 1, hi ? 10 : 3).map((k) => v3(s * 0.33, 0.235 + Math.pow(Math.max(0, k - 0.75) * 4, 2) * 0.24, lerp(-0.75, 0.95, k))), 0.062, v3(1, 0, 0), peeled(11710 + s), { sides: hi ? 9 : 4, vScale: 1.1 });
-    for (const [i, z] of [-0.5, -0.05, 0.4].entries()) pole(t, v3(-0.44, 0.325, z), v3(0.44, 0.325, z), 0.042, 11720 + i, { ties: [0.12, 0.88] });
-    if (hi) for (const s of [-1, 1]) t.tube(m.rope, range(0, 1, 9).map((k) => v3(s * 0.33 * (1 - k * 0.7), 0.46 * Math.pow(1 - k, 2) + 0.03, 0.93 + k * 0.42)), 0.016, v3(0, 1, 0), shade(ROPE, s), { sides: 5 });
-  });
-}
-
 function buildTripod(t: UrzeitBuilder) {
   for (const [i, a] of [0.55, 2.65, 4.75].entries()) {
     const foot = pol(a, 1.15, -0.05).add(v3(APEX.x, 0, APEX.z)), d = APEX.clone().sub(foot).normalize();
@@ -121,7 +110,7 @@ export const STEINLAGER: StoreSpec = {
   key: 'steinlager', R: 3.6, sign: v3(-2.62, 0, 2.22), signH: 4.0, torches: [v3(2.62, 0, 2.2)],
   style: { ground: 0x6f9a8c, motif: 'stones', ink: PAINT_WHITE, trim: OCHRE },
   free: (x, z) => Math.hypot(x, z) > 3.4 || (Math.hypot(x, z) < 1 && z > 0),
-  parts: (t) => { for (const f of [buildWall, buildShelter, buildSled, buildTripod, buildTools]) f(t); },
+  parts: (t) => { for (const f of [buildWall, buildShelter, (q: UrzeitBuilder) => sled(q, SLED), buildTripod, buildTools]) f(t); },
   stock: buildHeaps,
   // Steinmann: fünf Steine übereinander
   emblem: (t) => { let y = 0; for (const [i, r] of [0.3, 0.24, 0.19, 0.14, 0.09].entries()) { const h = r * 0.62; t.b.blob(t.m.stone, v3((hash01(i) - 0.5) * 0.06, y + h, 0), r * 1.1, h, r, shade([0xe6d0a8, 0xb9b4ae, 0xf0e2c8, 0xc9a878, 0xf4ead8][i], i, 0.05), 11950 + i, 0.9, t.hi ? 0.03 : 0, 16, 9); y += h * 1.86; } },

@@ -12,6 +12,16 @@ export interface ChangelogEntry {
 
 export const changelog: ChangelogEntry[] = [
   {
+    version: '0.14.30',
+    date: '22.12.2026',
+    title: 'Vorratsgrube, Werkplatz und Steinsammler',
+    points: [
+      'Die Vorratsgrube ist neu gebaut: Beeren, Nüsse, Wurzeln, Äpfel, Fleisch und Fisch werden mit deinem Vorrat mehr oder weniger. Die Kisten davor sind weg.',
+      'Am Werkplatz arbeitet ein Bogenbohrer, daneben härten Speere am Feuer. Der Steinsammler hat jetzt ein ganzes Feld voller runder Findlinge.',
+      'Du siehst sie, wenn in den Einstellungen „Gebäude auf der Karte“ auf „Neu (Probe)“ steht. Dein Spielstand bleibt erhalten.',
+    ],
+  },
+  {
     version: '0.14.29',
     date: '22.12.2026',
     title: 'Neue Lager der Urzeit',

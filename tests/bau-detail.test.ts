@@ -15,7 +15,10 @@ import { rathausModel } from '../src/map3d/bau/rathaus';
 import { schiesshausModel } from '../src/map3d/bau/schiesshaus';
 import { schilflagerModel } from '../src/map3d/bau/schilflager';
 import { steinlagerModel } from '../src/map3d/bau/steinlager';
+import { steinsammlerModel } from '../src/map3d/bau/steinsammler';
+import { vorratsgrubeModel } from '../src/map3d/bau/vorratsgrube';
 import { waffenkammerModel } from '../src/map3d/bau/waffenkammer';
+import { werkplatzModel } from '../src/map3d/bau/werkplatz';
 import { werkzeuglagerModel } from '../src/map3d/bau/werkzeuglager';
 import { windmuehleModel } from '../src/map3d/bau/windmuehle';
 import { wohnhausModel } from '../src/map3d/bau/wohnhaus';
@@ -30,6 +33,7 @@ const triangles = (g: THREE.Object3D) => {
 describe('Gebäude mit zwei Detailstufen (?bau=1)', () => {
   it.each([
     ['Werkzeuglager', werkzeuglagerModel], ['Holzlager', holzlagerModel], ['Steinlager', steinlagerModel], ['Schilflager', schilflagerModel], ['Waffenkammer', waffenkammerModel],
+    ['Vorratsgrube', vorratsgrubeModel],
   ] as const)('%s: Die Ware wächst mit dem Füllstand, das Haus bleibt gleich groß', (_name, make) => {
     const k = kit(), size = footprint(make(k, true, 100));
     for (const far of [true, false]) {
@@ -54,6 +58,7 @@ describe('Gebäude mit zwei Detailstufen (?bau=1)', () => {
     ['Kaserne', kaserneModel, 7, 10000], ['Schießhaus', schiesshausModel, 5.5, 7000], ['Lager der Krieger', kriegerlagerModel, 6, 7000],
     ['Werkzeuglager', werkzeuglagerModel, 3.3, 8000], ['Holzlager', holzlagerModel, 3.65, 8000], ['Steinlager', steinlagerModel, 3.65, 8000],
     ['Schilflager', schilflagerModel, 3.3, 8000], ['Waffenkammer', waffenkammerModel, 3.65, 8000],
+    ['Vorratsgrube', vorratsgrubeModel, 3.95, 8000], ['Werkplatz', werkplatzModel, 3, 4000], ['Steinsammler', steinsammlerModel, 6, 9000],
   ] as const)('%s: passt auf den Platz, von weitem leicht und gleich groß, ohne kaputte Punkte', (_name, make, size, limit) => {
     const k = kit(), near = make(k), far = make(k, true);
     expect(triangles(far)).toBeLessThan(limit);

@@ -294,6 +294,38 @@ export class UrzeitBuilder {
   }
 }
 
+/**
+ * Findling: groß, rund und unregelmäßig, mit weich abgeschliffenen Flächen, hellen Flechten und Moos obenauf (`moss` 0…1).
+ * Rückgabe: Punkt auf der Oberfläche in Richtung `d` (Länge egal, `lift` hebt ab), z. B. für Malerei.
+ */
+export function boulder(t: UrzeitBuilder, at: V, sx: number, sy: number, sz: number, seed: number, o: { tint?: number; moss?: number; ry?: number } = {}): (d: V, lift?: number) => V {
+  const { b, m, hi } = t, big = Math.max(sx, sy, sz), turn = frame(at, o.ry ?? 0), base = new THREE.Color(o.tint ?? STONE[seed % STONE.length]), green = new THREE.Color(0x8fa050), lichen = new THREE.Color(0xf3e8cc);
+  const cuts = range(0, 5, 5).map((i) => ({ n: v3(hash01(seed + i * 3) - 0.5, (hash01(seed + i * 3 + 1) - 0.35) * 0.9, hash01(seed + i * 3 + 2) - 0.5).normalize(), k: 0.84 + hash01(seed + i * 5) * 0.12 }));
+  const rad = (d: V) => {
+    let r = 1 + (soft(d.x * 1.5 + 20 + seed, d.y * 1.5 + d.z * 0.8 + 20, 311) - 0.5) * 0.26 + (soft(d.z * 1.7 + 20, d.x * 0.9 - d.y * 1.4 + 20 + seed, 312) - 0.5) * 0.22;
+    // Ebenen schneiden Kuppen ab, `max` mit weichem Übergang: abgeschliffen statt kantig
+    for (const c of cuts) { const q = r * d.dot(c.n) - c.k; if (q > -0.08) r -= Math.min(q + 0.08, Math.pow(q + 0.08, 2) / 0.32 + 0.02 * smoothstep(q, -0.08, 0.1)) * 0.75; }
+    return hi ? r + (soft(d.x * 7 + 30, d.y * 7 + d.z * 5 + 30, 313) - 0.5) * 0.035 : r;
+  };
+  const at0 = (dir: V, lift = 0) => { const d = dir.clone().normalize(), r = rad(d) + lift / big; return v3(d.x * sx * r, d.y * sy * r, d.z * sz * r); };
+  const nu = hi ? (big > 0.7 ? 40 : 22) : big > 0.7 ? 10 : 7, nv = hi ? (big > 0.7 ? 24 : 13) : big > 0.7 ? 6 : 4;
+  b.within(turn, () => b.grid(m.stone, range(0, TAU, nu), range(-Math.PI / 2, Math.PI / 2, nv), (a, e) => {
+    const d = v3(Math.sin(a) * Math.cos(e), Math.sin(e), Math.cos(a) * Math.cos(e)), p = at0(d), n = soft(p.x * 2.6 + 40, p.z * 2.6 + p.y * 1.7 + 40 + seed, 314);
+    const c = base.clone().multiplyScalar(0.92 + 0.18 * soft(p.y * 5 + 30, p.x * 0.9 + 30, 315)).lerp(lichen, 0.55 * smoothstep(n, 0.62, 0.8));
+    return { p, uv: [(a / TAU) * Math.max(1, Math.round(3 * (sx + sz))), e * sy * 1.4], c: c.lerp(green, (o.moss ?? 0) * smoothstep(d.y + (n - 0.5) * 0.9, 0.45, 0.8)), s: 0.72 + 0.28 * smoothstep(d.y, -0.7, 0.2) };
+  }, { closed: true }));
+  return (d, lift) => at0(d, lift).applyMatrix4(turn);
+}
+
+/** Flacher, rund geschliffener Stein (Trittstein, Amboss, Reibstein); Ursprung = Mitte der Unterseite, Oberseite bei y = `h`. */
+export function flatStone(t: UrzeitBuilder, sx: number, h: number, sz: number, tint: THREE.Color, seed: number) {
+  const { b, m, hi } = t, prof = hi ? [[0.001, 0], [0.86, 0], [0.97, 0.22], [1, 0.5], [0.96, 0.78], [0.86, 0.95], [0.7, 1], [0.35, 0.985], [0.001, 0.98]] : [[0.98, 0], [0.9, 0.9], [0.001, 1]];
+  b.grid(m.stone, range(0, TAU, hi ? 30 : 8), prof.map((_, i) => i), (a, i) => {
+    const [k, y] = prof[i], r = k * (1 + (soft(Math.sin(a) * 1.4 + 20 + seed, Math.cos(a) * 1.4 + 20, 316) - 0.5) * 0.34), x = Math.sin(a) * r * sx, z = Math.cos(a) * r * sz, wrap = 1 + ((1 - y) * h) / Math.max(sx, sz);
+    return { p: v3(x, (y + (hi && i > 4 ? (soft(x * 5 + 20, z * 5 + 20 + seed, 317) - 0.5) * 0.08 : 0)) * h, z), uv: [x * wrap * 1.5 + seed * 0.37, z * wrap * 1.5], c: tint, s: 0.76 + 0.24 * Math.min(1, y * 1.4) };
+  }, { closed: true });
+}
+
 export const bark = (s: number) => shade(BARK[Math.floor(hash01(s) * 3)], s + 1, 0.1);
 export const peeled = (s: number) => shade(PEELED[Math.floor(hash01(s) * 3)], s + 1, 0.09);
 
@@ -389,13 +421,13 @@ export function spear(t: UrzeitBuilder, p: V, q: V, seed: number, feathers = tru
   }
 }
 
-/** Geflochtener Korb; Ursprung = Bodenmitte. */
-export function basket(t: UrzeitBuilder, R: number, h: number, seed: number, fill: boolean) {
+/** Geflochtener Korb; Ursprung = Bodenmitte. `farTop` = Farbe des Inhalts in der Fernfassung. */
+export function basket(t: UrzeitBuilder, R: number, h: number, seed: number, fill: boolean, farTop = fill ? 0xc4b092 : 0xa8503a) {
   const { b, m, hi } = t, n = 28, rows = 10;
   const prof = (k: number) => R * (0.74 + 0.3 * Math.sin(k * 1.9));
   if (!hi) {
     b.grid(m.wood, range(0, TAU, 7), [0, rows], (a, k) => ({ p: pol(a, prof(k / rows), (k / rows) * h), uv: [a, k * 0.03], c: shade(0xc79556, seed) }), { closed: true });
-    b.grid(m.wood, range(0, TAU, 7), [0, 1], (a, k) => ({ p: pol(a, k * prof(1), h * 0.94), uv: [a, k], c: shade(fill ? 0xc4b092 : 0xa8503a, seed) }), { closed: true, flip: true });
+    b.grid(m.wood, range(0, TAU, 7), [0, 1], (a, k) => ({ p: pol(a, k * prof(1), h * 0.94), uv: [a, k], c: shade(farTop, seed) }), { closed: true, flip: true });
     return;
   }
   // innen genügt ein grobes Geflecht
@@ -443,7 +475,7 @@ export function stroke(t: UrzeitBuilder, pts: V[], nrm: (p: V, i: number) => V, 
 }
 
 /** Höhlenmalerei: Strichfiguren in Einheiten von rund 1 (x nach rechts, y nach oben). */
-export const MOTIFS: Record<'stag' | 'aurochs' | 'hunter' | 'sun' | 'spiral' | 'hand' | 'zigzag' | 'axe' | 'logs' | 'stones' | 'reeds' | 'spears', Array<{ w: number; p: Array<[number, number]> }>> = (() => {
+export const MOTIFS: Record<'stag' | 'aurochs' | 'hunter' | 'sun' | 'spiral' | 'hand' | 'zigzag' | 'axe' | 'logs' | 'stones' | 'reeds' | 'spears' | 'fish', Array<{ w: number; p: Array<[number, number]> }>> = (() => {
   const arc = (x: number, y: number, r: number, a0: number, a1: number, n: number, grow = 0) => range(a0, a1, n).map((a, i): [number, number] => [x + Math.cos(a) * (r + grow * i), y + Math.sin(a) * (r + grow * i)]);
   return {
     stag: [
@@ -470,6 +502,7 @@ export const MOTIFS: Record<'stag' | 'aurochs' | 'hunter' | 'sun' | 'spiral' | '
     stones: [[-0.25, -0.24, 0.22], [0.24, -0.26, 0.2], [0, 0.1, 0.19], [0.02, 0.38, 0.12]].map(([x, y, r]) => ({ w: r, p: arc(x, y, r / 2, 0, TAU, 14) })),
     reeds: [...[[-0.34, 0.3], [-0.16, 0.42], [0, 0.5], [0.17, 0.4], [0.34, 0.28]].flatMap(([x, y]) => [{ w: 0.032, p: [[x * 0.35, -0.5], [x * 0.3, -0.12], [x, y]] as Array<[number, number]> }, { w: 0.1, p: [[x * 0.86, y - 0.08], [x * 1.02, y + 0.1]] as Array<[number, number]> }]), { w: 0.07, p: [[-0.17, -0.14], [0.17, -0.14]] }],
     spears: [...[-1, 1].flatMap((s) => [{ w: 0.05, p: [[s * -0.36, -0.48], [s * 0.3, 0.36]] as Array<[number, number]> }, { w: 0.13, p: [[s * 0.28, 0.33], [s * 0.34, 0.41]] as Array<[number, number]> }]), { w: 0.08, p: arc(0, -0.04, 0.22, 0, TAU, 18) }, { w: 0.14, p: [[-0.02, -0.04], [0.02, -0.04]] }],
+    fish: [{ w: 0.05, p: [[-0.3, 0], [-0.1, 0.17], [0.14, 0.2], [0.34, 0.12], [0.48, 0], [0.34, -0.12], [0.14, -0.2], [-0.1, -0.17], [-0.3, 0]] }, { w: 0.05, p: [[-0.3, 0], [-0.5, 0.18], [-0.44, 0], [-0.5, -0.18], [-0.3, 0]] }, { w: 0.05, p: [[0.32, 0.03], [0.35, 0.03]] }, ...[-0.08, 0.05, 0.18].map((x) => ({ w: 0.035, p: [[x, 0.11], [x + 0.05, 0], [x, -0.11]] as Array<[number, number]> }))],
     zigzag: [{ w: 0.05, p: range(0, 12, 12).map((i): [number, number] => [-0.6 + i * 0.1, i % 2 ? 0.07 : -0.07]) }],
   };
 })();
