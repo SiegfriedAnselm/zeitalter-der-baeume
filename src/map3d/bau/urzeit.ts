@@ -478,7 +478,7 @@ export function stroke(t: UrzeitBuilder, pts: V[], nrm: (p: V, i: number) => V, 
 }
 
 /** Höhlenmalerei: Strichfiguren in Einheiten von rund 1 (x nach rechts, y nach oben). */
-export const MOTIFS: Record<'stag' | 'aurochs' | 'hunter' | 'sun' | 'spiral' | 'hand' | 'zigzag' | 'axe' | 'logs' | 'stones' | 'reeds' | 'spears' | 'fish' | 'berries', Array<{ w: number; p: Array<[number, number]> }>> = (() => {
+export const MOTIFS: Record<'stag' | 'aurochs' | 'hunter' | 'sun' | 'spiral' | 'hand' | 'zigzag' | 'axe' | 'logs' | 'stones' | 'reeds' | 'spears' | 'fish' | 'berries' | 'jar' | 'leaf', Array<{ w: number; p: Array<[number, number]> }>> = (() => {
   const arc = (x: number, y: number, r: number, a0: number, a1: number, n: number, grow = 0) => range(a0, a1, n).map((a, i): [number, number] => [x + Math.cos(a) * (r + grow * i), y + Math.sin(a) * (r + grow * i)]);
   return {
     stag: [
@@ -508,6 +508,8 @@ export const MOTIFS: Record<'stag' | 'aurochs' | 'hunter' | 'sun' | 'spiral' | '
     fish: [{ w: 0.05, p: [[-0.3, 0], [-0.1, 0.17], [0.14, 0.2], [0.34, 0.12], [0.48, 0], [0.34, -0.12], [0.14, -0.2], [-0.1, -0.17], [-0.3, 0]] }, { w: 0.05, p: [[-0.3, 0], [-0.5, 0.18], [-0.44, 0], [-0.5, -0.18], [-0.3, 0]] }, { w: 0.05, p: [[0.32, 0.03], [0.35, 0.03]] }, ...[-0.08, 0.05, 0.18].map((x) => ({ w: 0.035, p: [[x, 0.11], [x + 0.05, 0], [x, -0.11]] as Array<[number, number]> }))],
     berries: [{ w: 0.05, p: [[-0.04, 0.5], [0.02, 0.3], [0, 0.08]] }, { w: 0.05, p: [[0.02, 0.3], [0.2, 0.16]] }, { w: 0.05, p: [[0.02, 0.3], [-0.18, 0.18]] }, { w: 0.13, p: [[0.05, 0.36], [0.2, 0.44], [0.32, 0.42]] },
       ...[[0, -0.08, 0.2], [0.24, 0.02, 0.18], [-0.22, 0.04, 0.18], [0.13, -0.3, 0.17], [-0.12, -0.32, 0.17]].map(([x, y, r]) => ({ w: r, p: arc(x, y, r / 2, 0, TAU, 12) }))],
+    jar: [{ w: 0.06, p: [[-0.16, 0.46], [-0.12, 0.26], [-0.34, 0.04], [-0.32, -0.24], [-0.16, -0.46], [0.16, -0.46], [0.32, -0.24], [0.34, 0.04], [0.12, 0.26], [0.16, 0.46], [-0.16, 0.46]] }, { w: 0.05, p: [[-0.3, 0.08], [-0.2, -0.08], [-0.1, 0.08], [0, -0.08], [0.1, 0.08], [0.2, -0.08], [0.3, 0.08]] }, { w: 0.05, p: [[-0.3, -0.2], [0.3, -0.2]] }],
+    leaf: [{ w: 0.045, p: [[0, -0.52], [0.02, 0], [0, 0.44]] }, ...[-0.3, -0.08, 0.14].flatMap((y) => [-1, 1].map((d) => ({ w: 0.12, p: [[d * 0.05, y + 0.02], [d * 0.2, y + 0.12], [d * 0.32, y + 0.24]] as Array<[number, number]> }))), { w: 0.13, p: [[0, 0.36], [0, 0.5]] }],
     zigzag: [{ w: 0.05, p: range(0, 12, 12).map((i): [number, number] => [-0.6 + i * 0.1, i % 2 ? 0.07 : -0.07]) }],
   };
 })();
@@ -573,9 +575,9 @@ export function thatch(t: UrzeitBuilder, roof: RoofSurface, o: { length: (k: num
 // ── Boden und Hof ───────────────────────────────────
 
 /** Festgetretene Erde, die zum Rand hin in Grasflecken übergeht (Dichte = Alpha, siehe `boden.ts`); `rim(a)` = Radius je Richtung, `mix` färbt einzelne Stellen (Weg, Asche). */
-export function yard(t: UrzeitBuilder, R: number, rim: (a: number) => number, mix?: (x: number, z: number, c: THREE.Color) => number | void) {
-  const { b, m, hi } = t, A = new THREE.Color(0xcba878), B = new THREE.Color(0xa98458), C = new THREE.Color(0xe2c898), fine = Math.round(R * 3.6);
-  b.grid(m.soil, range(0, TAU, hi ? Math.max(48, Math.round(R * 12)) : 24), range(0.001, 1, hi ? fine : Math.max(4, Math.round(R))), (a, k) => {
+export function yard(t: UrzeitBuilder, R: number, rim: (a: number) => number, mix?: (x: number, z: number, c: THREE.Color) => number | void, grain = 1) {
+  const { b, m, hi } = t, A = new THREE.Color(0xcba878), B = new THREE.Color(0xa98458), C = new THREE.Color(0xe2c898), fine = Math.round(R * 3.6 * grain);
+  b.grid(m.soil, range(0, TAU, hi ? Math.max(48, Math.round(R * 12 * grain)) : 24), range(0.001, 1, hi ? fine : Math.max(4, Math.round(R))), (a, k) => {
     const r = k * R, x = Math.sin(a) * r, z = Math.cos(a) * r, n1 = soft(x * 1.1 + 20, z * 1.1 + 20, 82), n2 = soft(x * 3.2 + 30, z * 3.2 + 30, 83);
     const c = A.clone().lerp(B, n1 * 0.7).lerp(C, smoothstep(n2, 0.5, 0.95) * 0.5), s = mix?.(x, z, c) ?? 1;
     return { p: v3(x, 0.014 + 0.012 * (1 - k), z), uv: [x * 0.7, z * 0.7], c, s, a: smoothstep(rim(a % TAU) - r + (n2 - 0.5) * R * 0.2 + (n1 - 0.5) * R * 0.16, -0.05, 0.3 + R * 0.24) * smoothstep(R - r, 0, 0.3) };

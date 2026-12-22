@@ -1997,3 +1997,12 @@ Bisher von Gemini gebaut (Claude hat geprüft), wird ersetzt; Vergleichsbilder `
 4. Holzfällerplatz: Pendelt der Stamm am Dreibein, klopft der Specht?
 5. Neues Spiel in der Urzeit: Gefällt die Halle mit dem Baum, auch nachts?
 6. Lassen sich Mauer, Tore und beide Gebäude weiter antippen?
+
+- **Hauptgebäude Stufe 2, Ahnenfeuer, Heilerhütte, Lagerhaus ✅ (0.14.34, Gruppe 2.1):** `k_hall` Stufe 2 (`langhaus.ts`, ersetzt Geminis Modell), `k_ancestor` (`ahnenfeuer.ts`), `k_hospital` (`heilerhuette.ts`), `s_warehouse` (`lagerhaus.ts`, Füllstand im Haus), alle in `src/map3d/bau/`. Vom Spieler freigegeben (22.12.). Der Ahnenbaum liegt jetzt für alle Stufen in `ahnenbaum.ts` und ist in Stufe 2 15 m hoch. Gemeinsame Teile der Jungsteinzeit in `jungstein.ts` (auch für die Töpferei). Fern rund 13,8 / 4,3 / 6,3 / 7,1k, nah rund 190 / 71 / 91 / 120k Dreiecke. Offen: auf einem echten Handy nicht gemessen; Sim nicht gelaufen, weil nur Kartenmodelle geändert wurden.
+
+### Bitte auf dem Handy testen (Kern der Jungsteinzeit)
+1. „Neu (Probe)“: Steht der Baum im Langhaus, und verdeckt er von oben nicht zu viel?
+2. Ruckelt es beim Heranzoomen an das Langhaus?
+3. Lagerhaus: Liegt mehr darin, wenn deine Lager voller werden?
+4. Leuchten nachts Ahnenfeuer, Fackeln und Fenster?
+5. Lassen sich alle vier weiter antippen?

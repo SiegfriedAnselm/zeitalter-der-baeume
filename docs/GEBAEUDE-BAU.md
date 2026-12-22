@@ -65,6 +65,10 @@ Plätze, Größen und `free` in `src/data/map.ts` bleiben, ebenso Engine, Spiels
 | 1 | Holzfällerplatz | `r_lumber` | `holzfaellerplatz.ts` | ✅ 0.14.33 |
 | 1 | Hauptgebäude Stufe 1 | `k_hall` | `haeuptlingshalle.ts` | ✅ 0.14.33 |
 | 1 | Palisadenwall mit Toren (auch Erdwall) | Mauern 1 und 2 | `palisade.ts` | ✅ 0.14.33 |
+| 2 | Hauptgebäude Stufe 2 | `k_hall` | `langhaus.ts` | ✅ 0.14.34 |
+| 2 | Ahnenfeuer | `k_ancestor` | `ahnenfeuer.ts` | ✅ 0.14.34 |
+| 2 | Heilerhütte | `k_hospital` | `heilerhuette.ts` | ✅ 0.14.34 |
+| 2 | Lagerhaus | `s_warehouse` | `lagerhaus.ts` | ✅ 0.14.34 |
 | 2 | Töpferei | `s_pottery` | `toepferei.ts` | ✅ 0.14.22 |
 | 3 | Bibliothek | `k_library` | `bibliothek.ts` | ✅ 0.14.20 |
 | 4 | Tempel | `k_temple` | `tempel.ts` | ✅ 0.14.21 |
@@ -111,7 +115,7 @@ Vorschlag für Höhe und Einbau (Feinheiten entscheidet Claude je Stufe, der Spi
 | Stufe | Höhe | Der Baum im Haus |
 |---|---|---|
 | 1 Urzeit ✅ | 12 m | wächst durch das Strohdach |
-| 2 Jungsteinzeit | 15 m | Stamm trägt das Langhaus, Wurzeln an der Wand |
+| 2 Jungsteinzeit ✅ | 15 m | Stamm trägt das Langhaus, Wurzeln an der Wand |
 | 3 Bronzezeit | 19 m | Innenhof, Bronzeringe am Stamm |
 | 4 Eisenzeit | 24 m | Säulenhof um den Stamm |
 | 5 Mittelalter | 30 m | Burghof, Wendeltreppe und Ausguck am Stamm |
@@ -123,18 +127,20 @@ Vorschlag für Höhe und Einbau (Feinheiten entscheidet Claude je Stufe, der Spi
 
 - Die Krone darf über den 12-m-Platz hinausragen, aber erst oberhalb der Nachbardächer; Stamm und Wurzeln bleiben auf dem Platz.
 - Große Kronen dürfen die Sicht von oben nicht verdecken: nach oben offen in Etagen, beim Heranzoomen durchsichtig werden lassen.
-- Der Baum ist ein eigenes Teil (`buildTree` in `haeuptlingshalle.ts`); ab Stufe 2 in eine gemeinsame Datei mit der Stufe als Parameter ziehen.
-- Bis Stufe 2–6 neu gebaut sind, zeigen Geminis alte Modelle keinen Baum.
+- Der Baum steht in `ahnenbaum.ts`: `ancestorTree(t, stufe)`, je Stufe eine Zeile in der Tabelle `STAGES`. Neue Hauptgebäude rufen ihn auf und bauen keinen eigenen.
+- Bis Stufe 3–6 neu gebaut sind, zeigen Geminis alte Modelle keinen Baum.
 
 ### Epoche 2 – Jungsteinzeit
 | Gruppe | Gebäude |
 |---|---|
-| 2.1 Kern | Ahnenfeuer `k_ancestor`, Heilerhütte `k_hospital`, Lagerhaus `s_warehouse`, Hauptgebäude Stufe 2 (Gemini) |
+| 2.1 Kern ✅ | Ahnenfeuer `k_ancestor`, Heilerhütte `k_hospital`, Lagerhaus `s_warehouse`, Hauptgebäude Stufe 2 |
 | 2.2 Land | Förster `r_forest`, Feld `r_field`, Pferch `r_pen` |
 | 2.3 Stein und Lehm | Steinbruch `r_quarry`, Lehmgrube `r_clay`, Steinmetz `s_mason`, Brunnen `s_well` |
 | 2.4 Öfen | Köhlerei `s_charcoal`, Brennofen `s_brickkiln`, Steinofen `s_oven` |
 | 2.5 Holz und Waffen | Sägewerk `s_sawmill`, Spitzenmacher `s_tipmaker`, Rüstmacher `s_armorer` |
 | 2.6 Fasern und Fluss | Seilerei `s_ropery`, Gerberei `s_tannery`, Fischer `r_fish` |
+
+**Stand 2.1:** Alle vier sind fertig und vom Spieler freigegeben (22.12., 0.14.34). Gemeinsame Teile der Jungsteinzeit (Lehmwände, Strohdächer, Muster) liegen in `jungstein.ts`, die Gebäudetabelle in `e2.ts`. Das Langhaus liegt nah knapp unter der Grenze (rund 190k Dreiecke). Als Nächstes: 2.2 Land.
 
 ### Epoche 3 – Bronzezeit
 | Gruppe | Gebäude |

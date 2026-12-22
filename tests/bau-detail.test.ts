@@ -3,9 +3,11 @@ import * as THREE from 'three';
 import { FILL_STAGES } from '../src/data/map';
 import { footprint } from '../src/map3d/models';
 import { DetailModel } from '../src/map3d/bau/detail';
+import { ahnenfeuerModel } from '../src/map3d/bau/ahnenfeuer';
 import { bibliothekModel } from '../src/map3d/bau/bibliothek';
 import type { BauKit } from '../src/map3d/bau/kit';
 import { hallModel } from '../src/map3d/bau/haeuptlingshalle';
+import { heilerhuetteModel } from '../src/map3d/bau/heilerhuette';
 import { holzfaellerplatzModel } from '../src/map3d/bau/holzfaellerplatz';
 import { holzlagerModel } from '../src/map3d/bau/holzlager';
 import { jagdgrundModel } from '../src/map3d/bau/jagdgrund';
@@ -13,6 +15,8 @@ import { kaserneModel } from '../src/map3d/bau/kaserne';
 import { kraftwerkModel } from '../src/map3d/bau/kraftwerk';
 import { kriegerlagerModel } from '../src/map3d/bau/kriegerlager';
 import { lagerfeuerModel } from '../src/map3d/bau/lagerfeuer';
+import { lagerhausModel } from '../src/map3d/bau/lagerhaus';
+import { langhausModel } from '../src/map3d/bau/langhaus';
 import { manaquelleModel } from '../src/map3d/bau/manaquelle';
 import { rathausModel } from '../src/map3d/bau/rathaus';
 import { sammelplatzModel } from '../src/map3d/bau/sammelplatz';
@@ -38,7 +42,7 @@ const triangles = (g: THREE.Object3D) => {
 describe('Gebäude mit zwei Detailstufen (?bau=1)', () => {
   it.each([
     ['Werkzeuglager', werkzeuglagerModel], ['Holzlager', holzlagerModel], ['Steinlager', steinlagerModel], ['Schilflager', schilflagerModel], ['Waffenkammer', waffenkammerModel],
-    ['Vorratsgrube', vorratsgrubeModel],
+    ['Vorratsgrube', vorratsgrubeModel], ['Lagerhaus', lagerhausModel],
   ] as const)('%s: Die Ware wächst mit dem Füllstand, das Haus bleibt gleich groß', (_name, make) => {
     const k = kit(), size = footprint(make(k, true, 100));
     for (const far of [true, false]) {
@@ -66,6 +70,7 @@ describe('Gebäude mit zwei Detailstufen (?bau=1)', () => {
     ['Vorratsgrube', vorratsgrubeModel, 3.95, 8000], ['Werkplatz', werkplatzModel, 3, 4000], ['Steinsammler', steinsammlerModel, 6, 9000],
     ['Jagdgrund', jagdgrundModel, 10, 14000], ['Sammelplatz', sammelplatzModel, 8, 14000], ['Schilfsammler', schilfsammlerModel, 9, 9000],
     ['Hauptgebäude', hallModel, 12, 14000], ['Holzfällerplatz', holzfaellerplatzModel, 10, 14000],
+    ['Hauptgebäude Stufe 2', langhausModel, 12, 14000], ['Ahnenfeuer', ahnenfeuerModel, 3, 5000], ['Heilerhütte', heilerhuetteModel, 5, 8000], ['Lagerhaus', lagerhausModel, 6, 8000],
   ] as const)('%s: passt auf den Platz, von weitem leicht und gleich groß, ohne kaputte Punkte', (_name, make, size, limit) => {
     const k = kit(), near = make(k), far = make(k, true);
     expect(triangles(far)).toBeLessThan(limit);

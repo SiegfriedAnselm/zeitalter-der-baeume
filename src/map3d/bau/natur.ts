@@ -34,13 +34,15 @@ function onLobes(lobes: Lobe[], n: number, seed: number, low: number, put: (p: V
 }
 
 /** Laub aus einzelnen Blättern auf kugeligen Zweigpartien. */
-export function foliage(t: UrzeitBuilder, lobes: Lobe[], n: number, size: number, tones: number[], seed: number) {
-  const { b, m, hi } = t, core = new THREE.Color(tones[1]).multiplyScalar(hi ? 0.3 : 0.95), top = new THREE.Color(tones[2]);
-  for (const [i, l] of lobes.entries()) b.grid(m.plant, range(0, TAU, hi ? 8 : l.r > 0.97 ? 11 : 6), range(-1.45, 1.55, hi ? 5 : l.r > 0.97 ? 6 : 3), (a, e) => {
-    const d = v3(Math.sin(a) * Math.cos(e), Math.sin(e), Math.cos(a) * Math.cos(e)), r = hi ? l.r * 0.7 : l.r * (1.02 + 0.14 * Math.sin(a * 3 + i + seed) * Math.cos(e) + (l.r > 0.97 ? 0.07 * Math.sin(a * 5 + e * 6 + i) : 0)) + 0.17, p = l.p.clone().addScaledVector(d, r);
-    return { p: p.setY(Math.max(0.01, p.y)), uv: [a, e], c: hi ? core : core.clone().lerp(top, smoothstep(d.y, -0.2, 0.9) * 0.6), s: hi ? 1 : 0.74 + 0.3 * smoothstep(d.y, -0.8, 0.5) };
+export function foliage(t: UrzeitBuilder, lobes: Lobe[], n: number, size: number, tones: number[], seed: number, farLeaves = 0) {
+  // `farLeaves`: so viele große Blätter trägt auch die Fernfassung (große Kronen wirken sonst wie glatte Kugeln)
+  const { b, m, hi } = t, rough = !hi && farLeaves > 0, core = new THREE.Color(tones[1]).multiplyScalar(hi ? 0.3 : 0.95), top = new THREE.Color(tones[2]);
+  for (const [i, l] of lobes.entries()) b.grid(m.plant, range(0, TAU, hi || rough ? 8 : l.r > 0.97 ? 11 : 6), range(-1.45, 1.55, hi || rough ? 5 : l.r > 0.97 ? 6 : 3), (a, e) => {
+    const d = v3(Math.sin(a) * Math.cos(e), Math.sin(e), Math.cos(a) * Math.cos(e)), r = hi ? l.r * 0.7 : rough ? l.r * (0.84 + 0.34 * hash01(Math.round(((a % TAU) / TAU) * 8) * 7 + Math.round(e * 9) * 31 + i * 57)) : l.r * (1.02 + 0.14 * Math.sin(a * 3 + i + seed) * Math.cos(e) + (l.r > 0.97 ? 0.07 * Math.sin(a * 5 + e * 6 + i) : 0)) + 0.17, p = l.p.clone().addScaledVector(d, r);
+    return { p: p.setY(Math.max(0.01, p.y)), uv: [a, e], c: hi ? core : rough ? new THREE.Color(tones[Math.floor(hash01(Math.round(a * 9) + e * 77 + i * 13) * tones.length)]).multiplyScalar(0.35 + 0.6 * hash01(Math.round((a % TAU) * 9) * 3 + Math.round(e * 9) * 17 + i * 5)) : core.clone().lerp(top, smoothstep(d.y, -0.2, 0.9) * 0.6), s: hi ? 1 : 0.74 + 0.3 * smoothstep(d.y, -0.8, 0.5) };
   }, { closed: true });
-  if (!hi) return;
+  if (!hi && !rough) return;
+  if (rough) { n = farLeaves; size *= 2.3; }
   onLobes(lobes, n, seed, -0.75, (p, d, i) => {
     // Jedes dritte Blatt liegt größer und dunkler innen, damit das Laub dicht wirkt
     const inner = i % 3 === 0, big = inner ? 1.75 : 1, s = seed + 7000 + i * 6, spin = v3(hash01(s) - 0.5, hash01(s + 1) - 0.72, hash01(s + 2) - 0.5).multiplyScalar(1.7), dir = d.clone().multiplyScalar(0.55).add(spin).normalize(), nn = d.clone().add(v3(0, 0.45, 0)).addScaledVector(spin, 0.18).normalize();
