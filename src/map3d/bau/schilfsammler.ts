@@ -11,8 +11,8 @@ import { banner, flicker, torch, torchFlames } from './krieger';
 import { forkPost, planeRoof, pole, rafters, REED, ridge, ropeCoil, sheaf, signPole, torchGlow } from './lager';
 import { reeds } from './natur';
 import { frame, pol, range, shade, soft, TAU, tuft, v3, type V } from './teile';
-import { basket, dressYard, FRESH, OCHRE, peeled, ROPE, seat, thatch, UrzeitBuilder, urzeitMaterials } from './urzeit';
-import { shoreOf, WATER_Y } from './ufer';
+import { basket, dressYard, OCHRE, peeled, ROPE, seat, thatch, UrzeitBuilder, urzeitMaterials } from './urzeit';
+import { bankOf, dugout, riverBank, shoreOf, WATER_Y } from './ufer';
 
 const { lerp, smoothstep } = THREE.MathUtils;
 
@@ -22,34 +22,12 @@ const DECK = 0.26, JETTY = { s: -1.75, from: 8.7, to: 2.9 }, BOAT = S.at(3.75, -
 const SIGN = v3(-2.3, 0, 4.5), SIGN_H = 3.7, TORCHES = [v3(1.75, 0, 5.05), S.at(JETTY.to + 0.25, JETTY.s - 0.62, DECK - 0.05)];
 const HUT = frame(v3(3.0, 0, -0.35), -0.42);
 
-/** Höhe der Böschung: vorn eben, am Wasser genau auf Höhe der Wasserkante, dann weiter hinab. */
-function bank(x: number, z: number): number {
-  const d = S.dist(x, z), n = soft(x * 0.9 + 30, z * 0.9 + 30, 392);
-  return d < S.edge ? WATER_Y - 0.01 - (S.edge - d) * 0.4 : (WATER_Y - 0.01) * (1 - smoothstep(d + (n - 0.5) * 0.8 * smoothstep(d, S.edge, S.edge + 1), S.edge, 8.9));
-}
-/** Das Gelände der Karte sinkt zum Fluss hin ab (grob gerastert, deshalb nur ungefähr); die Seiten der Böschung reichen bis darunter. */
-const terrain = (x: number, z: number) => Math.min(0, -0.175 * (13 - S.dist(x, z)));
+const { bank, terrain } = bankOf(S);
 const onBank = (p: V, up = 0) => p.setY(bank(p.x, p.z) + up);
 
 function buildGround(t: UrzeitBuilder) {
-  const { b, m, hi } = t, sand = new THREE.Color(0xc9a572), wet = new THREE.Color(0x8d6e4a), pale = new THREE.Color(0xe0c394), grass = new THREE.Color(0x7f9a48);
-  const river = (a: number) => smoothstep(Math.sin(a) * S.toRiver.x + Math.cos(a) * S.toRiver.z, 0.68, 0.86);
-  const out = (a: number) => { const w = Math.sin(a) * S.toRiver.x + Math.cos(a) * S.toRiver.z; return lerp(R, Math.min(7.6, S.dist(0, 0) - 3.6) / Math.max(0.7, w), river(a)); };
-  // Böschung: undurchsichtig, vorn taucht sie unter die Wiese
-  b.grid(m.parts.mound, range(0, TAU, hi ? 96 : 30), hi ? range(0.001, 1, 26) : [0.001, 0.35, 0.55, 0.7, 0.82, 0.91, 1], (a, k) => {
-    const r = k * out(a), x = Math.sin(a) * r, z = Math.cos(a) * r, d = S.dist(x, z), n = soft(x * 1.6 + 30, z * 1.6 + 30, 393), f = soft(x * 6 + 30, z * 6 + 30, 394);
-    const side = smoothstep(k + (n - 0.5) * 0.22, 0.74, 0.98) * (1 - river(a)), top = bank(x, z) + (hi ? (f - 0.5) * 0.035 : 0) - 0.09 * smoothstep(d, 13.2, 14.4), y = lerp(top, terrain(x, z) - 0.12, side);
-    const c = sand.clone().lerp(pale, f * 0.6).lerp(wet, 1 - smoothstep(d + n * 0.7, S.edge + 0.3, S.edge + 1.7)).lerp(grass, 0.85 * smoothstep(n, 0.55, 0.8) * smoothstep(d, 6.6, 8));
-    // Zum Rand hin wie die Karte: am Fluss blanke Erde, weiter vorn bemoost
-    c.lerp(new THREE.Color(0xb8956a).lerp(new THREE.Color(0x76a34a), smoothstep(d + n, 9, 12)), smoothstep(k + (n - 0.5) * 0.16, 0.7, 0.86) * (1 - river(a)));
-    return { p: v3(x, y, z), uv: [x * 0.8, z * 0.8], c };
-  }, { closed: true, flip: true });
-  // Festgetretene Erde darüber, läuft vorn in die Wiese und hinten in den Sand aus
-  const A = new THREE.Color(0xcba878), B = new THREE.Color(0xa98458), C = new THREE.Color(0xe2c898);
-  b.grid(m.soil, range(0, TAU, hi ? 72 : 24), range(0.001, 1, hi ? 22 : 7), (a, k) => {
-    const r = k * R, x = Math.sin(a) * r, z = Math.cos(a) * r, n1 = soft(x * 1.1 + 20, z * 1.1 + 20, 82), n2 = soft(x * 3.2 + 30, z * 3.2 + 30, 83);
-    return { p: v3(x, bank(x, z) + 0.028, z), uv: [x * 0.7, z * 0.7], c: A.clone().lerp(B, n1 * 0.7).lerp(C, smoothstep(n2, 0.5, 0.95) * 0.5), a: smoothstep(rim(a % TAU) - r + (n2 - 0.5) * 0.9 + (n1 - 0.5) * 0.9, -0.05, 1.7) * smoothstep(R - r, 0, 0.3) * smoothstep(S.dist(x, z) + (n1 - 0.5), 8.2, 9.6) };
-  }, { closed: true, flip: true });
+  const { b, m, hi } = t;
+  riverBank(t, S, R, rim);
   // Ufersteine an der Wasserkante, Treibholz, Gras auf der Böschung
   for (let i = 0; i < (hi ? 130 : 26); i++) {
     const s = 50000 + i * 4, q = lerp(-4.9, 4.9, hash01(s)), d = S.edge - 0.25 + Math.pow(hash01(s + 1), 1.6) * 2.4, p = S.at(d, q), r = (hi ? 0.05 : 0.12) + Math.pow(hash01(s + 2), 3) * 0.2;
@@ -79,14 +57,8 @@ function buildJetty(t: UrzeitBuilder) {
 
 /** Einbaum, Ursprung = Mitte auf der Wasserlinie, Länge entlang Z; bewegtes Teil. */
 function buildBoat(t: UrzeitBuilder) {
-  const { b, m, hi } = t, L = 1.72, W = 0.44, seg = hi ? 28 : 9, arc = hi ? 12 : 5, wood = new THREE.Color(0xc99a62), inner = new THREE.Color(0xf0c88c), char = new THREE.Color(0x8a6340);
-  const w = (k: number) => W * Math.pow(Math.max(0, 1 - Math.pow(Math.abs(k), 3.2)), 0.55), sheer = (k: number) => 0.36 + 0.16 * Math.pow(Math.abs(k), 3), keel = (k: number) => -0.17 + 0.3 * Math.pow(Math.abs(k), 4);
-  // Der Innenboden liegt 9 cm über der Wasserlinie (y = 0), sonst stünde beim Schaukeln der Fluss im Boot
-  const hull = (k: number, q: number, inn: number): V => { const a = q * Math.PI * 0.5, top = sheer(k), low = keel(k) + inn * lerp(0.26, 0.12, Math.pow(Math.abs(k), 4)); return v3(Math.sin(a) * Math.max(0.001, w(k) - inn * 0.055), low + (top - low) * (1 - Math.cos(a)), k * (L - inn * 0.12)); };
-  b.grid(m.wood, range(-1, 1, arc * 2), range(-1, 1, seg), (q, k) => { const p = hull(k, q, 0), adze = hi ? 0.006 * Math.sin(k * 60 + q * 9) : 0; return { p: p.setX(p.x + adze), uv: [q * 0.6, k * L], c: wood.clone().lerp(char, 0.4 * smoothstep(-p.y, -0.1, 0.15)).multiplyScalar(0.94 + 0.12 * soft(k * 20 + 30, q * 5 + 30, 395)) }; });
-  b.grid(m.wood, range(-1, 1, arc * 2), range(-1, 1, seg), (q, k) => ({ p: hull(k, q, 1), uv: [q * 0.6, k * L], c: inner.clone().lerp(char, 0.35 * soft(k * 7 + 30, q * 4 + 30, 396)), s: 0.72 + 0.28 * Math.abs(q) }), { flip: true });
-  for (const s of [-1, 1]) b.grid(m.wood, [0, 1], range(-1, 1, seg), (e, k) => ({ p: hull(k, s, s > 0 ? e : 1 - e), uv: [e * 0.06, k * L], c: new THREE.Color(FRESH) }), { flip: true });
-  for (const z of [-0.95, 1.0]) t.log(v3(-W * 0.9, 0.29, z), v3(W * 0.9, 0.29, z), 0.055, 0.052, { mat: m.wood, tint: peeled(51000 + z), seed: 51000 + z, seg: 9 });
+  const { b, m } = t, L = 1.72, W = 0.44;
+  dugout(t, L, W);
   // Ladung: frisch geschnittene Garben
   for (const [i, [x, y, z]] of [[-0.17, 0.25, -0.72], [0.17, 0.25, -0.66], [0, 0.46, -0.7]].entries()) b.within(frame(v3(x, y, z), (hash01(i) - 0.5) * 0.1, Math.PI / 2 - 0.02), () => sheaf(t, 1.35, 0.16, 51010 + i * 11, { cut: true, plume: true, blades: 60, heads: 3 }));
   // Paddel, außen am Bug das Seil

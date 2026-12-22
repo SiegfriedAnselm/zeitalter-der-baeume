@@ -478,7 +478,7 @@ export function stroke(t: UrzeitBuilder, pts: V[], nrm: (p: V, i: number) => V, 
 }
 
 /** Höhlenmalerei: Strichfiguren in Einheiten von rund 1 (x nach rechts, y nach oben). */
-export const MOTIFS: Record<'stag' | 'aurochs' | 'hunter' | 'sun' | 'spiral' | 'hand' | 'zigzag' | 'axe' | 'logs' | 'stones' | 'reeds' | 'spears' | 'fish' | 'berries' | 'jar' | 'leaf' | 'tree' | 'grain' | 'goat' | 'blocks' | 'spade' | 'chisel' | 'drops' | 'fox' | 'flame' | 'bricks' | 'bread' | 'saw' | 'point' | 'vest', Array<{ w: number; p: Array<[number, number]> }>> = (() => {
+export const MOTIFS: Record<'stag' | 'aurochs' | 'hunter' | 'sun' | 'spiral' | 'hand' | 'zigzag' | 'axe' | 'logs' | 'stones' | 'reeds' | 'spears' | 'fish' | 'berries' | 'jar' | 'leaf' | 'tree' | 'grain' | 'goat' | 'blocks' | 'spade' | 'chisel' | 'drops' | 'fox' | 'flame' | 'bricks' | 'bread' | 'saw' | 'point' | 'vest' | 'rope' | 'pelt', Array<{ w: number; p: Array<[number, number]> }>> = (() => {
   const arc = (x: number, y: number, r: number, a0: number, a1: number, n: number, grow = 0) => range(a0, a1, n).map((a, i): [number, number] => [x + Math.cos(a) * (r + grow * i), y + Math.sin(a) * (r + grow * i)]);
   return {
     stag: [
@@ -547,6 +547,11 @@ export const MOTIFS: Record<'stag' | 'aurochs' | 'hunter' | 'sun' | 'spiral' | '
       { w: 0.065, p: [[-0.14, 0.46], [-0.4, 0.38], [-0.44, 0.14], [-0.28, 0.08], [-0.32, -0.44], [0.32, -0.44], [0.28, 0.08], [0.44, 0.14], [0.4, 0.38], [0.14, 0.46], [0, 0.32], [-0.14, 0.46]] },
       ...[-0.02, -0.18, -0.32].map((y) => ({ w: 0.05, p: [[-0.24, y], [0.24, y]] as Array<[number, number]> })), { w: 0.05, p: [[0, 0.28], [0, 0.04]] },
     ],
+    rope: [
+      { w: 0.085, p: arc(0, 0.06, 0.4, 0, TAU, 24) }, { w: 0.085, p: arc(0, 0.06, 0.26, 0, TAU, 20) }, { w: 0.085, p: [[0.3, -0.2], [0.42, -0.4], [0.3, -0.54]] },
+      ...[0.5, 2.6, 4.71].map((a) => ({ w: 0.055, p: [[Math.cos(a) * 0.17, 0.06 + Math.sin(a) * 0.17], [Math.cos(a) * 0.5, 0.06 + Math.sin(a) * 0.5]] as Array<[number, number]> })),
+    ],
+    pelt: [{ w: 0.06, p: range(0, TAU, 44).map((a): [number, number] => [Math.sin(a) * hideRim(a) * 0.46, Math.cos(a) * hideRim(a) * 0.52]) }, { w: 0.07, p: [[0, 0.24], [0, -0.26]] }],
     zigzag: [{ w: 0.05, p: range(0, 12, 12).map((i): [number, number] => [-0.6 + i * 0.1, i % 2 ? 0.07 : -0.07]) }],
   };
 })();
@@ -694,9 +699,9 @@ export function firewood(t: UrzeitBuilder, at: V, ry: number, cols: number, rows
   });
 }
 
-/** Fisch, Kopf nach +Y, Ursprung = Mitte. */
-export function fish(t: UrzeitBuilder, len: number, seed: number) {
-  const { b, m, hi } = t, back = shade(0x8f8a76, seed, 0.1), belly = new THREE.Color(0xf0dfc0), rust = new THREE.Color(0xd99850);
+/** Fisch, Kopf nach +Y, Ursprung = Mitte; `tones` = Rücken, Bauch, Schimmer. */
+export function fish(t: UrzeitBuilder, len: number, seed: number, tones: [back: number, belly: number, tinge: number] = [0x8f8a76, 0xf0dfc0, 0xd99850]) {
+  const { b, m, hi } = t, back = shade(tones[0], seed, 0.1), belly = new THREE.Color(tones[1]), rust = new THREE.Color(tones[2]);
   const prof: Array<[number, number, number]> = [[-0.5, 0.02, 0.012], [-0.4, 0.05, 0.03], [-0.2, 0.12, 0.06], [0.05, 0.16, 0.08], [0.25, 0.15, 0.075], [0.4, 0.1, 0.055], [0.5, 0.012, 0.012]];
   b.grid(m.stone, range(0, TAU, hi ? 14 : 5), hi ? prof.map((_, i) => i) : [0, 3, 6], (a, k) => {
     const [y, w, d] = prof[k];

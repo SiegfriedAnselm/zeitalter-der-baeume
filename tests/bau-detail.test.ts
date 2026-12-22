@@ -29,6 +29,9 @@ import { lehmgrubeModel } from '../src/map3d/bau/lehmgrube';
 import { ruestmacherModel } from '../src/map3d/bau/ruestmacher';
 import { saegewerkModel } from '../src/map3d/bau/saegewerk';
 import { spitzenmacherModel } from '../src/map3d/bau/spitzenmacher';
+import { fischerModel } from '../src/map3d/bau/fischer';
+import { gerbereiModel } from '../src/map3d/bau/gerberei';
+import { seilereiModel } from '../src/map3d/bau/seilerei';
 import { steinbruchModel } from '../src/map3d/bau/steinbruch';
 import { steinmetzModel } from '../src/map3d/bau/steinmetz';
 import { rathausModel } from '../src/map3d/bau/rathaus';
@@ -88,6 +91,7 @@ describe('Gebäude mit zwei Detailstufen (?bau=1)', () => {
     ['Steinbruch', steinbruchModel, 11.5, 14000], ['Lehmgrube', lehmgrubeModel, 9.5, 14000], ['Steinmetz', steinmetzModel, 4.5, 12000], ['Brunnen', brunnenModel, 2.8, 8000],
     ['Köhlerei', koehlereiModel, 4.5, 12000], ['Brennofen', brennofenModel, 4.5, 12000], ['Steinofen', steinofenModel, 3, 8000],
     ['Sägewerk', saegewerkModel, 6, 12000], ['Spitzenmacher', spitzenmacherModel, 3.5, 8000], ['Rüstmacher', ruestmacherModel, 4, 8000],
+    ['Seilerei', seilereiModel, 5, 10000], ['Gerberei', gerbereiModel, 4.5, 9000], ['Fischer', fischerModel, 8, 11000],
   ] as const)('%s: passt auf den Platz, von weitem leicht und gleich groß, ohne kaputte Punkte', (_name, make, size, limit) => {
     const k = kit(), near = make(k), far = make(k, true);
     expect(triangles(far)).toBeLessThan(limit);
