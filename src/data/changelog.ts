@@ -12,6 +12,16 @@ export interface ChangelogEntry {
 
 export const changelog: ChangelogEntry[] = [
   {
+    version: '0.14.19',
+    date: '22.12.2026',
+    title: 'Probe: Fusionsreaktor',
+    points: [
+      'Der Fusionsreaktor der Zukunft hat ein eigenes, sehr detailliertes Modell: leuchtender Plasmaring zwischen Magnetspulen, weiße Kuppel, Foyer, Leitwarte, Kältetanks und Kühler mit drehenden Lüftern.',
+      'Von weitem zeigt die Karte eine einfache Fassung, beim Heranzoomen die volle.',
+      'Zu sehen, sobald er in Epoche 9 gebaut ist, nur mit ?bau=1. Dein Spielstand bleibt erhalten.',
+    ],
+  },
+  {
     version: '0.14.18',
     date: '22.12.2026',
     title: 'Probe: Holzturm',

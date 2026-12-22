@@ -1880,6 +1880,15 @@ Gemini baut je Lauf, Claude prüft; je Lauf ein Commit. Vergleichsbilder `docs/p
 4. Dreht sich die Kuppel ruhig, auch beim Umschalten zwischen nah und fern?
 5. Leuchten nachts Fenster und Laternen?
 
+- **Fusionsreaktor ✅ (0.14.19, von Claude gebaut, außerhalb der Läufe):** `r_fusion` in `src/map3d/bau/fusionsreaktor.ts`. **In Karten-Phase 12.5 übernehmen, nicht neu bauen.** Vom Spieler freigegeben (22.12.). Fern rund 30 k, nah rund 208 k Dreiecke. Steht auf der Karte, sobald der Knoten `fusion` gebaut ist (Epoche 9). Offen: auf einem echten Handy noch nicht gemessen.
+
+### Bitte auf dem Handy testen (Fusionsreaktor, in der 3D-Ansicht, auf der Karte erst mit Epoche 9)
+1. Läuft das Drehen und Heranzoomen flüssig?
+2. Bewegt sich der Plasmaring, ohne zu flackern?
+3. Kann man durch die Glastüren ins Foyer und durch die Fenster in die Leitwarte sehen?
+4. Drehen sich hinten die drei Lüfter?
+5. Leuchten nachts Plasma und Lichtlinien?
+
 ### Bitte auf dem Handy testen (Holzturm)
 1. Urzeit mit `?bau=1`, Turm in der Kernmauer gebaut: Sieht er von nah so aus wie in der 3D-Ansicht?
 2. Ruckelt es beim ersten Heranzoomen oder mit mehreren Türmen im Bild?
