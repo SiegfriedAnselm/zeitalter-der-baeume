@@ -2090,3 +2090,13 @@ Bisher von Gemini gebaut (Claude hat geprüft), wird ersetzt; Vergleichsbilder `
 4. Rollen beim Pfeilmacher die Pfeile bis in den Trog?
 5. Erkennst du Weberei und Webstube, Bogenbauer und Pfeilmacher schon von weitem?
 6. Ruckelt es, wenn du nah an die Weberei heranzoomst?
+
+- **Platten und Salz der Bronzezeit ✅ (0.14.44, Gruppe 3.5):** `s_platemill` (`plattenwerk.ts`), `s_pickling` (`poekelei.ts`), `s_saltworks` (`salzsiederei.ts`), alle in `src/map3d/bau/`. Vom Spieler freigegeben (22.12.). Gemeinsame Teile in `salz.ts`, dazu in `fliessen.ts` Wasser mit Anfang und Ende und wachsende Salzkruste. Fern rund 6,8 / 4,8 / 5,5k, nah rund 49 / 53 / 101k Dreiecke. Damit sind die Grundgebäude der Bronzezeit komplett. Offen: Menschen erst mit Phase 6.9, bis dahin laufen Presse, Hängebahn und Schöpfbaum von selbst; auf einem echten Handy nicht gemessen; Sim nicht gelaufen, weil nur die Karte geändert wurde.
+
+### Bitte auf dem Handy testen (Platten und Salz, ab der Bronzezeit sichtbar)
+1. „Neu (Probe)“: Passen die drei Gebäude in der Größe zu den Nachbarn?
+2. Senkt sich im Plattenwerk die Presse, und rollt die fertige Platte ins Haus?
+3. Rieselt in der Pökelei das Salz auf den Schinken, und taucht er in die Lake?
+4. Füllt sich in der Salzsiederei die Pfanne, dampft sie, und schiebt der Rechen das Salz heraus?
+5. Erkennst du Pökelei und Salzsiederei schon von weitem?
+6. Ruckelt es, wenn du nah an die Salzsiederei heranzoomst?
