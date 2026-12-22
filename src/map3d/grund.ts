@@ -136,10 +136,12 @@ const HALL_R = mapSlots.find((x) => x.id === 'k_hall')?.size ?? 6;
 const S = MAP_R / 112;
 const angleOf = (x: number, z: number) => ((Math.atan2(x, -z) * 180) / Math.PI + 360) % 360;
 
-// Vorberechnete Platz-Positionen für schnelles Abflachen der Bodenwellen unter Gebäuden (inkl. freiem Hof/Platz)
+// Vorberechnete Platz-Positionen für schnelles Abflachen der Bodenwellen unter Gebäuden (inkl. freiem Hof/Platz).
+// `flat` reicht eine Zelle des Geländegitters weiter: Sonst zieht der nächste Gitterpunkt das Gras über den Hof.
+const TERRAIN_CELL = (720 * S) / 300;
 const flatSlots = mapSlots.map((s) => {
   const p = polar(s.angle, s.radius);
-  return { x: p.x, z: p.z, r: s.size + (s.free ?? 0) + 1.8 };
+  return { x: p.x, z: p.z, r: s.size + (s.free ?? 0) + 1.8, flat: s.size + (s.free ?? 0) + TERRAIN_CELL };
 });
 
 /**
@@ -163,11 +165,11 @@ function waveMask(x: number, z: number, d: number, rd: number): number {
     const s = flatSlots[i];
     const dx = x - s.x;
     const dz = z - s.z;
-    const rr = s.r + 3.2;
+    const rr = s.flat + 3.2;
     if (dx * dx + dz * dz < rr * rr) {
       const dist = Math.hypot(dx, dz);
-      if (dist <= s.r) return 0;
-      mask = Math.min(mask, (dist - s.r) / 3.2);
+      if (dist <= s.flat) return 0;
+      mask = Math.min(mask, (dist - s.flat) / 3.2);
     }
   }
   return mask;

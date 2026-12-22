@@ -1828,13 +1828,15 @@ Rest der Phase (Punkte 2, 3, 6); Gemini/Antigravity hat gebaut (2 Runden), Claud
 4. Kathedrale von der Seite: Wirkt sie nicht mehr zusammengedrückt?
 5. Läuft die Karte noch flüssig?
 
-## Phase 6.6 Rest – Gebäude der Epochen 1–6 in 14 Läufen (ab 0.14.13, nur `?bau=1`, Spielstand bleibt v31)
+## Phase 6.6 – Gebäude der Epochen 1–6 (ab 0.14.13, nur `?bau=1`, Spielstand bleibt v31)
 
-Gemini baut je Lauf, Claude prüft; je Lauf ein Commit. Vergleichsbilder `docs/probe-bau/lauf-<n>.png` (Vorlage | KI-Modell | neu).
+**Umstellung am 22.12.2026 (Spieler): Claude baut ab jetzt alle Gebäude, auch Geminis fertige noch einmal.** Reihenfolge, Gruppen, Qualität und Stand: `docs/GEBAEUDE-BAU.md`. Die 14 Gemini-Läufe enden nach Lauf 2, die Nachbesserung „1+2 nach“ entfällt. **Nächster Schritt:** die 17 Urzeit-Gebäude aus Lauf 1 und 2 neu (Gruppen 1.1–1.5), sobald der Spieler das Startwort gibt. Vorher bitte Windmühle und Tempel auf dem Handy testen.
+
+Bisher von Gemini gebaut (Claude hat geprüft), wird ersetzt; Vergleichsbilder `docs/probe-bau/lauf-<n>.png`:
 
 - **Lauf 1 ✅ (0.14.13) E1 Kern und Militär:** Lagerfeuer, Wohnhaus (Fellkuppel), Rathaus (Schilfdach-Versammlungshaus), Kaserne (zwei Fell-Langhütten, Palisade, Speergestelle), Schießhaus (Wurfunterstand, Strohziele), Lager der Krieger (drei Tipis). Neue Gebäude in `src/map3d/bau/e1.ts`, Urzeit-Bauteile in `kit.ts`, Effekte `addCampfireFlames`, `addFireSparks`, `addRisingSmoke`; Lager bekommen im `?bau=1`-Pfad ihre Waren davor. Fotos: `LAUF=<n> npx tsx scripts/shots.ts .tmp/probe-bau karte-bau`. 1 Korrekturrunde (firePit-Standard, Feuerlicht, Flammenkegel). Je Gebäude 3–6 k Dreiecke.
 - **Lauf 2 ✅ (0.14.14) E1 Lager und Rohstoffe:** Werkzeuglager, Holzlager, Vorratsgrube, Steinlager, Schilflager, Waffenkammer, Werkplatz, Jagdgrund, Sammelplatz, Steinsammler, Schilfsammler (alle in `e1.ts`, 1,5–5,7 k Dreiecke). Lager lassen vorn Platz für die Waren. Ein Abbruch (Gemini-Kontingent), danach ab Stand fortgesetzt; keine Korrekturrunde nötig.
-- **Windmühle ✅ (0.14.15, von Claude gebaut, außerhalb der Läufe):** `s_windmill` in `src/map3d/bau/windmuehle.ts`. **Im Gemini-Lauf für Epoche 5 auslassen.** Qualität vom Spieler freigegeben (22.12.) und Maßstab für Nahansichten. Zwei Detailstufen über `src/map3d/bau/detail.ts` (`DetailModel`): fern rund 16 k, nah rund 86 k Dreiecke, Umschalten bei etwa 70–75 m; die volle Fassung entsteht erst beim ersten Heranzoomen. Offen: Waldbäume verdecken auf der Karte den Mühlenfuß; auf einem echten Handy noch nicht gemessen.
+- **Windmühle ✅ (0.14.15, von Claude gebaut, außerhalb der Läufe):** `s_windmill` in `src/map3d/bau/windmuehle.ts`. Qualität vom Spieler freigegeben (22.12.) und Maßstab für Nahansichten. Zwei Detailstufen über `src/map3d/bau/detail.ts` (`DetailModel`): fern rund 16 k, nah rund 86 k Dreiecke, Umschalten bei etwa 70–75 m; die volle Fassung entsteht erst beim ersten Heranzoomen. Offen: Waldbäume verdecken auf der Karte den Mühlenfuß; auf einem echten Handy noch nicht gemessen.
 - **Bekannt:** Zeichenaufrufe der Karte steigen je Gebäude um 3–7 (E1 mit 19 Gebäuden: Kern 37 → 87, Ring 61 → 97); bei den späteren Läufen im Auge behalten, ggf. gleiche Materialien über Gebäude hinweg zusammenfassen. Steinsammler und Holzlager liegen etwas weiter von der Vorlage weg (Haufen wirken klumpig, Holzstapel hell).
 
 ### Bitte auf dem Handy testen (Lauf 1)
@@ -1869,7 +1871,7 @@ Gemini baut je Lauf, Claude prüft; je Lauf ein Commit. Vergleichsbilder `docs/p
 4. Drehen sich die Flügel gleichmäßig weiter?
 5. Leuchten nachts Fenster und Laterne?
 
-- **Sternwarte ✅ (0.14.16, von Claude gebaut, außerhalb der Läufe):** `k_observatory` in `src/map3d/bau/sternwarte.ts`. **Im Gemini-Lauf für Epoche 6 auslassen.** Vom Spieler freigegeben (22.12.). Fern rund 23 k, nah rund 142 k Dreiecke. Der Knoten `observatory` fehlt im Spiel noch: Mit `?bau=1` zeigt die Karte geplante Gebäude mit Code-Modell ab ihrer Epoche. Offen: auf einem echten Handy noch nicht gemessen.
+- **Sternwarte ✅ (0.14.16, von Claude gebaut, außerhalb der Läufe):** `k_observatory` in `src/map3d/bau/sternwarte.ts`. Vom Spieler freigegeben (22.12.). Fern rund 23 k, nah rund 142 k Dreiecke. Der Knoten `observatory` fehlt im Spiel noch: Mit `?bau=1` zeigt die Karte geplante Gebäude mit Code-Modell ab ihrer Epoche. Offen: auf einem echten Handy noch nicht gemessen.
 - **Lokwerk ✅ (0.14.17, von Claude gebaut, außerhalb der Läufe):** `r_locoworks` in `src/map3d/bau/lokwerk.ts`, vom Spieler freigegeben (22.12.). **In Karten-Phase 11.5 übernehmen, nicht neu bauen**; mit `?bau=1` zeigt die Karte es wie die Sternwarte ab seiner Epoche, auch solange der Knoten `locoworks` fehlt. Fern rund 18 k, nah rund 174 k Dreiecke (doppelt so viel wie die Windmühle). Offen: auf einem echten Handy noch nicht gemessen, geht erst mit Epoche 7.
 - **Holzturm ✅ (0.14.18, von Claude gebaut, außerhalb der Läufe):** `tw_wood` Stufe 1 in `src/map3d/bau/holzturm.ts`. **Beim Bau der Türme auslassen.** Türme laufen in `main.ts` über `layout.towers` (Abzweig `bauTower`), nicht über `buildBauSlot`. Fern rund 2,3 k Dreiecke (bis zu 36 Türme), nah rund 176 k, Umschalten bei 55 m. Offen: **Palisadenwall ist viel dunkler als der Turm und soll beim Bau der Mauern heller werden** (Spieler, 22.12., siehe `UMBAU-PLAN.md` Phase 6.6 Punkt 4); höhere Stufen des Holzturms zeigen noch das alte Modell; auf einem echten Handy noch nicht gemessen.
 
@@ -1889,8 +1891,8 @@ Gemini baut je Lauf, Claude prüft; je Lauf ein Commit. Vergleichsbilder `docs/p
 4. Drehen sich hinten die drei Lüfter?
 5. Leuchten nachts Plasma und Lichtlinien?
 
-- **Manaquelle ✅ (0.14.22, von Claude gebaut, außerhalb der Läufe):** `r_mana` in `src/map3d/bau/manaquelle.ts`, Effekte (Mana-Wasser, Kristalle, Nebel, Lichtteilchen) wiederverwendbar in `src/map3d/bau/mystik.ts`. **In Phase 13.5 auslassen.** Vom Spieler freigegeben (22.12.). Steht mit `?bau=1` ab Epoche 10 auf ihrem Platz, im normalen Spiel also erst, wenn Epoche 10 erreichbar ist (Phase 13); bis dahin nichts auf dem Handy zu testen. Fern rund 19 k, nah rund 133 k Dreiecke. Offen: auf einem echten Handy noch nicht gemessen; Blitze, Portale, Wolken und Lichtstrahlen aus Prompt 10 fehlen in `mystik.ts` noch.
-- **Tempel ✅ (0.14.21, von Claude gebaut, außerhalb der Läufe):** `k_temple` in `src/map3d/bau/tempel.ts`, Tempelhof im freien Ring. **Im Gemini-Lauf für Epoche 4 auslassen.** Vom Spieler freigegeben (22.12.). Fern rund 23 k, nah rund 260 k Dreiecke. Offen: auf einem echten Handy noch nicht gemessen; Schrein und Priesterhaus sind noch nicht neu gebaut.
+- **Manaquelle ✅ (0.14.23, von Claude gebaut, außerhalb der Läufe):** `r_mana` in `src/map3d/bau/manaquelle.ts`, Effekte (Mana-Wasser, Kristalle, Nebel, Lichtteilchen) wiederverwendbar in `src/map3d/bau/mystik.ts`. Vom Spieler freigegeben (22.12.). Steht mit `?bau=1` ab Epoche 10 auf ihrem Platz, im normalen Spiel also erst, wenn Epoche 10 erreichbar ist (Phase 13); bis dahin nichts auf dem Handy zu testen. Fern rund 19 k, nah rund 133 k Dreiecke. Offen: auf einem echten Handy noch nicht gemessen; Blitze, Portale, Wolken und Lichtstrahlen aus Prompt 10 fehlen in `mystik.ts` noch.
+- **Tempel ✅ (0.14.21, von Claude gebaut, außerhalb der Läufe):** `k_temple` in `src/map3d/bau/tempel.ts`, Tempelhof im freien Ring. Vom Spieler freigegeben (22.12.). Fern rund 23 k, nah rund 260 k Dreiecke. Offen: auf einem echten Handy noch nicht gemessen; Schrein und Priesterhaus sind noch nicht neu gebaut.
 
 ### Bitte auf dem Handy testen (Tempel)
 1. Epoche 4 mit `?bau=1`, Tempel gebaut: Sieht er von nah so aus wie in der 3D-Ansicht?
@@ -1906,7 +1908,7 @@ Gemini baut je Lauf, Claude prüft; je Lauf ein Commit. Vergleichsbilder `docs/p
 4. Lässt sich der Turm weiter antippen?
 5. Weht ab Level 5 der Wimpel an der Dachspitze?
 
-- **Bibliothek ✅ (0.14.20, von Claude gebaut, außerhalb der Läufe):** `k_library` in `src/map3d/bau/bibliothek.ts`. **Im Gemini-Lauf für Epoche 3 auslassen.** Vom Spieler freigegeben (22.12.). Fern rund 20 k, nah rund 113 k Dreiecke, Umschaltung bei 60 m. Offen: auf einem echten Handy noch nicht gemessen.
+- **Bibliothek ✅ (0.14.20, von Claude gebaut, außerhalb der Läufe):** `k_library` in `src/map3d/bau/bibliothek.ts`. Vom Spieler freigegeben (22.12.). Fern rund 20 k, nah rund 113 k Dreiecke, Umschaltung bei 60 m. Offen: auf einem echten Handy noch nicht gemessen.
 
 ### Bitte auf dem Handy testen (Bibliothek)
 1. Epoche 3 mit `?bau=1` und gebauter Bibliothek: Steht sie im Kern, mit den Säulen zum Hauptgebäude?
@@ -1914,3 +1916,13 @@ Gemini baut je Lauf, Claude prüft; je Lauf ein Commit. Vergleichsbilder `docs/p
 3. Ruckelt es beim ersten Heranzoomen?
 4. Wehen die beiden Wimpel ruhig, auch beim Umschalten zwischen nah und fern?
 5. Leuchten nachts Fenster und Feuerbecken?
+
+- **Töpferei ✅ (0.14.22, von Claude gebaut, außerhalb der Läufe):** `s_pottery` in `src/map3d/bau/toepferei.ts`. Vom Spieler freigegeben (22.12.). Fern unter 16 k, nah rund 148 k Dreiecke, Umschaltung bei 60 m. Dazu bleiben alle Bauplätze eine Gitterzelle weiter eben (`flat` in `grund.ts`), weil das Gras sonst bis zu 26 cm über den Rand der Höfe zog. Offen: auf einem echten Handy noch nicht gemessen.
+
+### Bitte auf dem Handy testen (Töpferei)
+1. Epoche 2 mit `?bau=1` und gebauter Töpferei: Sieht sie von nah so aus wie in der 3D-Ansicht?
+2. Ruckelt es beim ersten Heranzoomen?
+3. Fällt der Wechsel zwischen einfacher und voller Fassung auf?
+4. Dreht sich die Töpferscheibe, und steigt Rauch aus dem Ofen?
+5. Leuchtet nachts das Feuer im Ofen?
+6. Liegt auch bei den anderen Gebäuden der Erdboden frei, ohne Gras darüber?

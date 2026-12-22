@@ -1,28 +1,28 @@
-# Eigene Prompts für die aufwendigsten Gebäude
+# Beschreibungen der aufwendigsten Gebäude
 
-Jede Datei ist ein fertiger Prompt für die Claude CLI auf dem Mac. Claude schreibt daraus den Bauauftrag, startet Gemini (agy) selbst und prüft das Ergebnis. Es läuft immer nur ein Prompt auf einmal und jeder erst nach deinem Go.
+Jede Datei beschreibt ein Gebäude: Größe, Aussehen, Bewegung und was auf den Fotos zu prüfen ist. **Claude baut sie selbst** nach `docs/GEBAEUDE-BAU.md` (Entscheidung des Spielers, 22.12.2026); dort stehen auch Reihenfolge, Qualität und Ablauf. Der Spieler muss keine Prompts mehr starten, er gibt nur das Startwort.
 
 | Nr. | Gebäude | Wann |
 |---|---|---|
-| (fertig) | Dom (`prompt-claude-cli-6.6-dom-neu.md`) | jetzt, 6.6 |
-| 01 | Hauptgebäude, Stufen E1–6 | Rest 6.6 |
-| 01b | Hauptgebäude, Stufen E7–10 | jederzeit nach 01 |
-| 02 | Kathedrale (E5) | Rest 6.6 |
+| – | Dom | mit Epoche 6 neu (Gemini-Modell steht, wird ersetzt; Beschreibung in `PROGRESS.md`, 0.14.8) |
+| 01 | Hauptgebäude, Stufen E1–6 | je Stufe mit ihrer Epoche neu (Gemini-Modelle stehen, werden ersetzt) |
+| 01b | Hauptgebäude, Stufen E7–10 | 7–8 in 11.5, 9 in 12.5, 10 in 13.5 |
+| 02 | Kathedrale | Stufe 1 mit Epoche 5 neu (Gemini-Modell steht, wird ersetzt), Stufe 2 in 11.5, Stufe 3 in 13.5 |
 | 03 | Palast (E7) | 11.5 |
 | 04 | Turm der Winde (E8) | 11.5 |
 | 05 | Weltraumlift (E9) | 12.5 |
-| 10 | Effekt-Baukasten Mystik (Nebel, Dampf, Glut, Licht, Blitze) | vor allem aus E10, darf auch früher |
+| 10 | Effekt-Baukasten Mystik (Nebel, Dampf, Glut, Licht, Blitze) | 13.5, vor allem anderen; darf auch früher |
 | 11 | Himmelspforte | 13.5, nach 10 |
 | 12 | Höllentor | 13.5, nach 10 |
 | 13 | Sanktum (Kathedrale E10) | 13.5, nach 02 und 10 |
 | 14 | Höllenschlund | 13.5, nach 12 |
 | 15 | Ritualkreis | 13.5 |
-| 16 | Manaquelle | 13.5 |
+| 16 | Manaquelle | von Claude gebaut und freigegeben (PR 55), nicht neu bauen |
 | 17 | Ley-Brunnen (4×) mit Ley-Linien | 13.5 |
 | 18 | Schattenkessel | 13.5 |
 | 19 | Alchemistenlabor | 13.5 |
 | 20 | Lichtkammer | 13.5, nach 11 |
 | 21 | Türme E10 (Kathedralturm, Höllenschlund-Turm, Runenturm, Bannturm) | 13.5, nach Phase 13 |
-| 22 | Neun E10-Werkstätten (ein Lauf, erst Probe) | 13.5, zuletzt |
+| 22 | Neun E10-Werkstätten (erst Probe) | 13.5, zuletzt |
 
-Alles, was nicht in dieser Liste steht, baut Gemini im normalen Lauf der jeweiligen Epoche. Die Gebäude aus E10 (ab 11) gibt es im Spiel erst nach Phase 13.
+Die Gebäude aus E10 (ab 11) gibt es im Spiel erst nach Phase 13.
