@@ -2061,3 +2061,12 @@ Bisher von Gemini gebaut (Claude hat geprüft), wird ersetzt; Vergleichsbilder `
 4. Leuchten nachts Feuerbecken und Fenster?
 5. Ruckelt es, wenn du nah an den Palast heranzoomst?
 6. Lassen sich alle vier weiter antippen?
+
+- **Weiden der Bronzezeit ✅ (0.14.41, Gruppe 3.2):** `r_pasture` (`schafhirte.ts`), `r_cattle` (`viehweide.ts`), `r_oxen` (`ochsenzucht.ts`), `r_chickens` (`huehnerhof.ts`), `r_flax` (`flachsfeld.ts`), alle in `src/map3d/bau/`. Vom Spieler freigegeben (22.12.). Gemeinsame Teile in `weide.ts`. Feld und Pferch wachsen zum ersten Mal: drei Äcker und zwei Koppeln (`mapPlots` in `src/data/map.ts`, `flur.ts`). Fern rund 11,0 / 9,9 / 9,1 / 5,0 / 8,0k, nah rund 150 / 86 / 61 / 62 / 176k Dreiecke. Offen: Tiere erst mit Phase 6.8; ab Epoche 7 stehen Fabriken auf den drei Äckern, eine Land-Gruppe davor legt Ersatz an; auf einem echten Handy nicht gemessen; Sim nicht gelaufen, weil nur die Karte geändert wurde.
+
+### Bitte auf dem Handy testen (Weiden der Bronzezeit, ab der Bronzezeit sichtbar)
+1. „Neu (Probe)“: Passen die fünf Höfe in der Größe zu den Nachbarn?
+2. Sind Feld und Pferch jetzt groß genug?
+3. Wogen Korn und Flachs im Wind, schwingt der Buttersack, dreht sich der Wetterhahn?
+4. Öffnet ein Tipp auf Acker oder Koppel das Feld oder den Pferch?
+5. Ruckelt es, wenn du nah an Flachsfeld oder Äcker heranzoomst?
