@@ -35,7 +35,7 @@ Handy-Incremental-Spiel nur aus radialen Skillbäumen, mit **10 Epochen** (1 Urz
 
 **Tests** `tests/*.test.ts` (Vitest, `fixture.ts`, `map-ids.json`). **Skripte** `scripts/`: `sim.ts` (`npm run sim`), `shots.ts` (UI-Rauchtest, `npx tsx scripts/shots.ts <ordner> [szenario]`, `LIGHT=1` für hell), `pwa-check.ts`, `icons.ts`, `karte-doc.ts`. Temporäres nach `.tmp/` (gitignoriert).
 
-**Dokumente:** `docs/` Designentscheidungen, Produktionsketten, Armee-Strategie, `REZEPTE.md` (alle Güter E1–10), `KARTE.md`, `spieltest-0.8.0/` (Notizen und Bilder des Spielers), `archiv/` (Plan Runde 2, Meilensteine Runde 1 in `MEILENSTEINE-Runde1.md`). Im Hauptordner: `UMBAU-PLAN.md`, `SPIELDESIGN.md`, `VERFLECHTUNG.md`, `PROGRESS.md`, `ENTSCHEIDUNGEN.md`, `PROJEKTWISSEN.md`.
+**Dokumente:** `docs/` Designentscheidungen, Produktionsketten, Armee-Strategie, `REZEPTE.md` (alle Güter E1–10), `KARTE.md`, **`GEBAEUDE-BAU.md` (wer baut welches Gebäude wann, Qualität, Stand)**, `prompts-aufwendig/` (Beschreibungen aufwendiger Gebäude), `spieltest-0.8.0/` (Notizen und Bilder des Spielers), `archiv/` (Plan Runde 2, Meilensteine Runde 1 in `MEILENSTEINE-Runde1.md`). Im Hauptordner: `UMBAU-PLAN.md`, `SPIELDESIGN.md`, `VERFLECHTUNG.md`, `PROGRESS.md`, `ENTSCHEIDUNGEN.md`, `PROJEKTWISSEN.md`.
 
 ## 3. Ablauf jeder Phase
 
@@ -51,7 +51,7 @@ Handy-Incremental-Spiel nur aus radialen Skillbäumen, mit **10 Epochen** (1 Urz
 ## 4. Feste Regeln
 
 - Phasen aus `UMBAU-PLAN.md` der Reihe nach, je Auftrag eine, ohne Rückfragen.
-- **Karten-Phasen 6.5–6.9 (in 6.11 der Karten-Teil), 11.5, 12.5 und 13.5 baut Gemini** (Bau-Rolle in `GEMINI.md`, Bauauftrag `.tmp/gemini-bau.md`, Stop-Hook ist dann aus). Claude legt den Bauauftrag an, prüft danach selbst (Tests, Build, Sim unverändert, Fotos hell/dunkel, Grenzen aus `UMBAU-PLAN.md` „Für 6.5–6.9“ eingehalten), gibt Fehler als Liste an Gemini zurück und macht bei OK Schritt 6–8; danach `.tmp/gemini-bau.md` löschen.
+- **Alle Gebäude der 3D-Karte (Phasen 6.6, 11.5, 12.5, 13.5) baut Claude selbst** (Spieler, 22.12.2026), nicht Gemini. Reihenfolge, Gruppen, Qualität und Ablauf stehen in `docs/GEBAEUDE-BAU.md`; Start erst auf das Wort des Spielers. Wer 6.7–6.9 und den Karten-Teil von 6.11 baut, steht in `UMBAU-PLAN.md` nach Phase 6.11.
 - Nie committete Arbeit verwerfen. Nichts außerhalb des Projektordners anfassen, außer dem Push nach origin nichts veröffentlichen.
 - Steckt etwas fest: in `PROGRESS.md` beschreiben, committen, Rest der Phase fertig machen.
 - Texte im Spiel auf **Deutsch**, Code und Bezeichner auf Englisch.
