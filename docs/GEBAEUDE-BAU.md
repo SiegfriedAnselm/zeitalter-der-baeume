@@ -53,6 +53,9 @@ Plätze, Größen und `free` in `src/data/map.ts` bleiben, ebenso Engine, Spiels
 | 1 | Vorratsgrube | `s_granary` | `vorratsgrube.ts` | ✅ 0.14.30 |
 | 1 | Werkplatz | `s_workbench` | `werkplatz.ts` | ✅ 0.14.30 |
 | 1 | Steinsammler | `r_stones` | `steinsammler.ts` | ✅ 0.14.30 |
+| 1 | Jagdgrund | `r_hunt` | `jagdgrund.ts` | ✅ 0.14.32 |
+| 1 | Sammelplatz | `r_bushes` | `sammelplatz.ts` | ✅ 0.14.32 |
+| 1 | Schilfsammler | `r_reeds` | `schilfsammler.ts` | ✅ 0.14.32 |
 | 2 | Töpferei | `s_pottery` | `toepferei.ts` | ✅ 0.14.22 |
 | 3 | Bibliothek | `k_library` | `bibliothek.ts` | ✅ 0.14.20 |
 | 4 | Tempel | `k_temple` | `tempel.ts` | ✅ 0.14.21 |
@@ -74,7 +77,7 @@ Jede Gruppe ist ein Thread. Innerhalb einer Epoche von oben nach unten. Alle Geb
 | 1.2 Krieger ✅ | Kaserne `k_barracks`, Schießhaus `k_range`, Lager der Krieger `k_camp` |
 | 1.3 Lager ✅ | Werkzeuglager `s_toolstore`, Holzlager `s_woodstore`, Steinlager `s_stonestore`, Schilflager `s_reedstore`, Waffenkammer `s_armorystore` |
 | 1.4 Werkplatz ✅ | Vorratsgrube `s_granary`, Werkplatz `s_workbench`, Steinsammler `r_stones` |
-| 1.5 Sammeln | Jagdgrund `r_hunt`, Sammelplatz `r_bushes`, Schilfsammler `r_reeds` |
+| 1.5 Sammeln ✅ | Jagdgrund `r_hunt`, Sammelplatz `r_bushes`, Schilfsammler `r_reeds` |
 | 1.6 Abschluss | Holzfällerplatz `r_lumber`, Hauptgebäude Stufe 1 `k_hall`, **Palisadenwall mit Toren** |
 
 1.1 bis 1.5 sind die 17 Urzeit-Gebäude. Der Palisadenwall wird **heller und passt zum Holzturm** (Spieler, 22.12.; Farben `BARK`, `PEELED`, `FRESH` in `urzeit.ts`); der Turm bleibt, wie er ist.
@@ -85,9 +88,9 @@ Jede Gruppe ist ein Thread. Innerhalb einer Epoche von oben nach unten. Alle Geb
 
 **Stand 1.3:** Alle fünf Lager (`werkzeuglager.ts`, `holzlager.ts`, `steinlager.ts`, `schilflager.ts`, `waffenkammer.ts`) sind fertig und vom Spieler freigegeben (22.12., 0.14.29). Sie zeigen ihren Füllstand selbst.
 
-**Stand 1.4:** Vorratsgrube (`vorratsgrube.ts`, Füllstand in der Grube), Werkplatz (`werkplatz.ts`) und Steinsammler (`steinsammler.ts`) sind fertig und vom Spieler freigegeben (22.12., 0.14.30). Als Nächstes: 1.5 Sammeln.
+**Stand 1.4:** Vorratsgrube (`vorratsgrube.ts`, Füllstand in der Grube), Werkplatz (`werkplatz.ts`) und Steinsammler (`steinsammler.ts`) sind fertig und vom Spieler freigegeben (22.12., 0.14.30).
 
-**Stand 1.5:** Jagdgrund (`jagdgrund.ts`), Sammelplatz (`sammelplatz.ts`) und Schilfsammler (`schilfsammler.ts`, Steg und Boot im echten Fluss) sind gebaut und warten auf die Freigabe des Spielers.
+**Stand 1.5:** Jagdgrund (`jagdgrund.ts`), Sammelplatz (`sammelplatz.ts`) und Schilfsammler (`schilfsammler.ts`, Steg und Boot im echten Fluss) sind fertig und vom Spieler freigegeben (22.12., 0.14.32). Boote brauchen einen Innenboden über der Wasserlinie, sonst steht der Fluss darin. Als Nächstes: 1.6 Abschluss.
 
 ### Epoche 2 – Jungsteinzeit
 | Gruppe | Gebäude |
