@@ -9,7 +9,7 @@ import { BauKit } from './kit';
 import { createBauMaterials, loadBauAssets, type BauAssets, type BauMaterialMap } from './materials';
 
 export { loadBauAssets, type BauAssets } from './materials';
-export { BAU_PROBE_SPECS, type BauBuildingId, type BauPlazaContext } from './buildings';
+export { BAU_PROBE_SPECS, EARTH_YARDS, type BauBuildingId, type BauPlazaContext } from './buildings';
 
 export interface BauSystem {
   assets: BauAssets;

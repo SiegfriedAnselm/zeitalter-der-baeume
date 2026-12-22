@@ -44,7 +44,7 @@ function buildPit(t: UrzeitBuilder) {
   b.within(frame(PIT), () => {
     // Profil von innen nach außen: Boden, Wand, Kamm, Hang
     const prof = [[0.001, 0.09], [0.86, 0.09], [0.93, 0.24], [1, H * 0.9], [1.1, H], [1.28, H * 0.55], [1.52, 0.0]];
-    b.grid(m.stone, range(0, TAU, hi ? 48 : 12), prof.map((_, i) => i), (a, i) => {
+    b.grid(m.parts.mound, range(0, TAU, hi ? 48 : 12), prof.map((_, i) => i), (a, i) => {
       const [k, y] = prof[i], n = soft(Math.sin(a) * 3 + 20, Math.cos(a) * 3 + i + 20, 372), kk = i > 2 ? k + (n - 0.5) * 0.12 : k;
       return { p: v3(Math.sin(a) * W * kk, y * (i > 2 ? 0.8 + n * 0.45 : 1), Math.cos(a) * D * kk), uv: [a * 1.2, k * 1.5], c: i < 2 ? dark : i === 2 ? dark.clone().lerp(earth, 0.4) : earth.clone().lerp(clod, n) };
     }, { closed: true, flip: true });

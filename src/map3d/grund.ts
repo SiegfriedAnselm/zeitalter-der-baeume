@@ -16,6 +16,7 @@ import {
   type WallMaterial,
 } from '../data/map';
 import { sunTimes } from '../ui/daylight';
+import { landUniforms } from './boden';
 import type { MapLayout } from './layout';
 import { live, type Anim, type ColorPalette } from './models';
 
@@ -395,6 +396,9 @@ export async function loadGrundAssets(renderer: THREE.WebGLRenderer, lowPower: b
     loadTex(`${base}reeds.webp`, true, false),
   ]);
 
+  landUniforms.uLandDirt.value = dirt.diff;
+  landUniforms.uLandSand.value = sand.diff;
+
   const splatSize = lowPower ? 512 : 1024;
   const splatCanvas = document.createElement('canvas');
   splatCanvas.width = splatSize;
@@ -448,6 +452,7 @@ export function updateSplatMask(
   assets: GrundAssets,
   layout: MapLayout,
   bauYardSlots?: ReadonlySet<string>,
+  earthYards?: ReadonlySet<string>,
 ): void {
   const key = splatKey(layout, bauYardSlots);
   if (splatDone.get(assets) === key) return;
@@ -647,6 +652,16 @@ export function updateSplatMask(
         radial(dCtx, p.x, p.z, outerR * 0.62, outerR * 1.06, 0.42);
         radial(sCtx, p.x, p.z, outerR * 0.56, outerR * 0.98, 0.22);
         radial(aCtx, p.x, p.z, s.def.size * 0.66, outerR * 1.02, 0.48);
+      } else if (bauYardSlots?.has(s.def.id) && earthYards?.has(s.def.id)) {
+        // Gebäude mit eigenem Erdhof: ringsum unregelmäßig abgetreten, damit der Hof ohne Kreiskante ins Gras übergeht
+        const R = s.def.size + (s.def.free ?? 0) * 0.6;
+        radial(dCtx, p.x, p.z, R * 0.7, R * 1.3, 0.72);
+        for (let i = 0; i < 9; i++) {
+          const h = (k: number) => { const v = Math.sin(s.def.angle * 12.9898 + s.def.radius * 4.1414 + i * 78.233 + k * 37.719) * 43758.5453; return v - Math.floor(v); };
+          const a = ((i + h(1) * 0.9) / 9) * Math.PI * 2, d = R * (0.78 + h(2) * 0.36), r = R * (0.24 + h(3) * 0.26);
+          radial(dCtx, p.x + Math.sin(a) * d, p.z + Math.cos(a) * d, r * 0.25, r * 1.25, 0.5 + h(4) * 0.35);
+        }
+        radial(aCtx, p.x, p.z, R * 0.3, R * 1.05, 0.2);
       } else {
         radial(dCtx, p.x, p.z, s.def.size * 0.65, s.def.size * 1.42, 0.72);
         radial(sCtx, p.x, p.z, s.def.size * 0.45, s.def.size * 1.05, 0.36);

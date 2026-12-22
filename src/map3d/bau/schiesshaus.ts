@@ -110,7 +110,7 @@ function buildBank(t: UrzeitBuilder) {
     const a = lerp(a0, a1, k), end = Math.pow(Math.sin(clamp(k, 0.001, 0.999) * Math.PI), 0.45), n = soft(a * 5, v * 2 + 5, 233) - 0.5;
     return pol(a, r + v * half * (0.55 + 0.45 * end) + n * 0.1, h * end * Math.pow(Math.max(0, 1 - Math.pow(Math.abs(v), 2.6)), 0.8) * (1 + n * 0.35) - 0.02);
   };
-  b.grid(m.stone, range(0, 1, hi ? 40 : 10), hi ? range(-1, 1, 12) : [-1, -0.75, 0, 0.75, 1], (k, v) => {
+  b.grid(m.parts.mound, range(0, 1, hi ? 40 : 10), hi ? range(-1, 1, 12) : [-1, -0.75, 0, 0.75, 1], (k, v) => {
     const p = surf(k, v), n = soft(p.x * 3 + 20, p.z * 3 + 20, 234), green = smoothstep(p.y + n * 0.5, 0.75, 1.25) + 0.6 * smoothstep(v, 0.3, 0.9);
     return { p, uv: [k * 9, v * 1.4], c: new THREE.Color(0xd2ae7c).lerp(new THREE.Color(0xb08c5e), n * 0.8).lerp(new THREE.Color(0x9cbc58), clamp(green, 0, 0.9) * smoothstep(Math.min(k, 1 - k), 0.03, 0.14)) };
   }, { flip: true });

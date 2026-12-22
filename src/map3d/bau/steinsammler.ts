@@ -25,7 +25,7 @@ const onSlope = (x: number, z: number, up = 0) => v3(x, Math.max(0, slope(x, z))
 
 function buildSlope(t: UrzeitBuilder) {
   const { b, m, hi } = t, earth = new THREE.Color(0xbd9566), pale = new THREE.Color(0xdfc194), grass = new THREE.Color(0x86a04c);
-  b.grid(m.stone, range(0, TAU, hi ? 80 : 18), hi ? range(0.001, 1, 18) : [0.001, 0.3, 0.6, 1], (a, k) => {
+  b.grid(m.parts.mound, range(0, TAU, hi ? 80 : 18), hi ? range(0.001, 1, 18) : [0.001, 0.3, 0.6, 1], (a, k) => {
     const x = Math.sin(a) * 5.0 * k, z = -3.0 + Math.cos(a) * 2.75 * k, n = soft(x * 1.6 + 30, z * 1.6 + 30, 353), f = soft(x * 5 + 30, z * 5 + 30, 354);
     return { p: v3(x, slope(x, z) + (hi ? (f - 0.5) * 0.06 * (1 - k) : 0), z), uv: [x * 0.8, z * 0.8], c: earth.clone().lerp(pale, f * 0.7).lerp(grass, smoothstep(n + (z < -3 ? 0.2 : 0), 0.5, 0.72) * 0.9 * (1 - smoothstep(k, 0.85, 1))) };
   }, { closed: true, flip: true });
@@ -56,7 +56,7 @@ function buildSlope(t: UrzeitBuilder) {
 /** Hebelplatz: flache Mulde, Widerlager und Rollhölzer; der Findling mit den Hebeln ist ein eigenes, bewegtes Teil. */
 function buildLeverPit(t: UrzeitBuilder) {
   const { b, m, hi } = t;
-  b.grid(m.stone, range(0, TAU, hi ? 40 : 10), hi ? [0.45, 0.6, 0.75, 0.9, 1] : [0.45, 0.75, 1], (a, k) => ({ p: pol(a, k * 1.15, 0.13 * Math.exp(-Math.pow((k - 0.78) / 0.13, 2)) * (0.6 + 0.8 * soft(Math.sin(a) * 4 + 20, Math.cos(a) * 4 + 20, 355)) + 0.004).add(LEVER), uv: [a * 1.4, k], c: shade(0xa9804f, Math.floor(a * 6), 0.1).lerp(new THREE.Color(0xcba878), smoothstep(k, 0.8, 1)) }), { closed: true, flip: true });
+  b.grid(m.parts.mound, range(0, TAU, hi ? 40 : 10), hi ? [0.45, 0.6, 0.75, 0.9, 1] : [0.45, 0.75, 1], (a, k) => ({ p: pol(a, k * 1.15, 0.13 * Math.exp(-Math.pow((k - 0.78) / 0.13, 2)) * (0.6 + 0.8 * soft(Math.sin(a) * 4 + 20, Math.cos(a) * 4 + 20, 355)) + 0.004).add(LEVER), uv: [a * 1.4, k], c: shade(0xa9804f, Math.floor(a * 6), 0.1).lerp(new THREE.Color(0xcba878), smoothstep(k, 0.8, 1)) }), { closed: true, flip: true });
   for (const s of [-1, 1]) t.pebble(v3(LEVER.x + s * 0.42, 0.13, LEVER.z + 1.0), 0.2, 0.15, 0.17, 21900 + s);
   // Rollhölzer zeigen den Weg zum Schlitten
   for (let i = 0; i < 6; i++) { const z = 1.75 + i * 0.36, x = LEVER.x + i * 0.1; t.log(v3(x - 0.62, 0.095, z), v3(x + 0.62, 0.095, z - 0.1 + hash01(i) * 0.1), 0.085, 0.08, { mat: i % 2 ? m.wood : m.bark, tint: i % 2 ? peeled(21910 + i) : bark(21910 + i), seed: 21910 + i, seg: 12, rings: 4 }); }

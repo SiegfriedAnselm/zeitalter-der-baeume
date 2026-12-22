@@ -28,7 +28,7 @@ function buildBank(t: UrzeitBuilder) {
   const { b, m, hi } = t, earth = new THREE.Color(0xb98f60), pale = new THREE.Color(0xdcbd8c), grass = new THREE.Color(0x86a04c);
   const high = (a: number, k: number) => (0.5 * (1 - smoothstep(k, 0.05, 1)) + (hi ? 0.07 * (soft(Math.sin(a) * 5 + 20, Math.cos(a) * 5 + k * 3 + 20, 321) - 0.5) : 0)) * (1 - 0.85 * smoothstep(Math.cos(a), 0.86, 0.97)) - 0.02 * k;
   const at = (a: number, k: number) => pol(a, lerp(WALL + 0.1, 3.02 + 0.12 * Math.sin(a * 4), k), high(a, k)).add(PIT);
-  b.grid(m.stone, range(0, TAU, hi ? 72 : 16), range(0, 1, hi ? 9 : 2), (a, k) => {
+  b.grid(m.parts.mound, range(0, TAU, hi ? 72 : 16), range(0, 1, hi ? 9 : 2), (a, k) => {
     const n = soft(Math.sin(a) * 7 + 20, Math.cos(a) * 7 + k * 4 + 20, 322);
     return { p: at(a, k), uv: [a * 2.4, k], c: earth.clone().lerp(pale, n * 0.7).lerp(grass, smoothstep(n + 0.45 * Math.sin(k * Math.PI), 0.72, 0.98) * (1 - smoothstep(Math.cos(a), 0.6, 0.9)) * 0.9) };
   }, { closed: true, flip: true });
