@@ -531,6 +531,7 @@ Braucht die Körper aus 6.9 und die Regeln aus 6.10.
 - **Phase 16 – Online-Spielstand** (Anmeldung, Cloud-Speicher; Dienst und Kosten vorher mit dem Spieler klären).
 - **Phase 17 – Prolog, Tutorial und Wiki** (erst wenn der Anfang feststeht): dazu ein vollständiges Wiki (Spieltest 0.8.0).
 - **Phase 18 – App zum Herunterladen** (Capacitor; Entwicklerkonten vorher klären).
+  - **Karte im Hintergrund vorladen** (Spieler, 22.12.2026): Die 3D-Karte wird schon beim Start der App im Hintergrund geladen und aufgebaut, damit sie auf Knopfdruck da ist und nicht erst beim Antippen von „Karte“ lädt. Erst in dieser Phase bauen.
 - **Später:** ~~Kampf selbst steuern auf der 3D-Karte~~ (jetzt Phase 6.10/6.11), Küche mit Spezialmahlzeiten, bezahlte Offline-Boni.
 
 ## 6. Offene Punkte (vor der jeweiligen Phase mit dem Spieler klären, sonst entscheidet die Phase)

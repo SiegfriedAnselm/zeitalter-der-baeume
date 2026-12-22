@@ -1969,6 +1969,15 @@ Bisher von Gemini gebaut (Claude hat geprüft), wird ersetzt; Vergleichsbilder `
 5. Sieht der Platz des Steinsammlers ganz gefüllt aus?
 6. Lassen sich alle drei weiter antippen?
 
+- **Boden der Gebäude passt in die Landschaft ✅ (0.14.31):** Die Höfe aller von Claude gebauten Gebäude nehmen Erde und Kies der Karte (`src/map3d/boden.ts`, `soil`/`mound` in `teile.ts`) statt eigener heller Farben; am Rand wächst Gras hinein, das Gelände ist rundherum unregelmäßig abgetreten (`earthYard`). Regel für alle weiteren Gebäude: `docs/GEBAEUDE-BAU.md`, Abschnitt Qualität. Geprüft auf der Karte nah, fern, nachts und im Sparmodus. Vom Spieler freigegeben (22.12.). Offen: auf einem echten Handy noch nicht angesehen.
+
+### Bitte auf dem Handy testen (Boden)
+1. Stadt von schräg oben mit „Neu (Probe)“: Sind die weißen Flecken weg?
+2. Passt die Erde der Höfe zu den Wegen?
+3. Wächst das Gras am Rand natürlich hinein, auch von nahem?
+4. Sieht es abends und nachts stimmig aus?
+5. Läuft die Karte so flüssig wie vorher?
+
 - **Jagdgrund, Sammelplatz, Schilfsammler ✅ (0.14.32, Gruppe 1.5):** `r_hunt`, `r_bushes`, `r_reeds` in `jagdgrund.ts`, `sammelplatz.ts`, `schilfsammler.ts` (`src/map3d/bau/`), gemeinsame Pflanzen in `natur.ts`, Lage des Flusses in `ufer.ts`. Vom Spieler freigegeben (22.12.). Steg und Boot des Schilfsammlers ragen bis 3 m über den Platz in den echten Fluss (`waterReach`), deshalb hat er immer seine volle Größe. Fern 10,3 / 12,0 / 8,5 k, nah 189 / 185 / 152 k Dreiecke, Umschaltung bei 72 / 68 / 62 m. Offen: auf einem echten Handy nicht gemessen.
 
 ### Bitte auf dem Handy testen (Jagdgrund, Sammelplatz, Schilfsammler)

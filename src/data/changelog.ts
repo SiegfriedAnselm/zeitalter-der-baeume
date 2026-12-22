@@ -12,6 +12,25 @@ export interface ChangelogEntry {
 
 export const changelog: ChangelogEntry[] = [
   {
+    version: '0.14.32',
+    date: '22.12.2026',
+    title: 'Jagdgrund, Sammelplatz und Schilfsammler',
+    points: [
+      'Der Jagdgrund ist jetzt eine Lichtung am Waldrand mit Fallgrube, Hochsitz, Jagdzelt und einem bemalten Findling.',
+      'Am Sammelplatz wachsen Beeren, Nüsse und Äpfel, und Bienen schwirren um ihren hohlen Stamm. Der Schilfsammler liegt mit Steg und Boot direkt am Fluss.',
+      'Du siehst sie, wenn in den Einstellungen „Gebäude auf der Karte“ auf „Neu (Probe)“ steht. Dein Spielstand bleibt erhalten.',
+    ],
+  },
+  {
+    version: '0.14.31',
+    date: '22.12.2026',
+    title: 'Gebäude passen in die Landschaft',
+    points: [
+      'Die neuen Gebäude auf der Karte stehen nicht mehr auf hellen, runden Flecken: Der Boden hat jetzt dieselbe Erde wie die Wege, und am Rand wächst das Gras hinein.',
+      'Du siehst es, wenn in den Einstellungen „Gebäude auf der Karte“ auf „Neu (Probe)“ steht. Dein Spielstand bleibt erhalten.',
+    ],
+  },
+  {
     version: '0.14.30',
     date: '22.12.2026',
     title: 'Vorratsgrube, Werkplatz und Steinsammler',
