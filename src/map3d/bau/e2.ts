@@ -1,12 +1,14 @@
 // Epoche 2 (Jungsteinzeit): Tabelle der Gebäude im Code. Gemeinsame Teile stehen in `jungstein.ts` (Lehmputz, gestuftes Strohdach,
 // Flechtzaun, bemalte Gefäße), `landbau.ts` (Getreide, Furchen, Heu, Tröge), `fels.ts` (Blöcke, Leitern, Reliefs) `ofen.ts` (Ofenmund, Ziegel, Holzkohle, Feuer),
-// `holz.ts` (Bretter, Spaltholz), `leder.ts` (Panzer, Helme, Häute) und `werkhof.ts` (Rahmen für Werkplätze mit Banner und Fackeln); Hauptgebäude Stufe 2 = `langhaus.ts` (über `buildHalle`), sein Baum = `ahnenbaum.ts`.
+// `holz.ts` (Bretter, Spaltholz), `leder.ts` (Panzer, Helme, Häute), `fasern.ts` (Seile, Zöpfe, Netze, Reusen) und `werkhof.ts` (Rahmen für Werkplätze mit Banner und Fackeln); Hauptgebäude Stufe 2 = `langhaus.ts` (über `buildHalle`), sein Baum = `ahnenbaum.ts`.
 import { buildAhnenfeuer } from './ahnenfeuer';
 import { buildBrennofen } from './brennofen';
 import { buildBrunnen } from './brunnen';
 import type { BauProbeSpec } from './buildings';
 import { buildFeld } from './feld';
+import { buildFischer } from './fischer';
 import { buildForsthaus } from './forsthaus';
+import { buildGerberei } from './gerberei';
 import { buildHeilerhuette } from './heilerhuette';
 import { buildKoehlerei } from './koehlerei';
 import { buildLagerhaus } from './lagerhaus';
@@ -14,6 +16,7 @@ import { buildLehmgrube } from './lehmgrube';
 import { buildPferch } from './pferch';
 import { buildRuestmacher } from './ruestmacher';
 import { buildSaegewerk } from './saegewerk';
+import { buildSeilerei } from './seilerei';
 import { buildSpitzenmacher } from './spitzenmacher';
 import { buildSteinbruch } from './steinbruch';
 import { buildSteinmetz } from './steinmetz';
@@ -36,4 +39,7 @@ export const E2_BAU_SPECS: Record<string, BauProbeSpec> = {
   s_sawmill: { id: 'saegewerk', slotId: 's_sawmill', age: 2, build: buildSaegewerk, earthYard: true },
   s_tipmaker: { id: 'spitzenmacher', slotId: 's_tipmaker', age: 2, build: buildSpitzenmacher, earthYard: true },
   s_armorer: { id: 'ruestmacher', slotId: 's_armorer', age: 2, build: buildRuestmacher, earthYard: true },
+  s_ropery: { id: 'seilerei', slotId: 's_ropery', age: 2, build: buildSeilerei, earthYard: true },
+  s_tannery: { id: 'gerberei', slotId: 's_tannery', age: 2, build: buildGerberei, earthYard: true },
+  r_fish: { id: 'fischer', slotId: 'r_fish', age: 2, build: buildFischer, fixedScale: true, waterReach: 3.5, earthYard: true },
 };

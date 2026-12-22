@@ -124,6 +124,15 @@ export function stretchFrame(t: UrzeitBuilder, x: Ctx, at: V, ry: number, W: num
 /** Haut über einer Stange (Achse X, Radius `r`), Ursprung = Stangenmitte; hängt vorn und hinten herab. */
 export function hungHide(t: UrzeitBuilder, r: number, w: number, h: number, tones: [number, number, number], seed: number, hairs = 500) { hide(t, w, h, tones, seed, { hairs, warp: overLog(r), ties: false }); }
 
+/** Zugeschnittenes, gefärbtes Leder über einer Stange (Achse X, Radius `r`), Ursprung = Stangenmitte; vorn `h`, hinten etwas kürzer. */
+export function hungSheet(t: UrzeitBuilder, r: number, w: number, h: number, color: number, seed: number) {
+  const { b, m, hi } = t, c = new THREE.Color(color), lay = overLog(r);
+  // Rand wie von Hand geschnitten: unten rund, an den Seiten leicht eingezogen
+  const at = (u: number, k: number) => { const px = u * w * 0.5 * (1 - 0.07 * Math.sin(Math.abs(k) * 3) + (hi ? 0.03 * Math.sin(k * 11 + seed) : 0)), y = -k * h * (k < 0 ? 0.72 : 1) * (1 - 0.13 * Math.pow(Math.abs(u), 3) * Math.abs(k)); return v3(0, 0, 0.012 + (hi ? 0.022 * Math.sin(u * 5 + seed) * Math.abs(k) : 0)).applyMatrix4(lay(px, y)); };
+  for (const flip of hi ? [false] : [false, true]) b.grid(m.hide, range(-1, 1, hi ? 10 : 1), hi ? range(-1, 1, 26) : [-1, -0.08, 0.08, 1], (u, k) => ({ p: at(u, k), uv: [u * w, k * h], c: c.clone().multiplyScalar(0.88 + 0.22 * soft(u * 3 + seed, k * 4 + 9, 875)) }), { flip });
+  if (hi) t.tube(m.hide, range(-1, 1, 12).map((u) => at(u * 0.98, 0.97)), 0.008, Z, c.clone().multiplyScalar(0.7), { sides: 4 });
+}
+
 /** Gerolltes Leder, liegt entlang X auf dem Boden, mit zwei Riemen. */
 export function hideRoll(t: UrzeitBuilder, local: THREE.Matrix4, len: number, r: number, color: number, seed: number) {
   const { b, m, hi } = t, c = shade(color, seed, 0.06);
