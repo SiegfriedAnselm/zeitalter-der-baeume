@@ -12,6 +12,17 @@ export interface ChangelogEntry {
 
 export const changelog: ChangelogEntry[] = [
   {
+    version: '0.14.43',
+    date: '22.12.2026',
+    title: 'Weber, Bogenbauer und Pfeilmacher',
+    points: [
+      'Neu gebaut sind Weberei, Webstube, Bogenbauer und Pfeilmacher der Bronzezeit.',
+      'An den Webstühlen wächst das Tuch sichtbar: bunte Wolle in der Weberei, weißes Leinen in der Webstube.',
+      'Beim Bogenbauer biegt eine Winde den Bogen, beim Pfeilmacher bekommen die Schäfte Federn und fallen fertig in den Trog.',
+      'Du siehst alles ab der Bronzezeit, wenn in den Einstellungen „Gebäude auf der Karte“ auf „Neu (Probe)“ steht. Dein Spielstand bleibt erhalten.',
+    ],
+  },
+  {
     version: '0.14.42',
     date: '22.12.2026',
     title: 'Minen, Schmelze und Gießerei',

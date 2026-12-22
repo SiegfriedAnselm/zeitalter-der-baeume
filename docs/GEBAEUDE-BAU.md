@@ -194,8 +194,8 @@ Leitlinien (Feinheiten entscheidet Claude je Epoche):
 |---|---|
 | 3.1 Kern ✅ | Schreiber `s_scribe`, Stall `k_stable`, Scheune `s_barn`, Hauptgebäude Stufe 3 |
 | 3.2 Weiden ✅ | Schafhirte `r_pasture`, Viehweide `r_cattle`, Ochsenzucht `r_oxen`, Hühnerhof `r_chickens`, Flachsfeld `r_flax` |
-| 3.3 Bronze | Kupfermine `r_copper`, Zinnmine `r_tin`, Metalllager `s_metalstore`, Schmelze `s_smelter`, Gießerei `s_foundry` |
-| 3.4 Handwerk | Weberei `s_weaver`, Webstube `s_linen`, Bogenbauer `s_bowyer`, Pfeilmacher `s_fletcher` |
+| 3.3 Bronze ✅ | Kupfermine `r_copper`, Zinnmine `r_tin`, Metalllager `s_metalstore`, Schmelze `s_smelter`, Gießerei `s_foundry` |
+| 3.4 Handwerk ✅ | Weberei `s_weaver`, Webstube `s_linen`, Bogenbauer `s_bowyer`, Pfeilmacher `s_fletcher` |
 | 3.5 Platten und Salz | Plattenwerk `s_platemill`, Pökelei `s_pickling`, Salzsiederei `s_saltworks` |
 
 **Stand 3.1:** Alle vier sind fertig und vom Spieler freigegeben (22.12., 0.14.40). Gemeinsame Teile der Bronzezeit (Putzwände mit Öffnungen, Quadersockel, rote Säulen, Spiralfries, Ziegeldach, Tontafeln, Krüge, Türen, Speichenräder) liegen in `bronze.ts`, der Rahmen mit Wimpeln und Feuerbecken in `bronzehof.ts`, die Gebäudetabelle in `e3.ts`. Der Palast liegt nah knapp unter der Grenze (rund 189k Dreiecke) und hat fern rund 19 700. Der Stall hat noch keine Pferde (Phase 6.8). Als Nächstes: 3.2 Weiden, dort wachsen auch Feld und Pferch zum ersten Mal.
@@ -204,7 +204,7 @@ Leitlinien (Feinheiten entscheidet Claude je Epoche):
 
 **Stand 3.3:** Alle fünf sind fertig und vom Spieler freigegeben (22.12., 0.14.42; `kupfermine.ts`, `zinnmine.ts`, `metalllager.ts`, `schmelze.ts`, `giesserei.ts`). Gemeinsame Teile: `erz.ts` (Fels in Bruchflächen, Stollen mit Türstöcken, Erzhaufen, Barren, Tiegel, Zangen, Topfgebläse), auch für Eisen, Blei und Rennofen in Epoche 4. Das Metalllager zeigt seinen Füllstand selbst, der Schacht der Zinnmine ist ein echtes Loch (6 von 12 Löchern der Karte vergeben). Nach der ersten Ansicht (22.12.) laufen die Abläufe wirklich: Erz rutscht die Rutsche hinunter, Wasser fließt von der Quelle durch die Rinne ins Becken und in einen Tümpel, Metall läuft vom Ofen in die Barrenform und erkaltet, der Kran schöpft, schwenkt und gießt. Gemeinsame Teile dafür: `fliessen.ts`.
 
-**Stand 3.4:** Alle vier sind gebaut (22.12., `weberei.ts`, `webstube.ts`, `bogenbauer.ts`, `pfeilmacher.ts`), die Freigabe des Spielers steht aus. Die Abläufe laufen durch: Am Hochwebstuhl der Weberei wächst ein buntes Wolltuch und rollt sich auf, am liegenden Webstuhl der Webstube ein weißes Leinentuch. Beim Bogenbauer biegt eine Winde den Bogen in Stufen und lässt ihn zurückfedern. Beim Pfeilmacher rollt ein Schaft in die Drehbank, bekommt Federn und Wicklung und fällt fertig in den Trog. Gemeinsame Teile: `weben.ts` (Webstühle, wehende Tücher, Garn, Ballen, Spindeln) und `pfeilbogen.ts` (Pfeile, Spitzen, Bogenstäbe, biegsamer Bogen), beide auch für spätere Epochen.
+**Stand 3.4:** Alle vier sind fertig und vom Spieler freigegeben (22.12., 0.14.43; `weberei.ts`, `webstube.ts`, `bogenbauer.ts`, `pfeilmacher.ts`). Die Abläufe laufen durch: Am Hochwebstuhl der Weberei wächst ein buntes Wolltuch und rollt sich auf, am liegenden Webstuhl der Webstube ein weißes Leinentuch. Beim Bogenbauer biegt eine Winde den Bogen in Stufen und lässt ihn zurückfedern. Beim Pfeilmacher rollt ein Schaft in die Drehbank, bekommt Federn und Wicklung und fällt fertig in den Trog. Gemeinsame Teile: `weben.ts` (Webstühle, wehende Tücher, Garn, Ballen, Spindeln) und `pfeilbogen.ts` (Pfeile, Spitzen, Bogenstäbe, biegsamer Bogen), beide auch für spätere Epochen. Als Nächstes: 3.5 Platten und Salz.
 
 **Regel für Abläufe (Spieler, 22.12.):** Wasser, Metall, Erz und Ähnliches bewegen sich von Anfang bis Ende sichtbar (woher, wohin, wieder ab). Einen Vorgang richtig zeigen oder ganz weglassen.
 
