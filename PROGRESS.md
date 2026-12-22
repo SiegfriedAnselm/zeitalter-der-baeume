@@ -1830,7 +1830,7 @@ Rest der Phase (Punkte 2, 3, 6); Gemini/Antigravity hat gebaut (2 Runden), Claud
 
 ## Phase 6.6 – Gebäude der Epochen 1–6 (ab 0.14.13, nur `?bau=1`, Spielstand bleibt v31)
 
-**Umstellung am 22.12.2026 (Spieler): Claude baut ab jetzt alle Gebäude, auch Geminis fertige noch einmal.** Reihenfolge, Gruppen, Qualität und Stand: `docs/GEBAEUDE-BAU.md`. Die 14 Gemini-Läufe enden nach Lauf 2, die Nachbesserung „1+2 nach“ entfällt. **Nächster Schritt:** die Urzeit-Gebäude aus Lauf 1 und 2 neu (Gruppen 1.1–1.5); 1.1 (0.14.27), 1.2 (0.14.28), 1.3 (0.14.29) und 1.4 (0.14.30) sind fertig, weiter mit 1.5. **Schalter seit 0.14.25:** Einstellungen → „Gebäude auf der Karte: Neu (Probe)“ (`newBuildings`, `wantsNewBuildings` in `src/map3d/link.ts`), weil die App auf dem Startbildschirm kein `?bau=1` kennt; `?bau=0/1` geht vor. Handy-Test: Töpferei und Holzturm (der Spieler ist in der Jungsteinzeit).
+**Umstellung am 22.12.2026 (Spieler): Claude baut ab jetzt alle Gebäude, auch Geminis fertige noch einmal.** Reihenfolge, Gruppen, Qualität und Stand: `docs/GEBAEUDE-BAU.md`. Die 14 Gemini-Läufe enden nach Lauf 2, die Nachbesserung „1+2 nach“ entfällt. **Nächster Schritt:** die Urzeit-Gebäude aus Lauf 1 und 2 neu (Gruppen 1.1–1.5); 1.1 (0.14.27), 1.2 (0.14.28), 1.3 (0.14.29), 1.4 (0.14.30) und 1.5 (0.14.32) sind fertig, weiter mit 1.6. **Schalter seit 0.14.25:** Einstellungen → „Gebäude auf der Karte: Neu (Probe)“ (`newBuildings`, `wantsNewBuildings` in `src/map3d/link.ts`), weil die App auf dem Startbildschirm kein `?bau=1` kennt; `?bau=0/1` geht vor. Handy-Test: Töpferei und Holzturm (der Spieler ist in der Jungsteinzeit).
 
 Bisher von Gemini gebaut (Claude hat geprüft), wird ersetzt; Vergleichsbilder `docs/probe-bau/lauf-<n>.png`:
 
@@ -1977,3 +1977,13 @@ Bisher von Gemini gebaut (Claude hat geprüft), wird ersetzt; Vergleichsbilder `
 3. Wächst das Gras am Rand natürlich hinein, auch von nahem?
 4. Sieht es abends und nachts stimmig aus?
 5. Läuft die Karte so flüssig wie vorher?
+
+- **Jagdgrund, Sammelplatz, Schilfsammler ✅ (0.14.32, Gruppe 1.5):** `r_hunt`, `r_bushes`, `r_reeds` in `jagdgrund.ts`, `sammelplatz.ts`, `schilfsammler.ts` (`src/map3d/bau/`), gemeinsame Pflanzen in `natur.ts`, Lage des Flusses in `ufer.ts`. Vom Spieler freigegeben (22.12.). Steg und Boot des Schilfsammlers ragen bis 3 m über den Platz in den echten Fluss (`waterReach`), deshalb hat er immer seine volle Größe. Fern 10,3 / 12,0 / 8,5 k, nah 189 / 185 / 152 k Dreiecke, Umschaltung bei 72 / 68 / 62 m. Offen: auf einem echten Handy nicht gemessen.
+
+### Bitte auf dem Handy testen (Jagdgrund, Sammelplatz, Schilfsammler)
+1. Urzeit mit „Neu (Probe)“: Gehen die Böden der drei Plätze ohne Kante ins Gras über?
+2. Liegt das Boot im Fluss, ohne dass Wasser darin steht?
+3. Schwirren tagsüber Bienen um den hohlen Stamm am Sammelplatz?
+4. Leuchten nachts Feuer und Fackeln?
+5. Ruckelt es beim Heranzoomen, vor allem an Jagdgrund und Sammelplatz?
+6. Lassen sich alle drei weiter antippen?

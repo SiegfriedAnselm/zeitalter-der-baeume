@@ -1057,13 +1057,17 @@ function createTerrainSplatMaterial(assets: GrundAssets): THREE.MeshStandardMate
 
 // ── Animiertes PBR-Flusswasser (Fresnel, Tiefenverlauf, Dual-Scroll, Ufersteine & Schilf) ──
 
+/** Höhe des Wassers und wie weit es über `river.halfWidth` hinausreicht; Gebäude am Ufer richten sich danach (`bau/ufer.ts`). */
+export const WATER_Y = -0.34;
+export const RIVER_MARGIN = 1.0;
+
 function buildGrundRiver(assets: GrundAssets, daylight: DaylightState, anims: Anim[]): THREE.Group {
   const g = new THREE.Group();
   const points = mapLandscape.river.points.map(([a, r]) => polar(a, r));
   const halfWidth = mapLandscape.river.halfWidth;
   const curve = new THREE.CatmullRomCurve3(points.map((p) => new THREE.Vector3(p.x, 0, p.z)));
   const segs = assets.lowPower ? 120 : 220;
-  const hw = halfWidth + 1.0;
+  const hw = halfWidth + RIVER_MARGIN;
   const verts: number[] = [];
   const uvs: number[] = [];
   const idx: number[] = [];
@@ -1074,8 +1078,8 @@ function buildGrundRiver(assets: GrundAssets, daylight: DaylightState, anims: An
     const tan = curve.getTangent(t);
     const nx = -tan.z;
     const nz = tan.x;
-    verts.push(p.x - nx * hw, -0.34, p.z - nz * hw);
-    verts.push(p.x + nx * hw, -0.34, p.z + nz * hw);
+    verts.push(p.x - nx * hw, WATER_Y, p.z - nz * hw);
+    verts.push(p.x + nx * hw, WATER_Y, p.z + nz * hw);
     uvs.push(0, t, 1, t);
     if (i < segs) {
       const a = i * 2;

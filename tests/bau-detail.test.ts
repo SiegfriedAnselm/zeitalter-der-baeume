@@ -6,14 +6,17 @@ import { DetailModel } from '../src/map3d/bau/detail';
 import { bibliothekModel } from '../src/map3d/bau/bibliothek';
 import type { BauKit } from '../src/map3d/bau/kit';
 import { holzlagerModel } from '../src/map3d/bau/holzlager';
+import { jagdgrundModel } from '../src/map3d/bau/jagdgrund';
 import { kaserneModel } from '../src/map3d/bau/kaserne';
 import { kraftwerkModel } from '../src/map3d/bau/kraftwerk';
 import { kriegerlagerModel } from '../src/map3d/bau/kriegerlager';
 import { lagerfeuerModel } from '../src/map3d/bau/lagerfeuer';
 import { manaquelleModel } from '../src/map3d/bau/manaquelle';
 import { rathausModel } from '../src/map3d/bau/rathaus';
+import { sammelplatzModel } from '../src/map3d/bau/sammelplatz';
 import { schiesshausModel } from '../src/map3d/bau/schiesshaus';
 import { schilflagerModel } from '../src/map3d/bau/schilflager';
+import { schilfsammlerModel } from '../src/map3d/bau/schilfsammler';
 import { steinlagerModel } from '../src/map3d/bau/steinlager';
 import { steinsammlerModel } from '../src/map3d/bau/steinsammler';
 import { vorratsgrubeModel } from '../src/map3d/bau/vorratsgrube';
@@ -59,6 +62,7 @@ describe('Gebäude mit zwei Detailstufen (?bau=1)', () => {
     ['Werkzeuglager', werkzeuglagerModel, 3.3, 8000], ['Holzlager', holzlagerModel, 3.65, 8000], ['Steinlager', steinlagerModel, 3.65, 8000],
     ['Schilflager', schilflagerModel, 3.3, 8000], ['Waffenkammer', waffenkammerModel, 3.65, 8000],
     ['Vorratsgrube', vorratsgrubeModel, 3.95, 8000], ['Werkplatz', werkplatzModel, 3, 4000], ['Steinsammler', steinsammlerModel, 6, 9000],
+    ['Jagdgrund', jagdgrundModel, 10, 14000], ['Sammelplatz', sammelplatzModel, 8, 14000], ['Schilfsammler', schilfsammlerModel, 9, 9000],
   ] as const)('%s: passt auf den Platz, von weitem leicht und gleich groß, ohne kaputte Punkte', (_name, make, size, limit) => {
     const k = kit(), near = make(k), far = make(k, true);
     expect(triangles(far)).toBeLessThan(limit);

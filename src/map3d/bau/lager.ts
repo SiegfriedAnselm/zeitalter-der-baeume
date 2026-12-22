@@ -105,7 +105,7 @@ export function torchGlow(g: THREE.Group, kit: BauKit, daylight: DaylightState, 
 }
 
 /** Bemalter Pfahl mit dem Zeichen des Lagers auf der Spitze. */
-function signPole(t: UrzeitBuilder, at: V, H: number, seed: number, emblem: (t: UrzeitBuilder) => void) {
+export function signPole(t: UrzeitBuilder, at: V, H: number, seed: number, emblem: (t: UrzeitBuilder) => void) {
   const { m, hi } = t, ochre = new THREE.Color(OCHRE), white = new THREE.Color(PAINT_WHITE), y0 = H * 0.36;
   t.log(at.clone().setY(-0.05), at.clone().setY(H), 0.105, 0.078, {
     mat: m.wood, tint: peeled(seed), seed, seg: 14, rings: 12, ground: true, knots: 2, bend: 0.012, stops: hi ? [0, 0.01, 0.17, 0.18, 0.35, 0.36].map((d) => y0 + d) : [],
@@ -119,11 +119,11 @@ function signPole(t: UrzeitBuilder, at: V, H: number, seed: number, emblem: (t: 
 // ── Tragwerk ────────────────────────────────────────
 
 /** Gabelpfosten: Stamm mit zwei Ästen, in deren Gabel auf Höhe `h` ein Balken liegt; `across` = Richtung der Gabel. */
-export function forkPost(t: UrzeitBuilder, at: V, h: number, r: number, across: V, seed: number, peel = false) {
+export function forkPost(t: UrzeitBuilder, at: V, h: number, r: number, across: V, seed: number, peel = false, stones = true) {
   const { m, hi } = t, top = at.clone().setY(at.y + h - r * 1.5), o = { mat: peel ? m.wood : m.bark, tint: peel ? peeled(seed) : bark(seed) };
   t.log(at.clone().setY(at.y - 0.05), top, r * 1.12, r, { ...o, seed, seg: 11, rings: 7, knots: 2, ground: at.y < 0.1 });
   for (const s of [-1, 1]) t.log(top.clone().add(v3(0, -r * 0.7, 0)).addScaledVector(across, s * r * 0.15), top.clone().addScaledVector(across, s * r * 2.1).add(v3(0, r * 3.4, 0)), r * 0.78, r * 0.55, { ...o, seed: seed + s, seg: 9, rings: 3 });
-  if (hi && at.y < 0.1) for (let i = 0; i < 5; i++) t.pebble(pol(i * 1.26 + seed, r * 1.6, 0.04).add(at), 0.1, 0.075, 0.085, seed + i);
+  if (hi && stones && at.y < 0.1) for (let i = 0; i < 5; i++) t.pebble(pol(i * 1.26 + seed, r * 1.6, 0.04).add(at), 0.1, 0.075, 0.085, seed + i);
 }
 
 /** Runder Balken mit Bünden an den Stellen `ties` (0…1). */
@@ -278,7 +278,7 @@ export function sheaf(t: UrzeitBuilder, h: number, r: number, seed: number, o: S
   }
 }
 /** Rohrkolben: Halm von `p` nach `e`, brauner Kolben, dünne Spitze. */
-function cattail(t: UrzeitBuilder, p: V, e: V, d: V, seed: number) {
+export function cattail(t: UrzeitBuilder, p: V, e: V, d: V, seed: number) {
   const { m } = t, ref = v3(1, 0, 0.2), at = (l: number) => e.clone().addScaledVector(d, l);
   t.tube(m.wood, [p, at(0.22)], (k) => 0.008 - k * 0.004, ref, shade(0xd3cf7e, seed), { sides: t.hi ? 5 : 3 });
   t.tube(m.stone, [at(-0.001), at(0), at(0.02), at(0.12), at(0.14), at(0.141)], (k) => (k < 0.1 || k > 0.95 ? 0.004 : 0.027), ref, shade(0x8a5230, seed, 0.12), { sides: t.hi ? 9 : 4 });

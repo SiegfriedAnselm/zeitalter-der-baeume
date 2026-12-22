@@ -95,8 +95,9 @@ export function buildBauSlot(
   if (spec.fixedScale) {
     // Direkt in Weltmetern gebaut: nur sicherheitskappen, falls etwas über `size` hinausragt
     const ext = radialExtent(inner);
-    if (ext > size - 0.05) {
-      buildingScale = (size - 0.05) / ext;
+    const limit = size + (spec.waterReach ?? 0) - 0.05;
+    if (ext > limit) {
+      buildingScale = limit / ext;
       inner.scale.setScalar(buildingScale);
     }
     targetR = Math.min(size, ext * buildingScale);

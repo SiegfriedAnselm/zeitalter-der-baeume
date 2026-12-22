@@ -24,7 +24,7 @@ Maßstab ist die **Windmühle** (`src/map3d/bau/windmuehle.ts`): „super cool�
 - **Ladezeit:** Die Karte baut beim Öffnen von jedem Gebäude die Fern-Fassung, deshalb muss sie schnell entstehen (Richtwert unter 30 ms am Rechner). Texturen kommen aus den gemeinsamen Materialien in `teile.ts` und werden nicht je Gebäude neu gerechnet (die eigenen Texturen der Töpferei kosten rund 0,4 s). Die alten Bild-Texturen in `public/models/bau/` (6 MB) nicht mehr benutzen: Nutzt sie kein Gebäude mehr, fallen sie weg.
 - **Hell und lebendig:** eigene helle, neutrale Texturen mit Vertex-Farben aus `teile.ts`. Die Textur `timber` im alten Baukasten ist zu dunkel, sie machte Geminis Gebäude düster.
 - **Echte Details:** Türen und Fenster sind Öffnungen mit Laibung, Dächer bestehen aus einzelnen Ziegeln, Schindeln oder Halmbündeln. Es muss auch in First Person bestehen.
-- **Gemeinsame Teile** kommen in `teile.ts`, Effekte in `effekte.ts`. Vor dem Bauen nachsehen, was es schon gibt. Für die **Urzeit** liegt alles Gemeinsame in `urzeit.ts` (Stämme, Bünde, Felle, Strohdach `thatch`, Hof `yard`, Feuerstelle, Sitzstamm, Brennholz, Körbe, Trommel, Findling `boulder`, flacher Stein `flatStone`, Höhlenmalerei `paint`); Vorbild sind `lagerfeuer.ts`, `wohnhaus.ts` und `rathaus.ts`. **Kriegerteile** (Schilde, Keulen, Bögen, Köcher, Waffengestell, Ziele, Banner, Spitzpfähle, Fackeln) liegen in `krieger.ts`. **Teile der Lager** (Zeichenpfahl, Gabelpfosten, Rinden- und Felldach, Trockenmauer, Haufen, Scheite, Schilfgarben, Flechtwand `wattle`, Schlitten `sled`, Füllstand) liegen in `lager.ts`.
+- **Gemeinsame Teile** kommen in `teile.ts`, Effekte in `effekte.ts`. Vor dem Bauen nachsehen, was es schon gibt. Für die **Urzeit** liegt alles Gemeinsame in `urzeit.ts` (Stämme, Bünde, Felle, Strohdach `thatch`, Hof `yard`, Feuerstelle, Sitzstamm, Brennholz, Körbe, Trommel, Findling `boulder`, flacher Stein `flatStone`, Höhlenmalerei `paint`); Vorbild sind `lagerfeuer.ts`, `wohnhaus.ts` und `rathaus.ts`. **Kriegerteile** (Schilde, Keulen, Bögen, Köcher, Waffengestell, Ziele, Banner, Spitzpfähle, Fackeln) liegen in `krieger.ts`. **Teile der Lager** (Zeichenpfahl, Gabelpfosten, Rinden- und Felldach, Trockenmauer, Haufen, Scheite, Schilfgarben, Flechtwand `wattle`, Schlitten `sled`, Füllstand) liegen in `lager.ts`. **Pflanzen und Waldboden** (Büsche mit Beeren, Tanne, Laubbaum, Farn, Pilze, Stumpf, Reisigzaun, stehendes Schilf) liegen in `natur.ts`, die **Lage des echten Flusses** aus Sicht eines Platzes (`shoreOf`) in `ufer.ts`. Gebäude am Wasser dürfen mit `waterReach` (Meter) über ihren Platz hinaus in den Fluss ragen.
 - **Boden (Spieler, 22.12.):** Kein heller, runder Fleck auf dem Gras. Der Hof ist festgetretene Erde im Ton der Kartenwege, am Rand wächst das Gras in Flecken hinein. Dafür gibt es eine gemeinsame Lösung in `src/map3d/boden.ts`, keine eigene bauen:
   - Hof immer mit `soil` aus `teile.ts` (Urzeit: `yard`). Ein eigenes Hof-Material durch `blendIntoLand` schicken. Hänge, Wälle und Mulden aus Erde mit `mound` (deckend) statt `stone`.
   - Die Vertex-Farben sind nur die Zeichnung, bezogen auf den Erdton `SOIL_REF` (0xbd9a6a): heller = heller getreten, dunkler = Schatten, grün = bewachsen. Nicht selbst abdunkeln, sonst wird es doppelt dunkel.
@@ -59,6 +59,9 @@ Plätze, Größen und `free` in `src/data/map.ts` bleiben, ebenso Engine, Spiels
 | 1 | Vorratsgrube | `s_granary` | `vorratsgrube.ts` | ✅ 0.14.30 |
 | 1 | Werkplatz | `s_workbench` | `werkplatz.ts` | ✅ 0.14.30 |
 | 1 | Steinsammler | `r_stones` | `steinsammler.ts` | ✅ 0.14.30 |
+| 1 | Jagdgrund | `r_hunt` | `jagdgrund.ts` | ✅ 0.14.32 |
+| 1 | Sammelplatz | `r_bushes` | `sammelplatz.ts` | ✅ 0.14.32 |
+| 1 | Schilfsammler | `r_reeds` | `schilfsammler.ts` | ✅ 0.14.32 |
 | 2 | Töpferei | `s_pottery` | `toepferei.ts` | ✅ 0.14.22 |
 | 3 | Bibliothek | `k_library` | `bibliothek.ts` | ✅ 0.14.20 |
 | 4 | Tempel | `k_temple` | `tempel.ts` | ✅ 0.14.21 |
@@ -80,7 +83,7 @@ Jede Gruppe ist ein Thread. Innerhalb einer Epoche von oben nach unten. Alle Geb
 | 1.2 Krieger ✅ | Kaserne `k_barracks`, Schießhaus `k_range`, Lager der Krieger `k_camp` |
 | 1.3 Lager ✅ | Werkzeuglager `s_toolstore`, Holzlager `s_woodstore`, Steinlager `s_stonestore`, Schilflager `s_reedstore`, Waffenkammer `s_armorystore` |
 | 1.4 Werkplatz ✅ | Vorratsgrube `s_granary`, Werkplatz `s_workbench`, Steinsammler `r_stones` |
-| 1.5 Sammeln | Jagdgrund `r_hunt`, Sammelplatz `r_bushes`, Schilfsammler `r_reeds` |
+| 1.5 Sammeln ✅ | Jagdgrund `r_hunt`, Sammelplatz `r_bushes`, Schilfsammler `r_reeds` |
 | 1.6 Abschluss | Holzfällerplatz `r_lumber`, Hauptgebäude Stufe 1 `k_hall`, **Palisadenwall mit Toren** |
 
 1.1 bis 1.5 sind die 17 Urzeit-Gebäude. Der Palisadenwall wird **heller und passt zum Holzturm** (Spieler, 22.12.; Farben `BARK`, `PEELED`, `FRESH` in `urzeit.ts`); der Turm bleibt, wie er ist.
@@ -91,7 +94,9 @@ Jede Gruppe ist ein Thread. Innerhalb einer Epoche von oben nach unten. Alle Geb
 
 **Stand 1.3:** Alle fünf Lager (`werkzeuglager.ts`, `holzlager.ts`, `steinlager.ts`, `schilflager.ts`, `waffenkammer.ts`) sind fertig und vom Spieler freigegeben (22.12., 0.14.29). Sie zeigen ihren Füllstand selbst.
 
-**Stand 1.4:** Vorratsgrube (`vorratsgrube.ts`, Füllstand in der Grube), Werkplatz (`werkplatz.ts`) und Steinsammler (`steinsammler.ts`) sind fertig und vom Spieler freigegeben (22.12., 0.14.30). Als Nächstes: 1.5 Sammeln.
+**Stand 1.4:** Vorratsgrube (`vorratsgrube.ts`, Füllstand in der Grube), Werkplatz (`werkplatz.ts`) und Steinsammler (`steinsammler.ts`) sind fertig und vom Spieler freigegeben (22.12., 0.14.30).
+
+**Stand 1.5:** Jagdgrund (`jagdgrund.ts`), Sammelplatz (`sammelplatz.ts`) und Schilfsammler (`schilfsammler.ts`, Steg und Boot im echten Fluss) sind fertig und vom Spieler freigegeben (22.12., 0.14.32). Boote brauchen einen Innenboden über der Wasserlinie, sonst steht der Fluss darin. Als Nächstes: 1.6 Abschluss.
 
 ### Epoche 2 – Jungsteinzeit
 | Gruppe | Gebäude |
