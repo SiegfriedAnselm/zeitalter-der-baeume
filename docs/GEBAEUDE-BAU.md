@@ -50,6 +50,9 @@ Plätze, Größen und `free` in `src/data/map.ts` bleiben, ebenso Engine, Spiels
 | 1 | Steinlager | `s_stonestore` | `steinlager.ts` | ✅ 0.14.29 |
 | 1 | Schilflager | `s_reedstore` | `schilflager.ts` | ✅ 0.14.29 |
 | 1 | Waffenkammer | `s_armorystore` | `waffenkammer.ts` | ✅ 0.14.29 |
+| 1 | Vorratsgrube | `s_granary` | `vorratsgrube.ts` | ✅ 0.14.30 |
+| 1 | Werkplatz | `s_workbench` | `werkplatz.ts` | ✅ 0.14.30 |
+| 1 | Steinsammler | `r_stones` | `steinsammler.ts` | ✅ 0.14.30 |
 | 2 | Töpferei | `s_pottery` | `toepferei.ts` | ✅ 0.14.22 |
 | 3 | Bibliothek | `k_library` | `bibliothek.ts` | ✅ 0.14.20 |
 | 4 | Tempel | `k_temple` | `tempel.ts` | ✅ 0.14.21 |
@@ -70,7 +73,7 @@ Jede Gruppe ist ein Thread. Innerhalb einer Epoche von oben nach unten. Alle Geb
 | 1.1 Wohnen ✅ | Lagerfeuer `k_fire`, Wohnhaus `k_house1`, Rathaus `k_townhall` |
 | 1.2 Krieger ✅ | Kaserne `k_barracks`, Schießhaus `k_range`, Lager der Krieger `k_camp` |
 | 1.3 Lager ✅ | Werkzeuglager `s_toolstore`, Holzlager `s_woodstore`, Steinlager `s_stonestore`, Schilflager `s_reedstore`, Waffenkammer `s_armorystore` |
-| 1.4 Werkplatz | Vorratsgrube `s_granary`, Werkplatz `s_workbench`, Steinsammler `r_stones` |
+| 1.4 Werkplatz ✅ | Vorratsgrube `s_granary`, Werkplatz `s_workbench`, Steinsammler `r_stones` |
 | 1.5 Sammeln | Jagdgrund `r_hunt`, Sammelplatz `r_bushes`, Schilfsammler `r_reeds` |
 | 1.6 Abschluss | Holzfällerplatz `r_lumber`, Hauptgebäude Stufe 1 `k_hall`, **Palisadenwall mit Toren** |
 
@@ -80,9 +83,9 @@ Jede Gruppe ist ein Thread. Innerhalb einer Epoche von oben nach unten. Alle Geb
 
 **Stand 1.2:** Kaserne, Schießhaus und Lager der Krieger sind fertig und vom Spieler freigegeben (22.12., 0.14.28).
 
-**Stand 1.3:** Alle fünf Lager (`werkzeuglager.ts`, `holzlager.ts`, `steinlager.ts`, `schilflager.ts`, `waffenkammer.ts`) sind fertig und vom Spieler freigegeben (22.12., 0.14.29). Sie zeigen ihren Füllstand selbst. Als Nächstes: 1.4 Werkplatz.
+**Stand 1.3:** Alle fünf Lager (`werkzeuglager.ts`, `holzlager.ts`, `steinlager.ts`, `schilflager.ts`, `waffenkammer.ts`) sind fertig und vom Spieler freigegeben (22.12., 0.14.29). Sie zeigen ihren Füllstand selbst.
 
-**Stand 1.4:** Vorratsgrube (`vorratsgrube.ts`, Füllstand in der Grube), Werkplatz (`werkplatz.ts`) und Steinsammler (`steinsammler.ts`) sind gebaut (22.12.) und warten auf die Freigabe des Spielers.
+**Stand 1.4:** Vorratsgrube (`vorratsgrube.ts`, Füllstand in der Grube), Werkplatz (`werkplatz.ts`) und Steinsammler (`steinsammler.ts`) sind fertig und vom Spieler freigegeben (22.12., 0.14.30). Als Nächstes: 1.5 Sammeln.
 
 ### Epoche 2 – Jungsteinzeit
 | Gruppe | Gebäude |
