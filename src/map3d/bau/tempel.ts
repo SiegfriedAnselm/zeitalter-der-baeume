@@ -744,7 +744,7 @@ function lampStand(b: TempleBin, m: TempleMaterials, at: V, h: number) {
   bowl(b, m.bronze, at.clone().add(v3(0, h * 0.84, 0)), r * 1.3, c);
 }
 
-function templeModel(kit: BauKit, daylight: DaylightState, far: boolean): THREE.Group {
+export function templeModel(kit: BauKit, daylight: DaylightState, far: boolean): THREE.Group {
   const m = templeMaterials(kit, daylight), b = new TempleBin(far);
   buildBase(b, m);
   let seed = 1;
@@ -941,7 +941,7 @@ function votive(b: TempleBin, m: TempleMaterials, at: V, ry: number, seed: numbe
   });
 }
 
-function hofModel(kit: BauKit, daylight: DaylightState, maxRadius: number, far: boolean): THREE.Group {
+export function hofModel(kit: BauKit, daylight: DaylightState, maxRadius: number, far: boolean): THREE.Group {
   const m = templeMaterials(kit, daylight), b = new TempleBin(far), RM = maxRadius - 0.12;
   const rim = (a: number) => RM - 0.45 + 0.28 * Math.sin(a * 3 + 1) + 0.18 * Math.sin(a * 7);
   // Heller Kiesboden, am Rand ins Gras auslaufend

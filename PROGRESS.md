@@ -1889,6 +1889,15 @@ Gemini baut je Lauf, Claude prüft; je Lauf ein Commit. Vergleichsbilder `docs/p
 4. Drehen sich hinten die drei Lüfter?
 5. Leuchten nachts Plasma und Lichtlinien?
 
+- **Tempel ✅ (0.14.20, von Claude gebaut, außerhalb der Läufe):** `k_temple` in `src/map3d/bau/tempel.ts`, Tempelhof im freien Ring. **Im Gemini-Lauf für Epoche 4 auslassen.** Vom Spieler freigegeben (22.12.). Fern rund 23 k, nah rund 260 k Dreiecke. Offen: auf einem echten Handy noch nicht gemessen; Schrein und Priesterhaus sind noch nicht neu gebaut.
+
+### Bitte auf dem Handy testen (Tempel)
+1. Epoche 4 mit `?bau=1`, Tempel gebaut: Sieht er von nah so aus wie in der 3D-Ansicht?
+2. Ruckelt es beim ersten Heranzoomen?
+3. Fällt der Wechsel zwischen einfacher und voller Fassung auf?
+4. Sieht man durch das offene Tor die goldene Göttin?
+5. Brennen Altar und Feuerschalen, und leuchtet nachts der Kultraum?
+
 ### Bitte auf dem Handy testen (Holzturm)
 1. Urzeit mit `?bau=1`, Turm in der Kernmauer gebaut: Sieht er von nah so aus wie in der 3D-Ansicht?
 2. Ruckelt es beim ersten Heranzoomen oder mit mehreren Türmen im Bild?

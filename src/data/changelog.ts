@@ -12,6 +12,16 @@ export interface ChangelogEntry {
 
 export const changelog: ChangelogEntry[] = [
   {
+    version: '0.14.20',
+    date: '22.12.2026',
+    title: 'Probe: Tempel',
+    points: [
+      'Der Tempel der Eisenzeit hat ein eigenes, sehr detailliertes Modell: Marmorsäulen, bemalter Giebel, Dach aus einzelnen Tonziegeln und innen eine goldene Göttin.',
+      'Rundherum liegt ein Tempelhof mit Altar, Feuerschalen, Ölbäumen und Zypressen. Nachts leuchtet der Kultraum.',
+      'Von weitem zeigt die Karte eine einfache Fassung, beim Heranzoomen die volle. Nur mit ?bau=1, dein Spielstand bleibt erhalten.',
+    ],
+  },
+  {
     version: '0.14.19',
     date: '22.12.2026',
     title: 'Probe: Fusionsreaktor',
