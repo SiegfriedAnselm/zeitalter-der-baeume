@@ -114,7 +114,7 @@ export function urzeitMaterials(kit: BauKit, far: boolean): UrzeitMaterials {
 export class UrzeitBuilder {
   readonly b: PartBin;
   /** `coarse` = Kleinteile der Fernfassung (Steine, Gras) mit noch weniger Flächen. */
-  constructor(readonly m: UrzeitMaterials, readonly hi: boolean, coarse = false) { this.b = new PartBin(coarse); }
+  constructor(readonly m: UrzeitMaterials, readonly hi: boolean, coarse = false, bin?: PartBin) { this.b = bin ?? new PartBin(coarse); }
 
   /** Rechtwinkliges System um eine Achse (Y = Achse), so dass Flächen aus (sin, cos) nach außen zeigen. */
   axes(dir: V, ref?: V): [V, V] {

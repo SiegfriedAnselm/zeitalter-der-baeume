@@ -2100,3 +2100,13 @@ Bisher von Gemini gebaut (Claude hat geprüft), wird ersetzt; Vergleichsbilder `
 4. Füllt sich in der Salzsiederei die Pfanne, dampft sie, und schiebt der Rechen das Salz heraus?
 5. Erkennst du Pökelei und Salzsiederei schon von weitem?
 6. Ruckelt es, wenn du nah an die Salzsiederei heranzoomst?
+
+- **Glaube und Hauptgebäude der Eisenzeit ✅ (0.14.45, Gruppe 4.1):** `s_shrine` (`schrein.ts`), `k_priests` (`priesterhaus.ts`), `k_pilgrims` (`pilgerweg.ts`), Hauptgebäude Stufe 4 (`saeulenhof.ts`, ersetzt Geminis Modell), alle in `src/map3d/bau/`. Vom Spieler freigegeben (22.12.). Gemeinsame Teile der Antike in `antike.ts` und `antikhof.ts`. Der Ahnenbaum ist jetzt rund 24 m hoch. Der Säulenhof liegt knapp unter den Grenzen (nah rund 185,5k, fern rund 19,9k Dreiecke). Offen: Menschen erst mit Phase 6.9; auf einem echten Handy nicht gemessen; Sim nicht gelaufen, weil nur die Karte geändert wurde.
+
+### Bitte auf dem Handy testen (Glaube und Hauptgebäude, ab der Eisenzeit sichtbar)
+1. „Neu (Probe)“: Passen die vier Gebäude in der Größe zu den Nachbarn?
+2. Laufen am Hauptgebäude die Löwenbrunnen, und fallen Blätter aus dem Ahnenbaum?
+3. Kippt am Schrein die volle Schale, und läuft das Wasser durch die Rinne ab?
+4. Gehen am Priesterhaus die Tempeltüren auf, wenn das Altarfeuer auflodert, und danach wieder zu?
+5. Wehen am Pilgerweg die Bänder in der Eiche, und schlagen die Ketten an den Kessel?
+6. Ruckelt es, wenn du nah an das Hauptgebäude heranzoomst?

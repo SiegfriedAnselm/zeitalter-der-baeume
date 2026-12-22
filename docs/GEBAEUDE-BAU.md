@@ -96,6 +96,10 @@ Plätze, Größen und `free` in `src/data/map.ts` bleiben (Ausnahme: Pferch 7 �
 | 3 | Hühnerhof | `r_chickens` | `huehnerhof.ts` | ✅ 0.14.41 |
 | 3 | Flachsfeld | `r_flax` | `flachsfeld.ts` | ✅ 0.14.41 |
 | 3 | Bibliothek | `k_library` | `bibliothek.ts` | ✅ 0.14.20 |
+| 4 | Hauptgebäude Stufe 4 | `k_hall` | `saeulenhof.ts` | ✅ 0.14.45 |
+| 4 | Schrein | `s_shrine` | `schrein.ts` | ✅ 0.14.45 |
+| 4 | Priesterhaus | `k_priests` | `priesterhaus.ts` | ✅ 0.14.45 |
+| 4 | Pilgerweg | `k_pilgrims` | `pilgerweg.ts` | ✅ 0.14.45 |
 | 4 | Tempel | `k_temple` | `tempel.ts` | ✅ 0.14.21 |
 | 5 | Windmühle | `s_windmill` | `windmuehle.ts` | ✅ 0.14.15 |
 | 6 | Sternwarte | `k_observatory` | `sternwarte.ts` | ✅ 0.14.16 |
@@ -142,7 +146,7 @@ Vorschlag für Höhe und Einbau (Feinheiten entscheidet Claude je Stufe, der Spi
 | 1 Urzeit ✅ | 12 m | wächst durch das Strohdach |
 | 2 Jungsteinzeit ✅ | 15 m | Stamm trägt das Langhaus, Wurzeln an der Wand |
 | 3 Bronzezeit ✅ | 19 m | Innenhof, Bronzeringe am Stamm |
-| 4 Eisenzeit | 24 m | Säulenhof um den Stamm |
+| 4 Eisenzeit ✅ | 24 m | Säulenhof um den Stamm, purpurner Farbring, fünf Metallringe |
 | 5 Mittelalter | 30 m | Burghof, Wendeltreppe und Ausguck am Stamm |
 | 6 Renaissance | 36 m | Arkadenhof, Laternen in den Ästen |
 | 7 Industrialisierung | 43 m | Glas und Eisen um den Stamm, Hebebühne |
@@ -153,7 +157,7 @@ Vorschlag für Höhe und Einbau (Feinheiten entscheidet Claude je Stufe, der Spi
 - Die Krone darf über den 12-m-Platz hinausragen, aber erst oberhalb der Nachbardächer; Stamm und Wurzeln bleiben auf dem Platz.
 - Große Kronen dürfen die Sicht von oben nicht verdecken: nach oben offen in Etagen, beim Heranzoomen durchsichtig werden lassen.
 - Der Baum steht in `ahnenbaum.ts`: `ancestorTree(t, stufe)`, je Stufe eine Zeile in der Tabelle `STAGES`. Neue Hauptgebäude rufen ihn auf und bauen keinen eigenen.
-- Bis Stufe 4–6 neu gebaut sind, zeigen Geminis alte Modelle keinen Baum.
+- Bis Stufe 5–6 neu gebaut sind, zeigen Geminis alte Modelle keinen Baum.
 
 ### Feld und Pferch wachsen mit jeder Epoche (Spieler, 22.12.)
 **Verbindlich:** Das Feld wird in jeder Epoche sichtbar größer („immer größer und größer“) und darf dafür bis an den Rand der Karte gehen. Der Pferch wächst genauso mit. Heute wächst ein Gebäude auf der Karte nur mit dem Level (Level 1 = 80 %, ab Level 5 = 100 % seines Platzes), nicht mit der Epoche.
@@ -213,7 +217,7 @@ Leitlinien (Feinheiten entscheidet Claude je Epoche):
 ### Epoche 4 – Eisenzeit (Antike)
 | Gruppe | Gebäude |
 |---|---|
-| 4.1 Glaube | Schrein `s_shrine`, Priesterhaus `k_priests`, Pilgerweg `k_pilgrims`, Hauptgebäude Stufe 4 (Gemini) |
+| 4.1 Glaube ✅ | Schrein `s_shrine`, Priesterhaus `k_priests`, Pilgerweg `k_pilgrims`, Hauptgebäude Stufe 4 (`k_hall`) |
 | 4.2 Bildung und Kultur | Lyzeum `k_university`, Theater `s_theater`, Volksbildung `s_schools`, Festplatz `s_festivals`, Bildhauer `s_artists` |
 | 4.3 Schmieden | Schmiede `s_forge` (Gemini), Kriegsschmiede `k_smithy`, Waffenschmiede `s_weaponsmith`, Zeugschmiede `s_toolsmith`, Werkstatt `k_workshop` |
 | 4.4 Minen | Eisenmine `r_iron`, Bleimine `r_lead`, Goldmine `r_goldmine`, Marmorbruch `r_marble` |
@@ -222,6 +226,8 @@ Leitlinien (Feinheiten entscheidet Claude je Epoche):
 | 4.7 Nahrung | Bäckerei `s_bakery`, Räucherei `s_smokehouse`, Siederei `s_potash` |
 | 4.8 Stein und Wege | Marmorlager `s_marblestore`, Steinschleiferei `s_polisher`, Wagnerei `s_cartwright`, Wegebau `s_roads` |
 | 4.9 Einzeln | Pyramide `r_pyramid` |
+
+**Stand 4.1:** Alle vier sind fertig und vom Spieler freigegeben (22.12., 0.14.45; `schrein.ts`, `priesterhaus.ts`, `pilgerweg.ts`, `saeulenhof.ts`). Was sich bewegt: Am Schrein füllt ein Löwenkopf eine Bronzeschale, die kippt und sich ins Becken leert; das Wasser läuft durch eine Rinne in den Gully. Am Priesterhaus öffnet das Altarfeuer die Tempeltüren (Heron von Alexandria: Wasser aus der Kugel in den Eimer, Eimer sinkt, Türen gehen auf und wieder zu). Am Pilgerweg schlägt die Kettenpeitsche von Dodona im Wind gegen den Bronzekessel, in der Eiche wehen Weihebänder. Am Hauptgebäude laufen zwei Löwenbrunnen, Blätter fallen aus der Krone, Tauben kreisen. Gemeinsame Teile: `antike.ts` (aus `tempel.ts` herausgezogen: Marmor, Säulen, Gebälk, Dach, Figuren, Bäume) und `antikhof.ts` (Rahmen, Feuer, Mauern mit Öffnungen, Pflaster, Löwenkopf, Becken, Rinne, `crown` = Gebälk und Dach in jeder Größe). Für große Anlagen mit vielen Säulen `b.lean = true` setzen (weniger Flächen je Bauteil).
 
 ### Epoche 5 – Mittelalter
 | Gruppe | Gebäude |

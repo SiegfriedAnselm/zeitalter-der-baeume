@@ -22,9 +22,11 @@ import { buildBibliothek } from './bibliothek';
 import { E1_BAU_SPECS } from './e1';
 import { E2_BAU_SPECS } from './e2';
 import { E3_BAU_SPECS } from './e3';
+import { E4_BAU_SPECS } from './e4';
 import { buildKraftwerk } from './kraftwerk';
 import { buildLanghaus } from './langhaus';
 import { buildPalast } from './palast';
+import { buildSaeulenhof } from './saeulenhof';
 import { applyTriplanarUV, applyWorldBoxUV, BauKit, hash01 } from './kit';
 import { buildToepferei } from './toepferei';
 import { buildTempel, buildTempelHof } from './tempel';
@@ -87,7 +89,7 @@ export type BauBuildingId =
   | 'viehweide'
   | 'ochsenzucht'
   | 'huehnerhof'
-  | 'flachsfeld' | 'kupfermine' | 'zinnmine' | 'metalllager' | 'schmelze' | 'giesserei' | 'weberei' | 'webstube' | 'bogenbauer' | 'pfeilmacher' | 'plattenwerk' | 'poekelei' | 'salzsiederei'
+  | 'flachsfeld' | 'kupfermine' | 'zinnmine' | 'metalllager' | 'schmelze' | 'giesserei' | 'weberei' | 'webstube' | 'bogenbauer' | 'pfeilmacher' | 'plattenwerk' | 'poekelei' | 'salzsiederei' | 'schrein' | 'priesterhaus' | 'pilgerweg'
   | 'windmuehle'
   | 'toepferei'
   | 'fusionsreaktor'
@@ -1251,178 +1253,6 @@ function buildOctagonEnclosure(
   }
 }
 
-/** Stufe 4 (Eisenzeit / Antike): klassische Steinhalle mit Säulenportikus, Giebel, Ziegeldach, Statuen, Feuerschalen & Vorplatz. */
-function buildHalleStage4(kit: BauKit, daylight: DaylightState, anims: Anim[]): THREE.Group {
-  const g = new THREE.Group();
-
-  // 1. Gepflasterter achteckiger Vorplatz mit Bordstein & 4 Zufahrts-Schwellen (r_max ≈ 8,48 m < 9 m, wächst klar von Stufe 3 → 4 → 5 → 6!)
-  const plazaH = 0.24;
-  kit.plazaSlab(g, { w: 15.0, d: 15.0, h: plazaH + 0.14, bevel: 4.38, y: -0.14, curb: true, uv: 2.5 });
-  // 4 kurze gepflasterte Straßenanschlüsse zu den 4 Toren
-  for (const [ax, az, aw, ad] of [
-    [0, 7.82, 3.2, 1.20],
-    [0, -7.82, 2.2, 1.20],
-    [7.82, 0, 1.20, 2.2],
-    [-7.82, 0, 1.20, 2.2],
-  ] as const) {
-    kit.plazaSlab(g, { w: aw, d: ad, h: plazaH + 0.08, bevel: 0.12, y: -0.08, x: ax, z: az, curb: true, uv: 2.2 });
-  }
-
-  // 2. Klassische Quaderstein-Halle auf hohem Stufenpodium (Kern der Stufe 3 in monumentaler Antike)
-  const hx = 0;
-  const hz = -1.55;
-  const hw = 8.2;
-  const hd = 5.1;
-  const podH = 1.08;
-  const wallH = 3.55;
-  const roofH = 2.25;
-  const wallBaseY = plazaH + podH;
-
-  kit.box(g, hw + 0.72, podH, hd + 0.72, 'limestoneTrim', { x: hx, y: plazaH, z: hz, uv: 1.9, baseDark: 0.74 });
-  kit.box(g, hw, wallH, hd, 'ashlar', { x: hx, y: wallBaseY, z: hz, uv: 2.0, baseDark: 0.85, topDark: 0.99 });
-  kit.cornice(g, { w: hw, d: hd, h: 0.34, overhang: 0.24, y: wallBaseY + wallH - 0.24, x: hx, z: hz, stepped: true, uv: 2.0 });
-
-  // Klassische Pilaster an allen 4 Fassaden + vergitterte/gerahmte Fenster (leuchten nachts warm!)
-  for (const sx of [-1, 1] as const) {
-    const outX = hx + sx * (hw * 0.5);
-    const ryOut = sx > 0 ? Math.PI / 2 : -Math.PI / 2;
-    kit.pilasterRow(g, { count: 4, span: hd - 0.55, h: wallH - 0.24, y: wallBaseY, x: outX, z: hz, ry: ryOut, width: 0.30, depth: 0.18 });
-    // Nebeneingänge Ost & West mit Dreiecksgiebel & Treppe
-    kit.archedDoor(g, { w: 1.24, h: 2.38, x: outX, y: wallBaseY, z: hz, ry: ryOut, surroundMat: 'limestoneTrim', doorMat: 'timberDark', coffered: true });
-    kit.steps(g, 1.85, podH, 0.96, 4, 'limestoneTrim', hx + sx * (hw * 0.5 + 0.84), plazaH, hz, ryOut);
-    // Seitenfenster vorn/hinten neben dem Portikus
-    kit.deepArchedWindow(g, { w: 0.84, h: 1.48, x: sx * 3.35, y: wallBaseY + 1.05, z: hz + hd * 0.5, depth: 0.20, glassMat: 'glassWarm', mullionMat: 'limestoneTrim', mullionTint: 0x26292e, mullionShadow: true });
-    kit.deepArchedWindow(g, { w: 0.84, h: 1.48, x: sx * 2.55, y: wallBaseY + 1.05, z: hz - hd * 0.5, ry: Math.PI, depth: 0.20, glassMat: 'glassWarm', mullionMat: 'limestoneTrim', mullionTint: 0x26292e, mullionShadow: true });
-  }
-  // Nord-Nebeneingang (-Z)
-  kit.pilasterRow(g, { count: 5, span: hw - 0.55, h: wallH - 0.24, y: wallBaseY, x: hx, z: hz - hd * 0.5, ry: Math.PI, width: 0.30, depth: 0.18 });
-  kit.archedDoor(g, { w: 1.32, h: 2.42, x: hx, y: wallBaseY, z: hz - hd * 0.5, ry: Math.PI, surroundMat: 'limestoneTrim', doorMat: 'timberDark', coffered: true });
-  kit.steps(g, 1.95, podH, 0.96, 4, 'limestoneTrim', hx, plazaH, hz - hd * 0.5 - 0.84, Math.PI);
-
-  // Terrakotta-Ziegeldach (First entlang X) mit steinernen First-Akroterien
-  kit.gableRoof(g, {
-    w: hd,
-    d: hw,
-    h: roofH,
-    y: wallBaseY + wallH + 0.04,
-    x: hx,
-    z: hz,
-    ry: Math.PI / 2,
-    roofMat: 'terracottaTile',
-    trimMat: 'limestoneTrim',
-    ridgeMat: 'limestoneTrim',
-    gableFillMat: 'ashlar',
-    overhangX: 0.38,
-    overhangZ: 0.36,
-    thickness: 0.20,
-    rafters: 0,
-    uv: 1.65,
-  });
-  // Antike First-Akroterien entlang Hauptdach-First (Vorlage!)
-  for (const sx of [-1, 1] as const) {
-    kit.cyl(g, 0.11, 0.22, 0.56, 8, 'limestoneTrim', { x: sx * (hw * 0.5 + 0.18), y: wallBaseY + wallH + roofH + 0.04, z: hz });
-  }
-  for (let i = -4; i <= 4; i++) {
-    kit.box(g, 0.16, 0.24, 0.12, 'limestoneTrim', { x: i * (hw * 0.10), y: wallBaseY + wallH + roofH + 0.06, z: hz });
-  }
-
-  // 3. Monumentaler 6-Säulen-Portikus mit Relief-Dreiecksgiebel & bronzebeschlagenem Portal (+Z)
-  const portZ = hz + hd * 0.5;
-  kit.portico(g, {
-    w: 5.95,
-    d: 2.35,
-    colH: 3.15,
-    pedH: 1.28,
-    y: plazaH + podH - 0.26,
-    z: portZ,
-    columns: 6,
-    paired: false,
-    mat: 'limestoneTrim',
-    wallMat: 'ashlar',
-    roofMat: 'terracottaTile',
-    uv: 1.9,
-  });
-  kit.archedDoor(g, {
-    w: 1.92,
-    h: 2.82,
-    x: 0,
-    y: wallBaseY,
-    z: portZ,
-    surroundMat: 'limestoneTrim',
-    doorMat: 'timberDark',
-    coffered: true,
-  });
-  // Warmer Lichtschein über dem Portal bei Nacht
-  kit.box(g, 1.55, 0.24, 0.08, 'glassWarm', { y: wallBaseY + 2.48, z: portZ + 0.12, shadow: false });
-
-  // 4. Breite Freitreppe, 2 klassische Stein-Statuen & 2 flackernde Bronze-Feuerschalen
-  kit.grandStairs(g, {
-    w: 4.15,
-    h: podH,
-    depth: 1.68,
-    count: 5,
-    y: plazaH,
-    z: portZ + 2.32,
-    cheeks: true,
-  });
-  for (const sx of [-1, 1] as const) {
-    // Klassische Heldenstatuen auf den Treppenwangen
-    kit.statuePedestal(g, { x: sx * 2.42, y: plazaH, z: portZ + 2.75, ry: -sx * 0.12, scale: 0.94 });
-    // Ornate Bronze-Dreibein-Feuerschalen frei sichtbar vor den Statuen (wie in der Vorlage!)
-    kit.brazier(g, { x: sx * 2.46, y: plazaH, z: portZ + 3.75, scale: 1.08, style: 'tripod', ember: false });
-    // Römisch-antike Vexillum-Banner (Wappenrot mit Goldsaum)
-    kit.bannerPole(g, { x: sx * 4.45, y: plazaH, z: portZ + 1.45, h: 3.95, crossbarW: 1.10, mat: 'bronze', finialMat: 'gold' });
-  }
-  addFlickeringFires(g, daylight, anims, [
-    { x: -2.46, y: plazaH + 0.92, z: portZ + 3.75, radius: 0.28, height: 0.66, seed: 33, light: true, lightPos: [0, plazaH + 1.85, portZ + 3.65] },
-    { x: 2.46, y: plazaH + 0.92, z: portZ + 3.75, radius: 0.28, height: 0.66, seed: 47 },
-  ]);
-  addWavingBanners(g, kit, anims, [-1, 1].map((sx) => ({
-    x: sx * 4.45,
-    y: plazaH + 3.78,
-    z: portZ + 1.48,
-    ry: -sx * 0.18,
-    w: 0.84,
-    h: 1.65,
-    mode: 'hanging' as const,
-    goldTrim: true,
-    seed: 45 + sx,
-  })));
-
-  // 5. Klassische Stein-Balustrade ringsum den Vorplatz + 4 offene steinerne Torbögen zu den 4 Straßen
-  const apothem = 7.12;
-  buildOctagonEnclosure(apothem, 3.25, 2.25, (x1, z1, x2, z2) => {
-    kit.plazaParapet(g, [[x1, z1], [x2, z2]], {
-      y: plazaH,
-      h: 0.88,
-      thickness: 0.34,
-      piers: true,
-      pierHeight: 1.02,
-      pierWidth: 0.50,
-    });
-  });
-  for (const [gx, gz, ry, gw] of [
-    [0, apothem, 0, 3.25],
-    [0, -apothem, Math.PI, 2.25],
-    [apothem, 0, Math.PI / 2, 2.25],
-    [-apothem, 0, -Math.PI / 2, 2.25],
-  ] as const) {
-    const pg = new THREE.Group();
-    pg.position.set(gx, plazaH, gz);
-    pg.rotation.y = ry;
-    g.add(pg);
-    const gh = gw > 2.8 ? 2.65 : 2.35;
-    for (const sx of [-1, 1] as const) {
-      kit.box(pg, 0.56, gh, 0.56, 'ashlar', { x: sx * (gw * 0.5 - 0.16), y: 0, uv: 1.5, baseDark: 0.80 });
-      kit.box(pg, 0.68, 0.18, 0.68, 'limestoneTrim', { x: sx * (gw * 0.5 - 0.16), y: gh - 0.16 });
-    }
-    kit.box(pg, gw + 0.42, 0.36, 0.68, 'limestoneTrim', { y: gh, uv: 1.6 });
-    kit.cornice(pg, { w: gw + 0.42, d: 0.68, h: 0.18, overhang: 0.12, y: gh + 0.30, stepped: false, uv: 1.6 });
-  }
-
-  return g;
-}
-
 /** Stufe 5 (Mittelalter): Kaiserpfalz mit Bergfried, zweistöckigem Saalbau mit Rundbogenfenstern, Wehrgang & Wappenbannern. */
 function buildHalleStage5(kit: BauKit, daylight: DaylightState, anims: Anim[]): THREE.Group {
   const g = new THREE.Group();
@@ -2141,7 +1971,7 @@ function buildHalle(kit: BauKit, daylight: DaylightState, anims: Anim[], tier = 
     case 1: return buildHaeuptlingshalle(kit, daylight, anims);
     case 2: return buildLanghaus(kit, daylight, anims);
     case 3: return buildPalast(kit, daylight, anims);
-    case 4: return buildHalleStage4(kit, daylight, anims);
+    case 4: return buildSaeulenhof(kit, daylight, anims);
     case 5: return buildHalleStage5(kit, daylight, anims);
     default: return buildHalleStage6(kit, daylight, anims);
   }
@@ -3397,6 +3227,7 @@ export const BAU_PROBE_SPECS: Record<string, BauProbeSpec> = {
   ...E1_BAU_SPECS,
   ...E2_BAU_SPECS,
   ...E3_BAU_SPECS,
+  ...E4_BAU_SPECS,
 };
 
 /** Plätze, deren Gebäude einen Hof aus Erde mitbringen. */
