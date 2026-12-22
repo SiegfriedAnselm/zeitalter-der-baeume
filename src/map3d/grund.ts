@@ -432,11 +432,26 @@ export async function loadGrundAssets(renderer: THREE.WebGLRenderer, lowPower: b
  * - B = Flussufer-Sand & Kies
  * - A = weiches Kontakt-AO (0 = voll dunkel, 255 = hell)
  */
+/** Alles aus dem Layout, was die Boden-Maske verändert (Level, Stufe und Füllstand ändern sie nicht). */
+export function splatKey(layout: MapLayout, bauYardSlots?: ReadonlySet<string>): string {
+  return [
+    layout.land.paved ? 1 : 0,
+    bauYardSlots ? [...bauYardSlots].join(',') : '',
+    layout.slots.map((s) => s.status[0]).join(''),
+    layout.walls.map((w) => w.status[0]).join(''),
+  ].join('|');
+}
+const splatDone = new WeakMap<GrundAssets, string>();
+
+/** Zeichnet die Boden-Maske (Erde, Straßen, Ufer). Teuer, deshalb nur, wenn sich `splatKey` geändert hat. */
 export function updateSplatMask(
   assets: GrundAssets,
   layout: MapLayout,
   bauYardSlots?: ReadonlySet<string>,
 ): void {
+  const key = splatKey(layout, bauYardSlots);
+  if (splatDone.get(assets) === key) return;
+  splatDone.set(assets, key);
   const canvas = assets.splatCanvas;
   const size = canvas.width;
   const ctx = canvas.getContext('2d')!;

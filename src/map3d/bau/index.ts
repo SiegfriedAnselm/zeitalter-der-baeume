@@ -22,8 +22,9 @@ export async function initBauSystem(
   renderer: THREE.WebGLRenderer,
   daylight: DaylightState,
   lowPower: boolean,
+  age?: number,
 ): Promise<BauSystem> {
-  const assets = await loadBauAssets(renderer, lowPower);
+  const assets = await loadBauAssets(renderer, lowPower, age);
   const mats = createBauMaterials(assets, daylight);
   const kit = new BauKit(mats, lowPower);
   return { assets, mats, kit };
