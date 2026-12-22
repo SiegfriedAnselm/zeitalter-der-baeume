@@ -18,6 +18,7 @@ import {
   addWavingBanner,
   addWavingBanners,
 } from './effekte';
+import { buildManaquelle } from './manaquelle';
 import { buildBibliothek } from './bibliothek';
 import { E1_BAU_SPECS } from './e1';
 import { applyTriplanarUV, applyWorldBoxUV, BauKit, hash01 } from './kit';
@@ -29,6 +30,7 @@ import { buildSternwarte } from './sternwarte';
 import { buildWindmuehle } from './windmuehle';
 
 export type BauBuildingId =
+  | 'manaquelle'
   | 'holzfaeller'
   | 'bibliothek'
   | 'schmiede'
@@ -3746,5 +3748,6 @@ export const BAU_PROBE_SPECS: Record<string, BauProbeSpec> = {
   r_fusion: { id: 'fusionsreaktor', slotId: 'r_fusion', age: 9, build: buildFusionsreaktor },
   k_observatory: { id: 'sternwarte', slotId: 'k_observatory', age: 6, build: buildSternwarte },
   r_datacenter: { id: 'rechenzentrum', slotId: 'r_datacenter', age: 9, build: buildRechenzentrum },
+  r_mana: { id: 'manaquelle', slotId: 'r_mana', age: 10, build: buildManaquelle, fixedScale: true },
   ...E1_BAU_SPECS,
 };

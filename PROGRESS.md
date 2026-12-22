@@ -1891,6 +1891,7 @@ Bisher von Gemini gebaut (Claude hat geprüft), wird ersetzt; Vergleichsbilder `
 4. Drehen sich hinten die drei Lüfter?
 5. Leuchten nachts Plasma und Lichtlinien?
 
+- **Manaquelle ✅ (0.14.23, von Claude gebaut, außerhalb der Läufe):** `r_mana` in `src/map3d/bau/manaquelle.ts`, Effekte (Mana-Wasser, Kristalle, Nebel, Lichtteilchen) wiederverwendbar in `src/map3d/bau/mystik.ts`. Vom Spieler freigegeben (22.12.). Steht mit `?bau=1` ab Epoche 10 auf ihrem Platz, im normalen Spiel also erst, wenn Epoche 10 erreichbar ist (Phase 13); bis dahin nichts auf dem Handy zu testen. Fern rund 19 k, nah rund 133 k Dreiecke. Offen: auf einem echten Handy noch nicht gemessen; Blitze, Portale, Wolken und Lichtstrahlen aus Prompt 10 fehlen in `mystik.ts` noch.
 - **Tempel ✅ (0.14.21, von Claude gebaut, außerhalb der Läufe):** `k_temple` in `src/map3d/bau/tempel.ts`, Tempelhof im freien Ring. Vom Spieler freigegeben (22.12.). Fern rund 23 k, nah rund 260 k Dreiecke. Offen: auf einem echten Handy noch nicht gemessen; Schrein und Priesterhaus sind noch nicht neu gebaut.
 
 ### Bitte auf dem Handy testen (Tempel)

@@ -46,7 +46,7 @@ Plätze, Größen und `free` in `src/data/map.ts` bleiben, ebenso Engine, Spiels
 | 7 | Lokwerk | `r_locoworks` | `lokwerk.ts` | ✅ 0.14.17 |
 | 8 | Kraftwerk | `r_powerplant` | `kraftwerk.ts` | in Arbeit (PR 56, wird noch vergrößert) |
 | 9 | Fusionsreaktor | `r_fusion` | `fusionsreaktor.ts` | ✅ 0.14.19 |
-| 10 | Manaquelle | `r_mana` | `manaquelle.ts` | vom Spieler freigegeben (PR 55), Merge läuft |
+| 10 | Manaquelle | `r_mana` | `manaquelle.ts` | ✅ 0.14.23 |
 
 ## Reihenfolge
 

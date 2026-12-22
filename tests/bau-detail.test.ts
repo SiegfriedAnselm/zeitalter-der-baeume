@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { DetailModel } from '../src/map3d/bau/detail';
 import { bibliothekModel } from '../src/map3d/bau/bibliothek';
 import type { BauKit } from '../src/map3d/bau/kit';
+import { manaquelleModel } from '../src/map3d/bau/manaquelle';
 import { windmuehleModel } from '../src/map3d/bau/windmuehle';
 
 const kit = () => ({ mats: { iron: new THREE.MeshStandardMaterial(), glassWarm: new THREE.MeshStandardMaterial() } }) as unknown as BauKit;
@@ -21,6 +22,18 @@ describe('Gebäude mit zwei Detailstufen (?bau=1)', () => {
     for (const key of ['x', 'y', 'z'] as const) {
       expect(Math.abs(a.min[key] - b.min[key])).toBeLessThan(0.1);
       expect(Math.abs(a.max[key] - b.max[key])).toBeLessThan(0.1);
+    }
+  });
+
+  it('Manaquelle: Die Fern-Fassung ist viel leichter, gleich groß und bleibt im Fußabdruck von 6 m', () => {
+    const k = kit(), near = manaquelleModel(k), far = manaquelleModel(k, true);
+    expect(triangles(far)).toBeLessThan(20000);
+    expect(triangles(near)).toBeGreaterThan(triangles(far) * 4);
+    const a = new THREE.Box3().setFromObject(near), b = new THREE.Box3().setFromObject(far);
+    for (const key of ['x', 'y', 'z'] as const) {
+      expect(Math.abs(a.min[key] - b.min[key])).toBeLessThan(0.3);
+      expect(Math.abs(a.max[key] - b.max[key])).toBeLessThan(0.3);
+      if (key !== 'y') expect(Math.max(-a.min[key], a.max[key])).toBeLessThan(6);
     }
   });
 

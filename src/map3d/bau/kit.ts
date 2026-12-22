@@ -108,7 +108,7 @@ export interface PartOpts {
 
 /** Kontext-Helfer zum sauberen Zusammensetzen von Bauteilen auf einer Gruppe. */
 export class BauKit {
-  constructor(readonly mats: BauMaterialMap) {}
+  constructor(readonly mats: BauMaterialMap, readonly lowPower = false) {}
 
   place(parent: THREE.Object3D, geo: THREE.BufferGeometry, matKey: BauMatKey, opts: PartOpts = {}): THREE.Mesh {
     if (!geo.getAttribute('color')) {
