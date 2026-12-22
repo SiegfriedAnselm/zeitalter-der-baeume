@@ -5,6 +5,7 @@
 // - Farben kommen aus Vertex-Farben auf wenigen Materialien; Texturen sind prozedural (0 KB Download)
 // - Dampf und Rauch laufen komplett im Vertex-Shader (ein Zeichenaufruf)
 import * as THREE from 'three';
+import { blendIntoLand } from '../boden';
 import type { DaylightState } from '../grund';
 import { live, type Anim } from '../models';
 import { DetailModel } from './detail';
@@ -175,7 +176,7 @@ function plantMaterials(kit: BauKit): PlantMaterials {
     clad: std(claddingTextures(), 0.9, { metalness: 0.15 }),
     paint: std(paint, 0.4, { metalness: 0.12 }),
     grain: std(grain, 0.8),
-    soil: std(grain, 1.0, { transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }),
+    soil: blendIntoLand(std(grain, 1.0, { transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 })),
     leaf: new THREE.MeshStandardMaterial({ vertexColors: true, side: THREE.DoubleSide, roughness: 0.8, envMapIntensity: 0.6 }),
     inner,
     glass: new THREE.MeshStandardMaterial({ vertexColors: true, color: 0xbfe0e6, transparent: true, opacity: 0.2, roughness: 0.06, metalness: 0.1, envMapIntensity: 1.6, depthWrite: false }),

@@ -30,7 +30,7 @@ import { layoutFromGame, polar, type MapLayout } from './layout';
 import { nodeLink, wantsNewBuildings } from './link';
 import { mergeStatic } from './merge';
 import { buildLowPowerLodBatch, KiModels, type KiDetail, type KiRequest } from './ki';
-import { BAU_PROBE_SPECS, buildBauSlot, hasBauSlot, initBauSystem, type BauSystem } from './bau';
+import { BAU_PROBE_SPECS, EARTH_YARDS, buildBauSlot, hasBauSlot, initBauSystem, type BauSystem } from './bau';
 import { buildHolzturm } from './bau/holzturm';
 import './map.css';
 
@@ -269,7 +269,7 @@ function render(rawLayout: MapLayout) {
   const useGrund = Boolean(!legacyStyle && grundAssets);
 
   if (useGrund) {
-    updateSplatMask(grundAssets!, layout, bauMode ? bauGlowSkip : undefined);
+    updateSplatMask(grundAssets!, layout, bauMode ? bauGlowSkip : undefined, EARTH_YARDS);
     world.add(buildGrundRoadsAndGlows(grundAssets!, daylight, layout, anims, bauMode ? bauGlowSkip : undefined));
     world.add(buildGrundForest(grundAssets!, forestSpots, Math.max(F.minShare, layout.land.forest)));
   } else if (legacyStyle) {

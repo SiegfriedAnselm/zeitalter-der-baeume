@@ -101,7 +101,7 @@ function obsMaterials(kit: BauKit): ObsMaterials {
     });
   const p = partMaterials(kit);
   const mats: ObsMaterials = {
-    wood: p.wood, stone: std(fineStoneTextures(), 0.7), soil: p.soil, plant: p.plant, iron: p.iron, glass: p.glass,
+    wood: p.wood, stone: std(fineStoneTextures(), 0.7), soil: p.soil, mound: p.mound, plant: p.plant, iron: p.iron, glass: p.glass,
     get cloth() { return p.cloth; },
     brick: std(paleBrickTextures(), 0.9),
     patina: std(patinaTextures(), 0.6, { metalness: 0.15, envMapIntensity: 0.9 }),

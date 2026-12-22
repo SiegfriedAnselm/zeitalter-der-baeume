@@ -85,6 +85,8 @@ export interface BauProbeSpec {
   build: (kit: BauKit, daylight: DaylightState, anims: Anim[], tier?: number, age?: number, fill?: FillStage) => THREE.Group;
   /** True = Lager zeigt seinen Füllstand selbst (`fill`), die Karte stellt keine Kisten davor. */
   ownStock?: boolean;
+  /** True = eigener Hof aus Erde (`soil`): Das Gelände der Karte wird rundherum unregelmäßig mit abgetreten. */
+  earthYard?: boolean;
   /** Optionaler eigenständiger Platz/Vorhof im freien Ring (`free`), unabhängig vom Gebäude skaliert. */
   buildPlaza?: (kit: BauKit, ctx: BauPlazaContext, daylight: DaylightState, anims: Anim[]) => THREE.Group;
   /** True = Modell wird direkt in echten Weltmetern gebaut (nicht auf `size * levelScale` aufgeblasen, nur auf ≤ `size` gekappt). */
@@ -3742,18 +3744,21 @@ function buildKathedralePlaza(kit: BauKit, ctx: BauPlazaContext, daylight: Dayli
 export const BAU_PROBE_SPECS: Record<string, BauProbeSpec> = {
   k_hall: { id: 'halle', slotId: 'k_hall', age: 1, build: buildHalle, fixedScale: true, flipFront: false },
   r_lumber: { id: 'holzfaeller', slotId: 'r_lumber', age: 1, build: buildHolzfaeller },
-  r_powerplant: { id: 'kraftwerk', slotId: 'r_powerplant', age: 8, build: buildKraftwerk },
-  k_library: { id: 'bibliothek', slotId: 'k_library', age: 3, build: buildBibliothek },
+  r_powerplant: { id: 'kraftwerk', slotId: 'r_powerplant', age: 8, build: buildKraftwerk, earthYard: true },
+  k_library: { id: 'bibliothek', slotId: 'k_library', age: 3, build: buildBibliothek, earthYard: true },
   s_forge: { id: 'schmiede', slotId: 's_forge', age: 4, build: buildSchmiede },
-  s_pottery: { id: 'toepferei', slotId: 's_pottery', age: 2, build: buildToepferei },
-  k_temple: { id: 'tempel', slotId: 'k_temple', age: 4, build: buildTempel, buildPlaza: buildTempelHof, fixedScale: true },
-  s_windmill: { id: 'windmuehle', slotId: 's_windmill', age: 5, build: buildWindmuehle },
-  r_locoworks: { id: 'lokwerk', slotId: 'r_locoworks', age: 7, build: buildLokwerk },
+  s_pottery: { id: 'toepferei', slotId: 's_pottery', age: 2, build: buildToepferei, earthYard: true },
+  k_temple: { id: 'tempel', slotId: 'k_temple', age: 4, build: buildTempel, buildPlaza: buildTempelHof, fixedScale: true, earthYard: true },
+  s_windmill: { id: 'windmuehle', slotId: 's_windmill', age: 5, build: buildWindmuehle, earthYard: true },
+  r_locoworks: { id: 'lokwerk', slotId: 'r_locoworks', age: 7, build: buildLokwerk, earthYard: true },
   r_cathedral: { id: 'kathedrale', slotId: 'r_cathedral', age: 5, build: buildKathedrale, buildPlaza: buildKathedralePlaza, fixedScale: true },
   r_dome: { id: 'dom', slotId: 'r_dome', age: 6, build: buildDom, buildPlaza: buildDomPlaza },
   r_fusion: { id: 'fusionsreaktor', slotId: 'r_fusion', age: 9, build: buildFusionsreaktor },
-  k_observatory: { id: 'sternwarte', slotId: 'k_observatory', age: 6, build: buildSternwarte },
+  k_observatory: { id: 'sternwarte', slotId: 'k_observatory', age: 6, build: buildSternwarte, earthYard: true },
   r_datacenter: { id: 'rechenzentrum', slotId: 'r_datacenter', age: 9, build: buildRechenzentrum },
-  r_mana: { id: 'manaquelle', slotId: 'r_mana', age: 10, build: buildManaquelle, fixedScale: true },
+  r_mana: { id: 'manaquelle', slotId: 'r_mana', age: 10, build: buildManaquelle, fixedScale: true, earthYard: true },
   ...E1_BAU_SPECS,
 };
+
+/** Plätze, deren Gebäude einen Hof aus Erde mitbringen. */
+export const EARTH_YARDS: ReadonlySet<string> = new Set(Object.keys(BAU_PROBE_SPECS).filter((id) => BAU_PROBE_SPECS[id].earthYard));
