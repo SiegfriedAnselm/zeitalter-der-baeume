@@ -104,7 +104,7 @@ export function fir(t: UrzeitBuilder, at: V, H: number, R: number, seed: number)
 }
 
 /** Laubbaum mit rundem Wipfel; `fruit` = Früchte im Laub. Rückgabe: Kugeln des Wipfels (im System des Baums). */
-export function leafTree(t: UrzeitBuilder, at: V, H: number, R: number, seed: number, o: { tones?: number[]; fruit?: (p: V, i: number) => void; fruits?: number; leaves?: number } = {}): Lobe[] {
+export function leafTree(t: UrzeitBuilder, at: V, H: number, R: number, seed: number, o: { tones?: number[]; fruit?: (p: V, i: number) => void; fruits?: number; leaves?: number; /** Blätter der Fernfassung, siehe `foliage`. */ farLeaves?: number } = {}): Lobe[] {
   const { b } = t, fork = H * 0.42, C = v3(0, H - R * 0.86, 0), lobes: Lobe[] = [{ p: C.clone().add(v3(0, R * 0.3, 0)), r: R * 0.58 }];
   for (let i = 0; i < 6; i++) { const a = (i / 6) * TAU + seed, r = R * (0.44 + hash01(seed + i) * 0.08); lobes.push({ p: pol(a, R - r, (hash01(seed + i + 9) - 0.6) * R * 0.5).add(C), r }); }
   b.within(frame(at), () => {
@@ -112,7 +112,7 @@ export function leafTree(t: UrzeitBuilder, at: V, H: number, R: number, seed: nu
     for (let i = 0; i < 5; i++) t.log(v3(0.05, fork - 0.12, 0), lobes[i + 1].p.clone().multiplyScalar(0.92).add(v3(0, 0.06 * R, 0)), H * 0.024, H * 0.01, { tint: bark(seed + i), seed: seed + i, seg: 8, rings: 5, bend: 0.06 });
     // Wurzelanläufe
     if (t.hi) for (let i = 0; i < 5; i++) t.log(pol(i * 1.26 + seed, H * 0.03, 0.2), pol(i * 1.26 + seed, H * 0.1, -0.03), H * 0.018, H * 0.008, { tint: bark(seed + i), seed: seed + i, seg: 7, rings: 3 });
-    foliage(t, lobes, o.leaves ?? 2600, 0.27, o.tones ?? LEAF, seed);
+    foliage(t, lobes, o.leaves ?? 2600, 0.27, o.tones ?? LEAF, seed, o.farLeaves);
     if (o.fruit) onLobes(lobes, t.hi ? o.fruits ?? 30 : 12, seed + 91, -0.8, (p, d, i) => o.fruit!(p.addScaledVector(d, 0.05), i));
   });
   return lobes;

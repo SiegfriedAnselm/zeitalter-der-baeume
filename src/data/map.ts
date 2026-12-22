@@ -292,7 +292,7 @@ export const mapSlots: MapSlotDef[] = [
   { id: 'r_solar', ring: 'ring', sector: 'nahrung', angle: 194.7, radius: 245.1, size: 8, name: 'Solarwerk', planned: 'solarworks', age: 9 },
   { id: 'r_fusion', ring: 'ring', sector: 'nahrung', angle: 209.5, radius: 245.1, size: 10, name: 'Fusionsreaktor', node: 'fusion', age: 9 },
   // ── Ring · Vieh & Felder (225–270°)
-  { id: 'r_pen', ring: 'ring', sector: 'vieh', angle: 233.4, radius: 174.8, size: 7, name: 'Pferch', node: 'pen', age: 2, model: 'pen' },
+  { id: 'r_pen', ring: 'ring', sector: 'vieh', angle: 233.4, radius: 174.8, size: 11, name: 'Pferch', node: 'pen', age: 2, model: 'pen' },
   { id: 'r_cattle', ring: 'ring', sector: 'vieh', angle: 242.3, radius: 174.8, size: 10, name: 'Viehweide', node: 'cattle', age: 3, model: 'pasture' },
   { id: 'r_chickens', ring: 'ring', sector: 'vieh', angle: 251, radius: 174.8, size: 6, name: 'Hühnerhof', node: 'chickens', age: 3 },
   { id: 'r_shipyard', ring: 'ring', sector: 'vieh', angle: 254, radius: 193.9, size: 9, name: 'Werft', planned: 'shipyard', age: 6 },

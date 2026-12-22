@@ -478,7 +478,7 @@ export function stroke(t: UrzeitBuilder, pts: V[], nrm: (p: V, i: number) => V, 
 }
 
 /** Höhlenmalerei: Strichfiguren in Einheiten von rund 1 (x nach rechts, y nach oben). */
-export const MOTIFS: Record<'stag' | 'aurochs' | 'hunter' | 'sun' | 'spiral' | 'hand' | 'zigzag' | 'axe' | 'logs' | 'stones' | 'reeds' | 'spears' | 'fish' | 'berries' | 'jar' | 'leaf', Array<{ w: number; p: Array<[number, number]> }>> = (() => {
+export const MOTIFS: Record<'stag' | 'aurochs' | 'hunter' | 'sun' | 'spiral' | 'hand' | 'zigzag' | 'axe' | 'logs' | 'stones' | 'reeds' | 'spears' | 'fish' | 'berries' | 'jar' | 'leaf' | 'tree' | 'grain' | 'goat', Array<{ w: number; p: Array<[number, number]> }>> = (() => {
   const arc = (x: number, y: number, r: number, a0: number, a1: number, n: number, grow = 0) => range(a0, a1, n).map((a, i): [number, number] => [x + Math.cos(a) * (r + grow * i), y + Math.sin(a) * (r + grow * i)]);
   return {
     stag: [
@@ -510,6 +510,13 @@ export const MOTIFS: Record<'stag' | 'aurochs' | 'hunter' | 'sun' | 'spiral' | '
       ...[[0, -0.08, 0.2], [0.24, 0.02, 0.18], [-0.22, 0.04, 0.18], [0.13, -0.3, 0.17], [-0.12, -0.32, 0.17]].map(([x, y, r]) => ({ w: r, p: arc(x, y, r / 2, 0, TAU, 12) }))],
     jar: [{ w: 0.06, p: [[-0.16, 0.46], [-0.12, 0.26], [-0.34, 0.04], [-0.32, -0.24], [-0.16, -0.46], [0.16, -0.46], [0.32, -0.24], [0.34, 0.04], [0.12, 0.26], [0.16, 0.46], [-0.16, 0.46]] }, { w: 0.05, p: [[-0.3, 0.08], [-0.2, -0.08], [-0.1, 0.08], [0, -0.08], [0.1, 0.08], [0.2, -0.08], [0.3, 0.08]] }, { w: 0.05, p: [[-0.3, -0.2], [0.3, -0.2]] }],
     leaf: [{ w: 0.045, p: [[0, -0.52], [0.02, 0], [0, 0.44]] }, ...[-0.3, -0.08, 0.14].flatMap((y) => [-1, 1].map((d) => ({ w: 0.12, p: [[d * 0.05, y + 0.02], [d * 0.2, y + 0.12], [d * 0.32, y + 0.24]] as Array<[number, number]> }))), { w: 0.13, p: [[0, 0.36], [0, 0.5]] }],
+    tree: [{ w: 0.07, p: [[0, -0.52], [0, 0.44]] }, ...[-0.26, -0.02, 0.2].map((y, i) => ({ w: 0.085, p: [[-0.38 + i * 0.09, y - 0.1], [0, y + 0.18], [0.38 - i * 0.09, y - 0.1]] as Array<[number, number]> }))],
+    grain: [{ w: 0.045, p: [[0, -0.54], [0, 0.42]] }, ...[-0.14, 0.0, 0.14, 0.28].flatMap((y) => [-1, 1].map((d) => ({ w: 0.1, p: [[d * 0.07, y], [d * 0.17, y + 0.12]] as Array<[number, number]> }))), { w: 0.1, p: [[0, 0.42], [0, 0.56]] }],
+    goat: [
+      { w: 0.24, p: [[-0.36, 0.02], [-0.1, 0.05], [0.16, 0.04]] }, { w: 0.13, p: [[0.16, 0.08], [0.3, 0.3]] }, { w: 0.13, p: [[0.28, 0.33], [0.46, 0.25]] }, { w: 0.04, p: [[0.42, 0.2], [0.41, 0.06]] },
+      ...[[-0.4, -0.44], [-0.28, -0.32], [0.06, 0.08], [0.2, 0.18]].map(([a, b], i) => ({ w: 0.042, p: [[a, -0.04], [b + (i % 2 ? 0.04 : -0.03), -0.24], [b, -0.48]] as Array<[number, number]> })),
+      { w: 0.042, p: [[0.3, 0.38], [0.24, 0.56], [0.08, 0.62], [-0.06, 0.52]] }, { w: 0.05, p: [[-0.46, 0.08], [-0.56, 0.2]] },
+    ],
     zigzag: [{ w: 0.05, p: range(0, 12, 12).map((i): [number, number] => [-0.6 + i * 0.1, i % 2 ? 0.07 : -0.07]) }],
   };
 })();

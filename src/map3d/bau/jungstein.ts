@@ -490,6 +490,8 @@ export interface DaubWallOpts {
   dado?: [height: number, color: number];
   /** Rasterweite in Metern (große Häuser: gröber). */
   cell?: number;
+  /** true = keine Feldsteine am Fuß (Speicher auf Pfählen). */
+  footless?: boolean;
 }
 
 /** Gerade Wand von `a` nach `b` (von außen gesehen nach rechts). */
@@ -547,7 +549,7 @@ export function daubWall(x: Ctx, at: WallSurface, o: DaubWallOpts) {
     const n = Math.max(1, Math.round((s1 - s0) / o.posts));
     for (let i = 0; i <= n - (o.closed ? 1 : 0); i++) { const s = lerp(s0, s1, i / n); if (!holes.some((q) => Math.abs(s - q.s) < q.w / 2 + 0.16)) log(x, at(s, -0.05, 0.03), at(s, topAt(s) - 0.02, 0.0), 0.115, 0.1, POLE, seed + i * 3, 0.01, 'none'); }
   }
-  const N = Math.round((s1 - s0) / (fern ? (o.cell ? 1.6 : 0.85) : o.cell ? 0.42 : 0.33));
+  const N = o.footless ? 0 : Math.round((s1 - s0) / (fern ? (o.cell ? 1.6 : 0.85) : o.cell ? 0.42 : 0.33));
   for (let i = 0; i < N; i++) {
     const s = lerp(s0, s1, (i + 0.3 + hash01(seed + i) * 0.4) / N), r = (fern ? 0.3 : o.cell ? 0.19 : 0.155) + hash01(seed + i + 4) * 0.06, p = at(s, 0.04, 0.12), n = at(s, 0, 1).sub(at(s, 0, 0));
     if (!doors.some((q) => Math.abs(s - q.s) < q.w / 2 + 0.2)) b.within(frame(p, Math.atan2(n.x, n.z)), () => b.blob(m.stone, v3(0, 0, 0), r * 1.2, fern ? 0.14 : r * 0.78, fern ? 0.16 : r * 0.8, pick(STONES, seed + i * 3), seed + i, 0.8, 0.06, fern && o.cell ? 6 : o.cell ? 8 : 9, o.cell ? 4 : 5));
