@@ -6,6 +6,7 @@ import {
   towerAngles, towerMapAngles, TOWER_SIZE, TOWER_GATE_DIST, GATE_HALF, wallMaterial, fillStage, FILL_STAGES,
 } from '../src/data/map';
 import { layoutFromGame, placeTowers } from '../src/map3d/layout';
+import { splatKey } from '../src/map3d/grund';
 import { backLink, cameFromMap, mapLink, nodeLink, parseNodeLink, wantsNewBuildings } from '../src/map3d/link';
 import { Game } from '../src/engine/game';
 import { newState } from '../src/engine/state';
@@ -354,5 +355,19 @@ describe('Schalter „Gebäude auf der Karte“', () => {
     expect(wantsNewBuildings('', null)).toBe(false);
     expect(wantsNewBuildings('', '{}')).toBe(false);
     expect(wantsNewBuildings('', 'kaputt')).toBe(false);
+  });
+});
+
+describe('Boden-Maske nur bei Bedarf neu zeichnen', () => {
+  it('Füllstand, Stufe und Level ändern sie nicht, ein neues Gebäude schon', () => {
+    const layout = layoutFromGame(new Game(content));
+    const key = splatKey(layout);
+    const same = { ...layout, slots: layout.slots.map((s) => ({ ...s, level: s.level + 1, tier: 2, fill: 3 as never })) };
+    expect(splatKey(same)).toBe(key);
+    const i = layout.slots.findIndex((s) => s.status !== 'built');
+    const built = { ...layout, slots: layout.slots.map((s, k) => (k === i ? { ...s, status: 'built' as const } : s)) };
+    expect(splatKey(built)).not.toBe(key);
+    expect(splatKey({ ...layout, land: { ...layout.land, paved: !layout.land.paved } })).not.toBe(key);
+    expect(splatKey(layout, new Set(['r_lumber']))).not.toBe(key);
   });
 });

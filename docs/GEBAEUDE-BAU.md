@@ -21,6 +21,7 @@ Stand: 22.12.2026. **Diese Datei regelt den Gebäudebau** (Phasen 6.6, 11.5, 12.
 Maßstab ist die **Windmühle** (`src/map3d/bau/windmuehle.ts`): „super cool“, vor allem von nahem.
 - **Zwei Fassungen je Gebäude** über `DetailModel` (`detail.ts`): von weitem einfach, beim Heranzoomen volle Qualität. Beide mit gleichem Grundriss und gleicher Größe. Umschalten je nach Größe bei 55–75 m.
 - **Richtwerte** nach den fertigen Gebäuden: fern höchstens etwa 20 000 Dreiecke (kleine Gebäude und alles, was mehrfach steht, deutlich weniger; Holzturm 2 300), nah etwa 90 000–180 000. **Der Test auf einem echten Handy steht noch aus**; danach werden die Werte hier angepasst.
+- **Ladezeit:** Die Karte baut beim Öffnen von jedem Gebäude die Fern-Fassung, deshalb muss sie schnell entstehen (Richtwert unter 30 ms am Rechner). Texturen kommen aus den gemeinsamen Materialien in `teile.ts` und werden nicht je Gebäude neu gerechnet (die eigenen Texturen der Töpferei kosten rund 0,4 s). Die alten Bild-Texturen in `public/models/bau/` (6 MB) nicht mehr benutzen: Nutzt sie kein Gebäude mehr, fallen sie weg.
 - **Hell und lebendig:** eigene helle, neutrale Texturen mit Vertex-Farben aus `teile.ts`. Die Textur `timber` im alten Baukasten ist zu dunkel, sie machte Geminis Gebäude düster.
 - **Echte Details:** Türen und Fenster sind Öffnungen mit Laibung, Dächer bestehen aus einzelnen Ziegeln, Schindeln oder Halmbündeln. Es muss auch in First Person bestehen.
 - **Gemeinsame Teile** kommen in `teile.ts`, Effekte in `effekte.ts`. Vor dem Bauen nachsehen, was es schon gibt.

@@ -12,6 +12,15 @@ export interface ChangelogEntry {
 
 export const changelog: ChangelogEntry[] = [
   {
+    version: '0.14.26',
+    date: '22.12.2026',
+    title: 'Karte lädt schneller',
+    points: [
+      'Die Karte baut sich beim Öffnen seltener neu auf und zeichnet den Boden nur noch, wenn sich etwas geändert hat. Am meisten merkst du das mit den neuen Gebäuden.',
+      'Texturen späterer Epochen laden erst im Hintergrund. Am Aussehen ändert sich nichts, dein Spielstand bleibt erhalten.',
+    ],
+  },
+  {
     version: '0.14.25',
     date: '22.12.2026',
     title: 'Neue Gebäude einschalten',

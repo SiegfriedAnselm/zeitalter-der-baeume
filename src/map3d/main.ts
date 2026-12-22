@@ -526,10 +526,7 @@ const grundReady: Promise<void> = legacyStyle
 
 const bauReady: Promise<void> = !bauMode
   ? Promise.resolve()
-  : initBauSystem(renderer, daylight, lowPower).then((sys) => {
-      bauSys = sys;
-      if (current) render(current);
-    });
+  : initBauSystem(renderer, daylight, lowPower, initialLayout.age).then((sys) => { bauSys = sys; });
 
 const kiReady: Promise<void> = kiOff
   ? Promise.resolve()
@@ -537,9 +534,14 @@ const kiReady: Promise<void> = kiOff
       k.setCastShadow(!lowPower);
       ki = k;
       k.onUpdate(() => syncKiHolders(true));
-      if (k.count && current) render(current);
       if (import.meta.env?.DEV) (window as unknown as { __map: Record<string, unknown> }).__map.ki = k;
     });
+
+// Gebäude im Code und KI-Modelle gemeinsam einsetzen: ein Neuaufbau statt zwei. Sind beide vor dem Gelände da,
+// stecken sie schon in dessen erstem Aufbau.
+void Promise.allSettled([bauReady, kiReady]).then(() => {
+  if (current && (bauSys || ki?.count)) render(current);
+});
 
 if (legacyStyle) render(initialLayout);
 

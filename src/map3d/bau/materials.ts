@@ -134,8 +134,40 @@ async function loadPbr(
   return { diff, nor, rough, emissive };
 }
 
-/** Lädt alle 1024-px-PBR-Texturen für den Gebäude-Baukasten (nur bei ?bau=1 aufgerufen). */
-export async function loadBauAssets(renderer: THREE.WebGLRenderer, lowPower: boolean): Promise<BauAssets> {
+/**
+ * Textur-Satz einer späteren Epoche: kommt nach, ohne dass die Karte darauf wartet.
+ * Die Texturen gibt es sofort (leer), das Bild wird eingesetzt, sobald es geladen ist.
+ * `queue` sammelt die Aufträge, damit sie erst nach den sofort nötigen Texturen starten.
+ */
+function loadPbrLater(
+  queue: (() => void)[],
+  loader: THREE.TextureLoader,
+  name: string,
+  maxAniso: number,
+  opts: { hasNor?: boolean; hasRough?: boolean; hasEmissive?: boolean } = {},
+): BauPbrSet {
+  const { hasNor = true, hasRough = true, hasEmissive = false } = opts;
+  const later = (kind: string, isColor: boolean): THREE.Texture => {
+    const tex = new THREE.Texture();
+    queue.push(() => loader.load(`${BAU_TEX_BASE}${name}_${kind}.webp`, (t) => {
+      tex.image = t.image;
+      configTex(tex, isColor, maxAniso);
+    }, undefined, () => { /* fehlt: Fläche bleibt ohne diese Textur */ }));
+    return tex;
+  };
+  return {
+    diff: later('diff', true),
+    nor: hasNor ? later('nor', false) : null,
+    rough: hasRough ? later('rough', false) : null,
+    emissive: hasEmissive ? later('emissive', true) : null,
+  };
+}
+
+/**
+ * Lädt die 1024-px-PBR-Texturen für den Gebäude-Baukasten (nur bei ?bau=1 aufgerufen).
+ * Gewartet wird nur auf Sätze, die bis zur Epoche `age` vorkommen; der Rest lädt danach im Hintergrund.
+ */
+export async function loadBauAssets(renderer: THREE.WebGLRenderer, lowPower: boolean, age = 10): Promise<BauAssets> {
   const loader = new THREE.TextureLoader();
   const maxAniso = lowPower ? 2 : Math.min(8, renderer.capabilities.getMaxAnisotropy());
   const grundBase = lowPower ? './models/grund/low/' : './models/grund/';
@@ -155,6 +187,10 @@ export async function loadBauAssets(renderer: THREE.WebGLRenderer, lowPower: boo
       return null;
     }
   };
+  const queue: (() => void)[] = [];
+  /** `from` = erste Epoche, in der ein Gebäude den Satz benutzt. */
+  const pbrFrom = (from: number, name: string, opts?: Parameters<typeof loadPbr>[3]) =>
+    (age >= from ? loadPbr(loader, name, maxAniso, opts) : loadPbrLater(queue, loader, name, maxAniso, opts));
   const [
     bark, timber, shakes, thatch, fieldstone, plaster,
     terracotta, terracottaLight, limestone, ashlar, plaza, copper, concrete, metal, solar, serverGlass,
@@ -167,19 +203,20 @@ export async function loadBauAssets(renderer: THREE.WebGLRenderer, lowPower: boo
     loadPbr(loader, 'fieldstone', maxAniso),
     loadPbr(loader, 'plaster', maxAniso),
     loadPbr(loader, 'terracotta', maxAniso),
-    loadPbr(loader, 'terracotta_light', maxAniso),
+    pbrFrom(4, 'terracotta_light'),
     loadPbr(loader, 'limestone', maxAniso),
-    loadPbr(loader, 'ashlar', maxAniso),
-    loadPbr(loader, 'plaza', maxAniso),
-    loadPbr(loader, 'copper', maxAniso),
-    loadPbr(loader, 'concrete', maxAniso),
+    pbrFrom(3, 'ashlar'),
+    pbrFrom(4, 'plaza'),
+    pbrFrom(6, 'copper'),
+    pbrFrom(9, 'concrete'),
     loadPbr(loader, 'metal', maxAniso),
-    loadPbr(loader, 'solar', maxAniso),
-    loadPbr(loader, 'server_glass', maxAniso, { hasNor: false, hasRough: true, hasEmissive: true }),
+    pbrFrom(9, 'solar'),
+    pbrFrom(9, 'server_glass', { hasNor: false, hasRough: true, hasEmissive: true }),
     loadGrundCard('oak_cluster.webp'),
     loadGrundCard('pine_bough.webp'),
     loadGrundCard('reeds.webp'),
   ]);
+  for (const start of queue) start();
   return {
     textures: {
       bark, timber, shakes, thatch, fieldstone, plaster,
