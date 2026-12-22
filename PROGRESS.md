@@ -1830,7 +1830,7 @@ Rest der Phase (Punkte 2, 3, 6); Gemini/Antigravity hat gebaut (2 Runden), Claud
 
 ## Phase 6.6 – Gebäude der Epochen 1–6 (ab 0.14.13, nur `?bau=1`, Spielstand bleibt v31)
 
-**Umstellung am 22.12.2026 (Spieler): Claude baut ab jetzt alle Gebäude, auch Geminis fertige noch einmal.** Reihenfolge, Gruppen, Qualität und Stand: `docs/GEBAEUDE-BAU.md`. Die 14 Gemini-Läufe enden nach Lauf 2, die Nachbesserung „1+2 nach“ entfällt. **Nächster Schritt:** die 17 Urzeit-Gebäude aus Lauf 1 und 2 neu (Gruppen 1.1–1.5), sobald der Spieler das Startwort gibt. **Schalter seit 0.14.25:** Einstellungen → „Gebäude auf der Karte: Neu (Probe)“ (`newBuildings`, `wantsNewBuildings` in `src/map3d/link.ts`), weil die App auf dem Startbildschirm kein `?bau=1` kennt; `?bau=0/1` geht vor. Handy-Test: Töpferei und Holzturm (der Spieler ist in der Jungsteinzeit).
+**Umstellung am 22.12.2026 (Spieler): Claude baut ab jetzt alle Gebäude, auch Geminis fertige noch einmal.** Reihenfolge, Gruppen, Qualität und Stand: `docs/GEBAEUDE-BAU.md`. Die 14 Gemini-Läufe enden nach Lauf 2, die Nachbesserung „1+2 nach“ entfällt. **Nächster Schritt:** die Urzeit-Gebäude aus Lauf 1 und 2 neu (Gruppen 1.1–1.5); 1.1 ist fertig (0.14.27), weiter mit 1.2. **Schalter seit 0.14.25:** Einstellungen → „Gebäude auf der Karte: Neu (Probe)“ (`newBuildings`, `wantsNewBuildings` in `src/map3d/link.ts`), weil die App auf dem Startbildschirm kein `?bau=1` kennt; `?bau=0/1` geht vor. Handy-Test: Töpferei und Holzturm (der Spieler ist in der Jungsteinzeit).
 
 Bisher von Gemini gebaut (Claude hat geprüft), wird ersetzt; Vergleichsbilder `docs/probe-bau/lauf-<n>.png`:
 
@@ -1928,3 +1928,13 @@ Bisher von Gemini gebaut (Claude hat geprüft), wird ersetzt; Vergleichsbilder `
 4. Dreht sich die Töpferscheibe, und steigt Rauch aus dem Ofen?
 5. Leuchtet nachts das Feuer im Ofen?
 6. Liegt auch bei den anderen Gebäuden der Erdboden frei, ohne Gras darüber?
+
+- **Lagerfeuer, Wohnhaus und Rathaus der Urzeit ✅ (0.14.27, Gruppe 1.1):** `k_fire`, `k_house1`, `k_townhall` in `lagerfeuer.ts`, `wohnhaus.ts`, `rathaus.ts` (`src/map3d/bau/`), gemeinsame Teile der Urzeit in `urzeit.ts`. Vom Spieler freigegeben (22.12.). Fern rund 1,5 k / 2,3 k / 5,6 k, nah rund 46 k / 106 k / 189 k Dreiecke, Umschaltung bei 45 / 55 / 70 m. Offen: auf einem echten Handy noch nicht gemessen; das Rathaus liegt nah knapp über dem Richtwert von 180 k.
+
+### Bitte auf dem Handy testen (Lagerfeuer, Wohnhaus, Rathaus)
+1. Urzeit mit „Neu (Probe)“: Sehen die drei von nah so aus wie in der 3D-Ansicht?
+2. Ruckelt es beim ersten Heranzoomen, vor allem am Rathaus?
+3. Fällt der Wechsel zwischen einfacher und voller Fassung auf?
+4. Dreht sich der Braten am Spieß, und steigen Rauch und Funken auf?
+5. Leuchten nachts die Feuer und das Innere der Hütte?
+6. Lassen sich alle drei weiter antippen?
