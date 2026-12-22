@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import * as THREE from 'three';
 import { DetailModel } from '../src/map3d/bau/detail';
 import type { BauKit } from '../src/map3d/bau/kit';
+import { kraftwerkModel } from '../src/map3d/bau/kraftwerk';
 import { windmuehleModel } from '../src/map3d/bau/windmuehle';
 
 const kit = () => ({ mats: { iron: new THREE.MeshStandardMaterial(), glassWarm: new THREE.MeshStandardMaterial() } }) as unknown as BauKit;
@@ -21,6 +22,21 @@ describe('Gebäude mit zwei Detailstufen (?bau=1)', () => {
       expect(Math.abs(a.min[key] - b.min[key])).toBeLessThan(0.1);
       expect(Math.abs(a.max[key] - b.max[key])).toBeLessThan(0.1);
     }
+  });
+
+  it('Kraftwerk: Die Fern-Fassung ist viel leichter, aber gleich groß', () => {
+    const k = kit(), near = kraftwerkModel(k, false), far = kraftwerkModel(k, true);
+    expect(triangles(far)).toBeLessThan(30000);
+    expect(triangles(near)).toBeGreaterThan(triangles(far) * 4);
+    const a = new THREE.Box3().setFromObject(near), b = new THREE.Box3().setFromObject(far);
+    for (const key of ['x', 'y', 'z'] as const) {
+      expect(Math.abs(a.min[key] - b.min[key])).toBeLessThan(0.1);
+      expect(Math.abs(a.max[key] - b.max[key])).toBeLessThan(0.1);
+    }
+    near.traverse((o) => { // keine kaputten Punkte oder Normalen
+      const g = (o as THREE.Mesh).geometry;
+      if (g) for (const n of ['position', 'normal', 'uv', 'color']) expect(Array.from(g.getAttribute(n).array).every(Number.isFinite)).toBe(true);
+    });
   });
 
   it('schaltet beim Heranzoomen um und baut die volle Fassung nur einmal', async () => {
