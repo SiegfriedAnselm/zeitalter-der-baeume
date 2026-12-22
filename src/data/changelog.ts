@@ -12,6 +12,17 @@ export interface ChangelogEntry {
 
 export const changelog: ChangelogEntry[] = [
   {
+    version: '0.14.39',
+    date: '22.12.2026',
+    title: 'Seilerei, Gerberei und Fischer',
+    points: [
+      'In der Seilerei drehen sich drei bunte Stränge zu einem dicken Seil. Die Gerberei hat drei Gruben, ein bemaltes Räucherzelt und buntes Leder an der Hütte.',
+      'Der Fischer wohnt in einem Pfahlhaus direkt am Fluss, mit Steg, Boot, Reuse und Fischen am Feuer. Ab und zu springt ein Fisch.',
+      'Damit sind alle Grundgebäude der Jungsteinzeit neu gebaut.',
+      'Du siehst sie, wenn in den Einstellungen „Gebäude auf der Karte“ auf „Neu (Probe)“ steht. Dein Spielstand bleibt erhalten.',
+    ],
+  },
+  {
     version: '0.14.38',
     date: '22.12.2026',
     title: 'Sägewerk, Spitzenmacher und Rüstmacher',

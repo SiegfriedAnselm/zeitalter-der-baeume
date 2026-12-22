@@ -2042,3 +2042,12 @@ Bisher von Gemini gebaut (Claude hat geprüft), wird ersetzt; Vergleichsbilder `
 3. Leuchten nachts Fackeln und Feuer?
 4. Ruckelt oder blitzt etwas, wenn du nah heranzoomst?
 5. Lassen sich alle drei weiter antippen?
+
+- **Seilerei, Gerberei, Fischer ✅ (0.14.39, Gruppe 2.6):** `s_ropery` (`seilerei.ts`), `s_tannery` (`gerberei.ts`), `r_fish` (`fischer.ts`), alle in `src/map3d/bau/`. Vom Spieler freigegeben (22.12.). Gemeinsame Teile in `fasern.ts`, Uferteile aus dem Schilfsammler nach `ufer.ts` gezogen (sein Modell ist unverändert). Fern rund 5,0 / 4,6 / 7,2k, nah rund 123 / 75 / 123k Dreiecke. Damit sind die Grundgebäude der Jungsteinzeit komplett. Offen: auf einem echten Handy nicht gemessen; Sim nicht gelaufen, weil nur die Karte geändert wurde.
+
+### Bitte auf dem Handy testen (Fasern und Fluss der Jungsteinzeit)
+1. „Neu (Probe)“: Passen Seilerei, Gerberei und Fischer in der Größe zu den Nachbarn?
+2. Drehen sich die Stränge der Seilbahn, und raucht das Räucherzelt?
+3. Steht der Fischer richtig am Fluss, und bleibt das Boot innen trocken?
+4. Ruckelt es, wenn du nah heranzoomst?
+5. Lassen sich alle drei weiter antippen?
