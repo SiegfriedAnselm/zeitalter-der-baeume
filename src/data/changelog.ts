@@ -12,6 +12,17 @@ export interface ChangelogEntry {
 
 export const changelog: ChangelogEntry[] = [
   {
+    version: '0.14.42',
+    date: '22.12.2026',
+    title: 'Minen, Schmelze und Gießerei',
+    points: [
+      'Neu gebaut sind Kupfermine, Zinnmine, Metalllager, Schmelze und Gießerei der Bronzezeit.',
+      'Hier läuft die Arbeit sichtbar: Erz rutscht die Rutsche hinunter, Wasser spült das Zinnerz, flüssiges Metall fließt vom Ofen in die Barrenform, und der Kran gießt Speerspitzen, Sicheln und Äxte.',
+      'Das Metalllager zeigt, wie voll es ist.',
+      'Du siehst alles ab der Bronzezeit, wenn in den Einstellungen „Gebäude auf der Karte“ auf „Neu (Probe)“ steht. Dein Spielstand bleibt erhalten.',
+    ],
+  },
+  {
     version: '0.14.41',
     date: '22.12.2026',
     title: 'Weiden der Bronzezeit',

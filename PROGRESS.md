@@ -2070,3 +2070,13 @@ Bisher von Gemini gebaut (Claude hat geprüft), wird ersetzt; Vergleichsbilder `
 3. Wogen Korn und Flachs im Wind, schwingt der Buttersack, dreht sich der Wetterhahn?
 4. Öffnet ein Tipp auf Acker oder Koppel das Feld oder den Pferch?
 5. Ruckelt es, wenn du nah an Flachsfeld oder Äcker heranzoomst?
+
+- **Bronze der Bronzezeit ✅ (0.14.42, Gruppe 3.3):** `r_copper` (`kupfermine.ts`), `r_tin` (`zinnmine.ts`), `s_metalstore` (`metalllager.ts`), `s_smelter` (`schmelze.ts`), `s_foundry` (`giesserei.ts`), alle in `src/map3d/bau/`. Vom Spieler freigegeben (22.12.). Gemeinsame Teile in `erz.ts` und `fliessen.ts` (Wasser, flüssiges Metall, rutschende Brocken). Fern rund 10,0 / 10,9 / 4 / 6,7 / 6,3k, nah rund 138 / 138 / 60 / 75 / 59k Dreiecke. Offen: Menschen erst mit Phase 6.9, bis dahin verschwinden fertige Güsse von selbst aus der Form; auf einem echten Handy nicht gemessen; Sim nicht gelaufen, weil nur die Karte geändert wurde.
+
+### Bitte auf dem Handy testen (Bronze, ab der Bronzezeit sichtbar)
+1. „Neu (Probe)“: Passen die fünf Gebäude in der Größe zu den Nachbarn?
+2. Rutscht in der Kupfermine ständig Erz auf den Haufen?
+3. Fließt das Wasser der Zinnmine bis in den Tümpel?
+4. Läuft in der Schmelze das Metall in die Barrenform, und gießt der Kran der Gießerei alle fünf Formen aus?
+5. Zeigt das Metalllager, wie voll es ist?
+6. Ruckelt es, wenn du nah an die Minen heranzoomst?
