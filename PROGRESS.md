@@ -1987,3 +1987,13 @@ Bisher von Gemini gebaut (Claude hat geprüft), wird ersetzt; Vergleichsbilder `
 4. Leuchten nachts Feuer und Fackeln?
 5. Ruckelt es beim Heranzoomen, vor allem an Jagdgrund und Sammelplatz?
 6. Lassen sich alle drei weiter antippen?
+
+- **Hauptgebäude Stufe 1, Holzfällerplatz, Palisadenwall mit Toren ✅ (0.14.33, Gruppe 1.6):** `k_hall` Stufe 1 (`haeuptlingshalle.ts`), `r_lumber` (`holzfaellerplatz.ts`), innere und mittlere Mauer aus Palisade oder Erdwall (`palisade.ts`), alle in `src/map3d/bau/`. Vom Spieler freigegeben (22.12.). Der Ahnenbaum im Hauptgebäude wächst in allen späteren Stufen mit (Plan in `docs/GEBAEUDE-BAU.md`). Der dunkle Kreis um das Hauptgebäude ist in den Epochen ohne Pflaster weg. Damit sind alle Urzeit-Gebäude von Claude gebaut. Offen: Messung auf einem echten Handy; nah am Tor ist am meisten zu zeichnen (rund 885k Dreiecke im Bild, vorher rund 573k aus ähnlicher Sicht).
+
+### Bitte auf dem Handy testen (Hauptgebäude, Holzfällerplatz, Palisade)
+1. „Neu (Probe)“: Sind Wall und Tore so hell wie der Holzturm?
+2. Ruckelt es beim Heranzoomen am Tor mit den zwei Türmen?
+3. Jungsteinzeit: Geht die Erde am Fuß des Walls weich ins Gras über?
+4. Holzfällerplatz: Pendelt der Stamm am Dreibein, klopft der Specht?
+5. Neues Spiel in der Urzeit: Gefällt die Halle mit dem Baum, auch nachts?
+6. Lassen sich Mauer, Tore und beide Gebäude weiter antippen?
