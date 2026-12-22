@@ -12,6 +12,16 @@ export interface ChangelogEntry {
 
 export const changelog: ChangelogEntry[] = [
   {
+    version: '0.14.22',
+    date: '22.12.2026',
+    title: 'Probe: Töpferei',
+    points: [
+      'Die Töpferei der Jungsteinzeit hat ein eigenes, sehr detailliertes Modell: Lehmhütte mit Strohdach, Brennofen mit Feuer und Rauch, drehende Töpferscheibe und bemalte Krüge.',
+      'Der Erdboden rund um die Gebäude wird nicht mehr vom Gras verdeckt.',
+      'Von weitem zeigt die Karte eine einfache Fassung, beim Heranzoomen die volle. Nur mit ?bau=1, dein Spielstand bleibt erhalten.',
+    ],
+  },
+  {
     version: '0.14.21',
     date: '22.12.2026',
     title: 'Probe: Tempel',

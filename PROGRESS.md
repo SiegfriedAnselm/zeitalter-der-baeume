@@ -1913,3 +1913,13 @@ Gemini baut je Lauf, Claude prüft; je Lauf ein Commit. Vergleichsbilder `docs/p
 3. Ruckelt es beim ersten Heranzoomen?
 4. Wehen die beiden Wimpel ruhig, auch beim Umschalten zwischen nah und fern?
 5. Leuchten nachts Fenster und Feuerbecken?
+
+- **Töpferei ✅ (0.14.22, von Claude gebaut, außerhalb der Läufe):** `s_pottery` in `src/map3d/bau/toepferei.ts`. **Im Gemini-Lauf für Epoche 2 auslassen.** Vom Spieler freigegeben (22.12.). Fern unter 16 k, nah rund 148 k Dreiecke, Umschaltung bei 60 m. Dazu bleiben alle Bauplätze eine Gitterzelle weiter eben (`flat` in `grund.ts`), weil das Gras sonst bis zu 26 cm über den Rand der Höfe zog. Offen: auf einem echten Handy noch nicht gemessen.
+
+### Bitte auf dem Handy testen (Töpferei)
+1. Epoche 2 mit `?bau=1` und gebauter Töpferei: Sieht sie von nah so aus wie in der 3D-Ansicht?
+2. Ruckelt es beim ersten Heranzoomen?
+3. Fällt der Wechsel zwischen einfacher und voller Fassung auf?
+4. Dreht sich die Töpferscheibe, und steigt Rauch aus dem Ofen?
+5. Leuchtet nachts das Feuer im Ofen?
+6. Liegt auch bei den anderen Gebäuden der Erdboden frei, ohne Gras darüber?

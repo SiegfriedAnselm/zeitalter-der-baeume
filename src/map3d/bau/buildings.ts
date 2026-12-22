@@ -21,6 +21,7 @@ import {
 import { buildBibliothek } from './bibliothek';
 import { E1_BAU_SPECS } from './e1';
 import { applyTriplanarUV, applyWorldBoxUV, BauKit, hash01 } from './kit';
+import { buildToepferei } from './toepferei';
 import { buildTempel, buildTempelHof } from './tempel';
 import { buildFusionsreaktor } from './fusionsreaktor';
 import { buildLokwerk } from './lokwerk';
@@ -54,6 +55,7 @@ export type BauBuildingId =
   | 'steinsammler'
   | 'schilfsammler'
   | 'windmuehle'
+  | 'toepferei'
   | 'fusionsreaktor'
   | 'lokwerk'
   | 'sternwarte';
@@ -3735,6 +3737,7 @@ export const BAU_PROBE_SPECS: Record<string, BauProbeSpec> = {
   r_lumber: { id: 'holzfaeller', slotId: 'r_lumber', age: 1, build: buildHolzfaeller },
   k_library: { id: 'bibliothek', slotId: 'k_library', age: 3, build: buildBibliothek },
   s_forge: { id: 'schmiede', slotId: 's_forge', age: 4, build: buildSchmiede },
+  s_pottery: { id: 'toepferei', slotId: 's_pottery', age: 2, build: buildToepferei },
   k_temple: { id: 'tempel', slotId: 'k_temple', age: 4, build: buildTempel, buildPlaza: buildTempelHof, fixedScale: true },
   s_windmill: { id: 'windmuehle', slotId: 's_windmill', age: 5, build: buildWindmuehle },
   r_locoworks: { id: 'lokwerk', slotId: 'r_locoworks', age: 7, build: buildLokwerk },
