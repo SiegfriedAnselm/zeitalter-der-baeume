@@ -12,6 +12,35 @@ export interface ChangelogEntry {
 
 export const changelog: ChangelogEntry[] = [
   {
+    version: '0.14.23',
+    date: '22.12.2026',
+    title: 'Vorarbeit: Manaquelle',
+    points: [
+      'Das Modell der Manaquelle für das Zeitalter der Magie und des Glaubens ist fertig: leuchtendes Mana fällt aus einem Fels aus Basaltsäulen, darüber schwebt ein Kristall in goldenen Ringen.',
+      'Auf der Karte erscheint sie erst, wenn Epoche 10 ins Spiel kommt. Dein Spielstand bleibt erhalten.',
+    ],
+  },
+  {
+    version: '0.14.22',
+    date: '22.12.2026',
+    title: 'Probe: Töpferei',
+    points: [
+      'Die Töpferei der Jungsteinzeit hat ein eigenes, sehr detailliertes Modell: Lehmhütte mit Strohdach, Brennofen mit Feuer und Rauch, drehende Töpferscheibe und bemalte Krüge.',
+      'Der Erdboden rund um die Gebäude wird nicht mehr vom Gras verdeckt.',
+      'Von weitem zeigt die Karte eine einfache Fassung, beim Heranzoomen die volle. Nur mit ?bau=1, dein Spielstand bleibt erhalten.',
+    ],
+  },
+  {
+    version: '0.14.21',
+    date: '22.12.2026',
+    title: 'Probe: Tempel',
+    points: [
+      'Der Tempel der Eisenzeit hat ein eigenes, sehr detailliertes Modell: Marmorsäulen, bemalter Giebel, Dach aus einzelnen Tonziegeln und innen eine goldene Göttin.',
+      'Rundherum liegt ein Tempelhof mit Altar, Feuerschalen, Ölbäumen und Zypressen. Nachts leuchtet der Kultraum.',
+      'Von weitem zeigt die Karte eine einfache Fassung, beim Heranzoomen die volle. Nur mit ?bau=1, dein Spielstand bleibt erhalten.',
+    ],
+  },
+  {
     version: '0.14.20',
     date: '22.12.2026',
     title: 'Probe: Bibliothek',
