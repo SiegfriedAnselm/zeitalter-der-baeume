@@ -100,6 +100,29 @@ Jede Gruppe ist ein Thread. Innerhalb einer Epoche von oben nach unten. Alle Geb
 
 **Stand 1.6:** Hauptgebäude Stufe 1 (`haeuptlingshalle.ts`, Rundhaus um den Ahnenbaum), Holzfällerplatz (`holzfaellerplatz.ts`) und Palisadenwall mit Toren (`palisade.ts`, innere und mittlere Mauer, auch „Erdwall“ der Jungsteinzeit) sind gebaut, Freigabe des Spielers offen. Der Wall besteht aus wiederholten Stücken (`WallRing`), nur die nahen sind ausgearbeitet; `palisade.ts` ist die Vorlage für spätere Mauern.
 
+### Ahnenbaum am Hauptgebäude (alle Stufen, Spieler, 22.12.)
+**Verbindlich:** Der Baum aus Stufe 1 bleibt in jeder Epoche im oder am Hauptgebäude, wächst mit und wird am Ende gigantisch. Jede neue Stufe wird um ihn herum geplant: Er steht immer an derselben Stelle (Hausmitte, x 0, z −1,3), damit man ihn wiedererkennt.
+
+Vorschlag für Höhe und Einbau (Feinheiten entscheidet Claude je Stufe, der Spieler gibt jede frei):
+
+| Stufe | Höhe | Der Baum im Haus |
+|---|---|---|
+| 1 Urzeit ✅ | 12 m | wächst durch das Strohdach |
+| 2 Jungsteinzeit | 15 m | Stamm trägt das Langhaus, Wurzeln an der Wand |
+| 3 Bronzezeit | 19 m | Innenhof, Bronzeringe am Stamm |
+| 4 Eisenzeit | 24 m | Säulenhof um den Stamm |
+| 5 Mittelalter | 30 m | Burghof, Wendeltreppe und Ausguck am Stamm |
+| 6 Renaissance | 36 m | Arkadenhof, Laternen in den Ästen |
+| 7 Industrialisierung | 43 m | Glas und Eisen um den Stamm, Hebebühne |
+| 8 Moderne | 50 m | Hochhaus und Baum ineinander gebaut |
+| 9 Zukunft | 60 m | Plattformen und Licht in der Krone |
+| 10 Magie | 75 m | leuchtender Weltenbaum, das Haus sitzt in seinen Wurzeln |
+
+- Die Krone darf über den 12-m-Platz hinausragen, aber erst oberhalb der Nachbardächer; Stamm und Wurzeln bleiben auf dem Platz.
+- Große Kronen dürfen die Sicht von oben nicht verdecken: nach oben offen in Etagen, beim Heranzoomen durchsichtig werden lassen.
+- Der Baum ist ein eigenes Teil (`buildTree` in `haeuptlingshalle.ts`); ab Stufe 2 in eine gemeinsame Datei mit der Stufe als Parameter ziehen.
+- Bis Stufe 2–6 neu gebaut sind, zeigen Geminis alte Modelle keinen Baum.
+
 ### Epoche 2 – Jungsteinzeit
 | Gruppe | Gebäude |
 |---|---|
