@@ -123,7 +123,7 @@ const S: AntikYard = {
   fill: (t, a) => {
     const { b, m } = a;
     yard(t, R, rim, (x, z) => 0.8 + 0.2 * smoothstep(Math.max(Math.abs(x) - HX, Math.abs(z - ZC) - HZ), 0.3, 0.7), 1);
-    paving(b, m, -0.62, 0.62, 0.5, 2.3, 0.36, 0.05, 200, (x, z) => Math.hypot(x, z) < 2.2 && Math.hypot(x, z - ALTAR.z) > 0.3);
+    paving(b, m, -0.62, 0.62, 0.5, 2.3, 0.36, 0.1, 200, (x, z) => Math.hypot(x, z) < 2.2 && Math.hypot(x, z - ALTAR.z) > 0.3);
     buildHouse(a); buildAltar(a); buildTable(a, t); buildSpring(a);
     cypress(b, m, v3(-1.72, 0, -1.2), 2.7, 3); cypress(b, m, v3(1.72, 0, -1.2), 2.5, 6);
     for (let k = 0; k < 9; k++) b.blob(m.marble, pol(k * 0.7, 0.24, 0.02).add(v3(-1.72, 0, -1.2)), 0.09, 0.06, 0.08, pick(PAVING, k), k, 0.8, 0.05, 8, 5);

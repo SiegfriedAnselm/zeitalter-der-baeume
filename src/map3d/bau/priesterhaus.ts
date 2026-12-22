@@ -52,7 +52,9 @@ function buildHouse(a: Antik) {
     stoneWall(a, w, H.wall, holes, seed, { plaster: wall }); band(w);
     for (const [x0, x1] of red) b.quad(a.bronze.plaster, v3(x0, 0.09, 0.005), v3(x1, 0.09, 0.005), v3(x1, 0.72, 0.005), v3(x0, 0.72, 0.005), new THREE.Color(0xc2503a), 2.4);
   });
-  side(v3(0, P, H.z1), 0, W, [win(-2.62), win(2.62)], [[-W / 2, W / 2]], 3);
+  // Vorderwand nur neben der Kapelle: dazwischen geht der Blick durch die Tempeltür in den Kultraum
+  const gap = CHAPEL.x - 0.1, wf = H.x - gap;
+  for (const s of [-1, 1]) side(v3(s * (gap + wf / 2), P, H.z1), 0, wf, [win(s * (2.62 - gap - wf / 2))], [[-wf / 2, wf / 2]], 3 + s);
   side(v3(0, P, H.z0), Math.PI, W, [win(-2.4), { x: 0, y: 0.02, w: 1.0, h: 2.05, door: true }, win(2.4)], [[-W / 2, -0.66], [0.66, W / 2]], 5);
   for (const s of [-1, 1]) side(v3(s * H.x, P, zc), (s * Math.PI) / 2, D, [win(0, 0.95)], [[-D / 2, D / 2]], 7 + s);
   for (const x of [-1, 1]) for (const z of [H.z0, H.z1]) b.slab(m.marble, x * H.x - 0.15, x * H.x + 0.15, P, top, z - 0.15, z + 0.15, marble(x + z), { bev: 0.015 });
@@ -203,7 +205,7 @@ const S: AntikYard = {
   key: 'priesterhaus-1', distance: 60,
   fill: (t, a) => {
     yard(t, R, rim, (x, z) => 0.8 + 0.2 * smoothstep(Math.max(Math.abs(x) - HOUSE.x, Math.abs(z + 1.7) - 1.4), 0.1, 0.8), 0.9);
-    paving(a.b, a.m, -0.95, 0.95, 2.0, 4.6, 0.46, 0.05, 200, (x, z) => Math.hypot(x, z) < 4.5);
+    paving(a.b, a.m, -0.95, 0.95, 2.0, 4.6, 0.46, 0.1, 200, (x, z) => Math.hypot(x, z) < 4.5);
     buildHouse(a); buildChapel(a); buildAltar(a); buildEngine(a, t); buildArbour(a, t); buildGoods(a);
     dressYard(t, R, rim, 80, 90, (x, z) => !(Math.abs(x) < 4 && z < -0.1) && Math.abs(x) > 1.05 && !(x < -2 && z < 2.4) && !(x > 1.6 && x < 3.5 && z < 3.2 && z > -0.2));
   },

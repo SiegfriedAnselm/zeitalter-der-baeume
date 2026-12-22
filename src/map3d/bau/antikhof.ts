@@ -47,7 +47,7 @@ export function paving(b: AntikBin, m: AntikMaterials, x0: number, x1: number, z
     const n = Math.max(1, Math.round((x1 - x0) / (s * 1.25))), cut = (i: number) => (i <= 0 ? x0 : i >= n ? x1 : x0 + ((i + (hash01(seed + j * 31 + i * 7) - 0.5) * 0.45) * (x1 - x0)) / n);
     for (let i = 0; i < n; i++) {
       const a = cut(i), c = cut(i + 1), z = z0 + j * dz, id = seed + j * 57 + i * 13;
-      if (keep((a + c) / 2, z + dz / 2)) b.slab(m.marble, a + 0.01, c - 0.01, y - 0.09, y - hash01(id) * 0.014, z + 0.01, z + dz - 0.01, pick(PAVING, id), { bev: 0.016, low: 0.7 });
+      if (keep((a + c) / 2, z + dz / 2)) b.slab(m.marble, a + 0.01, c - 0.01, y - 0.14, y - hash01(id) * 0.014, z + 0.01, z + dz - 0.01, pick(PAVING, id), { bev: 0.016, low: 0.7 });
     }
   }
 }

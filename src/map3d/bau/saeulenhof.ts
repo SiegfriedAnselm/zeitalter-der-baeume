@@ -74,10 +74,10 @@ function buildWings(a: Antik) {
       for (const q of [-L / 2 + 0.2, d - 4.45, d - 2.65, d - 0.98, d + 0.98, d + 2.65, d + 4.45, L / 2 - 0.2]) if (Math.abs(q) < L / 2) { b.slab(m.marble, q - 0.15, q + 0.15, 0, H - 0.16, -0.02, 0.07, marble(150 + q * 9), { bev: 0.012 }); b.slab(m.marble, q - 0.2, q + 0.2, H - 0.16, H, -0.02, 0.1, marble(151 + q * 9), { bev: 0.012, under: true }); }
       b.slab(m.marble, -L / 2, d - 0.86, 0, 0.3, -0.02, 0.06, new THREE.Color(RED), { bev: 0.01 }); b.slab(m.marble, d + 0.86, L / 2, 0, 0.3, -0.02, 0.06, new THREE.Color(RED), { bev: 0.01 });
     });
-    b.within(frame(v3(x, P, zb), Math.PI), () => stoneWall(a, hx * 2 - 0.16, H, [{ x: 0, y: 1.35, w: 0.8, h: 1.25 }], 21 + s));
+    b.within(frame(v3(x, P, zb), Math.PI), () => stoneWall(a, hx * 2 - 0.16, H, [{ x: 0, y: 1.35, w: 0.8, h: 1.25 }], 21 + s, { back: true }));
     // Vorhalle: Tür zwischen zwei goldenen Schilden, davor vier Säulen
     b.within(frame(v3(x, P, zw)), () => {
-      stoneWall(a, hx * 2 - 0.16, H, [{ x: 0, y: 0.02, w: 1.2, h: 2.2, door: true }], 31 + s);
+      stoneWall(a, hx * 2 - 0.16, H, [{ x: 0, y: 0.02, w: 1.2, h: 2.2, door: true }], 31 + s, { back: true });
       for (const q of [-1, 1]) shield(a, v3(q * 1.12, 1.75, 0.03), 0.3, 160 + q + s * 5, q > 0 ? RED : BLUE);
     });
     b.within(frame(v3(xi - s * 0.12, P, (CZ1 + zw) / 2), (-s * Math.PI) / 2), () => stoneWall(a, zw - CZ1, H, [], 41 + s));
@@ -202,9 +202,9 @@ const S: AntikYard = {
       c.lerp(new THREE.Color(0xb9aa98), 0.65 * Math.exp(-Math.pow((Math.hypot(px - FIRE.x, z - FIRE.z) - 0.6) / 0.45, 2)));
       return 0.78 + 0.22 * smoothstep(Math.max(Math.abs(px) - X, Math.abs(z - (ZF + ZB) / 2) - 7), 0, 0.9);
     }, 0.7);
-    paving(b, m, -2.6, 2.6, 7.6, 11, 0.62, 0.05, 500, (px, z) => Math.hypot(px, z) < 10.6 && Math.hypot(px, z - FIRE.z) > 0.95);
-    for (const s of [-1, 1]) paving(b, m, s < 0 ? -10.5 : 9.3, s < 0 ? -9.3 : 10.5, C.z - 1.0, C.z + 1.0, 0.55, 0.05, 540 + s, () => true);
-    paving(b, m, -1.0, 1.0, -10.6, -9.7, 0.5, 0.05, 560);
+    paving(b, m, -2.6, 2.6, 7.6, 11, 0.62, 0.1, 500, (px, z) => Math.hypot(px, z) < 10.6 && Math.hypot(px, z - FIRE.z) > 0.95);
+    for (const s of [-1, 1]) paving(b, m, s < 0 ? -10.5 : 9.3, s < 0 ? -9.3 : 10.5, C.z - 1.0, C.z + 1.0, 0.55, 0.1, 540 + s, () => true);
+    paving(b, m, -1.0, 1.0, -10.6, -9.7, 0.5, 0.1, 560);
     buildPodium(a); buildWings(a); buildGate(a); buildHall(a); buildCourt(a, t); buildFront(a);
     fireplace(t, FIRE, FIRE_R, 1200, 24);
     menhir(t, x, v3(-7.6, 0, 7.75), 2.4, 0.76, 1450, 0.45); menhir(t, x, v3(7.6, 0, 7.75), 2.2, 0.8, 1463, -0.45);

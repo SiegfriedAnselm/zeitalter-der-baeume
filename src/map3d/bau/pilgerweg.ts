@@ -118,7 +118,7 @@ function buildBronze(a: Antik, t: UrzeitBuilder) {
 
 /** Ein Windstoß: Ketten schwingen weg, kommen zurück, schlagen an, prallen noch zweimal ab. */
 const GUST = 3.6, HIT = 2.05;
-const chain = (t: number) => track(t, [[0, 0], [1.05, 0.62], [HIT, -0.21], [HIT + 0.35, 0.1], [HIT + 0.68, -0.19], [HIT + 0.95, 0.02], [GUST, 0]]);
+const chain = (t: number) => track(t, [[0, 0], [1.05, 0.62], [HIT, -0.235], [HIT + 0.35, 0.1], [HIT + 0.68, -0.23], [HIT + 0.95, 0.02], [GUST, 0]]);
 const ring = (t: number) => { let s = 0; for (const [at, k] of [[HIT, 1], [HIT + 0.68, 0.45]] as const) for (const q of [t - at, t - at + GUST]) if (q > 0) s += k * Math.exp(-q * 2.6) * Math.sin(q * 34); return s; };
 
 // ── Herme, Rast, Fußspuren ──────────────────────────
@@ -160,7 +160,7 @@ function footprints(a: Antik) {
   if (b.far) return;
   for (let k = 0; k < 6; k++) {
     const s = k % 2 ? 1 : -1, z = 2.75 - k * 0.52;
-    b.within(frame(v3(s * 0.11, 0.053, z), s * -0.12), () => {
+    b.within(frame(v3(s * 0.11, 0.102, z), s * -0.12), () => {
       b.blob(m.bronze, v3(0, 0, -0.045), 0.048, 0.006, 0.07, c, 1, 1, 0, 12, 4); b.blob(m.bronze, v3(s * 0.006, 0, 0.055), 0.034, 0.006, 0.05, c, 2, 1, 0, 12, 4);
       for (let i = 0; i < 5; i++) b.blob(m.bronze, v3((i - 2) * 0.02 * s, 0, -0.128 + Math.abs(i - 1.2) * 0.009), 0.0115, 0.006, 0.014, c, i, 1, 0, 7, 3);
     });
@@ -174,7 +174,7 @@ const S: AntikYard = {
     const { b, m } = a;
     yard(t, R, rim, (x, z) => 0.82 + 0.18 * smoothstep(Math.max(Math.abs(x) - 2.9, Math.abs(z - GATE.z) - 0.2), 0, 0.4), 1);
     const inYard = (x: number, z: number) => Math.hypot(x, z) < 3.3;
-    paving(b, m, -WAY, WAY, GATE.z + GATE.hz + 0.14, 3.25, 0.44, 0.05, 200, inYard); paving(b, m, -WAY, WAY, -3.25, GATE.z - GATE.hz - 0.14, 0.44, 0.05, 260, inYard);
+    paving(b, m, -WAY, WAY, GATE.z + GATE.hz + 0.14, 3.25, 0.44, 0.1, 200, inYard); paving(b, m, -WAY, WAY, -3.25, GATE.z - GATE.hz - 0.14, 0.44, 0.1, 260, inYard);
     buildGate(a); buildWalls(a); buildTree(a, t); buildBronze(a, t); buildHerm(a, v3(1.12, 0, 2.66)); buildRest(a, t); footprints(a);
     for (const p of LAMPS) lampStand(b, m, p, LAMP_H);
     cypress(b, m, v3(-2.05, 0, -2.1), 3.4, 3); cypress(b, m, v3(2.05, 0, -2.1), 3.2, 6);
