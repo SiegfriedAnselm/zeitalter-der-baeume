@@ -12,6 +12,16 @@ export interface ChangelogEntry {
 
 export const changelog: ChangelogEntry[] = [
   {
+    version: '0.14.15',
+    date: '22.12.2026',
+    title: 'Probe: Windmühle',
+    points: [
+      'Die Windmühle hat ein eigenes, sehr detailliertes Modell: Backsteinturm mit Galerie, Schindelhaube und vier drehende Flügel mit Segeltuch.',
+      'Von weitem zeigt die Karte eine einfache Fassung, beim Heranzoomen die volle. Das schont das Handy.',
+      'Zu sehen nur mit ?bau=1. Dein Spielstand bleibt erhalten.',
+    ],
+  },
+  {
     version: '0.14.14',
     date: '18.12.2026',
     title: 'Probe: Urzeit-Lager und Rohstoffe',
