@@ -12,6 +12,17 @@ export interface ChangelogEntry {
 
 export const changelog: ChangelogEntry[] = [
   {
+    version: '0.14.45',
+    date: '22.12.2026',
+    title: 'Glaube und Säulenhof',
+    points: [
+      'Neu gebaut sind Schrein, Priesterhaus, Pilgerweg und das Hauptgebäude der Eisenzeit.',
+      'Das Hauptgebäude ist ein Säulenhof aus Marmor. In seiner Mitte steht der Ahnenbaum, der weiter gewachsen ist.',
+      'Am Schrein kippt eine volle Wasserschale ins Becken. Am Priesterhaus öffnet das Altarfeuer die Tempeltüren. Am Pilgerweg schlägt der Wind Ketten gegen einen Bronzekessel.',
+      'Du siehst alles ab der Eisenzeit, wenn in den Einstellungen „Gebäude auf der Karte“ auf „Neu (Probe)“ steht. Dein Spielstand bleibt erhalten.',
+    ],
+  },
+  {
     version: '0.14.44',
     date: '22.12.2026',
     title: 'Platten und Salz',
