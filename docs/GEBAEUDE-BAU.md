@@ -62,6 +62,9 @@ Plätze, Größen und `free` in `src/data/map.ts` bleiben, ebenso Engine, Spiels
 | 1 | Jagdgrund | `r_hunt` | `jagdgrund.ts` | ✅ 0.14.32 |
 | 1 | Sammelplatz | `r_bushes` | `sammelplatz.ts` | ✅ 0.14.32 |
 | 1 | Schilfsammler | `r_reeds` | `schilfsammler.ts` | ✅ 0.14.32 |
+| 1 | Holzfällerplatz | `r_lumber` | `holzfaellerplatz.ts` | ✅ 0.14.33 |
+| 1 | Hauptgebäude Stufe 1 | `k_hall` | `haeuptlingshalle.ts` | ✅ 0.14.33 |
+| 1 | Palisadenwall mit Toren (auch Erdwall) | Mauern 1 und 2 | `palisade.ts` | ✅ 0.14.33 |
 | 2 | Töpferei | `s_pottery` | `toepferei.ts` | ✅ 0.14.22 |
 | 3 | Bibliothek | `k_library` | `bibliothek.ts` | ✅ 0.14.20 |
 | 4 | Tempel | `k_temple` | `tempel.ts` | ✅ 0.14.21 |
@@ -84,7 +87,7 @@ Jede Gruppe ist ein Thread. Innerhalb einer Epoche von oben nach unten. Alle Geb
 | 1.3 Lager ✅ | Werkzeuglager `s_toolstore`, Holzlager `s_woodstore`, Steinlager `s_stonestore`, Schilflager `s_reedstore`, Waffenkammer `s_armorystore` |
 | 1.4 Werkplatz ✅ | Vorratsgrube `s_granary`, Werkplatz `s_workbench`, Steinsammler `r_stones` |
 | 1.5 Sammeln ✅ | Jagdgrund `r_hunt`, Sammelplatz `r_bushes`, Schilfsammler `r_reeds` |
-| 1.6 Abschluss | Holzfällerplatz `r_lumber`, Hauptgebäude Stufe 1 `k_hall`, **Palisadenwall mit Toren** |
+| 1.6 Abschluss ✅ | Holzfällerplatz `r_lumber`, Hauptgebäude Stufe 1 `k_hall`, **Palisadenwall mit Toren** |
 
 1.1 bis 1.5 sind die 17 Urzeit-Gebäude. Der Palisadenwall wird **heller und passt zum Holzturm** (Spieler, 22.12.; Farben `BARK`, `PEELED`, `FRESH` in `urzeit.ts`); der Turm bleibt, wie er ist.
 
@@ -98,7 +101,7 @@ Jede Gruppe ist ein Thread. Innerhalb einer Epoche von oben nach unten. Alle Geb
 
 **Stand 1.5:** Jagdgrund (`jagdgrund.ts`), Sammelplatz (`sammelplatz.ts`) und Schilfsammler (`schilfsammler.ts`, Steg und Boot im echten Fluss) sind fertig und vom Spieler freigegeben (22.12., 0.14.32). Boote brauchen einen Innenboden über der Wasserlinie, sonst steht der Fluss darin. Als Nächstes: 1.6 Abschluss.
 
-**Stand 1.6:** Hauptgebäude Stufe 1 (`haeuptlingshalle.ts`, Rundhaus um den Ahnenbaum), Holzfällerplatz (`holzfaellerplatz.ts`) und Palisadenwall mit Toren (`palisade.ts`, innere und mittlere Mauer, auch „Erdwall“ der Jungsteinzeit) sind gebaut, Freigabe des Spielers offen. Der Wall besteht aus wiederholten Stücken (`WallRing`), nur die nahen sind ausgearbeitet; `palisade.ts` ist die Vorlage für spätere Mauern.
+**Stand 1.6:** Hauptgebäude Stufe 1 (`haeuptlingshalle.ts`, Rundhaus um den Ahnenbaum), Holzfällerplatz (`holzfaellerplatz.ts`) und Palisadenwall mit Toren (`palisade.ts`, innere und mittlere Mauer, auch „Erdwall“ der Jungsteinzeit) sind fertig und vom Spieler freigegeben (22.12., 0.14.33). Damit ist die Urzeit komplett; als Nächstes: 2.1 Kern. Der Wall besteht aus wiederholten Stücken (`WallRing`), nur die nahen sind ausgearbeitet; `palisade.ts` ist die Vorlage für spätere Mauern.
 
 ### Ahnenbaum am Hauptgebäude (alle Stufen, Spieler, 22.12.)
 **Verbindlich:** Der Baum aus Stufe 1 bleibt in jeder Epoche im oder am Hauptgebäude, wächst mit und wird am Ende gigantisch. Jede neue Stufe wird um ihn herum geplant: Er steht immer an derselben Stelle (Hausmitte, x 0, z −1,3), damit man ihn wiedererkennt.

@@ -12,6 +12,16 @@ export interface ChangelogEntry {
 
 export const changelog: ChangelogEntry[] = [
   {
+    version: '0.14.33',
+    date: '22.12.2026',
+    title: 'Häuptlingshalle, Holzfällerplatz und heller Palisadenwall',
+    points: [
+      'Der Palisadenwall mit seinen Toren ist jetzt aus demselben hellen Holz wie der Holzturm, in der Jungsteinzeit mit Erde angeschüttet.',
+      'Das Hauptgebäude der Urzeit ist eine runde Halle, gebaut um einen alten Baum. Der Holzfällerplatz hat eine eingekerbte Eiche, ein Dreibein und einen Specht.',
+      'Du siehst sie, wenn in den Einstellungen „Gebäude auf der Karte“ auf „Neu (Probe)“ steht. Dein Spielstand bleibt erhalten.',
+    ],
+  },
+  {
     version: '0.14.32',
     date: '22.12.2026',
     title: 'Jagdgrund, Sammelplatz und Schilfsammler',
