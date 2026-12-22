@@ -21,6 +21,7 @@ import {
 import { E1_BAU_SPECS } from './e1';
 import { applyTriplanarUV, applyWorldBoxUV, BauKit, hash01 } from './kit';
 import { buildFusionsreaktor } from './fusionsreaktor';
+import { buildSternwarte } from './sternwarte';
 import { buildWindmuehle } from './windmuehle';
 
 export type BauBuildingId =
@@ -48,7 +49,8 @@ export type BauBuildingId =
   | 'steinsammler'
   | 'schilfsammler'
   | 'windmuehle'
-  | 'fusionsreaktor';
+  | 'fusionsreaktor'
+  | 'sternwarte';
 
 export interface BauPlazaContext {
   /** Fußabdruck-Radius des Gebäudes laut map.ts (z. B. 14 m beim Dom). */
@@ -3730,6 +3732,7 @@ export const BAU_PROBE_SPECS: Record<string, BauProbeSpec> = {
   r_cathedral: { id: 'kathedrale', slotId: 'r_cathedral', age: 5, build: buildKathedrale, buildPlaza: buildKathedralePlaza, fixedScale: true },
   r_dome: { id: 'dom', slotId: 'r_dome', age: 6, build: buildDom, buildPlaza: buildDomPlaza },
   r_fusion: { id: 'fusionsreaktor', slotId: 'r_fusion', age: 9, build: buildFusionsreaktor },
+  k_observatory: { id: 'sternwarte', slotId: 'k_observatory', age: 6, build: buildSternwarte },
   r_datacenter: { id: 'rechenzentrum', slotId: 'r_datacenter', age: 9, build: buildRechenzentrum },
   ...E1_BAU_SPECS,
 };

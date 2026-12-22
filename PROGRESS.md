@@ -1868,3 +1868,21 @@ Gemini baut je Lauf, Claude prüft; je Lauf ein Commit. Vergleichsbilder `docs/p
 3. Ruckelt es kurz beim ersten Heranzoomen?
 4. Drehen sich die Flügel gleichmäßig weiter?
 5. Leuchten nachts Fenster und Laterne?
+
+- **Sternwarte ✅ (0.14.16, von Claude gebaut, außerhalb der Läufe):** `k_observatory` in `src/map3d/bau/sternwarte.ts`. **Im Gemini-Lauf für Epoche 6 auslassen.** Vom Spieler freigegeben (22.12.). Fern rund 23 k, nah rund 142 k Dreiecke. Der Knoten `observatory` fehlt im Spiel noch: Mit `?bau=1` zeigt die Karte geplante Gebäude mit Code-Modell ab ihrer Epoche. Offen: auf einem echten Handy noch nicht gemessen.
+
+### Bitte auf dem Handy testen (Sternwarte)
+1. Epoche 6 mit `?bau=1`: Steht die Sternwarte im Kern, auch ohne dass du sie gebaut hast?
+2. Sieht sie von nah so aus wie in der 3D-Ansicht?
+3. Ruckelt es beim ersten Heranzoomen?
+4. Dreht sich die Kuppel ruhig, auch beim Umschalten zwischen nah und fern?
+5. Leuchten nachts Fenster und Laternen?
+
+- **Fusionsreaktor ✅ (0.14.17, von Claude gebaut, außerhalb der Läufe):** `r_fusion` in `src/map3d/bau/fusionsreaktor.ts`. **In Karten-Phase 12.5 übernehmen, nicht neu bauen.** Vom Spieler freigegeben (22.12.). Fern rund 30 k, nah rund 208 k Dreiecke. Steht auf der Karte, sobald der Knoten `fusion` gebaut ist (Epoche 9). Offen: auf einem echten Handy noch nicht gemessen.
+
+### Bitte auf dem Handy testen (Fusionsreaktor, in der 3D-Ansicht, auf der Karte erst mit Epoche 9)
+1. Läuft das Drehen und Heranzoomen flüssig?
+2. Bewegt sich der Plasmaring, ohne zu flackern?
+3. Kann man durch die Glastüren ins Foyer und durch die Fenster in die Leitwarte sehen?
+4. Drehen sich hinten die drei Lüfter?
+5. Leuchten nachts Plasma und Lichtlinien?

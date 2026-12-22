@@ -12,6 +12,26 @@ export interface ChangelogEntry {
 
 export const changelog: ChangelogEntry[] = [
   {
+    version: '0.14.17',
+    date: '22.12.2026',
+    title: 'Probe: Fusionsreaktor',
+    points: [
+      'Der Fusionsreaktor der Zukunft hat ein eigenes, sehr detailliertes Modell: leuchtender Plasmaring zwischen Magnetspulen, weiße Kuppel, Foyer, Leitwarte, Kältetanks und Kühler mit drehenden Lüftern.',
+      'Von weitem zeigt die Karte eine einfache Fassung, beim Heranzoomen die volle.',
+      'Zu sehen, sobald er in Epoche 9 gebaut ist, nur mit ?bau=1. Dein Spielstand bleibt erhalten.',
+    ],
+  },
+  {
+    version: '0.14.16',
+    date: '22.12.2026',
+    title: 'Probe: Sternwarte',
+    points: [
+      'Die Sternwarte der Renaissance hat ein eigenes, sehr detailliertes Modell: Turm mit drehender Kupferkuppel und Fernrohr, astronomische Uhr, Treppenturm und offene Halle mit Himmelsglobus.',
+      'Von weitem zeigt die Karte eine einfache Fassung, beim Heranzoomen die volle.',
+      'Zu sehen ab der Renaissance, nur mit ?bau=1. Dein Spielstand bleibt erhalten.',
+    ],
+  },
+  {
     version: '0.14.15',
     date: '22.12.2026',
     title: 'Probe: Windmühle',
