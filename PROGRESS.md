@@ -2080,3 +2080,13 @@ Bisher von Gemini gebaut (Claude hat geprüft), wird ersetzt; Vergleichsbilder `
 4. Läuft in der Schmelze das Metall in die Barrenform, und gießt der Kran der Gießerei alle fünf Formen aus?
 5. Zeigt das Metalllager, wie voll es ist?
 6. Ruckelt es, wenn du nah an die Minen heranzoomst?
+
+- **Handwerk der Bronzezeit ✅ (0.14.43, Gruppe 3.4):** `s_weaver` (`weberei.ts`), `s_linen` (`webstube.ts`), `s_bowyer` (`bogenbauer.ts`), `s_fletcher` (`pfeilmacher.ts`), alle in `src/map3d/bau/`. Vom Spieler freigegeben (22.12.). Gemeinsame Teile in `weben.ts` (Webstühle, wehende Tücher, Garn) und `pfeilbogen.ts` (Pfeile, Bogenstäbe, biegsamer Bogen). Fern rund 8,0 / 3,8 / 3,8 / 3,4k, nah rund 151 / 44 / 46 / 67k Dreiecke. Offen: Menschen erst mit Phase 6.9, bis dahin laufen Webstühle, Winde und Drehbank von selbst; auf einem echten Handy nicht gemessen; Sim nicht gelaufen, weil nur die Karte geändert wurde.
+
+### Bitte auf dem Handy testen (Handwerk, ab der Bronzezeit sichtbar)
+1. „Neu (Probe)“: Passen die vier Gebäude in der Größe zu den Nachbarn?
+2. Wächst an beiden Webstühlen das Tuch und rollt es sich auf?
+3. Biegt sich beim Bogenbauer der Bogen und federt zurück?
+4. Rollen beim Pfeilmacher die Pfeile bis in den Trog?
+5. Erkennst du Weberei und Webstube, Bogenbauer und Pfeilmacher schon von weitem?
+6. Ruckelt es, wenn du nah an die Weberei heranzoomst?

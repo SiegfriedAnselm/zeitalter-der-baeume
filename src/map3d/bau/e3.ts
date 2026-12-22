@@ -2,18 +2,22 @@
 // Spiralfries, Ziegeldach, Tafeln, Krüge, Türen, Räder), der Rahmen mit Wimpeln und Feuerbecken in `bronzehof.ts`.
 // Hauptgebäude Stufe 3 = `palast.ts` (über `buildHalle`), sein Baum = `ahnenbaum.ts`; die Bibliothek steht noch in `buildings.ts`.
 import type { BauProbeSpec } from './buildings';
+import { buildBogenbauer } from './bogenbauer';
 import { buildFlachsfeld } from './flachsfeld';
 import { buildGiesserei } from './giesserei';
 import { buildHuehnerhof } from './huehnerhof';
 import { buildKupfermine } from './kupfermine';
 import { buildMetalllager } from './metalllager';
 import { buildOchsenzucht } from './ochsenzucht';
+import { buildPfeilmacher } from './pfeilmacher';
 import { buildSchafhirte } from './schafhirte';
 import { buildScheune } from './scheune';
 import { buildSchmelze } from './schmelze';
 import { buildSchreiber } from './schreiber';
 import { buildStall } from './stall';
 import { buildViehweide } from './viehweide';
+import { buildWeberei } from './weberei';
+import { buildWebstube } from './webstube';
 import { buildZinnmine } from './zinnmine';
 
 export const E3_BAU_SPECS: Record<string, BauProbeSpec> = {
@@ -30,4 +34,8 @@ export const E3_BAU_SPECS: Record<string, BauProbeSpec> = {
   s_metalstore: { id: 'metalllager', slotId: 's_metalstore', age: 3, build: buildMetalllager, ownStock: true, earthYard: true },
   s_smelter: { id: 'schmelze', slotId: 's_smelter', age: 3, build: buildSchmelze, earthYard: true },
   s_foundry: { id: 'giesserei', slotId: 's_foundry', age: 3, build: buildGiesserei, earthYard: true },
+  s_weaver: { id: 'weberei', slotId: 's_weaver', age: 3, build: buildWeberei, earthYard: true },
+  s_linen: { id: 'webstube', slotId: 's_linen', age: 3, build: buildWebstube, earthYard: true },
+  s_bowyer: { id: 'bogenbauer', slotId: 's_bowyer', age: 3, build: buildBogenbauer, earthYard: true },
+  s_fletcher: { id: 'pfeilmacher', slotId: 's_fletcher', age: 3, build: buildPfeilmacher, earthYard: true },
 };
