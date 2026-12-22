@@ -82,6 +82,9 @@ Plätze, Größen und `free` in `src/data/map.ts` bleiben (Ausnahme: Pferch 7 �
 | 2 | Sägewerk | `s_sawmill` | `saegewerk.ts` | ✅ 0.14.38 |
 | 2 | Spitzenmacher | `s_tipmaker` | `spitzenmacher.ts` | ✅ 0.14.38 |
 | 2 | Rüstmacher | `s_armorer` | `ruestmacher.ts` | ✅ 0.14.38 |
+| 2 | Seilerei | `s_ropery` | `seilerei.ts` | ✅ 0.14.39 |
+| 2 | Gerberei | `s_tannery` | `gerberei.ts` | ✅ 0.14.39 |
+| 2 | Fischer | `r_fish` | `fischer.ts` | ✅ 0.14.39 |
 | 2 | Töpferei | `s_pottery` | `toepferei.ts` | ✅ 0.14.22 |
 | 3 | Bibliothek | `k_library` | `bibliothek.ts` | ✅ 0.14.20 |
 | 4 | Tempel | `k_temple` | `tempel.ts` | ✅ 0.14.21 |
@@ -161,7 +164,7 @@ Vorschlag für die Umsetzung (noch nicht gebaut, Feinheiten entscheidet Claude j
 | 2.3 Stein und Lehm ✅ | Steinbruch `r_quarry`, Lehmgrube `r_clay`, Steinmetz `s_mason`, Brunnen `s_well` |
 | 2.4 Öfen ✅ | Köhlerei `s_charcoal`, Brennofen `s_brickkiln`, Steinofen `s_oven` |
 | 2.5 Holz und Waffen ✅ | Sägewerk `s_sawmill`, Spitzenmacher `s_tipmaker`, Rüstmacher `s_armorer` |
-| 2.6 Fasern und Fluss | Seilerei `s_ropery`, Gerberei `s_tannery`, Fischer `r_fish` |
+| 2.6 Fasern und Fluss ✅ | Seilerei `s_ropery`, Gerberei `s_tannery`, Fischer `r_fish` |
 
 **Stand 2.1:** Alle vier sind fertig und vom Spieler freigegeben (22.12., 0.14.34). Gemeinsame Teile der Jungsteinzeit (Lehmwände, Strohdächer, Muster) liegen in `jungstein.ts`, die Gebäudetabelle in `e2.ts`. Das Langhaus liegt nah knapp unter der Grenze (rund 190k Dreiecke).
 
@@ -171,7 +174,9 @@ Vorschlag für die Umsetzung (noch nicht gebaut, Feinheiten entscheidet Claude j
 
 **Stand 2.4:** Alle drei sind fertig und vom Spieler freigegeben (22.12., 0.14.37). Gemeinsame Ofenteile (Glut, Flammen und Nachtschein als Effekt, Ofenmund, Kohlehaufen, Ziegelstapel, Fladenbrote) liegen in `ofen.ts` und sind auch für spätere Schmelzen und Bäckereien gedacht.
 
-**Stand 2.5:** Alle drei sind fertig und vom Spieler freigegeben (22.12., 0.14.38). Gemeinsame Teile: `werkhof.ts` (Rahmen für Werkplätze mit Banner, Fackeln und bewegten Teilen), `holz.ts` (Bretter, Spaltholz, Späne), `leder.ts` (Panzer, Helme, Spannrahmen, Häute, Lederrollen; auch für die Gerberei gedacht), Feuersteinspitzen in `fels.ts`. Als Nächstes: 2.6 Fasern und Fluss.
+**Stand 2.5:** Alle drei sind fertig und vom Spieler freigegeben (22.12., 0.14.38). Gemeinsame Teile: `werkhof.ts` (Rahmen für Werkplätze mit Banner, Fackeln und bewegten Teilen), `holz.ts` (Bretter, Spaltholz, Späne), `leder.ts` (Panzer, Helme, Spannrahmen, Häute, Lederrollen; auch für die Gerberei gedacht), Feuersteinspitzen in `fels.ts`.
+
+**Stand 2.6:** Alle drei sind fertig und vom Spieler freigegeben (22.12., 0.14.39). Gemeinsame Teile: `fasern.ts` (Seile, Seilringe, Faserzöpfe, Netze, Reusen), `ufer.ts` (Uferböschung und Einbaum, auch für spätere Bauten am Wasser). Der Fischer steht am echten Fluss und ragt bis 8 m hinein (`waterReach`), er hat kein eigenes Wasser. Damit sind die Grundgebäude der Jungsteinzeit komplett. Als Nächstes: 3.1 Kern der Bronzezeit.
 
 ### Epoche 3 – Bronzezeit
 | Gruppe | Gebäude |
