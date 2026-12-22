@@ -24,7 +24,7 @@ Maßstab ist die **Windmühle** (`src/map3d/bau/windmuehle.ts`): „super cool�
 - **Ladezeit:** Die Karte baut beim Öffnen von jedem Gebäude die Fern-Fassung, deshalb muss sie schnell entstehen (Richtwert unter 30 ms am Rechner). Texturen kommen aus den gemeinsamen Materialien in `teile.ts` und werden nicht je Gebäude neu gerechnet (die eigenen Texturen der Töpferei kosten rund 0,4 s). Die alten Bild-Texturen in `public/models/bau/` (6 MB) nicht mehr benutzen: Nutzt sie kein Gebäude mehr, fallen sie weg.
 - **Hell und lebendig:** eigene helle, neutrale Texturen mit Vertex-Farben aus `teile.ts`. Die Textur `timber` im alten Baukasten ist zu dunkel, sie machte Geminis Gebäude düster.
 - **Echte Details:** Türen und Fenster sind Öffnungen mit Laibung, Dächer bestehen aus einzelnen Ziegeln, Schindeln oder Halmbündeln. Es muss auch in First Person bestehen.
-- **Gemeinsame Teile** kommen in `teile.ts`, Effekte in `effekte.ts`. Vor dem Bauen nachsehen, was es schon gibt. Für die **Urzeit** liegt alles Gemeinsame in `urzeit.ts` (Stämme, Bünde, Felle, Strohdach `thatch`, Hof `yard`, Feuerstelle, Sitzstamm, Brennholz, Körbe, Trommel, Höhlenmalerei `paint`); Vorbild sind `lagerfeuer.ts`, `wohnhaus.ts` und `rathaus.ts`.
+- **Gemeinsame Teile** kommen in `teile.ts`, Effekte in `effekte.ts`. Vor dem Bauen nachsehen, was es schon gibt. Für die **Urzeit** liegt alles Gemeinsame in `urzeit.ts` (Stämme, Bünde, Felle, Strohdach `thatch`, Hof `yard`, Feuerstelle, Sitzstamm, Brennholz, Körbe, Trommel, Höhlenmalerei `paint`); Vorbild sind `lagerfeuer.ts`, `wohnhaus.ts` und `rathaus.ts`. **Kriegerteile** (Schilde, Keulen, Bögen, Köcher, Waffengestell, Ziele, Banner, Spitzpfähle, Fackeln) liegen in `krieger.ts`, auch für die Waffenkammer in 1.3.
 - **Boden:** eigener Fleck festgetretener Erde bzw. Hof mit ausfransendem Rand, nicht direkt auf glattem Gras. Steine rund und unregelmäßig, keine Würfel. Ring- und große Plätze füllen ihre Fläche.
 - **Einheitlich je Epoche:** gleiche Baustoffe und Bauweise wie die fertigen Gebäude derselben Epoche.
 - **Bewegung:** Flügel, Räder, Rauch, Feuer als Effekt bzw. bewegtes Teil, nie fest im Modell. Nachts warmes Licht.
@@ -42,6 +42,9 @@ Plätze, Größen und `free` in `src/data/map.ts` bleiben, ebenso Engine, Spiels
 | 1 | Lagerfeuer | `k_fire` | `lagerfeuer.ts` | ✅ 0.14.27 |
 | 1 | Wohnhaus | `k_house1` | `wohnhaus.ts` | ✅ 0.14.27 |
 | 1 | Rathaus | `k_townhall` | `rathaus.ts` | ✅ 0.14.27 |
+| 1 | Kaserne | `k_barracks` | `kaserne.ts` | ✅ 0.14.28 |
+| 1 | Schießhaus | `k_range` | `schiesshaus.ts` | ✅ 0.14.28 |
+| 1 | Lager der Krieger | `k_camp` | `kriegerlager.ts` | ✅ 0.14.28 |
 | 2 | Töpferei | `s_pottery` | `toepferei.ts` | ✅ 0.14.22 |
 | 3 | Bibliothek | `k_library` | `bibliothek.ts` | ✅ 0.14.20 |
 | 4 | Tempel | `k_temple` | `tempel.ts` | ✅ 0.14.21 |
@@ -60,7 +63,7 @@ Jede Gruppe ist ein Thread. Innerhalb einer Epoche von oben nach unten. Alle Geb
 | Gruppe | Gebäude |
 |---|---|
 | 1.1 Wohnen ✅ | Lagerfeuer `k_fire`, Wohnhaus `k_house1`, Rathaus `k_townhall` |
-| 1.2 Krieger | Kaserne `k_barracks`, Schießhaus `k_range`, Lager der Krieger `k_camp` |
+| 1.2 Krieger ✅ | Kaserne `k_barracks`, Schießhaus `k_range`, Lager der Krieger `k_camp` |
 | 1.3 Lager | Werkzeuglager `s_toolstore`, Holzlager `s_woodstore`, Steinlager `s_stonestore`, Schilflager `s_reedstore`, Waffenkammer `s_armorystore` |
 | 1.4 Werkplatz | Vorratsgrube `s_granary`, Werkplatz `s_workbench`, Steinsammler `r_stones` |
 | 1.5 Sammeln | Jagdgrund `r_hunt`, Sammelplatz `r_bushes`, Schilfsammler `r_reeds` |
@@ -68,7 +71,9 @@ Jede Gruppe ist ein Thread. Innerhalb einer Epoche von oben nach unten. Alle Geb
 
 1.1 bis 1.5 sind die 17 Urzeit-Gebäude. Der Palisadenwall wird **heller und passt zum Holzturm** (Spieler, 22.12.; Farben `BARK`, `PEELED`, `FRESH` in `urzeit.ts`); der Turm bleibt, wie er ist.
 
-**Stand 1.1:** Lagerfeuer, Wohnhaus und Rathaus sind fertig und vom Spieler freigegeben (22.12., 0.14.27). Als Nächstes: 1.2 Krieger.
+**Stand 1.1:** Lagerfeuer, Wohnhaus und Rathaus sind fertig und vom Spieler freigegeben (22.12., 0.14.27).
+
+**Stand 1.2:** Kaserne, Schießhaus und Lager der Krieger sind fertig und vom Spieler freigegeben (22.12., 0.14.28). Als Nächstes: 1.3 Lager.
 
 ### Epoche 2 – Jungsteinzeit
 | Gruppe | Gebäude |
