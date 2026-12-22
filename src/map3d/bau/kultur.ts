@@ -189,7 +189,7 @@ export function mask(b: AntikBin, m: AntikMaterials, local: THREE.Matrix4, s: nu
     b.blob(m.marble, v3(0, -0.01, 0.24), 0.05, 0.11, 0.06, c, 2, 1, 0, 9, 6);
     for (const q of [-1, 1]) {
       b.blob(m.marble, v3(q * 0.14, 0.08, 0.185), 0.075, 0.055, 0.035, dark, 3, 1, 0, 12, 6);
-      b.tube(m.clay, range(0, 1, 6).map((k) => v3(q * (0.05 + k * 0.2), (laugh ? 0.2 + Math.sin(k * Math.PI) * 0.05 - k * 0.03 : 0.25 - k * 0.1), 0.215 - k * 0.09)), [0.012, 0.022, 0.026, 0.024, 0.02, 0.014, 0.006], new THREE.Color(hair), 6);
+      b.tube(m.clay, range(0, 1, 6).map((k) => v3(q * (0.05 + k * 0.2), (laugh ? 0.23 + Math.sin(k * Math.PI) * 0.06 - k * 0.07 : 0.25 - k * 0.1), 0.215 - k * 0.09)), [0.012, 0.022, 0.026, 0.024, 0.02, 0.014, 0.006], new THREE.Color(hair), 6);
       b.blob(m.marble, v3(q * 0.2, -0.08, 0.13), 0.09, 0.08, 0.07, shade(0xf0b89a, 1), 4, 1, 0, 10, 6);
     }
     // Mund: offen, Mundwinkel nach oben oder unten
