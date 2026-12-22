@@ -90,6 +90,11 @@ Plätze, Größen und `free` in `src/data/map.ts` bleiben (Ausnahme: Pferch 7 �
 | 3 | Schreiber | `s_scribe` | `schreiber.ts` | ✅ 0.14.40 |
 | 3 | Stall | `k_stable` | `stall.ts` | ✅ 0.14.40 |
 | 3 | Scheune | `s_barn` | `scheune.ts` | ✅ 0.14.40 |
+| 3 | Schafhirte | `r_pasture` | `schafhirte.ts` | ✅ 0.14.41 |
+| 3 | Viehweide | `r_cattle` | `viehweide.ts` | ✅ 0.14.41 |
+| 3 | Ochsenzucht | `r_oxen` | `ochsenzucht.ts` | ✅ 0.14.41 |
+| 3 | Hühnerhof | `r_chickens` | `huehnerhof.ts` | ✅ 0.14.41 |
+| 3 | Flachsfeld | `r_flax` | `flachsfeld.ts` | ✅ 0.14.41 |
 | 3 | Bibliothek | `k_library` | `bibliothek.ts` | ✅ 0.14.20 |
 | 4 | Tempel | `k_temple` | `tempel.ts` | ✅ 0.14.21 |
 | 5 | Windmühle | `s_windmill` | `windmuehle.ts` | ✅ 0.14.15 |
@@ -188,14 +193,14 @@ Leitlinien (Feinheiten entscheidet Claude je Epoche):
 | Gruppe | Gebäude |
 |---|---|
 | 3.1 Kern ✅ | Schreiber `s_scribe`, Stall `k_stable`, Scheune `s_barn`, Hauptgebäude Stufe 3 |
-| 3.2 Weiden | Schafhirte `r_pasture`, Viehweide `r_cattle`, Ochsenzucht `r_oxen`, Hühnerhof `r_chickens`, Flachsfeld `r_flax` |
+| 3.2 Weiden ✅ | Schafhirte `r_pasture`, Viehweide `r_cattle`, Ochsenzucht `r_oxen`, Hühnerhof `r_chickens`, Flachsfeld `r_flax` |
 | 3.3 Bronze | Kupfermine `r_copper`, Zinnmine `r_tin`, Metalllager `s_metalstore`, Schmelze `s_smelter`, Gießerei `s_foundry` |
 | 3.4 Handwerk | Weberei `s_weaver`, Webstube `s_linen`, Bogenbauer `s_bowyer`, Pfeilmacher `s_fletcher` |
 | 3.5 Platten und Salz | Plattenwerk `s_platemill`, Pökelei `s_pickling`, Salzsiederei `s_saltworks` |
 
 **Stand 3.1:** Alle vier sind fertig und vom Spieler freigegeben (22.12., 0.14.40). Gemeinsame Teile der Bronzezeit (Putzwände mit Öffnungen, Quadersockel, rote Säulen, Spiralfries, Ziegeldach, Tontafeln, Krüge, Türen, Speichenräder) liegen in `bronze.ts`, der Rahmen mit Wimpeln und Feuerbecken in `bronzehof.ts`, die Gebäudetabelle in `e3.ts`. Der Palast liegt nah knapp unter der Grenze (rund 189k Dreiecke) und hat fern rund 19 700. Der Stall hat noch keine Pferde (Phase 6.8). Als Nächstes: 3.2 Weiden, dort wachsen auch Feld und Pferch zum ersten Mal.
 
-**Stand 3.2:** Alle fünf sind gebaut, dazu das erste Wachsen von Feld und Pferch (siehe oben); die Freigabe des Spielers steht aus. Gemeinsame Teile: `weide.ts` (Weidegras mit Trittstellen, Feldsteinmauer, Riegelzaun, Tor, offener Stall, Teich, Joch, Hakenpflug, Scheibenrad), auch für Gestüt und Schäferei gedacht. Weiden tragen in der Gebäudetabelle `meadow` statt `earthYard`: Das Gras der Karte läuft durch, kein brauner Ring. Tiere kommen in Phase 6.8.
+**Stand 3.2:** Alle fünf sind fertig und vom Spieler freigegeben (22.12., 0.14.41), dazu das erste Wachsen von Feld und Pferch (siehe oben). Gemeinsame Teile: `weide.ts` (Weidegras mit Trittstellen, Feldsteinmauer, Riegelzaun, Tor, offener Stall, Teich, Joch, Hakenpflug, Scheibenrad), auch für Gestüt und Schäferei gedacht. Weiden tragen in der Gebäudetabelle `meadow` statt `earthYard`: Das Gras der Karte läuft durch, kein brauner Ring. Tiere kommen in Phase 6.8. Als Nächstes: 3.3 Bronze.
 
 ### Epoche 4 – Eisenzeit (Antike)
 | Gruppe | Gebäude |
