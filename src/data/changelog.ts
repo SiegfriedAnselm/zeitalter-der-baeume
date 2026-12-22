@@ -12,6 +12,17 @@ export interface ChangelogEntry {
 
 export const changelog: ChangelogEntry[] = [
   {
+    version: '0.14.44',
+    date: '22.12.2026',
+    title: 'Platten und Salz',
+    points: [
+      'Neu gebaut sind Plattenwerk, Pökelei und Salzsiederei der Bronzezeit.',
+      'Im Plattenwerk werden zwei Bretter geleimt und unter einer schweren Hebelpresse zur Platte.',
+      'In der Pökelei fahren Schinken unter den Salztrichter und tauchen in die Lake. In der Salzsiederei siedet Sole in der Pfanne, bis ein Rechen das Salz in den Trog schiebt.',
+      'Du siehst alles ab der Bronzezeit, wenn in den Einstellungen „Gebäude auf der Karte“ auf „Neu (Probe)“ steht. Dein Spielstand bleibt erhalten.',
+    ],
+  },
+  {
     version: '0.14.43',
     date: '22.12.2026',
     title: 'Weber, Bogenbauer und Pfeilmacher',
