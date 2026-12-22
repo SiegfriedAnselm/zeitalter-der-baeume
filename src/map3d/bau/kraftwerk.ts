@@ -730,7 +730,7 @@ function buildHall(b: PartBin, m: PlantMaterials) {
   b.within(frame(v3(x1, 0, z0), Math.PI), () => wall(b, m.conc, W, h, [], conc, { tile: CONC_TILE }));
 
   // Attika mit farbigem Blechband, Dachhaut
-  for (const [ax, az, bx, bz] of [[x0 - 0.12, z1 - 0.1, x1 + 0.12, z1 + 0.24], [x0 - 0.12, z0 - 0.1, x1 + 0.12, z0 + 0.12], [x0 - 0.2, z0, x0 + 0.12, z1], [x1 - 0.12, z0, x1 + 0.2, z1]]) {
+  for (const [ax, az, bx, bz] of [[x0 - 0.12, z1 - 0.1, x1 + 0.12, z1 + 0.24], [x0 - 0.12, z0 - 0.1, x1 + 0.12, z0 + 0.08], [x0 - 0.2, z0, x0 + 0.12, z1], [x1 - 0.12, z0, x1 + 0.2, z1]]) {
     box(b, m.clad, ax, h - 0.35, az, bx, h + 0.32, bz, tint(CLAD[0], 1.1), { tile: CLAD_TILE, faces: 'fblrd' });
     box(b, m.paint, ax - 0.03, h + 0.32, az - 0.03, bx + 0.03, h + 0.38, bz + 0.03, tint(WHITE), { faces: 'fblrtd' });
   }
