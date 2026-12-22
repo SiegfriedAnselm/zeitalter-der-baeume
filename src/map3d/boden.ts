@@ -28,7 +28,12 @@ export function blendIntoLand<T extends THREE.MeshStandardMaterial>(mat: T, ref 
     shader.uniforms.uSoilRef = { value: base };
     shader.vertexShader = shader.vertexShader
       .replace('#include <common>', '#include <common>\nvarying vec2 vLand;')
-      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvLand = (modelMatrix * vec4(transformed, 1.0)).xz;');
+      .replace('#include <begin_vertex>', `#include <begin_vertex>
+        vec4 landPos = vec4(transformed, 1.0);
+        #ifdef USE_INSTANCING
+          landPos = instanceMatrix * landPos;
+        #endif
+        vLand = (modelMatrix * landPos).xz;`);
     shader.fragmentShader = shader.fragmentShader
       .replace(
         '#include <common>',

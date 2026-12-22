@@ -1,5 +1,4 @@
-// Die 4 Probe-Gebäude aus dem Baukasten (Phase 6.6):
-// - Holzfällerplatz (Epoche 1, r_lumber)
+// Tabelle aller Gebäude im Code und die älteren Modelle aus dem Baukasten (Phase 6.6):
 // - Schmiede (Epoche 4, s_forge)
 // - Dom / Wunder (Epoche 6, r_dome)
 // - Rechenzentrum (Epoche 9, r_datacenter)
@@ -19,6 +18,7 @@ import {
   addWavingBanner,
   addWavingBanners,
 } from './effekte';
+import { buildHaeuptlingshalle } from './haeuptlingshalle';
 import { buildManaquelle } from './manaquelle';
 import { buildBibliothek } from './bibliothek';
 import { E1_BAU_SPECS } from './e1';
@@ -97,12 +97,6 @@ export interface BauProbeSpec {
   flipFront?: boolean;
 }
 
-// ── 1. Holzfällerplatz (Epoche 1, Urzeit) ────────────────────────────────────
-// Vorlage: offener Holzunterstand mit Schindel-/Rinden- & Strohsaum-Dach auf 6 rauen Baumstamm-Pfosten,
-// gekreuzte Windlatten am First, niedrige Feldstein-Trockenmauer hinten/rechts, Stamm- & Brennholzstapel darunter,
-// Sägebock mit Stamm links, Hackklotz mit steckender Axt rechts, 3 frisch gefällte Stämme vorn,
-// 3-Latten-Holzzaun, Kisten, Körbe, Seilrolle & Schleifstein links.
-
 function makeForgeHaloTex(): THREE.CanvasTexture {
   const s = 64;
   const c = document.createElement('canvas');
@@ -121,142 +115,6 @@ function makeForgeHaloTex(): THREE.CanvasTexture {
 }
 
 let forgeHaloTex: THREE.CanvasTexture | null = null;
-
-function buildHolzfaeller(kit: BauKit): THREE.Group {
-  const g = new THREE.Group();
-  // Der organische Erdhof wird bei ?bau=1 direkt über die weiche Gelände-Splat-Maske (dirt aus public/models/grund/) gerendert.
-
-  // Unterstand im hinteren rechten Bereich (First entlang X)
-  const sh = new THREE.Group();
-  sh.position.set(1.15, 0, -1.05);
-  g.add(sh);
-
-  const shLen = 4.9; // X
-  const shDep = 3.1; // Z
-  const postH = 2.35;
-
-  // 6 rauhe Baumstamm-Pfosten (vorn 3, hinten 3) mit Seilbindungen oben
-  for (const px of [-shLen * 0.48, 0, shLen * 0.48]) {
-    for (const pz of [-shDep * 0.46, shDep * 0.46]) {
-      const s = Math.round((px + 10) * 17 + (pz + 10) * 31);
-      kit.cyl(sh, 0.145, 0.175, postH, 8, 'bark', {
-        x: px,
-        y: 0,
-        z: pz,
-        ry: hash01(s) * Math.PI,
-        uv: 1.1,
-        baseDark: 0.68,
-      });
-      // Seilwicklung oben am Pfosten
-      const rope = new THREE.TorusGeometry(0.17, 0.032, 6, 10);
-      rope.rotateX(Math.PI / 2);
-      kit.place(sh, rope, 'rope', { x: px, y: postH - 0.24, z: pz });
-    }
-  }
-
-  // Längs- und Querbalken (Pfetten + Binder) aus rauen Stämmen
-  for (const pz of [-shDep * 0.46, shDep * 0.46]) {
-    kit.log(sh, 0.12, shLen + 0.55, { y: postH + 0.04, z: pz, rz: Math.PI / 2, seg: 7 });
-  }
-  for (const px of [-shLen * 0.48, 0, shLen * 0.48]) {
-    kit.log(sh, 0.11, shDep + 0.35, { x: px, y: postH + 0.08, rx: Math.PI / 2, seg: 7 });
-    // Kopfbänder an den Giebelseiten
-    if (px !== 0) {
-      for (const side of [-1, 1] as const) {
-        kit.log(sh, 0.075, 0.95, {
-          x: px,
-          y: postH - 0.36,
-          z: side * (shDep * 0.46 - 0.32),
-          rx: side * 0.78,
-          seg: 6,
-        });
-      }
-      // Vertikaler Firstständer im Giebel
-      kit.log(sh, 0.095, 1.55, { x: px, y: postH + 0.85, seg: 6 });
-    }
-  }
-
-  // Niedrige Feldstein-Trockenmauer hinten und an der rechten Giebelseite (wie in der Vorlage!)
-  kit.dryStoneWall(sh, -shLen * 0.52, -shDep * 0.52, shLen * 0.52, -shDep * 0.52, 0.82, 0.46, 3);
-  kit.dryStoneWall(sh, shLen * 0.52, -shDep * 0.52, shLen * 0.52, shDep * 0.52, 0.78, 0.44, 9);
-
-  // Satteldach mit Holzschindeln, Stroh-Saum an der Traufe & gekreuzten Windlatten am First
-  kit.gableRoof(sh, {
-    w: shDep,
-    d: shLen,
-    h: 1.72,
-    y: postH + 0.06,
-    ry: Math.PI / 2, // First läuft entlang X
-    roofMat: 'shakes',
-    trimMat: 'bark',
-    ridgeMat: 'bark',
-    overhangX: 0.52,
-    overhangZ: 0.46,
-    thickness: 0.15,
-    rafters: 8,
-    windBattens: 4,
-    thatchEdge: true,
-    uv: 1.5,
-  });
-
-  // Gestapelte Baumstämme (linke Bucht unter dem Dach) & gespaltenes Brennholz (rechte Bucht)
-  kit.logStack(sh, 4, 4, 0.185, 2.35, -1.15, 0, -0.05, 0, 2);
-  kit.firewoodStack(sh, 1.65, 0.88, 1.35, 1.12, 0, 0.18, 0.08, 7);
-
-  // Kleine warme Werkplatz-Laterne am vorderen linken Unterstand-Pfosten (nachts dezenter Orientierungspunkt)
-  kit.box(sh, 0.28, 0.06, 0.06, 'timberDark', { x: -shLen * 0.48 - 0.16, y: postH - 0.42, z: shDep * 0.46 });
-  kit.cyl(sh, 0.09, 0.08, 0.22, 6, 'glassWarm', { x: -shLen * 0.48 - 0.28, y: postH - 0.66, z: shDep * 0.46, shadow: false });
-  kit.cyl(sh, 0.03, 0.12, 0.08, 6, 'iron', { x: -shLen * 0.48 - 0.28, y: postH - 0.44, z: shDep * 0.46 });
-
-  // Rustikaler 3-Latten-Holzzaun hinten links
-  kit.timberFence(g, -4.15, -0.65, -1.55, -2.55, 5);
-
-  // Kisten, geflochtene Körbe, Seilrolle und Schleifstein links am Zaun
-  kit.crate(g, 0.78, -3.15, -0.35, 0.25);
-  kit.crate(g, 0.82, -2.35, -0.82, -0.18);
-  kit.basket(g, 0.34, 0.52, -3.72, 0.35);
-  kit.basket(g, 0.36, 0.58, -1.78, -0.38);
-  kit.grindstone(g, -2.18, 0.48, 0.65);
-
-  // Aufgerolltes Hanfseil auf dem Boden
-  for (let i = 0; i < 3; i++) {
-    const coil = new THREE.TorusGeometry(0.28 - i * 0.055, 0.032, 6, 14);
-    coil.rotateX(Math.PI / 2);
-    kit.place(g, coil, 'rope', { x: -1.15, y: 0.04 + i * 0.025, z: 0.25 });
-  }
-
-  // Sägebock mit aufgelegtem entrindetem Stamm (vorn links)
-  kit.sawhorse(g, -2.15, 1.85, 0.58);
-
-  // Großer Hackklotz mit steckender Axt (vorn rechts)
-  kit.choppingBlock(g, 1.05, 1.72, -0.45);
-
-  // 3 frisch gefällte Stämme auf Unterlagshölzern im Vordergrund rechts
-  for (const sx of [1.45, 2.55]) {
-    kit.box(g, 0.14, 0.10, 1.15, 'timber', { x: sx, y: 0, z: 2.88, ry: 0.22, uv: 0.8 });
-  }
-  kit.log(g, 0.17, 2.35, { x: 2.02, y: 0.24, z: 2.65, ry: -0.22, rz: Math.PI / 2, seg: 8 });
-  kit.log(g, 0.16, 2.25, { x: 2.15, y: 0.23, z: 3.05, ry: -0.18, rz: Math.PI / 2, seg: 8 });
-  kit.log(g, 0.15, 2.10, { x: 2.08, y: 0.48, z: 2.86, ry: -0.20, rz: Math.PI / 2, seg: 8 });
-
-  // Verstreute Rindenstücke und Holzspäne auf dem Arbeitsplatz (flache Details für Erdung)
-  for (let i = 0; i < 14; i++) {
-    const a = hash01(i * 23 + 4) * Math.PI * 2;
-    const r = 0.5 + hash01(i * 29 + 11) * 2.4;
-    const cx = Math.cos(a) * r;
-    const cz = 1.65 + Math.sin(a) * r * 0.72;
-    const isBark = i % 3 === 0;
-    kit.box(g, 0.14 + hash01(i * 7) * 0.24, 0.035, 0.08 + hash01(i * 13) * 0.14, isBark ? 'bark' : 'woodCut', {
-      x: cx,
-      y: 0.01,
-      z: cz,
-      ry: hash01(i * 17) * Math.PI,
-      shadow: false,
-    });
-  }
-
-  return g;
-}
 
 // ── 2. Schmiede (Epoche 4, Eisenzeit / Antike) ───────────────────────────────
 // Vorlage: kompakter Feldstein-Werkstattbau mit Fachwerk-Giebel in hellem Kalkputz,
@@ -1362,75 +1220,6 @@ function buildOctagonEnclosure(
   }
 }
 
-/** Stufe 1 (Urzeit): Häuptlingshütte / Langhaus aus Stämmen mit Fellvorhang, Feuerstelle & Totempfählen. */
-function buildHalleStage1(kit: BauKit, daylight: DaylightState, anims: Anim[]): THREE.Group {
-  const g = new THREE.Group();
-
-  // 1. Kern-Langhaus aus rauen Baumstämmen, Rinden-/Schindel- & Fell-Dach, Fellvorhang-Portal (+Z) + Nebeneingänge
-  kit.longhouse(g, {
-    w: 5.65,
-    d: 3.70,
-    wallH: 1.80,
-    roofH: 2.30,
-    z: -1.15,
-    plinthH: 0.38,
-    plinthMat: 'fieldstone',
-    wallMat: 'bark',
-    postMat: 'bark',
-    roofMat: 'shakes',
-    thatchEdge: false,
-    furPatches: true,
-    windBattens: 4,
-    sideDoors: true,
-    porch: {
-      w: 2.20,
-      d: 1.10,
-      h: 1.72,
-      furCurtain: true,
-      antlers: true,
-    },
-  });
-
-  // 2. Steinring-Feuerstelle direkt vor dem Eingang + flackerndes Lagerfeuer + 2 Stamm-Bänke
-  kit.firePit(g, { x: 0, z: 2.65, radius: 0.90 });
-  addFlickeringFire(g, daylight, anims, { x: 0, y: 0.14, z: 2.65, radius: 0.44, height: 0.96, seed: 1, light: true, halo: true });
-  for (const sx of [-1, 1] as const) {
-    kit.box(g, 1.35, 0.34, 0.36, 'timber', { x: sx * 1.72, y: 0, z: 2.65, ry: sx * 0.28, uv: 0.9, baseDark: 0.72 });
-  }
-
-  // 3. Zwei geschnitzte Totempfähle mit Flügeln links & rechts der Feuerstelle
-  kit.totemPole(g, { x: -3.25, z: 2.25, h: 2.45, ry: 0.32, wings: true });
-  kit.totemPole(g, { x: 3.25, z: 2.25, h: 2.45, ry: -0.32, wings: true });
-
-  // 4. Stammes-Bannermast links mit wehendem rotem Fell-/Stoffbanner + Fell-Spannrahmen
-  kit.bannerPole(g, { x: -3.55, z: 0.45, h: 3.45, crossbarW: 1.02, mat: 'bark', finialMat: 'woodCut' });
-  addWavingBanner(g, kit, anims, {
-    x: -3.55,
-    y: 3.30,
-    z: 0.47,
-    ry: 0.18,
-    w: 0.76,
-    h: 1.48,
-    mode: 'hanging',
-    color: 0x8e3428,
-    goldTrim: false,
-    seed: 1,
-  });
-  // Fell-Spannrahmen neben dem Eingang
-  for (const fx of [-2.42, -1.62]) kit.cyl(g, 0.045, 0.055, 1.28, 6, 'bark', { x: fx, z: 1.25 });
-  kit.box(g, 0.92, 0.06, 0.06, 'bark', { x: -2.02, y: 1.12, z: 1.25 });
-  kit.box(g, 0.72, 0.78, 0.05, 'fur', { x: -2.02, y: 0.28, z: 1.26, uv: 0.8 });
-
-  // 5. Urzeit-Requisiten: Brennholzstapel, Hackklotz, Körbe & Tonkrüge
-  kit.firewoodStack(g, 1.35, 0.72, 0.76, 2.25, 0, 1.25, -0.18, 3);
-  kit.choppingBlock(g, 2.65, 3.05, -0.4);
-  kit.basket(g, 0.30, 0.48, 3.22, 0.88);
-  kit.basket(g, 0.28, 0.44, 3.38, -0.75);
-  kit.cyl(g, 0.14, 0.20, 0.38, 9, 'terracotta', { x: -1.52, y: 0, z: 1.45, uv: 0.6, baseDark: 0.76 });
-
-  return g;
-}
-
 /** Stufe 2 (Jungsteinzeit): größeres Flechtwerk-/Lehm-Langhaus mit Strohdach, Vorratsgruben & eingezäuntem Hof. */
 function buildHalleStage2(kit: BauKit, daylight: DaylightState, anims: Anim[]): THREE.Group {
   const g = new THREE.Group();
@@ -2502,7 +2291,7 @@ function buildHalleStage6(kit: BauKit, daylight: DaylightState, anims: Anim[]): 
 function buildHalle(kit: BauKit, daylight: DaylightState, anims: Anim[], tier = 1): THREE.Group {
   const stage = Math.max(1, Math.min(6, Math.round(tier)));
   switch (stage) {
-    case 1: return buildHalleStage1(kit, daylight, anims);
+    case 1: return buildHaeuptlingshalle(kit, daylight, anims);
     case 2: return buildHalleStage2(kit, daylight, anims);
     case 3: return buildHalleStage3(kit, daylight, anims);
     case 4: return buildHalleStage4(kit, daylight, anims);
@@ -3744,8 +3533,7 @@ function buildKathedralePlaza(kit: BauKit, ctx: BauPlazaContext, daylight: Dayli
 }
 
 export const BAU_PROBE_SPECS: Record<string, BauProbeSpec> = {
-  k_hall: { id: 'halle', slotId: 'k_hall', age: 1, build: buildHalle, fixedScale: true, flipFront: false },
-  r_lumber: { id: 'holzfaeller', slotId: 'r_lumber', age: 1, build: buildHolzfaeller },
+  k_hall: { id: 'halle', slotId: 'k_hall', age: 1, build: buildHalle, fixedScale: true, flipFront: false, earthYard: true },
   r_powerplant: { id: 'kraftwerk', slotId: 'r_powerplant', age: 8, build: buildKraftwerk, earthYard: true },
   k_library: { id: 'bibliothek', slotId: 'k_library', age: 3, build: buildBibliothek, earthYard: true },
   s_forge: { id: 'schmiede', slotId: 's_forge', age: 4, build: buildSchmiede },

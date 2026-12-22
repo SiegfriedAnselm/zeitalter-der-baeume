@@ -286,9 +286,12 @@ export class UrzeitBuilder {
     this.b.vertex(mat, p.clone().add(side), n, u + w, 0, c, s0);
   }
 
+  /** Feinheit der größeren Steine; Gebäude mit sehr vielen Teilen setzen sie herab. */
+  stones: [number, number] = [12, 8];
+
   /** Runder Feld- oder Bachkiesel (viele Flächen, damit nichts kantig wirkt). */
   pebble(c: V, sx: number, sy: number, sz: number, seed: number) {
-    const [nu, nv] = !this.hi ? [5, 3] : Math.max(sx, sz) < 0.12 ? [9, 6] : [12, 8];
+    const [nu, nv] = !this.hi ? [5, 3] : Math.max(sx, sz) < 0.12 ? [Math.min(9, this.stones[0]), Math.min(6, this.stones[1])] : this.stones;
     this.b.within(frame(c, hash01(seed) * TAU), () =>
       this.b.blob(this.m.stone, v3(0, 0, 0), sx, sy, sz, shade(STONE[Math.floor(hash01(seed + 1) * STONE.length)], seed, 0.1), seed, 0.86, this.hi ? 0.035 : 0, nu, nv));
   }

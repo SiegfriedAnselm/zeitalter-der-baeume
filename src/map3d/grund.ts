@@ -505,8 +505,11 @@ export function updateSplatMask(
   radial(dCtx, 0, 0, HALL_R + 2, KERN_R - 1, 0.30);
 
   // 3. Dorfplatz um das Hauptgebäude & Kern-Ringweg (weich auslaufend)
-  radial(rCtx, 0, 0, HALL_R + 0.8, HALL_R + 3.6, 0.96);
-  radial(dCtx, 0, 0, HALL_R + 1.6, HALL_R + 5.5, 0.45);
+  const ownYard = !layout.land.paved && Boolean(bauYardSlots?.has('k_hall') && earthYards?.has('k_hall'));
+  if (!ownYard) {
+    radial(rCtx, 0, 0, HALL_R + 0.8, HALL_R + 3.6, 0.96);
+    radial(dCtx, 0, 0, HALL_R + 1.6, HALL_R + 5.5, 0.45);
+  }
 
   // Kern-Ringweg
   const ringBlur = Math.max(2, Math.round(0.95 * sc));
@@ -626,21 +629,24 @@ export function updateSplatMask(
     if (s.status === 'hidden') continue;
     const p = polar(s.def.angle, s.def.radius);
     if (s.status === 'built') {
-      if (bauYardSlots?.has(s.def.id) && s.def.id === 'r_lumber') {
-        // Holzfällerplatz (?bau=1): weicher, organischer Erdhof direkt über die Gelände-Dirt-Textur ohne harte Scheibenkante
-        const fwd = polar(s.def.angle + 180, 1); // Richtung Stadtmitte (+Z im Modell)
-        const rgt = { x: -fwd.z, z: fwd.x };
-        const lobes: ReadonlyArray<[number, number, number, number, number]> = [
-          [0.0, 0.0, s.def.size * 0.56, s.def.size * 1.18, 0.96],
-          [fwd.x * 1.6 - rgt.x * 0.8, fwd.z * 1.6 - rgt.z * 0.8, s.def.size * 0.40, s.def.size * 0.96, 0.92],
-          [-fwd.x * 1.3 + rgt.x * 1.5, -fwd.z * 1.3 + rgt.z * 1.5, s.def.size * 0.36, s.def.size * 0.88, 0.88],
-          [fwd.x * 2.2 + rgt.x * 2.1, fwd.z * 2.2 + rgt.z * 2.1, s.def.size * 0.28, s.def.size * 0.72, 0.80],
-        ];
-        for (const [ox, oz, rIn, rOut, alpha] of lobes) {
-          radial(dCtx, p.x + ox, p.z + oz, rIn, rOut, alpha);
+      if (s.def.id === 'k_hall' && ownYard) {
+        // Festgetretener Platz in derselben hellen Erde wie die Wege (0.52), am Rand ausgefranst statt kreisrund
+        rCtx.save();
+        rCtx.filter = `blur(${Math.max(2, Math.round(1.1 * sc))}px)`;
+        rCtx.fillStyle = '#fff';
+        rCtx.beginPath();
+        for (let i = 0; i <= 72; i++) {
+          const a = (i / 72) * Math.PI * 2, r = HALL_R + 0.6 + 0.8 * Math.sin(a * 3 + 1) + 0.6 * Math.sin(a * 5 + 4) + 0.4 * Math.sin(a * 11);
+          rCtx.lineTo(toPx(Math.sin(a) * r), toPx(Math.cos(a) * r));
         }
-        radial(sCtx, p.x + fwd.x * 0.6, p.z + fwd.z * 0.6, s.def.size * 0.30, s.def.size * 0.82, 0.34);
-        radial(aCtx, p.x - fwd.x * 1.2 + rgt.x * 1.1, p.z - fwd.z * 1.2 + rgt.z * 1.1, s.def.size * 0.18, s.def.size * 0.74, 0.36);
+        // Erst freiräumen, dann füllen: Wo die Wege münden, darf sich die Deckkraft nicht addieren (voll = dunkler Waldboden)
+        rCtx.globalCompositeOperation = 'destination-out';
+        rCtx.fill();
+        rCtx.globalCompositeOperation = 'lighter';
+        rCtx.globalAlpha = 0.52;
+        rCtx.fill();
+        rCtx.restore();
+        radial(aCtx, p.x, p.z, s.def.size * 0.3, s.def.size * 0.95, 0.16);
       } else if (bauYardSlots?.has(s.def.id) && s.def.id === 's_forge') {
         // Schmiede (?bau=1): weicher festgetretener Werkplatz-Hof unter Amboss, Kohle & Trittplatten
         radial(dCtx, p.x, p.z, s.def.size * 0.72, s.def.size * 1.48, 0.92);
@@ -866,6 +872,7 @@ export function setupGrundAtmosphere(
   if (daylight.nightGlow > 0.25) {
     const g = daylight.nightGlow;
     const coreWarm = new THREE.PointLight(0xffa448, (lowPower ? 58 : 48) * g, 68 * (KERN_R / 26), 1.45);
+    coreWarm.name = 'kernlicht';
     coreWarm.position.set(0, 8.5, 0);
     scene.add(coreWarm);
     if (!lowPower && !skipFireLight) {

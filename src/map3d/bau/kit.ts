@@ -380,59 +380,6 @@ export class BauKit {
     }
   }
 
-  /** Niedrige Trockenmauer aus unregelmäßigen Feldsteinen (z. B. Holzfällerplatz-Einfassung). */
-  dryStoneWall(
-    parent: THREE.Object3D,
-    x1: number,
-    z1: number,
-    x2: number,
-    z2: number,
-    h: number,
-    thickness: number,
-    seed = 1,
-  ) {
-    const dx = x2 - x1;
-    const dz = z2 - z1;
-    const len = Math.hypot(dx, dz);
-    const ry = Math.atan2(dx, dz);
-    const cols = Math.max(2, Math.round(len / 0.52));
-    const rows = Math.max(2, Math.round(h / 0.28));
-    const sw = len / cols;
-    const sh = h / rows;
-
-    const grp = new THREE.Group();
-    grp.position.set((x1 + x2) * 0.5, 0, (z1 + z2) * 0.5);
-    grp.rotation.y = ry;
-    parent.add(grp);
-
-    // Kernfüllung verhindert Lücken zwischen den Steinen
-    this.box(grp, thickness * 0.72, h * 0.88, len * 0.96, 'fieldstoneDark', {
-      y: 0,
-      uv: 1.2,
-      baseDark: 0.75,
-    });
-
-    for (let r = 0; r < rows; r++) {
-      const stagger = (r % 2) * sw * 0.4;
-      for (let c = 0; c < cols; c++) {
-        const s = seed * 97 + r * 31 + c * 13;
-        const cz = -len * 0.5 + (c + 0.5) * sw + (stagger - sw * 0.2) * (c < cols - 1 ? 0.5 : 0);
-        const bw = thickness * (0.86 + hash01(s) * 0.26);
-        const bh = sh * (0.88 + hash01(s + 1) * 0.22);
-        const bd = sw * (0.86 + hash01(s + 2) * 0.22);
-        const ox = (hash01(s + 3) - 0.5) * 0.08;
-        this.chamferBox(grp, bw, bh, bd, 0.07, 'fieldstone', {
-          x: ox,
-          y: r * sh,
-          z: cz,
-          uv: 1.1,
-          baseDark: r === 0 ? 0.72 : 0.86,
-          brighten: 0.9 + hash01(s + 4) * 0.18,
-        });
-      }
-    }
-  }
-
   // ── Dächer (mit realer Dicke, Überstand, Sparren, Ortgang, First) ─────────
 
   /**
@@ -2964,43 +2911,6 @@ export class BauKit {
 
   // ── Requisiten / Props (wiederverwendbar über alle Werkstätten & Lager) ────
 
-  /** Pyramiden-Holzstapel aus Stämmen mit Rinde und hellen Schnittenden. */
-  logStack(
-    parent: THREE.Object3D,
-    rows: number,
-    baseCount: number,
-    radius: number,
-    length: number,
-    x: number,
-    y: number,
-    z: number,
-    ry = 0,
-    seed = 1,
-  ) {
-    const g = new THREE.Group();
-    g.position.set(x, y, z);
-    g.rotation.y = ry;
-    parent.add(g);
-
-    for (let r = 0; r < rows; r++) {
-      const n = Math.max(1, baseCount - r);
-      const cy = radius + r * (radius * 1.72);
-      for (let i = 0; i < n; i++) {
-        const cx = (i - (n - 1) * 0.5) * (radius * 2.04);
-        const s = seed * 37 + r * 11 + i * 5;
-        const jz = (hash01(s) - 0.5) * 0.18;
-        this.log(g, radius * (0.94 + hash01(s + 1) * 0.12), length * (0.94 + hash01(s + 2) * 0.12), {
-          x: cx,
-          y: cy,
-          z: jz,
-          rx: Math.PI / 2,
-          seg: 8,
-          brighten: 0.90 + hash01(s + 3) * 0.18,
-        });
-      }
-    }
-  }
-
   /** Gespaltenes Brennholz-Scheitstapel. */
   firewoodStack(parent: THREE.Object3D, w: number, h: number, d: number, x: number, y: number, z: number, ry = 0, seed = 1) {
     const g = new THREE.Group();
@@ -3028,61 +2938,6 @@ export class BauKit {
           brighten: 0.88 + hash01(s + 3) * 0.22,
         });
       }
-    }
-  }
-
-  /** Hackklotz (Baumstumpf) mit steckender Axt. */
-  choppingBlock(parent: THREE.Object3D, x: number, z: number, ry = 0) {
-    const g = new THREE.Group();
-    g.position.set(x, 0, z);
-    g.rotation.y = ry;
-    parent.add(g);
-
-    this.log(g, 0.42, 0.68, { y: 0.34, seg: 10, taper: 0.86, baseDark: 0.66 });
-    // Axtkopf in der Oberseite
-    this.box(g, 0.06, 0.24, 0.26, 'iron', { x: 0.04, y: 0.64, z: 0, rx: 0.22 });
-    // Axtstiel schräg nach hinten-oben
-    this.cyl(g, 0.032, 0.038, 0.88, 6, 'timber', { x: 0.04, y: 0.72, z: -0.02, rx: -0.92, uv: 0.6 });
-  }
-
-  /** Holzbock / Sägebock mit aufgelegtem entrindetem Stamm. */
-  sawhorse(parent: THREE.Object3D, x: number, z: number, ry = 0) {
-    const g = new THREE.Group();
-    g.position.set(x, 0, z);
-    g.rotation.y = ry;
-    parent.add(g);
-
-    // Zwei X-Beinpaare
-    for (const bx of [-0.62, 0.62]) {
-      for (const tilt of [-0.42, 0.42]) {
-        this.box(g, 0.10, 0.96, 0.10, 'timber', { x: bx, y: 0, z: 0, rx: tilt, uv: 0.8, baseDark: 0.74 });
-      }
-      // Querstrebe
-      this.box(g, 0.08, 0.08, 0.56, 'timber', { x: bx, y: 0.32, z: 0, uv: 0.8 });
-    }
-    // Längs-Verbindungsbalken
-    this.box(g, 1.48, 0.11, 0.10, 'timberDark', { y: 0.58, z: 0, uv: 1.0 });
-    // Aufgelegter entrindeter Baumstamm
-    this.log(g, 0.20, 2.25, { y: 0.94, rz: Math.PI / 2, barkMat: 'timber', cutMat: 'woodCut', seg: 9, brighten: 1.05 });
-  }
-
-  /** Rustikaler 3-Latten-Holzzaun. */
-  timberFence(parent: THREE.Object3D, x1: number, z1: number, x2: number, z2: number, posts = 4) {
-    const dx = x2 - x1;
-    const dz = z2 - z1;
-    const len = Math.hypot(dx, dz);
-    const ry = Math.atan2(dx, dz);
-    const g = new THREE.Group();
-    g.position.set((x1 + x2) * 0.5, 0, (z1 + z2) * 0.5);
-    g.rotation.y = ry;
-    parent.add(g);
-
-    for (let i = 0; i < posts; i++) {
-      const pz = -len * 0.5 + (i / Math.max(1, posts - 1)) * len;
-      this.cyl(g, 0.065, 0.078, 1.05, 6, 'bark', { z: pz, y: 0, baseDark: 0.72 });
-    }
-    for (const ryH of [0.28, 0.58, 0.88]) {
-      this.box(g, 0.06, 0.08, len, 'timber', { x: 0.05, y: ryH, uv: 1.2, baseDark: 0.84 });
     }
   }
 

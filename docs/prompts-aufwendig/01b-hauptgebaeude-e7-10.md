@@ -1,5 +1,7 @@
 # Hauptgebäude, Stufen Epoche 7–10 (`k_hall`)
 
+> **Gilt für jede Stufe (Spieler, 22.12.):** Der Ahnenbaum steht im oder am Haus und wächst mit, siehe „Ahnenbaum am Hauptgebäude“ in `docs/GEBAEUDE-BAU.md`. Bei Widersprüchen zählt das dort.
+
 **Wann:** jede Stufe mit ihrer Epoche: 7–8 in 11.5, 9 in 12.5, 10 in 13.5. Start erst auf das Wort des Spielers.
 
 ## Auftrag

@@ -1,5 +1,7 @@
 # Hauptgebäude, Stufen Epoche 1–6 (`k_hall`)
 
+> **Gilt für jede Stufe (Spieler, 22.12.):** Der Ahnenbaum steht im oder am Haus und wächst mit, siehe „Ahnenbaum am Hauptgebäude“ in `docs/GEBAEUDE-BAU.md`. Bei Widersprüchen zählt das dort.
+
 **Wann:** jede Stufe zusammen mit ihrer Epoche (`docs/GEBAEUDE-BAU.md`, Gruppen 1.6, 2.1, 3.1, 4.1, 5.1, 6.1). Geminis Modelle (0.14.9–0.14.12) stehen schon und werden ersetzt.
 
 Das Hauptgebäude steht genau in der Mitte der Karte und ist immer im Bild. Es wächst mit der Epoche (`tier` = Epoche, siehe `buildModel` in `src/map3d/models.ts`). Alle anderen Gebäude bleiben unverändert.
