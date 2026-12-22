@@ -24,7 +24,7 @@ Maßstab ist die **Windmühle** (`src/map3d/bau/windmuehle.ts`): „super cool�
 - **Ladezeit:** Die Karte baut beim Öffnen von jedem Gebäude die Fern-Fassung, deshalb muss sie schnell entstehen (Richtwert unter 30 ms am Rechner). Texturen kommen aus den gemeinsamen Materialien in `teile.ts` und werden nicht je Gebäude neu gerechnet (die eigenen Texturen der Töpferei kosten rund 0,4 s). Die alten Bild-Texturen in `public/models/bau/` (6 MB) nicht mehr benutzen: Nutzt sie kein Gebäude mehr, fallen sie weg.
 - **Hell und lebendig:** eigene helle, neutrale Texturen mit Vertex-Farben aus `teile.ts`. Die Textur `timber` im alten Baukasten ist zu dunkel, sie machte Geminis Gebäude düster.
 - **Echte Details:** Türen und Fenster sind Öffnungen mit Laibung, Dächer bestehen aus einzelnen Ziegeln, Schindeln oder Halmbündeln. Es muss auch in First Person bestehen.
-- **Gemeinsame Teile** kommen in `teile.ts`, Effekte in `effekte.ts`. Vor dem Bauen nachsehen, was es schon gibt. Für die **Urzeit** liegt alles Gemeinsame in `urzeit.ts` (Stämme, Bünde, Felle, Strohdach `thatch`, Hof `yard`, Feuerstelle, Sitzstamm, Brennholz, Körbe, Trommel, Höhlenmalerei `paint`); Vorbild sind `lagerfeuer.ts`, `wohnhaus.ts` und `rathaus.ts`. **Kriegerteile** (Schilde, Keulen, Bögen, Köcher, Waffengestell, Ziele, Banner, Spitzpfähle, Fackeln) liegen in `krieger.ts`, auch für die Waffenkammer in 1.3.
+- **Gemeinsame Teile** kommen in `teile.ts`, Effekte in `effekte.ts`. Vor dem Bauen nachsehen, was es schon gibt. Für die **Urzeit** liegt alles Gemeinsame in `urzeit.ts` (Stämme, Bünde, Felle, Strohdach `thatch`, Hof `yard`, Feuerstelle, Sitzstamm, Brennholz, Körbe, Trommel, Höhlenmalerei `paint`); Vorbild sind `lagerfeuer.ts`, `wohnhaus.ts` und `rathaus.ts`. **Kriegerteile** (Schilde, Keulen, Bögen, Köcher, Waffengestell, Ziele, Banner, Spitzpfähle, Fackeln) liegen in `krieger.ts`. **Teile der Lager** (Zeichenpfahl, Gabelpfosten, Rinden- und Felldach, Trockenmauer, Haufen, Scheite, Schilfgarben, Vorplatz `buildLagerhof`) liegen in `lager.ts`.
 - **Boden:** eigener Fleck festgetretener Erde bzw. Hof mit ausfransendem Rand, nicht direkt auf glattem Gras. Steine rund und unregelmäßig, keine Würfel. Ring- und große Plätze füllen ihre Fläche.
 - **Einheitlich je Epoche:** gleiche Baustoffe und Bauweise wie die fertigen Gebäude derselben Epoche.
 - **Bewegung:** Flügel, Räder, Rauch, Feuer als Effekt bzw. bewegtes Teil, nie fest im Modell. Nachts warmes Licht.
@@ -73,7 +73,9 @@ Jede Gruppe ist ein Thread. Innerhalb einer Epoche von oben nach unten. Alle Geb
 
 **Stand 1.1:** Lagerfeuer, Wohnhaus und Rathaus sind fertig und vom Spieler freigegeben (22.12., 0.14.27).
 
-**Stand 1.2:** Kaserne, Schießhaus und Lager der Krieger sind fertig und vom Spieler freigegeben (22.12., 0.14.28). Als Nächstes: 1.3 Lager.
+**Stand 1.2:** Kaserne, Schießhaus und Lager der Krieger sind fertig und vom Spieler freigegeben (22.12., 0.14.28).
+
+**Stand 1.3:** Alle fünf Lager sind gebaut (`werkzeuglager.ts`, `holzlager.ts`, `steinlager.ts`, `schilflager.ts`, `waffenkammer.ts`) und warten auf die Freigabe des Spielers. Volle Platzhalter-Kisten verdecken die Vorderseite der Lager stark; das löst erst der eigene Schritt für die Waren.
 
 ### Epoche 2 – Jungsteinzeit
 | Gruppe | Gebäude |

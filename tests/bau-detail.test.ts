@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { DetailModel } from '../src/map3d/bau/detail';
 import { bibliothekModel } from '../src/map3d/bau/bibliothek';
 import type { BauKit } from '../src/map3d/bau/kit';
+import { holzlagerModel } from '../src/map3d/bau/holzlager';
 import { kaserneModel } from '../src/map3d/bau/kaserne';
 import { kraftwerkModel } from '../src/map3d/bau/kraftwerk';
 import { kriegerlagerModel } from '../src/map3d/bau/kriegerlager';
@@ -10,6 +11,10 @@ import { lagerfeuerModel } from '../src/map3d/bau/lagerfeuer';
 import { manaquelleModel } from '../src/map3d/bau/manaquelle';
 import { rathausModel } from '../src/map3d/bau/rathaus';
 import { schiesshausModel } from '../src/map3d/bau/schiesshaus';
+import { schilflagerModel } from '../src/map3d/bau/schilflager';
+import { steinlagerModel } from '../src/map3d/bau/steinlager';
+import { waffenkammerModel } from '../src/map3d/bau/waffenkammer';
+import { werkzeuglagerModel } from '../src/map3d/bau/werkzeuglager';
 import { windmuehleModel } from '../src/map3d/bau/windmuehle';
 import { wohnhausModel } from '../src/map3d/bau/wohnhaus';
 
@@ -35,6 +40,8 @@ describe('Gebäude mit zwei Detailstufen (?bau=1)', () => {
   it.each([
     ['Lagerfeuer', lagerfeuerModel, 2.5, 2500], ['Wohnhaus', wohnhausModel, 4, 4000], ['Rathaus', rathausModel, 7, 8000],
     ['Kaserne', kaserneModel, 7, 10000], ['Schießhaus', schiesshausModel, 5.5, 7000], ['Lager der Krieger', kriegerlagerModel, 6, 7000],
+    ['Werkzeuglager', werkzeuglagerModel, 3.3, 8000], ['Holzlager', holzlagerModel, 3.65, 8000], ['Steinlager', steinlagerModel, 3.65, 8000],
+    ['Schilflager', schilflagerModel, 3.3, 8000], ['Waffenkammer', waffenkammerModel, 3.65, 8000],
   ] as const)('%s: passt auf den Platz, von weitem leicht und gleich groß, ohne kaputte Punkte', (_name, make, size, limit) => {
     const k = kit(), near = make(k), far = make(k, true);
     expect(triangles(far)).toBeLessThan(limit);

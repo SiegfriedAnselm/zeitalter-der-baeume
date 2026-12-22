@@ -241,8 +241,8 @@ export function banner(t: UrzeitBuilder, w: number, h: number, st: BannerStyle, 
   }
 }
 
-/** Dicht gesetzte, angespitzte Pfähle entlang `path(0…1)`, mit zwei gebundenen Querhölzern auf der Innenseite `inside`. */
-export function stakes(t: UrzeitBuilder, path: (k: number) => V, inside: (k: number) => V, n: number, height: (k: number) => number, r: number, seed: number) {
+/** Dicht gesetzte, angespitzte Pfähle entlang `path(0…1)`, mit zwei gebundenen Querhölzern auf der Innenseite `inside`; `coils` = Seil nur um die Querhölzer (kurze Zäune). */
+export function stakes(t: UrzeitBuilder, path: (k: number) => V, inside: (k: number) => V, n: number, height: (k: number) => number, r: number, seed: number, coils = false) {
   const { m, hi } = t, N = hi ? n : Math.ceil(n / 2), fat = hi ? 1 : 1.75;
   for (let i = 0; i < N; i++) {
     const k = (i + 0.5) / N, p = path(k), s = seed + i * 3, h = height(k) * (hi ? 0.93 + hash01(s) * 0.14 : 1), lean = inside(k).multiplyScalar(-0.05 * h), plain = hash01(s + 1) > 0.45, rr = r * (0.88 + hash01(s + 2) * 0.24);
@@ -252,7 +252,8 @@ export function stakes(t: UrzeitBuilder, path: (k: number) => V, inside: (k: num
   for (const f of [0.32, 0.68]) for (let i = 0; i < S; i++) {
     const at = (k: number) => path(k).addScaledVector(inside(k), r * 1.75 - 0.05 * height(k) * f).setY(height(k) * f), a = at(i / S), c = at((i + 1) / S), d = c.clone().sub(a).normalize();
     t.log(a.addScaledVector(d, -0.1), c.addScaledVector(d, 0.1), 0.042, 0.038, { mat: i % 2 ? m.wood : m.bark, tint: i % 2 ? peeled(seed + i) : bark(seed + i), seed: seed + i + f * 90, seg: 8, rings: 4 });
-    if (hi) for (const q of [0.02]) { const k = (i + q) / S, pp = path(k).addScaledVector(inside(k), r * 0.95 - 0.05 * height(k) * f).setY(height(k) * f); t.square(pp, v3(0, 1, 0), r, d, 0.044, inside(k), seed + i, 2, 0.022); }
+    if (hi && coils) for (const q of [0.08, 0.5, 0.92]) t.coil(a.clone().lerp(c, q), d, 0.046, 4, 0.016, seed + i + q);
+    else if (hi) for (const q of [0.02]) { const k = (i + q) / S, pp = path(k).addScaledVector(inside(k), r * 0.95 - 0.05 * height(k) * f).setY(height(k) * f); t.square(pp, v3(0, 1, 0), r, d, 0.044, inside(k), seed + i, 2, 0.022); }
   }
 }
 
