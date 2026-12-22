@@ -484,10 +484,12 @@ Braucht die Körper aus 6.9 und die Regeln aus 6.10.
 - **Schule** (ab Epoche 7): neue Bewohner steigen in ihrer Linie auf dem Beruf der Epoche 3 ein (Level 1), Herkunft „Setzling“, kostet Bücher.
 - Funkgeräte verbinden Türme; **Radar** liefert Aufklärung Stufe 7.
 - Neue Einheiten und Stufen als neue Knoten an ihrem Vorgänger (2.8): Infanterie, Schützen (7); Soldaten, Scharfschützen, Panzer (8).
+- **Stadtpark (Spieler, 22.12.):** neuer Knoten der Kategorie Kultur ab Epoche 7; stärkt Theater und Bildhauer (mehr Kultur). *Vorschlag, beim Einbau festlegen:* kostet Kultur und Baustoffe, +10 % Kultur je Level. Eigener neuer Platz auf der Karte (Kennung vergibt die Phase) in der Stadt, Sektor Stein & Baustoffe, neben der Volksbildung: Fläche um 38,5° / 142 m, dort sind rund 12 m Radius frei. **Diese Fläche bis dahin nicht anders belegen.**
 
 ### Phase 11.5 – Karte: Gebäude der Epochen 7–8 (Claude baut; Spieler, 22.12.)
 - Modelle im Code (wie 6.6) für alle Plätze der Epochen 7–8 aus `src/data/map.ts`, dazu die neuen Gebäude aus Phase 11, Stufen, Effekte (Rauch, bewegliche Teile) und Kleidung/Werkzeuge der Menschen für E7–8. In Gruppen nach `docs/GEBAEUDE-BAU.md`. Grenzen wie in Phase 6.6–6.9.
 - **Aufwendige Gebäude:** Zuerst die aufwendigen Gebäude, jedes als eigene Gruppe: Palast und Turm der Winde (03, 04), Hauptgebäude Stufe 7–8 (01b), Kathedrale Stufe 2 (02). **Lokwerk und Kraftwerk hat Claude schon gebaut, nur übernehmen.** Beschreibungen in `docs/prompts-aufwendig/`. Start erst auf das Wort des Spielers.
+- **Stadtpark** (Knoten aus Phase 11): alte Bäume, Teich, Musikpavillon, dazu Kieswege und Bänke (Vorschlag). Er bleibt grün, wenn die Straßen ab Epoche 8 Asphalt bekommen.
 
 ### Phase 12 – Zukunft und KI (Epoche 9)
 - Grundlage ist die Tabelle der Epoche 9 in `docs/REZEPTE.md` (Phase 0b); dazu die Berufe Datenanalyst (aus dem Professor) und Parapsychologe (aus dem Psychologen, 2.7).
@@ -541,5 +543,5 @@ Braucht die Körper aus 6.9 und die Regeln aus 6.10.
 - Ob die Konter-Werte im Spiel irgendwo erklärt werden (z. B. Bestiarium nach der ersten Begegnung) – Phase 7.
 - ~~Gruppierung der Rohstoff-Leiste bei vielen Naturrohstoffen~~ – entschieden (2.8: feste Gruppen als Daten), umgesetzt in Phase 2.6.
 - Echte Bau-, Forschungs- und Ausbildungsdauern – bis Phase 13.6 offen (Platzhalter in 2.8).
-- Look je Epoche (Boden, Wege, Beleuchtung) – vor der Karten-Phase der Epoche mit dem Spieler klären.
+- Look je Epoche (Boden, Wege, Beleuchtung) – vor der Karten-Phase der Epoche mit dem Spieler klären. Dazu gehört, was ab Epoche 7–8 aus der Wiese zwischen den Gebäuden wird (der Spieler erwartet dann kaum noch Gras, 22.12.); geplant ist Asphalt bisher nur für die Straßen.
 - Level-System des Helden (Erfahrung aus Wellen) und die 16 Fertigkeiten der vier Lehren – vor Phase 6.10/6.11 mit dem Spieler klären (2.10).
