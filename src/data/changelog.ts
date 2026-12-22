@@ -12,6 +12,17 @@ export interface ChangelogEntry {
 
 export const changelog: ChangelogEntry[] = [
   {
+    version: '0.14.40',
+    date: '22.12.2026',
+    title: 'Kern der Bronzezeit',
+    points: [
+      'In der Bronzezeit wird das Hauptgebäude zum Palast. Der Ahnenbaum steht im offenen Innenhof, ist rund 19 m hoch und trägt Bronzeringe.',
+      'Neu gebaut sind auch der Schreiber mit seiner großen Schrifttafel und der Stall mit Boxen, Koppel und Streitwagen.',
+      'Die Scheune zeigt, wie voll sie ist: mit Wollsäcken, bunten Stoffrollen, Leder und Federn.',
+      'Du siehst sie ab der Bronzezeit, wenn in den Einstellungen „Gebäude auf der Karte“ auf „Neu (Probe)“ steht. Dein Spielstand bleibt erhalten.',
+    ],
+  },
+  {
     version: '0.14.39',
     date: '22.12.2026',
     title: 'Seilerei, Gerberei und Fischer',
