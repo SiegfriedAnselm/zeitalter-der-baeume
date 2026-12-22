@@ -202,6 +202,8 @@ Leitlinien (Feinheiten entscheidet Claude je Epoche):
 
 **Stand 3.2:** Alle fünf sind fertig und vom Spieler freigegeben (22.12., 0.14.41), dazu das erste Wachsen von Feld und Pferch (siehe oben). Gemeinsame Teile: `weide.ts` (Weidegras mit Trittstellen, Feldsteinmauer, Riegelzaun, Tor, offener Stall, Teich, Joch, Hakenpflug, Scheibenrad), auch für Gestüt und Schäferei gedacht. Weiden tragen in der Gebäudetabelle `meadow` statt `earthYard`: Das Gras der Karte läuft durch, kein brauner Ring. Tiere kommen in Phase 6.8. Als Nächstes: 3.3 Bronze.
 
+**Stand 3.3:** Alle fünf sind gebaut (`kupfermine.ts`, `zinnmine.ts`, `metalllager.ts`, `schmelze.ts`, `giesserei.ts`); die Freigabe des Spielers steht aus. Gemeinsame Teile: `erz.ts` (Fels in Bruchflächen, Stollen mit Türstöcken, Erzhaufen, Barren, Tiegel, Zangen, Topfgebläse, flüssiges Metall als Effekt), auch für Eisen, Blei und Rennofen in Epoche 4. Das Metalllager zeigt seinen Füllstand selbst, der Schacht der Zinnmine ist ein echtes Loch (6 von 12 Löchern der Karte vergeben).
+
 ### Epoche 4 – Eisenzeit (Antike)
 | Gruppe | Gebäude |
 |---|---|
