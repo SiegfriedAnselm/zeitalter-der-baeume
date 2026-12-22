@@ -31,6 +31,7 @@ import { nodeLink } from './link';
 import { mergeStatic } from './merge';
 import { buildLowPowerLodBatch, KiModels, type KiDetail, type KiRequest } from './ki';
 import { BAU_PROBE_SPECS, buildBauSlot, hasBauSlot, initBauSystem, type BauSystem } from './bau';
+import { buildHolzturm } from './bau/holzturm';
 import './map.css';
 
 // ── Grundgerüst & Optionen ──────────────────────────
@@ -362,9 +363,17 @@ function render(rawLayout: MapLayout) {
     if (t.status === 'hidden') continue;
     const p = polar(t.angle, t.radius);
     const y = groundY(p.x, p.z);
-    const kiTower = t.status === 'built' && ki && t.node ? ki.variant(t.node, t.tier) : undefined;
+    // Holzturm im Code (?bau=1): einfache Fassung von weitem, volle Fassung beim Heranzoomen
+    const bauTower = t.status === 'built' && bauMode && bauSys && t.node === 'tw_wood' && t.tier === 1;
+    const kiTower = !bauTower && t.status === 'built' && ki && t.node ? ki.variant(t.node, t.tier) : undefined;
 
-    if (t.status === 'built' && kiTower && ki) {
+    if (bauTower) {
+      const tower = buildHolzturm(bauSys!.kit, t.level, anims);
+      tower.position.set(p.x, y, p.z);
+      face(tower, t.angle, t.radius);
+      tower.rotation.y += Math.PI; // Leiter zur Stadt, Speere nach außen
+      world.add(tower);
+    } else if (t.status === 'built' && kiTower && ki) {
       const holder = new THREE.Group();
       holder.userData.live = true;
       holder.position.set(p.x, y, p.z);
