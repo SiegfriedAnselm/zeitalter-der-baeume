@@ -21,6 +21,7 @@ import {
 import { E1_BAU_SPECS } from './e1';
 import { applyTriplanarUV, applyWorldBoxUV, BauKit, hash01 } from './kit';
 import { buildFusionsreaktor } from './fusionsreaktor';
+import { buildLokwerk } from './lokwerk';
 import { buildSternwarte } from './sternwarte';
 import { buildWindmuehle } from './windmuehle';
 
@@ -50,6 +51,7 @@ export type BauBuildingId =
   | 'schilfsammler'
   | 'windmuehle'
   | 'fusionsreaktor'
+  | 'lokwerk'
   | 'sternwarte';
 
 export interface BauPlazaContext {
@@ -3729,6 +3731,7 @@ export const BAU_PROBE_SPECS: Record<string, BauProbeSpec> = {
   r_lumber: { id: 'holzfaeller', slotId: 'r_lumber', age: 1, build: buildHolzfaeller },
   s_forge: { id: 'schmiede', slotId: 's_forge', age: 4, build: buildSchmiede },
   s_windmill: { id: 'windmuehle', slotId: 's_windmill', age: 5, build: buildWindmuehle },
+  r_locoworks: { id: 'lokwerk', slotId: 'r_locoworks', age: 7, build: buildLokwerk },
   r_cathedral: { id: 'kathedrale', slotId: 'r_cathedral', age: 5, build: buildKathedrale, buildPlaza: buildKathedralePlaza, fixedScale: true },
   r_dome: { id: 'dom', slotId: 'r_dome', age: 6, build: buildDom, buildPlaza: buildDomPlaza },
   r_fusion: { id: 'fusionsreaktor', slotId: 'r_fusion', age: 9, build: buildFusionsreaktor },
