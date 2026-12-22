@@ -4,6 +4,7 @@
 // - Öffnungen (Fenster, Tür, Tor), Säcke, Fässer, Räder, Gras und Blumen
 // Nah-/Fern-Umschaltung: `detail.ts`
 import * as THREE from 'three';
+import { blendIntoLand } from '../boden';
 import { BauKit, hash01 } from './kit';
 
 export type V = THREE.Vector3;
@@ -176,6 +177,8 @@ export interface PartMaterials {
   stone: THREE.Material;
   cloth: THREE.Material;
   soil: THREE.Material;
+  /** Erde wie `soil`, aber deckend: für Wälle, Hänge und Mulden. */
+  mound: THREE.Material;
   plant: THREE.Material;
   iron: THREE.Material;
   glass: THREE.Material;
@@ -198,7 +201,8 @@ export function partMaterials(kit: BauKit): PartMaterials {
     wood: lazy(() => std(woodTextures(), 0.8)),
     stone: lazy(() => std(stoneTex(), 0.8)),
     cloth: lazy(() => std(clothTextures(), 0.5, { side: THREE.DoubleSide })),
-    soil: lazy(() => std(stoneTex(), 1.3, { transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 })),
+    soil: lazy(() => blendIntoLand(std(stoneTex(), 1.3, { transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }))),
+    mound: lazy(() => blendIntoLand(std(stoneTex(), 1.3))),
     plant: lazy(() => new THREE.MeshStandardMaterial({ vertexColors: true, side: THREE.DoubleSide, roughness: 0.8, metalness: 0, envMapIntensity: 0.5 })),
   };
   const mats: PartMaterials = {
@@ -207,6 +211,7 @@ export function partMaterials(kit: BauKit): PartMaterials {
     get stone() { return make.stone(); },
     get cloth() { return make.cloth(); },
     get soil() { return make.soil(); },
+    get mound() { return make.mound(); },
     get plant() { return make.plant(); },
     iron: kit.mats.iron,
     glass: kit.mats.glassWarm,

@@ -567,13 +567,13 @@ export function thatch(t: UrzeitBuilder, roof: RoofSurface, o: { length: (k: num
 
 // ── Boden und Hof ───────────────────────────────────
 
-/** Festgetretene Erde mit ausfransendem Rand; `rim(a)` = Radius je Richtung, `mix` färbt einzelne Stellen (Weg, Asche). */
+/** Festgetretene Erde, die zum Rand hin in Grasflecken übergeht (Dichte = Alpha, siehe `boden.ts`); `rim(a)` = Radius je Richtung, `mix` färbt einzelne Stellen (Weg, Asche). */
 export function yard(t: UrzeitBuilder, R: number, rim: (a: number) => number, mix?: (x: number, z: number, c: THREE.Color) => number | void) {
   const { b, m, hi } = t, A = new THREE.Color(0xcba878), B = new THREE.Color(0xa98458), C = new THREE.Color(0xe2c898), fine = Math.round(R * 3.6);
   b.grid(m.soil, range(0, TAU, hi ? Math.max(48, Math.round(R * 12)) : 24), range(0.001, 1, hi ? fine : Math.max(4, Math.round(R))), (a, k) => {
     const r = k * R, x = Math.sin(a) * r, z = Math.cos(a) * r, n1 = soft(x * 1.1 + 20, z * 1.1 + 20, 82), n2 = soft(x * 3.2 + 30, z * 3.2 + 30, 83);
     const c = A.clone().lerp(B, n1 * 0.7).lerp(C, smoothstep(n2, 0.5, 0.95) * 0.5), s = mix?.(x, z, c) ?? 1;
-    return { p: v3(x, 0.014 + 0.012 * (1 - k), z), uv: [x * 0.7, z * 0.7], c, s, a: smoothstep(rim(a % TAU) - r + (n2 - 0.5) * R * 0.16 + (n1 - 0.5) * 0.3, -0.05, 0.12 + R * 0.09) * smoothstep(R - r, 0, 0.2) };
+    return { p: v3(x, 0.014 + 0.012 * (1 - k), z), uv: [x * 0.7, z * 0.7], c, s, a: smoothstep(rim(a % TAU) - r + (n2 - 0.5) * R * 0.2 + (n1 - 0.5) * R * 0.16, -0.05, 0.3 + R * 0.24) * smoothstep(R - r, 0, 0.3) };
   }, { closed: true, flip: true });
 }
 

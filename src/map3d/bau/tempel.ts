@@ -6,6 +6,7 @@
 // - Farben kommen aus Vertex-Farben auf wenigen Materialien, Texturen entstehen im Code (0 KB Download)
 // - Zwei Fassungen: volle Fassung aus der Nähe, einfache für die Ferne (`detail.ts`); Hilfen aus `teile.ts`
 import * as THREE from 'three';
+import { blendIntoLand } from '../boden';
 import type { DaylightState } from '../grund';
 import { live, type Anim } from '../models';
 import type { BauPlazaContext } from './buildings';
@@ -170,7 +171,7 @@ function templeMaterials(kit: BauKit, day: DaylightState): TempleMaterials {
     ivory: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.5, metalness: 0, envMapIntensity: 0.8, emissive: new THREE.Color(0xffb468), emissiveIntensity: 0.08 + day.nightGlow * 0.3 }),
     gold: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.32, metalness: 0.62, envMapIntensity: 1.15 }),
     bronze: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.42, metalness: 0.5, envMapIntensity: 0.9 }),
-    soil: std(t.clay, 1.2, { transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }),
+    soil: blendIntoLand(std(t.clay, 1.2, { transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 })),
     plant: new THREE.MeshStandardMaterial({ vertexColors: true, side: THREE.DoubleSide, roughness: 0.78, metalness: 0, envMapIntensity: 0.55 }),
   };
   // Eigenlicht mit der Vertex-Farbe mischen, sonst verlieren die bemalten Wände nachts ihre Farbe

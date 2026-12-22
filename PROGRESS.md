@@ -1968,3 +1968,12 @@ Bisher von Gemini gebaut (Claude hat geprüft), wird ersetzt; Vergleichsbilder `
 4. Ruckelt es beim Heranzoomen, vor allem an Vorratsgrube und Steinsammler?
 5. Sieht der Platz des Steinsammlers ganz gefüllt aus?
 6. Lassen sich alle drei weiter antippen?
+
+- **Boden der Gebäude passt in die Landschaft ✅ (0.14.31):** Die Höfe aller von Claude gebauten Gebäude nehmen Erde und Kies der Karte (`src/map3d/boden.ts`, `soil`/`mound` in `teile.ts`) statt eigener heller Farben; am Rand wächst Gras hinein, das Gelände ist rundherum unregelmäßig abgetreten (`earthYard`). Regel für alle weiteren Gebäude: `docs/GEBAEUDE-BAU.md`, Abschnitt Qualität. Geprüft auf der Karte nah, fern, nachts und im Sparmodus. Vom Spieler freigegeben (22.12.). Offen: auf einem echten Handy noch nicht angesehen.
+
+### Bitte auf dem Handy testen (Boden)
+1. Stadt von schräg oben mit „Neu (Probe)“: Sind die weißen Flecken weg?
+2. Passt die Erde der Höfe zu den Wegen?
+3. Wächst das Gras am Rand natürlich hinein, auch von nahem?
+4. Sieht es abends und nachts stimmig aus?
+5. Läuft die Karte so flüssig wie vorher?
