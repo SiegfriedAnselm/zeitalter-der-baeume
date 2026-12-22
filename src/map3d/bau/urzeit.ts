@@ -478,7 +478,7 @@ export function stroke(t: UrzeitBuilder, pts: V[], nrm: (p: V, i: number) => V, 
 }
 
 /** Höhlenmalerei: Strichfiguren in Einheiten von rund 1 (x nach rechts, y nach oben). */
-export const MOTIFS: Record<'stag' | 'aurochs' | 'hunter' | 'sun' | 'spiral' | 'hand' | 'zigzag' | 'axe' | 'logs' | 'stones' | 'reeds' | 'spears' | 'fish' | 'berries' | 'jar' | 'leaf' | 'tree' | 'grain' | 'goat' | 'blocks' | 'spade' | 'chisel' | 'drops' | 'fox' | 'flame' | 'bricks' | 'bread' | 'saw' | 'point' | 'vest' | 'rope' | 'pelt' | 'horse' | 'ram' | 'tablet' | 'hen' | 'flax' | 'bull' | 'pick' | 'ingot' | 'crucible', Array<{ w: number; p: Array<[number, number]> }>> = (() => {
+export const MOTIFS: Record<'stag' | 'aurochs' | 'hunter' | 'sun' | 'spiral' | 'hand' | 'zigzag' | 'axe' | 'logs' | 'stones' | 'reeds' | 'spears' | 'fish' | 'berries' | 'jar' | 'leaf' | 'tree' | 'grain' | 'goat' | 'blocks' | 'spade' | 'chisel' | 'drops' | 'fox' | 'flame' | 'bricks' | 'bread' | 'saw' | 'point' | 'vest' | 'rope' | 'pelt' | 'horse' | 'ram' | 'tablet' | 'hen' | 'flax' | 'bull' | 'pick' | 'ingot' | 'crucible' | 'loom' | 'bow' | 'arrow', Array<{ w: number; p: Array<[number, number]> }>> = (() => {
   const arc = (x: number, y: number, r: number, a0: number, a1: number, n: number, grow = 0) => range(a0, a1, n).map((a, i): [number, number] => [x + Math.cos(a) * (r + grow * i), y + Math.sin(a) * (r + grow * i)]);
   return {
     stag: [
@@ -580,6 +580,12 @@ export const MOTIFS: Record<'stag' | 'aurochs' | 'hunter' | 'sun' | 'spiral' | '
     pick: [-1, 1].flatMap((s) => [{ w: 0.07, p: [[s * 0.36, -0.46], [-s * 0.26, 0.34]] as Array<[number, number]> }, { w: 0.1, p: range(-1, 1, 10).map((k): [number, number] => [-s * 0.27 + k * 0.27 * s, 0.36 + s * k * 0.12 - k * k * 0.17 + 0.06]) }]),
     ingot: [...[-0.26, -0.13, 0, 0.13, 0.26].map((x) => ({ w: 0.15, p: [[x, -0.34 + Math.abs(x) * -0.2], [x, 0.34 + Math.abs(x) * 0.2]] as Array<[number, number]> })), ...[-1, 1].flatMap((s) => [-1, 1].map((f) => ({ w: 0.15, p: [[s * 0.26, f * 0.36], [s * 0.44, f * 0.5]] as Array<[number, number]> })))],
     crucible: [{ w: 0.09, p: range(-1, 1, 14).map((k): [number, number] => [k * 0.4, -0.38 + Math.pow(Math.abs(k), 2.4) * 0.5]) }, { w: 0.09, p: [[-0.42, 0.13], [0.42, 0.13]] }, { w: 0.1, p: [[-0.26, -0.02], [0.26, -0.02]] }, ...[-0.22, 0, 0.22].map((x, i) => ({ w: 0.07, p: [[x, 0.24], [x + 0.06, 0.34], [x - 0.03, 0.42], [x, 0.54 + (i === 1 ? 0.08 : 0)]] as Array<[number, number]> }))],
+    loom: [
+      ...[-0.42, 0.42].map((x) => ({ w: 0.08, p: [[x, -0.5], [x, 0.5]] as Array<[number, number]> })), { w: 0.1, p: [[-0.52, 0.44], [0.52, 0.44]] }, ...[0.31, 0.17, 0.03].map((y) => ({ w: 0.11, p: [[-0.3, y], [0.3, y]] as Array<[number, number]> })),
+      ...[-0.27, -0.09, 0.09, 0.27].flatMap((x) => [{ w: 0.03, p: [[x, 0], [x, -0.34]] as Array<[number, number]> }, { w: 0.1, p: [[x, -0.34], [x, -0.43]] as Array<[number, number]> }]),
+    ],
+    bow: [{ w: 0.08, p: range(-1, 1, 16).map((k): [number, number] => [0.3 - 0.52 * k * k, k * 0.52]) }, { w: 0.03, p: [[-0.22, 0.52], [-0.22, -0.52]] }, { w: 0.045, p: [[-0.36, 0], [0.5, 0]] }, { w: 0.05, p: [[0.38, 0.1], [0.52, 0], [0.38, -0.1]] }],
+    arrow: [{ w: 0.06, p: [[-0.36, -0.36], [0.36, 0.36]] }, { w: 0.09, p: [[0.12, 0.42], [0.42, 0.42], [0.42, 0.12]] }, ...[0, 0.12, 0.24].flatMap((k) => [{ w: 0.055, p: [[-0.4 + k, -0.4 + k], [-0.56 + k, -0.38 + k]] as Array<[number, number]> }, { w: 0.055, p: [[-0.4 + k, -0.4 + k], [-0.38 + k, -0.56 + k]] as Array<[number, number]> }])],
     zigzag: [{ w: 0.05, p: range(0, 12, 12).map((i): [number, number] => [-0.6 + i * 0.1, i % 2 ? 0.07 : -0.07]) }],
   };
 })();
