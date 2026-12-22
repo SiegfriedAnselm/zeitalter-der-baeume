@@ -19,12 +19,14 @@ import {
   addWavingBanners,
 } from './effekte';
 import { E1_BAU_SPECS } from './e1';
-import { applyTriplanarUV, applyWorldBoxUV, BauKit, hash01 } from './kit';
 import { buildKraftwerk } from './kraftwerk';
+import { applyTriplanarUV, applyWorldBoxUV, BauKit, hash01 } from './kit';
+import { buildSternwarte } from './sternwarte';
 import { buildWindmuehle } from './windmuehle';
 
 export type BauBuildingId =
   | 'holzfaeller'
+  | 'kraftwerk'
   | 'schmiede'
   | 'dom'
   | 'rechenzentrum'
@@ -48,7 +50,7 @@ export type BauBuildingId =
   | 'steinsammler'
   | 'schilfsammler'
   | 'windmuehle'
-  | 'kraftwerk';
+  | 'sternwarte';
 
 export interface BauPlazaContext {
   /** Fußabdruck-Radius des Gebäudes laut map.ts (z. B. 14 m beim Dom). */
@@ -3725,11 +3727,12 @@ function buildKathedralePlaza(kit: BauKit, ctx: BauPlazaContext, daylight: Dayli
 export const BAU_PROBE_SPECS: Record<string, BauProbeSpec> = {
   k_hall: { id: 'halle', slotId: 'k_hall', age: 1, build: buildHalle, fixedScale: true, flipFront: false },
   r_lumber: { id: 'holzfaeller', slotId: 'r_lumber', age: 1, build: buildHolzfaeller },
+  r_powerplant: { id: 'kraftwerk', slotId: 'r_powerplant', age: 8, build: buildKraftwerk },
   s_forge: { id: 'schmiede', slotId: 's_forge', age: 4, build: buildSchmiede },
   s_windmill: { id: 'windmuehle', slotId: 's_windmill', age: 5, build: buildWindmuehle },
   r_cathedral: { id: 'kathedrale', slotId: 'r_cathedral', age: 5, build: buildKathedrale, buildPlaza: buildKathedralePlaza, fixedScale: true },
   r_dome: { id: 'dom', slotId: 'r_dome', age: 6, build: buildDom, buildPlaza: buildDomPlaza },
-  r_powerplant: { id: 'kraftwerk', slotId: 'r_powerplant', age: 8, build: buildKraftwerk },
+  k_observatory: { id: 'sternwarte', slotId: 'k_observatory', age: 6, build: buildSternwarte },
   r_datacenter: { id: 'rechenzentrum', slotId: 'r_datacenter', age: 9, build: buildRechenzentrum },
   ...E1_BAU_SPECS,
 };
