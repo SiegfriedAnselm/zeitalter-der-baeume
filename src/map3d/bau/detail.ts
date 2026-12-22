@@ -12,7 +12,16 @@ function template(g: THREE.Group): THREE.Group {
   return g;
 }
 
-/** Muss mit `live()` markiert werden, damit `mergeStatic` die Teile nicht zusammenfasst. */
+/**
+ * Einsatz in einem Gebäude (Beispiel `windmuehle.ts`):
+ *   const model = new DetailModel(kit, 'name', (far) => meinModell(kit, far), 75);
+ *   live(model); group.add(model);
+ * `far` = true baut die einfache Fassung (gleicher Grundriss wie die volle, damit die Größe stimmt).
+ * Bewegte Teile bekommen einen `name`; die Animation holt sie je Bild über `model.parts(name)`.
+ * Der Schlüssel muss alles enthalten, was das Aussehen ändert (Gebäude, Stufe, Epoche).
+ *
+ * Muss mit `live()` markiert werden, damit `mergeStatic` die Teile nicht zusammenfasst.
+ */
 export class DetailModel extends THREE.LOD {
   private readonly entry: { far: THREE.Group; near?: THREE.Group };
   private readonly farModel: THREE.Group;
