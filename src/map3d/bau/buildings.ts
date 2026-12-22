@@ -21,6 +21,7 @@ import {
 import { buildManaquelle } from './manaquelle';
 import { buildBibliothek } from './bibliothek';
 import { E1_BAU_SPECS } from './e1';
+import { buildKraftwerk } from './kraftwerk';
 import { applyTriplanarUV, applyWorldBoxUV, BauKit, hash01 } from './kit';
 import { buildToepferei } from './toepferei';
 import { buildTempel, buildTempelHof } from './tempel';
@@ -32,6 +33,7 @@ import { buildWindmuehle } from './windmuehle';
 export type BauBuildingId =
   | 'manaquelle'
   | 'holzfaeller'
+  | 'kraftwerk'
   | 'bibliothek'
   | 'schmiede'
   | 'tempel'
@@ -3737,6 +3739,7 @@ function buildKathedralePlaza(kit: BauKit, ctx: BauPlazaContext, daylight: Dayli
 export const BAU_PROBE_SPECS: Record<string, BauProbeSpec> = {
   k_hall: { id: 'halle', slotId: 'k_hall', age: 1, build: buildHalle, fixedScale: true, flipFront: false },
   r_lumber: { id: 'holzfaeller', slotId: 'r_lumber', age: 1, build: buildHolzfaeller },
+  r_powerplant: { id: 'kraftwerk', slotId: 'r_powerplant', age: 8, build: buildKraftwerk },
   k_library: { id: 'bibliothek', slotId: 'k_library', age: 3, build: buildBibliothek },
   s_forge: { id: 'schmiede', slotId: 's_forge', age: 4, build: buildSchmiede },
   s_pottery: { id: 'toepferei', slotId: 's_pottery', age: 2, build: buildToepferei },

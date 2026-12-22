@@ -244,7 +244,7 @@ export const mapSlots: MapSlotDef[] = [
   { id: 'r_coke', ring: 'ring', sector: 'erz', angle: 69, radius: 211.8, size: 8, name: 'Kokerei', planned: 'cokery', age: 7 },
   { id: 'r_bessemer', ring: 'ring', sector: 'erz', angle: 75.5, radius: 211.8, size: 9, name: 'Bessemer-Werk', planned: 'bessemer', age: 7 },
   { id: 'r_rolling', ring: 'ring', sector: 'erz', angle: 82.5, radius: 211.8, size: 10, name: 'Walzwerk', planned: 'rollingmill', age: 7 },
-  { id: 'r_powerplant', ring: 'ring', sector: 'erz', angle: 54.7, radius: 247.8, size: 10, name: 'Kraftwerk', node: 'powerplant', age: 8, aka: ['Kohlekraftwerk', 'Ölkraftwerk'] },
+  { id: 'r_powerplant', ring: 'ring', sector: 'erz', angle: 54.7, radius: 247.8, size: 15.5, name: 'Kraftwerk', node: 'powerplant', age: 8, aka: ['Kohlekraftwerk', 'Ölkraftwerk'] },
   { id: 'r_siliconworks', ring: 'ring', sector: 'erz', angle: 63.7, radius: 247.8, size: 8, name: 'Reinraum', node: 'siliconworks', age: 9 },
   { id: 'r_chipfab', ring: 'ring', sector: 'erz', angle: 72.5, radius: 247.8, size: 9, name: 'Chipfabrik', node: 'chipfab', age: 9 },
   { id: 'r_erz_res1', ring: 'ring', sector: 'erz', angle: 81.2, radius: 247.8, size: 8, reserve: true, name: 'Reserve', age: 0 },

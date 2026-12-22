@@ -12,6 +12,15 @@ export interface ChangelogEntry {
 
 export const changelog: ChangelogEntry[] = [
   {
+    version: '0.14.24',
+    date: '22.12.2026',
+    title: 'Vorarbeit: Kraftwerk',
+    points: [
+      'Das Modell des Kraftwerks für die Moderne ist fertig: lange Turbinenhalle, zwei Kesselhäuser, drei dampfende Kühltürme, rot-weißer Schornstein und ein Gleis mit Kohlezug.',
+      'Auf der Karte erscheint es erst, wenn Epoche 8 ins Spiel kommt. Dein Spielstand bleibt erhalten.',
+    ],
+  },
+  {
     version: '0.14.23',
     date: '22.12.2026',
     title: 'Vorarbeit: Manaquelle',

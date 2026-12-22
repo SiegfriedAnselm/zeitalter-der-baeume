@@ -44,7 +44,7 @@ Plätze, Größen und `free` in `src/data/map.ts` bleiben, ebenso Engine, Spiels
 | 5 | Windmühle | `s_windmill` | `windmuehle.ts` | ✅ 0.14.15 |
 | 6 | Sternwarte | `k_observatory` | `sternwarte.ts` | ✅ 0.14.16 |
 | 7 | Lokwerk | `r_locoworks` | `lokwerk.ts` | ✅ 0.14.17 |
-| 8 | Kraftwerk | `r_powerplant` | `kraftwerk.ts` | in Arbeit (PR 56, wird noch vergrößert) |
+| 8 | Kraftwerk | `r_powerplant` | `kraftwerk.ts` | ✅ 0.14.24 |
 | 9 | Fusionsreaktor | `r_fusion` | `fusionsreaktor.ts` | ✅ 0.14.19 |
 | 10 | Manaquelle | `r_mana` | `manaquelle.ts` | ✅ 0.14.23 |
 
