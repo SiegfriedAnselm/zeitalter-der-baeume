@@ -1868,3 +1868,13 @@ Gemini baut je Lauf, Claude prüft; je Lauf ein Commit. Vergleichsbilder `docs/p
 3. Ruckelt es kurz beim ersten Heranzoomen?
 4. Drehen sich die Flügel gleichmäßig weiter?
 5. Leuchten nachts Fenster und Laterne?
+
+- **Sternwarte ✅ (0.14.16, von Claude gebaut, außerhalb der Läufe):** `k_observatory` in `src/map3d/bau/sternwarte.ts`. **Im Gemini-Lauf für Epoche 6 auslassen.** Vom Spieler freigegeben (22.12.). Fern rund 23 k, nah rund 142 k Dreiecke. Der Knoten `observatory` fehlt im Spiel noch: Mit `?bau=1` zeigt die Karte geplante Gebäude mit Code-Modell ab ihrer Epoche. Offen: auf einem echten Handy noch nicht gemessen.
+- **Lokwerk ✅ (0.14.17, von Claude gebaut, außerhalb der Läufe):** `r_locoworks` in `src/map3d/bau/lokwerk.ts`, vom Spieler freigegeben (22.12.). **In Karten-Phase 11.5 übernehmen, nicht neu bauen**; mit `?bau=1` zeigt die Karte es wie die Sternwarte ab seiner Epoche, auch solange der Knoten `locoworks` fehlt. Fern rund 18 k, nah rund 174 k Dreiecke (doppelt so viel wie die Windmühle). Offen: auf einem echten Handy noch nicht gemessen, geht erst mit Epoche 7.
+
+### Bitte auf dem Handy testen (Sternwarte)
+1. Epoche 6 mit `?bau=1`: Steht die Sternwarte im Kern, auch ohne dass du sie gebaut hast?
+2. Sieht sie von nah so aus wie in der 3D-Ansicht?
+3. Ruckelt es beim ersten Heranzoomen?
+4. Dreht sich die Kuppel ruhig, auch beim Umschalten zwischen nah und fern?
+5. Leuchten nachts Fenster und Laternen?
