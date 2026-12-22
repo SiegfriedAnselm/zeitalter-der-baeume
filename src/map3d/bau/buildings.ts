@@ -20,11 +20,13 @@ import {
 } from './effekte';
 import { E1_BAU_SPECS } from './e1';
 import { applyTriplanarUV, applyWorldBoxUV, BauKit, hash01 } from './kit';
+import { buildTempel, buildTempelHof } from './tempel';
 import { buildWindmuehle } from './windmuehle';
 
 export type BauBuildingId =
   | 'holzfaeller'
   | 'schmiede'
+  | 'tempel'
   | 'dom'
   | 'rechenzentrum'
   | 'halle'
@@ -3724,6 +3726,7 @@ export const BAU_PROBE_SPECS: Record<string, BauProbeSpec> = {
   k_hall: { id: 'halle', slotId: 'k_hall', age: 1, build: buildHalle, fixedScale: true, flipFront: false },
   r_lumber: { id: 'holzfaeller', slotId: 'r_lumber', age: 1, build: buildHolzfaeller },
   s_forge: { id: 'schmiede', slotId: 's_forge', age: 4, build: buildSchmiede },
+  k_temple: { id: 'tempel', slotId: 'k_temple', age: 4, build: buildTempel, buildPlaza: buildTempelHof, fixedScale: true },
   s_windmill: { id: 'windmuehle', slotId: 's_windmill', age: 5, build: buildWindmuehle },
   r_cathedral: { id: 'kathedrale', slotId: 'r_cathedral', age: 5, build: buildKathedrale, buildPlaza: buildKathedralePlaza, fixedScale: true },
   r_dome: { id: 'dom', slotId: 'r_dome', age: 6, build: buildDom, buildPlaza: buildDomPlaza },
