@@ -2015,3 +2015,12 @@ Bisher von Gemini gebaut (Claude hat geprüft), wird ersetzt; Vergleichsbilder `
 3. Wiegt sich das Getreide im Wind, und ruckelt es dabei?
 4. Ist der Pferch jetzt groß genug?
 5. Lassen sich alle drei weiter antippen?
+
+- **Steinbruch, Lehmgrube, Steinmetz, Brunnen ✅ (0.14.36, Gruppe 2.3):** `r_quarry` (`steinbruch.ts`), `r_clay` (`lehmgrube.ts`), `s_mason` (`steinmetz.ts`), `s_well` (`brunnen.ts`), alle in `src/map3d/bau/`. Vom Spieler freigegeben (22.12.). Gemeinsame Teile in `fels.ts`. Gruben und Brunnenschacht sind echte Löcher im Gelände (`boden.ts`). Plätze größer: Steinbruch 11,5, Lehmgrube 9,5, Brunnen 2,8 m. Fern rund 13,8 / 8,3 / 5,5 / 5,4k, nah rund 183 / 88 / 64 / 72k Dreiecke. Offen: auf einem echten Handy nicht gemessen; Sim nicht gelaufen, weil nur die Karte geändert wurde.
+
+### Bitte auf dem Handy testen (Stein und Lehm der Jungsteinzeit)
+1. „Neu (Probe)“: Wirken Steinbruch und Lehmgrube tief, und siehst du nirgends Lücken am Rand?
+2. Ruckelt es, wenn du nah an den Steinbruch heranzoomst?
+3. Bewegen sich Hebebaum, Lehmkorb, Steinbohrer und Brunneneimer?
+4. Leuchten nachts die Fackeln?
+5. Lassen sich alle vier weiter antippen?

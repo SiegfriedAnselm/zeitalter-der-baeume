@@ -16,7 +16,7 @@ import {
   type WallMaterial,
 } from '../data/map';
 import { sunTimes } from '../ui/daylight';
-import { landUniforms } from './boden';
+import { cutLandHoles, landUniforms } from './boden';
 import type { MapLayout } from './layout';
 import { live, type Anim, type ColorPalette } from './models';
 
@@ -1057,6 +1057,7 @@ function createTerrainSplatMaterial(assets: GrundAssets): THREE.MeshStandardMate
           normal = normalize(normal + vec3(bN.x, 0.0, bN.y) * 0.36);`,
         );
     }
+    cutLandHoles(shader);
   };
   mat.customProgramCacheKey = () => `grund-terrain-splat-${low ? 'low' : 'high'}`;
   return mat;

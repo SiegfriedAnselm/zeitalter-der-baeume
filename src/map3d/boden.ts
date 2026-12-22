@@ -67,3 +67,46 @@ export function blendIntoLand<T extends THREE.MeshStandardMaterial>(mat: T, ref 
   mat.customProgramCacheKey = () => 'land-soil';
   return mat;
 }
+
+// ── Löcher im Gelände ───────────────────────────────
+
+/** So viele Gruben (Steinbruch, Lehmgrube, Brunnen …) kann die Karte gleichzeitig ins Gelände schneiden. */
+export const MAX_HOLES = 12;
+/** Je Loch Mitte (x, y = Welt-Z) und Radius (z) in Metern; Radius 0 = kein Loch. */
+export const landHoles = { value: Array.from({ length: MAX_HOLES }, () => new THREE.Vector3()) };
+
+/** Schneidet die Löcher aus einem Bodenmaterial; in `onBeforeCompile` aufrufen. */
+export function cutLandHoles(shader: { uniforms: Record<string, THREE.IUniform>; vertexShader: string; fragmentShader: string }) {
+  shader.uniforms.uLandHoles = landHoles;
+  shader.vertexShader = shader.vertexShader
+    .replace('#include <common>', '#include <common>\nvarying vec2 vHoleAt;')
+    .replace('#include <begin_vertex>', '#include <begin_vertex>\nvHoleAt = (modelMatrix * vec4(transformed, 1.0)).xz;');
+  shader.fragmentShader = shader.fragmentShader
+    .replace('#include <common>', `#include <common>\nvarying vec2 vHoleAt;\nuniform vec3 uLandHoles[${MAX_HOLES}];`)
+    .replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>
+      for (int i = 0; i < ${MAX_HOLES}; i++) { vec2 q = vHoleAt - uLandHoles[i].xy; if (dot(q, q) < uLandHoles[i].z * uLandHoles[i].z) discard; }`);
+}
+
+/**
+ * Loch für eine echte Grube: ein unsichtbarer Punkt im Gebäude, `radius` in Metern des Modells.
+ * Das Modell muss das Loch rundum mit eigener, deckender Fläche schließen (Rand mindestens so weit wie der Radius).
+ */
+export function landHole(at: THREE.Vector3, radius: number): THREE.Object3D {
+  const o = new THREE.Object3D();
+  o.position.copy(at);
+  o.userData.landHole = radius;
+  return o;
+}
+
+/** Sammelt die Löcher aller Gebäude unter `root` ein; nach jedem Aufbau der Karte aufrufen. */
+export function digLandHoles(root: THREE.Object3D) {
+  const holes = landHoles.value, at = new THREE.Vector3(), size = new THREE.Vector3();
+  let n = 0;
+  root.updateMatrixWorld(true);
+  root.traverse((o) => {
+    if (o.userData.landHole === undefined || n >= MAX_HOLES) return;
+    o.getWorldPosition(at);
+    holes[n++].set(at.x, at.z, o.userData.landHole * o.getWorldScale(size).x);
+  });
+  for (; n < MAX_HOLES; n++) holes[n].set(0, 0, 0);
+}

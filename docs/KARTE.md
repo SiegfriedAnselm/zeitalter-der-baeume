@@ -98,8 +98,8 @@ Alte Turmtypen vor Phase 8 (Migration v29 → v30 auf Kern 1–8): tw_wood, tw_b
 | s_festivals | Festplatz | Stadt | 15.7° | 144.2 m | 6 m | 4 | festivals | Platzhalter |
 | s_runes | Runenwerkstatt | Stadt | 30.5° | 144.2 m | 4.5 m | 10 | *geplant:* runeworks | Platzhalter |
 | r_stones | Steinsammler | Ring | 5.4° | 178.5 m | 6 m | 1 | stonecollector | stonepile |
-| r_quarry | Steinbruch | Ring | 11.8° | 178.5 m | 10 m | 2 | quarry | quarry |
-| r_clay | Lehmgrube | Ring | 18.8° | 178.5 m | 8 m | 2 | claypit | claypit |
+| r_quarry | Steinbruch | Ring | 11.8° | 178.5 m | 11.5 m | 2 | quarry | quarry |
+| r_clay | Lehmgrube | Ring | 18.8° | 178.5 m | 9.5 m | 2 | claypit | claypit |
 | r_marble | Marmorbruch | Ring | 25.8° | 178.5 m | 10 m | 4 | marblequarry | Platzhalter |
 | r_sand | Sandgrube | Ring | 32.9° | 178.5 m | 8 m | 5 | sandpit | Platzhalter |
 | r_gravel | Steinbrecher | Ring | 38.9° | 178.5 m | 7 m | 7 | *geplant:* gravelcrusher | Platzhalter |
@@ -217,7 +217,7 @@ Alte Turmtypen vor Phase 8 (Migration v29 → v30 auf Kern 1–8): tw_wood, tw_b
 | s_granary | Vorratsgrube (auch: Nahrungslager, Speicher) | Stadt | 190.2° | 85.6 m | 4.5 m | 1 | granary | granary |
 | s_coldstore | Kühlhaus | Stadt | 200.3° | 85.6 m | 6 m | 8 | *geplant:* coldstore | Platzhalter |
 | s_nahrung_res1 | Reserve | Stadt | 210.8° | 85.6 m | 5 m | – | *Reserve* | Platzhalter |
-| s_well | Brunnen | Stadt | 218.5° | 85.6 m | 2 m | 2 | well | well |
+| s_well | Brunnen | Stadt | 218.5° | 85.6 m | 2.8 m | 2 | well | well |
 | s_oven | Steinofen | Stadt | 186.7° | 113.3 m | 3 m | 2 | oven | oven |
 | s_pickling | Pökelei | Stadt | 193.1° | 113.3 m | 4 m | 3 | pickling | granary |
 | s_saltworks | Salzsiederei | Stadt | 200.5° | 113.3 m | 5 m | 3 | saltworks | brickkiln |
