@@ -1830,7 +1830,7 @@ Rest der Phase (Punkte 2, 3, 6); Gemini/Antigravity hat gebaut (2 Runden), Claud
 
 ## Phase 6.6 – Gebäude der Epochen 1–6 (ab 0.14.13, nur `?bau=1`, Spielstand bleibt v31)
 
-**Umstellung am 22.12.2026 (Spieler): Claude baut ab jetzt alle Gebäude, auch Geminis fertige noch einmal.** Reihenfolge, Gruppen, Qualität und Stand: `docs/GEBAEUDE-BAU.md`. Die 14 Gemini-Läufe enden nach Lauf 2, die Nachbesserung „1+2 nach“ entfällt. **Nächster Schritt:** die Urzeit-Gebäude aus Lauf 1 und 2 neu (Gruppen 1.1–1.5); 1.1 (0.14.27) und 1.2 (0.14.28) sind fertig, weiter mit 1.3. **Schalter seit 0.14.25:** Einstellungen → „Gebäude auf der Karte: Neu (Probe)“ (`newBuildings`, `wantsNewBuildings` in `src/map3d/link.ts`), weil die App auf dem Startbildschirm kein `?bau=1` kennt; `?bau=0/1` geht vor. Handy-Test: Töpferei und Holzturm (der Spieler ist in der Jungsteinzeit).
+**Umstellung am 22.12.2026 (Spieler): Claude baut ab jetzt alle Gebäude, auch Geminis fertige noch einmal.** Reihenfolge, Gruppen, Qualität und Stand: `docs/GEBAEUDE-BAU.md`. Die 14 Gemini-Läufe enden nach Lauf 2, die Nachbesserung „1+2 nach“ entfällt. **Nächster Schritt:** die Urzeit-Gebäude aus Lauf 1 und 2 neu (Gruppen 1.1–1.5); 1.1 (0.14.27), 1.2 (0.14.28) und 1.3 (0.14.29) sind fertig, weiter mit 1.3. **Schalter seit 0.14.25:** Einstellungen → „Gebäude auf der Karte: Neu (Probe)“ (`newBuildings`, `wantsNewBuildings` in `src/map3d/link.ts`), weil die App auf dem Startbildschirm kein `?bau=1` kennt; `?bau=0/1` geht vor. Handy-Test: Töpferei und Holzturm (der Spieler ist in der Jungsteinzeit).
 
 Bisher von Gemini gebaut (Claude hat geprüft), wird ersetzt; Vergleichsbilder `docs/probe-bau/lauf-<n>.png`:
 
@@ -1948,3 +1948,14 @@ Bisher von Gemini gebaut (Claude hat geprüft), wird ersetzt; Vergleichsbilder `
 4. Bewegen sich Banner, Pendelziel, Feuer und Rauch?
 5. Leuchten nachts die Zelte, Feuer und Fackeln?
 6. Lassen sich alle drei weiter antippen?
+
+- **Fünf Lager der Urzeit ✅ (0.14.29, Gruppe 1.3):** `s_toolstore`, `s_woodstore`, `s_stonestore`, `s_reedstore`, `s_armorystore` in `werkzeuglager.ts`, `holzlager.ts`, `steinlager.ts`, `schilflager.ts`, `waffenkammer.ts`, gemeinsame Teile in `lager.ts` (`src/map3d/bau/`). Vom Spieler freigegeben (22.12.). Die Ware liegt im Lager und wächst in fünf Stufen, die Kisten davor entfallen (`ownStock`). Voll fern 2,5–6,2 k, nah 58–137 k Dreiecke, Umschaltung bei 58 m. Offen: auf einem echten Handy nicht gemessen; Vorratsgrube und spätere Lager behalten die Kisten bis zu ihrem Neubau.
+
+### Bitte auf dem Handy testen (Lager der Urzeit)
+1. Urzeit mit „Neu (Probe)“: Erkennt man jedes Lager auf den ersten Blick?
+2. Wird das Holzlager leerer, wenn du viel Holz ausgibst, und wieder voller?
+3. Ruckelt die Karte, wenn sich ein Füllstand ändert?
+4. Fällt der Wechsel zwischen einfacher und voller Fassung auf?
+5. Bewegen sich Banner, Fackeln und der hängende Stein?
+6. Lassen sich alle fünf weiter antippen?
+

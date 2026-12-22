@@ -12,6 +12,16 @@ export interface ChangelogEntry {
 
 export const changelog: ChangelogEntry[] = [
   {
+    version: '0.14.29',
+    date: '22.12.2026',
+    title: 'Neue Lager der Urzeit',
+    points: [
+      'Werkzeuglager, Holzlager, Steinlager, Schilflager und Waffenkammer sind neu gebaut, jedes mit eigener Bauart und eigenem Zeichenpfahl.',
+      'Du siehst jetzt im Lager selbst, wie voll es ist: Holzstapel, Schilfgarben, Steinhaufen, Werkzeug und Waffen werden mehr oder weniger. Die Kisten davor sind weg.',
+      'Du siehst sie, wenn in den Einstellungen „Gebäude auf der Karte“ auf „Neu (Probe)“ steht. Dein Spielstand bleibt erhalten.',
+    ],
+  },
+  {
     version: '0.14.28',
     date: '22.12.2026',
     title: 'Neue Kriegergebäude der Urzeit',
