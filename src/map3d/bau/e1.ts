@@ -2,6 +2,7 @@
 // `urzeit.ts` (Farben, Holz, Feuer), `krieger.ts` (Waffen, Banner, Fackeln), `lager.ts` (Dächer, Garben, Füllstand),
 // `natur.ts` (Büsche, Bäume, Schilf) und `ufer.ts` (Lage am Fluss).
 import type { BauProbeSpec } from './buildings';
+import { buildHolzfaellerplatz } from './holzfaellerplatz';
 import { buildHolzlager } from './holzlager';
 import { buildJagdgrund } from './jagdgrund';
 import { buildKaserne } from './kaserne';
@@ -34,6 +35,7 @@ export const E1_BAU_SPECS: Record<string, BauProbeSpec> = {
   s_armorystore: { id: 'waffenkammer', slotId: 's_armorystore', age: 1, build: buildWaffenkammer, ownStock: true, earthYard: true },
   s_granary: { id: 'vorratsgrube', slotId: 's_granary', age: 1, build: buildVorratsgrube, ownStock: true, earthYard: true },
   s_workbench: { id: 'werkplatz', slotId: 's_workbench', age: 1, build: buildWerkplatz, earthYard: true },
+  r_lumber: { id: 'holzfaeller', slotId: 'r_lumber', age: 1, build: buildHolzfaellerplatz, earthYard: true },
   r_hunt: { id: 'jagdgrund', slotId: 'r_hunt', age: 1, build: buildJagdgrund, earthYard: true },
   r_bushes: { id: 'sammelplatz', slotId: 'r_bushes', age: 1, build: buildSammelplatz, earthYard: true },
   r_stones: { id: 'steinsammler', slotId: 'r_stones', age: 1, build: buildSteinsammler, earthYard: true },

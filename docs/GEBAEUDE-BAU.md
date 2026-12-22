@@ -98,6 +98,8 @@ Jede Gruppe ist ein Thread. Innerhalb einer Epoche von oben nach unten. Alle Geb
 
 **Stand 1.5:** Jagdgrund (`jagdgrund.ts`), Sammelplatz (`sammelplatz.ts`) und Schilfsammler (`schilfsammler.ts`, Steg und Boot im echten Fluss) sind fertig und vom Spieler freigegeben (22.12., 0.14.32). Boote brauchen einen Innenboden über der Wasserlinie, sonst steht der Fluss darin. Als Nächstes: 1.6 Abschluss.
 
+**Stand 1.6:** Hauptgebäude Stufe 1 (`haeuptlingshalle.ts`, Rundhaus um den Ahnenbaum), Holzfällerplatz (`holzfaellerplatz.ts`) und Palisadenwall mit Toren (`palisade.ts`, innere und mittlere Mauer, auch „Erdwall“ der Jungsteinzeit) sind gebaut, Freigabe des Spielers offen. Der Wall besteht aus wiederholten Stücken (`WallRing`), nur die nahen sind ausgearbeitet; `palisade.ts` ist die Vorlage für spätere Mauern.
+
 ### Epoche 2 – Jungsteinzeit
 | Gruppe | Gebäude |
 |---|---|

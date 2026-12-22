@@ -32,6 +32,7 @@ import { mergeStatic } from './merge';
 import { buildLowPowerLodBatch, KiModels, type KiDetail, type KiRequest } from './ki';
 import { BAU_PROBE_SPECS, EARTH_YARDS, buildBauSlot, hasBauSlot, initBauSystem, type BauSystem } from './bau';
 import { buildHolzturm } from './bau/holzturm';
+import { buildPalisade } from './bau/palisade';
 import './map.css';
 
 // ── Grundgerüst & Optionen ──────────────────────────
@@ -289,6 +290,8 @@ function render(rawLayout: MapLayout) {
         s.def.free ?? 0, s.tier, layout.age, s.fill, s.def.model,
       );
       if (obj) {
+        // Über der Häuptlingshalle steht die Krone des Ahnenbaums: das warme Nachtlicht des Kerns rückt davor
+        if (s.def.id === 'k_hall') scene.getObjectByName('kernlicht')?.position.set(0, s.tier === 1 ? 7 : 8.5, s.tier === 1 ? 13 : 0);
         obj.position.set(p.x, y, p.z);
         face(obj, s.def.angle, s.def.radius);
         world.add(obj);
@@ -349,7 +352,13 @@ function render(rawLayout: MapLayout) {
   for (const w of layout.walls) {
     if (w.status === 'hidden') continue;
     const obj = w.status === 'built'
-      ? (useGrund ? buildGrundWall(grundAssets!, w.radius, w.material, w.level, w.details, anims, w.gates) : buildWall(w.radius, w.material, w.level, w.details, anims))
+      ? bauMode && bauSys && (w.material === 'palisade' || w.material === 'earth')
+        // Palisadenwall im Code (?bau=1), passend zum Holzturm
+        ? buildPalisade(bauSys.kit, daylight, anims, {
+            radius: w.radius, gates: w.gates, level: w.level, earth: w.material === 'earth',
+            bell: w.details.includes('bell'), repair: w.details.includes('repair'),
+          })
+        : (useGrund ? buildGrundWall(grundAssets!, w.radius, w.material, w.level, w.details, anims, w.gates) : buildWall(w.radius, w.material, w.level, w.details, anims))
       : buildWallSite(w.radius);
     obj.position.y = groundY(0, w.radius);
     world.add(obj);
