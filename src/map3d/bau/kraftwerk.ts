@@ -486,8 +486,9 @@ function tuft(b: PartBin, m: PlantMaterials, x: number, z: number, size: number,
 
 /** Laubmasse aus einzelnen Blättern um einen dunkleren Kern. */
 function foliage(b: PartBin, m: PlantMaterials, c: V, sx: number, sy: number, sz: number, n: number, leaf: number, seed: number, tones: number[], sq = 1) {
-  if (b.far) { n = Math.round(n / 16); leaf *= 3.4; }
-  b.blob(m.leaf, c, sx * 0.86, sy * 0.86, sz * 0.86, tint(tones[0], 0.55), seed, sq, 0.1, 10, 6);
+  if (b.far) { n = Math.round(n / 16); leaf *= 2.4; }
+  const core = b.far ? 1.04 : 0.86; // fern trägt der runde Kern das Bild, nicht die Blätter
+  b.blob(m.leaf, c, sx * core, sy * core, sz * core, b.far ? tint(tones[1], 0.88) : tint(tones[0], 0.55), seed, sq, 0.1, 10, 6);
   const pw = (x: number) => Math.sign(x) * Math.pow(Math.abs(x), sq);
   for (let i = 0; i < n; i++) {
     const y = 1 - (2 * (i + 0.5)) / n, a = i * 2.39996 + hash01(seed + i) * 0.5, r = Math.sqrt(1 - y * y), k = 0.88 + hash01(seed + i * 3) * 0.2;
