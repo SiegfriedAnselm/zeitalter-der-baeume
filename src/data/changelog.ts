@@ -12,6 +12,56 @@ export interface ChangelogEntry {
 
 export const changelog: ChangelogEntry[] = [
   {
+    version: '0.14.22',
+    date: '22.12.2026',
+    title: 'Probe: Töpferei',
+    points: [
+      'Die Töpferei der Jungsteinzeit hat ein eigenes, sehr detailliertes Modell: Lehmhütte mit Strohdach, Brennofen mit Feuer und Rauch, drehende Töpferscheibe und bemalte Krüge.',
+      'Der Erdboden rund um die Gebäude wird nicht mehr vom Gras verdeckt.',
+      'Von weitem zeigt die Karte eine einfache Fassung, beim Heranzoomen die volle. Nur mit ?bau=1, dein Spielstand bleibt erhalten.',
+    ],
+  },
+  {
+    version: '0.14.21',
+    date: '22.12.2026',
+    title: 'Probe: Tempel',
+    points: [
+      'Der Tempel der Eisenzeit hat ein eigenes, sehr detailliertes Modell: Marmorsäulen, bemalter Giebel, Dach aus einzelnen Tonziegeln und innen eine goldene Göttin.',
+      'Rundherum liegt ein Tempelhof mit Altar, Feuerschalen, Ölbäumen und Zypressen. Nachts leuchtet der Kultraum.',
+      'Von weitem zeigt die Karte eine einfache Fassung, beim Heranzoomen die volle. Nur mit ?bau=1, dein Spielstand bleibt erhalten.',
+    ],
+  },
+  {
+    version: '0.14.20',
+    date: '22.12.2026',
+    title: 'Probe: Bibliothek',
+    points: [
+      'Die Bibliothek der Bronzezeit hat ein eigenes, sehr detailliertes Modell: rote Säulen, bemalter Fries, offene Regale voller Tontafeln, Fresko, flache Dächer mit Schreibplatz und Außentreppe.',
+      'Von weitem zeigt die Karte eine einfache Fassung, beim Heranzoomen die volle.',
+      'Zu sehen nur mit ?bau=1. Dein Spielstand bleibt erhalten.',
+    ],
+  },
+  {
+    version: '0.14.19',
+    date: '22.12.2026',
+    title: 'Probe: Fusionsreaktor',
+    points: [
+      'Der Fusionsreaktor der Zukunft hat ein eigenes, sehr detailliertes Modell: leuchtender Plasmaring zwischen Magnetspulen, weiße Kuppel, Foyer, Leitwarte, Kältetanks und Kühler mit drehenden Lüftern.',
+      'Von weitem zeigt die Karte eine einfache Fassung, beim Heranzoomen die volle.',
+      'Zu sehen, sobald er in Epoche 9 gebaut ist, nur mit ?bau=1. Dein Spielstand bleibt erhalten.',
+    ],
+  },
+  {
+    version: '0.14.18',
+    date: '22.12.2026',
+    title: 'Probe: Holzturm',
+    points: [
+      'Der Holzturm der Urzeit hat ein eigenes, sehr detailliertes Modell: rohe Stämme mit Seilbindungen, Kerbleiter, angespitzte Brustwehr mit Fellen und Speeren, Strohdach.',
+      'Von weitem zeigt die Karte eine einfache Fassung, beim Heranzoomen die volle.',
+      'Zu sehen nur mit ?bau=1 und in Stufe 1. Dein Spielstand bleibt erhalten.',
+    ],
+  },
+  {
     version: '0.14.17',
     date: '22.12.2026',
     title: 'Vorbereitet: Lokwerk',
