@@ -87,7 +87,7 @@ export type BauBuildingId =
   | 'viehweide'
   | 'ochsenzucht'
   | 'huehnerhof'
-  | 'flachsfeld' | 'kupfermine' | 'zinnmine' | 'metalllager' | 'schmelze' | 'giesserei' | 'weberei' | 'webstube' | 'bogenbauer' | 'pfeilmacher'
+  | 'flachsfeld' | 'kupfermine' | 'zinnmine' | 'metalllager' | 'schmelze' | 'giesserei' | 'weberei' | 'webstube' | 'bogenbauer' | 'pfeilmacher' | 'plattenwerk' | 'poekelei' | 'salzsiederei'
   | 'windmuehle'
   | 'toepferei'
   | 'fusionsreaktor'

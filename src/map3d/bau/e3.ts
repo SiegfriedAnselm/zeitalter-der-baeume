@@ -10,6 +10,9 @@ import { buildKupfermine } from './kupfermine';
 import { buildMetalllager } from './metalllager';
 import { buildOchsenzucht } from './ochsenzucht';
 import { buildPfeilmacher } from './pfeilmacher';
+import { buildPlattenwerk } from './plattenwerk';
+import { buildPoekelei } from './poekelei';
+import { buildSalzsiederei } from './salzsiederei';
 import { buildSchafhirte } from './schafhirte';
 import { buildScheune } from './scheune';
 import { buildSchmelze } from './schmelze';
@@ -38,4 +41,7 @@ export const E3_BAU_SPECS: Record<string, BauProbeSpec> = {
   s_linen: { id: 'webstube', slotId: 's_linen', age: 3, build: buildWebstube, earthYard: true },
   s_bowyer: { id: 'bogenbauer', slotId: 's_bowyer', age: 3, build: buildBogenbauer, earthYard: true },
   s_fletcher: { id: 'pfeilmacher', slotId: 's_fletcher', age: 3, build: buildPfeilmacher, earthYard: true },
+  s_platemill: { id: 'plattenwerk', slotId: 's_platemill', age: 3, build: buildPlattenwerk, earthYard: true },
+  s_pickling: { id: 'poekelei', slotId: 's_pickling', age: 3, build: buildPoekelei, earthYard: true },
+  s_saltworks: { id: 'salzsiederei', slotId: 's_saltworks', age: 3, build: buildSalzsiederei, earthYard: true },
 };

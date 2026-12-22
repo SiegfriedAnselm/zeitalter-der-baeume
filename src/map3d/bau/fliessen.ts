@@ -40,6 +40,35 @@ export function waterMaterial(anims: Anim[], speed = 1.1, color = 0x7a9ea4): THR
     diffuseColor.rgb = mix(diffuseColor.rgb * (0.8 + 0.3 * flowNoise(vec2(vFlow.x * 6.0, run * 1.6 + 20.0))), vec3(0.9, 0.97, 1.0), foam * 0.8);`, { roughness: 0.35, envMapIntensity: 0.6 });
 }
 
+/** Fluss, der nur zeitweise läuft (Leim, Sole, rieselndes Salz): Zu sehen ist, was zwischen `tail` und `head` liegt (Meter ab der Quelle). */
+export interface Stream { mat: THREE.Material; set: (head: number, tail?: number) => void }
+export function streamMaterial(anims: Anim[], color: number, speed: number, o: { streak?: number; amount?: number; fine?: number; rough?: number } = {}): Stream {
+  const u = { uTime: { value: 0 }, uHead: { value: 0 }, uTail: { value: 0 }, uStreak: { value: new THREE.Color(o.streak ?? 0xe8f6ff) }, uAmount: { value: o.amount ?? 0.7 }, uFine: { value: o.fine ?? 1 } };
+  anims.push((t) => { u.uTime.value = (t * speed) % 4096; });
+  return {
+    mat: material(color, u, 'fliessen-strom', 'uniform float uHead, uTail, uAmount, uFine;\nuniform vec3 uStreak;', `
+      float way = vFlow.y + (flowNoise(vec2(vFlow.x * 40.0, vFlow.y * 9.0)) - 0.5) * 0.08;
+      if (way > uHead || way < uTail) discard;
+      float run = vFlow.y - uTime;
+      float streak = smoothstep(0.5, 0.78, 0.6 * flowNoise(vec2(vFlow.x * 15.0, run * 3.2) * uFine) + 0.4 * flowNoise(vec2(vFlow.x * 34.0 + 7.0, run * 8.0) * uFine));
+      diffuseColor.rgb = mix(diffuseColor.rgb * (0.85 + 0.25 * flowNoise(vec2(vFlow.x * 6.0, run * 1.6 + 20.0))), uStreak, streak * uAmount);`, { roughness: o.rough ?? 0.3, envMapIntensity: 0.7 }),
+    set: (head, tail = -1) => { u.uHead.value = head; u.uTail.value = tail; },
+  };
+}
+
+/** Salzkruste auf siedender Sole: wächst in Flecken von 0 bis 1 zu; was links von `from` liegt (X), ist schon abgezogen. */
+export function crustMaterial(): { mat: THREE.Material; set: (grow: number, from?: number) => void } {
+  const u = { uTime: { value: 0 }, uGrow: { value: 0 }, uFrom: { value: -99 } };
+  return {
+    mat: material(0xffffff, u, 'fliessen-kruste', 'uniform float uGrow, uFrom;', `
+      float n = 0.62 * flowNoise(vFlow * 4.5 + 9.0) + 0.38 * flowNoise(vFlow * 15.0);
+      float cover = uGrow * 1.05 - n;
+      if (cover < 0.0 || vFlow.x < uFrom + 0.05 * flowNoise(vec2(vFlow.y * 14.0, 3.0))) discard;
+      diffuseColor.rgb = mix(vec3(0.5, 0.6, 0.62), vec3(0.97, 0.96, 0.93), smoothstep(-0.02, 0.16, cover) * (0.35 + 0.4 * flowNoise(vFlow * 22.0) + 0.3 * flowNoise(vFlow * 70.0)));`, { roughness: 0.9 }),
+    set: (grow, from = -99) => { u.uGrow.value = grow; u.uFrom.value = from; },
+  };
+}
+
 // ── Flüssiges Metall ────────────────────────────────
 
 export interface Molten {

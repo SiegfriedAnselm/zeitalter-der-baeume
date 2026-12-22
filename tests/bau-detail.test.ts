@@ -51,6 +51,9 @@ import { metalllagerModel } from '../src/map3d/bau/metalllager';
 import { schmelzeModel } from '../src/map3d/bau/schmelze';
 import { bogenbauerModel } from '../src/map3d/bau/bogenbauer';
 import { pfeilmacherModel } from '../src/map3d/bau/pfeilmacher';
+import { plattenwerkModel } from '../src/map3d/bau/plattenwerk';
+import { poekeleiModel } from '../src/map3d/bau/poekelei';
+import { salzsiedereiModel } from '../src/map3d/bau/salzsiederei';
 import { webereiModel } from '../src/map3d/bau/weberei';
 import { webstubeModel } from '../src/map3d/bau/webstube';
 import { zinnmineModel } from '../src/map3d/bau/zinnmine';
@@ -118,6 +121,7 @@ describe('Gebäude mit zwei Detailstufen (?bau=1)', () => {
     ['Hühnerhof', huehnerhofModel, 6, 9000], ['Flachsfeld', flachsfeldModel, 10, 14000],
     ['Kupfermine', kupfermineModel, 9, 14000], ['Zinnmine', zinnmineModel, 9, 14000], ['Metalllager', metalllagerModel, 5, 9000], ['Schmelze', schmelzeModel, 5, 9000], ['Gießerei', giessereiModel, 5.5, 9000],
     ['Weberei', webereiModel, 5, 9000], ['Webstube', webstubeModel, 4, 8000], ['Bogenbauer', bogenbauerModel, 4, 8000], ['Pfeilmacher', pfeilmacherModel, 3.5, 8000],
+    ['Plattenwerk', plattenwerkModel, 6, 12000], ['Pökelei', poekeleiModel, 4, 8000], ['Salzsiederei', salzsiedereiModel, 5, 9000],
   ] as const)('%s: passt auf den Platz, von weitem leicht und gleich groß, ohne kaputte Punkte', (_name, make, size, limit) => {
     const k = kit(), near = make(k), far = make(k, true);
     expect(triangles(far)).toBeLessThan(limit);

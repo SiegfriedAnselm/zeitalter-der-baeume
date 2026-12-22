@@ -206,6 +206,8 @@ Leitlinien (Feinheiten entscheidet Claude je Epoche):
 
 **Stand 3.4:** Alle vier sind fertig und vom Spieler freigegeben (22.12., 0.14.43; `weberei.ts`, `webstube.ts`, `bogenbauer.ts`, `pfeilmacher.ts`). Die Abläufe laufen durch: Am Hochwebstuhl der Weberei wächst ein buntes Wolltuch und rollt sich auf, am liegenden Webstuhl der Webstube ein weißes Leinentuch. Beim Bogenbauer biegt eine Winde den Bogen in Stufen und lässt ihn zurückfedern. Beim Pfeilmacher rollt ein Schaft in die Drehbank, bekommt Federn und Wicklung und fällt fertig in den Trog. Gemeinsame Teile: `weben.ts` (Webstühle, wehende Tücher, Garn, Ballen, Spindeln) und `pfeilbogen.ts` (Pfeile, Spitzen, Bogenstäbe, biegsamer Bogen), beide auch für spätere Epochen. Als Nächstes: 3.5 Platten und Salz.
 
+**Stand 3.5:** Alle drei sind gebaut (22.12., `plattenwerk.ts`, `poekelei.ts`, `salzsiederei.ts`), die Freigabe des Spielers steht aus. Die Abläufe laufen durch: Im Plattenwerk rollt ein Brett unter die Leimwalze, ein zweites rutscht darauf, die Hebelpresse mit Steingewichten drückt beide zusammen, die Platte rollt ins Lager. In der Pökelei fahren Schinken an einer Hängebahn unter den Salztrichter und tauchen dann in die Lake. In der Salzsiederei hebt ein Schöpfbaum Sole aus dem Brunnen, sie siedet in der Bronzepfanne, der Rest läuft zurück in den Brunnen, ein Rechen schiebt das Salz in den Trog. Gemeinsame Teile: `salz.ts` (Salzkegel, Körbe, Schinken, Töpfe, rieselndes Salz), dazu in `fliessen.ts` Wasser mit Anfang und Ende und wachsende Kruste.
+
 **Regel für Abläufe (Spieler, 22.12.):** Wasser, Metall, Erz und Ähnliches bewegen sich von Anfang bis Ende sichtbar (woher, wohin, wieder ab). Einen Vorgang richtig zeigen oder ganz weglassen.
 
 ### Epoche 4 – Eisenzeit (Antike)
