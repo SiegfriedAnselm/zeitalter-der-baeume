@@ -21,10 +21,11 @@ const { lerp } = THREE.MathUtils;
 const R = 9.8, rim = pastureRim(9.65, 0.1), GATE = -0.02, GW = 0.16;
 const SHED: Body = { x0: -5.3, x1: 5.3, z0: -7.1, z1: -4.4, top: 2.3 };
 const HAY = v3(6.4, 0, -0.9), POND = v3(-5.2, 0, 1.2), CHURN = v3(4.2, 0, 5.2), BOWL = v3(2.1, 0, 6.6), FLAG = v3(-2.55, 0, 7.6), TREE = v3(-6.2, 0, 4.6);
-const bare = (x: number, z: number) => Math.max(
+// Unter dem Wasser bleibt der Boden durchsichtig, sonst schimmert er von weitem durch
+const bare = (x: number, z: number) => (Math.hypot((x - POND.x) / 2.2, (z - POND.z) / 1.65) < 1 ? 0 : Math.max(
   trail(x, z, -0.2, 9.4, 0.2, 2, 0.75), trail(x, z, 0.2, 2, 0, -4, 0.8), worn(x, z, 0, -3.6, 5.8, 1.9), trail(x, z, 0.2, 2.6, POND.x + 1.6, POND.z + 0.2, 0.5), worn(x, z, POND.x, POND.z, 2.9, 2.4) * 0.9,
   worn(x, z, HAY.x, HAY.z, 2.4, 2.4) * 0.9, worn(x, z, CHURN.x, CHURN.z, 2.2, 1.7), worn(x, z, 1.9, 1.3, 2.3, 1.7) * 0.85,
-);
+));
 
 /** Heuschober: Heublock zwischen vier hohen Stangen, darüber ein Strohdach, das sich höher stecken lässt. */
 function buildBarrack(t: UrzeitBuilder, m: BronzeMaterials, x: Ctx) {
@@ -71,7 +72,7 @@ function buildField(t: UrzeitBuilder, m: BronzeMaterials, x: Ctx) {
   buildBarrack(t, m, x);
   buildMilking(t, m);
   pond(t, POND, 2.2, 1.65, 9500);
-  leafTree(t, TREE, hi ? 6.4 : 5.7, 2.3, 9520, { leaves: 2400, farLeaves: 300 });
+  leafTree(t, TREE, hi ? 6.4 : 6.15, 2.3, 9520, { leaves: 2400, farLeaves: 300 });
   for (let i = 0; i < 6; i++) boulder(t, pol(i * 1.05 + 0.3, 0.85, 0.1).add(TREE), 0.28, 0.2, 0.24, 9530 + i, { moss: 0.4 });
   hayRack(t, x, frame(v3(1.9, 0, 1.3), -0.35), 2.6, 9550);
   litter(t, x, 260, (i) => v3(1.9 + (hash01(i * 3) - 0.5) * 4, 0, 1.3 + (hash01(i * 3 + 1) - 0.5) * 3), 9580, 0.32);
@@ -87,7 +88,7 @@ function buildField(t: UrzeitBuilder, m: BronzeMaterials, x: Ctx) {
 }
 
 const SPEC: BronzeYard = {
-  key: 'viehweide', distance: 66,
+  key: 'viehweide', distance: 56,
   fill: (t, m, x) => { pasture(t, R, rim, bare, 12500, 9850); buildField(t, m, x); },
   flags: [{ at: v3(8.0, 0, 3.0), top: 4.5, len: 1.5, h: 0.5, dir: -1, color: 0xc8452c }],
   flames: [{ at: BOWL.clone().add(v3(0, 0.86, 0)), size: 1.15 }],

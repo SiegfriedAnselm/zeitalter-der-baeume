@@ -2,11 +2,11 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { content } from '../src/data';
 import {
-  mapLandscape, mapRings, mapSectors, mapSlots, mapTowerNodes, mapTowerRows, mapWalls, towerSlotNode, polar, riverDistance, roadDistance,
+  mapLandscape, mapRings, mapSectors, mapSlots, mapTowerNodes, mapTowerRows, mapPlots, plotLocal, plotsAt, mapWalls, towerSlotNode, polar, riverDistance, roadDistance,
   towerAngles, towerMapAngles, TOWER_SIZE, TOWER_GATE_DIST, GATE_HALF, wallMaterial, fillStage, FILL_STAGES,
 } from '../src/data/map';
 import { layoutFromGame, placeTowers } from '../src/map3d/layout';
-import { splatKey } from '../src/map3d/grund';
+import { grundHeightAt, splatKey } from '../src/map3d/grund';
 import { backLink, cameFromMap, mapLink, nodeLink, parseNodeLink, wantsNewBuildings } from '../src/map3d/link';
 import { Game } from '../src/engine/game';
 import { newState } from '../src/engine/state';
@@ -369,5 +369,38 @@ describe('Boden-Maske nur bei Bedarf neu zeichnen', () => {
     expect(splatKey(built)).not.toBe(key);
     expect(splatKey({ ...layout, land: { ...layout.land, paved: !layout.land.paved } })).not.toBe(key);
     expect(splatKey(layout, new Set(['r_lumber']))).not.toBe(key);
+  });
+});
+
+// Gruppe 3.2 (Spieler, 22.12.): Feld und Pferch werden mit den Epochen größer
+describe('3D-Karte: Äcker und Koppeln', () => {
+  const area = (slot: string, age: number) => plotsAt(age).filter((p) => p.slot === slot).reduce((n, p) => n + p.w * p.d, 0);
+  const edge = (p: (typeof mapPlots)[number]) => {
+    const out: Array<{ x: number; z: number }> = [], c = polar(p.angle, p.radius), a = (-p.angle * Math.PI) / 180;
+    for (let i = -8; i <= 8; i++) for (let j = -8; j <= 8; j++) { const x = (i / 16) * p.w, z = (j / 16) * p.d; out.push({ x: c.x + x * Math.cos(a) + z * Math.sin(a), z: c.z - x * Math.sin(a) + z * Math.cos(a) }); }
+    return out;
+  };
+
+  it('kommen erst ab der Bronzezeit dazu und werden in den ausgearbeiteten Epochen nie weniger', () => {
+    for (const slot of ['r_field', 'r_pen']) {
+      expect(area(slot, 2)).toBe(0);
+      expect(area(slot, 3)).toBeGreaterThan(600);
+      for (let age = 4; age <= 6; age++) expect(area(slot, age), `${slot} E${age}`).toBeGreaterThanOrEqual(area(slot, age - 1));
+    }
+  });
+
+  it('halten Abstand zu Gebäuden ihrer Zeit, Straßen, Mauern, Fluss und zueinander', () => {
+    for (const p of mapPlots) {
+      const pts = edge(p), last = (p.until ?? 11) - 1, gap = (x: number, z: number) => { const l = plotLocal(p, x, z); return Math.hypot(Math.max(0, Math.abs(l.x) - p.w / 2), Math.max(0, Math.abs(l.z) - p.d / 2)); };
+      for (const s of mapSlots) { if (s.reserve || s.age > last) continue; const c = polar(s.angle, s.radius); expect(gap(c.x, c.z) - s.size - (s.free ?? 0), `${p.kind} an ${s.id}`).toBeGreaterThan(1); }
+      for (const q of pts) {
+        const road = roadDistance(q.x, q.z);
+        expect(road.dist - road.half).toBeGreaterThan(4);
+        expect(riverDistance(q.x, q.z) - mapLandscape.river.halfWidth).toBeGreaterThan(4);
+        for (const w of mapWalls) expect(Math.abs(Math.hypot(q.x, q.z) - w.radius)).toBeGreaterThan(4);
+        expect(grundHeightAt(q.x, q.z)).toBeCloseTo(0, 5);
+        for (const o of mapPlots) if (o !== p && o.from <= last && p.from < (o.until ?? 11)) { const l = plotLocal(o, q.x, q.z); expect(Math.abs(l.x) > o.w / 2 || Math.abs(l.z) > o.d / 2, `${p.kind} in ${o.kind}`).toBe(true); }
+      }
+    }
   });
 });

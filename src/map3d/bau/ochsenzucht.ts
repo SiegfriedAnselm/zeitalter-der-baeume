@@ -112,7 +112,7 @@ function buildYard(t: UrzeitBuilder, m: BronzeMaterials, x: Ctx) {
 }
 
 const SPEC: BronzeYard = {
-  key: 'ochsenzucht', distance: 66,
+  key: 'ochsenzucht', distance: 56,
   fill: (t, m, x) => { pasture(t, R, rim, bare, 12500, 880); buildHouse(t, m); buildRing(t, m); buildCart(t, m); buildYard(t, m, x); },
   flags: [{ at: v3(-8.1, 0, 3.6), top: 4.6, len: 1.6, h: 0.52, dir: 1, color: 0xc8452c }, { at: v3(8.2, 0, 2.2), top: 4.6, len: 1.6, h: 0.52, dir: -1, color: BLUE }],
   flames: [{ at: BOWL.clone().add(v3(0, 0.86, 0)), size: 1.15 }],

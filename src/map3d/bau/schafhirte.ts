@@ -119,7 +119,7 @@ function buildPasture(t: UrzeitBuilder, m: BronzeMaterials) {
 }
 
 const SPEC: BronzeYard = {
-  key: 'schafhirte', distance: 66,
+  key: 'schafhirte', distance: 56,
   fill: (t, m, x) => { pasture(t, R, rim, bare, 12000, 8800); buildHut(t, m); buildFold(t, m, x); buildShearing(t, m); buildPasture(t, m); },
   flags: [{ at: v3(-2.6, 0, 7.6), top: 4.3, len: 1.5, h: 0.5, dir: -1, color: 0xc8452c }],
   flames: [{ at: BOWL.clone().add(v3(0, 0.86, 0)), size: 1.15 }],

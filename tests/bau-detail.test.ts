@@ -45,6 +45,13 @@ import { vorratsgrubeModel } from '../src/map3d/bau/vorratsgrube';
 import { waffenkammerModel } from '../src/map3d/bau/waffenkammer';
 import { werkplatzModel } from '../src/map3d/bau/werkplatz';
 import { werkzeuglagerModel } from '../src/map3d/bau/werkzeuglager';
+import { flachsfeldModel } from '../src/map3d/bau/flachsfeld';
+import { plotModel } from '../src/map3d/bau/flur';
+import { huehnerhofModel } from '../src/map3d/bau/huehnerhof';
+import { ochsenzuchtModel } from '../src/map3d/bau/ochsenzucht';
+import { schafhirteModel } from '../src/map3d/bau/schafhirte';
+import { viehweideModel } from '../src/map3d/bau/viehweide';
+import { mapPlots } from '../src/data/map';
 import { palastModel } from '../src/map3d/bau/palast';
 import { scheuneModel } from '../src/map3d/bau/scheune';
 import { schreiberModel } from '../src/map3d/bau/schreiber';
@@ -98,6 +105,8 @@ describe('Gebäude mit zwei Detailstufen (?bau=1)', () => {
     ['Seilerei', seilereiModel, 5, 10000], ['Gerberei', gerbereiModel, 4.5, 9000], ['Fischer', fischerModel, 8, 11000],
     // Der Palast ist das größte Haus der Karte und steht nur einmal: Obergrenze der Bauregeln (rund 20 000)
     ['Hauptgebäude Stufe 3', palastModel, 12, 20000], ['Schreiber', schreiberModel, 4, 8000], ['Stall', stallModel, 6, 12000], ['Scheune', scheuneModel, 6, 9000],
+    ['Schafhirte', schafhirteModel, 10, 14000], ['Viehweide', viehweideModel, 10, 14000], ['Ochsenzucht', ochsenzuchtModel, 10, 14000],
+    ['Hühnerhof', huehnerhofModel, 6, 9000], ['Flachsfeld', flachsfeldModel, 10, 14000],
   ] as const)('%s: passt auf den Platz, von weitem leicht und gleich groß, ohne kaputte Punkte', (_name, make, size, limit) => {
     const k = kit(), near = make(k), far = make(k, true);
     expect(triangles(far)).toBeLessThan(limit);
@@ -115,6 +124,16 @@ describe('Gebäude mit zwei Detailstufen (?bau=1)', () => {
       expect(m.geometry.getAttribute('normal').array.every(Number.isFinite)).toBe(true);
     });
     for (const x of [a.min.x, a.max.x, a.min.z, a.max.z]) expect(Math.abs(x)).toBeLessThanOrEqual(size);
+  });
+
+  it.each(mapPlots.map((p) => [`${p.kind} ${p.w} × ${p.d} m`, p] as const))('Fläche %s: nah und fern gleich groß und leicht', (_name, p) => {
+    const k = kit(), near = plotModel(k, p.kind, p.w, p.d), far = plotModel(k, p.kind, p.w, p.d, true);
+    expect(triangles(far)).toBeLessThan(9000);
+    expect(triangles(near)).toBeGreaterThan(triangles(far) * 4);
+    expect(triangles(near)).toBeLessThan(150000);
+    const a = new THREE.Box3().setFromObject(near), b = new THREE.Box3().setFromObject(far);
+    for (const key of ['x', 'y', 'z'] as const) { expect(Math.abs(a.min[key] - b.min[key])).toBeLessThan(0.3); expect(Math.abs(a.max[key] - b.max[key])).toBeLessThan(0.3); }
+    for (const g of [near, far]) g.traverse((o) => { const m = o as THREE.Mesh; if (m.isMesh) expect(m.geometry.getAttribute('position').array.every(Number.isFinite)).toBe(true); });
   });
 
   it('Kraftwerk: Die Fern-Fassung ist viel leichter, aber gleich groß', () => {

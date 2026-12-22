@@ -6,7 +6,7 @@ import { MapControls } from 'three/examples/jsm/controls/MapControls.js';
 import { content } from '../data';
 import {
   kiModelId, mapLandscape, mapRings, mapSectors, mapSlots, mapWalls, riverDistance, roadDistance,
-  type FillStage, type MapModel, type MapRingId,
+  type FillStage, type MapModel, type MapRingId, plotsAt,
 } from '../data/map';
 import { ages } from '../data/ages';
 import { Game } from '../engine/game';
@@ -32,6 +32,7 @@ import { mergeStatic } from './merge';
 import { buildLowPowerLodBatch, KiModels, type KiDetail, type KiRequest } from './ki';
 import { digLandHoles } from './boden';
 import { BAU_PROBE_SPECS, EARTH_YARDS, MEADOWS, buildBauSlot, hasBauSlot, initBauSystem, type BauSystem } from './bau';
+import { buildPlot } from './bau/flur';
 import { buildHolzturm } from './bau/holzturm';
 import { buildPalisade } from './bau/palisade';
 import './map.css';
@@ -366,6 +367,19 @@ function render(rawLayout: MapLayout) {
       world.add(obj);
     }
     pick(p.x, p.z, s.def.size, 6, { slot: s });
+  }
+
+  // Äcker und Koppeln, die mit den Epochen zu Feld und Pferch dazukommen (nach den Plätzen: `focusSlot` nimmt den ersten Treffer, das Gebäude)
+  if (bauMode && bauSys) for (const plot of plotsAt(layout.age)) {
+    const s = layout.slots.find((q) => q.def.id === plot.slot);
+    if (s?.status !== 'built') continue;
+    const p = polar(plot.angle, plot.radius), obj = buildPlot(bauSys.kit, daylight, anims, plot);
+    obj.position.set(p.x, groundY(p.x, p.z), p.z);
+    obj.rotation.y = (-plot.angle * Math.PI) / 180; // Vorderseite zur Stadt
+    world.add(obj);
+    const area = pick(p.x, p.z, Math.SQRT1_2, 1.5, { slot: s });
+    area.rotation.y = obj.rotation.y;
+    area.scale.set(plot.w * 0.72, 1, plot.d * 0.72);
   }
 
   if (layout.land.ley) {

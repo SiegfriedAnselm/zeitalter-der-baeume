@@ -13,7 +13,7 @@ import * as THREE from 'three';
 import { Sky } from 'three/examples/jsm/objects/Sky.js';
 import {
   GATE_HALF, mapLandscape, mapRings, mapSlots, mapWalls, polar, riverDistance, roadDistance,
-  type WallMaterial,
+  type WallMaterial, mapPlots, plotLocal,
 } from '../data/map';
 import { sunTimes } from '../ui/daylight';
 import { cutLandHoles, landUniforms } from './boden';
@@ -172,6 +172,12 @@ function waveMask(x: number, z: number, d: number, rd: number): number {
       if (dist <= s.flat) return 0;
       mask = Math.min(mask, (dist - s.flat) / 3.2);
     }
+  }
+  // Äcker und Koppeln liegen eben
+  for (const p of mapPlots) {
+    const l = plotLocal(p, x, z), out = Math.hypot(Math.max(0, Math.abs(l.x) - p.w / 2), Math.max(0, Math.abs(l.z) - p.d / 2)) - TERRAIN_CELL;
+    if (out <= 0) return 0;
+    mask = Math.min(mask, out / 3.2);
   }
   return mask;
 }

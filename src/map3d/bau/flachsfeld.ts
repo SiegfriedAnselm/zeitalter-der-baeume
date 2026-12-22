@@ -20,7 +20,7 @@ const { lerp, smoothstep } = THREE.MathUtils;
 
 const R = 9.85, rim = pastureRim(9.55, 0.15), GATE = 0.05, GW = 0.14;
 const HUT = v3(5.7, 0, 0.7), PIT = v3(-4.7, 0, 4.5), BOWL = v3(2.55, 0, 6.6), FLAG = v3(-2.4, 0, 7.6);
-const STEM = [0x74a050, 0x86ae58, 0x689448], BLOSSOM = [0x5f7ff0, 0x7393fa, 0x4f6ce2, 0x8aa6ff], DRY = [0xe8c878, 0xdab862, 0xf2d68e], POD = [0xc89850, 0xdcae62, 0xb8863e];
+const STEM = [0x74a050, 0x86ae58, 0x689448], BLOSSOM = [0x6478dc, 0x7a8eea, 0x5568c8, 0x94a6f2], DRY = [0xe8c878, 0xdab862, 0xf2d68e], POD = [0xc89850, 0xdcae62, 0xb8863e];
 
 // ── Aufteilung ──────────────────────────────────────
 const inner = (x: number, z: number) => rim(Math.atan2(x, z)) - 0.55 - Math.hypot(x, z);
@@ -123,7 +123,7 @@ function buildHut(t: UrzeitBuilder, m: BronzeMaterials, x: Ctx) {
 
 const LINES = [v3(6.75, 0, 4.35), v3(4.45, 0, 7.0)];
 const SPEC: BronzeYard = {
-  key: 'flachsfeld', distance: 66,
+  key: 'flachsfeld', distance: 56,
   fill: (t, m, x) => {
     buildSoil(t, x);
     flax(t, [-9, -9.2, 2, 0.7], bloom, 78, 90000);
