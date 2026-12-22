@@ -10,7 +10,7 @@ import { daubDots, daubStripe, daubWall, jung, lashing, log, POLE, pot, SPLIT, s
 import { hash01, type BauKit } from './kit';
 import { banner, flicker, torch, torchFlames } from './krieger';
 import { torchGlow } from './lager';
-import { haystack, litter, trough, WATER } from './landbau';
+import { hayRack, haystack, litter, trough, WATER } from './landbau';
 import { bush, leafTree, tracks } from './natur';
 import { frame, pick, pol, range, shade, soft, TAU, v3 } from './teile';
 import { basket, BONE, boulder, dressYard, hide, OCHRE, overLog, pouch, seat, STRAW, UrzeitBuilder, urzeitMaterials, yard } from './urzeit';
@@ -117,24 +117,6 @@ function buildStable(t: UrzeitBuilder, x: Ctx) {
 }
 
 // ── Futterstellen und Kletterfelsen ─────────────────
-
-/** Heuraufe: V aus Sprossen, darin Heu. */
-function hayRack(t: UrzeitBuilder, x: Ctx, local: THREE.Matrix4, L: number, seed: number) {
-  const { b, m, hi } = t, HAYS = [0xd8b86c, 0xc0a65e, 0xe8cc84, 0xb09c58];
-  b.within(local, () => {
-    for (const s of [-1, 1]) {
-      for (const f of [-1, 1]) log(x, v3(s * L * 0.5, -0.04, f * 0.36), v3(s * L * 0.5, 1.32, -f * 0.4), 0.052, 0.045, POLE, seed + s + f * 3, 0.012);
-      lashing(x, v3(s * L * 0.5, 0.62, 0), v3(1, 0, 0), 0.085, seed + 9 + s, 5);
-      log(x, v3(-L * 0.56, 1.24, s * 0.4), v3(L * 0.56, 1.24, s * 0.4), 0.045, 0.04, POLE, seed + 12 + s, 0.01, 'both');
-      const n = hi ? Math.round(L / 0.17) : 5;
-      for (let i = 0; i <= n; i++) log(x, v3(lerp(-L / 2, L / 2, i / n), 0.6, s * 0.02), v3(lerp(-L / 2, L / 2, i / n), 1.26, s * 0.4), 0.02, 0.018, POLE, seed + 20 + i + s * 50, 0.01, 'none');
-    }
-    log(x, v3(-L * 0.56, 0.6, 0), v3(L * 0.56, 0.6, 0), 0.05, 0.045, POLE, seed + 15, 0.01, 'both');
-    const prof = [[0.03, 0.66], [0.3, 1.12], [0.36, 1.32], [0.22, 1.5], [0, 1.55], [-0.22, 1.5], [-0.36, 1.32], [-0.3, 1.12], [-0.03, 0.66]];
-    b.grid(m.straw, range(-L * 0.47, L * 0.47, hi ? 14 : 2), range(0, 8, 8).reverse(), (px, k) => { const e = 1 - 0.35 * Math.pow(Math.abs(px) / (L * 0.47), 4), j = hi ? (hash01(Math.round(px * 9) + k * 7) - 0.5) * 0.07 : 0; return { p: v3(px, 0.66 + (prof[k][1] - 0.66) * e + j, prof[k][0] * e), uv: [px * 1.3, k * 0.16], c: pick(HAYS, Math.floor(px * 5) + k * 9) }; });
-    if (hi) for (let i = 0; i < 700; i++) { const s = seed + 100 + i * 4, a = lerp(-1.5, 1.5, hash01(s)), px = lerp(-L * 0.48, L * 0.48, hash01(s + 1)), p = v3(px, 1.2 + 0.32 * Math.cos(a), 0.36 * Math.sin(a)), d = v3(hash01(s + 2) - 0.5, (hash01(s + 3) - 0.6) * 1.2, Math.sin(a) * 0.9).normalize(); stalk(x, p, p.clone().addScaledVector(d, 0.16 + hash01(s) * 0.2), v3(1, 0, 0), v3(0, Math.cos(a), Math.sin(a)), 0.013, pick(HAYS, s), 0.85, 1.15); }
-  });
-}
 
 function buildRocks(t: UrzeitBuilder, x: Ctx) {
   const { b, m, hi } = t;

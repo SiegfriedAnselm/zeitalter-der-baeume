@@ -453,6 +453,7 @@ export function updateSplatMask(
   layout: MapLayout,
   bauYardSlots?: ReadonlySet<string>,
   earthYards?: ReadonlySet<string>,
+  meadows?: ReadonlySet<string>,
 ): void {
   const key = splatKey(layout, bauYardSlots);
   if (splatDone.get(assets) === key) return;
@@ -658,6 +659,9 @@ export function updateSplatMask(
         radial(dCtx, p.x, p.z, outerR * 0.62, outerR * 1.06, 0.42);
         radial(sCtx, p.x, p.z, outerR * 0.56, outerR * 0.98, 0.22);
         radial(aCtx, p.x, p.z, s.def.size * 0.66, outerR * 1.02, 0.48);
+      } else if (bauYardSlots?.has(s.def.id) && meadows?.has(s.def.id)) {
+        // Weide: das Gras der Karte läuft durch, Trittspuren bringt das Modell selbst mit
+        radial(aCtx, p.x, p.z, s.def.size * 0.5, s.def.size * 1.08, 0.1);
       } else if (bauYardSlots?.has(s.def.id) && earthYards?.has(s.def.id)) {
         // Gebäude mit eigenem Erdhof: ringsum unregelmäßig abgetreten, damit der Hof ohne Kreiskante ins Gras übergeht
         const R = s.def.size + (s.def.free ?? 0) * 0.6;

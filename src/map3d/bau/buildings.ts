@@ -83,6 +83,11 @@ export type BauBuildingId =
   | 'sammelplatz'
   | 'steinsammler'
   | 'schilfsammler'
+  | 'schafhirte'
+  | 'viehweide'
+  | 'ochsenzucht'
+  | 'huehnerhof'
+  | 'flachsfeld'
   | 'windmuehle'
   | 'toepferei'
   | 'fusionsreaktor'
@@ -111,6 +116,8 @@ export interface BauProbeSpec {
   ownStock?: boolean;
   /** True = eigener Hof aus Erde (`soil`): Das Gelände der Karte wird rundherum unregelmäßig mit abgetreten. */
   earthYard?: boolean;
+  /** True = Weide oder Feld, das direkt im Gras der Karte liegt: kein brauner Ring rundherum. */
+  meadow?: boolean;
   /** Optionaler eigenständiger Platz/Vorhof im freien Ring (`free`), unabhängig vom Gebäude skaliert. */
   buildPlaza?: (kit: BauKit, ctx: BauPlazaContext, daylight: DaylightState, anims: Anim[]) => THREE.Group;
   /** True = Modell wird direkt in echten Weltmetern gebaut (nicht auf `size * levelScale` aufgeblasen, nur auf ≤ `size` gekappt). */
@@ -3394,3 +3401,5 @@ export const BAU_PROBE_SPECS: Record<string, BauProbeSpec> = {
 
 /** Plätze, deren Gebäude einen Hof aus Erde mitbringen. */
 export const EARTH_YARDS: ReadonlySet<string> = new Set(Object.keys(BAU_PROBE_SPECS).filter((id) => BAU_PROBE_SPECS[id].earthYard));
+/** Plätze, die ohne Übergang im Gras liegen. */
+export const MEADOWS: ReadonlySet<string> = new Set(Object.keys(BAU_PROBE_SPECS).filter((id) => BAU_PROBE_SPECS[id].meadow));

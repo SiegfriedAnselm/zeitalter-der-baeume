@@ -117,7 +117,7 @@ function buildFront(t: UrzeitBuilder, m: BronzeMaterials) {
 }
 
 /** Praller Wollsack mit zugebundenem Hals; Ursprung = Mitte unten, liegt mit `turn` auf der Seite. */
-function woolSack(t: UrzeitBuilder, r: number, h: number, seed: number) {
+export function woolSack(t: UrzeitBuilder, r: number, h: number, seed: number) {
   const { b, m, hi } = t, c = shade(WOOL[Math.floor(hash01(seed) * 4)], seed, 0.04);
   b.blob(m.hide, v3(0, h * 0.42, 0), r, h * 0.44, r, c, seed, 0.78, 0.05, hi ? 14 : 5, hi ? 9 : 2);
   if (!hi) return;
