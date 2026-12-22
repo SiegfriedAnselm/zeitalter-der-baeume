@@ -21,6 +21,9 @@ import { lagerhausModel } from '../src/map3d/bau/lagerhaus';
 import { langhausModel } from '../src/map3d/bau/langhaus';
 import { manaquelleModel } from '../src/map3d/bau/manaquelle';
 import { pferchModel } from '../src/map3d/bau/pferch';
+import { brennofenModel } from '../src/map3d/bau/brennofen';
+import { koehlereiModel } from '../src/map3d/bau/koehlerei';
+import { steinofenModel } from '../src/map3d/bau/steinofen';
 import { brunnenModel } from '../src/map3d/bau/brunnen';
 import { lehmgrubeModel } from '../src/map3d/bau/lehmgrube';
 import { steinbruchModel } from '../src/map3d/bau/steinbruch';
@@ -80,6 +83,7 @@ describe('Gebäude mit zwei Detailstufen (?bau=1)', () => {
     ['Hauptgebäude Stufe 2', langhausModel, 12, 14000], ['Ahnenfeuer', ahnenfeuerModel, 3, 5000], ['Heilerhütte', heilerhuetteModel, 5, 8000], ['Lagerhaus', lagerhausModel, 6, 8000],
     ['Förster', forsthausModel, 9, 14000], ['Feld', feldModel, 10, 14000], ['Pferch', pferchModel, 11, 14000],
     ['Steinbruch', steinbruchModel, 11.5, 14000], ['Lehmgrube', lehmgrubeModel, 9.5, 14000], ['Steinmetz', steinmetzModel, 4.5, 12000], ['Brunnen', brunnenModel, 2.8, 8000],
+    ['Köhlerei', koehlereiModel, 4.5, 12000], ['Brennofen', brennofenModel, 4.5, 12000], ['Steinofen', steinofenModel, 3, 8000],
   ] as const)('%s: passt auf den Platz, von weitem leicht und gleich groß, ohne kaputte Punkte', (_name, make, size, limit) => {
     const k = kit(), near = make(k), far = make(k, true);
     expect(triangles(far)).toBeLessThan(limit);

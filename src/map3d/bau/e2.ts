@@ -1,16 +1,19 @@
 // Epoche 2 (Jungsteinzeit): Tabelle der Gebäude im Code. Gemeinsame Teile stehen in `jungstein.ts` (Lehmputz, gestuftes Strohdach,
-// Flechtzaun, bemalte Gefäße) und `landbau.ts` (Getreide, Furchen, Heu, Tröge) und `fels.ts` (Blöcke, Leitern, Reliefs); Hauptgebäude Stufe 2 = `langhaus.ts` (über `buildHalle`), sein Baum = `ahnenbaum.ts`.
+// Flechtzaun, bemalte Gefäße), `landbau.ts` (Getreide, Furchen, Heu, Tröge), `fels.ts` (Blöcke, Leitern, Reliefs) und `ofen.ts` (Ofenmund, Ziegel, Holzkohle, Feuer); Hauptgebäude Stufe 2 = `langhaus.ts` (über `buildHalle`), sein Baum = `ahnenbaum.ts`.
 import { buildAhnenfeuer } from './ahnenfeuer';
+import { buildBrennofen } from './brennofen';
 import { buildBrunnen } from './brunnen';
 import type { BauProbeSpec } from './buildings';
 import { buildFeld } from './feld';
 import { buildForsthaus } from './forsthaus';
 import { buildHeilerhuette } from './heilerhuette';
+import { buildKoehlerei } from './koehlerei';
 import { buildLagerhaus } from './lagerhaus';
 import { buildLehmgrube } from './lehmgrube';
 import { buildPferch } from './pferch';
 import { buildSteinbruch } from './steinbruch';
 import { buildSteinmetz } from './steinmetz';
+import { buildSteinofen } from './steinofen';
 
 export const E2_BAU_SPECS: Record<string, BauProbeSpec> = {
   k_ancestor: { id: 'ahnenfeuer', slotId: 'k_ancestor', age: 2, build: buildAhnenfeuer, earthYard: true },
@@ -23,4 +26,7 @@ export const E2_BAU_SPECS: Record<string, BauProbeSpec> = {
   r_clay: { id: 'lehmgrube', slotId: 'r_clay', age: 2, build: buildLehmgrube, earthYard: true },
   s_mason: { id: 'steinmetz', slotId: 's_mason', age: 2, build: buildSteinmetz, earthYard: true },
   s_well: { id: 'brunnen', slotId: 's_well', age: 2, build: buildBrunnen, earthYard: true },
+  s_charcoal: { id: 'koehlerei', slotId: 's_charcoal', age: 2, build: buildKoehlerei, earthYard: true },
+  s_brickkiln: { id: 'brennofen', slotId: 's_brickkiln', age: 2, build: buildBrennofen, earthYard: true },
+  s_oven: { id: 'steinofen', slotId: 's_oven', age: 2, build: buildSteinofen, earthYard: true },
 };

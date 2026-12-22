@@ -478,7 +478,7 @@ export function stroke(t: UrzeitBuilder, pts: V[], nrm: (p: V, i: number) => V, 
 }
 
 /** Höhlenmalerei: Strichfiguren in Einheiten von rund 1 (x nach rechts, y nach oben). */
-export const MOTIFS: Record<'stag' | 'aurochs' | 'hunter' | 'sun' | 'spiral' | 'hand' | 'zigzag' | 'axe' | 'logs' | 'stones' | 'reeds' | 'spears' | 'fish' | 'berries' | 'jar' | 'leaf' | 'tree' | 'grain' | 'goat' | 'blocks' | 'spade' | 'chisel' | 'drops' | 'fox', Array<{ w: number; p: Array<[number, number]> }>> = (() => {
+export const MOTIFS: Record<'stag' | 'aurochs' | 'hunter' | 'sun' | 'spiral' | 'hand' | 'zigzag' | 'axe' | 'logs' | 'stones' | 'reeds' | 'spears' | 'fish' | 'berries' | 'jar' | 'leaf' | 'tree' | 'grain' | 'goat' | 'blocks' | 'spade' | 'chisel' | 'drops' | 'fox' | 'flame' | 'bricks' | 'bread', Array<{ w: number; p: Array<[number, number]> }>> = (() => {
   const arc = (x: number, y: number, r: number, a0: number, a1: number, n: number, grow = 0) => range(a0, a1, n).map((a, i): [number, number] => [x + Math.cos(a) * (r + grow * i), y + Math.sin(a) * (r + grow * i)]);
   return {
     stag: [
@@ -525,6 +525,15 @@ export const MOTIFS: Record<'stag' | 'aurochs' | 'hunter' | 'sun' | 'spiral' | '
       { w: 0.2, p: [[-0.24, 0.0], [0.0, 0.04], [0.2, 0.05]] }, { w: 0.13, p: [[0.2, 0.09], [0.34, 0.2]] }, { w: 0.1, p: [[0.3, 0.22], [0.52, 0.13]] }, { w: 0.05, p: [[0.3, 0.24], [0.27, 0.38]] }, { w: 0.05, p: [[0.36, 0.25], [0.37, 0.38]] },
       ...[[-0.28, -0.4], [-0.18, -0.24], [0.1, 0.02], [0.2, 0.26]].map(([a, b]) => ({ w: 0.045, p: [[a, -0.04], [(a + b) / 2 + 0.03, -0.22], [b, -0.42]] as Array<[number, number]> })),
       { w: 0.12, p: [[-0.28, 0.04], [-0.44, 0.16], [-0.5, 0.36]] }, { w: 0.06, p: [[-0.5, 0.36], [-0.47, 0.48]] },
+    ],
+    flame: [
+      { w: 0.075, p: [[0.02, 0.56], [0.1, 0.3], [0.3, 0.06], [0.33, -0.2], [0.2, -0.42], [0, -0.48], [-0.2, -0.42], [-0.33, -0.2], [-0.28, 0.06], [-0.16, 0.2], [-0.12, 0.06], [-0.04, 0.3], [0.02, 0.56]] },
+      { w: 0.13, p: [[0.02, 0.0], [0.09, -0.16], [0.02, -0.32], [-0.07, -0.18], [0.02, 0.0]] },
+    ],
+    bricks: [[-0.24, -0.34], [0.24, -0.34], [-0.48, -0.1], [0, -0.1], [0.48, -0.1], [-0.24, 0.14], [0.24, 0.14], [0, 0.38]].map(([x, y]) => ({ w: 0.17, p: [[x - 0.13, y], [x + 0.13, y]] as Array<[number, number]> })),
+    bread: [
+      { w: 0.07, p: arc(0, 0, 0.42, 0, TAU, 22) }, { w: 0.05, p: [[-0.26, -0.26], [0.26, 0.26]] }, { w: 0.05, p: [[0.26, -0.26], [-0.26, 0.26]] },
+      ...[[0, 0.24], [0, -0.24], [0.24, 0], [-0.24, 0]].map(([x, y]) => ({ w: 0.09, p: arc(x, y, 0.025, 0, TAU, 8) })),
     ],
     zigzag: [{ w: 0.05, p: range(0, 12, 12).map((i): [number, number] => [-0.6 + i * 0.1, i % 2 ? 0.07 : -0.07]) }],
   };

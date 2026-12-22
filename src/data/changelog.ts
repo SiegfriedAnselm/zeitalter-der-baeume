@@ -12,6 +12,16 @@ export interface ChangelogEntry {
 
 export const changelog: ChangelogEntry[] = [
   {
+    version: '0.14.37',
+    date: '22.12.2026',
+    title: 'Köhlerei, Brennofen und Steinofen',
+    points: [
+      'In der Köhlerei raucht ein großer Erdmeiler, daneben wird schon der nächste aufgeschichtet. Im Brennofen glüht das Feuer für die Ziegel, neue Lehmziegel trocknen unter dem Strohdach.',
+      'Am Steinofen backen Fladenbrote, auf dem Backtisch liegt der nächste Teig. Nachts leuchtet die Glut in allen drei Öfen.',
+      'Du siehst sie, wenn in den Einstellungen „Gebäude auf der Karte“ auf „Neu (Probe)“ steht. Dein Spielstand bleibt erhalten.',
+    ],
+  },
+  {
     version: '0.14.36',
     date: '22.12.2026',
     title: 'Steinbruch, Lehmgrube, Steinmetz und Brunnen',
