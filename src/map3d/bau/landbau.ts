@@ -57,8 +57,8 @@ export function crop(t: UrzeitBuilder, box: [number, number, number, number], in
   const tone = (list: number[], x: number, z: number, s: number) => shade(list[Math.floor(hash01(s) * list.length)], s, 0.12).multiplyScalar(0.92 + 0.18 * soft(x * 0.7 + 60, z * 0.7 + 60, 512));
   const step = hi ? 0.3 : 0.75, dense = hi ? 0.5 : 0.97, xs = range(x0, x1, Math.ceil((x1 - x0) / step)), zs = range(z1, z0, Math.ceil((z1 - z0) / step));
   b.grid(mat, xs, zs, (x, z) => {
-    const d = inside(x, z), k = hi ? smoothstep(d, 0.12, 0.6) : smoothstep(d, -0.05, 0.4), s = Math.round(x * 40) * 3 + Math.round(z * 40) * 7;
-    return { p: v3(x, tall(x, z) * dense * k * (hi ? 1 : 0.9 + 0.2 * hash01(s)), z), uv: [0, k * dense], c: tone(hi ? o.stem : ears ? o.ear : o.stem, x, z, s).multiplyScalar(hi ? 0.13 + 0.09 * hash01(s) : 0.62 + 0.42 * k) };
+    const d = inside(x, z), k = hi ? smoothstep(d, 0.3, 0.95) : smoothstep(d, -0.05, 0.4), s = Math.round(x * 40) * 3 + Math.round(z * 40) * 7;
+    return { p: v3(x, tall(x, z) * dense * k * (hi ? 1 : 0.9 + 0.2 * hash01(s)), z), uv: [0, k * dense], c: tone(hi ? o.stem : ears ? o.ear : o.stem, x, z, s).multiplyScalar(hi ? lerp(0.05, 0.31 + 0.12 * hash01(s), k * k) : 0.58 + 0.3 * k) };
   }, { skip: (x, z) => inside(x, z) < -step * 0.45 });
   const put = (p: V, n: V, k: number, c: THREE.Color, s: number) => b.vertex(mat, p, n, 0, k, c, s);
   const rows = Math.round((x1 - x0) / row), per = o.density * row * (hi ? 1 : 0.075), n = Math.round((z1 - z0) * per);
@@ -66,7 +66,7 @@ export function crop(t: UrzeitBuilder, box: [number, number, number, number], in
     const s = o.seed + i * 1013 + j * 7, x = x0 + (i + (hash01(s) - 0.5) * (hi ? 0.6 : 1)) * row, z = z0 + ((j + hash01(s + 1)) / n) * (z1 - z0);
     const edge = inside(x, z);
     // am Rand dicht an dicht, innen lockerer: dort sieht man nur die Ähren
-    if (edge < 0.02 || (hi && edge > 0.7 && j % 3 === 0)) continue;
+    if (edge < 0.02 || (hi && hash01(s + 9) < 0.34 * smoothstep(edge, 0.4, 1.8))) continue;
     const H = tall(x, z) * (0.86 + hash01(s + 2) * 0.26), a = hash01(s + 3) * TAU, f = v3(Math.sin(a), 0, Math.cos(a)), side = v3(f.z, 0, -f.x), lean = H * (0.05 + hash01(s + 4) * 0.12), base = v3(x, 0, z), top = base.clone().addScaledVector(f, lean).setY(H);
     const sc = tone(o.stem, x, z, s + 5), ec = tone(o.ear, x, z, s + 6), nn = up.clone().addScaledVector(f, 0.5).normalize(), w = hi ? 0.012 : 0.09;
     if (!hi) {
@@ -116,7 +116,7 @@ export function stook(t: UrzeitBuilder, at: V, ry: number, n: number, seed: numb
 
 /** Heuhaufen um eine Stange: unten schmal, bauchig, oben spitz, mit herausstehenden Halmen. */
 export function haystack(t: UrzeitBuilder, x: Ctx, at: V, R: number, H: number, seed: number) {
-  const { b, m, hi } = t, HAY = [0xd9c070, 0xcdb866, 0xe8cf82, 0xb9b05e], prof: Array<[number, number]> = [[0.8, 0], [0.96, 0.12], [1, 0.28], [0.93, 0.45], [0.74, 0.63], [0.47, 0.8], [0.2, 0.93], [0.03, 1]];
+  const { b, m, hi } = t, HAY = [0xe2c27a, 0xd2b06c, 0xf0d48e, 0xc0a866], prof: Array<[number, number]> = [[0.8, 0], [0.96, 0.12], [1, 0.28], [0.93, 0.45], [0.74, 0.63], [0.47, 0.8], [0.2, 0.93], [0.03, 1]];
   const rad = (k: number) => { const q = Math.min(0.9999, k) * 7, i = Math.floor(q); return lerp(prof[i][0], prof[i + 1][0], q - i) * R; }, y = (k: number) => { const q = Math.min(0.9999, k) * 7, i = Math.floor(q); return lerp(prof[i][1], prof[i + 1][1], q - i) * H; };
   b.within(frame(at), () => {
     b.grid(m.straw, range(0, TAU, hi ? 30 : 9), range(0, 1, hi ? 16 : 5), (a, k) => { const r = rad(k) * (1 + (soft(Math.sin(a) * 2 + 20, Math.cos(a) * 2 + 20 + k * 4, seed) - 0.5) * 0.14); return { p: pol(a, r, y(k)), uv: [a * R * 0.5, k * H * 0.6], c: pick(HAY, Math.floor(a * 3) + Math.floor(k * 8) * 7 + seed), s: 0.76 + 0.28 * smoothstep(k, 0, 0.35) }; }, { closed: true });
@@ -144,7 +144,7 @@ export function litter(t: UrzeitBuilder, x: Ctx, n: number, spot: (i: number) =>
 export const WATER = 0x5f7f80;
 let waterMaterial: THREE.MeshStandardMaterial | null = null;
 /** Ruhiges Wasser in Trögen, Krügen und Rinnen (von weitem trägt es das gemeinsame Material). */
-export const still = (t: UrzeitBuilder): THREE.Material => (t.hi ? (waterMaterial ??= new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.12, metalness: 0.1, envMapIntensity: 1 })) : t.m.stone);
+export const still = (t: UrzeitBuilder): THREE.Material => (t.hi ? (waterMaterial ??= new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.65, metalness: 0, envMapIntensity: 0.5 })) : t.m.stone);
 /** Trog aus einem halben, ausgehöhlten Stamm entlang X; `fill` = Farbe des Inhalts (`WATER` glänzt), `feet` = Stützhölzer. Unterseite bei y = 0. */
 export function trough(t: UrzeitBuilder, len: number, r: number, seed: number, fill?: number, level = 0.72, feet = true) {
   const { b, m, hi } = t, L = len / 2, seg = hi ? 12 : 4, bark = shade(0xb98a62, seed, 0.08), inner = shade(0xe2b67e, seed, 0.08);

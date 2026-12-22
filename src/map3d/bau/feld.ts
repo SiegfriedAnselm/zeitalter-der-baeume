@@ -17,17 +17,19 @@ import { basket, boulder, dressYard, flatStone, OCHRE, peeled, pouch, STRAW, Urz
 
 const { lerp, smoothstep } = THREE.MathUtils;
 
-const R = 9.9, FENCE = 9.3;
-const rim = (a: number) => 9.55 + 0.12 * Math.sin(a * 5 + 1) + (soft(Math.cos(a) * 5 + 10, Math.sin(a) * 5 + 10, 521) - 0.5) * 0.5;
+const R = 9.9;
+/** Umriss des Felds: ein Viereck mit runden Ecken, von Hand abgesteckt. */
+const fence = (a: number) => 8.9 - 0.58 * Math.cos(a * 4 + 0.2) + 0.1 * Math.sin(a * 3 + 1);
+const rim = (a: number) => fence(a) + 0.15 + (soft(Math.cos(a) * 5 + 10, Math.sin(a) * 5 + 10, 521) - 0.5) * 0.5;
 const GATE = 0.32, GATE_W = 0.13; // Winkel und halbe Öffnung des Tors
 const STORE = v3(5.5, 0, -1.2), YARD = { x: 5.0, z: 1.15 };
-const TORCHES = [pol(GATE - 0.19, 8.95, 0), pol(GATE + 0.19, 8.95, 0)], FLAG = v3(3.05, 0, 3.7);
+const TORCHES = [-0.19, 0.19].map((d) => pol(GATE + d, fence(GATE + d) - 0.35, 0)), FLAG = v3(3.05, 0, 3.7);
 const CROW = v3(-3.4, 0, -3.4), POST = 1.15;
 
 const GOLD = [0xf2c04e, 0xe8ae3e, 0xf8d06a, 0xdca03a], EAR = [0xffd468, 0xf6bf4c, 0xffe08a, 0xeeb046], GREEN = [0x8fb048, 0x7ba23e, 0xa3bf58];
 
 // ── Aufteilung ──────────────────────────────────────
-const round = (x: number, z: number) => FENCE - 0.45 - Math.hypot(x, z);
+const round = (x: number, z: number) => fence(Math.atan2(x, z)) - 0.45 - Math.hypot(x, z);
 const wobble = (x: number, z: number, n: number) => (soft(x * 0.9 + 30, z * 0.9 + 30, n) - 0.5) * 0.35;
 /** Abstand zum Dreschplatz und zum Weg vom Tor dorthin. */
 const work = (x: number, z: number) => {
@@ -70,8 +72,8 @@ function buildSoil(t: UrzeitBuilder, x: Ctx) {
   for (const [j, z] of ridges(4.9, 8.9, 0.56).entries()) for (let i = 0; i < 62; i += hi ? 1 : 2) {
     const s = 64000 + j * 499 + i * 4, px = lerp(-8.1, 3.6, (i + 0.5) / 62), pz = z + (hash01(s + 1) - 0.5) * 0.06, k = 1 - smoothstep(px, -6, 2.6);
     if (sprout(px, pz) < 0.18 || k < 0.03) continue;
-    const h = lerp(0.09, 0.32, k), p = v3(px, 0.17, pz);
-    for (let e = 0; e < (hi ? 5 : 2); e++) { const a = s + e * 1.26, d = v3(Math.sin(a) * 0.45, 1, Math.cos(a) * 0.45).normalize(); if (hi) leaf(t, p, d, h * (0.75 + hash01(s + e) * 0.5), 0.035, pol(a, 0.6, 0.8).normalize(), shade(GREEN[e % 3], s + e, 0.14)); else t.blade(m.plant, p, d, h * 1.15, 0.13, v3(0, 1, 0.4), shade(GREEN[1], s, 0.1), 0.8, 1.1); }
+    const h = lerp(0.13, 0.42, k), p = v3(px, 0.17, pz);
+    for (let e = 0; e < (hi ? 5 : 2); e++) { const a = s + e * 1.26, d = v3(Math.sin(a) * 0.45, 1, Math.cos(a) * 0.45).normalize(); if (hi) leaf(t, p, d, h * (0.75 + hash01(s + e) * 0.5), 0.05, pol(a, 0.6, 0.8).normalize(), shade(GREEN[e % 3], s + e, 0.14)); else t.blade(m.plant, p, d, h * 1.15, 0.13, v3(0, 1, 0.4), shade(GREEN[1], s, 0.1), 0.8, 1.1); }
   }
   // Grabstock steckt am Ende der letzten Reihe, daneben der Saatkorb
   log(x, v3(2.3, 0.05, 5.6), v3(2.55, 1.45, 5.45), 0.03, 0.036, POLE, 64900, 0.01, 'both');
@@ -203,19 +205,19 @@ function buildWork(t: UrzeitBuilder, x: Ctx) {
 
 function buildBorder(t: UrzeitBuilder, x: Ctx) {
   // Feldsteinmauer vorn beiderseits des Tors, sonst Flechtzaun
-  const arc = (a0: number, a1: number) => (k: number) => pol(lerp(a0, a1, k), FENCE, 0), out = (a0: number, a1: number) => (k: number) => pol(lerp(a0, a1, k), 1, 0), side = (a0: number, a1: number) => (k: number) => out(a0, a1)(k);
+  const arc = (a0: number, a1: number) => (k: number) => { const a = lerp(a0, a1, k); return pol(a, fence(a), 0); }, out = (a0: number, a1: number) => (k: number) => pol(lerp(a0, a1, k), 1, 0), side = (a0: number, a1: number) => (k: number) => out(a0, a1)(k);
   const L0 = GATE - GATE_W, L1 = GATE + GATE_W;
-  dryWall(t, arc(-0.62, L0), side(-0.62, L0), (L0 + 0.62) * FENCE, (k) => 0.56 + 0.05 * Math.sin(k * 17), 0.42, 68000);
-  dryWall(t, arc(L1, 1.05), side(L1, 1.05), (1.05 - L1) * FENCE, (k) => 0.54 + 0.05 * Math.sin(k * 13), 0.42, 68500);
-  hurdle(x, arc(1.05, TAU - 0.62), (TAU - 1.67) * FENCE, 0.72, 69000);
+  dryWall(t, arc(-0.62, L0), side(-0.62, L0), (L0 + 0.62) * 8.9, (k) => 0.56 + 0.05 * Math.sin(k * 17), 0.42, 68000);
+  dryWall(t, arc(L1, 1.05), side(L1, 1.05), (1.05 - L1) * 8.9, (k) => 0.54 + 0.05 * Math.sin(k * 13), 0.42, 68500);
+  hurdle(x, arc(1.05, TAU - 0.62), (TAU - 1.67) * 8.9, 0.72, 69000);
   // Tor: zwei Pfosten mit Querbalken und Ährenbündeln
-  const ga = pol(L0, FENCE, 0), gb = pol(L1, FENCE, 0), d = gb.clone().sub(ga).normalize();
+  const ga = pol(L0, fence(L0), 0), gb = pol(L1, fence(L1), 0), d = gb.clone().sub(ga).normalize();
   for (const [i, p] of [ga, gb].entries()) { log(x, p.clone().setY(-0.05), p.clone().setY(2.55), 0.12, 0.1, POLE, 69200 + i, 0.012); if (t.hi) for (const y of [0.9, 1.05]) t.coil(p.clone().setY(y), v3(0, 1, 0), 0.115, 3, 0.018, y * 9); }
   log(x, ga.clone().addScaledVector(d, -0.45).setY(2.42), gb.clone().addScaledVector(d, 0.45).setY(2.46), 0.085, 0.075, POLE, 69210, 0.012, 'both');
   for (const p of [ga, gb]) lashing(x, p.clone().setY(2.44), d, 0.12, 69220 + p.x, 6);
   for (const [i, k] of [0.27, 0.73].entries()) t.b.within(frame(ga.clone().lerp(gb, k).setY(2.36), i, Math.PI), () => sheaf(t, 0.72, 0.1, 69230 + i * 40, { gold: true, plume: true, blades: 24, ties: [0.3] }));
-  for (const [i, [a, r]] of ([[-0.72, 9.0], [1.13, 9.05]] as const).entries()) boulder(t, pol(a, r, 0.18), 0.42, 0.36, 0.38, 69300 + i, { moss: 0.7 });
-  for (const [i, a] of [1.75, 2.6, 3.9, 4.75].entries()) bush(t, pol(a, 9.02, 0), 0.5, 0.62, 69400 + i * 50, { leaves: t.hi ? 260 : 0, fruit: i % 2 ? [0xd0303a] : undefined, fruits: 9 });
+  for (const [i, a] of ([-0.72, 1.13]).entries()) boulder(t, pol(a, fence(a) - 0.05, 0.18), 0.42, 0.36, 0.38, 69300 + i, { moss: 0.7 });
+  for (const [i, a] of [1.75, 2.6, 3.9, 4.75].entries()) bush(t, pol(a, fence(a) - 0.2, 0), 0.5, 0.62, 69400 + i * 50, { leaves: t.hi ? 260 : 0, fruit: i % 2 ? [0xd0303a] : undefined, fruits: 9 });
 }
 
 /** Eine Fassung des Felds; Umhang, Banner und Flammen sind eigene, bewegte Gruppen. */
@@ -234,7 +236,7 @@ export function feldModel(kit: BauKit, far = false): THREE.Group {
   buildBorder(t, x);
   log(x, FLAG.clone().setY(-0.05), FLAG.clone().setY(3.3), 0.075, 0.055, POLE, 69500, 0.01);
   TORCHES.forEach((p, i) => torch(t, p, 69510 + i * 5));
-  dressYard(t, R, rim, 110, 150, (px, z) => { const r = Math.hypot(px, z); return (r > FENCE + 0.15 && Math.abs(Math.atan2(px, z) - GATE) > 0.17) || (t.hi && work(px, z) < -0.2 && z > 3 && r < 8.5 && px < 7); });
+  dressYard(t, R, rim, 110, 150, (px, z) => { const r = Math.hypot(px, z); return (r > fence(Math.atan2(px, z)) + 0.1 && Math.abs(Math.atan2(px, z) - GATE) > 0.17) || (t.hi && work(px, z) < -0.2 && z > 3 && r < 8.5 && px < 7); });
   const wind = [m.soil, m.ember, x.m.ember], g = t.b.build(wind);
   g.traverse((o) => { const e = o as THREE.Mesh; if (e.isMesh && (e.material as THREE.Material).customProgramCacheKey?.() === 'crop-wind') e.castShadow = far; });
   const part = (name: string, at: V, fn: (q: UrzeitBuilder) => void, ry = 0) => { const q = new UrzeitBuilder(m, !far, far); fn(q); const o = q.b.build(); o.name = name; o.position.copy(at); o.rotation.y = ry; g.add(o); };

@@ -19,8 +19,10 @@ import { morsel } from './vorratsgrube';
 
 const { lerp, smoothstep } = THREE.MathUtils;
 
-const R = 8.9, FENCE = 8.45, PINE = 0x4f7f3c;
-const rim = (a: number) => 8.6 + 0.12 * Math.sin(a * 4 + 1) + (soft(Math.cos(a) * 5 + 10, Math.sin(a) * 5 + 10, 571) - 0.5) * 0.5;
+const R = 8.9, PINE = 0x4f7f3c;
+/** Umriss des Wildzauns, leicht unregelmäßig. */
+const fence = (a: number) => 8.2 + 0.22 * Math.sin(a * 3 + 0.5) + 0.12 * Math.sin(a * 5 + 2);
+const rim = (a: number) => fence(a) + 0.2 + (soft(Math.cos(a) * 5 + 10, Math.sin(a) * 5 + 10, 571) - 0.5) * 0.5;
 const HOUSE = v3(-3.75, 0, -3.35), HR = 2.15, EAVE = 2.75, WALL_H = 2.0, OAK = v3(3.75, 0, -4.0), DECK = 2.75;
 const FLAG = v3(-1.35, 0, 6.9), TORCHES = [v3(-1.05, 0, 7.75), v3(1.35, 0, 7.7)];
 const path = (x: number, z: number) => Math.abs(x - 0.25 - 0.35 * Math.sin(z * 0.5)) - 0.85;
@@ -83,7 +85,7 @@ function buildNursery(t: UrzeitBuilder, x: Ctx) {
     if (hi) for (const d of i === 1 ? [-0.05, 0.01] : [0]) for (const s of [-1, 1]) t.blade(m.stone, v3(px, 0.68 + d, z + 0.085), v3(s * 0.8, i === 1 ? -0.7 : 0.25, 0).normalize(), 0.1, i === 1 ? 0.045 : 0.09, v3(0, 0, 1), new THREE.Color(PINE), 1, 1);
   }
   // Reihen der Jungbäume, von vorn nach hinten älter
-  const inside = (px: number, z: number) => Math.min(FENCE - 0.5 - Math.hypot(px, z), path(px, z) - 0.25, z + 0.95, 6.1 - z);
+  const inside = (px: number, z: number) => Math.min(fence(Math.atan2(px, z)) - 0.4 - Math.hypot(px, z), path(px, z) - 0.25, z + 0.95, 6.1 - z);
   furrows(t, [1.2, -1.0, 8.1, 6.2], inside, 1.44, 0.2, 572, 0xb58c5e);
   for (const [j, z] of ridges(-1.0, 6.2, 1.44).entries()) {
     const age = 1 - j / 4, x0 = [1.9, 1.85, 1.6, 1.55, 1.75][j], n = [5, 6, 7, 7, 6][j], x1 = Math.min(7.5, Math.sqrt(Math.max(0, 7.35 * 7.35 - z * z)));
@@ -100,7 +102,7 @@ function buildNursery(t: UrzeitBuilder, x: Ctx) {
   }
   // Ausgewachsen: der Waldrand
   for (const [i, [a, r, h, w]] of ([[1.72, 7.35, 3.4, 1.05], [2.02, 7.5, 3.9, 1.1], [3.02, 7.35, 4.6, 1.3], [3.36, 7.5, 3.8, 1.15], [4.55, 7.55, 3.6, 1.05]] as const).entries()) fir(t, pol(a, r, 0), h, w, 73000 + i * 90);
-  leafTree(t, pol(4.95, 7.35, 0), 3.7, 1.15, 73600, { leaves: 900, tones: HAZEL_LEAF });
+  leafTree(t, pol(4.95, 7.35, 0), 3.7, 1.15, 73600, { leaves: 900, farLeaves: 90, tones: HAZEL_LEAF });
 }
 
 /** Junger Laubbaum mit dünnem Stamm. */
@@ -157,8 +159,8 @@ function buildHouse(t: UrzeitBuilder, x: Ctx) {
 // ── Alte Eiche mit Ausguck ──────────────────────────
 
 function buildOak(t: UrzeitBuilder, x: Ctx) {
-  const { b, m, hi } = t, H = 8.3, r = 1.55, N = 7;
-  leafTree(t, OAK, H, 2.95, 75000, { leaves: 4600, tones: LEAF });
+  const { b, m, hi } = t, H = hi ? 8.3 : 8.1, r = 1.55, N = 7;
+  leafTree(t, OAK, H, 2.95, 75000, { leaves: 4600, farLeaves: 420, tones: LEAF });
   b.within(frame(OAK, 0.35), () => {
     for (let i = 0; i < 9; i++) t.log(pol(i * 0.7, 0.3, 0.45), pol(i * 0.7 + 0.15, 1.05 + hash01(i) * 0.35, -0.04), 0.2, 0.06, { tint: bark(75010 + i), seed: 75010 + i, seg: 8, rings: 4 });
     // Streben und Boden
@@ -204,8 +206,8 @@ function buildYard(t: UrzeitBuilder, x: Ctx) {
   for (let i = 0; i < 15; i++) { const a = lerp(2.2, 5.1, hash01(i * 3 + 76)), p = pol(a, 7.0 + hash01(i * 3 + 77) * 1.1, 0); if (p.distanceTo(OAK) > 1.6 && p.distanceTo(HOUSE) > 3.1) fern(t, p, 0.5, 76400 + i * 5); }
   // Wildzaun, vorn offen
   const a0 = 0.24, a1 = TAU - 0.2;
-  hurdle(x, (k) => pol(lerp(a0, a1, k), FENCE, 0), (a1 - a0) * FENCE, 0.92, 77000);
-  for (const a of [a0, a1]) { const p = pol(a, FENCE, 0); log(x, p.clone().setY(-0.05), p.clone().setY(1.75), 0.11, 0.09, POLE, 77100 + a, 0.012); if (hi) t.coil(p.clone().setY(1.4), v3(0, 1, 0), 0.1, 5, 0.018, a); b.within(frame(p.clone().setY(1.72)), () => pot(x, 'kumpf', 'red', v3(0, 0, 0), 0.3, 77110 + a)); put(t, p.clone().setY(1.98), 0.5, 0, 77120 + Math.round(a)); }
+  hurdle(x, (k) => { const a = lerp(a0, a1, k); return pol(a, fence(a), 0); }, (a1 - a0) * 8.2, 0.92, 77000);
+  for (const a of [a0, a1]) { const p = pol(a, fence(a), 0); log(x, p.clone().setY(-0.05), p.clone().setY(1.75), 0.11, 0.09, POLE, 77100 + a, 0.012); if (hi) t.coil(p.clone().setY(1.4), v3(0, 1, 0), 0.1, 5, 0.018, a); b.within(frame(p.clone().setY(1.72)), () => pot(x, 'kumpf', 'red', v3(0, 0, 0), 0.3, 77110 + a)); put(t, p.clone().setY(1.98), 0.5, 0, 77120 + Math.round(a)); }
   log(x, FLAG.clone().setY(-0.05), FLAG.clone().setY(3.2), 0.075, 0.055, POLE, 77200, 0.01);
   TORCHES.forEach((p, i) => torch(t, p, 77210 + i * 5));
 }
@@ -222,7 +224,7 @@ export function forsthausModel(kit: BauKit, far = false): THREE.Group {
   buildHouse(t, x);
   buildOak(t, x);
   buildYard(t, x);
-  dressYard(t, R, rim, 90, 120, (px, z) => { const r = Math.hypot(px, z); return (r > FENCE + 0.12 && path(px, z) > 0) || (z < -5 && r < 8.2 && Math.hypot(px - HOUSE.x, z - HOUSE.z) > 3) || (path(px, z) < -0.2 && z > 1.4); });
+  dressYard(t, R, rim, 90, 120, (px, z) => { const r = Math.hypot(px, z); return (r > fence(Math.atan2(px, z)) + 0.1 && path(px, z) > 0) || (z < -5 && r < 8.2 && Math.hypot(px - HOUSE.x, z - HOUSE.z) > 3) || (path(px, z) < -0.2 && z > 1.4); });
   const g = t.b.build([m.soil, m.ember, x.m.ember]), q = new UrzeitBuilder(m, !far, far);
   banner(q, 0.85, 1.2, { ground: 0xf4e8cc, motif: 'tree', ink: PINE, trim: PINE }, 77300);
   const o = q.b.build();

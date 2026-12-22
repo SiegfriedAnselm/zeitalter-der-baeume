@@ -6,6 +6,8 @@ import { DetailModel } from '../src/map3d/bau/detail';
 import { ahnenfeuerModel } from '../src/map3d/bau/ahnenfeuer';
 import { bibliothekModel } from '../src/map3d/bau/bibliothek';
 import type { BauKit } from '../src/map3d/bau/kit';
+import { feldModel } from '../src/map3d/bau/feld';
+import { forsthausModel } from '../src/map3d/bau/forsthaus';
 import { hallModel } from '../src/map3d/bau/haeuptlingshalle';
 import { heilerhuetteModel } from '../src/map3d/bau/heilerhuette';
 import { holzfaellerplatzModel } from '../src/map3d/bau/holzfaellerplatz';
@@ -18,6 +20,7 @@ import { lagerfeuerModel } from '../src/map3d/bau/lagerfeuer';
 import { lagerhausModel } from '../src/map3d/bau/lagerhaus';
 import { langhausModel } from '../src/map3d/bau/langhaus';
 import { manaquelleModel } from '../src/map3d/bau/manaquelle';
+import { pferchModel } from '../src/map3d/bau/pferch';
 import { rathausModel } from '../src/map3d/bau/rathaus';
 import { sammelplatzModel } from '../src/map3d/bau/sammelplatz';
 import { schiesshausModel } from '../src/map3d/bau/schiesshaus';
@@ -71,6 +74,7 @@ describe('Gebäude mit zwei Detailstufen (?bau=1)', () => {
     ['Jagdgrund', jagdgrundModel, 10, 14000], ['Sammelplatz', sammelplatzModel, 8, 14000], ['Schilfsammler', schilfsammlerModel, 9, 9000],
     ['Hauptgebäude', hallModel, 12, 14000], ['Holzfällerplatz', holzfaellerplatzModel, 10, 14000],
     ['Hauptgebäude Stufe 2', langhausModel, 12, 14000], ['Ahnenfeuer', ahnenfeuerModel, 3, 5000], ['Heilerhütte', heilerhuetteModel, 5, 8000], ['Lagerhaus', lagerhausModel, 6, 8000],
+    ['Förster', forsthausModel, 9, 14000], ['Feld', feldModel, 10, 14000], ['Pferch', pferchModel, 7, 10000],
   ] as const)('%s: passt auf den Platz, von weitem leicht und gleich groß, ohne kaputte Punkte', (_name, make, size, limit) => {
     const k = kit(), near = make(k), far = make(k, true);
     expect(triangles(far)).toBeLessThan(limit);

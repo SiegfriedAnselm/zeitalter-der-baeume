@@ -33,6 +33,9 @@ import { buildWindmuehle } from './windmuehle';
 
 export type BauBuildingId =
   | 'ahnenfeuer'
+  | 'feld'
+  | 'forsthaus'
+  | 'pferch'
   | 'heilerhuette'
   | 'lagerhaus'
   | 'manaquelle'
