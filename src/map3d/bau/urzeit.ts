@@ -196,7 +196,7 @@ export class UrzeitBuilder {
   }
 
   /** Schlauch entlang einer Punktreihe (Seil, Horn, Rute); `ref` hält den Querschnitt ruhig. */
-  tube(mat: THREE.Material, pts: V[], r: number | ((t: number) => number), ref: V, tint: THREE.Color | ((t: number) => THREE.Color), o: { sides?: number; closed?: boolean; vScale?: number } = {}) {
+  tube(mat: THREE.Material, pts: V[], r: number | ((t: number) => number), ref: V, tint: THREE.Color | ((t: number) => THREE.Color), o: { sides?: number; closed?: boolean; vScale?: number; uScale?: number } = {}) {
     const n = pts.length, sides = o.sides ?? 4, total = o.closed ? n : n - 1;
     const len: number[] = [0];
     for (let i = 1; i <= total; i++) len.push(len[i - 1] + pts[i % n].distanceTo(pts[i - 1]));
@@ -206,7 +206,7 @@ export class UrzeitBuilder {
       const t = next.clone().sub(prev).normalize(), [x, z] = this.axes(t, ref), rr = typeof r === 'number' ? r : r(k / total);
       return {
         p: at.clone().addScaledVector(x, Math.sin(a) * rr).addScaledVector(z, Math.cos(a) * rr),
-        uv: [a / TAU, len[i] * (o.vScale ?? 9)], c: typeof tint === 'function' ? tint(k / total) : tint,
+        uv: [(a / TAU) * (o.uScale ?? 1), len[i] * (o.vScale ?? 9)], c: typeof tint === 'function' ? tint(k / total) : tint,
       };
     }, { closed: true });
   }

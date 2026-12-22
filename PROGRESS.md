@@ -1830,7 +1830,7 @@ Rest der Phase (Punkte 2, 3, 6); Gemini/Antigravity hat gebaut (2 Runden), Claud
 
 ## Phase 6.6 – Gebäude der Epochen 1–6 (ab 0.14.13, nur `?bau=1`, Spielstand bleibt v31)
 
-**Umstellung am 22.12.2026 (Spieler): Claude baut ab jetzt alle Gebäude, auch Geminis fertige noch einmal.** Reihenfolge, Gruppen, Qualität und Stand: `docs/GEBAEUDE-BAU.md`. Die 14 Gemini-Läufe enden nach Lauf 2, die Nachbesserung „1+2 nach“ entfällt. **Nächster Schritt:** die Urzeit-Gebäude aus Lauf 1 und 2 neu (Gruppen 1.1–1.5); 1.1 ist fertig (0.14.27), weiter mit 1.2. **Schalter seit 0.14.25:** Einstellungen → „Gebäude auf der Karte: Neu (Probe)“ (`newBuildings`, `wantsNewBuildings` in `src/map3d/link.ts`), weil die App auf dem Startbildschirm kein `?bau=1` kennt; `?bau=0/1` geht vor. Handy-Test: Töpferei und Holzturm (der Spieler ist in der Jungsteinzeit).
+**Umstellung am 22.12.2026 (Spieler): Claude baut ab jetzt alle Gebäude, auch Geminis fertige noch einmal.** Reihenfolge, Gruppen, Qualität und Stand: `docs/GEBAEUDE-BAU.md`. Die 14 Gemini-Läufe enden nach Lauf 2, die Nachbesserung „1+2 nach“ entfällt. **Nächster Schritt:** die Urzeit-Gebäude aus Lauf 1 und 2 neu (Gruppen 1.1–1.5); 1.1 (0.14.27) und 1.2 (0.14.28) sind fertig, weiter mit 1.3. **Schalter seit 0.14.25:** Einstellungen → „Gebäude auf der Karte: Neu (Probe)“ (`newBuildings`, `wantsNewBuildings` in `src/map3d/link.ts`), weil die App auf dem Startbildschirm kein `?bau=1` kennt; `?bau=0/1` geht vor. Handy-Test: Töpferei und Holzturm (der Spieler ist in der Jungsteinzeit).
 
 Bisher von Gemini gebaut (Claude hat geprüft), wird ersetzt; Vergleichsbilder `docs/probe-bau/lauf-<n>.png`:
 
@@ -1937,4 +1937,14 @@ Bisher von Gemini gebaut (Claude hat geprüft), wird ersetzt; Vergleichsbilder `
 3. Fällt der Wechsel zwischen einfacher und voller Fassung auf?
 4. Dreht sich der Braten am Spieß, und steigen Rauch und Funken auf?
 5. Leuchten nachts die Feuer und das Innere der Hütte?
+6. Lassen sich alle drei weiter antippen?
+
+- **Kaserne, Schießhaus und Lager der Krieger der Urzeit ✅ (0.14.28, Gruppe 1.2):** `k_barracks`, `k_range`, `k_camp` in `kaserne.ts`, `schiesshaus.ts`, `kriegerlager.ts` (`src/map3d/bau/`), gemeinsame Kriegerteile in `krieger.ts`. Vom Spieler freigegeben (22.12.). Fern rund 8,8 k / 5,7 k / 5,7 k, nah rund 185 k / 140 k / 119 k Dreiecke, Umschaltung bei 70 / 60 / 65 m. Offen: auf einem echten Handy noch nicht gemessen; die Kaserne liegt nah knapp über dem Richtwert von 180 k.
+
+### Bitte auf dem Handy testen (Kaserne, Schießhaus, Lager der Krieger)
+1. Urzeit mit „Neu (Probe)“: Sehen die drei von nah so aus wie in der 3D-Ansicht?
+2. Ruckelt es beim ersten Heranzoomen, vor allem an der Kaserne?
+3. Fällt der Wechsel zwischen einfacher und voller Fassung auf?
+4. Bewegen sich Banner, Pendelziel, Feuer und Rauch?
+5. Leuchten nachts die Zelte, Feuer und Fackeln?
 6. Lassen sich alle drei weiter antippen?
