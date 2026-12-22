@@ -105,14 +105,14 @@ const BASKETS = [
   { at: frame(v3(1.95, 0, 2.62)), r: 0.25, h: 0.3, tones: [0xb57a42, 0xc98f52, 0x9a6234] },
 ];
 
-type Kind = 'berry' | 'nut' | 'root' | 'apple';
+export type Kind = 'berry' | 'nut' | 'root' | 'apple';
 const KINDS: Record<Kind, { step: number; tones: number[] }> = {
   berry: { step: 0.105, tones: [0xb8323a, 0x9c2c44, 0xcf4a40, 0x74385a] },
   nut: { step: 0.13, tones: [0xb8793f, 0xcf9554, 0x9d6334, 0xd9a566] },
   root: { step: 0.15, tones: [0xe98a3a, 0xd9742c, 0xf0dcb0, 0xf2a04c] },
   apple: { step: 0.142, tones: [0xe2bc52, 0xc94a38, 0xb4b850, 0xdc8a44] },
 };
-function morsel(t: UrzeitBuilder, kind: Kind, p: V, seed: number) {
+export function morsel(t: UrzeitBuilder, kind: Kind, p: V, seed: number) {
   const { b, m, hi } = t, c = shade(KINDS[kind].tones[Math.floor(hash01(seed) * 4)], seed, 0.12), mat = m.parts.plant, S = hi ? 1 : 2.1;
   if (kind === 'berry') b.blob(mat, p, 0.058 * S, 0.054 * S, 0.058 * S, c, seed, 1, 0.02, 7, 5);
   else if (kind === 'nut') b.within(frame(p, hash01(seed + 1) * TAU, hash01(seed + 2) * 1.4), () => {
@@ -152,7 +152,7 @@ function bay(t: UrzeitBuilder, kind: Kind, qx: number, qz: number, fill: number,
 }
 
 /** Dörrfleisch: flacher Streifen mit hellem Fettrand, hängt an einer Schnur. */
-function jerky(t: UrzeitBuilder, L: number, w: number, seed: number) {
+export function jerky(t: UrzeitBuilder, L: number, w: number, seed: number) {
   const { b, m, hi } = t, red = shade(0xb5493a, seed, 0.14), fat = new THREE.Color(0xf3d9b4);
   for (const flip of [false, true]) b.grid(m.hide, range(-1, 1, hi ? 8 : 2), range(0, 1, hi ? 9 : 2), (q, k) => {
     const ww = w * (0.55 + 0.45 * Math.sin(clamp(k * 1.15 + 0.12, 0, 1) * Math.PI)) * (1 + (hi ? 0.12 * Math.sin(k * 11 + seed + q) : 0));

@@ -421,9 +421,9 @@ export function spear(t: UrzeitBuilder, p: V, q: V, seed: number, feathers = tru
   }
 }
 
-/** Geflochtener Korb; Ursprung = Bodenmitte. `farTop` = Farbe des Inhalts in der Fernfassung. */
-export function basket(t: UrzeitBuilder, R: number, h: number, seed: number, fill: boolean, farTop = fill ? 0xc4b092 : 0xa8503a) {
-  const { b, m, hi } = t, n = 28, rows = 10;
+/** Geflochtener Korb; Ursprung = Bodenmitte. `farTop` = Farbe des Inhalts in der Fernfassung, `fine` = false spart Flächen, wo viele Körbe stehen. */
+export function basket(t: UrzeitBuilder, R: number, h: number, seed: number, fill: boolean, farTop = fill ? 0xc4b092 : 0xa8503a, fine = true) {
+  const { b, m, hi } = t, n = fine ? 28 : 18, rows = fine ? 10 : 6;
   const prof = (k: number) => R * (0.74 + 0.3 * Math.sin(k * 1.9));
   if (!hi) {
     b.grid(m.wood, range(0, TAU, 7), [0, rows], (a, k) => ({ p: pol(a, prof(k / rows), (k / rows) * h), uv: [a, k * 0.03], c: shade(0xc79556, seed) }), { closed: true });
@@ -475,7 +475,7 @@ export function stroke(t: UrzeitBuilder, pts: V[], nrm: (p: V, i: number) => V, 
 }
 
 /** Höhlenmalerei: Strichfiguren in Einheiten von rund 1 (x nach rechts, y nach oben). */
-export const MOTIFS: Record<'stag' | 'aurochs' | 'hunter' | 'sun' | 'spiral' | 'hand' | 'zigzag' | 'axe' | 'logs' | 'stones' | 'reeds' | 'spears' | 'fish', Array<{ w: number; p: Array<[number, number]> }>> = (() => {
+export const MOTIFS: Record<'stag' | 'aurochs' | 'hunter' | 'sun' | 'spiral' | 'hand' | 'zigzag' | 'axe' | 'logs' | 'stones' | 'reeds' | 'spears' | 'fish' | 'berries', Array<{ w: number; p: Array<[number, number]> }>> = (() => {
   const arc = (x: number, y: number, r: number, a0: number, a1: number, n: number, grow = 0) => range(a0, a1, n).map((a, i): [number, number] => [x + Math.cos(a) * (r + grow * i), y + Math.sin(a) * (r + grow * i)]);
   return {
     stag: [
@@ -503,6 +503,8 @@ export const MOTIFS: Record<'stag' | 'aurochs' | 'hunter' | 'sun' | 'spiral' | '
     reeds: [...[[-0.34, 0.3], [-0.16, 0.42], [0, 0.5], [0.17, 0.4], [0.34, 0.28]].flatMap(([x, y]) => [{ w: 0.032, p: [[x * 0.35, -0.5], [x * 0.3, -0.12], [x, y]] as Array<[number, number]> }, { w: 0.1, p: [[x * 0.86, y - 0.08], [x * 1.02, y + 0.1]] as Array<[number, number]> }]), { w: 0.07, p: [[-0.17, -0.14], [0.17, -0.14]] }],
     spears: [...[-1, 1].flatMap((s) => [{ w: 0.05, p: [[s * -0.36, -0.48], [s * 0.3, 0.36]] as Array<[number, number]> }, { w: 0.13, p: [[s * 0.28, 0.33], [s * 0.34, 0.41]] as Array<[number, number]> }]), { w: 0.08, p: arc(0, -0.04, 0.22, 0, TAU, 18) }, { w: 0.14, p: [[-0.02, -0.04], [0.02, -0.04]] }],
     fish: [{ w: 0.05, p: [[-0.3, 0], [-0.1, 0.17], [0.14, 0.2], [0.34, 0.12], [0.48, 0], [0.34, -0.12], [0.14, -0.2], [-0.1, -0.17], [-0.3, 0]] }, { w: 0.05, p: [[-0.3, 0], [-0.5, 0.18], [-0.44, 0], [-0.5, -0.18], [-0.3, 0]] }, { w: 0.05, p: [[0.32, 0.03], [0.35, 0.03]] }, ...[-0.08, 0.05, 0.18].map((x) => ({ w: 0.035, p: [[x, 0.11], [x + 0.05, 0], [x, -0.11]] as Array<[number, number]> }))],
+    berries: [{ w: 0.05, p: [[-0.04, 0.5], [0.02, 0.3], [0, 0.08]] }, { w: 0.05, p: [[0.02, 0.3], [0.2, 0.16]] }, { w: 0.05, p: [[0.02, 0.3], [-0.18, 0.18]] }, { w: 0.13, p: [[0.05, 0.36], [0.2, 0.44], [0.32, 0.42]] },
+      ...[[0, -0.08, 0.2], [0.24, 0.02, 0.18], [-0.22, 0.04, 0.18], [0.13, -0.3, 0.17], [-0.12, -0.32, 0.17]].map(([x, y, r]) => ({ w: r, p: arc(x, y, r / 2, 0, TAU, 12) }))],
     zigzag: [{ w: 0.05, p: range(0, 12, 12).map((i): [number, number] => [-0.6 + i * 0.1, i % 2 ? 0.07 : -0.07]) }],
   };
 })();
@@ -692,11 +694,11 @@ export function drum(t: UrzeitBuilder, at: V, r: number, h: number, seed: number
 }
 
 /** Beeren, Nüsse oder Wurzeln oben im Korb. */
-export function basketFill(t: UrzeitBuilder, R: number, h: number, seed: number, tones: number[], size = 0.028) {
+export function basketFill(t: UrzeitBuilder, R: number, h: number, seed: number, tones: number[], size = 0.028, count = 56) {
   if (!t.hi) return;
-  for (let i = 0; i < 56; i++) {
-    const a = i * 2.4, r = Math.sqrt(i / 56) * R * 0.84;
-    t.b.blob(t.m.parts.plant, pol(a, r, h * 0.93 + (1 - i / 56) * 0.05 + hash01(seed + i) * 0.012), size, size * 0.95, size, shade(tones[i % tones.length], seed + i, 0.14), i, 1, 0.03, 6, 4);
+  for (let i = 0; i < count; i++) {
+    const a = i * 2.4, r = Math.sqrt(i / count) * R * 0.84;
+    t.b.blob(t.m.parts.plant, pol(a, r, h * 0.93 + (1 - i / count) * 0.05 + hash01(seed + i) * 0.012), size, size * 0.95, size, shade(tones[i % tones.length], seed + i, 0.14), i, 1, 0.03, 6, 4);
   }
 }
 

@@ -89,6 +89,8 @@ export interface BauProbeSpec {
   buildPlaza?: (kit: BauKit, ctx: BauPlazaContext, daylight: DaylightState, anims: Anim[]) => THREE.Group;
   /** True = Modell wird direkt in echten Weltmetern gebaut (nicht auf `size * levelScale` aufgeblasen, nur auf ≤ `size` gekappt). */
   fixedScale?: boolean;
+  /** Nur mit `fixedScale`: so viele Meter dürfen Steg und Boot über den Platz hinaus in den Fluss ragen. */
+  waterReach?: number;
   /** False = Vorderseite (+Z) nicht um 180° drehen (für k_hall im Zentrum, wo +Z direkt zur Hauptstraße im Süden zeigt). */
   flipFront?: boolean;
 }
