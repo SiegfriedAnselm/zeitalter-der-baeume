@@ -1,5 +1,6 @@
 // Epoche 2 (Jungsteinzeit): Tabelle der Gebäude im Code. Gemeinsame Teile stehen in `jungstein.ts` (Lehmputz, gestuftes Strohdach,
-// Flechtzaun, bemalte Gefäße), `landbau.ts` (Getreide, Furchen, Heu, Tröge), `fels.ts` (Blöcke, Leitern, Reliefs) und `ofen.ts` (Ofenmund, Ziegel, Holzkohle, Feuer); Hauptgebäude Stufe 2 = `langhaus.ts` (über `buildHalle`), sein Baum = `ahnenbaum.ts`.
+// Flechtzaun, bemalte Gefäße), `landbau.ts` (Getreide, Furchen, Heu, Tröge), `fels.ts` (Blöcke, Leitern, Reliefs) `ofen.ts` (Ofenmund, Ziegel, Holzkohle, Feuer),
+// `holz.ts` (Bretter, Spaltholz), `leder.ts` (Panzer, Helme, Häute) und `werkhof.ts` (Rahmen für Werkplätze mit Banner und Fackeln); Hauptgebäude Stufe 2 = `langhaus.ts` (über `buildHalle`), sein Baum = `ahnenbaum.ts`.
 import { buildAhnenfeuer } from './ahnenfeuer';
 import { buildBrennofen } from './brennofen';
 import { buildBrunnen } from './brunnen';
@@ -11,6 +12,9 @@ import { buildKoehlerei } from './koehlerei';
 import { buildLagerhaus } from './lagerhaus';
 import { buildLehmgrube } from './lehmgrube';
 import { buildPferch } from './pferch';
+import { buildRuestmacher } from './ruestmacher';
+import { buildSaegewerk } from './saegewerk';
+import { buildSpitzenmacher } from './spitzenmacher';
 import { buildSteinbruch } from './steinbruch';
 import { buildSteinmetz } from './steinmetz';
 import { buildSteinofen } from './steinofen';
@@ -29,4 +33,7 @@ export const E2_BAU_SPECS: Record<string, BauProbeSpec> = {
   s_charcoal: { id: 'koehlerei', slotId: 's_charcoal', age: 2, build: buildKoehlerei, earthYard: true },
   s_brickkiln: { id: 'brennofen', slotId: 's_brickkiln', age: 2, build: buildBrennofen, earthYard: true },
   s_oven: { id: 'steinofen', slotId: 's_oven', age: 2, build: buildSteinofen, earthYard: true },
+  s_sawmill: { id: 'saegewerk', slotId: 's_sawmill', age: 2, build: buildSaegewerk, earthYard: true },
+  s_tipmaker: { id: 'spitzenmacher', slotId: 's_tipmaker', age: 2, build: buildSpitzenmacher, earthYard: true },
+  s_armorer: { id: 'ruestmacher', slotId: 's_armorer', age: 2, build: buildRuestmacher, earthYard: true },
 };

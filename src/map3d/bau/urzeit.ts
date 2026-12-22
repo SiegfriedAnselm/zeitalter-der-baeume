@@ -335,7 +335,7 @@ export const peeled = (s: number) => shade(PEELED[Math.floor(hash01(s) * 3)], s 
 // ── Felle, Schädel, Speere, Körbe ───────────────────
 
 /** Umriss eines aufgespannten Fells (Hals oben, vier Beine, Schwanz). */
-const hideRim = (a: number) => {
+export const hideRim = (a: number) => {
   const lobe = (c: number, w: number, h: number) => h * Math.exp(-Math.pow(Math.atan2(Math.sin(a - c), Math.cos(a - c)) / w, 2));
   return 0.62 + lobe(0, 0.3, 0.3) + lobe(0.85, 0.17, 0.4) + lobe(-0.85, 0.17, 0.4) + lobe(2.25, 0.17, 0.5) + lobe(-2.25, 0.17, 0.5) + lobe(Math.PI, 0.13, 0.36) + 0.025 * Math.sin(a * 13);
 };
@@ -478,7 +478,7 @@ export function stroke(t: UrzeitBuilder, pts: V[], nrm: (p: V, i: number) => V, 
 }
 
 /** Höhlenmalerei: Strichfiguren in Einheiten von rund 1 (x nach rechts, y nach oben). */
-export const MOTIFS: Record<'stag' | 'aurochs' | 'hunter' | 'sun' | 'spiral' | 'hand' | 'zigzag' | 'axe' | 'logs' | 'stones' | 'reeds' | 'spears' | 'fish' | 'berries' | 'jar' | 'leaf' | 'tree' | 'grain' | 'goat' | 'blocks' | 'spade' | 'chisel' | 'drops' | 'fox' | 'flame' | 'bricks' | 'bread', Array<{ w: number; p: Array<[number, number]> }>> = (() => {
+export const MOTIFS: Record<'stag' | 'aurochs' | 'hunter' | 'sun' | 'spiral' | 'hand' | 'zigzag' | 'axe' | 'logs' | 'stones' | 'reeds' | 'spears' | 'fish' | 'berries' | 'jar' | 'leaf' | 'tree' | 'grain' | 'goat' | 'blocks' | 'spade' | 'chisel' | 'drops' | 'fox' | 'flame' | 'bricks' | 'bread' | 'saw' | 'point' | 'vest', Array<{ w: number; p: Array<[number, number]> }>> = (() => {
   const arc = (x: number, y: number, r: number, a0: number, a1: number, n: number, grow = 0) => range(a0, a1, n).map((a, i): [number, number] => [x + Math.cos(a) * (r + grow * i), y + Math.sin(a) * (r + grow * i)]);
   return {
     stag: [
@@ -534,6 +534,18 @@ export const MOTIFS: Record<'stag' | 'aurochs' | 'hunter' | 'sun' | 'spiral' | '
     bread: [
       { w: 0.07, p: arc(0, 0, 0.42, 0, TAU, 22) }, { w: 0.05, p: [[-0.26, -0.26], [0.26, 0.26]] }, { w: 0.05, p: [[0.26, -0.26], [-0.26, 0.26]] },
       ...[[0, 0.24], [0, -0.24], [0.24, 0], [-0.24, 0]].map(([x, y]) => ({ w: 0.09, p: arc(x, y, 0.025, 0, TAU, 8) })),
+    ],
+    saw: [
+      { w: 0.12, p: [[-0.5, 0.1], [0.5, 0.1]] }, { w: 0.05, p: range(0, 12, 12).map((i): [number, number] => [-0.48 + i * 0.08, i % 2 ? -0.18 : 0.02]) },
+      ...[-0.54, 0.54].map((x) => ({ w: 0.075, p: [[x, 0.44], [x, -0.44]] as Array<[number, number]> })), { w: 0.05, p: [[-0.54, 0.4], [0.54, 0.4]] },
+    ],
+    point: [
+      { w: 0.06, p: [[0, 0.56], [0.2, 0.22], [0.34, -0.2], [0.12, -0.1], [0.11, -0.44], [-0.11, -0.44], [-0.12, -0.1], [-0.34, -0.2], [-0.2, 0.22], [0, 0.56]] },
+      { w: 0.05, p: [[0, 0.42], [0, -0.1]] }, ...[0.16, -0.02].flatMap((y) => [-1, 1].map((d) => ({ w: 0.035, p: [[0, y + 0.06], [d * 0.18, y - 0.04]] as Array<[number, number]> }))),
+    ],
+    vest: [
+      { w: 0.065, p: [[-0.14, 0.46], [-0.4, 0.38], [-0.44, 0.14], [-0.28, 0.08], [-0.32, -0.44], [0.32, -0.44], [0.28, 0.08], [0.44, 0.14], [0.4, 0.38], [0.14, 0.46], [0, 0.32], [-0.14, 0.46]] },
+      ...[-0.02, -0.18, -0.32].map((y) => ({ w: 0.05, p: [[-0.24, y], [0.24, y]] as Array<[number, number]> })), { w: 0.05, p: [[0, 0.28], [0, 0.04]] },
     ],
     zigzag: [{ w: 0.05, p: range(0, 12, 12).map((i): [number, number] => [-0.6 + i * 0.1, i % 2 ? 0.07 : -0.07]) }],
   };

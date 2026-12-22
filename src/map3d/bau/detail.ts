@@ -63,6 +63,8 @@ export class DetailModel extends THREE.LOD {
     this.levels[0].distance = this.distance;
     this.levels[0].hysteresis = 0.08;
     this.addLevel(this.nearModel, 0);
+    // entsteht mitten im Bild: ohne Weltmatrix stünde das Gebäude ein Bild lang in der Kartenmitte (Aufblitzen)
+    this.nearModel.updateWorldMatrix(false, true);
   }
 
   update(camera: THREE.Camera) {
