@@ -1895,3 +1895,12 @@ Gemini baut je Lauf, Claude prüft; je Lauf ein Commit. Vergleichsbilder `docs/p
 3. Fällt das Umschalten zwischen nah und fern auf?
 4. Lässt sich der Turm weiter antippen?
 5. Weht ab Level 5 der Wimpel an der Dachspitze?
+
+- **Bibliothek ✅ (0.14.20, von Claude gebaut, außerhalb der Läufe):** `k_library` in `src/map3d/bau/bibliothek.ts`. **Im Gemini-Lauf für Epoche 3 auslassen.** Vom Spieler freigegeben (22.12.). Fern rund 20 k, nah rund 113 k Dreiecke, Umschaltung bei 60 m. Offen: auf einem echten Handy noch nicht gemessen.
+
+### Bitte auf dem Handy testen (Bibliothek)
+1. Epoche 3 mit `?bau=1` und gebauter Bibliothek: Steht sie im Kern, mit den Säulen zum Hauptgebäude?
+2. Sieht sie von nah so aus wie in der 3D-Ansicht?
+3. Ruckelt es beim ersten Heranzoomen?
+4. Wehen die beiden Wimpel ruhig, auch beim Umschalten zwischen nah und fern?
+5. Leuchten nachts Fenster und Feuerbecken?
