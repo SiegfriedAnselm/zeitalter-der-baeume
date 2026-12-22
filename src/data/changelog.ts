@@ -12,6 +12,26 @@ export interface ChangelogEntry {
 
 export const changelog: ChangelogEntry[] = [
   {
+    version: '0.14.17',
+    date: '22.12.2026',
+    title: 'Vorbereitet: Lokwerk',
+    points: [
+      'Das Lokwerk der Industrialisierung hat ein eigenes, sehr detailliertes Modell: Backsteinhalle mit Rundbogentor, grüne Dampflok auf dem Gleis, Bockkran mit Kessel und Schornstein.',
+      'Von weitem zeigt die Karte eine einfache Fassung, beim Heranzoomen die volle.',
+      'Zu sehen erst, wenn die Industrialisierung ins Spiel kommt. Dein Spielstand bleibt erhalten.',
+    ],
+  },
+  {
+    version: '0.14.16',
+    date: '22.12.2026',
+    title: 'Probe: Sternwarte',
+    points: [
+      'Die Sternwarte der Renaissance hat ein eigenes, sehr detailliertes Modell: Turm mit drehender Kupferkuppel und Fernrohr, astronomische Uhr, Treppenturm und offene Halle mit Himmelsglobus.',
+      'Von weitem zeigt die Karte eine einfache Fassung, beim Heranzoomen die volle.',
+      'Zu sehen ab der Renaissance, nur mit ?bau=1. Dein Spielstand bleibt erhalten.',
+    ],
+  },
+  {
     version: '0.14.15',
     date: '22.12.2026',
     title: 'Probe: Windmühle',

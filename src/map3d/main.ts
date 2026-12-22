@@ -244,12 +244,12 @@ function syncKiHolders(force = false) {
 }
 
 function render(rawLayout: MapLayout) {
-  // Probe ?bau=1: geplantes Rechenzentrum (Phase 12) ab Epoche 9 auf seinem Platz zeigen, damit alle 4 Probe-Gebäude sichtbar sind
-  const layout: MapLayout = bauMode && rawLayout.age >= 9
+  // Probe ?bau=1: Gebäude im Code, deren Knoten es im Spiel noch nicht gibt (`planned`), ab ihrer Epoche auf ihrem Platz zeigen
+  const layout: MapLayout = bauMode
     ? {
         ...rawLayout,
         slots: rawLayout.slots.map((s) =>
-          s.def.id === 'r_datacenter' && s.status === 'hidden'
+          s.def.planned && s.def.age && rawLayout.age >= s.def.age && hasBauSlot(s.def.id) && s.status === 'hidden'
             ? { ...s, status: 'built' as const, tier: 1, level: 3 }
             : s,
         ),
