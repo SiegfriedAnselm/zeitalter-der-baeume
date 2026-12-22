@@ -4,8 +4,11 @@ import { DetailModel } from '../src/map3d/bau/detail';
 import { bibliothekModel } from '../src/map3d/bau/bibliothek';
 import type { BauKit } from '../src/map3d/bau/kit';
 import { kraftwerkModel } from '../src/map3d/bau/kraftwerk';
+import { lagerfeuerModel } from '../src/map3d/bau/lagerfeuer';
 import { manaquelleModel } from '../src/map3d/bau/manaquelle';
+import { rathausModel } from '../src/map3d/bau/rathaus';
 import { windmuehleModel } from '../src/map3d/bau/windmuehle';
+import { wohnhausModel } from '../src/map3d/bau/wohnhaus';
 
 const kit = () => ({ mats: { iron: new THREE.MeshStandardMaterial(), glassWarm: new THREE.MeshStandardMaterial() } }) as unknown as BauKit;
 const triangles = (g: THREE.Object3D) => {
@@ -24,6 +27,27 @@ describe('Gebäude mit zwei Detailstufen (?bau=1)', () => {
       expect(Math.abs(a.min[key] - b.min[key])).toBeLessThan(0.1);
       expect(Math.abs(a.max[key] - b.max[key])).toBeLessThan(0.1);
     }
+  });
+
+  it.each([
+    ['Lagerfeuer', lagerfeuerModel, 2.5, 2500], ['Wohnhaus', wohnhausModel, 4, 4000], ['Rathaus', rathausModel, 7, 8000],
+  ] as const)('%s: passt auf den Platz, von weitem leicht und gleich groß, ohne kaputte Punkte', (_name, make, size, limit) => {
+    const k = kit(), near = make(k), far = make(k, true);
+    expect(triangles(far)).toBeLessThan(limit);
+    expect(triangles(near)).toBeGreaterThan(triangles(far) * 4);
+    expect(triangles(near)).toBeLessThan(190000);
+    const a = new THREE.Box3().setFromObject(near), b = new THREE.Box3().setFromObject(far);
+    for (const key of ['x', 'y', 'z'] as const) {
+      expect(Math.abs(a.min[key] - b.min[key])).toBeLessThan(0.15);
+      expect(Math.abs(a.max[key] - b.max[key])).toBeLessThan(0.15);
+    }
+    for (const g of [near, far]) g.traverse((o) => {
+      const m = o as THREE.Mesh;
+      if (!m.isMesh) return;
+      expect(m.geometry.getAttribute('position').array.every(Number.isFinite)).toBe(true);
+      expect(m.geometry.getAttribute('normal').array.every(Number.isFinite)).toBe(true);
+    });
+    for (const x of [a.min.x, a.max.x, a.min.z, a.max.z]) expect(Math.abs(x)).toBeLessThanOrEqual(size);
   });
 
   it('Kraftwerk: Die Fern-Fassung ist viel leichter, aber gleich groß', () => {

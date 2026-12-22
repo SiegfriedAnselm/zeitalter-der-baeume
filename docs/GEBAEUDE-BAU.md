@@ -24,7 +24,7 @@ Maßstab ist die **Windmühle** (`src/map3d/bau/windmuehle.ts`): „super cool�
 - **Ladezeit:** Die Karte baut beim Öffnen von jedem Gebäude die Fern-Fassung, deshalb muss sie schnell entstehen (Richtwert unter 30 ms am Rechner). Texturen kommen aus den gemeinsamen Materialien in `teile.ts` und werden nicht je Gebäude neu gerechnet (die eigenen Texturen der Töpferei kosten rund 0,4 s). Die alten Bild-Texturen in `public/models/bau/` (6 MB) nicht mehr benutzen: Nutzt sie kein Gebäude mehr, fallen sie weg.
 - **Hell und lebendig:** eigene helle, neutrale Texturen mit Vertex-Farben aus `teile.ts`. Die Textur `timber` im alten Baukasten ist zu dunkel, sie machte Geminis Gebäude düster.
 - **Echte Details:** Türen und Fenster sind Öffnungen mit Laibung, Dächer bestehen aus einzelnen Ziegeln, Schindeln oder Halmbündeln. Es muss auch in First Person bestehen.
-- **Gemeinsame Teile** kommen in `teile.ts`, Effekte in `effekte.ts`. Vor dem Bauen nachsehen, was es schon gibt.
+- **Gemeinsame Teile** kommen in `teile.ts`, Effekte in `effekte.ts`. Vor dem Bauen nachsehen, was es schon gibt. Für die **Urzeit** liegt alles Gemeinsame in `urzeit.ts` (Stämme, Bünde, Felle, Strohdach `thatch`, Hof `yard`, Feuerstelle, Sitzstamm, Brennholz, Körbe, Trommel, Höhlenmalerei `paint`); Vorbild sind `lagerfeuer.ts`, `wohnhaus.ts` und `rathaus.ts`.
 - **Boden:** eigener Fleck festgetretener Erde bzw. Hof mit ausfransendem Rand, nicht direkt auf glattem Gras. Steine rund und unregelmäßig, keine Würfel. Ring- und große Plätze füllen ihre Fläche.
 - **Einheitlich je Epoche:** gleiche Baustoffe und Bauweise wie die fertigen Gebäude derselben Epoche.
 - **Bewegung:** Flügel, Räder, Rauch, Feuer als Effekt bzw. bewegtes Teil, nie fest im Modell. Nachts warmes Licht.
@@ -64,6 +64,8 @@ Jede Gruppe ist ein Thread. Innerhalb einer Epoche von oben nach unten. Alle Geb
 | 1.6 Abschluss | Holzfällerplatz `r_lumber`, Hauptgebäude Stufe 1 `k_hall`, **Palisadenwall mit Toren** |
 
 1.1 bis 1.5 sind die 17 Urzeit-Gebäude. Der Palisadenwall wird **heller und passt zum Holzturm** (Spieler, 22.12.; Farben `BARK`, `PEELED`, `FRESH` in `holzturm.ts`); der Turm bleibt, wie er ist.
+
+**Stand 1.1:** Lagerfeuer, Wohnhaus und Rathaus sind gebaut (`lagerfeuer.ts`, `wohnhaus.ts`, `rathaus.ts`) und warten auf die Freigabe des Spielers.
 
 ### Epoche 2 – Jungsteinzeit
 | Gruppe | Gebäude |

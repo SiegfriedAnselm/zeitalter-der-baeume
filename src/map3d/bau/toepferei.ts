@@ -8,7 +8,7 @@ import * as THREE from 'three';
 import type { DaylightState } from '../grund';
 import { live, type Anim } from '../models';
 import { DetailModel } from './detail';
-import { addCampfireFlames } from './effekte';
+import { addCampfireFlames, addSoftSmoke } from './effekte';
 import { hash01, type BauKit } from './kit';
 import {
   bakeTextures, frame, lattice, PartBin, partMaterials, pick, pol, range, shade, soft, TAU, tileNoise, v3, withEdges,
@@ -925,39 +925,6 @@ export function toepfereiModel(kit: BauKit, far = false): THREE.Group {
   return g;
 }
 
-/** Weicher Ofenrauch aus Punkten, die immer zur Kamera zeigen (ein Zeichenaufruf). */
-function addSmoke(g: THREE.Group, daylight: DaylightState, anims: Anim[], at: V) {
-  if (typeof document === 'undefined') return;
-  const cv = Object.assign(document.createElement('canvas'), { width: 64, height: 64 }), c = cv.getContext('2d')!;
-  const grad = c.createRadialGradient(32, 32, 0, 32, 32, 32);
-  for (const [k, a] of [[0, 0.8], [0.35, 0.5], [0.7, 0.14], [1, 0]] as const) grad.addColorStop(k, `rgba(255,255,255,${a})`);
-  c.fillStyle = grad; c.fillRect(0, 0, 64, 64);
-  const N = 16, geo = new THREE.BufferGeometry(), pos = new Float32Array(N * 3), col = new Float32Array(N * 4), size = new Float32Array(N);
-  geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
-  geo.setAttribute('color', new THREE.BufferAttribute(col, 4));
-  geo.setAttribute('puff', new THREE.BufferAttribute(size, 1));
-  const mat = new THREE.PointsMaterial({ map: new THREE.CanvasTexture(cv), size: 1, transparent: true, depthWrite: false, vertexColors: true });
-  mat.onBeforeCompile = (sh) => {
-    sh.vertexShader = sh.vertexShader.replace('uniform float size;', 'uniform float size;\nattribute float puff;').replace('gl_PointSize = size;', 'gl_PointSize = size * puff * length(modelMatrix[0].xyz);');
-  };
-  const points = new THREE.Points(geo, mat), tone = lerp(0.86, 0.3, daylight.nightGlow);
-  points.frustumCulled = false;
-  points.position.copy(at);
-  live(points);
-  g.add(points);
-  const update = (t: number) => {
-    for (let i = 0; i < N; i++) {
-      const f = (t * 0.13 + i / N) % 1, h = hash01(i + 3);
-      pos.set([f * f * 1.1 + Math.sin(f * 5 + i * 2) * 0.12 * f, f * 2.5, -f * f * 0.5 + Math.cos(f * 4 + i) * 0.1 * f], i * 3);
-      col.set([tone, tone * 0.985, tone * 0.96, 0.34 * smoothstep(f, 0, 0.08) * Math.pow(1 - f, 1.3)], i * 4);
-      size[i] = 0.55 + f * (1.9 + h * 0.8);
-    }
-    for (const k of ['position', 'color', 'puff']) geo.getAttribute(k).needsUpdate = true;
-  };
-  update(0);
-  anims.push(update);
-}
-
 /** Töpferei fürs Spiel: von weitem die einfache Fassung, beim Heranzoomen die volle; dazu Feuer, Rauch und Feuerschein. */
 export function buildToepferei(kit: BauKit, daylight: DaylightState, anims: Anim[]): THREE.Group {
   const m = potteryMaterials(kit), g = new THREE.Group();
@@ -974,7 +941,7 @@ export function buildToepferei(kit: BauKit, daylight: DaylightState, anims: Anim
   const at = (z: number, y: number) => v3(KILN.x + Math.sin(KILN.ry) * z, y, KILN.z + Math.cos(KILN.ry) * z);
   const fire = at(KILN.R + 0.02, 0.08), smoke = at(0, KILN.H + 0.12);
   addCampfireFlames(g, daylight, anims, { x: fire.x, y: fire.y, z: fire.z, radius: 0.13, height: 0.34, dayOpacity: 0.85, seed: 5, light: true, lightIntensity: 5, lightRange: 7 });
-  addSmoke(g, daylight, anims, smoke);
+  addSoftSmoke(g, daylight, anims, smoke);
 
   // Feuerschein auf dem Boden vor dem Ofenmund
   const gb = new PartBin(), c = at(1.75, 0.055), strength = 0.07 + daylight.nightGlow * 0.6;

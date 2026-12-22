@@ -7,22 +7,12 @@ import * as THREE from 'three';
 import { live, type Anim } from '../models';
 import { DetailModel } from './detail';
 import { hash01, type BauKit } from './kit';
+import { frame, pol, range, shade, soft, TAU, tuft, v3, type V } from './teile';
 import {
-  bakeTextures, clothTextures, frame, PartBin, partMaterials, pol, range, shade, soft, TAU, tileNoise, tuft, v3,
-  type PartMaterials, type TexSet, type V,
-} from './teile';
+  bark, basket, buildFlame, FRESH, hide, OCHRE, peeled, ROPE, skull, spear, STRAW, UrzeitBuilder, urzeitMaterials, type UrzeitMaterials,
+} from './urzeit';
 
 const { lerp, clamp, smoothstep } = THREE.MathUtils;
-
-// ── Farben ──────────────────────────────────────────
-const BARK = [0xc49a72, 0xb58a64, 0xcfa883];
-const PEELED = [0xe6b67c, 0xdca669, 0xefc48e];
-const FRESH = 0xffdfae;
-const ROPE = 0xf0cb94;
-const STRAW = [0xf3c877, 0xe8b665, 0xfbd894, 0xd9a35a];
-const OCHRE = 0xc4512c;
-const BONE = 0xecdab6;
-const STONE = [0xd6bf9c, 0xc4b092, 0xe2c698, 0xb8a78e];
 
 // ── Maße ────────────────────────────────────────────
 const POST_TOP = 7.12;
@@ -38,279 +28,9 @@ const postAt = (sx: number, sz: number, y: number): V => {
 };
 const postR = (y: number) => lerp(0.175, 0.125, y / POST_TOP);
 
-// ── Material ────────────────────────────────────────
-
-/** Borke: grobe, senkrecht gestreckte Schollen mit Rissen; hell und neutral, Farbe aus den Vertex-Farben. */
-function barkTextures() {
-  return bakeTextures(512, 5, (u, v, o) => {
-    const uu = u + (tileNoise(u, v, 9, 10, 71) - 0.5) * 0.07;
-    const plates = Math.min(Math.abs(tileNoise(uu, v, 17, 5, 72) - 0.5) * 2.4, Math.abs(tileNoise(uu + 0.31, v, 26, 9, 69) - 0.5) * 3.4);
-    const fine = tileNoise(uu, v, 44, 14, 73), grain = tileNoise(u, v, 150, 60, 74);
-    const crack = 1 - smoothstep(plates, 0.02, 0.3);
-    const k = 0.84 + fine * 0.2 + grain * 0.1 - crack * 0.38;
-    o.r = 246 * k; o.g = 238 * k * (1 - crack * 0.05); o.b = 228 * k * (1 - crack * 0.1);
-    o.h = (1 - crack) * 0.8 + fine * 0.35 + grain * 0.12;
-    o.rough = 0.95;
-  });
-}
-/** Hirnholz mit Jahresringen und Trockenrissen, Mitte = (0,5 | 0,5). */
-function endTextures() {
-  return bakeTextures(256, 2.4, (u, v, o) => {
-    const x = u - 0.5, y = v - 0.5, a = Math.atan2(y, x);
-    const r = Math.hypot(x, y) * (1 + (tileNoise(u, v, 5, 5, 75) - 0.5) * 0.18) * 2;
-    const ring = 0.5 + 0.5 * Math.sin(r * 44 + tileNoise(u, v, 9, 9, 76) * 2);
-    const ray = Math.pow(Math.abs(Math.cos(a * 2.5 + 0.7)), 60) * smoothstep(r, 0.12, 0.3) * (1 - smoothstep(r, 0.7, 0.95));
-    const k = 0.98 - ring * 0.13 - ray * 0.4 - smoothstep(r, 0.86, 1) * 0.22 - (1 - smoothstep(r, 0, 0.12)) * 0.2;
-    o.r = 250 * k; o.g = 240 * k; o.b = 220 * k;
-    o.h = ring * 0.3 - ray * 0.8;
-    o.rough = 0.9;
-  });
-}
-/** Gedrehtes Seil: schräge Litzen, U um das Seil, V entlang. */
-function ropeTextures() {
-  return bakeTextures(128, 3, (u, v, o) => {
-    const s = Math.abs(Math.sin((u * 2 + v * 2) * Math.PI));
-    const f = tileNoise(u + v, v - u, 40, 40, 77);
-    const k = 0.58 + Math.pow(s, 0.6) * 0.38 + (f - 0.5) * 0.16;
-    o.r = 250 * k; o.g = 243 * k; o.b = 228 * k;
-    o.h = s * 1.4 + f * 0.25;
-    o.rough = 0.95;
-  });
-}
-/** Stroh: dicht liegende Halme entlang V. */
-function strawTextures() {
-  return bakeTextures(512, 3.4, (u, v, o) => {
-    const uu = u + (tileNoise(u, v, 8, 6, 78) - 0.5) * 0.05;
-    const a = tileNoise(uu, v, 110, 5, 79), b = tileNoise(uu + v * 0.03, v, 60, 7, 80);
-    const gap = smoothstep(b, 0.7, 0.95);
-    const k = 0.74 + a * 0.32 - gap * 0.3;
-    o.r = 250 * k; o.g = 243 * k; o.b = 225 * k * (1 - gap * 0.1);
-    o.h = a * 0.8 - gap * 0.8;
-    o.rough = 0.92;
-  });
-}
-
-interface TurmMaterials extends Pick<PartMaterials, 'wood' | 'stone' | 'soil' | 'plant'> {
-  parts: PartMaterials;
-  bark: THREE.Material; end: THREE.Material; rope: THREE.Material; straw: THREE.Material; hide: THREE.Material; flame: THREE.Material;
-}
-const nearCache = new WeakMap<BauKit, TurmMaterials>();
-
-function turmMaterials(kit: BauKit, far: boolean): TurmMaterials {
-  const parts = partMaterials(kit), { wood, stone, soil, plant } = parts;
-  // Von weitem trägt ein Material alles: ein Zeichenaufruf für den ganzen Turm plus Boden
-  if (far) return { parts, wood, soil, stone: wood, plant: wood, bark: wood, end: wood, rope: wood, straw: wood, hide: wood, flame: wood };
-  const hit = nearCache.get(kit);
-  if (hit) return hit;
-  const std = (tex: TexSet | null, normal: number, o: THREE.MeshStandardMaterialParameters = {}) =>
-    new THREE.MeshStandardMaterial({
-      ...(tex ?? {}), normalScale: new THREE.Vector2(normal, normal),
-      vertexColors: true, roughness: 1, metalness: 0, envMapIntensity: 0.75, ...o,
-    });
-  const mats: TurmMaterials = {
-    parts, wood, stone, soil, plant,
-    bark: std(barkTextures(), 1.1),
-    end: std(endTextures(), 0.8),
-    rope: std(ropeTextures(), 1),
-    straw: std(strawTextures(), 0.9, { side: THREE.DoubleSide }),
-    hide: std(clothTextures(), 0.25, { side: THREE.DoubleSide }),
-    flame: new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, side: THREE.DoubleSide, toneMapped: false }),
-  };
-  nearCache.set(kit, mats);
-  return mats;
-}
-
-// ── Grundteile ──────────────────────────────────────
-
-/** Baut die Teile einer Fassung; `hi` = Nahfassung. */
-class TurmBuilder {
-  readonly b = new PartBin();
-  constructor(readonly m: TurmMaterials, readonly hi: boolean) {}
-
-  /** Rechtwinkliges System um eine Achse (Y = Achse), so dass Flächen aus (sin, cos) nach außen zeigen. */
-  private axes(dir: V, ref?: V): [V, V] {
-    let r = ref ?? v3(0, 0, 1);
-    if (Math.abs(r.dot(dir)) > 0.95) r = v3(1, 0, 0);
-    const z = r.clone().addScaledVector(dir, -r.dot(dir)).normalize();
-    return [v3(0, 0, 0).crossVectors(dir, z), z];
-  }
-
-  disc(at: V, dir: V, r: number, tint: THREE.Color, seg: number, spin: number) {
-    const [x, z] = this.axes(dir);
-    const p = (k: number) => at.clone().addScaledVector(x, Math.sin((k / seg) * TAU) * r).addScaledVector(z, Math.cos((k / seg) * TAU) * r);
-    const uv = (k: number) => [0.5 + Math.sin((k / seg) * TAU + spin) * 0.49, 0.5 + Math.cos((k / seg) * TAU + spin) * 0.49];
-    for (let k = 0; k < seg; k++) {
-      this.b.vertex(this.m.end, at.clone().addScaledVector(dir, r * 0.04), dir, 0.5, 0.5, tint);
-      this.b.vertex(this.m.end, p(k), dir, uv(k)[0], uv(k)[1], tint);
-      this.b.vertex(this.m.end, p(k + 1), dir, uv(k + 1)[0], uv(k + 1)[1], tint);
-    }
-  }
-
-  /**
-   * Gewachsener Stamm von `p` nach `q`: leicht krumm, unrund, mit Astansätzen und Hirnholz an den Enden.
-   * `point` = Länge der angespitzten Spitze (helles, frisch geschlagenes Holz in Facetten).
-   */
-  log(p: V, q: V, r0: number, r1: number, o: {
-    mat?: THREE.Material; tint: THREE.Color; seed: number; seg?: number; rings?: number; bend?: number; knots?: number;
-    stops?: number[]; point?: number; caps?: [boolean, boolean]; paint?: (y: number, a: number) => THREE.Color | null; ground?: boolean;
-  }) {
-    const { b, m, hi } = this, mat = o.mat ?? m.bark;
-    const dir = q.clone().sub(p), len = dir.length();
-    dir.divideScalar(len);
-    const [x, z] = this.axes(dir), s = o.seed;
-    const seg = hi ? o.seg ?? 10 : 5, body = len - (o.point ?? 0);
-    const rings = hi ? o.rings ?? Math.max(2, Math.round(len / 0.45)) : 1;
-    const bend = hi ? o.bend ?? 0.012 * len : 0, b0 = hash01(s + 1) * TAU;
-    const center = (y: number) => {
-      const w = Math.sin((y / len) * Math.PI) * bend + Math.sin((y / len) * TAU * 1.5 + s) * bend * 0.3;
-      return p.clone().addScaledVector(dir, y).addScaledVector(x, Math.sin(b0) * w).addScaledVector(z, Math.cos(b0) * w);
-    };
-    const rad = (y: number, a: number) => {
-      const r = lerp(r0, r1, y / len);
-      return hi ? r * (1 + 0.055 * Math.sin(a * 2 + s) + 0.04 * Math.sin(a * 3 + y * 3.1 + s * 2) + 0.045 * Math.sin(y * 5.3 + s)) : r;
-    };
-    const wrap = Math.max(1, Math.round((TAU * r0) / 0.55)), u0 = hash01(s + 2), v0 = hash01(s + 3) * 3;
-    const ys = [...range(0, body, rings), ...(o.stops ?? [])].sort((e, f) => e - f);
-    b.grid(mat, range(0, TAU, seg), ys, (a, y) => {
-      const r = rad(y, a), c = o.paint?.(y, a) ?? o.tint;
-      return {
-        p: center(y).addScaledVector(x, Math.sin(a) * r).addScaledVector(z, Math.cos(a) * r),
-        uv: [u0 + (a / TAU) * wrap, v0 + y / 0.9], c,
-        s: o.ground ? 0.62 + 0.38 * smoothstep(y, 0, 0.7) : 1,
-      };
-    }, { closed: true });
-    if (o.point) {
-      const n = hi ? Math.min(seg, 7) : 4, at = (a: number, y: number, k: number) => {
-        const r = rad(body, a) * k;
-        return center(y).addScaledVector(x, Math.sin(a) * r).addScaledVector(z, Math.cos(a) * r);
-      };
-      for (let i = 0; i < n; i++) {
-        const a0 = (i / n) * TAU, a1 = ((i + 1) / n) * TAU, y0 = body - (hi ? hash01(s + i * 3) * 0.05 : 0);
-        b.quad(m.wood, at(a0, y0, 1.02), at(a1, y0, 1.02), at(a1, len, 0.12), at(a0, len, 0.12), shade(FRESH, s + i, 0.1), 0.5, [hash01(s + i), 0], [0.92, 1.02]);
-      }
-    }
-    const [c0, c1] = o.caps ?? [true, true];
-    if (hi && c0 && !o.ground) this.disc(p, dir.clone().negate(), r0 * 0.99, shade(FRESH, s + 8, 0.08).multiplyScalar(0.95), seg, s);
-    if (c1 && !o.point) this.disc(center(len), dir, r1 * 0.99, shade(FRESH, s + 9, 0.08), seg, s);
-    if (!hi) return;
-    for (let i = 0; i < (o.knots ?? 0); i++) {
-      // Abgeschlagener Ast: kurzer Stummel mit hellem Schnitt
-      const y = len * (0.12 + 0.76 * hash01(s + i * 7 + 20)), a = hash01(s + i * 7 + 21) * TAU, r = rad(y, a);
-      const out = x.clone().multiplyScalar(Math.sin(a)).addScaledVector(z, Math.cos(a)).addScaledVector(dir, 0.55).normalize();
-      const from = center(y).addScaledVector(out, r * 0.55), kr = r0 * (0.2 + hash01(s + i) * 0.14);
-      b.grid(mat, range(0, TAU, 6), [0, 1], (t, k) => {
-        const [kx, kz] = this.axes(out), e = from.clone().addScaledVector(out, k * r * 0.95), rr = lerp(kr * 1.6, kr, k);
-        return { p: e.addScaledVector(kx, Math.sin(t) * rr).addScaledVector(kz, Math.cos(t) * rr), uv: [t / TAU, k * 0.2], c: o.tint };
-      }, { closed: true });
-      this.disc(from.clone().addScaledVector(out, r * 0.95), out, kr, shade(FRESH, i + s, 0.1), 6, i);
-    }
-  }
-
-  /** Schlauch entlang einer Punktreihe (Seil, Horn, Rute); `ref` hält den Querschnitt ruhig. */
-  tube(mat: THREE.Material, pts: V[], r: number | ((t: number) => number), ref: V, tint: THREE.Color | ((t: number) => THREE.Color), o: { sides?: number; closed?: boolean; vScale?: number } = {}) {
-    const n = pts.length, sides = o.sides ?? 4, total = o.closed ? n : n - 1;
-    const len: number[] = [0];
-    for (let i = 1; i <= total; i++) len.push(len[i - 1] + pts[i % n].distanceTo(pts[i - 1]));
-    this.b.grid(mat, range(0, TAU, sides), range(0, total, total), (a, k) => {
-      const i = Math.round(k), at = pts[i % n];
-      const prev = o.closed ? pts[(i - 1 + n) % n] : pts[Math.max(0, i - 1)], next = o.closed ? pts[(i + 1) % n] : pts[Math.min(n - 1, i + 1)];
-      const t = next.clone().sub(prev).normalize(), [x, z] = this.axes(t, ref), rr = typeof r === 'number' ? r : r(k / total);
-      return {
-        p: at.clone().addScaledVector(x, Math.sin(a) * rr).addScaledVector(z, Math.cos(a) * rr),
-        uv: [a / TAU, len[i] * (o.vScale ?? 9)], c: typeof tint === 'function' ? tint(k / total) : tint,
-      };
-    }, { closed: true });
-  }
-
-  /** Wicklung um einen Stamm: `turns` Umläufe ab `at` entlang `dir`. */
-  coil(at: V, dir: V, r: number, turns: number, rope = 0.016, seed = 0) {
-    if (!this.hi) return;
-    const d = dir.clone().normalize(), [x, z] = this.axes(d), n = Math.round(turns * 9), a0 = hash01(seed) * TAU;
-    const pts = Array.from({ length: n + 1 }, (_, i) => {
-      const a = a0 + (i / 9) * TAU, rr = r + rope * 0.7;
-      return at.clone().addScaledVector(d, (i / 9 - turns / 2) * rope * 1.95).addScaledVector(x, Math.sin(a) * rr).addScaledVector(z, Math.cos(a) * rr);
-    });
-    this.tube(this.m.rope, pts, rope, d, shade(ROPE, seed, 0.1), { sides: 4 });
-  }
-
-  /**
-   * Rechtwinkliger Bund: jede Windung läuft hinter dem Pfosten (d1) entlang und kommt links und rechts über den Riegel (d2).
-   * `at` = Berührpunkt, `n` zeigt vom Pfosten (r1) zum Riegel (r2).
-   */
-  square(at: V, d1: V, r1: number, d2: V, r2: number, n: V, seed: number, strands = 4, rope = 0.017) {
-    if (!this.hi) return;
-    const A = d1.clone().normalize(), N = n.clone().addScaledVector(A, -n.dot(A)).normalize(), B = d2.clone().addScaledVector(N, -d2.dot(N)).normalize();
-    for (let i = 0; i < strands; i++) {
-      const off = i * rope * 1.95, R1 = r1 * 1.05 + rope, R2 = r2 * 1.04 + rope, pts: V[] = [];
-      const put = (nn: number, a: number, bb: number) => pts.push(at.clone().addScaledVector(N, nn).addScaledVector(A, a).addScaledVector(B, bb));
-      for (const s of [-1, 1]) {
-        for (const f of range(1, -1, 5)) put(r2 + Math.cos((f * Math.PI) / 2) * R2, -s * Math.sin((f * Math.PI) / 2) * R2 * -1, s * (R1 + off));
-        for (const f of range(1, -1, 6)) put(-r1 - Math.cos((f * Math.PI) / 2) * R1, s * -1 * (R2 + off), s * Math.sin((f * Math.PI) / 2) * R1);
-      }
-      this.tube(this.m.rope, pts, rope, N.clone().addScaledVector(A, 0.31).addScaledVector(B, 0.17), shade(ROPE, seed + i, 0.12), { sides: 4, closed: true });
-    }
-  }
-
-  /**
-   * Kreuzbund: Seil liegt in beiden Diagonalen straff um zwei sich berührende Stämme.
-   * `at` = Berührpunkt, `n` zeigt vom ersten (d1, r1) zum zweiten Stamm (d2, r2).
-   */
-  lash(at: V, d1: V, r1: number, d2: V, r2: number, n: V, seed: number, strands = 5, rope = 0.017, both = false) {
-    if (!this.hi) return;
-    const N = n.clone().normalize(), a = d1.clone().normalize(), c = d2.clone().normalize();
-    if (a.dot(c) < 0) c.negate();
-    for (const [k, e] of [a.clone().sub(c).normalize(), ...(both ? [a.clone().add(c).normalize()] : [])].entries()) {
-      const w = N.clone().cross(e).normalize();
-      const semi = (d: V, r: number) => r / Math.max(0.5, Math.sqrt(Math.max(0, 1 - Math.pow(d.dot(e), 2))));
-      const b1 = semi(a, r1), b2 = semi(c, r2);
-      for (let s = 0; s < strands; s++) {
-        const off = (s - (strands - 1) / 2) * rope * 2.0, lift = rope * (0.6 + k * 0.9), pts: V[] = [];
-        const f1 = Math.sqrt(Math.max(0.3, 1 - (off / r1) ** 2)), f2 = Math.sqrt(Math.max(0.3, 1 - (off / r2) ** 2));
-        for (let i = 0; i < 14; i++) {
-          // Stützpunkte der konvexen Hülle beider Querschnitte = straff gespanntes Seil
-          const t = ((i + 0.5) / 14) * TAU, cu = Math.cos(t), su = Math.sin(t);
-          const h1 = -r1 * cu + Math.hypot(r1 * f1 * cu, b1 * f1 * su), h2 = r2 * cu + Math.hypot(r2 * f2 * cu, b2 * f2 * su);
-          const [cn, rr, bb, hh] = h1 > h2 ? [-r1, r1 * f1, b1 * f1, Math.hypot(r1 * f1 * cu, b1 * f1 * su)] : [r2, r2 * f2, b2 * f2, Math.hypot(r2 * f2 * cu, b2 * f2 * su)];
-          pts.push(at.clone().addScaledVector(N, cn + (rr * rr * cu) / hh + cu * lift).addScaledVector(e, (bb * bb * su) / hh + su * lift).addScaledVector(w, off));
-        }
-        this.tube(this.m.rope, pts, rope, w, shade(ROPE, seed + s + k * 5, 0.12), { sides: 4, closed: true });
-      }
-    }
-  }
-
-  /** Loses, ausgefranstes Seilende, hängt vom Punkt nach unten. */
-  tail(at: V, len: number, out: V, seed: number, rope = 0.014) {
-    if (!this.hi) return;
-    const side = v3(hash01(seed) - 0.5, 0, hash01(seed + 1) - 0.5).multiplyScalar(0.5);
-    const p = (t: number) => at.clone().addScaledVector(out, Math.sin(t * 2.2) * 0.05).addScaledVector(side, t * t * len * 0.5).add(v3(0, -t * len, 0));
-    const c = shade(ROPE, seed, 0.1);
-    this.tube(this.m.rope, range(0, 1, 6).map(p), rope, v3(1, 0, 0.3), c, { sides: 4 });
-    for (let i = 0; i < 7; i++) this.blade(this.m.straw, p(0.97), v3(hash01(seed + i) - 0.5, -1.6, hash01(seed + i + 9) - 0.5).normalize(), 0.07, 0.008, v3(hash01(i) - 0.5, 0, 0.6), c);
-  }
-
-  /** Schmales, spitz zulaufendes Blatt (Halm, Haar, Feder). */
-  blade(mat: THREE.Material, p: V, dir: V, len: number, w: number, face: V, c: THREE.Color, s0 = 0.75, s1 = 1.05, nrm?: V) {
-    const side = v3(0, 0, 0).crossVectors(dir, face).normalize().multiplyScalar(w / 2), n = nrm ?? face.clone().normalize();
-    const q = p.clone().addScaledVector(dir, len), u = hash01(p.x * 91 + p.y * 37 + p.z * 53);
-    this.b.vertex(mat, p.clone().sub(side), n, u, 0, c, s0);
-    this.b.vertex(mat, q, n, u + w / 2, len, c, s1);
-    this.b.vertex(mat, p.clone().add(side), n, u + w, 0, c, s0);
-  }
-
-  /** Runder Feld- oder Bachkiesel (viele Flächen, damit nichts kantig wirkt). */
-  pebble(c: V, sx: number, sy: number, sz: number, seed: number) {
-    const [nu, nv] = this.hi ? [12, 8] : [5, 3];
-    this.b.within(frame(c, hash01(seed) * TAU), () =>
-      this.b.blob(this.m.stone, v3(0, 0, 0), sx, sy, sz, shade(STONE[Math.floor(hash01(seed + 1) * STONE.length)], seed, 0.1), seed, 0.86, this.hi ? 0.035 : 0, nu, nv));
-  }
-}
-
-const bark = (s: number) => shade(BARK[Math.floor(hash01(s) * 3)], s + 1, 0.1);
-const peeled = (s: number) => shade(PEELED[Math.floor(hash01(s) * 3)], s + 1, 0.09);
-
 // ── Gerüst ──────────────────────────────────────────
 
-function buildFrame(t: TurmBuilder) {
+function buildFrame(t: UrzeitBuilder) {
   const { m, hi } = t;
   const ochre = new THREE.Color(OCHRE), white = new THREE.Color(0xeedcba);
   let id = 0;
@@ -382,7 +102,7 @@ function buildFrame(t: TurmBuilder) {
 // ── Kerbleiter ──────────────────────────────────────
 
 /** Steigbaum: ein schräger Stamm mit eingeschlagenen Tritten, helles Holz in den Kerben. */
-function buildLadder(t: TurmBuilder) {
+function buildLadder(t: UrzeitBuilder) {
   const { b, m, hi } = t;
   const foot = v3(0, -0.05, 1.36), top = v3(0, 5.62, -0.5), dir = top.clone().sub(foot), len = dir.length();
   dir.normalize();
@@ -417,7 +137,7 @@ function buildLadder(t: TurmBuilder) {
 
 // ── Plattform und Brustwehr ─────────────────────────
 
-function buildDeck(t: TurmBuilder) {
+function buildDeck(t: UrzeitBuilder) {
   const { b, m, hi } = t;
   if (!hi) {
     b.block(m.wood, 0, DECK - 0.1, 0, RIM * 2, 0.2, RIM * 2, peeled(1), 'x', 0);
@@ -441,13 +161,13 @@ function buildDeck(t: TurmBuilder) {
 }
 
 /** Führt `fn` für alle vier Seiten aus; lokal läuft X an der Kante entlang, +Z zeigt nach außen. */
-function sides(t: TurmBuilder, fn: (side: number) => void) {
+function sides(t: UrzeitBuilder, fn: (side: number) => void) {
   for (let i = 0; i < 4; i++) t.b.within(frame(v3(0, 0, 0), (i * Math.PI) / 2), () => fn(i));
 }
 /** Höhe der Pfähle: zwei Scharten je Seite, dazwischen volle Deckung. */
 const stakeTop = (x: number, seed: number) => (Math.abs(Math.abs(x) - 0.78) < 0.17 ? 5.44 : 6.0) + (hash01(seed) - 0.5) * 0.13;
 
-function buildParapet(t: TurmBuilder) {
+function buildParapet(t: UrzeitBuilder) {
   const { m, hi } = t;
   const tiltOut = 0.075, y0 = 4.24;
   sides(t, (sd) => {
@@ -494,7 +214,7 @@ function roofNormal(a: number, k: number): V {
   return du.cross(dv).normalize();
 }
 
-function buildRoof(t: TurmBuilder) {
+function buildRoof(t: UrzeitBuilder) {
   const { b, m, hi } = t;
   // Rähm auf den Pfosten
   if (hi) for (const s of [-1, 1]) {
@@ -568,102 +288,9 @@ function buildRoof(t: TurmBuilder) {
   }
 }
 
-// ── Felle, Schädel, Speere ──────────────────────────
+// ── Ausrüstung ──────────────────────────
 
-/** Umriss eines aufgespannten Fells (Hals oben, vier Beine, Schwanz). */
-const hideRim = (a: number) => {
-  const lobe = (c: number, w: number, h: number) => h * Math.exp(-Math.pow(Math.atan2(Math.sin(a - c), Math.cos(a - c)) / w, 2));
-  return 0.62 + lobe(0, 0.3, 0.3) + lobe(0.85, 0.17, 0.4) + lobe(-0.85, 0.17, 0.4) + lobe(2.25, 0.17, 0.5) + lobe(-2.25, 0.17, 0.5) + lobe(Math.PI, 0.13, 0.36) + 0.025 * Math.sin(a * 13);
-};
-
-/** Fell über der Brustwehr; lokaler Ursprung = Fellmitte, +Z nach außen. */
-function hide(t: TurmBuilder, w: number, h: number, colors: [number, number, number], seed: number) {
-  const { b, m, hi } = t;
-  const at = (a: number, k: number) => {
-    const r = hideRim(a) * k, x = Math.sin(a) * r * w, y = Math.cos(a) * r * h;
-    return v3(x, y, 0.03 + 0.022 * Math.sin(x * 9 + seed) * k + 0.05 * k * k * soft(x * 5 + seed, y * 5 + 4, 95) + Math.max(0, -y) * 0.05);
-  };
-  const [c0, c1, c2] = colors.map((c) => new THREE.Color(c));
-  const tone = (p: V) => {
-    const spot = smoothstep(soft(p.x * 6.5 + seed * 3, p.y * 6.5 + 7, 96), 0.53, 0.6), back = Math.exp(-Math.pow(p.x / (w * 0.13), 2));
-    return c0.clone().lerp(c1, spot).lerp(c2, back * 0.75);
-  };
-  b.grid(m.hide, range(0, TAU, hi ? 56 : 12), hi ? range(0.001, 1, 7) : [0.001, 1], (a, k) => { const p = at(a, k); return { p, uv: [p.x, p.y], c: tone(p).multiplyScalar(hi ? 0.8 : 1) }; }, { closed: true, flip: true });
-  if (!hi) return;
-  for (let i = 0; i < 4200; i++) {
-    const a = hash01(seed + i * 3) * TAU, k = i < 500 ? 0.985 : Math.sqrt(hash01(seed + i * 3 + 1)), p = at(a, k);
-    const edge = i < 500, d = v3((hash01(i) - 0.5) * 0.55 + (edge ? Math.sin(a) * 0.7 : 0), edge ? Math.cos(a) * 0.5 - 0.7 : -1, 0.2 + hash01(i + 5) * 0.32).normalize();
-    t.blade(m.plant, p.add(v3(0, 0, 0.004)), d, 0.05 + hash01(i + 9) * 0.045, 0.012, v3(0, 0.25, 1), shade(0xffffff, i, 0.16).multiply(tone(p)), 0.8, 1.12);
-  }
-  // Schnüre an den Beinen
-  for (const a of [0.85, -0.85, 2.25, -2.25]) {
-    const p = at(a, 0.93), q = p.clone().add(v3(Math.sin(a) * 0.12, Math.cos(a) * 0.14, -0.02));
-    t.tube(m.rope, [p.clone().add(v3(0, 0, 0.02)), p.clone().lerp(q, 0.5).add(v3(0, 0, 0.025)), q], 0.011, v3(0, 0, 1), shade(ROPE, a));
-    b.blob(m.rope, p.clone().add(v3(0, 0, 0.022)), 0.022, 0.022, 0.018, shade(ROPE, a + 1), seed, 1, 0.05, 7, 5);
-  }
-}
-
-/** Auerochsenschädel mit Hörnern; lokaler Ursprung = Stirn, +Z nach außen. */
-function skull(t: TurmBuilder, size: number) {
-  const { b, m, hi } = t, bone = new THREE.Color(BONE), dark = new THREE.Color(0x3b2c22);
-  b.within(new THREE.Matrix4().makeScale(size, size, size), () => {
-    // Längsprofil: [y, halbe Breite, halbe Tiefe, z]
-    const prof: number[][] = [[0.13, 0.005, 0.01, 0], [0.12, 0.09, 0.05, 0], [0.06, 0.125, 0.075, 0.01], [-0.02, 0.12, 0.08, 0.02], [-0.1, 0.125, 0.075, 0.03], [-0.17, 0.09, 0.066, 0.035], [-0.28, 0.066, 0.055, 0.035], [-0.38, 0.062, 0.045, 0.03], [-0.44, 0.066, 0.035, 0.025], [-0.47, 0.04, 0.02, 0.02], [-0.475, 0.004, 0.005, 0.02]];
-    b.grid(m.stone, range(0, TAU, hi ? 20 : 6), hi ? prof.map((_, i) => prof.length - 1 - i) : [9, 4, 1], (a, k) => {
-      const [y, w, d, z] = prof[k], ridge = 1 + 0.1 * Math.cos(a * 2);
-      return { p: v3(Math.sin(a) * w, y, z + Math.cos(a) * d * ridge), uv: [a * 0.2, y], c: bone, s: 0.9 + 0.1 * Math.cos(a) };
-    }, { closed: true });
-    for (const s of [-1, 1]) {
-      const pts = range(0, 1, hi ? 14 : 4).map((k) => v3(s * (0.09 + 0.36 * Math.sin(k * 1.75)), 0.085 - 0.05 * Math.sin(k * 3) + 0.34 * k * k * k, 0.02 + 0.2 * k * k));
-      t.tube(m.stone, pts, (k) => 0.045 * Math.pow(1 - k * 0.97, 0.7), v3(0, 0, 1), (k) => bone.clone().lerp(new THREE.Color(0x6a5644), smoothstep(k, 0.35, 0.9)).multiplyScalar(k < 0.12 ? 0.75 : 1), { sides: hi ? 10 : 4, vScale: 2 });
-      if (!hi) continue;
-      b.blob(m.stone, v3(s * 0.092, -0.055, 0.068), 0.03, 0.034, 0.024, dark, 3, 1, 0, 10, 6);
-      b.blob(m.stone, v3(s * 0.112, -0.01, 0.05), 0.042, 0.018, 0.034, bone, 4, 1, 0.02, 10, 6);
-      b.within(frame(v3(s * 0.024, -0.375, 0.064), 0, 0, s * 0.25), () => b.blob(m.stone, v3(0, 0, 0), 0.013, 0.045, 0.016, dark, 5, 1, 0, 8, 5));
-    }
-  });
-}
-
-/** Speer mit geschlagener Feuersteinspitze, Schnur und Federn. */
-function spear(t: TurmBuilder, p: V, q: V, seed: number, feathers = true) {
-  const { b, m, hi } = t, d = q.clone().sub(p).normalize();
-  t.log(p, q, 0.021, 0.018, { mat: m.wood, tint: peeled(seed), seed, seg: 8, rings: 5, bend: 0.01 });
-  const up = Math.abs(d.y) > 0.9 ? v3(0, 0, 1) : v3(0, 1, 0), x = v3(0, 0, 0).crossVectors(d, up).normalize(), z = v3(0, 0, 0).crossVectors(x, d);
-  // Blattform: je Station Breite, in der Mitte dicker; Muschelbrüche als wechselnde Facetten
-  const st = hi ? [[-0.05, 0.016], [0.02, 0.04], [0.07, 0.046], [0.13, 0.036], [0.19, 0.017], [0.23, 0.001]] : [[-0.05, 0.02], [0.06, 0.045], [0.23, 0.001]];
-  const pt = (k: number, s: number, f: number) => {
-    const [y, w] = st[k], j = hi && s ? 1 + (hash01(seed + k * 3 + s) - 0.5) * 0.3 : 1;
-    return q.clone().addScaledVector(d, y).addScaledVector(x, s * w * j).addScaledVector(z, s ? 0 : f * w * 0.36);
-  };
-  for (let k = 0; k < st.length - 1; k++) for (const f of [-1, 1]) for (const s of [-1, 1]) {
-    const c = shade(0x8d8f98, seed + k * 5 + f + s * 2, 0.24), e = [pt(k, 0, f), pt(k, s, f), pt(k + 1, s, f), pt(k + 1, 0, f)];
-    if (s * f < 0) e.reverse();
-    b.quad(m.stone, e[0], e[1], e[2], e[3], c, 0.6);
-  }
-  if (!hi) return;
-  t.coil(q.clone().addScaledVector(d, -0.03), d, 0.019, 5, 0.009, seed);
-  if (feathers) for (let i = 0; i < 3; i++) {
-    const at = q.clone().addScaledVector(d, -0.1), dd = v3((hash01(seed + i) - 0.5) * 0.7, -1, (hash01(seed + i + 4) - 0.5) * 0.7).normalize();
-    t.blade(m.plant, at.clone().addScaledVector(dd, 0.2), dd.clone().negate(), 0.2, 0.034, v3(1, 0.2, 0.6), new THREE.Color([0xf3ead8, OCHRE, 0x4c4a50][i]), 1, 0.8);
-  }
-}
-
-/** Geflochtener Korb; Ursprung = Bodenmitte. */
-function basket(t: TurmBuilder, R: number, h: number, seed: number, fill: boolean) {
-  const { b, m } = t, n = 28, rows = 10;
-  const prof = (k: number) => R * (0.74 + 0.3 * Math.sin(k * 1.9));
-  for (const flip of [false, true]) b.grid(m.wood, range(0, TAU, n * 2), range(0, rows, rows * 2), (a, k) => {
-    const wave = Math.cos((a / TAU) * n * Math.PI + Math.floor(k) * Math.PI) * Math.sin((k % 1) * Math.PI);
-    return { p: pol(a, prof(k / rows) + wave * 0.011 - (flip ? 0.012 : 0), (k / rows) * h), uv: [a * 0.6, k * 0.03], c: shade(0xcf9d5c, seed + Math.floor(k), 0.12), s: 0.84 + wave * 0.18 - (k % 1 === 0 ? 0.24 : 0) };
-  }, { closed: true, flip });
-  b.lathe(m.wood, [[prof(1) - 0.02, h], [prof(1), h + 0.018], [prof(1) + 0.022, h], [prof(1), h - 0.018]], 24, (a) => shade(0xb98548, Math.floor(a * 6), 0.16));
-  if (fill) for (let i = 0; i < 12; i++) {
-    const a = i * 2.4, r = Math.sqrt(i / 12) * R * 0.72;
-    t.pebble(pol(a, r, h * 0.94 + (i < 4 ? 0.05 : 0)), 0.068, 0.055, 0.062, seed + i);
-  }
-}
-
-function buildGear(t: TurmBuilder) {
+function buildGear(t: UrzeitBuilder) {
   const { b, m, hi } = t;
   const out = (y: number) => RIM + 0.06 + (y - DECK) * 0.075 + 0.1;
   // Felle an beiden Seiten und zur Feindseite
@@ -711,7 +338,7 @@ const TORCH: [V, V] = [v3(1.24, 1.6, 1.4), v3(1.4, 2.12, 1.7)];
 
 // ── Boden ───────────────────────────────────────────
 
-function buildGround(t: TurmBuilder) {
+function buildGround(t: UrzeitBuilder) {
   const { b, m, hi } = t;
   const cA = new THREE.Color(0xc2a072), cB = new THREE.Color(0x9f7e54), cC = new THREE.Color(0xd8c096);
   const R = (a: number) => 2.15 + 0.22 * Math.sin(a * 2 + 1) + (soft(Math.cos(a) * 3 + 10, Math.sin(a) * 3 + 10, 81) - 0.5) * 0.7;
@@ -760,21 +387,8 @@ function buildGround(t: TurmBuilder) {
 
 // ── Zusammenbau ─────────────────────────────────────
 
-/** Flamme aus drei ineinander steckenden Tropfen, Ursprung = Fackelkopf. */
-function buildFlame(m: TurmMaterials): THREE.Group {
-  const b = new PartBin();
-  for (const [r, h, c0, c1, a0] of [[0.07, 0.36, 0xff8a24, 0xe2401a, 0.5], [0.052, 0.26, 0xffb838, 0xff7a1c, 0.7], [0.032, 0.16, 0xfff2b8, 0xffcc48, 0.95]] as const) {
-    const lo = new THREE.Color(c0), hi = new THREE.Color(c1);
-    b.grid(m.flame, range(0, TAU, 12), range(0, 1, 10), (a, t) => {
-      const w = r * Math.pow(Math.sin(Math.PI * Math.pow(t, 0.62)), 0.9) * (1 + 0.16 * Math.sin(a * 3 + t * 7)) + 0.0005;
-      return { p: v3(Math.sin(a) * w + 0.02 * Math.sin(t * 5) * t, t * h - 0.02, Math.cos(a) * w), uv: [0, 0], c: lo.clone().lerp(hi, t), a: a0 * (1 - 0.55 * t) };
-    }, { closed: true });
-  }
-  return b.build([m.flame]);
-}
-
 /** Wimpel aus ockerrotem Leder an der Dachspitze, mit Stange. */
-function buildPennant(m: TurmMaterials, hi: boolean): THREE.Group {
+function buildPennant(m: UrzeitMaterials, hi: boolean): THREE.Group {
   const n = hi ? 14 : 3, geo = new THREE.PlaneGeometry(PENNANT, 1, n, 2), pos = geo.getAttribute('position') as THREE.BufferAttribute;
   const base = Float32Array.from(pos.array), col = new Float32Array(pos.count * 3), red = new THREE.Color(OCHRE), pale = new THREE.Color(0xf0dfba);
   for (let i = 0; i < pos.count; i++) (Math.abs(base[i * 3] + PENNANT / 2 - 0.2) < 0.06 ? pale : red).toArray(col, i * 3);
@@ -786,7 +400,7 @@ function buildPennant(m: TurmMaterials, hi: boolean): THREE.Group {
   cloth.name = 'tuch';
   cloth.castShadow = cloth.receiveShadow = true;
   cloth.position.set(0.02, APEX + 1.02, 0);
-  const t = new TurmBuilder(m, hi);
+  const t = new UrzeitBuilder(m, hi);
   t.log(v3(0, APEX - 0.1, 0), v3(0.01, APEX + 1.25, 0), 0.026, 0.018, { mat: m.wood, tint: peeled(5), seed: 5, seg: 8 });
   for (const y of [0.88, 1.15]) t.coil(v3(0.01, APEX + y, 0), v3(0, 1, 0), 0.02, 3, 0.011, y * 10);
   const group = t.b.build();
@@ -809,7 +423,7 @@ function wavePennant(geo: THREE.BufferGeometry, t: number) {
 
 /** Eine Fassung des Turms in Metern, Ursprung = Boden in der Mitte. Bewegte Teile: `flamme`, `wimpel`. */
 export function holzturmModel(kit: BauKit, far = false): THREE.Group {
-  const m = turmMaterials(kit, far), t = new TurmBuilder(m, !far);
+  const m = urzeitMaterials(kit, far), t = new UrzeitBuilder(m, !far);
   for (const part of [buildGround, buildFrame, buildLadder, buildDeck, buildParapet, buildRoof, buildGear]) part(t);
   const g = t.b.build([m.soil]);
   if (!far) {
