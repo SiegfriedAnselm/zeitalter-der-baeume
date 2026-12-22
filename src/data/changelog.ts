@@ -12,6 +12,16 @@ export interface ChangelogEntry {
 
 export const changelog: ChangelogEntry[] = [
   {
+    version: '0.14.19',
+    date: '22.12.2026',
+    title: 'Probe: Bibliothek',
+    points: [
+      'Die Bibliothek der Bronzezeit hat ein eigenes, sehr detailliertes Modell: rote Säulen, bemalter Fries, offene Regale voller Tontafeln, Fresko, flache Dächer mit Schreibplatz und Außentreppe.',
+      'Von weitem zeigt die Karte eine einfache Fassung, beim Heranzoomen die volle.',
+      'Zu sehen nur mit ?bau=1. Dein Spielstand bleibt erhalten.',
+    ],
+  },
+  {
     version: '0.14.18',
     date: '22.12.2026',
     title: 'Probe: Holzturm',
