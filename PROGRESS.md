@@ -1880,9 +1880,37 @@ Gemini baut je Lauf, Claude prüft; je Lauf ein Commit. Vergleichsbilder `docs/p
 4. Dreht sich die Kuppel ruhig, auch beim Umschalten zwischen nah und fern?
 5. Leuchten nachts Fenster und Laternen?
 
+- **Fusionsreaktor ✅ (0.14.19, von Claude gebaut, außerhalb der Läufe):** `r_fusion` in `src/map3d/bau/fusionsreaktor.ts`. **In Karten-Phase 12.5 übernehmen, nicht neu bauen.** Vom Spieler freigegeben (22.12.). Fern rund 30 k, nah rund 208 k Dreiecke. Steht auf der Karte, sobald der Knoten `fusion` gebaut ist (Epoche 9). Offen: auf einem echten Handy noch nicht gemessen.
+
+### Bitte auf dem Handy testen (Fusionsreaktor, in der 3D-Ansicht, auf der Karte erst mit Epoche 9)
+1. Läuft das Drehen und Heranzoomen flüssig?
+2. Bewegt sich der Plasmaring, ohne zu flackern?
+3. Kann man durch die Glastüren ins Foyer und durch die Fenster in die Leitwarte sehen?
+4. Drehen sich hinten die drei Lüfter?
+5. Leuchten nachts Plasma und Lichtlinien?
+
+- **Manaquelle ✅ (0.14.22, von Claude gebaut, außerhalb der Läufe):** `r_mana` in `src/map3d/bau/manaquelle.ts`, Effekte (Mana-Wasser, Kristalle, Nebel, Lichtteilchen) wiederverwendbar in `src/map3d/bau/mystik.ts`. **In Phase 13.5 auslassen.** Vom Spieler freigegeben (22.12.). Steht mit `?bau=1` ab Epoche 10 auf ihrem Platz, im normalen Spiel also erst, wenn Epoche 10 erreichbar ist (Phase 13); bis dahin nichts auf dem Handy zu testen. Fern rund 19 k, nah rund 133 k Dreiecke. Offen: auf einem echten Handy noch nicht gemessen; Blitze, Portale, Wolken und Lichtstrahlen aus Prompt 10 fehlen in `mystik.ts` noch.
+- **Tempel ✅ (0.14.21, von Claude gebaut, außerhalb der Läufe):** `k_temple` in `src/map3d/bau/tempel.ts`, Tempelhof im freien Ring. **Im Gemini-Lauf für Epoche 4 auslassen.** Vom Spieler freigegeben (22.12.). Fern rund 23 k, nah rund 260 k Dreiecke. Offen: auf einem echten Handy noch nicht gemessen; Schrein und Priesterhaus sind noch nicht neu gebaut.
+
+### Bitte auf dem Handy testen (Tempel)
+1. Epoche 4 mit `?bau=1`, Tempel gebaut: Sieht er von nah so aus wie in der 3D-Ansicht?
+2. Ruckelt es beim ersten Heranzoomen?
+3. Fällt der Wechsel zwischen einfacher und voller Fassung auf?
+4. Sieht man durch das offene Tor die goldene Göttin?
+5. Brennen Altar und Feuerschalen, und leuchtet nachts der Kultraum?
+
 ### Bitte auf dem Handy testen (Holzturm)
 1. Urzeit mit `?bau=1`, Turm in der Kernmauer gebaut: Sieht er von nah so aus wie in der 3D-Ansicht?
 2. Ruckelt es beim ersten Heranzoomen oder mit mehreren Türmen im Bild?
 3. Fällt das Umschalten zwischen nah und fern auf?
 4. Lässt sich der Turm weiter antippen?
 5. Weht ab Level 5 der Wimpel an der Dachspitze?
+
+- **Bibliothek ✅ (0.14.20, von Claude gebaut, außerhalb der Läufe):** `k_library` in `src/map3d/bau/bibliothek.ts`. **Im Gemini-Lauf für Epoche 3 auslassen.** Vom Spieler freigegeben (22.12.). Fern rund 20 k, nah rund 113 k Dreiecke, Umschaltung bei 60 m. Offen: auf einem echten Handy noch nicht gemessen.
+
+### Bitte auf dem Handy testen (Bibliothek)
+1. Epoche 3 mit `?bau=1` und gebauter Bibliothek: Steht sie im Kern, mit den Säulen zum Hauptgebäude?
+2. Sieht sie von nah so aus wie in der 3D-Ansicht?
+3. Ruckelt es beim ersten Heranzoomen?
+4. Wehen die beiden Wimpel ruhig, auch beim Umschalten zwischen nah und fern?
+5. Leuchten nachts Fenster und Feuerbecken?
