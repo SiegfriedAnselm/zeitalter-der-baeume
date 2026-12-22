@@ -18,6 +18,7 @@ import {
   addWavingBanner,
   addWavingBanners,
 } from './effekte';
+import { buildBibliothek } from './bibliothek';
 import { E1_BAU_SPECS } from './e1';
 import { applyTriplanarUV, applyWorldBoxUV, BauKit, hash01 } from './kit';
 import { buildWindmuehle } from './windmuehle';
@@ -46,7 +47,8 @@ export type BauBuildingId =
   | 'sammelplatz'
   | 'steinsammler'
   | 'schilfsammler'
-  | 'windmuehle';
+  | 'windmuehle'
+  | 'bibliothek';
 
 export interface BauPlazaContext {
   /** Fußabdruck-Radius des Gebäudes laut map.ts (z. B. 14 m beim Dom). */
@@ -3723,6 +3725,7 @@ function buildKathedralePlaza(kit: BauKit, ctx: BauPlazaContext, daylight: Dayli
 export const BAU_PROBE_SPECS: Record<string, BauProbeSpec> = {
   k_hall: { id: 'halle', slotId: 'k_hall', age: 1, build: buildHalle, fixedScale: true, flipFront: false },
   r_lumber: { id: 'holzfaeller', slotId: 'r_lumber', age: 1, build: buildHolzfaeller },
+  k_library: { id: 'bibliothek', slotId: 'k_library', age: 3, build: buildBibliothek },
   s_forge: { id: 'schmiede', slotId: 's_forge', age: 4, build: buildSchmiede },
   s_windmill: { id: 'windmuehle', slotId: 's_windmill', age: 5, build: buildWindmuehle },
   r_cathedral: { id: 'kathedrale', slotId: 'r_cathedral', age: 5, build: buildKathedrale, buildPlaza: buildKathedralePlaza, fixedScale: true },
