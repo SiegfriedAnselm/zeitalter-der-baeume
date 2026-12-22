@@ -1,0 +1,165 @@
+// Was fließt und rutscht (zuerst Minen, Schmelze und Gießerei der Bronzezeit), alles als Effekt über dem festen Modell: Wasser in Rinnen,
+// flüssiges Metall, das vorläuft, eine Form füllt und erkaltet, und Brocken, die einen Weg hinunterrutschen. Gedacht auch für Mühlbach,
+// Rennofen, Stahlwerk und Goldwäsche. Bahnen tragen in `uv` (quer, Meter ab der Quelle), Formen ihre Lage in der Ebene XZ.
+import * as THREE from 'three';
+import { live, type Anim } from '../models';
+import { hash01 } from './kit';
+import { shade, v3, type V } from './teile';
+
+const { clamp, lerp } = THREE.MathUtils;
+
+const NOISE = /* glsl */ `
+varying vec2 vFlow;
+uniform float uTime;
+float flowHash(vec2 p) { p = fract(p * vec2(0.1031, 0.1130)); p += dot(p, p.yx + 33.33); return fract((p.x + p.y) * p.x * 7.13); }
+float flowNoise(vec2 p) {
+  vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
+  return mix(mix(flowHash(i), flowHash(i + vec2(1, 0)), f.x), mix(flowHash(i + vec2(0, 1)), flowHash(i + vec2(1, 1)), f.x), f.y);
+}`;
+
+function material(color: number, uniforms: Record<string, THREE.IUniform>, key: string, declare: string, body: string, o: THREE.MeshStandardMaterialParameters): THREE.MeshStandardMaterial {
+  const m = new THREE.MeshStandardMaterial({ color, side: THREE.DoubleSide, ...o });
+  m.onBeforeCompile = (sh) => {
+    Object.assign(sh.uniforms, uniforms);
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vFlow;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvFlow = uv;');
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>${NOISE}\n${declare}`).replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>\n${body}`);
+  };
+  m.customProgramCacheKey = () => key;
+  return m;
+}
+
+// ── Wasser ──────────────────────────────────────────
+
+/** Fließendes Wasser mit hellen Schlieren, die mit `speed` Metern je Sekunde talwärts ziehen. */
+export function waterMaterial(anims: Anim[], speed = 1.1, color = 0x7a9ea4): THREE.Material {
+  const u = { uTime: { value: 0 } };
+  anims.push((t) => { u.uTime.value = (t * speed) % 4096; });
+  return material(color, u, 'fliessen-wasser', '', `
+    float run = vFlow.y - uTime;
+    float foam = smoothstep(0.52, 0.78, 0.65 * flowNoise(vec2(vFlow.x * 15.0, run * 3.2)) + 0.35 * flowNoise(vec2(vFlow.x * 31.0 + 7.0, run * 8.0)));
+    diffuseColor.rgb = mix(diffuseColor.rgb * (0.8 + 0.3 * flowNoise(vec2(vFlow.x * 6.0, run * 1.6 + 20.0))), vec3(0.9, 0.97, 1.0), foam * 0.8);`, { roughness: 0.35, envMapIntensity: 0.6 });
+}
+
+// ── Flüssiges Metall ────────────────────────────────
+
+export interface Molten {
+  mat: THREE.Material;
+  /** Leert die Form: 0 = Guss liegt darin, 1 = herausgenommen, nur dunkler Sand. */
+  empty: (k: number) => void;
+  /** Glühend ist, was zwischen `tail` und `head` liegt (Meter ab der Quelle bzw. ab dem Einguss); `heat` 1 = weißgelb, 0 = erkaltet. */
+  set: (head: number, tail?: number, heat?: number) => void;
+}
+/** Metall einer Bahn oder Form. Bahnen sind außerhalb des glühenden Stücks unsichtbar; Formen (`from` = Einguss) zeigen dort den erkalteten Guss. */
+export function moltenMaterial(anims: Anim[], color: number, from?: [number, number]): Molten {
+  const u = { uTime: { value: 0 }, uHead: { value: 0 }, uTail: { value: 0 }, uHeat: { value: 1 }, uFrom: { value: new THREE.Vector2(...(from ?? [0, 0])) }, uPool: { value: from ? 1 : 0 }, uEmpty: { value: 0 } };
+  anims.push((t) => { u.uTime.value = t % 4096; });
+  return {
+    mat: material(color, u, 'fliessen-metall', 'uniform float uHead, uTail, uHeat, uPool, uEmpty;\nuniform vec2 uFrom;', `
+      float way = mix(vFlow.y, distance(vFlow, uFrom), uPool);
+      way += (flowNoise(vFlow * 17.0) - 0.5) * 0.07;
+      float hot = step(way, uHead) * step(uTail, way);
+      if (uPool < 0.5 && hot < 0.5) discard;
+      vec2 q = mix(vec2(vFlow.x * 13.0, vFlow.y * 3.5 - uTime * 2.6), vFlow * 9.0 + vec2(uTime * 0.35, -uTime * 0.25), uPool);
+      float crust = 0.6 * flowNoise(q) + 0.4 * flowNoise(q * 2.3 + 11.0);
+      float front = smoothstep(uHead - 0.16, uHead, way);
+      float h = uHeat * (1.0 - 0.42 * smoothstep(0.45, 0.8, crust)) * (1.0 - 0.3 * front);
+      vec3 glow = mix(vec3(0.0), vec3(0.5, 0.025, 0.0), smoothstep(0.0, 0.28, h));
+      glow = mix(glow, vec3(1.1, 0.2, 0.01), smoothstep(0.25, 0.6, h));
+      glow = mix(glow, vec3(1.5, 0.66, 0.1), smoothstep(0.58, 1.0, h));
+      diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.13, 0.07, 0.045), uEmpty);
+      diffuseColor.rgb *= 1.0 - 0.85 * hot * smoothstep(0.0, 0.4, uHeat);
+      totalEmissiveRadiance += hot * glow;`, { roughness: 0.5, metalness: 0.15, envMapIntensity: 0.9 }),
+    empty: (k) => { u.uEmpty.value = k; },
+    set: (head, tail = -1, heat = 1) => { u.uHead.value = head; u.uTail.value = tail; u.uHeat.value = heat; },
+  };
+}
+
+// ── Formen der Flächen ──────────────────────────────
+
+function mesh(pos: number[], uv: number[], index: number[], mat: THREE.Material): THREE.Mesh {
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+  geo.setIndex(index);
+  geo.computeVertexNormals();
+  const o = new THREE.Mesh(geo, mat);
+  o.receiveShadow = true;
+  live(o);
+  return o;
+}
+/** Länge eines Wegs in Metern. */
+export const wayLength = (path: V[]) => path.reduce((s, p, i) => (i ? s + p.distanceTo(path[i - 1]) : 0), 0);
+/** Band der Breite `w` entlang des Wegs, von der Quelle talwärts. */
+export function ribbon(path: V[], w: number | ((k: number) => number), mat: THREE.Material): THREE.Mesh {
+  const pos: number[] = [], uv: number[] = [], index: number[] = [], up = v3(0, 1, 0);
+  let way = 0, side = v3(1, 0, 0);
+  path.forEach((p, i) => {
+    if (i) way += p.distanceTo(path[i - 1]);
+    const d = path[Math.min(path.length - 1, i + 1)].clone().sub(path[Math.max(0, i - 1)]), s = up.clone().cross(d.setY(0));
+    // senkrecht fallende Stücke behalten die Richtung davor
+    if (s.lengthSq() > 1e-6) side = s.normalize();
+    const half = (typeof w === 'number' ? w : w(i / (path.length - 1))) / 2;
+    for (const e of [-1, 1]) { const q = p.clone().addScaledVector(side, e * half); pos.push(q.x, q.y, q.z); uv.push(e * half, way); }
+    if (i) { const k = i * 2; index.push(k - 2, k, k - 1, k - 1, k, k + 1); }
+  });
+  return mesh(pos, uv, index, mat);
+}
+/** Ebene Fläche in der Form `shape` (Vieleck in XZ). */
+export function sheet(shape: Array<[number, number]>, mat: THREE.Material): THREE.Mesh {
+  const tris = THREE.ShapeUtils.triangulateShape(shape.map(([x, z]) => new THREE.Vector2(x, z)), []);
+  const up = ([a, b, c]: number[]) => (shape[b][0] - shape[a][0]) * (shape[c][1] - shape[a][1]) - (shape[b][1] - shape[a][1]) * (shape[c][0] - shape[a][0]) < 0;
+  return mesh(shape.flatMap(([x, z]) => [x, 0, z]), shape.flat(), tris.flatMap((q) => (up(q) ? q : [q[0], q[2], q[1]])), mat);
+}
+/** Gießstrahl, 1 m lang nach unten ab dem Ursprung; wird auf Länge gestreckt. */
+export function jet(r: number, mat: THREE.Material): THREE.Mesh {
+  const n = 8, rows = 5, pos: number[] = [], uv: number[] = [], index: number[] = [];
+  for (let j = 0; j <= rows; j++) for (let i = 0; i <= n; i++) {
+    const a = (i / n) * Math.PI * 2, q = r * lerp(1.3, 0.75, j / rows);
+    pos.push(Math.sin(a) * q, -j / rows, Math.cos(a) * q); uv.push(a * 0.03, j / rows);
+    if (i < n && j < rows) { const k = j * (n + 1) + i; index.push(k, k + n + 1, k + 1, k + 1, k + n + 1, k + n + 2); }
+  }
+  return mesh(pos, uv, index, mat);
+}
+
+// ── Rutschende Brocken ──────────────────────────────
+
+export interface SlideOptions { n: number; size: number; tones: number[]; /** Sekunden von oben bis unten. */ time: number; /** Brocken kommen in so vielen Schüben. */ loads: number; /** Breite der Bahn. */ width: number; seed: number }
+/** Brocken, die immer wieder den Weg hinunterrutschen und am Ende im Haufen verschwinden. */
+export function slide(g: THREE.Object3D, anims: Anim[], path: V[], o: SlideOptions) {
+  const geo = new THREE.DodecahedronGeometry(1, 0), m = new THREE.InstancedMesh(geo, new THREE.MeshStandardMaterial({ roughness: 0.85, metalness: 0.05, flatShading: true }), o.n);
+  for (let i = 0; i < o.n; i++) m.setColorAt(i, shade(o.tones[i % o.tones.length], o.seed + i, 0.14));
+  m.castShadow = m.receiveShadow = true;
+  m.frustumCulled = false;
+  live(m);
+  g.add(m);
+  const len = [0];
+  for (let i = 1; i < path.length; i++) len.push(len[i - 1] + path[i].distanceTo(path[i - 1]));
+  const L = len[len.length - 1], q = new THREE.Object3D(), at = v3(0, 0, 0), side = v3(0, 0, 0), up = v3(0, 1, 0);
+  const step = (t: number) => {
+    for (let i = 0; i < o.n; i++) {
+      const s = o.seed + i * 7, load = i % o.loads, k = (((t / o.time + load / o.loads - hash01(s) * (0.55 / o.loads)) % 1) + 1) % 1;
+      // erst langsam, dann immer schneller
+      const d = Math.pow(k, 1.45) * L, j = clamp(len.findIndex((e) => e >= d), 1, len.length - 1), f = (d - len[j - 1]) / Math.max(1e-6, len[j] - len[j - 1]);
+      at.copy(path[j - 1]).lerp(path[j], f);
+      side.copy(up).cross(path[j].clone().sub(path[j - 1]).setY(0)).normalize();
+      const r = o.size * (0.65 + hash01(s + 1) * 0.6), grow = clamp(k * 14, 0, 1) * clamp((1 - k) * 12, 0, 1);
+      q.position.copy(at).addScaledVector(side, (hash01(s + 2) - 0.5) * (o.width - r * 2)).setY(at.y + r * 0.6 + r * 0.35 * Math.abs(Math.sin(d * 7 + s)));
+      q.rotation.set(d * (2.2 + hash01(s + 3) * 2.5), s, d * 1.3);
+      q.scale.set(r * 1.2, r * 0.85, r).multiplyScalar(Math.max(0.001, grow));
+      q.updateMatrix();
+      m.setMatrixAt(i, q.matrix);
+    }
+    m.instanceMatrix.needsUpdate = true;
+  };
+  step(0);
+  anims.push(step);
+}
+
+/** Bewegung nach Zeitplan: `keys` = [Sekunde, Wert], dazwischen weich. */
+export function track(t: number, keys: Array<[number, number]>): number {
+  if (t <= keys[0][0]) return keys[0][1];
+  for (let i = 1; i < keys.length; i++) if (t < keys[i][0]) { const [a, x] = keys[i - 1], [b, y] = keys[i]; return lerp(x, y, THREE.MathUtils.smoothstep(t, a, b)); }
+  return keys[keys.length - 1][1];
+}
+/** Zeit innerhalb eines Durchgangs von `T` Sekunden. */
+export const cycle = (t: number, T: number, offset = 0) => (((t + offset) % T) + T) % T;

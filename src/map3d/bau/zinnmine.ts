@@ -14,8 +14,9 @@ import { lashing, log, POLE, pot, SPLIT, type Ctx } from './jungstein';
 import { hash01, type BauKit } from './kit';
 import { banner, PAINT_WHITE, torch, TORCH_H } from './krieger';
 import { ropeCoil } from './lager';
-import { still, trough, WATER } from './landbau';
-import { bush, fir } from './natur';
+import { trough } from './landbau';
+import { ribbon, sheet, slide, waterMaterial } from './fliessen';
+import { bush, fir, reeds } from './natur';
 import { frame, pol, range, shade, soft, TAU, tuft, v3, type V } from './teile';
 import { basket, boulder, dressYard, seat, yard, type UrzeitBuilder } from './urzeit';
 
@@ -51,7 +52,7 @@ function buildTors(t: UrzeitBuilder) {
     [3.6, -4.3, [[4.9, 1.9, 4.0, 0], [4.3, 1.5, 3.3, -0.2], [3.1, 1.3, 2.7, 0.35], [2.1, 0.95, 1.9, 0.1]]],
     [0.0, -5.7, [[4.0, 1.8, 3.4, 0], [3.1, 1.4, 2.6, 0.1], [2.0, 1.0, 1.8, -0.2]]],
     [-6.6, -0.6, [[2.4, 1.6, 2.6, 0], [1.9, 1.0, 1.8, 0.1]]],
-    [6.7, -0.8, [[2.3, 1.3, 2.4, 0], [1.5, 0.8, 1.5, -0.1]]],
+    [6.7, -0.8, [[2.3, 1.5, 2.4, 0], [1.9, 1.2, 1.7, -0.1], [1.4, 0.85, 1.2, 0]]],
   ];
   towers.forEach(([x, z, rows], i) => { let y = -0.25; rows.forEach(([w, h, d, o], j) => { tor(t, v3(x + o, y + h / 2, z + o * 0.4), w, h * 1.12, d, (hash01(i * 9 + j) - 0.5) * 0.7, 940 + i * 11 + j); y += h * 0.88; }); });
   for (const [i, [x, z, s]] of ([[-1.6, -2.9, 0.8], [1.3, -3.1, 0.7], [-6.2, 1.7, 0.55], [5.6, 0.9, 0.6], [7.6, 1.4, 0.4], [-7.6, 1.3, 0.4], [1.9, -1.9, 0.45]] as const).entries()) boulder(t, v3(x, s * 0.35, z), s * 1.25, s * 0.85, s, 94100 + i, { tint: GRANITE[i % 4], moss: 0.7 });
@@ -126,20 +127,20 @@ function buildYard(t: UrzeitBuilder, m: BronzeMaterials, x: Ctx) {
   // Erzwäsche: Wasserkasten, lange schräge Rinne, Absetzbecken
   b.within(frame(WASH, -0.42), () => {
     for (const z of [-2.1, -0.7, 0.7, 2.0]) for (const s of [-1, 1]) log(x, v3(s * 0.55, -0.03, z), v3(s * 0.34, lerp(1.35, 0.5, (z + 2.1) / 4.1), z), 0.075, 0.065, POLE, 95700 + z * 5 + s, 0.01, 'both');
-    const q = (z: number) => lerp(1.42, 0.55, (z + 2.3) / 4.6);
+    const q = sluice;
     b.beam(m.wood, v3(0, q(-2.3), -2.3), v3(0, q(2.3), 2.3), 0.85, 0.07, shade(WOOD_LIGHT, 3), { bevel: 0.03 });
     for (const s of [-1, 1]) b.beam(m.wood, v3(s * 0.43, q(-2.3) + 0.15, -2.3), v3(s * 0.43, q(2.3) + 0.15, 2.3), 0.07, 0.34, shade(WOOD, s), { bevel: 0.1 });
-    b.grid(still(t), [-0.39, 0.39], range(2.3, -2.3, hi ? 24 : 2), (u, z) => ({ p: v3(u, q(z) + 0.1 + (hi ? 0.018 * Math.sin(z * 13) : 0), z), uv: [u, z], c: new THREE.Color(hi && Math.sin(z * 13) > 0.6 ? 0xc4d8dc : 0x86a4ae) }));
     for (let i = 0; i < (hi ? 7 : 0); i++) b.block(m.wood, 0, q(-1.8 + i * 0.6) + 0.09, -1.8 + i * 0.6, 0.78, 0.09, 0.05, shade(WOOD_DARK, i), 'x', 0.1);
     for (let i = 0; i < (hi ? 40 : 0); i++) { const z = -1.8 + Math.floor(i / 6) * 0.6 - 0.07 - hash01(i) * 0.09; b.blob(t.m.stone, v3((hash01(i + 3) - 0.5) * 0.66, q(z) + 0.1, z), 0.05, 0.035, 0.045, shade(TIN_ORE[i % 4], i, 0.12), i, 0.6, 0.12, 6, 4); }
     // oben der Wasserkasten auf Stützen, daraus fällt der Strahl
-    b.within(frame(v3(0, 1.62, -2.95)), () => { trough(t, 1.7, 0.42, 95720, WATER, 0.78, false); });
+    b.within(frame(v3(0, 1.62, -2.95)), () => { trough(t, 1.7, 0.42, 95720, undefined, 0.78, false); });
     for (const s of [-1, 1]) for (const z of [-3.2, -2.7]) log(x, v3(s * 0.62, -0.03, z), v3(s * 0.55, 1.72, z), 0.08, 0.07, POLE, 95730 + s * 3 + z, 0.01, 'both');
-    b.grid(still(t), [-0.16, 0.16], range(1, 0, hi ? 6 : 1), (u, k) => ({ p: v3(u, lerp(2.12, 1.55, k * k), -2.52 + k * 0.36), uv: [u, k], c: new THREE.Color(0xcfe2e4) }));
     // unten das Becken aus Granitplatten
     const B = v3(0, 0, 3.05);
-    for (const [px, z, w, ry] of [[0, 0.75, 1.9, 0], [0, -0.75, 1.9, 0], [0.88, 0, 1.4, Math.PI / 2], [-0.88, 0, 1.4, Math.PI / 2]] as const) stoneBlock(t, frame(v3(px, 0.2, z).add(B), ry), w, 0.44, 0.2, shade(GRANITE[2], px + z, 0.06), 95750 + px * 3 + z, { rough: 0.03, round: 0.05 });
-    b.quad(still(t), v3(-0.8, 0.3, 0.68).add(B), v3(0.8, 0.3, 0.68).add(B), v3(0.8, 0.3, -0.68).add(B), v3(-0.8, 0.3, -0.68).add(B), new THREE.Color(0x7c98a2));
+    for (const [px, z, w, ry] of [[0, 0.75, 1.9, 0], [0, -0.75, 1.9, 0], [-0.88, 0, 1.4, Math.PI / 2]] as const) stoneBlock(t, frame(v3(px, 0.2, z).add(B), ry), w, 0.44, 0.2, shade(GRANITE[2], px + z, 0.06), 95750 + px * 3 + z, { rough: 0.03, round: 0.05 });
+    // rechts der Ablauf: Lücke zwischen zwei Platten mit einer Schwelle
+    for (const z of [-0.48, 0.48]) stoneBlock(t, frame(v3(0.88, 0.2, z).add(B), Math.PI / 2), 0.5, 0.44, 0.2, shade(GRANITE[2], z, 0.06), 95756 + z, { rough: 0.03, round: 0.05 });
+    b.block(t.m.stone, 0.88 + B.x, 0.12, B.z, 0.24, 0.24, 0.5, shade(GRANITE[1], 3, 0.05), 'x', 0.05);
     for (const [i, [px, z]] of ([[1.0, -0.6], [1.1, 0.35], [-1.05, 1.0]] as const).entries()) b.within(frame(v3(px, 0.01, z), i), () => { basket(t, 0.29, 0.34, 95770 + i, false, TIN_ORE[0], false); oreFill(t, 0.29, 0.34, 95780 + i, TIN_ORE); });
   });
   // Unterstand mit gegossenem Zinn: matt silberne Barren
@@ -162,6 +163,51 @@ function buildYard(t: UrzeitBuilder, m: BronzeMaterials, x: Ctx) {
   for (let i = 0; i < 6; i++) t.pebble(pol(i * 1.05, 0.22, 0.06).add(SIGN), 0.16, 0.12, 0.14, 95895 + i);
 }
 
+// ── Wasser ──────────────────────────────────────────
+
+/** Höhe des Rinnenbodens entlang der Rinne. */
+const sluice = (z: number) => lerp(1.42, 0.55, (z + 2.3) / 4.6);
+const washed = (p: V) => p.applyMatrix4(frame(WASH, -0.42));
+/** Quellrinne vom Fels zum Wasserkasten; Ablaufgraben vom Becken zum Tümpel. */
+const SPRING = [v3(6.45, 2.42, -0.35), washed(v3(0.25, 2.16, -3.05))];
+const DITCH = [washed(v3(1.02, 0.07, 3.05)), v3(4.75, 0.06, 7.0), v3(5.45, 0.055, 6.45), v3(6.0, 0.05, 5.7), v3(6.35, 0.045, 5.0), v3(6.5, 0.04, 4.5)], SUMP = v3(6.6, 0, 4.15);
+const smooth = (p: V[], n: number) => new THREE.CatmullRomCurve3(p).getPoints(n);
+
+/** Feste Teile des Wasserlaufs: Quellrinne aus Holz, Steine am Graben, Tümpel mit Schilf. */
+function buildWatercourse(t: UrzeitBuilder, x: Ctx) {
+  const { b, m, hi } = t, [p, q] = SPRING, side = v3(q.z - p.z, 0, p.x - q.x).normalize();
+  b.beam(m.wood, p, q, 0.34, 0.06, shade(WOOD_LIGHT, 7), { bevel: 0.05 });
+  for (const s of [-1, 1]) b.beam(m.wood, p.clone().addScaledVector(side, s * 0.17).add(v3(0, 0.08, 0)), q.clone().addScaledVector(side, s * 0.17).add(v3(0, 0.08, 0)), 0.06, 0.2, shade(WOOD, s), { bevel: 0.1 });
+  const c = p.clone().lerp(q, 0.55); for (const s of [-1, 1]) log(x, c.clone().addScaledVector(side, s * 0.42).setY(-0.03), c.clone().addScaledVector(side, s * 0.16).add(v3(0, 0.12, 0)), 0.065, 0.055, POLE, 96100 + s, 0.01);
+  const way = smooth(DITCH, hi ? 26 : 9), n = way.length - 1;
+  b.grid(m.parts.mound, range(-1, 1, hi ? 6 : 2), range(0, n, n), (u, i) => { const e = way[i], d = way[Math.min(n, i + 1)].clone().sub(way[Math.max(0, i - 1)]).setY(0).normalize(), k = Math.abs(u); return { p: v3(e.x - d.z * u * 0.42, k > 0.9 ? -0.02 : 0.03 + 0.07 * smoothstep(k, 0.25, 0.65), e.z + d.x * u * 0.42), uv: [u, i * 0.3], c: new THREE.Color(0xa58a68) }; }, { flip: true });
+  way.forEach((e, i) => { const d = way[Math.min(n, i + 1)].clone().sub(way[Math.max(0, i - 1)]).setY(0).normalize(); for (const s of [-1, 1]) { const r = 0.09 + hash01(i * 3 + s + 961) * 0.06; if (i % 2 || hi) b.blob(m.stone, v3(e.x - d.z * s * 0.27, 0.07, e.z + d.x * s * 0.27), r * 1.3, r * 0.8, r, shade(GRANITE[(i + s + 4) % 4], i * 2 + s, 0.08), i, 0.8, 0.1, 8, 5); } });
+  for (let i = 0; i < (hi ? 15 : 6); i++) { const a = (i / (hi ? 15 : 6)) * TAU, r = 0.12 + hash01(i + 963) * 0.1; if (Math.cos(a) < 0.75) b.blob(m.stone, v3(SUMP.x + Math.sin(a) * 0.86, r * 0.45, SUMP.z + Math.cos(a) * 0.72), r * 1.3, r * 0.85, r, shade(GRANITE[i % 4], i, 0.08), i, 0.8, 0.1, 9, 6); }
+  b.grid(m.parts.mound, range(0, TAU, hi ? 24 : 9), [0.001, 1, 1.2], (a, k) => ({ p: v3(SUMP.x + Math.sin(a) * 0.82 * k, k > 1.1 ? -0.02 : 0.03, SUMP.z + Math.cos(a) * 0.68 * k), uv: [a, k], c: new THREE.Color(0x8b7458) }), { closed: true, flip: true });
+  reeds(t, 26, (i) => (i % 3 === 0 ? v3(SUMP.x + 0.55 + hash01(i + 965) * 0.3, 0.02, SUMP.z - 0.35 + hash01(i + 966) * 0.6) : v3(SUMP.x - 0.4 + hash01(i + 965) * 0.8, 0.02, SUMP.z - 0.72 + hash01(i + 966) * 0.2)), 0.95, 96150);
+}
+
+/** Das Wasser selbst: von der Quelle durch Kasten, Rinne und Becken bis in den Tümpel, dazu heller Sand, den es mitnimmt. */
+function runWater(g: THREE.Group, anims: Anim[]) {
+  const fast = waterMaterial(anims, 1.5), slow = waterMaterial(anims, 0.35, 0x6f98a6), up = (p: V, y: number) => p.clone().add(v3(0, y, 0));
+  g.add(ribbon([up(SPRING[0], 0.07), up(SPRING[1], 0.07), up(SPRING[1], -0.1).add(v3(-0.03, 0, 0.06))], 0.27, fast));
+  // Kasten: Wasser zieht zur Kante und fällt in die Rinne; über jeder Querleiste ein kleiner Buckel
+  const tank = v3(0, 1.99, 0), bed: V[] = [v3(0, 2.05, -2.62), v3(0, 2.07, -2.5), v3(0, 1.98, -2.36), v3(0, 1.75, -2.27), v3(0, sluice(-2.2) + 0.1, -2.2)];
+  for (let i = 0; i <= 60; i++) { const z = lerp(-2.12, 2.3, i / 60), near = ((z + 1.8 + 6) % 0.6) - 0.02; bed.push(v3(0, sluice(z) + 0.1 + 0.055 * Math.exp(-Math.pow((near > 0.3 ? near - 0.6 : near) / 0.09, 2)), z)); }
+  bed.push(v3(0, sluice(2.3) + 0.03, 2.38), v3(0, 0.5, 2.44), v3(0, 0.31, 2.47));
+  const wash = new THREE.Group();
+  wash.position.copy(WASH); wash.rotation.y = -0.42;
+  live(wash);
+  wash.add(ribbon([v3(0, tank.y + 0.02, -3.22), v3(0, tank.y + 0.03, -2.9), v3(0, 2.05, -2.62)], (k) => lerp(1.46, 0.62, k * k), slow), ribbon(bed, (k) => (k < 0.055 ? 0.6 : 0.77), fast));
+  wash.add(ribbon([v3(-0.8, 0.3, 3.05), v3(0.3, 0.3, 3.05), v3(0.76, 0.3, 3.05)], (k) => (k < 0.9 ? 1.36 : 0.5), slow), ribbon([v3(0.72, 0.305, 3.05), v3(0.98, 0.29, 3.05), v3(1.03, 0.2, 3.05), v3(1.05, 0.07, 3.05)], 0.4, fast));
+  g.add(wash);
+  g.add(ribbon(smooth(DITCH, 26).map((p) => up(p, 0.02)), (k) => 0.36 + 0.1 * k, fast));
+  const pond = sheet(range(0, TAU, 20).slice(1).map((a): [number, number] => [Math.sin(a) * 0.8, Math.cos(a) * 0.66]), slow);
+  pond.position.set(SUMP.x, 0.055, SUMP.z);
+  g.add(pond);
+  slide(wash, anims, bed.slice(4).map((p) => p.clone().add(v3(0, 0.01, 0))), { n: 26, size: 0.036, tones: [0xe8dcc0, 0xd2c2a2, 0x4a4048], time: 3.6, loads: 6, width: 0.7, seed: 967 });
+}
+
 /** Lage des Förderkorbs: 0 = oben am Kranz, 1 = tief im Schacht. */
 const lift = (t: number) => 0.5 - 0.5 * Math.cos(t * 0.42);
 const TRAVEL = 4.2;
@@ -174,8 +220,9 @@ const S: BronzeYard = {
     buildTors(t);
     buildShaft(t, m, x);
     buildYard(t, m, x);
+    buildWatercourse(t, x);
     TORCHES.forEach((p, i) => torch(t, p, 95990 + i * 5));
-    dressYard(t, R, rim, 130, 120, (px, z) => z > 0 && Math.hypot(px - P.x, z - P.z) > 3.3 && Math.hypot(px, z) < R - 0.1);
+    dressYard(t, R, rim, 130, 120, (px, z) => z > 0 && Math.hypot(px - P.x, z - P.z) > 3.3 && Math.hypot(px, z) < R - 0.1 && Math.hypot(px - SUMP.x, z - SUMP.z) > 1.1);
   },
   moving: [
     { name: 'banner', at: SIGN.clone().add(v3(0, 3.02, 0.16)), build: (t) => banner(t, 0.95, 1.4, { ground: 0x3f6f96, motif: 'pick', ink: PAINT_WHITE, trim: 0xc9d2d8 }, 95900), move: (o, t) => { o.rotation.set(0.07 * Math.sin(t * 1.5) + 0.03 * Math.sin(t * 3.7), 0.05 * Math.sin(t * 1.1), 0); } },
@@ -196,10 +243,11 @@ const S: BronzeYard = {
 };
 
 export const zinnmineModel = (kit: BauKit, far = false): THREE.Group => bronzeModel(kit, far, S);
-/** Zinnmine fürs Spiel; das Gelände bekommt über dem Schacht ein echtes Loch. */
+/** Zinnmine fürs Spiel; dazu fließendes Wasser; das Gelände bekommt über dem Schacht ein echtes Loch. */
 export function buildZinnmine(kit: BauKit, daylight: DaylightState, anims: Anim[]): THREE.Group {
   const g = buildBronzeYard(kit, daylight, anims, S), hole = landHole(P, W * 1.42);
   live(hole);
   g.add(hole);
+  runWater(g, anims);
   return g;
 }

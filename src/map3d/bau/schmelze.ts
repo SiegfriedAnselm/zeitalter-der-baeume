@@ -7,17 +7,18 @@ import type { DaylightState } from '../grund';
 import type { Anim } from '../models';
 import { BLUE, ladder, LIMESTONE, OCHRE, post, RED, STONE_TONES, tileRoof, WOOD, WOOD_LIGHT, type BronzeMaterials } from './bronze';
 import { bronzeModel, buildBronzeYard, type BronzeYard } from './bronzehof';
-import { addSoftSmoke } from './effekte';
-import { bellowsPot, bellowsSkin, COPPER, crucible, MALACHITE, melt, oreFill, oxhide, slagHeap, spot, strip, TIN_ORE, tongs, type Melt } from './erz';
+import { addFireSparks, addSoftSmoke } from './effekte';
+import { bellowsPot, bellowsSkin, COPPER, crucible, MALACHITE, oreFill, oxhide, slagHeap, spot, TIN_ORE, tongs } from './erz';
+import { cycle, moltenMaterial, ribbon, sheet, wayLength } from './fliessen';
 import { chips, stoneBlock } from './fels';
 import { log, POLE, pot, type Ctx } from './jungstein';
 import { hash01, type BauKit } from './kit';
 import { banner, SUN } from './krieger';
 import { coalFill, coalHeap, fireMouth, kilnFire, rake } from './ofen';
-import { frame, pick, pol, range, shade, soft, TAU, v3 } from './teile';
+import { frame, pick, pol, range, shade, soft, TAU, v3, type V } from './teile';
 import { basket, dressYard, yard, type UrzeitBuilder } from './urzeit';
 
-const { lerp, smoothstep } = THREE.MathUtils;
+const { clamp, lerp, smoothstep } = THREE.MathUtils;
 
 const R = 4.9;
 const rim = (a: number) => 4.6 + 0.1 * Math.sin(a * 3 + 2) + (soft(Math.cos(a) * 4 + 10, Math.sin(a) * 4 + 10, 981) - 0.5) * 0.4;
@@ -70,11 +71,19 @@ function buildFront(t: UrzeitBuilder, m: BronzeMaterials, x: Ctx) {
   const { b, hi } = t;
   b.within(frame(BED), () => {
     b.block(t.m.stone, 0, 0.1, 0, 3.0, 0.24, 1.35, new THREE.Color(0xd8b884), 'x', 0.04);
-    for (const s of [-1, 1]) { b.block(m.stone, 0, 0.15, s * 0.74, 3.3, 0.3, 0.16, shade(LIMESTONE, s, 0.05), 'x', 0.12); b.block(m.stone, s * 1.57, 0.15, 0, 0.16, 0.3, 1.4, shade(LIMESTONE, s + 3, 0.05), 'z', 0.12); }
+    for (const s of [-1, 1]) { b.block(m.stone, s * 1.57, 0.15, 0, 0.16, 0.3, 1.4, shade(LIMESTONE, s + 3, 0.05), 'z', 0.12); }
+    // vorn durchgehend, hinten Lücken für die beiden Rinnen
+    for (const [px, z, w] of [[0, 0.74, 3.3], [-1.39, -0.74, 0.52], [0, -0.74, 1.42], [1.39, -0.74, 0.52]] as const) b.block(m.stone, px, 0.15, z, w, 0.3, 0.16, shade(LIMESTONE, px + z, 0.05), 'x', 0.12);
+    oxhide(t, m, frame(v3(MOULDS[1], 0.29, 0.05)), 0.6, 0.8, 0.05, 0xf0a868, 99590);
     for (const [i, px] of MOULDS.entries()) { b.block(t.m.stone, px, 0.24, 0.05, 0.8, 0.1, 1.02, shade(0xb98a68, i, 0.05), 'x', 0.1); }
   });
-  // Rinnen aus Lehm
-  for (const s of [-1, 1]) { const L = 1.25; b.within(frame(v3(s * OX, 0, OZ + MOUTH.z + 0.05), -s * 0.32), () => { for (const f of [-1, 1]) b.beam(t.m.stone, v3(f * 0.15, 0.2, 0), v3(f * 0.15, 0.24, L), 0.1, 0.22, shade(0xc98a62, f, 0.06), { bevel: 0.2 }); b.block(t.m.stone, 0, 0.12, L / 2, 0.26, 0.14, L, new THREE.Color(0x7a5644), 'z', 0); }); }
+  // Rinnen aus Lehm vom Ofenmund bis in die Form
+  for (const s of [-1, 1]) {
+    const [, p, q] = runway(s), side = v3(q.z - p.z, 0, p.x - q.x).normalize(), low = (e: V, y: number, k = 0) => e.clone().addScaledVector(side, k).add(v3(0, y, 0));
+    for (const f of [-1, 1]) b.beam(t.m.stone, low(p, 0, f * 0.16), low(q, 0, f * 0.16), 0.1, 0.2, shade(0xc98a62, f, 0.06), { bevel: 0.2 });
+    b.beam(t.m.stone, low(p, -0.1), low(q, -0.1), 0.26, 0.16, new THREE.Color(0x7a5644), { bevel: 0 });
+    for (const k of [0.2, 0.55]) { const c = p.clone().lerp(q, k); b.block(m.stone, c.x, c.y / 2 - 0.09, c.z, 0.34, c.y - 0.16, 0.24, shade(LIMESTONE, k * 9 + s, 0.06), 'x', 0.1); }
+  }
   // Fertige Barren, Zange, Tiegel, Rechen
   for (let i = 0; i < 5; i++) oxhide(t, m, frame(v3(2.35, 0.05 + i * 0.085, 3.15), 0.35 + (hash01(i) - 0.5) * 0.2), 0.6, 0.86, 0.075, i % 2 ? 0xffc868 : COPPER, 99600 + i);
   tongs(t, m, v3(-1.25, 0.05, 3.95), v3(-0.2, 0.12, 3.7), v3(0.2, 0, 1).normalize(), 99610);
@@ -90,6 +99,24 @@ function buildFront(t: UrzeitBuilder, m: BronzeMaterials, x: Ctx) {
   for (const s of [-1, 1]) t.tube(t.m.stone, [v3(s * 2.3, 0.14, 0.05), v3(s * 2.42, 0.45, -0.45)], 0.09, v3(0, 1, 0), shade(0xe0a878, s), { sides: hi ? 8 : 4, vScale: 1 });
   log(x, SIGN.clone().setY(-0.05), SIGN.clone().setY(3.0), 0.075, 0.056, POLE, 99950, 0.01);
   for (let i = 0; i < 6; i++) t.pebble(pol(i * 1.05, 0.2, 0.05).add(SIGN), 0.14, 0.1, 0.12, 99955 + i);
+}
+/** Weg des Metalls: aus der Glut, über die Schwelle, bis an den Rand der Form. */
+const runway = (s: number) => [v3(s * OX, 0.43, OZ + MOUTH.z - 0.45), v3(s * OX, 0.41, OZ + MOUTH.z + 0.02), v3(s * MOULDS[2], 0.315, BED.z - 0.32)];
+/** Ein Abstich: Das Metall läuft vor, füllt die Form, die Rinne läuft leer, der Barren erkaltet. Die Öfen wechseln sich ab. */
+const TAP = 17;
+function pourIngots(g: THREE.Group, anims: Anim[]) {
+  for (const [i, s] of [-1, 1].entries()) {
+    const path = runway(s), L = wayLength(path), run = moltenMaterial(anims, 0x3a2018), ingot = moltenMaterial(anims, 0xd98a4c, [0, -0.36]), form = sheet(bone(0.64, 0.84), ingot.mat);
+    form.position.copy(BED).add(v3(s * MOULDS[2], 0.3, 0.05));
+    g.add(ribbon(path, 0.22, run.mat), form);
+    anims.push((t) => {
+      const p = cycle(t, TAP, i * TAP * 0.5);
+      run.set(clamp(p / 2, 0, 1) * (L + 0.05), p < 7 ? -1 : ((p - 7) / 1.8) * (L + 0.1), 1);
+      ingot.set(p < 1.9 ? -1 : ((p - 1.9) / 5.2) * 1.05, -1, 1 - smoothstep(p, 7.6, TAP - 3.5));
+      // erkaltet, wird herausgenommen; die leere Form wartet auf den nächsten Abstich
+      ingot.empty(p < 1.9 + 5.2 ? 1 : smoothstep(p, TAP - 1.8, TAP - 0.8));
+    });
+  }
 }
 const SIGN = v3(-3.55, 0, 2.95);
 
@@ -114,9 +141,8 @@ export const schmelzeModel = (kit: BauKit, far = false): THREE.Group => bronzeMo
 export function buildSchmelze(kit: BauKit, daylight: DaylightState, anims: Anim[]): THREE.Group {
   const g = buildBronzeYard(kit, daylight, anims, S);
   kilnFire(g, kit, daylight, anims, [-1, 1].map((s) => ({ at: v3(s * OX, 0.04, OZ + MOUTH.z - 0.02), ry: 0, w: MOUTH.w * 0.9, h: MOUTH.h, deep: 0.6, flame: 0.7 })));
-  const pools: Melt[] = [-1, 1].map((s) => ({ at: pol(-s * 0.32, 0.62, 0.225).add(v3(s * OX, 0, OZ + MOUTH.z + 0.05)), ry: -s * 0.32, shape: strip(0.18, 1.2) }));
-  for (const px of [MOULDS[0], MOULDS[2]]) pools.push({ at: BED.clone().add(v3(px, 0.297, 0.05)), shape: bone(0.62, 0.8) });
-  melt(g, daylight, anims, pools);
+  pourIngots(g, anims);
+  for (const s of [-1, 1]) addFireSparks(g, daylight, anims, { x: s * OX, y: 0.45, z: OZ + MOUTH.z + 0.12, radius: 0.22, height: 1.1, count: 10, seed: 985 + s, size: 0.4 });
   for (const s of [-1, 1]) addSoftSmoke(g, daylight, anims, v3(s * OX, TOP + 0.1, OZ), { opacity: 0.34, size: 0.85, height: 4.5 });
   return g;
 }

@@ -12,6 +12,7 @@ import { bronzePick, COPPER, crag, MALACHITE, mineFrame, noise3, oreFill, oreHea
 import { chips, ladder, maul, rope, rubble, stoneBlock } from './fels';
 import { log, POLE, pot, SPLIT, type Ctx } from './jungstein';
 import { hash01, type BauKit } from './kit';
+import { slide } from './fliessen';
 import { banner, SUN, torch, TORCH_H } from './krieger';
 import { sled } from './lager';
 import { still } from './landbau';
@@ -111,11 +112,10 @@ function buildAdit(t: UrzeitBuilder, m: BronzeMaterials, x: Ctx) {
     for (const s of [-1, 1]) log(x, v3(s * 0.85, -1.5, 1.25), v3(s * 0.85, 0.85, 1.55), 0.07, 0.06, POLE, 90410 + s, 0.01);
     b.within(frame(v3(-0.72, 0.05, 0.85)), () => { basket(t, 0.24, 0.3, 90420, false, MALACHITE[0], false); oreFill(t, 0.24, 0.3, 90421, MALACHITE); });
   });
-  const p = L.top, q = HEAP.clone().add(v3(-0.35, 1.45, -0.55)), d = q.clone().sub(p), len = d.length(), slope = Math.asin(-d.y / len);
+  const { p, q } = CHUTE, d = q.clone().sub(p), len = d.length(), slope = Math.asin(-d.y / len);
   b.within(frame(p, Math.atan2(d.x, d.z), slope), () => {
     b.block(m.wood, 0, 0, len / 2, 0.62, 0.06, len, shade(WOOD_LIGHT, 4), 'z', 0.05);
     for (const s of [-1, 1]) b.block(m.wood, s * 0.33, 0.13, len / 2, 0.06, 0.32, len, shade(WOOD, s), 'z', 0.1);
-    for (let i = 0; i < (hi ? 16 : 3); i++) b.blob(t.m.stone, v3((hash01(i + 93) - 0.5) * 0.4, 0.08, len * (0.06 + (i / 16) * 0.9)), 0.1, 0.075, 0.09, shade(MALACHITE[i % 5], i, 0.12), i, 0.55, 0.12, 7, 4);
   });
   for (const k of [0.38, 0.78]) { const c = p.clone().lerp(q, k), side = v3(d.z, 0, -d.x).normalize(); for (const s of [-1, 1]) log(x, c.clone().addScaledVector(side, s * 0.62).setY(-0.05), c.clone().addScaledVector(side, s * 0.3).add(v3(0, 0.3, 0)), 0.075, 0.062, POLE, 90440 + s + k * 9, 0.01); log(x, c.clone().addScaledVector(side, -0.55).add(v3(0, -0.12, 0)), c.clone().addScaledVector(side, 0.55).add(v3(0, -0.12, 0)), 0.06, 0.055, POLE, 90446 + k * 9, 0.01, 'both'); }
   ladder(t, x, v3(1.05, 0, 2.55), L.at.clone().add(v3(-0.95, 0.75, 1.1)), v3(1, 0, 0.1), 90450);
@@ -124,6 +124,11 @@ function buildAdit(t: UrzeitBuilder, m: BronzeMaterials, x: Ctx) {
 const HEAP = v3(4.6, 0, 3.6);
 /** Oberes Loch: auf dem Sims über dem Erzhaufen. */
 const LEDGE = (() => { const at = v3(2.0, 2.55, -0.1), ry = 0.35; return { at, ry, top: at.clone().add(pol(ry, 1.55, 0.12)).add(v3(0.3, 0, 0)) }; })();
+
+/** Rutsche: oben am Sims, unten über dem Haufen. */
+const CHUTE = { p: LEDGE.top, q: HEAP.clone().add(v3(-0.35, 1.45, -0.55)) };
+/** Weg eines Brockens: aus dem Loch über die Bohlen, die Rutsche hinunter und auf dem Haufen bis zum Fuß. */
+const ORE_WAY = [LEDGE.at.clone().add(pol(LEDGE.ry, 0.35, 0.08)), CHUTE.p.clone().add(v3(0, 0.03, 0)), CHUTE.q.clone().add(v3(0, 0.03, 0)), HEAP.clone().add(v3(-0.12, 1.36, -0.2)), HEAP.clone().add(v3(0.15, 1.18, 0.5)), HEAP.clone().add(v3(0.35, 0.62, 1.05)), HEAP.clone().add(v3(0.45, 0.06, 1.65))];
 
 // ── Platz ───────────────────────────────────────────
 
@@ -195,9 +200,10 @@ const S: BronzeYard = {
 };
 
 export const kupfermineModel = (kit: BauKit, far = false): THREE.Group => bronzeModel(kit, far, S);
-/** Kupfermine fürs Spiel: dazu Feuer und Rauch am Fels. */
+/** Kupfermine fürs Spiel: dazu rutschendes Erz, Feuer und Rauch am Fels. */
 export function buildKupfermine(kit: BauKit, daylight: DaylightState, anims: Anim[]): THREE.Group {
   const g = buildBronzeYard(kit, daylight, anims, S);
+  slide(g, anims, ORE_WAY, { n: 27, size: 0.12, tones: [...MALACHITE, COPPER], time: 4.8, loads: 3, width: 0.5, seed: 93 });
   fireEffects(g, daylight, anims, v3(FIRE.x, 0.1, FIRE.z), 0.72, 925, { intensity: 5, range: 9 });
   addSoftSmoke(g, daylight, anims, v3(FIRE.x, 1.6, FIRE.z), { opacity: 0.28, size: 1.0, height: 5 });
   return g;

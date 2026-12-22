@@ -1,14 +1,12 @@
 // Gemeinsame Teile für Bergbau und Metall (zuerst Kupfermine, Zinnmine, Metalllager, Schmelze, Gießerei der Bronzezeit), gedacht auch für
 // Eisen- und Bleimine, Rennofen, Schmiede und Goldschmelze: Fels in Bruchflächen, Stollen mit Türstöcken, Erzhaufen, Barren, Schlacke,
-// Bronzehacken, Tiegel, Blasebälge und die Glut flüssigen Metalls. Das Glühen steckt nie im Modell: `melt` legt es als Effekt darüber.
+// Bronzehacken, Tiegel und Blasebälge. Flüssiges Metall und rutschendes Erz sind Effekte und stehen in `fliessen.ts`.
 import * as THREE from 'three';
-import type { DaylightState } from '../grund';
-import { live, type Anim } from '../models';
 import { BRONZE, WOOD, WOOD_DARK, WOOD_LIGHT, type BronzeMaterials } from './bronze';
 import { rubble } from './fels';
 import { log, type Ctx } from './jungstein';
 import { hash01 } from './kit';
-import { frame, PartBin, pol, range, shade, soft, TAU, v3, type V } from './teile';
+import { frame, pol, range, shade, soft, TAU, v3, type V } from './teile';
 import { peeled, type UrzeitBuilder } from './urzeit';
 
 const { lerp, smoothstep } = THREE.MathUtils;
@@ -158,32 +156,10 @@ export function bellowsSkin(t: UrzeitBuilder, r: number, seed: number) {
   t.log(v3(-0.16, 0.45, 0), v3(0.16, 0.45, 0), 0.026, 0.024, { mat: m.wood, tint: shade(WOOD_DARK, seed), seed, seg: 7, rings: 1 });
 }
 
-// ── Glut ────────────────────────────────────────────
+// ── Schlacke und Hilfen ─────────────────────────────
 
-const molten = new THREE.MeshBasicMaterial({ vertexColors: true });
-/** Flüssiges Metall als Fläche: Vieleck gegen den Uhrzeigersinn von oben, leuchtet am Rand dunkler. */
-export interface Melt { at: V; ry?: number; shape: Array<[number, number]> }
+/** Kreis als Vieleck, für Flächen aus flüssigem Metall (`fliessen.ts`). */
 export const disc = (r: number, n = 14): Array<[number, number]> => range(0, TAU, n).slice(1).map((a) => [Math.sin(a) * r, Math.cos(a) * r]);
-export const strip = (w: number, d: number): Array<[number, number]> => [[-w / 2, d / 2], [w / 2, d / 2], [w / 2, -d / 2], [-w / 2, -d / 2]];
-/** Netz aus glühenden Flächen, für einen festen Ort oder an einem bewegten Teil. */
-export function meltMesh(pools: Melt[]): THREE.Group {
-  const b = new PartBin(), core = new THREE.Color(0xffd27a), rim = new THREE.Color(0xf07018), up = v3(0, 1, 0);
-  for (const q of pools) b.within(frame(q.at, q.ry ?? 0), () => {
-    const n = q.shape.length, mid = q.shape.reduce((s, [x, z]) => s.add(v3(x / n, 0, z / n)), v3(0, 0, 0)), put = (p: V, c: THREE.Color) => b.vertex(molten, p, up, 0, 0, c);
-    for (let i = 0; i < n; i++) {
-      const [p, r] = [q.shape[i], q.shape[(i + 1) % n]].map(([x, z]) => v3(x, 0, z)), pi = p.clone().lerp(mid, 0.35), ri = r.clone().lerp(mid, 0.35);
-      put(p, rim); put(r, rim); put(ri, core); put(p, rim); put(ri, core); put(pi, core); put(pi, core); put(ri, core); put(mid, core);
-    }
-  });
-  const g = b.build([molten]);
-  g.traverse((o) => { o.receiveShadow = false; });
-  live(g);
-  return g;
-}
-export function melt(g: THREE.Group, _daylight: DaylightState, anims: Anim[], pools: Melt[]) {
-  g.add(meltMesh(pools));
-  anims.push((t) => molten.color.setScalar(0.95 + 0.08 * Math.sin(t * 2.3) + 0.04 * Math.sin(t * 7.1 + 1)));
-}
 /** Schlacke: dunkle, blasige Brocken mit glasigem Schimmer. */
 export const slagHeap = (t: UrzeitBuilder, m: BronzeMaterials, at: V, R: number, H: number, n: number, seed: number) => oreHeap(t, m, at, R, H, n, seed, SLAG, 0x8a8290);
 /** Weiche Kante für Bodenfarben: 1 im Kreis, 0 außerhalb. */

@@ -1,5 +1,6 @@
 // Gießerei (Epoche 3, s_foundry): breite, offene Halle mit Ziegeldach und Rauchabzug auf dem First, davor der Gießplatz. In der gemauerten
-// Glutgrube steht der große Tiegel; ein Schwenkkran trägt den kleineren Tiegel zum Sandbett, in dem Sicheln, Äxte und Speerspitzen glühen.
+// Glutgrube steht der große Tiegel; ein Schwenkkran schöpft daraus, schwenkt über das Sandbett
+// und gießt eine Form nach der anderen aus: Speerspitzen, Sichel, Axt und Meißel, die langsam erkalten.
 // Rechts glänzt die fertige Ware am Gestell, vorn die frisch gegossene Doppelaxt. Glut, Rauch und flüssige Bronze sind Effekte.
 // Alles in Metern (Fußabdruck 5,5 m), Vorderseite +Z.
 import * as THREE from 'three';
@@ -8,7 +9,8 @@ import { live, type Anim } from '../models';
 import { BLUE, BRONZE, doubleAxe, GOLD, LIMESTONE, OCHRE, RED, STONE_TONES, tileRoof, WOOD, WOOD_LIGHT, type Body, type BronzeMaterials } from './bronze';
 import { bronzeModel, buildBronzeYard, type BronzeYard } from './bronzehof';
 import { addSoftSmoke } from './effekte';
-import { bar, bellowsPot, bellowsSkin, COPPER, crucible, disc, melt, meltMesh, oxhide, spot, tongs, type Melt } from './erz';
+import { bar, bellowsPot, bellowsSkin, COPPER, crucible, disc, oxhide, spot, tongs } from './erz';
+import { cycle, jet, moltenMaterial, sheet, track } from './fliessen';
 import { chips, maul, rope, stoneBlock } from './fels';
 import { log, POLE, pot, type Ctx } from './jungstein';
 import { hash01, type BauKit } from './kit';
@@ -18,15 +20,16 @@ import { frame, pick, pol, range, shade, soft, TAU, v3, type V } from './teile';
 import { basket, dressYard, fireEffects, fireplace, flatStone, yard, type UrzeitBuilder } from './urzeit';
 import { openShed } from './weide';
 
-const { lerp, smoothstep } = THREE.MathUtils;
+const { clamp, lerp, smoothstep } = THREE.MathUtils;
 
 const R = 5.4;
 const rim = (a: number) => 5.08 + 0.1 * Math.sin(a * 3 + 1) + (soft(Math.cos(a) * 4 + 10, Math.sin(a) * 4 + 10, 991) - 0.5) * 0.4;
 const H: Body = { x0: -4.0, x1: 4.0, z0: -3.6, z1: -0.75, top: 2.75 }, ZC = (H.z0 + H.z1) / 2, RIDGE = 4.25;
 const PIT = v3(0.35, 0, 1.15), PIT_R = 1.0;
-/** Kran: Fuß, Länge des Arms, Höhe, Seillänge. */
-const CRANE = v3(-1.45, 0, 0.85), ARM = 1.75, ARM_Y = 2.55, DROP = 1.32;
-const BED = v3(-2.6, 0, 2.75);
+/** Kran: Fuß, Länge des Arms, Höhe des Arms, Höhe des Tiegelrands in Ruhe, Radius des Tiegels. */
+const CRANE = v3(-1.45, 0, 0.85), ARM = 1.75, ARM_Y = 2.6, CUP_Y = 1.36, CUP = 0.26;
+/** Sandbett als Bogen um den Kran: So erreicht der Tiegel jede Form. Mittlerer Radius, Rand innen und außen, Winkel. */
+const BED = { r: ARM + 0.2, r0: 1.52, r1: 2.4, a0: -1.2, a1: 0.13 };
 const GLEAM = 0xffc868;
 
 /** Umrisse der Gussformen: Sichel, Axt, Speerspitze, Meißel; Länge rund 1. */
@@ -36,7 +39,11 @@ const SHAPES: Array<Array<[number, number]>> = [
   [[-0.05, 0.42], [0.05, 0.42], [0.05, 0.12], [0.14, 0.02], [0, -0.44], [-0.14, 0.02], [-0.05, 0.12]],
   [[-0.06, 0.4], [0.06, 0.4], [0.05, -0.1], [0.12, -0.4], [-0.12, -0.4], [-0.05, -0.1]],
 ];
-const MOULDS = range(0, 7, 7).map((i) => ({ x: -0.75 + (i % 4) * 0.5, z: i < 4 ? -0.34 : 0.36, k: [0, 2, 1, 3, 2, 0, 3, 1][i], hot: i % 3 !== 2 }));
+/** Einguss je Form (liegt genau unter dem Ausguss des Tiegels). */
+const GATES: Array<[number, number]> = [[-0.08, 0.27], [0, -0.22], [0, -0.05], [0, -0.2]];
+/** Formen in der Reihenfolge des Gießens, von der Glutgrube weg. */
+const MOULDS = [2, 0, 1, 3, 2].map((k, i) => ({ k, a: -0.05 - i * 0.24 }));
+const onArc = (a: number, r: number, y = 0) => pol(a, r, y).add(CRANE);
 
 /** Gegossenes Stück als flacher Körper in der Form `k`, liegt in XZ. */
 function cast(t: UrzeitBuilder, m: BronzeMaterials, local: THREE.Matrix4, k: number, size: number, tone: number, seed: number) {
@@ -86,12 +93,12 @@ function buildPit(t: UrzeitBuilder, m: BronzeMaterials, x: Ctx) {
   b.block(m.stone, CRANE.x, 0.16, CRANE.z, 0.66, 0.34, 0.66, shade(LIMESTONE, 3), 'y', 0.1);
   log(x, CRANE.clone().setY(0.1), CRANE.clone().setY(3.0), 0.13, 0.11, WOOD, 101700, 0.004);
   b.lathe(m.bronze, [[0.13, 2.98], [0.15, 3.02], [0.12, 3.12], [0.001, 3.2]].map(([r, y]) => [r, y]) as Array<[number, number]>, 12, () => new THREE.Color(GOLD));
-  // Sandbett mit Gussformen
-  b.within(frame(BED, 0.25), () => {
-    b.block(t.m.stone, 0, 0.12, 0, 2.2, 0.26, 1.55, new THREE.Color(0xc9a878), 'x', 0.03);
-    for (const s of [-1, 1]) { b.block(m.wood, 0, 0.17, s * 0.83, 2.5, 0.34, 0.1, shade(WOOD, s, 0.06), 'x', 0.1); b.block(m.wood, s * 1.18, 0.17, 0, 0.1, 0.34, 1.6, shade(WOOD, s + 3, 0.06), 'z', 0.1); }
-    for (const [i, q] of MOULDS.entries()) { b.block(t.m.stone, q.x, 0.27, q.z, 0.43, 0.1, 0.62, shade(0xd99a70, i, 0.07), 'x', 0.1); if (!q.hot) cast(t, m, frame(v3(q.x, 0.3, q.z)), q.k, 0.6, GLEAM, 101750 + i); }
-  });
+  // Sandbett mit Gussformen, im Bogen um den Kran
+  const as = range(BED.a0, BED.a1, hi ? 20 : 7);
+  b.grid(t.m.stone, as, [0, 1, 2, 3], (a, k) => ({ p: onArc(a, [BED.r0, BED.r0, BED.r1, BED.r1][k], [0, 0.26, 0.26, 0][k]), uv: [a * 2, k * 0.6], c: shade(0xc9a878, Math.round(a * 9), 0.04) }), { flip: true });
+  for (const r of [BED.r0, BED.r1]) for (let i = 0; i < 7; i++) { const p = onArc(lerp(BED.a0, BED.a1, i / 7), r, 0.17), q = onArc(lerp(BED.a0, BED.a1, (i + 1) / 7), r, 0.17); b.beam(m.wood, p, q, 0.1, 0.34, shade(WOOD, i + r, 0.08), { bevel: 0.1 }); }
+  for (const a of [BED.a0, BED.a1]) b.beam(m.wood, onArc(a, BED.r0 - 0.05, 0.17), onArc(a, BED.r1 + 0.05, 0.17), 0.1, 0.34, shade(WOOD, a, 0.06), { bevel: 0.1 });
+  for (const [i, q] of MOULDS.entries()) b.within(frame(onArc(q.a, (BED.r0 + BED.r1) / 2, 0.27), q.a), () => b.block(t.m.stone, 0, 0, 0, 0.43, 0.1, 0.7, shade(0xd99a70, i, 0.07), 'x', 0.1));
   // Gebläse
   PUMPS.forEach((p, i) => b.within(frame(p, Math.atan2(PIT.x - p.x, PIT.z - p.z)), () => bellowsPot(t, 0.36, 0.34, 0.4, 101800 + i)));
 }
@@ -110,8 +117,8 @@ function buildGoods(t: UrzeitBuilder, m: BronzeMaterials, x: Ctx) {
   b.block(m.stone, AXE.x, 0.14, AXE.z, 0.95, 0.3, 0.8, shade(LIMESTONE, 5), 'x', 0.1); b.block(m.stone, AXE.x, 0.36, AXE.z, 0.68, 0.18, 0.56, shade(0xf4e6c4, 5), 'x', 0.1);
   doubleAxe(b, m, v3(AXE.x, 0.44, AXE.z), 1.0, 1.35, 0.15);
   // Amboss, Hammer, Zangen, Kohle, Krug
-  b.within(frame(v3(-0.55, 0, 3.2)), () => { b.lathe(t.m.end, [[0.34, 0], [0.32, 0.42], [0.001, 0.421]], 16, () => shade(WOOD_LIGHT, 2)); b.within(frame(v3(0, 0.42, 0)), () => flatStone(t, 0.32, 0.2, 0.26, new THREE.Color(0xa59c8e), 101950)); });
-  maul(t, v3(-0.15, 0.66, 3.35), v3(-0.6, 0.72, 3.2), v3(0.3, 0, 1), 0.13, 101955);
+  b.within(frame(v3(-0.05, 0, 3.35)), () => { b.lathe(t.m.end, [[0.34, 0], [0.32, 0.42], [0.001, 0.421]], 16, () => shade(WOOD_LIGHT, 2)); b.within(frame(v3(0, 0.42, 0)), () => flatStone(t, 0.32, 0.2, 0.26, new THREE.Color(0xa59c8e), 101950)); });
+  maul(t, v3(0.35, 0.66, 3.5), v3(-0.1, 0.72, 3.35), v3(0.3, 0, 1), 0.13, 101955);
   tongs(t, m, v3(0.65, 0.04, 3.75), v3(-0.35, 0.05, 4.15), v3(0.4, 0, 1).normalize(), 101960);
   b.within(frame(v3(1.55, 0.01, -0.1)), () => { basket(t, 0.32, 0.38, 101970, false, 0x39363a, false); coalFill(t, 0.32, 0.38, 101971); });
   for (const [i, [px, z, r]] of ([[-3.9, 1.3, 0.22], [-3.5, 1.0, 0.18], [-3.95, 0.85, 0.15]] as const).entries()) crucible(t, v3(px, 0.02, z), r, 101980 + i);
@@ -122,8 +129,62 @@ function buildGoods(t: UrzeitBuilder, m: BronzeMaterials, x: Ctx) {
 }
 const AXE = v3(1.55, 0, 3.75), SIGN = v3(-4.2, 0, 2.2);
 
-/** Arm des Krans: 0 = über der Glutgrube, 1 = über dem Sandbett; dazwischen ruht er jeweils kurz. */
-const swing = (t: number) => { const k = smoothstep(0.5 - 0.75 * Math.cos(t * 0.33), 0, 1), a = Math.atan2(PIT.x - CRANE.x, PIT.z - CRANE.z), b = Math.atan2(BED.x - CRANE.x, BED.z - CRANE.z); return lerp(a, b, k); };
+// ── Ablauf des Gießens ──────────────────────────────
+
+/** Ein Durchgang: schöpfen, schwenken, fünf Formen füllen, zurück. Je Form `STEP` Sekunden, gegossen wird davon `POUR`. */
+const ROUND = 31, FIRST = 7.2, STEP = 3.5, POUR = 1.7, DIP = 0.5;
+const PIT_A = Math.atan2(PIT.x - CRANE.x, PIT.z - CRANE.z);
+const YAW: Array<[number, number]> = [[3.6, PIT_A], [FIRST - 0.2, MOULDS[0].a], ...MOULDS.slice(1).flatMap((q, i): Array<[number, number]> => [[FIRST + i * STEP + STEP - 0.8, MOULDS[i].a], [FIRST + (i + 1) * STEP - 0.1, q.a]]), [FIRST + 5 * STEP, MOULDS[4].a], [FIRST + 5 * STEP + 4.2, PIT_A]];
+const TILT: Array<[number, number]> = MOULDS.flatMap((_, i): Array<[number, number]> => { const s = FIRST + i * STEP; return [[s, 0], [s + 0.7, 0.62 + i * 0.09], [s + 0.7 + POUR, 0.78 + i * 0.09], [s + STEP - 0.7, 0]]; });
+interface Pose { yaw: number; tilt: number; y: number; level: number; pour: number }
+/** Stellung von Arm und Tiegel; `pour` = Sekunden seit Beginn des laufenden Gusses, sonst −1. */
+function pose(time: number): Pose {
+  const t = cycle(time, ROUND), i = Math.floor((t - FIRST) / STEP), s = t - FIRST - i * STEP - 0.6;
+  return {
+    yaw: track(t, YAW), tilt: track(t, TILT), y: CUP_Y - track(t, [[0.4, 0], [1.6, DIP], [2.4, DIP], [3.5, 0]]),
+    level: t < 1.6 ? 0 : t < 2.4 ? (t - 1.6) / 0.8 : 1 - clamp((t - FIRST - 0.6) / (STEP * 5 - 1.2), 0, 1), pour: i >= 0 && i < 5 && s >= 0 && s < POUR + 0.25 ? s : -1,
+  };
+}
+/** Setzt ein Teil an den Haken: `y` = Höhe, `tilt` = Neigung des Tiegels. */
+function hang(o: THREE.Object3D, p: Pose, y: number, tilt = 0) { o.position.set(Math.sin(p.yaw) * ARM, y, Math.cos(p.yaw) * ARM); o.rotation.set(tilt, p.yaw, 0, 'YXZ'); }
+
+/** Flüssige Bronze: im großen Tiegel, im Tiegel am Kran, als Strahl und in den Formen, wo sie sich ausbreitet und erkaltet. */
+function pourBronze(g: THREE.Group, anims: Anim[]) {
+  const full = moltenMaterial(anims, 0x3a2018, [0, 0]), jetMat = moltenMaterial(anims, 0x3a2018), pool = sheet(disc(0.36), full.mat), cup = new THREE.Group(), inCup = sheet(disc(0.215), full.mat), beam = jet(0.026, jetMat.mat);
+  full.set(9);
+  pool.position.copy(PIT).setY(0.82);
+  live(cup);
+  cup.add(inCup);
+  const crane = new THREE.Group();
+  crane.position.copy(CRANE); live(crane); crane.add(cup, beam);
+  g.add(pool, crane);
+  const casts = MOULDS.map((q) => {
+    const [gx, gz] = GATES[q.k], metal = moltenMaterial(anims, 0xe0a850, [0, 0]), o = sheet(SHAPES[q.k].map(([x, z]) => [(x - gx) * 0.6, (z - gz) * 0.6]), metal.mat);
+    o.position.copy(onArc(q.a, BED.r, 0.326)); o.rotation.y = q.a;
+    g.add(o);
+    return metal;
+  });
+  const lip = v3(0, 0, 0), foot = v3(0, 0, 0), down = v3(0, -1, 0);
+  anims.push((time) => {
+    const p = pose(time), t = cycle(time, ROUND);
+    hang(cup, p, p.y, p.tilt);
+    inCup.visible = p.level > 0.02;
+    inCup.position.y = -0.17 + 0.13 * p.level; inCup.scale.setScalar(0.72 + 0.28 * p.level);
+    beam.visible = p.pour >= 0;
+    if (beam.visible) {
+      // vom Ausguss senkrecht in die Form
+      lip.set(0, 0.0, CUP * 1.27).applyEuler(cup.rotation).add(cup.position);
+      foot.copy(pol(p.yaw, BED.r, 0.33));
+      beam.position.copy(lip); beam.quaternion.setFromUnitVectors(down, foot.clone().sub(lip).normalize()); beam.scale.set(1, lip.distanceTo(foot), 1);
+      jetMat.set(p.pour / 0.22 * 1.1, p.pour > POUR ? ((p.pour - POUR) / 0.22) * 1.1 : -1);
+    }
+    casts.forEach((c, i) => {
+      const s = cycle(t - (FIRST + i * STEP + 0.75), ROUND);
+      c.set(s < 13 ? (s / POUR) * 0.42 : -1, -1, 1 - smoothstep(s, POUR + 0.4, 13));
+      c.empty(s < POUR ? 1 : smoothstep(s, ROUND - 4, ROUND - 2.5));
+    });
+  });
+}
 
 const S: BronzeYard = {
   key: 'giesserei-1', distance: 62, flags: [{ at: v3(-3.75, 4.0, ZC), top: 1.7, len: 1.1, h: 0.42, dir: 1, color: 0xd9682e }, { at: v3(3.75, 4.0, ZC), top: 1.7, len: 1.1, h: 0.42, dir: 1, color: OCHRE }], flames: [],
@@ -139,16 +200,29 @@ const S: BronzeYard = {
     ...PUMPS.map((p, i) => ({ name: `balg${i}`, at: p.clone().setY(0.36), build: (t: UrzeitBuilder) => bellowsSkin(t, 0.36, 102110 + i), move: (o: THREE.Object3D, t: number) => { o.scale.y = 0.62 + 0.38 * Math.sin(t * 2.4 + i * Math.PI); } })),
     {
       name: 'kran', at: CRANE,
-      build: (t, m, x) => {
+      build: (t, _m, x) => {
         log(x, v3(0, ARM_Y, -0.5), v3(0, ARM_Y + 0.08, ARM + 0.2), 0.095, 0.08, WOOD_LIGHT, 102130, 0.006, 'both');
-        log(x, v3(0, 1.55, 0.1), v3(0, ARM_Y, ARM * 0.62), 0.065, 0.06, POLE, 102131, 0.006);
-        t.coil(v3(0, ARM_Y, 0), v3(0, 1, 0), 0.13, 6, 0.024, 102132);
-        rope(t, v3(0, ARM_Y + 0.05, ARM), v3(0, ARM_Y - DROP + 0.45, ARM), 0, 0.024, 102133);
-        for (let i = 0; i < 3; i++) rope(t, v3(0, ARM_Y - DROP + 0.47, ARM), pol(i * 2.1, 0.24, ARM_Y - DROP + 0.22).add(v3(0, 0, ARM)), 0, 0.015, 102134 + i);
-        crucible(t, v3(0, ARM_Y - DROP - 0.05, ARM), 0.26, 102140, 0xa86a4a);
-        t.b.within(frame(v3(0, 0, ARM)), () => t.b.lathe(m.bronze, [[0.262, ARM_Y - DROP + 0.12], [0.285, ARM_Y - DROP + 0.15], [0.262, ARM_Y - DROP + 0.18]], 16, () => new THREE.Color(BRONZE)));
+        log(x, v3(0, 1.75, 0.1), v3(0, ARM_Y, ARM * 0.6), 0.065, 0.06, POLE, 102131, 0.006);
+        t.coil(v3(0, ARM_Y, 0), v3(0, 1, 0), 0.13, 6, 0.024, 102132); t.coil(v3(0, ARM_Y + 0.07, ARM), v3(0, 0, 1), 0.085, 4, 0.024, 102133);
       },
-      move: (o, t) => { o.rotation.y = swing(t); },
+      move: (o, t) => { o.rotation.y = pose(t).yaw; },
+    },
+    { name: 'kranseil', at: CRANE, build: (t) => rope(t, v3(0, 0, 0), v3(0, -1, 0), 0, 0.024, 102134), move: (o, t) => { const p = pose(t); hang(o, p, ARM_Y); o.scale.y = ARM_Y - p.y - 0.5; } },
+    {
+      // Bügel: hält den Tiegel an zwei Zapfen, damit er kippen kann
+      name: 'buegel', at: CRANE,
+      build: (t, m) => t.tube(m.bronze, [v3(-CUP - 0.05, -0.04, 0), v3(-CUP - 0.05, 0.2, 0), v3(-0.15, 0.42, 0), v3(0, 0.52, 0), v3(0.15, 0.42, 0), v3(CUP + 0.05, 0.2, 0), v3(CUP + 0.05, -0.04, 0)], 0.02, v3(0, 0, 1), new THREE.Color(BRONZE), { sides: t.hi ? 7 : 4 }),
+      move: (o, t) => { const p = pose(t); hang(o, p, p.y); },
+    },
+    {
+      // Tiegel: Drehpunkt = Mitte des Rands, der Ausguss zeigt vom Kran weg
+      name: 'tiegel', at: CRANE,
+      build: (t, m) => {
+        t.b.within(frame(v3(0, 0, 0), -hash01(102140) * TAU), () => crucible(t, v3(0, -CUP * 1.05, 0), CUP, 102140, 0xa86a4a));
+        t.b.lathe(m.bronze, [[CUP + 0.002, -0.1], [CUP + 0.022, -0.07], [CUP + 0.002, -0.04]], 16, () => new THREE.Color(BRONZE));
+        for (const s of [-1, 1]) t.b.block(m.bronze, s * (CUP + 0.04), -0.03, 0, 0.12, 0.05, 0.05, new THREE.Color(BRONZE), 'x', 0.1);
+      },
+      move: (o, t) => { const p = pose(t); hang(o, p, p.y, p.tilt); },
     },
   ],
 };
@@ -156,17 +230,9 @@ const S: BronzeYard = {
 export const giessereiModel = (kit: BauKit, far = false): THREE.Group => bronzeModel(kit, far, S);
 /** Gießerei fürs Spiel: dazu Glut und Flammen in der Grube, flüssige Bronze in Tiegeln und Formen, Rauch über Grube und First. */
 export function buildGiesserei(kit: BauKit, daylight: DaylightState, anims: Anim[]): THREE.Group {
-  const g = buildBronzeYard(kit, daylight, anims, S), turn = frame(BED, 0.25);
+  const g = buildBronzeYard(kit, daylight, anims, S);
   fireEffects(g, daylight, anims, PIT.clone().setY(0.1), PIT_R * 0.72, 991, { intensity: 6, range: 10 });
-  const pools: Melt[] = [{ at: PIT.clone().setY(0.82), shape: disc(0.37) }];
-  for (const q of MOULDS) if (q.hot) pools.push({ at: v3(q.x, 0.327, q.z).applyMatrix4(turn), ry: 0.25, shape: SHAPES[q.k].map(([x, z]) => [x * 0.6, z * 0.6]) });
-  melt(g, daylight, anims, pools);
-  // Schmelze im hängenden Tiegel schwenkt mit dem Kran
-  const cup = new THREE.Group();
-  cup.position.copy(CRANE); cup.add(meltMesh([{ at: v3(0, ARM_Y - DROP + 0.16, ARM), shape: disc(0.2) }]));
-  live(cup);
-  g.add(cup);
-  anims.push((t) => { cup.rotation.y = swing(t); });
+  pourBronze(g, anims);
   addSoftSmoke(g, daylight, anims, v3(0, RIDGE + 0.7, ZC), { opacity: 0.26, size: 0.9, height: 4 });
   return g;
 }
