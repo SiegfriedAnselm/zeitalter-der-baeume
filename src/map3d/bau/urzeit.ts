@@ -443,7 +443,7 @@ export function stroke(t: UrzeitBuilder, pts: V[], nrm: (p: V, i: number) => V, 
 }
 
 /** Höhlenmalerei: Strichfiguren in Einheiten von rund 1 (x nach rechts, y nach oben). */
-export const MOTIFS: Record<'stag' | 'aurochs' | 'hunter' | 'sun' | 'spiral' | 'hand' | 'zigzag', Array<{ w: number; p: Array<[number, number]> }>> = (() => {
+export const MOTIFS: Record<'stag' | 'aurochs' | 'hunter' | 'sun' | 'spiral' | 'hand' | 'zigzag' | 'axe' | 'logs' | 'stones' | 'reeds' | 'spears', Array<{ w: number; p: Array<[number, number]> }>> = (() => {
   const arc = (x: number, y: number, r: number, a0: number, a1: number, n: number, grow = 0) => range(a0, a1, n).map((a, i): [number, number] => [x + Math.cos(a) * (r + grow * i), y + Math.sin(a) * (r + grow * i)]);
   return {
     stag: [
@@ -464,6 +464,12 @@ export const MOTIFS: Record<'stag' | 'aurochs' | 'hunter' | 'sun' | 'spiral' | '
     sun: [{ w: 0.07, p: arc(0, 0, 0.2, 0, TAU, 18) }, ...range(0, 9, 9).map((i) => { const a = (i / 10) * TAU, c = Math.cos(a), s = Math.sin(a); return { w: 0.045, p: [[c * 0.3, s * 0.3], [c * 0.46, s * 0.46]] as Array<[number, number]> }; })],
     spiral: [{ w: 0.06, p: arc(0, 0, 0.03, 0, TAU * 2.6, 44, 0.0094) }],
     hand: [{ w: 0.24, p: [[0, -0.2], [0, 0.08]] }, ...[[-0.1, 0.08, -0.15, 0.36], [-0.035, 0.1, -0.05, 0.43], [0.035, 0.1, 0.05, 0.42], [0.1, 0.06, 0.15, 0.34], [-0.1, -0.12, -0.27, 0.06]].map(([a, b, c, d]) => ({ w: 0.062, p: [[a, b], [c, d]] as Array<[number, number]> }))],
+    // Zeichen der Lager: was darin liegt
+    axe: [{ w: 0.075, p: [[-0.26, -0.5], [-0.06, 0.02], [0.08, 0.5]] }, { w: 0.2, p: [[-0.1, 0.27], [0.14, 0.24]] }, { w: 0.3, p: [[0.14, 0.24], [0.3, 0.2]] }, { w: 0.03, p: [[-0.08, 0.12], [0.1, 0.08]] }],
+    logs: [[-0.24, -0.2], [0.24, -0.2], [0, 0.2]].flatMap(([x, y]) => [{ w: 0.06, p: arc(x, y, 0.19, 0, TAU, 16) }, { w: 0.045, p: arc(x, y, 0.085, 0, TAU, 10) }]),
+    stones: [[-0.25, -0.24, 0.22], [0.24, -0.26, 0.2], [0, 0.1, 0.19], [0.02, 0.38, 0.12]].map(([x, y, r]) => ({ w: r, p: arc(x, y, r / 2, 0, TAU, 14) })),
+    reeds: [...[[-0.34, 0.3], [-0.16, 0.42], [0, 0.5], [0.17, 0.4], [0.34, 0.28]].flatMap(([x, y]) => [{ w: 0.032, p: [[x * 0.35, -0.5], [x * 0.3, -0.12], [x, y]] as Array<[number, number]> }, { w: 0.1, p: [[x * 0.86, y - 0.08], [x * 1.02, y + 0.1]] as Array<[number, number]> }]), { w: 0.07, p: [[-0.17, -0.14], [0.17, -0.14]] }],
+    spears: [...[-1, 1].flatMap((s) => [{ w: 0.05, p: [[s * -0.36, -0.48], [s * 0.3, 0.36]] as Array<[number, number]> }, { w: 0.13, p: [[s * 0.28, 0.33], [s * 0.34, 0.41]] as Array<[number, number]> }]), { w: 0.08, p: arc(0, -0.04, 0.22, 0, TAU, 18) }, { w: 0.14, p: [[-0.02, -0.04], [0.02, -0.04]] }],
     zigzag: [{ w: 0.05, p: range(0, 12, 12).map((i): [number, number] => [-0.6 + i * 0.1, i % 2 ? 0.07 : -0.07]) }],
   };
 })();
@@ -487,8 +493,8 @@ export function paint(t: UrzeitBuilder, motif: keyof typeof MOTIFS, size: number
 export type RoofSurface = (u: number, k: number, lift?: number) => V;
 
 /** Strohdeckung in überlappenden Lagen aus einzelnen Halmbündeln, dazu Untersicht und dicke Traufkante. */
-export function thatch(t: UrzeitBuilder, roof: RoofSurface, o: { length: (k: number) => number; courses: number; cols: number; thick?: number; seed?: number; density?: number }) {
-  const { b, m, hi } = t, thick = o.thick ?? 0.2, seed = o.seed ?? 0, L0 = o.length(0), base = STRAW.map((c) => new THREE.Color(c));
+export function thatch(t: UrzeitBuilder, roof: RoofSurface, o: { length: (k: number) => number; courses: number; cols: number; thick?: number; seed?: number; density?: number; tint?: THREE.Color }) {
+  const { b, m, hi } = t, thick = o.thick ?? 0.2, seed = o.seed ?? 0, L0 = o.length(0), dye = o.tint ?? new THREE.Color(0xffffff), base = STRAW.map((c) => new THREE.Color(c).multiply(dye));
   const normal = (u: number, k: number) => {
     const e = 0.004, k0 = clamp(k, 0.02, 0.96), u0 = clamp(u, e, 1 - e);
     return roof(u0 + e, k0).sub(roof(u0 - e, k0)).cross(roof(u0, k0 + 0.02).sub(roof(u0, k0 - 0.02))).normalize();
@@ -509,7 +515,7 @@ export function thatch(t: UrzeitBuilder, roof: RoofSurface, o: { length: (k: num
     const out = roof(u, 0.5).sub(roof(u ? 0.995 : 0.005, 0.5)).normalize(), down = roof(u, 0.4).sub(roof(u, 0.6)).normalize(), len = roof(u, 0).distanceTo(roof(u, 1));
     if (out.lengthSq() > 0.5) for (let i = 0; i < len * 260; i++) {
       const s = seed + 9000 + i * 5 + u, k = hash01(s), q = Math.pow(hash01(s + 1), 0.8), p = roof(u, k, 0.03 - q * thick), d = out.clone().multiplyScalar(0.75).addScaledVector(down, 0.7 + hash01(s + 2) * 0.5).normalize(), L = 0.09 + hash01(s + 3) * 0.09;
-      t.blade(m.straw, p.clone().addScaledVector(d, L), d.clone().negate(), L, 0.03, out, shade(STRAW[i % 4], s, 0.14), 1.12 - q * 0.2, 0.7);
+      t.blade(m.straw, p.clone().addScaledVector(d, L), d.clone().negate(), L, 0.03, out, shade(STRAW[i % 4], s, 0.14).multiply(dye), 1.12 - q * 0.2, 0.7);
     }
   }
   for (let j = 0; j < o.courses; j++) {
@@ -519,7 +525,7 @@ export function thatch(t: UrzeitBuilder, roof: RoofSurface, o: { length: (k: num
       const clump = soft(u * o.length(k0) * 1.7, j * 7.3 + seed, 93), tipK = k0 - step * (0.22 + clump * 0.24 + hash01(s + 3) * 0.18);
       const root = roof(u, k, 0.012 + hash01(s + 2) * 0.03), tip = roof(clamp(u + (hash01(s + 4) - 0.5) * (0.16 / L0), 0, 1), Math.max(0, tipK), 0.055 + clump * 0.035 + hash01(s + 5) * 0.03);
       if (tipK < 0) tip.add(roof(u, 0).sub(roof(u, 0.05)).multiplyScalar((-tipK / 0.05) * 0.9));
-      const d = tip.clone().sub(root), len = d.length(), c = shade(STRAW[Math.floor(hash01(s + 6) * 4)], s, 0.12).multiplyScalar(0.86 + clump * 0.3);
+      const d = tip.clone().sub(root), len = d.length(), c = shade(STRAW[Math.floor(hash01(s + 6) * 4)], s, 0.12).multiply(dye).multiplyScalar(0.86 + clump * 0.3);
       if (hash01(s + 8) > 0.985) c.lerp(new THREE.Color(0x9da456), 0.5);
       t.blade(m.straw, tip, d.divideScalar(-len), len, 0.034 + hash01(s + 7) * 0.026, nn, c, 1.12, 0.6);
     }

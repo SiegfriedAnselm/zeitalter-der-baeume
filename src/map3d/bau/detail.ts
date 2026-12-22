@@ -12,6 +12,15 @@ function template(g: THREE.Group): THREE.Group {
   return g;
 }
 
+/** Wirft alle Modelle weg, deren Schlüssel mit `prefix` beginnt, außer `key` (z. B. die Ware der anderen Füllstände eines Lagers). */
+export function keepOnly(owner: object, prefix: string, key: string) {
+  const all = cache.get(owner);
+  for (const [k, e] of all ?? []) if (k.startsWith(prefix) && k !== key) {
+    all!.delete(k);
+    for (const g of [e.far, e.near]) g?.traverse((o) => (o as THREE.Mesh).geometry?.dispose());
+  }
+}
+
 /**
  * Einsatz in einem Gebäude (Beispiel `windmuehle.ts`):
  *   const model = new DetailModel(kit, 'name', (far) => meinModell(kit, far), 75);

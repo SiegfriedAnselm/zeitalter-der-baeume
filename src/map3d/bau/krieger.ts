@@ -150,7 +150,11 @@ export function weaponRack(t: UrzeitBuilder, W: number, seed: number, arms: stri
   }
   t.log(v3(-W - 0.18, H - 0.02, 0.05), v3(W + 0.18, H - 0.02, 0.05), 0.036, 0.034, { mat: m.wood, tint: peeled(seed + 7), seed: seed + 7, seg: 10, rings: 8, bend: 0.012 });
   t.log(v3(-W - 0.1, 0.3, 0.31), v3(W + 0.1, 0.3, 0.31), 0.03, 0.028, { tint: bark(seed + 8), seed: seed + 8, seg: 9 });
-  [...arms].forEach((k, i) => {
+  rackArms(t, W, seed, arms);
+}
+/** Nur die Waffen eines Gestells; `count` = wie viele der Plätze belegt sind. */
+export function rackArms(t: UrzeitBuilder, W: number, seed: number, arms: string, count = arms.length) {
+  [...arms].slice(0, count).forEach((k, i) => {
     const x = lerp(-W + 0.14, W - 0.14, arms.length > 1 ? i / (arms.length - 1) : 0.5), s = seed + 20 + i * 5, j = (hash01(s) - 0.5) * 0.08;
     if (k === 's') spear(t, v3(x, 0.01, 0.5), v3(x + j, 1.62 + hash01(s) * 0.2, -0.02), s, i % 2 === 0);
     else club(t, v3(x + j, 1.24, 0.06), v3(x, 0.24, 0.4), k === 'a' ? 1 : k === 'h' ? 2 : 0, s);
@@ -241,8 +245,8 @@ export function banner(t: UrzeitBuilder, w: number, h: number, st: BannerStyle, 
   }
 }
 
-/** Dicht gesetzte, angespitzte Pfähle entlang `path(0…1)`, mit zwei gebundenen Querhölzern auf der Innenseite `inside`. */
-export function stakes(t: UrzeitBuilder, path: (k: number) => V, inside: (k: number) => V, n: number, height: (k: number) => number, r: number, seed: number) {
+/** Dicht gesetzte, angespitzte Pfähle entlang `path(0…1)`, mit zwei gebundenen Querhölzern auf der Innenseite `inside`; `coils` = Seil nur um die Querhölzer (kurze Zäune). */
+export function stakes(t: UrzeitBuilder, path: (k: number) => V, inside: (k: number) => V, n: number, height: (k: number) => number, r: number, seed: number, coils = false) {
   const { m, hi } = t, N = hi ? n : Math.ceil(n / 2), fat = hi ? 1 : 1.75;
   for (let i = 0; i < N; i++) {
     const k = (i + 0.5) / N, p = path(k), s = seed + i * 3, h = height(k) * (hi ? 0.93 + hash01(s) * 0.14 : 1), lean = inside(k).multiplyScalar(-0.05 * h), plain = hash01(s + 1) > 0.45, rr = r * (0.88 + hash01(s + 2) * 0.24);
@@ -252,7 +256,8 @@ export function stakes(t: UrzeitBuilder, path: (k: number) => V, inside: (k: num
   for (const f of [0.32, 0.68]) for (let i = 0; i < S; i++) {
     const at = (k: number) => path(k).addScaledVector(inside(k), r * 1.75 - 0.05 * height(k) * f).setY(height(k) * f), a = at(i / S), c = at((i + 1) / S), d = c.clone().sub(a).normalize();
     t.log(a.addScaledVector(d, -0.1), c.addScaledVector(d, 0.1), 0.042, 0.038, { mat: i % 2 ? m.wood : m.bark, tint: i % 2 ? peeled(seed + i) : bark(seed + i), seed: seed + i + f * 90, seg: 8, rings: 4 });
-    if (hi) for (const q of [0.02]) { const k = (i + q) / S, pp = path(k).addScaledVector(inside(k), r * 0.95 - 0.05 * height(k) * f).setY(height(k) * f); t.square(pp, v3(0, 1, 0), r, d, 0.044, inside(k), seed + i, 2, 0.022); }
+    if (hi && coils) for (const q of [0.08, 0.5, 0.92]) t.coil(a.clone().lerp(c, q), d, 0.046, 4, 0.016, seed + i + q);
+    else if (hi) for (const q of [0.02]) { const k = (i + q) / S, pp = path(k).addScaledVector(inside(k), r * 0.95 - 0.05 * height(k) * f).setY(height(k) * f); t.square(pp, v3(0, 1, 0), r, d, 0.044, inside(k), seed + i, 2, 0.022); }
   }
 }
 

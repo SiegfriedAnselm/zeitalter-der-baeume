@@ -1,8 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import * as THREE from 'three';
+import { FILL_STAGES } from '../src/data/map';
+import { footprint } from '../src/map3d/models';
 import { DetailModel } from '../src/map3d/bau/detail';
 import { bibliothekModel } from '../src/map3d/bau/bibliothek';
 import type { BauKit } from '../src/map3d/bau/kit';
+import { holzlagerModel } from '../src/map3d/bau/holzlager';
 import { kaserneModel } from '../src/map3d/bau/kaserne';
 import { kraftwerkModel } from '../src/map3d/bau/kraftwerk';
 import { kriegerlagerModel } from '../src/map3d/bau/kriegerlager';
@@ -10,6 +13,10 @@ import { lagerfeuerModel } from '../src/map3d/bau/lagerfeuer';
 import { manaquelleModel } from '../src/map3d/bau/manaquelle';
 import { rathausModel } from '../src/map3d/bau/rathaus';
 import { schiesshausModel } from '../src/map3d/bau/schiesshaus';
+import { schilflagerModel } from '../src/map3d/bau/schilflager';
+import { steinlagerModel } from '../src/map3d/bau/steinlager';
+import { waffenkammerModel } from '../src/map3d/bau/waffenkammer';
+import { werkzeuglagerModel } from '../src/map3d/bau/werkzeuglager';
 import { windmuehleModel } from '../src/map3d/bau/windmuehle';
 import { wohnhausModel } from '../src/map3d/bau/wohnhaus';
 
@@ -21,6 +28,16 @@ const triangles = (g: THREE.Object3D) => {
 };
 
 describe('Gebäude mit zwei Detailstufen (?bau=1)', () => {
+  it.each([
+    ['Werkzeuglager', werkzeuglagerModel], ['Holzlager', holzlagerModel], ['Steinlager', steinlagerModel], ['Schilflager', schilflagerModel], ['Waffenkammer', waffenkammerModel],
+  ] as const)('%s: Die Ware wächst mit dem Füllstand, das Haus bleibt gleich groß', (_name, make) => {
+    const k = kit(), size = footprint(make(k, true, 100));
+    for (const far of [true, false]) {
+      const n = FILL_STAGES.map((f) => { const g = make(k, far, f); expect(footprint(g)).toBeCloseTo(far ? size : footprint(make(k, far, 100)), 2); return triangles(g); });
+      for (let i = 1; i < n.length; i++) expect(n[i]).toBeGreaterThan(n[i - 1]);
+    }
+  });
+
   it.each([['Windmühle', windmuehleModel], ['Bibliothek', bibliothekModel]] as const)('%s: Die Fern-Fassung ist viel leichter, aber gleich groß', (_name, make) => {
     const k = kit(), near = make(k), far = make(k, true);
     expect(triangles(far)).toBeLessThan(20000);
@@ -35,6 +52,8 @@ describe('Gebäude mit zwei Detailstufen (?bau=1)', () => {
   it.each([
     ['Lagerfeuer', lagerfeuerModel, 2.5, 2500], ['Wohnhaus', wohnhausModel, 4, 4000], ['Rathaus', rathausModel, 7, 8000],
     ['Kaserne', kaserneModel, 7, 10000], ['Schießhaus', schiesshausModel, 5.5, 7000], ['Lager der Krieger', kriegerlagerModel, 6, 7000],
+    ['Werkzeuglager', werkzeuglagerModel, 3.3, 8000], ['Holzlager', holzlagerModel, 3.65, 8000], ['Steinlager', steinlagerModel, 3.65, 8000],
+    ['Schilflager', schilflagerModel, 3.3, 8000], ['Waffenkammer', waffenkammerModel, 3.65, 8000],
   ] as const)('%s: passt auf den Platz, von weitem leicht und gleich groß, ohne kaputte Punkte', (_name, make, size, limit) => {
     const k = kit(), near = make(k), far = make(k, true);
     expect(triangles(far)).toBeLessThan(limit);
