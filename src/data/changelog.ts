@@ -12,6 +12,15 @@ export interface ChangelogEntry {
 
 export const changelog: ChangelogEntry[] = [
   {
+    version: '0.14.27',
+    date: '22.12.2026',
+    title: 'Neues Dorf der Urzeit',
+    points: [
+      'Lagerfeuer, Wohnhaus und Rathaus der Urzeit sind neu gebaut: mit Braten am Spieß, Höhlenmalerei, Mammutzähnen und einem Ratskreis am Feuer.',
+      'Du siehst sie, wenn in den Einstellungen „Gebäude auf der Karte“ auf „Neu (Probe)“ steht. Dein Spielstand bleibt erhalten.',
+    ],
+  },
+  {
     version: '0.14.26',
     date: '22.12.2026',
     title: 'Karte lädt schneller',

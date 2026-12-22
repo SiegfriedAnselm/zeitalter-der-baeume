@@ -39,6 +39,9 @@ Plätze, Größen und `free` in `src/data/map.ts` bleiben, ebenso Engine, Spiels
 | Epoche | Gebäude | Platz | Datei in `src/map3d/bau/` | Stand |
 |---|---|---|---|---|
 | 1 | Holzturm, Stufe 1 | Turmtyp `tw_wood` | `holzturm.ts` | ✅ 0.14.18 |
+| 1 | Lagerfeuer | `k_fire` | `lagerfeuer.ts` | ✅ 0.14.27 |
+| 1 | Wohnhaus | `k_house1` | `wohnhaus.ts` | ✅ 0.14.27 |
+| 1 | Rathaus | `k_townhall` | `rathaus.ts` | ✅ 0.14.27 |
 | 2 | Töpferei | `s_pottery` | `toepferei.ts` | ✅ 0.14.22 |
 | 3 | Bibliothek | `k_library` | `bibliothek.ts` | ✅ 0.14.20 |
 | 4 | Tempel | `k_temple` | `tempel.ts` | ✅ 0.14.21 |
@@ -56,16 +59,16 @@ Jede Gruppe ist ein Thread. Innerhalb einer Epoche von oben nach unten. Alle Geb
 ### Epoche 1 – Urzeit (alle von Gemini, werden ersetzt)
 | Gruppe | Gebäude |
 |---|---|
-| 1.1 Wohnen | Lagerfeuer `k_fire`, Wohnhaus `k_house1`, Rathaus `k_townhall` |
+| 1.1 Wohnen ✅ | Lagerfeuer `k_fire`, Wohnhaus `k_house1`, Rathaus `k_townhall` |
 | 1.2 Krieger | Kaserne `k_barracks`, Schießhaus `k_range`, Lager der Krieger `k_camp` |
 | 1.3 Lager | Werkzeuglager `s_toolstore`, Holzlager `s_woodstore`, Steinlager `s_stonestore`, Schilflager `s_reedstore`, Waffenkammer `s_armorystore` |
 | 1.4 Werkplatz | Vorratsgrube `s_granary`, Werkplatz `s_workbench`, Steinsammler `r_stones` |
 | 1.5 Sammeln | Jagdgrund `r_hunt`, Sammelplatz `r_bushes`, Schilfsammler `r_reeds` |
 | 1.6 Abschluss | Holzfällerplatz `r_lumber`, Hauptgebäude Stufe 1 `k_hall`, **Palisadenwall mit Toren** |
 
-1.1 bis 1.5 sind die 17 Urzeit-Gebäude. Der Palisadenwall wird **heller und passt zum Holzturm** (Spieler, 22.12.; Farben `BARK`, `PEELED`, `FRESH` in `holzturm.ts`); der Turm bleibt, wie er ist.
+1.1 bis 1.5 sind die 17 Urzeit-Gebäude. Der Palisadenwall wird **heller und passt zum Holzturm** (Spieler, 22.12.; Farben `BARK`, `PEELED`, `FRESH` in `urzeit.ts`); der Turm bleibt, wie er ist.
 
-**Stand 1.1:** Lagerfeuer, Wohnhaus und Rathaus sind gebaut (`lagerfeuer.ts`, `wohnhaus.ts`, `rathaus.ts`) und warten auf die Freigabe des Spielers.
+**Stand 1.1:** Lagerfeuer, Wohnhaus und Rathaus sind fertig und vom Spieler freigegeben (22.12., 0.14.27). Als Nächstes: 1.2 Krieger.
 
 ### Epoche 2 – Jungsteinzeit
 | Gruppe | Gebäude |
