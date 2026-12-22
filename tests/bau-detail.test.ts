@@ -45,6 +45,10 @@ import { vorratsgrubeModel } from '../src/map3d/bau/vorratsgrube';
 import { waffenkammerModel } from '../src/map3d/bau/waffenkammer';
 import { werkplatzModel } from '../src/map3d/bau/werkplatz';
 import { werkzeuglagerModel } from '../src/map3d/bau/werkzeuglager';
+import { palastModel } from '../src/map3d/bau/palast';
+import { scheuneModel } from '../src/map3d/bau/scheune';
+import { schreiberModel } from '../src/map3d/bau/schreiber';
+import { stallModel } from '../src/map3d/bau/stall';
 import { windmuehleModel } from '../src/map3d/bau/windmuehle';
 import { wohnhausModel } from '../src/map3d/bau/wohnhaus';
 
@@ -58,7 +62,7 @@ const triangles = (g: THREE.Object3D) => {
 describe('Gebäude mit zwei Detailstufen (?bau=1)', () => {
   it.each([
     ['Werkzeuglager', werkzeuglagerModel], ['Holzlager', holzlagerModel], ['Steinlager', steinlagerModel], ['Schilflager', schilflagerModel], ['Waffenkammer', waffenkammerModel],
-    ['Vorratsgrube', vorratsgrubeModel], ['Lagerhaus', lagerhausModel],
+    ['Vorratsgrube', vorratsgrubeModel], ['Lagerhaus', lagerhausModel], ['Scheune', scheuneModel],
   ] as const)('%s: Die Ware wächst mit dem Füllstand, das Haus bleibt gleich groß', (_name, make) => {
     const k = kit(), size = footprint(make(k, true, 100));
     for (const far of [true, false]) {
@@ -92,6 +96,8 @@ describe('Gebäude mit zwei Detailstufen (?bau=1)', () => {
     ['Köhlerei', koehlereiModel, 4.5, 12000], ['Brennofen', brennofenModel, 4.5, 12000], ['Steinofen', steinofenModel, 3, 8000],
     ['Sägewerk', saegewerkModel, 6, 12000], ['Spitzenmacher', spitzenmacherModel, 3.5, 8000], ['Rüstmacher', ruestmacherModel, 4, 8000],
     ['Seilerei', seilereiModel, 5, 10000], ['Gerberei', gerbereiModel, 4.5, 9000], ['Fischer', fischerModel, 8, 11000],
+    // Der Palast ist das größte Haus der Karte und steht nur einmal: Obergrenze der Bauregeln (rund 20 000)
+    ['Hauptgebäude Stufe 3', palastModel, 12, 20000], ['Schreiber', schreiberModel, 4, 8000], ['Stall', stallModel, 6, 12000], ['Scheune', scheuneModel, 6, 9000],
   ] as const)('%s: passt auf den Platz, von weitem leicht und gleich groß, ohne kaputte Punkte', (_name, make, size, limit) => {
     const k = kit(), near = make(k), far = make(k, true);
     expect(triangles(far)).toBeLessThan(limit);

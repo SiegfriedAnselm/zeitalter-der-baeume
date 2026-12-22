@@ -2051,3 +2051,13 @@ Bisher von Gemini gebaut (Claude hat geprüft), wird ersetzt; Vergleichsbilder `
 3. Steht der Fischer richtig am Fluss, und bleibt das Boot innen trocken?
 4. Ruckelt es, wenn du nah heranzoomst?
 5. Lassen sich alle drei weiter antippen?
+
+- **Kern der Bronzezeit ✅ (0.14.40, Gruppe 3.1):** Hauptgebäude Stufe 3 `k_hall` (`palast.ts`, ersetzt Geminis Modell), `s_scribe` (`schreiber.ts`), `k_stable` (`stall.ts`), `s_barn` (`scheune.ts`, zeigt den Füllstand), alle in `src/map3d/bau/`. Vom Spieler freigegeben (22.12.). Ahnenbaum Stufe 3 rund 19 m mit Bronzeringen. Gemeinsame Teile aus der Bibliothek nach `bronze.ts` gezogen, Rahmen in `bronzehof.ts`. Fern rund 19,7 / 3,9 / 7,4 / 6,1k, nah rund 189 / 37 / 52 / 117k Dreiecke. Offen: Pferde im Stall erst mit Phase 6.8; auf einem echten Handy nicht gemessen; Sim nicht gelaufen, weil nur die Karte geändert wurde.
+
+### Bitte auf dem Handy testen (Kern der Bronzezeit, ab der Bronzezeit sichtbar)
+1. „Neu (Probe)“: Passen Palast, Schreiber, Stall und Scheune in der Größe zu den Nachbarn?
+2. Ist der Ahnenbaum im Innenhof gut zu sehen, auch von oben?
+3. Wird die Scheune voller, wenn mehr Waren darin liegen?
+4. Leuchten nachts Feuerbecken und Fenster?
+5. Ruckelt es, wenn du nah an den Palast heranzoomst?
+6. Lassen sich alle vier weiter antippen?

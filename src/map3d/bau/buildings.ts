@@ -21,8 +21,10 @@ import { buildManaquelle } from './manaquelle';
 import { buildBibliothek } from './bibliothek';
 import { E1_BAU_SPECS } from './e1';
 import { E2_BAU_SPECS } from './e2';
+import { E3_BAU_SPECS } from './e3';
 import { buildKraftwerk } from './kraftwerk';
 import { buildLanghaus } from './langhaus';
+import { buildPalast } from './palast';
 import { applyTriplanarUV, applyWorldBoxUV, BauKit, hash01 } from './kit';
 import { buildToepferei } from './toepferei';
 import { buildTempel, buildTempelHof } from './tempel';
@@ -48,6 +50,9 @@ export type BauBuildingId =
   | 'ruestmacher'
   | 'seilerei'
   | 'gerberei'
+  | 'schreiber'
+  | 'stall'
+  | 'scheune'
   | 'fischer'
   | 'heilerhuette'
   | 'lagerhaus'
@@ -1239,100 +1244,6 @@ function buildOctagonEnclosure(
   }
 }
 
-/** Stufe 3 (Bronzezeit): Herrenhaus auf Steinsockel mit Holzsäulen-Vorhalle & Bronzebeschlägen, Palisade mit Torhaus. */
-function buildHalleStage3(kit: BauKit, daylight: DaylightState, anims: Anim[]): THREE.Group {
-  const g = new THREE.Group();
-
-  // 1. Herrenhaus auf massivem behauenem Steinsockel (Stufe-2-Langhauskern hochgesetzt & veredelt, sauber nach hinten gesetzt für freien Hof)
-  const hz = -1.65;
-  kit.longhouse(g, {
-    w: 7.2,
-    d: 4.5,
-    wallH: 2.48,
-    roofH: 2.85,
-    z: hz,
-    plinthH: 0.88,
-    plinthMat: 'fieldstone',
-    wallMat: 'clay',
-    postMat: 'timberDark',
-    roofMat: 'shakes',
-    gableFillMat: 'clay',
-    windBattens: 0,
-    bronzeFinials: true,
-    sideDoors: true,
-    windows: true,
-    porch: {
-      w: 3.35,
-      d: 1.55,
-      h: 2.38,
-      columns: 4,
-      doorMat: 'timberDark',
-      bronzeStuds: true,
-    },
-  });
-
-  // Breite Steintreppen bündig zum Haupt- und den Nebeneingängen (Feldstein passend zum Sockel & der Vorlage)
-  kit.steps(g, 3.45, 0.88, 1.15, 4, 'fieldstone', 0, 0, hz + 2.25 + 1.55);
-  for (const sx of [-1, 1] as const) {
-    kit.steps(g, 1.45, 0.88, 0.78, 3, 'fieldstone', sx * 3.62, 0, hz, sx > 0 ? Math.PI / 2 : -Math.PI / 2);
-  }
-  kit.steps(g, 1.45, 0.88, 0.78, 3, 'fieldstone', 0, 0, hz - 2.27, Math.PI);
-
-  // 2. Aufgewerteter Feueraltar im freien Hof + 2 bronzene Feuerschalen (alle 3 Feuer in 1 InstancedMesh!) + 2 Wappenbanner
-  kit.firePit(g, { x: 0, z: 4.25, radius: 0.90, raised: true });
-  for (const sx of [-1, 1] as const) {
-    kit.brazier(g, { x: sx * 1.72, z: 4.18, scale: 0.92, style: 'pedestal', ember: false });
-    kit.bannerPole(g, { x: sx * 4.15, z: 1.45, h: 4.25, crossbarW: 1.15, mat: 'timberDark', finialMat: 'bronze' });
-  }
-  addFlickeringFires(g, daylight, anims, [
-    { x: 0, y: 0.30, z: 4.25, radius: 0.44, height: 0.96, seed: 3, light: true, halo: true },
-    { x: -1.72, y: 0.68, z: 4.18, radius: 0.24, height: 0.56, seed: 25 },
-    { x: 1.72, y: 0.68, z: 4.18, radius: 0.24, height: 0.56, seed: 35 },
-  ]);
-  addWavingBanners(g, kit, anims, [-1, 1].map((sx) => ({
-    x: sx * 4.15,
-    y: 4.08,
-    z: 1.48,
-    ry: -sx * 0.14,
-    w: 0.86,
-    h: 1.75,
-    mode: 'hanging' as const,
-    goldTrim: true,
-    seed: 10 + sx,
-  })));
-  // Hof-Requisiten (Brennholz, Kisten, Krüge)
-  kit.firewoodStack(g, 1.50, 0.76, 0.80, 2.75, 0, 1.25, -0.06, 6);
-  kit.crate(g, 0.68, 3.65, 0.35, 0.18);
-  kit.cyl(g, 0.16, 0.24, 0.44, 9, 'terracotta', { x: -3.45, y: 0, z: 1.10, uv: 0.6 });
-  kit.cyl(g, 0.14, 0.20, 0.38, 9, 'terracotta', { x: -3.05, y: 0, z: 1.32, uv: 0.6 });
-
-  // 3. Achteckige Holz-Palisade mit INNEREM Laufgang (`innerSign: 1` zeigt bei Uhrzeigersinn stets ins Innere!) + Torhaus Süd
-  const apothem = 6.95; // Ecken bei r = 7,52 m; Torhaus-Ecke bei r = 7,88 m < 9 m
-  buildOctagonEnclosure(apothem, 3.05, 1.85, (x1, z1, x2, z2) => {
-    kit.palisadeSegment(g, x1, z1, x2, z2, { h: 1.90, walkway: true, innerSign: 1 });
-  });
-  kit.palisadeGatehouse(g, { x: 0, z: apothem + 0.05, w: 3.25, d: 1.52, h: 2.12 });
-
-  // 3 Nebentore an Ost, West & Nord (Holzrahmen + halb geöffnete Torflügel)
-  for (const [gx, gz, ry] of [
-    [apothem, 0, Math.PI / 2],
-    [-apothem, 0, -Math.PI / 2],
-    [0, -apothem, Math.PI],
-  ] as const) {
-    const sg = new THREE.Group();
-    sg.position.set(gx, 0, gz);
-    sg.rotation.y = ry;
-    g.add(sg);
-    for (const sx of [-1, 1] as const) {
-      kit.box(sg, 0.26, 2.35, 0.26, 'timberDark', { x: sx * 0.96, y: 0, uv: 1.0 });
-    }
-    kit.box(sg, 2.35, 0.24, 0.28, 'timberDark', { y: 2.25, uv: 1.0 });
-    kit.box(sg, 0.84, 1.88, 0.10, 'timber', { x: -0.52, y: 0.06, z: -0.32, ry: 0.75, uv: 0.9 });
-  }
-
-  return g;
-}
-
 /** Stufe 4 (Eisenzeit / Antike): klassische Steinhalle mit Säulenportikus, Giebel, Ziegeldach, Statuen, Feuerschalen & Vorplatz. */
 function buildHalleStage4(kit: BauKit, daylight: DaylightState, anims: Anim[]): THREE.Group {
   const g = new THREE.Group();
@@ -2222,7 +2133,7 @@ function buildHalle(kit: BauKit, daylight: DaylightState, anims: Anim[], tier = 
   switch (stage) {
     case 1: return buildHaeuptlingshalle(kit, daylight, anims);
     case 2: return buildLanghaus(kit, daylight, anims);
-    case 3: return buildHalleStage3(kit, daylight, anims);
+    case 3: return buildPalast(kit, daylight, anims);
     case 4: return buildHalleStage4(kit, daylight, anims);
     case 5: return buildHalleStage5(kit, daylight, anims);
     default: return buildHalleStage6(kit, daylight, anims);
@@ -3478,6 +3389,7 @@ export const BAU_PROBE_SPECS: Record<string, BauProbeSpec> = {
   r_mana: { id: 'manaquelle', slotId: 'r_mana', age: 10, build: buildManaquelle, fixedScale: true, earthYard: true },
   ...E1_BAU_SPECS,
   ...E2_BAU_SPECS,
+  ...E3_BAU_SPECS,
 };
 
 /** Plätze, deren Gebäude einen Hof aus Erde mitbringen. */

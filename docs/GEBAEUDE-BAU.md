@@ -86,6 +86,10 @@ Plätze, Größen und `free` in `src/data/map.ts` bleiben (Ausnahme: Pferch 7 �
 | 2 | Gerberei | `s_tannery` | `gerberei.ts` | ✅ 0.14.39 |
 | 2 | Fischer | `r_fish` | `fischer.ts` | ✅ 0.14.39 |
 | 2 | Töpferei | `s_pottery` | `toepferei.ts` | ✅ 0.14.22 |
+| 3 | Hauptgebäude Stufe 3 | `k_hall` | `palast.ts` | ✅ 0.14.40 |
+| 3 | Schreiber | `s_scribe` | `schreiber.ts` | ✅ 0.14.40 |
+| 3 | Stall | `k_stable` | `stall.ts` | ✅ 0.14.40 |
+| 3 | Scheune | `s_barn` | `scheune.ts` | ✅ 0.14.40 |
 | 3 | Bibliothek | `k_library` | `bibliothek.ts` | ✅ 0.14.20 |
 | 4 | Tempel | `k_temple` | `tempel.ts` | ✅ 0.14.21 |
 | 5 | Windmühle | `s_windmill` | `windmuehle.ts` | ✅ 0.14.15 |
@@ -132,7 +136,7 @@ Vorschlag für Höhe und Einbau (Feinheiten entscheidet Claude je Stufe, der Spi
 |---|---|---|
 | 1 Urzeit ✅ | 12 m | wächst durch das Strohdach |
 | 2 Jungsteinzeit ✅ | 15 m | Stamm trägt das Langhaus, Wurzeln an der Wand |
-| 3 Bronzezeit | 19 m | Innenhof, Bronzeringe am Stamm |
+| 3 Bronzezeit ✅ | 19 m | Innenhof, Bronzeringe am Stamm |
 | 4 Eisenzeit | 24 m | Säulenhof um den Stamm |
 | 5 Mittelalter | 30 m | Burghof, Wendeltreppe und Ausguck am Stamm |
 | 6 Renaissance | 36 m | Arkadenhof, Laternen in den Ästen |
@@ -144,7 +148,7 @@ Vorschlag für Höhe und Einbau (Feinheiten entscheidet Claude je Stufe, der Spi
 - Die Krone darf über den 12-m-Platz hinausragen, aber erst oberhalb der Nachbardächer; Stamm und Wurzeln bleiben auf dem Platz.
 - Große Kronen dürfen die Sicht von oben nicht verdecken: nach oben offen in Etagen, beim Heranzoomen durchsichtig werden lassen.
 - Der Baum steht in `ahnenbaum.ts`: `ancestorTree(t, stufe)`, je Stufe eine Zeile in der Tabelle `STAGES`. Neue Hauptgebäude rufen ihn auf und bauen keinen eigenen.
-- Bis Stufe 3–6 neu gebaut sind, zeigen Geminis alte Modelle keinen Baum.
+- Bis Stufe 4–6 neu gebaut sind, zeigen Geminis alte Modelle keinen Baum.
 
 ### Feld und Pferch wachsen mit jeder Epoche (Spieler, 22.12.)
 **Verbindlich:** Das Feld wird in jeder Epoche sichtbar größer („immer größer und größer“) und darf dafür bis an den Rand der Karte gehen. Der Pferch wächst genauso mit. Heute wächst ein Gebäude auf der Karte nur mit dem Level (Level 1 = 80 %, ab Level 5 = 100 % seines Platzes), nicht mit der Epoche.
@@ -181,11 +185,13 @@ Vorschlag für die Umsetzung (noch nicht gebaut, Feinheiten entscheidet Claude j
 ### Epoche 3 – Bronzezeit
 | Gruppe | Gebäude |
 |---|---|
-| 3.1 Kern | Schreiber `s_scribe`, Stall `k_stable`, Scheune `s_barn`, Hauptgebäude Stufe 3 (Gemini) |
+| 3.1 Kern ✅ | Schreiber `s_scribe`, Stall `k_stable`, Scheune `s_barn`, Hauptgebäude Stufe 3 |
 | 3.2 Weiden | Schafhirte `r_pasture`, Viehweide `r_cattle`, Ochsenzucht `r_oxen`, Hühnerhof `r_chickens`, Flachsfeld `r_flax` |
 | 3.3 Bronze | Kupfermine `r_copper`, Zinnmine `r_tin`, Metalllager `s_metalstore`, Schmelze `s_smelter`, Gießerei `s_foundry` |
 | 3.4 Handwerk | Weberei `s_weaver`, Webstube `s_linen`, Bogenbauer `s_bowyer`, Pfeilmacher `s_fletcher` |
 | 3.5 Platten und Salz | Plattenwerk `s_platemill`, Pökelei `s_pickling`, Salzsiederei `s_saltworks` |
+
+**Stand 3.1:** Alle vier sind fertig und vom Spieler freigegeben (22.12., 0.14.40). Gemeinsame Teile der Bronzezeit (Putzwände mit Öffnungen, Quadersockel, rote Säulen, Spiralfries, Ziegeldach, Tontafeln, Krüge, Türen, Speichenräder) liegen in `bronze.ts`, der Rahmen mit Wimpeln und Feuerbecken in `bronzehof.ts`, die Gebäudetabelle in `e3.ts`. Der Palast liegt nah knapp unter der Grenze (rund 189k Dreiecke) und hat fern rund 19 700. Der Stall hat noch keine Pferde (Phase 6.8). Als Nächstes: 3.2 Weiden, dort wachsen auch Feld und Pferch zum ersten Mal.
 
 ### Epoche 4 – Eisenzeit (Antike)
 | Gruppe | Gebäude |
