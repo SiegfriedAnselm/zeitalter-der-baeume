@@ -12,6 +12,16 @@ export interface ChangelogEntry {
 
 export const changelog: ChangelogEntry[] = [
   {
+    version: '0.14.34',
+    date: '22.12.2026',
+    title: 'Langhaus, Ahnenfeuer, Heilerhütte und Lagerhaus',
+    points: [
+      'Das Hauptgebäude der Jungsteinzeit ist ein Langhaus. Der alte Baum aus der Urzeit steht noch am selben Platz, ist gewachsen und ragt durch das Dach.',
+      'Am Ahnenfeuer brennt ein Feuer im Steinkreis, die Heilerhütte hat einen Kräutergarten, und im Lagerhaus siehst du, wie voll es ist.',
+      'Du siehst sie, wenn in den Einstellungen „Gebäude auf der Karte“ auf „Neu (Probe)“ steht. Dein Spielstand bleibt erhalten.',
+    ],
+  },
+  {
     version: '0.14.33',
     date: '22.12.2026',
     title: 'Häuptlingshalle, Holzfällerplatz und heller Palisadenwall',
