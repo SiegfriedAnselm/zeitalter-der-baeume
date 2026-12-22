@@ -25,7 +25,7 @@ export async function initBauSystem(
 ): Promise<BauSystem> {
   const assets = await loadBauAssets(renderer, lowPower);
   const mats = createBauMaterials(assets, daylight);
-  const kit = new BauKit(mats);
+  const kit = new BauKit(mats, lowPower);
   return { assets, mats, kit };
 }
 
