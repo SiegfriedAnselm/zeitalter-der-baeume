@@ -43,12 +43,12 @@ const STAGES: Record<number, TreeStage> = {
     roots: [{ a: 0.74, from: 4.3, y: 1.0, to: 7.7, r: 0.34 }, { a: -0.7, from: 4.3, y: 1.2, to: 7.9, r: 0.38 }, { a: 2.46, from: 4.3, y: 1.1, to: 7.6, r: 0.36 }, { a: -2.5, from: 4.3, y: 0.9, to: 7.5, r: 0.32 }],
   },
   3: {
-    foot: 0.6, fork: v3(0.18, 11.9, -0.09), trunk: [1.46, 1.0], top: [16.85, 2.2], ring: { out: 4.35, y: 14.5, dy: 1.9, r: 1.85, jitter: [0.7, 0.5] },
-    inner: { n: 6, out: 2.35, y: 16.0, r: 1.5 }, limb: [0.48, 0.15], leaves: [7200, 0.54], farLeaves: 900,
+    foot: 0.6, fork: v3(0.18, 11.9, -0.09), trunk: [1.46, 1.0], top: [16.85, 2.2], ring: { out: 4.1, y: 14.5, dy: 2.2, r: 1.6, jitter: [0.9, 0.5] },
+    inner: { n: 5, out: 2.2, y: 16.0, r: 1.35 }, limb: [0.48, 0.15], leaves: [6200, 0.54], farLeaves: 620,
     bands: [[7.2, 0.2, OCHRE], [7.4, 0.62, PAINT_WHITE], [8.02, 0.2, OCHRE], [9.6, 0.34, 0x4a869e]],
-    rings: [[2.3, 0.3], [6.55, 0.34], [8.75, 0.3], [10.6, 0.4]],
+    rings: [[3.3, 0.3], [6.55, 0.34], [8.75, 0.3], [10.6, 0.4]],
     roots: [
-      ...[0.55, 1.5, 2.55, 3.6, 4.7, 5.75].map((a, i) => ({ a, from: 1.7, y: 1.5 + (i % 3) * 0.2, to: 3.0 + (i % 2) * 0.35, r: 0.4, base: 0.6 })),
+      ...[0.55, 1.5, 2.55, 3.6, 4.7, 5.75].map((a, i) => ({ a, from: 1.2, y: 1.6 + (i % 3) * 0.2, to: 3.0 + (i % 2) * 0.35, r: 0.4, base: 0.6 })),
       { a: 0.66, from: 8.75, y: 0.62, to: 10.5, r: 0.36 }, { a: -0.64, from: 8.65, y: 0.7, to: 10.6, r: 0.4 },
     ],
   },
@@ -58,11 +58,16 @@ const STAGES: Record<number, TreeStage> = {
 export function ancestorTree(t: UrzeitBuilder, stage: number, metal: THREE.Material = t.m.stone) {
   const { m, hi } = t, S = STAGES[stage], { fork, foot, ring, bands } = S, x = jung(t), e = 0.005;
   t.log(v3(0, foot, 0), fork, S.trunk[0], S.trunk[1], {
-    tint: shade(0xc8a07a, 3), seed: 310, seg: stage > 1 ? 24 : 16, rings: 14, bend: 0.06, knots: 3,
+    tint: shade(0xc8a07a, 3), seed: 310, seg: stage > 1 ? 24 : 16, rings: 14, bend: 0.06, knots: stage > 2 ? 0 : 3,
     stops: hi ? [...new Set(bands.flatMap(([y, h]) => [y, y + h]).map((y) => +(y - foot).toFixed(3)))].flatMap((y) => [y - e, y + e]) : [],
     paint: (y) => { const q = bands.find(([y0, h]) => y + foot > y0 && y + foot < y0 + h); return q ? new THREE.Color(q[2]) : null; },
   });
-  const lobes: Lobe[] = [{ p: v3(0, S.top[0], 0), r: S.top[1] + (hi || stage < 2 ? 0 : 0.14) }];
+  if (!hi && stage > 2) for (const [y, h, c] of bands) {
+    // Von weitem tragen schmale Reifen die Bemalung
+    const k = (y - foot) / (fork.y - foot), R = (S.trunk[0] + (S.trunk[1] - S.trunk[0]) * k) * 1.04;
+    t.b.within(frame(fork.clone().multiplyScalar(k).setY(y)), () => t.b.lathe(m.stone, [[R, 0], [R * 0.99, h]], 24, () => new THREE.Color(c)));
+  }
+  const lobes: Lobe[] = [{ p: v3(0, S.top[0], 0), r: S.top[1] + (hi || stage < 2 ? 0 : stage > 2 ? 0.4 : 0.14) }];
   for (let i = 0; i < 7; i++) lobes.push({ p: pol((i / 7) * TAU + 0.4, ring.out + hash01(i + 330) * ring.jitter[0], ring.y + (hash01(i + 340) - 0.4) * ring.dy), r: ring.r + hash01(i + 320) * ring.jitter[1] });
   for (let i = 1; i < 8; i++) t.log(fork.clone().add(v3(0, -0.25, 0)), lobes[i].p.clone().add(v3(0, 0.1, 0)), S.limb[0], S.limb[1], { tint: bark(350 + i), seed: 350 + i, seg: stage > 1 ? 11 : 8, rings: stage > 1 ? 6 : 4, bend: 0.12 * (stage > 1 ? 1.6 : 1) });
   t.log(fork.clone().add(v3(0, -0.2, 0)), v3(0, S.top[0] + 0.05, 0), S.limb[0] * 1.2, S.limb[1] * 1.15, { tint: bark(360), seed: 360, seg: 8, rings: 4, bend: 0.1 });
@@ -72,10 +77,10 @@ export function ancestorTree(t: UrzeitBuilder, stage: number, metal: THREE.Mater
   S.roots?.forEach((r, i) => t.b.within(frame(v3(0, r.base ?? 0, 0)), () => root(t, r, 420 + i * 9)));
   for (const [y, h] of S.rings ?? []) {
     // Getriebenes Bronzeband mit Wülsten und Nieten
-    const k = (y - foot) / (fork.y - foot), R = (S.trunk[0] + (S.trunk[1] - S.trunk[0]) * k) * 1.13, C = fork.clone().multiplyScalar(k).setY(y), bronze = new THREE.Color(0xe0a860);
+    const k = (y - foot) / (fork.y - foot), R = (S.trunk[0] + (S.trunk[1] - S.trunk[0]) * k) * 1.05, C = fork.clone().multiplyScalar(k).setY(y), bronze = new THREE.Color(0xe0a860);
     t.b.within(frame(C), () => {
-      t.b.lathe(metal, [[R - 0.12, 0], [R + 0.05, 0], [R + 0.08, 0.04], [R + 0.03, 0.08], [R + 0.03, h - 0.08], [R + 0.08, h - 0.04], [R + 0.05, h], [R - 0.12, h]], 40, () => bronze);
-      if (hi) for (let i = 0; i < 18; i++) t.b.blob(metal, pol((i / 18) * TAU, R + 0.035, h / 2), 0.05, 0.05, 0.05, new THREE.Color(0xf0c070), i, 1, 0, 7, 4);
+      t.b.lathe(metal, [[R - 0.2, 0], [R + 0.05, 0], [R + 0.08, 0.04], [R + 0.03, 0.08], [R + 0.03, h - 0.08], [R + 0.08, h - 0.04], [R + 0.05, h], [R - 0.2, h]], 28, () => bronze);
+      if (hi) for (let i = 0; i < 12; i++) t.b.blob(metal, pol((i / 12) * TAU, R + 0.035, h / 2), 0.05, 0.05, 0.05, new THREE.Color(0xf0c070), i, 1, 0, 7, 4);
     });
   }
   if (!hi) return;
@@ -97,9 +102,9 @@ export function ancestorTree(t: UrzeitBuilder, stage: number, metal: THREE.Mater
 function root(t: UrzeitBuilder, r: NonNullable<TreeStage['roots']>[number], seed: number) {
   const { m, hi } = t, tone = shade(0xc99a6c, seed), arm = (a1: number, to: number, r0: number, k0: number, s: number) => {
     const at = (k: number) => pol(r.a + (a1 - r.a) * k + 0.07 * Math.sin(k * 5 + s), r.from - 0.5 + (to - r.from + 0.5) * k, r.y * Math.pow(1 - k, 1.7) + 0.12 * Math.sin(k * 7 + s) * (1 - k) - 0.1 * k);
-    t.tube(m.wood, range(k0, 1, hi ? 10 : 4).map(at), (k) => r0 * (1 - 0.78 * k) * (1 + 0.1 * Math.sin(k * 13 + s)), v3(0, 1, 0), tone, { sides: hi ? 9 : 5, vScale: 1.1, uScale: 3 });
+    t.tube(m.wood, range(k0, 1, hi ? 10 : 4).map(at), (k) => r0 * (1 - 0.78 * k) * (1 + 0.1 * Math.sin(k * 13 + s)), v3(0, 1, 0), tone, { sides: hi ? 9 : 4, vScale: 1.1, uScale: 3 });
   };
   arm(r.a + 0.05, r.to, r.r, 0, seed);
   arm(r.a + 0.3, r.to - 0.5, r.r * 0.6, 0.32, seed);
-  arm(r.a - 0.26, r.to - 0.9, r.r * 0.55, 0.28, seed);
+  if (hi) arm(r.a - 0.26, r.to - 0.9, r.r * 0.55, 0.28, seed);
 }

@@ -122,7 +122,8 @@ export function haystack(t: UrzeitBuilder, x: Ctx, at: V, R: number, H: number, 
     b.grid(m.straw, range(0, TAU, hi ? 30 : 9), range(0, 1, hi ? 16 : 5), (a, k) => { const r = rad(k) * (1 + (soft(Math.sin(a) * 2 + 20, Math.cos(a) * 2 + 20 + k * 4, seed) - 0.5) * 0.14); return { p: pol(a, r, y(k)), uv: [a * R * 0.5, k * H * 0.6], c: pick(HAY, Math.floor(a * 3) + Math.floor(k * 8) * 7 + seed), s: 0.76 + 0.28 * smoothstep(k, 0, 0.35) }; }, { closed: true });
     if (hi) for (let i = 0; i < 1500; i++) {
       const s = seed + i * 5, a = hash01(s) * TAU, k = Math.pow(hash01(s + 1), 1.2) * 0.96, n = pol(a, 1, 0.45).normalize(), p = pol(a, rad(k) * 1.0, y(k)), d = v3(Math.sin(a) * 0.5 + (hash01(s + 2) - 0.5) * 0.9, -0.95, Math.cos(a) * 0.5 + (hash01(s + 3) - 0.5) * 0.9).normalize();
-      stalk(x, p, p.clone().addScaledVector(d, 0.2 + hash01(s + 4) * 0.22), v3(n.z, 0, -n.x), n, 0.016, pick(HAY, s), 0.85, 1.15);
+      const end = p.clone().addScaledVector(d, 0.2 + hash01(s + 4) * 0.22);
+      stalk(x, p, end.setY(Math.max(0.01, end.y)), v3(n.z, 0, -n.x), n, 0.016, pick(HAY, s), 0.85, 1.15);
     }
     log(x, v3(0, H * 0.85, 0), v3(0.02, H + 0.45, 0), 0.05, 0.035, POLE, seed, 0.01);
     // Seile mit Steinen halten das Heu im Wind

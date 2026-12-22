@@ -262,14 +262,14 @@ export interface Hole { x: number; y: number; w: number; h: number; depth?: numb
 export function plasterWall(b: PartBin, m: BronzeMaterials, w: number, h: number, holes: Hole[], seed: number, color = PLASTER) {
   const R = 0.1, flat = w / 2 - R;
   if (b.far) holes = holes.filter((o) => o.depth);
-  const mid = withEdges(range(-flat, flat, Math.max(2, Math.round(w / (b.far ? 1.2 : 0.4)))), holes.flatMap((o) => [o.x - o.w / 2, o.x + o.w / 2]));
+  const mid = withEdges(range(-flat, flat, Math.max(2, Math.round(w / (b.far ? 2 : 0.45)))), holes.flatMap((o) => [o.x - o.w / 2, o.x + o.w / 2]));
   const xs = [-w / 2, -w / 2 + R / 2, ...mid, w / 2 - R / 2, w / 2];
   // Hausecken sind mit der Hand gerundet: jede Wand übernimmt die halbe Rundung
   const bend = (x: number, y: number) => {
     const over = Math.abs(x) - flat, a = (Math.max(0, over) / R) * (Math.PI / 4);
     return over <= 0 ? v3(x, y, 0) : v3(Math.sign(x) * (flat + R * Math.sin(a)), y, R * (Math.cos(a) - 1));
   };
-  const ys = withEdges(range(0, h, Math.max(3, Math.round(h / (b.far ? 1.0 : 0.4)))), holes.flatMap((o) => [o.y, o.y + o.h]));
+  const ys = withEdges(range(0, h, Math.max(3, Math.round(h / (b.far ? 1.7 : 0.45)))), holes.flatMap((o) => [o.y, o.y + o.h]));
   const base = new THREE.Color(color), warm = new THREE.Color(0xe8c795);
   b.grid(m.plaster, xs, ys, (x, y) => {
     const stain = soft(x * 0.9 + seed * 7 + 20, y * 1.1 + 5, 71), run = soft(x * 3.2 + seed * 5 + 30, y * 0.35, 72);
@@ -315,7 +315,7 @@ export function orthostats(b: PartBin, m: BronzeMaterials, w: number, h: number,
   let x = -w / 2 - 0.05, i = 0;
   const end = w / 2 + 0.05;
   while (x < end - 0.02) {
-    let bw = (b.far ? 1.0 : 0.52) + hash01(seed + i) * 0.5;
+    let bw = (b.far ? 1.7 : 0.52) + hash01(seed + i) * 0.5;
     if (end - (x + bw) < 0.35) bw = end - x;
     const gap = gaps.find(([a, c]) => x + bw > a && x < c);
     if (gap && x < gap[0] - 0.12) bw = gap[0] - x;
@@ -327,7 +327,7 @@ export function orthostats(b: PartBin, m: BronzeMaterials, w: number, h: number,
 
 /** Runde Balkenköpfe der Dachdecke, die aus der Wand ragen. */
 export function beamEnds(b: PartBin, m: BronzeMaterials, w: number, y: number, seed: number, len = 0.24, step = 0.44) {
-  const n = Math.max(2, Math.round((w - 0.3) / (b.far ? step * 1.5 : step)));
+  const n = Math.max(2, Math.round((w - 0.3) / (b.far ? step * 2.5 : step)));
   for (let i = 0; i < n; i++) {
     const x = lerp(-w / 2 + 0.2, w / 2 - 0.2, i / (n - 1)) + (hash01(seed + i) - 0.5) * 0.03, d = 0.15 + hash01(seed + i + 9) * 0.02;
     b.beam(m.wood, v3(x, y, -0.05), v3(x, y - 0.01, len + (hash01(seed + i + 5) - 0.5) * 0.06), d, d, shade(WOOD, seed + i, 0.14), { bevel: 0.29 });
@@ -339,7 +339,7 @@ export function parapet(b: PartBin, m: BronzeMaterials, o: Body, h: number, seed
   const T = 0.24, col = shade(PLASTER, seed, 0.03);
   for (const s of sides) onSide(b, o, s, (w) => {
     b.quad(m.plaster, v3(w / 2, 0, -T), v3(-w / 2, 0, -T), v3(-w / 2, h, -T), v3(w / 2, h, -T), col, 2.4, [seed, 0], [0.72, 1]);
-    const n = Math.max(3, Math.round(w / (b.far ? 1.0 : 0.42)));
+    const n = Math.max(b.far ? 1 : 3, Math.round(w / (b.far ? 2.2 : 0.42)));
     for (let i = 0; i < n; i++) {
       const bw = w / n;
       b.block(m.stone, -w / 2 + (i + 0.5) * bw, h + 0.035, -T / 2, bw - 0.008, 0.1, T + 0.1, pick([0xe2b98a, 0xd9a878, 0xe9c79c, 0xd2996a], seed + i * 5 + s.length), 'x', 0.24);
@@ -358,18 +358,27 @@ export function clayRoof(b: PartBin, m: BronzeMaterials, o: Body, y: number, see
 
 /** Rechteckiges Fenster: Holzrahmen, breiter Sturz, Sohlbank und Gitter vor dem dunklen Innenraum. */
 export function latticeWindow(b: PartBin, m: BronzeMaterials, o: Hole, seed: number, color = RED, shutter = 0) {
+  if (b.far) { // flache Felder: Rahmen, dunkle Öffnung, Gitterkreuz
+    b.within(frame(v3(o.x, o.y, 0)), () => {
+      const { w, h } = o, q = (mat: THREE.Material, x0: number, x1: number, y0: number, y1: number, z: number, c: THREE.Color) => b.quad(mat, v3(x0, y0, z), v3(x1, y0, z), v3(x1, y1, z), v3(x0, y1, z), c), light = shade(WOOD_LIGHT, seed);
+      q(m.wood, -w / 2, w / 2, 0, h, 0.012, shade(color, seed, 0.05));
+      q(m.glow, -w / 2 + 0.08, w / 2 - 0.08, 0.08, h - 0.08, 0.02, FULL);
+      q(m.wood, -0.03, 0.03, 0.08, h - 0.08, 0.03, light); q(m.wood, -w / 2 + 0.08, w / 2 - 0.08, h / 2 - 0.03, h / 2 + 0.03, 0.03, light);
+      b.block(m.wood, 0, h + 0.075, -0.02, w + 0.44, 0.17, 0.2, shade(WOOD_DARK, seed), 'x');
+    });
+    return;
+  }
   b.within(frame(v3(o.x, o.y, 0)), () => {
-    const D = b.far ? -0.01 : o.depth ?? 0.34, { w, h } = o, wood = shade(color, seed, 0.05), z = b.far ? 0.01 : -0.12;
+    const D = o.depth ?? 0.34, { w, h } = o, wood = shade(color, seed, 0.05), z = -0.12;
     b.quad(m.glow, v3(-w / 2, 0, -D), v3(w / 2, 0, -D), v3(w / 2, h, -D), v3(-w / 2, h, -D), FULL);
     b.block(m.wood, 0, h + 0.075, -0.02, w + 0.44, 0.17, 0.2, shade(WOOD_DARK, seed), 'x', 0.1);
-    if (!b.far) b.block(m.stone, 0, -0.05, 0.0, w + 0.26, 0.1, 0.3, pick(STONE_TONES, seed), 'x', 0.12);
+    b.block(m.stone, 0, -0.05, 0.0, w + 0.26, 0.1, 0.3, pick(STONE_TONES, seed), 'x', 0.12);
     for (const s of [-1, 1]) b.block(m.wood, s * (w / 2 - 0.035), h / 2, z, 0.07, h, 0.1, wood);
     b.block(m.wood, 0, h - 0.035, z, w, 0.07, 0.1, wood, 'x');
     b.block(m.wood, 0, 0.035, z, w, 0.07, 0.1, wood, 'x');
-    if (b.far) { b.block(m.wood, 0, h / 2, 0.03, 0.05, h, 0.05, shade(WOOD_LIGHT, seed)); b.block(m.wood, 0, h / 2, 0.03, w, 0.05, 0.05, shade(WOOD_LIGHT, seed), 'x'); return; }
     const nx = Math.max(2, Math.round(w / 0.15)), ny = Math.max(2, Math.round(h / 0.17));
-    for (let i = 1; i < nx; i++) b.block(m.wood, -w / 2 + (i / nx) * w, h / 2, z - 0.012, 0.03, h - 0.1, 0.03, shade(WOOD_LIGHT, seed + i), 'y', 0.2);
-    for (let i = 1; i < ny; i++) b.block(m.wood, 0, (i / ny) * h, z + 0.012, w - 0.1, 0.03, 0.03, shade(WOOD_LIGHT, seed + i + 20), 'x', 0.2);
+    for (let i = 1; i < nx; i++) b.block(m.wood, -w / 2 + (i / nx) * w, h / 2, z - 0.012, 0.03, h - 0.1, 0.03, shade(WOOD_LIGHT, seed + i), 'y', 0);
+    for (let i = 1; i < ny; i++) b.block(m.wood, 0, (i / ny) * h, z + 0.012, w - 0.1, 0.03, 0.03, shade(WOOD_LIGHT, seed + i + 20), 'x', 0);
     if (shutter) b.within(frame(v3(shutter * (w / 2 + 0.02), 0, 0.03), -shutter * 0.22), () => {
       const n = 4, sw = w * 0.92;
       for (let i = 0; i < n; i++) b.block(m.wood, shutter * ((i + 0.5) / n) * sw, h / 2, 0.02, sw / n - 0.008, h - 0.02, 0.035, shade(BLUE, seed + i, 0.12), 'y', 0.1);
@@ -450,14 +459,15 @@ export function jar(b: PartBin, m: BronzeMaterials, at: V, h: number, seed: numb
   const curve: Array<[number, number]> = [[0, 0], [0.42, 0], [0.5, 0.05], [0.72, 0.22], [0.8, 0.28], [0.95, 0.44], [1, 0.55], [0.99, 0.63], [0.93, 0.72], [0.74, 0.84], [0.5, 0.91], [0.44, 0.94], [0.56, 0.98], [0.56, 1], [0.42, 1], [0.36, 0.9]];
   const rAt = (y: number) => { const i = clamp(curve.findIndex(([, q]) => q >= y), 1, 13); return lerp(curve[i - 1][0], curve[i][0], (y - curve[i - 1][1]) / Math.max(1e-6, curve[i][1] - curve[i - 1][1])); };
   b.within(frame(at, seed), () => {
-    b.lathe(m.stone, curve.map(([r, y]) => [r * B + 0.001, y * h] as [number, number]), 20, (_a, k) => (k >= 14 ? clay.clone().multiplyScalar(0.35) : clay), 0.8);
+    const prof = b.far ? [0, 3, 6, 9, 11, 13, 15].map((i) => curve[i]) : curve;
+    b.lathe(m.stone, prof.map(([r, y]) => [r * B + 0.001, y * h] as [number, number]), b.far ? 15 : 18, (_a, k) => (k >= prof.length - 2 ? clay.clone().multiplyScalar(0.35) : clay), 0.8);
     const ring = (y0: number, y1: number, c: THREE.Color, mat = m.stone, rep = 0) => b.grid(mat, range(0, TAU, b.far ? 7 : 20), range(0, 1, b.far ? 1 : 3), (a, t) => {
       const y = lerp(y0, y1, t);
       return { p: pol(a, rAt(y) * B + 0.004, y * h), uv: rep ? [(a / TAU) * rep, t] : [a * B, y * h], c };
     }, { closed: true });
     if (!b.far) { ring(0.2, 0.25, band); ring(0.3, 0.33, cream); ring(0.8, 0.84, band); ring(0.74, 0.76, cream); }
     ring(0.42, 0.68, FULL, m.spiral, 2);
-    if (o.handles !== false) for (const s of [-1, 1]) {
+    if (o.handles !== false && !b.far) for (const s of [-1, 1]) {
       const pts = [v3(s * 0.5 * B, h * 0.93, 0), v3(s * 0.95 * B, h * 0.95, 0), v3(s * 1.08 * B, h * 0.86, 0), v3(s * 0.94 * B, h * 0.72, 0)];
       for (let i = 0; i < 3; i++) b.beam(m.stone, pts[i], pts[i + 1], 0.055 * h, 0.04 * h, clay, { bevel: 0.25, up: v3(0, 0, 1) });
     }
@@ -481,17 +491,20 @@ export function basket(b: PartBin, m: BronzeMaterials, at: V, r: number, h: numb
 export function column(b: PartBin, m: BronzeMaterials, x: number, z: number, y0: number, y1: number, k = 1, seed = 1) {
   b.within(frame(v3(x, y0, z)), () => {
     const H = y1 - y0, r0 = 0.17 * k, r1 = 0.235 * k, red = new THREE.Color(RED).multiplyScalar(1.08), black = new THREE.Color(BLACK), och = new THREE.Color(OCHRE), blue = new THREE.Color(BLUE);
-    b.lathe(m.stone, [[0.36 * k, 0], [0.38 * k, 0.03], [0.38 * k, 0.1], [0.35 * k, 0.13], [0.1, 0.135]], 24, (a) => shade(LIMESTONE, Math.floor(a * 3) + seed, 0.04));
+    if (b.far) b.block(m.stone, 0, 0.065, 0, 0.72 * k, 0.13, 0.72 * k, shade(LIMESTONE, seed, 0.04));
+    else b.lathe(m.stone, [[0.36 * k, 0], [0.38 * k, 0.03], [0.38 * k, 0.1], [0.35 * k, 0.13], [0.1, 0.135]], 20, (a) => shade(LIMESTONE, Math.floor(a * 3) + seed, 0.04));
     const s0 = 0.13, s1 = H - 0.4 * k, prof: Array<[number, number]> = [], tint: THREE.Color[] = [];
     const add = (r: number, y: number, c: THREE.Color) => { prof.push([r, y]); tint.push(c); };
-    add(r0, s0, black); add(r0 + 0.002, s0 + 0.14, black); add(r0 + 0.003, s0 + 0.141, red);
-    for (let i = 1; i < 6; i++) add(lerp(r0, r1, i / 6), lerp(s0 + 0.14, s1 - 0.12, i / 6), red);
-    add(r1, s1 - 0.12, red); add(r1 + 0.002, s1 - 0.119, blue); add(r1 + 0.002, s1 - 0.03, blue);
-    add(r1 + 0.03, s1 - 0.028, och); add(r1 + 0.03, s1, och);
-    for (let i = 0; i <= 8; i++) { const a = -Math.PI * 0.42 + (i / 8) * Math.PI * 0.86; add((0.245 + 0.125 * Math.cos(a)) * k, s1 + (0.125 + 0.13 * Math.sin(a)) * k, black); }
-    b.lathe(m.plaster, prof, 28, (_a, i) => tint[i], 1.6);
+    if (b.far) add(r0, s0, red);
+    else { add(r0, s0, black); add(r0 + 0.002, s0 + 0.14, black); add(r0 + 0.003, s0 + 0.141, red); }
+    if (!b.far) for (let i = 1; i < 4; i++) add(lerp(r0, r1, i / 4), lerp(s0 + 0.14, s1 - 0.12, i / 4), red);
+    add(r1, b.far ? s1 : s1 - 0.12, red);
+    if (!b.far) { add(r1 + 0.002, s1 - 0.119, blue); add(r1 + 0.002, s1 - 0.03, blue); add(r1 + 0.03, s1 - 0.028, och); add(r1 + 0.03, s1, och); }
+    const cap = b.far ? 2 : 6;
+    for (let i = 0; i <= cap; i++) { const a = -Math.PI * 0.42 + (i / cap) * Math.PI * 0.86; add((0.245 + 0.125 * Math.cos(a)) * k, s1 + (0.125 + 0.13 * Math.sin(a)) * k, black); }
+    b.lathe(m.plaster, prof, b.far ? 18 : 22, (_a, i) => tint[i], 1.6);
     b.block(m.wood, 0, H - 0.075 * k, 0, 0.72 * k, 0.15 * k, 0.72 * k, new THREE.Color(BLUE), 'y', 0.05);
-    b.block(m.wood, 0, H - 0.012, 0, 0.76 * k, 0.03, 0.76 * k, och, 'y', 0.03);
+    if (!b.far) b.block(m.wood, 0, H - 0.012, 0, 0.76 * k, 0.03, 0.76 * k, och, 'y', 0.03);
   });
 }
 
@@ -501,10 +514,11 @@ export function entablature(b: PartBin, m: BronzeMaterials, w: number, seed: num
   if (discs) {
     b.block(m.wood, 0, 0.09, 0, w, 0.18, 0.1, shade(OCHRE, seed, 0.04), 'x', 0.05);
     b.block(m.plaster, 0, 0.29, -0.02, w, 0.22, 0.08, new THREE.Color(CREAM), 'x', 0);
-    const n = Math.round(w / (b.far ? 0.54 : 0.27));
+    const n = Math.round(w / (b.far ? 0.8 : 0.27));
     for (let i = 0; i < n; i++) b.within(frame(v3(-w / 2 + ((i + 0.5) / n) * w, 0.29, 0.02), 0, Math.PI / 2), () => {
       const c = [RED, BLUE][i % 2];
-      b.lathe(m.wood, [[0.092, 0], [0.092, 0.05], [0.078, 0.065], [0.045, 0.066], [0.044, 0.068], [0.001, 0.072]], 16, (_a, k) => new THREE.Color(k < 3 ? c : k === 3 ? c : k === 4 ? CREAM : OCHRE), 0.5);
+      if (b.far) b.lathe(m.wood, [[0.092, 0], [0.09, 0.05], [0.001, 0.055]], 16, () => new THREE.Color(c));
+      else b.lathe(m.wood, [[0.092, 0], [0.092, 0.05], [0.078, 0.065], [0.045, 0.066], [0.044, 0.068], [0.001, 0.072]], 12, (_a, k) => new THREE.Color(k < 3 ? c : k === 3 ? c : k === 4 ? CREAM : OCHRE), 0.5);
     });
     y = 0.4;
   }
@@ -513,7 +527,7 @@ export function entablature(b: PartBin, m: BronzeMaterials, w: number, seed: num
   const rep = Math.max(1, Math.round(w / 1.3)) / w / 1.0;
   b.grid(m.spiral, range(-w / 2, w / 2, Math.max(2, Math.round(w / 0.6))), [0, 1], (x, t) => ({ p: v3(x, y + t * 0.33, 0.055), uv: [x * rep + 0.5, t], c: new THREE.Color(0xfffaf0) }));
   y += 0.33;
-  const n = Math.max(1, Math.round(w / 0.75));
+  const n = Math.max(1, Math.round(w / (b.far ? 1.5 : 0.75)));
   for (let i = 0; i < n; i++) b.block(m.stone, -w / 2 + ((i + 0.5) * w) / n, y + 0.055, 0.04, w / n - 0.008, 0.11, 0.3, pick(STONE_TONES, seed + i), 'x', 0.12);
   return y + 0.11;
 }
@@ -521,10 +535,10 @@ export function entablature(b: PartBin, m: BronzeMaterials, w: number, seed: num
 /** Hörner-Aufsatz aus Kalkstein (bronzezeitlicher Dachschmuck). */
 export function horns(b: PartBin, m: BronzeMaterials, at: V, s: number, ry = 0) {
   b.within(frame(at, ry), () => {
-    const c = shade(0xf2e4c4, at.x * 3 + 5, 0.03), D = 0.11, xs = range(-1, 1, b.far ? 6 : 18);
+    const c = shade(0xf2e4c4, at.x * 3 + 5, 0.03), D = 0.11, xs = range(-1, 1, b.far ? 6 : 14);
     const px = (q: number, t: number) => q * (0.36 + 0.07 * t) * s;
     const top = (q: number) => (0.17 + 0.5 * Math.pow(Math.abs(q), 2.6)) * s;
-    for (const k of [1, -1]) b.grid(m.stone, xs, [0, 0.5, 0.9, 1], (q, t) => ({ p: v3(px(q, t), t * top(q), k * (t > 0.95 ? D - 0.03 : D) * s), uv: [q * 0.5, t * top(q)], c, s: 0.85 + 0.15 * t }), { flip: k < 0 });
+    for (const k of [1, -1]) b.grid(m.stone, xs, b.far ? [0, 1] : [0, 0.5, 0.9, 1], (q, t) => ({ p: v3(px(q, t), t * top(q), k * (t > 0.95 ? D - 0.03 : D) * s), uv: [q * 0.5, t * top(q)], c, s: 0.85 + 0.15 * t }), { flip: k < 0 });
     b.grid(m.stone, xs, [-1, 1], (q, z) => ({ p: v3(px(q, 1), top(q), -z * (D - 0.03) * s), uv: [q * 0.5, z * 0.1], c }));
     for (const k of [-1, 1]) b.quad(m.stone, v3(px(k, 0), 0, k * D * s), v3(px(k, 0), 0, -k * D * s), v3(px(k, 1), top(k), -k * (D - 0.03) * s), v3(px(k, 1), top(k), k * (D - 0.03) * s), c);
     b.block(m.stone, 0, 0.04 * s, 0, 0.84 * s, 0.09 * s, 0.32 * s, c, 'x', 0.15);
@@ -532,8 +546,9 @@ export function horns(b: PartBin, m: BronzeMaterials, at: V, s: number, ry = 0) 
 }
 
 /** Satteldach aus einzelnen Tonziegeln, First entlang X. */
-export function tileRoof(b: PartBin, m: BronzeMaterials, x0: number, x1: number, zc: number, d: number, eave: number, ridge: number, over: number, rows: number, seed: number) {
-  const rise = ridge - eave, slope = Math.atan2(rise, d), run = Math.hypot(d, rise) + over, cols = Math.round((x1 - x0) / (b.far ? 0.4 : 0.2)), W = (x1 - x0) / cols, E = run / rows;
+export function tileRoof(b: PartBin, m: BronzeMaterials, x0: number, x1: number, zc: number, d: number, eave: number, ridge: number, over: number, rows: number, seed: number, tile = 0.2) {
+  if (b.far) rows = Math.ceil(rows * 0.6);
+  const rise = ridge - eave, slope = Math.atan2(rise, d), run = Math.hypot(d, rise) + over, cols = Math.round((x1 - x0) / (b.far ? 0.72 : tile)), W = (x1 - x0) / cols, E = run / rows;
   for (const s of [-1, 1]) {
     const f = new THREE.Matrix4().makeBasis(v3(s, 0, 0), v3(0, Math.sin(slope), -s * Math.cos(slope)), v3(0, Math.cos(slope), s * Math.sin(slope)));
     f.setPosition(v3((x0 + x1) / 2, eave - over * Math.sin(slope) + 0.05, zc + s * (d + over * Math.cos(slope))));
@@ -574,8 +589,9 @@ export function dryingMat(b: PartBin, m: BronzeMaterials, at: V, w: number, d: n
 }
 
 export function flowerPot(b: PartBin, m: BronzeMaterials, at: V, r: number, seed: number, flower: number) {
-  b.within(frame(at), () => b.lathe(m.stone, [[r * 0.6, 0], [r * 0.95, r * 1.5], [r * 1.12, r * 1.5], [r * 1.12, r * 1.8], [r * 0.9, r * 1.8], [r * 0.85, r * 1.55], [0.001, r * 1.55]], 12, (_a, k) => (k > 4 ? new THREE.Color(0x5c4030) : pick(TILE_TONES, seed)), 0.6));
-  b.within(frame(v3(at.x, at.y + r * 1.5, at.z)), () => { for (let i = 0; i < 2; i++) tuft(b, m, (i - 0.5) * r * 0.6, 0, r * 2.3, seed * 13 + i, flower); });
+  if (b.far) b.block(m.stone, at.x, at.y + r * 0.9, at.z, r * 1.9, r * 1.8, r * 1.9, pick(TILE_TONES, seed));
+  else b.within(frame(at), () => b.lathe(m.stone, [[r * 0.6, 0], [r * 0.95, r * 1.5], [r * 1.12, r * 1.5], [r * 1.12, r * 1.8], [r * 0.9, r * 1.8], [r * 0.85, r * 1.55], [0.001, r * 1.55]], 12, (_a, k) => (k > 4 ? new THREE.Color(0x5c4030) : pick(TILE_TONES, seed)), 0.6));
+  b.within(frame(v3(at.x, at.y + r * 1.5, at.z)), () => { for (let i = 0; i < (b.far ? 1 : 2); i++) tuft(b, m, (i - 0.5) * r * 0.6, 0, r * 2.3, seed * 13 + i, flower); });
 }
 
 /** Olivenbaum: knorriger Stamm und lockere Krone aus einzelnen Blättern. */
@@ -591,11 +607,11 @@ export function oliveTree(b: PartBin, m: BronzeMaterials, at: V) {
     tips.forEach((t, i) => limb([v3(0.02, 1.45, -0.04), v3(t.x * 0.55, 1.95, t.z * 0.55), t], [0.09, 0.06, 0.02], 20 + i * 3));
     const clumps = [...tips, v3(0, 2.95, 0), v3(-0.6, 2.7, -0.05), v3(0.6, 2.75, -0.1)];
     let k = 0;
-    for (const [ci, c] of clumps.entries()) for (let i = 0; i < (b.far ? 42 : 125); i++, k++) {
+    for (const [ci, c] of clumps.entries()) for (let i = 0; i < (b.far ? 30 : 110); i++, k++) {
       const a = hash01(k * 3.1) * TAU, z = hash01(k * 5.7) * 2 - 1, q = Math.sqrt(1 - z * z), R = 0.42 * Math.cbrt(0.25 + 0.75 * hash01(k * 7.3));
       const d = v3(q * Math.sin(a), z * 0.8, q * Math.cos(a)), p = c.clone().addScaledVector(d, R);
       const dir = v3(hash01(k + 0.2) - 0.5, hash01(k + 0.4) - 0.35, hash01(k + 0.6) - 0.5).add(d.clone().multiplyScalar(0.5)).normalize(), side = dir.clone().cross(v3(hash01(k + 1.1) - 0.5, 1, 0.3)).normalize();
-      const len = (0.17 + hash01(k + 2) * 0.08) * (b.far ? 1.7 : 1), wd = b.far ? 0.075 : 0.03, n = d.clone().add(v3(0, 0.6, 0)).normalize();
+      const len = (0.17 + hash01(k + 2) * 0.08) * (b.far ? 1.45 : 1), wd = b.far ? 0.08 : 0.03, n = d.clone().add(v3(0, 0.6, 0)).normalize();
       const col = shade(hash01(k + 3) > 0.7 ? 0xb4c08c : ci % 2 ? 0x7f9a56 : 0x8fa662, k, 0.14), s = 0.62 + 0.45 * smoothstep(d.y * 0.6 + R, 0, 0.75);
       const mid = p.clone().addScaledVector(dir, len / 2), tip = p.clone().addScaledVector(dir, len);
       for (const v of [p, mid.clone().addScaledVector(side, wd), tip, p, tip, mid.clone().addScaledVector(side, -wd)]) b.vertex(m.plant, v, n, 0, 0, col, s);
@@ -728,7 +744,7 @@ export function mast(b: PartBin, m: BronzeMaterials, at: V, top: number, seed: n
 /** Wimpel als eigenes, bewegtes Teil (`waveFlag`); Ursprung = Mast, weht nach `dir` (±1 entlang X). */
 export function pennant(b: PartBin, m: BronzeMaterials, L: number, h: number, dir: number, color: number): THREE.Mesh {
   const p = new PartBin(), c = new THREE.Color(color), c2 = new THREE.Color(CREAM);
-  for (const flip of b.far ? [false, true] : [false]) p.grid(m.cloth, range(0, 1, 14), [0, 0.1, 0.101, 0.5, 0.899, 0.9, 1], (q, t) => {
+  for (const flip of b.far ? [false, true] : [false]) p.grid(m.cloth, range(0, 1, b.far ? 8 : 14), b.far ? [0, 0.5, 1] : [0, 0.1, 0.101, 0.5, 0.899, 0.9, 1], (q, t) => {
     const notch = q > 0.99 ? (1 - Math.abs(t - 0.5) * 2) * 0.22 : 0;
     return { p: v3(dir * (q * L - notch), (t - 0.5) * lerp(h, h * 0.6, q) - q * 0.12, 0), uv: [q * L, t * h], c: t <= 0.1 || t >= 0.9 ? c2 : c };
   }, { flip });
@@ -736,4 +752,56 @@ export function pennant(b: PartBin, m: BronzeMaterials, L: number, h: number, di
   flag.geometry.userData.rest = Float32Array.from(flag.geometry.getAttribute('position').array);
   waveFlag(flag, 0, dir, L);
   return flag;
+}
+
+/** Innenseite einer Wand für offene Häuser (Blick von innen), etwas dunkler als außen; `gap` = Breite und Höhe eines Tors in der Mitte. */
+export function innerWall(b: PartBin, m: BronzeMaterials, o: Body, side: Side, y0: number, y1: number, color = PLASTER, T = 0.36, gap?: [number, number]) {
+  onSide(b, o, side, (w) => {
+    const q = (x0: number, x1: number, a: number, c: number) => b.quad(m.plaster, v3(x1, a, -T), v3(x0, a, -T), v3(x0, c, -T), v3(x1, c, -T), new THREE.Color(color), 2.4, [w - x1, a], [0.72, 0.85]), h = y1 - y0;
+    if (!gap) { q(-w / 2, w / 2, 0, h); return; }
+    const [g, H] = [gap[0] / 2, gap[1]];
+    q(-w / 2, -g, 0, h); q(g, w / 2, 0, h); q(-g, g, H, h);
+    for (const s of [-1, 1]) b.quad(m.plaster, ...((k: V[]) => (s < 0 ? k : [k[1], k[0], k[3], k[2]]))([v3(s * g, 0, 0), v3(s * g, 0, -T), v3(s * g, H, -T), v3(s * g, H, 0)]) as [V, V, V, V], new THREE.Color(color), 2.4);
+    b.quad(m.plaster, v3(-g, H, 0), v3(-g, H, -T), v3(g, H, -T), v3(g, H, 0), new THREE.Color(color), 2.4, [0, 0], [0.6, 0.6]);
+  }, y0);
+}
+
+/** Bohlentür mit Querriegeln und Bronzebändern; Angel bei `at`, der Flügel läuft im gedrehten System nach +X, gleich von beiden Seiten. */
+export function plankDoor(b: PartBin, m: BronzeMaterials, at: V, ry: number, w: number, h: number, color: number, seed: number) {
+  b.within(frame(at, ry), () => {
+    const n = b.far ? 1 : Math.max(3, Math.round(w / 0.2)), dark = shade(color, seed + 3, 0.05).multiplyScalar(0.8);
+    for (let i = 0; i < n; i++) b.block(m.wood, ((i + 0.5) / n) * w, h / 2 + 0.03, 0, w / n - (b.far ? 0 : 0.008), h, 0.055, shade(color, seed + i, 0.12), 'y', 0.1);
+    for (const f of [-1, 1]) {
+      for (const y of [0.16, 0.86]) { b.block(m.wood, w / 2, y * h, f * 0.045, w - 0.04, 0.13, 0.04, dark, 'x', 0.1); if (!b.far) b.block(m.bronze, w * 0.3, y * h, f * 0.07, w * 0.58, 0.045, 0.012, new THREE.Color(BRONZE), 'x', 0); }
+      if (!b.far) b.beam(m.wood, v3(0.08, 0.16 * h, f * 0.045), v3(w - 0.08, 0.86 * h, f * 0.045), 0.04, 0.11, dark, { up: v3(1, 0, 0), bevel: 0.1 });
+    }
+  });
+}
+
+/** Stoffbahn, die von einer Stange entlang X hängt; Ursprung = Mitte der Oberkante. */
+export function hungCloth(b: PartBin, m: BronzeMaterials, at: V, w: number, len: number, color: number, seed: number, stripes = CREAM) {
+  const c = shade(color, seed, 0.05), c2 = new THREE.Color(stripes);
+  b.within(frame(at), () => {
+    for (const flip of b.far ? [false, true] : [false]) b.grid(m.cloth, range(-w / 2, w / 2, b.far ? 3 : 16), b.far ? [-1, 0] : [-1, -0.93, -0.92, -0.86, -0.85, -0.6, -0.3, 0], (x, k) => ({
+      p: v3(x * (1 + 0.04 * k), k * len, 0.05 * Math.sin(x * 9 + seed) * -k + 0.02 * Math.sin(k * 5 + seed)), uv: [x, k * len], c: !b.far && k < -0.855 && k > -0.925 ? c2 : c, s: 0.9 + 0.12 * Math.sin(x * 9 + seed + 0.8),
+    }), { flip });
+    for (let i = 0; i < (b.far ? 0 : 16); i++) b.beam(m.cloth, v3((i / 15 - 0.5) * w * 0.95, -len, 0), v3((i / 15 - 0.5) * w * 0.95, -len - 0.09, 0.01), 0.022, 0.022, i % 2 ? c2 : c, { bevel: 0, ends: false });
+  });
+}
+
+/** Streitwagen-Rad mit vier Speichen und Bronzereifen; Achse entlang X, Mitte bei `at`. */
+export function spokedWheel(b: PartBin, m: BronzeMaterials, at: V, r: number, turn: number) {
+  b.within(frame(at, 0, 0, Math.PI / 2), () => {
+    const ring = (mat: THREE.Material, r0: number, r1: number, d: number, c: THREE.Color) => b.lathe(mat, [[r0, -d], [r1, -d], [r1, d], [r0, d], [r0, -d]], 30, () => c);
+    ring(m.wood, r - 0.09, r - 0.02, 0.035, shade(WOOD_LIGHT, 3)); ring(m.bronze, r - 0.022, r, 0.042, new THREE.Color(BRONZE));
+    b.lathe(m.wood, [[0.001, -0.14], [0.06, -0.14], [0.085, 0], [0.06, 0.14], [0.001, 0.14]], 14, () => shade(RED, 2));
+    for (let i = 0; i < 2; i++) { const d = pol(turn + (i * Math.PI) / 2, r - 0.05, 0); b.beam(m.wood, d.clone().negate(), d, 0.055, 0.045, shade(RED, i, 0.05), { bevel: 0.25 }); }
+  });
+}
+
+/** Leiter von `p` (unten) nach `q` (oben), Sprossen quer nach `side`. */
+export function ladder(b: PartBin, m: BronzeMaterials, p: V, q: V, side: V, w: number, seed: number) {
+  const o = side.clone().multiplyScalar(w / 2), n = Math.round(p.distanceTo(q) / (b.far ? 0.6 : 0.3));
+  for (const s of [-1, 1]) b.beam(m.wood, p.clone().addScaledVector(o, s), q.clone().addScaledVector(o, s), 0.075, 0.075, shade(WOOD, seed + s), { bevel: 0.25 });
+  for (let i = 1; i < n; i++) { const c = p.clone().lerp(q, i / n); b.beam(m.wood, c.clone().addScaledVector(o, -1.15), c.clone().addScaledVector(o, 1.15), 0.05, 0.05, shade(WOOD_LIGHT, seed + i), { bevel: 0.25 }); }
 }

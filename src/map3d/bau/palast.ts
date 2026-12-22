@@ -38,7 +38,7 @@ function buildPodium(t: UrzeitBuilder, m: BronzeMaterials) {
   const { b } = t, o: Body = { x0: -X - 0.18, x1: X + 0.18, z0: Z0 - 0.18, z1: Z1 + 0.25, top: P };
   for (const s of ['front', 'back', 'left', 'right'] as const) onSide(b, o, s, (w) => {
     for (let row = 0; row < 2; row++) {
-      const n = Math.round(w / (b.far ? 1.9 : 0.95));
+      const n = Math.round(w / (b.far ? 3.2 : 1.1));
       for (let i = -1; i <= n; i++) {
         const a = Math.max(-w / 2, -w / 2 + ((i + row * 0.5) * w) / n), c = Math.min(w / 2, -w / 2 + ((i + 1 + row * 0.5) * w) / n);
         if (c - a > 0.1) b.block(m.stone, (a + c) / 2, P * (0.25 + row * 0.5), -0.13 + (row ? 0 : 0.045), c - a - 0.014, P / 2 - 0.007, 0.32, pick(STONE_TONES, i * 5 + row * 40 + w), 'x', 0.09);
@@ -103,7 +103,7 @@ function buildWings(t: UrzeitBuilder, m: BronzeMaterials) {
   });
   for (const s of ['front', 'back'] as const) onSide(b, HALL, s, (w) => b.within(frame(v3(0, 4.45 - P, -0.02)), () => { entablature(b, m, w, 25, false); }), P);
   const zc = (Z0 + ZN) / 2, d = (ZN - Z0) / 2;
-  tileRoof(b, m, -CX - 0.35, CX + 0.35, zc, d, THRONE + 0.08, THRONE + 1.45, 0.42, 9, 31);
+  tileRoof(b, m, -CX - 0.35, CX + 0.35, zc, d, THRONE + 0.08, THRONE + 1.45, 0.42, 8, 31, 0.25);
   for (const s of [-1, 1]) { gableField(b, m, s * CX, zc, d, THRONE, 1.4, s); horns(b, m, v3(s * (CX + 0.1), THRONE + 1.5, zc), 0.9, Math.PI / 2); }
 }
 
@@ -145,7 +145,7 @@ function buildTerraces(t: UrzeitBuilder, m: BronzeMaterials) {
   for (const x of [L.x0, L.x1 - 0.15]) for (const z of [L.z0 + 0.2, zc, L.z1 - 0.2]) column(b, m, x, z, LOW, L.eave - 0.1, 0.68, x + z);
   for (const x of [L.x0, L.x1 - 0.15]) b.block(m.wood, x, L.eave, zc, 0.3, 0.22, d * 2 + 0.2, shade(RED, 3), 'z', 0.08);
   for (const z of [L.z0 + 0.2, L.z1 - 0.2]) b.block(m.wood, (L.x0 + L.x1) / 2, L.eave, z, L.x1 - L.x0 + 0.1, 0.2, 0.26, shade(RED, 5), 'x', 0.08);
-  tileRoof(b, m, L.x0 - 0.35, L.x1 + 0.2, zc, d, L.eave + 0.1, L.eave + 1.25, 0.3, 11, 57);
+  tileRoof(b, m, L.x0 - 0.35, L.x1 + 0.2, zc, d, L.eave + 0.1, L.eave + 1.25, 0.3, 9, 57, 0.25);
   gableField(b, m, L.x0 - 0.05, zc, d, L.eave + 0.08, 1.15, -1); gableField(b, m, L.x1 - 0.05, zc, d, L.eave + 0.08, 1.15, 1);
   // Liege und Tisch in der Loggia
   b.block(m.wood, 6.2, LOW + 0.4, zc - 1.2, 1.7, 0.12, 0.75, shade(WOOD_LIGHT, 4), 'x', 0.1); b.block(m.cloth, 6.2, LOW + 0.52, zc - 1.2, 1.6, 0.14, 0.7, new THREE.Color(BLUE), 'x', 0.3); b.blob(m.cloth, v3(5.6, LOW + 0.68, zc - 1.2), 0.2, 0.12, 0.3, new THREE.Color(0xd8a23c), 3, 0.6, 0.02, 10, 6);
@@ -179,7 +179,7 @@ function buildYard(t: UrzeitBuilder, m: BronzeMaterials, x: Ctx) {
 }
 
 const SPEC: BronzeYard = {
-  key: 'halle-3', distance: 75,
+  key: 'halle-3', distance: 85,
   fill: (t, m, x) => {
     yard(t, R, rim, (px, z, c) => {
       const road = Math.max(Math.exp(-Math.pow(px / 1.6, 2)) * smoothstep(z, 5, 7), Math.exp(-Math.pow((z - C.z * 0.5) / 1.2, 2)) * smoothstep(Math.abs(px), 7.5, 9), Math.exp(-Math.pow(px / 1.1, 2)) * smoothstep(-z, 7, 8.5));
