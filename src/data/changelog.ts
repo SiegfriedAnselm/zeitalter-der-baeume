@@ -12,6 +12,26 @@ export interface ChangelogEntry {
 
 export const changelog: ChangelogEntry[] = [
   {
+    version: '0.14.18',
+    date: '22.12.2026',
+    title: 'Probe: Holzturm',
+    points: [
+      'Der Holzturm der Urzeit hat ein eigenes, sehr detailliertes Modell: rohe Stämme mit Seilbindungen, Kerbleiter, angespitzte Brustwehr mit Fellen und Speeren, Strohdach.',
+      'Von weitem zeigt die Karte eine einfache Fassung, beim Heranzoomen die volle.',
+      'Zu sehen nur mit ?bau=1 und in Stufe 1. Dein Spielstand bleibt erhalten.',
+    ],
+  },
+  {
+    version: '0.14.17',
+    date: '22.12.2026',
+    title: 'Vorbereitet: Lokwerk',
+    points: [
+      'Das Lokwerk der Industrialisierung hat ein eigenes, sehr detailliertes Modell: Backsteinhalle mit Rundbogentor, grüne Dampflok auf dem Gleis, Bockkran mit Kessel und Schornstein.',
+      'Von weitem zeigt die Karte eine einfache Fassung, beim Heranzoomen die volle.',
+      'Zu sehen erst, wenn die Industrialisierung ins Spiel kommt. Dein Spielstand bleibt erhalten.',
+    ],
+  },
+  {
     version: '0.14.16',
     date: '22.12.2026',
     title: 'Probe: Sternwarte',
