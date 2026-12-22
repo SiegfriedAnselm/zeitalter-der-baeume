@@ -1,0 +1,134 @@
+# Gebäude der 3D-Karte: wer baut was, wann und wie gut
+
+Stand: 22.12.2026. **Diese Datei regelt den Gebäudebau** (Phasen 6.6, 11.5, 12.5 und 13.5 in `UMBAU-PLAN.md`). Was fertig ist, steht hier in den Tabellen; Einzelheiten je Gebäude in `PROGRESS.md`.
+
+## Entscheidung (Spieler, 22.12.2026)
+- **Claude baut alle Gebäude selbst**, im Code. Gemini baut keine Gebäude mehr. Grund: Claudes Modelle gefallen dem Spieler deutlich besser.
+- **Alles, was Gemini gebaut hat, baut Claude neu**, auch Dom, Kathedrale und Hauptgebäude, damit der Stil einheitlich ist. Bis dahin bleiben Geminis Modelle stehen. Die geplante Nachbesserung „Lauf 1+2 nach“ entfällt.
+- **Zuerst die 17 Urzeit-Gebäude** aus Geminis Lauf 1 und 2, danach Epoche für Epoche. **Start erst auf das Wort des Spielers.**
+
+## Arbeitsweise
+- **Kleine Gruppen, um Kontingent zu sparen:** 3–5 ähnliche Gebäude nacheinander in einem Thread (ein Branch, ein Pull Request). So wird nur einmal eingelesen, und Bauteile werden wiederverwendet. Große Einzelstücke (Wunder, Hauptgebäude) sind eine eigene Gruppe. Höchstens zwei Gruppen gleichzeitig, sonst ist das Limit schnell erreicht.
+- **Ablauf je Gruppe:**
+  1. Diese Datei, die Gruppe unten, `src/map3d/bau/windmuehle.ts`, `teile.ts` und `detail.ts` lesen, dazu ein fertiges Gebäude derselben Epoche. Was das Gebäude ist: Beschreibung in `scripts/ki-modelle/stil.ts`, bei aufwendigen Gebäuden `docs/prompts-aufwendig/`.
+  2. Je Gebäude eine eigene Datei in `src/map3d/bau/`, Eintrag in `BAU_PROBE_SPECS` (`buildings.ts`), Test nach dem Vorbild `tests/bau-detail.test.ts`. Ersetzt das neue Modell eins von Gemini, den alten Bau-Code entfernen, sofern ihn sonst niemand nutzt.
+  3. Selbst prüfen: Typprüfung, betroffene Tests, Build, Fotos auf der Karte (`npx tsx scripts/shots.ts <ordner> karte-bau`) von nah und fern, Tag und Nacht, keine Konsolenfehler.
+  4. Dem Spieler Fotos und **eine Ansicht zum Drehen** geben (eine je Gruppe, Vorlage: `viewer.ts` und `index.html` der fertigen Gebäude in den Projektdateien, z. B. `windmuehle/`).
+  5. Nach seiner Freigabe: Version, Changelog, `PROGRESS.md`, Status in dieser Datei, Merge.
+- Eine Vorlage aus einem Bildgenerator ist nicht nötig.
+
+## Qualität
+Maßstab ist die **Windmühle** (`src/map3d/bau/windmuehle.ts`): „super cool“, vor allem von nahem.
+- **Zwei Fassungen je Gebäude** über `DetailModel` (`detail.ts`): von weitem einfach, beim Heranzoomen volle Qualität. Beide mit gleichem Grundriss und gleicher Größe. Umschalten je nach Größe bei 55–75 m.
+- **Richtwerte** nach den fertigen Gebäuden: fern höchstens etwa 20 000 Dreiecke (kleine Gebäude und alles, was mehrfach steht, deutlich weniger; Holzturm 2 300), nah etwa 90 000–180 000. **Der Test auf einem echten Handy steht noch aus**; danach werden die Werte hier angepasst.
+- **Hell und lebendig:** eigene helle, neutrale Texturen mit Vertex-Farben aus `teile.ts`. Die Textur `timber` im alten Baukasten ist zu dunkel, sie machte Geminis Gebäude düster.
+- **Echte Details:** Türen und Fenster sind Öffnungen mit Laibung, Dächer bestehen aus einzelnen Ziegeln, Schindeln oder Halmbündeln. Es muss auch in First Person bestehen.
+- **Gemeinsame Teile** kommen in `teile.ts`, Effekte in `effekte.ts`. Vor dem Bauen nachsehen, was es schon gibt.
+- **Boden:** eigener Fleck festgetretener Erde bzw. Hof mit ausfransendem Rand, nicht direkt auf glattem Gras. Steine rund und unregelmäßig, keine Würfel. Ring- und große Plätze füllen ihre Fläche.
+- **Einheitlich je Epoche:** gleiche Baustoffe und Bauweise wie die fertigen Gebäude derselben Epoche.
+- **Bewegung:** Flügel, Räder, Rauch, Feuer als Effekt bzw. bewegtes Teil, nie fest im Modell. Nachts warmes Licht.
+- **Am Wasser** (Schilfsammler, Fischer, Wasserrad, Mühlen): kein eigenes Wasser im Modell, das über Gras ragt. Die Wasserseite am echten Fluss ausrichten (`src/map3d/grund.ts`), dazu ein Foto von oben.
+- **Lager:** Die Waren je Füllstand setzt die Karte davor (`fillGoods`). Die groben Platzhalter-Kisten sind ein eigener, späterer Schritt.
+
+## Grenzen
+Plätze, Größen und `free` in `src/data/map.ts` bleiben, ebenso Engine, Spielstand und Balancing. Vorderseite zur Stadtmitte. Texturen entstehen im Code oder sind CC0; Quelle und Lizenz in `docs/KARTE-STIL.md`. Alles bleibt hinter `?bau=1`, bis der Spieler die Umstellung freigibt.
+
+## Fertig von Claude – nicht neu bauen
+
+| Epoche | Gebäude | Platz | Datei in `src/map3d/bau/` | Stand |
+|---|---|---|---|---|
+| 1 | Holzturm, Stufe 1 | Turmtyp `tw_wood` | `holzturm.ts` | ✅ 0.14.18 |
+| 2 | Töpferei | `s_pottery` | `toepferei.ts` | ✅ 0.14.22 |
+| 3 | Bibliothek | `k_library` | `bibliothek.ts` | ✅ 0.14.20 |
+| 4 | Tempel | `k_temple` | `tempel.ts` | ✅ 0.14.21 |
+| 5 | Windmühle | `s_windmill` | `windmuehle.ts` | ✅ 0.14.15 |
+| 6 | Sternwarte | `k_observatory` | `sternwarte.ts` | ✅ 0.14.16 |
+| 7 | Lokwerk | `r_locoworks` | `lokwerk.ts` | ✅ 0.14.17 |
+| 8 | Kraftwerk | `r_powerplant` | `kraftwerk.ts` | in Arbeit (PR 56, wird noch vergrößert) |
+| 9 | Fusionsreaktor | `r_fusion` | `fusionsreaktor.ts` | ✅ 0.14.19 |
+| 10 | Manaquelle | `r_mana` | `manaquelle.ts` | vom Spieler freigegeben (PR 55), Merge läuft |
+
+## Reihenfolge
+
+Jede Gruppe ist ein Thread. Innerhalb einer Epoche von oben nach unten. Alle Gebäude zuerst in Stufe 1. „Gemini“ = steht schon als Modell von Gemini und wird ersetzt; alle übrigen sind neu.
+
+### Epoche 1 – Urzeit (alle von Gemini, werden ersetzt)
+| Gruppe | Gebäude |
+|---|---|
+| 1.1 Wohnen | Lagerfeuer `k_fire`, Wohnhaus `k_house1`, Rathaus `k_townhall` |
+| 1.2 Krieger | Kaserne `k_barracks`, Schießhaus `k_range`, Lager der Krieger `k_camp` |
+| 1.3 Lager | Werkzeuglager `s_toolstore`, Holzlager `s_woodstore`, Steinlager `s_stonestore`, Schilflager `s_reedstore`, Waffenkammer `s_armorystore` |
+| 1.4 Werkplatz | Vorratsgrube `s_granary`, Werkplatz `s_workbench`, Steinsammler `r_stones` |
+| 1.5 Sammeln | Jagdgrund `r_hunt`, Sammelplatz `r_bushes`, Schilfsammler `r_reeds` |
+| 1.6 Abschluss | Holzfällerplatz `r_lumber`, Hauptgebäude Stufe 1 `k_hall`, **Palisadenwall mit Toren** |
+
+1.1 bis 1.5 sind die 17 Urzeit-Gebäude. Der Palisadenwall wird **heller und passt zum Holzturm** (Spieler, 22.12.; Farben `BARK`, `PEELED`, `FRESH` in `holzturm.ts`); der Turm bleibt, wie er ist.
+
+### Epoche 2 – Jungsteinzeit
+| Gruppe | Gebäude |
+|---|---|
+| 2.1 Kern | Ahnenfeuer `k_ancestor`, Heilerhütte `k_hospital`, Lagerhaus `s_warehouse`, Hauptgebäude Stufe 2 (Gemini) |
+| 2.2 Land | Förster `r_forest`, Feld `r_field`, Pferch `r_pen` |
+| 2.3 Stein und Lehm | Steinbruch `r_quarry`, Lehmgrube `r_clay`, Steinmetz `s_mason`, Brunnen `s_well` |
+| 2.4 Öfen | Köhlerei `s_charcoal`, Brennofen `s_brickkiln`, Steinofen `s_oven` |
+| 2.5 Holz und Waffen | Sägewerk `s_sawmill`, Spitzenmacher `s_tipmaker`, Rüstmacher `s_armorer` |
+| 2.6 Fasern und Fluss | Seilerei `s_ropery`, Gerberei `s_tannery`, Fischer `r_fish` |
+
+### Epoche 3 – Bronzezeit
+| Gruppe | Gebäude |
+|---|---|
+| 3.1 Kern | Schreiber `s_scribe`, Stall `k_stable`, Scheune `s_barn`, Hauptgebäude Stufe 3 (Gemini) |
+| 3.2 Weiden | Schafhirte `r_pasture`, Viehweide `r_cattle`, Ochsenzucht `r_oxen`, Hühnerhof `r_chickens`, Flachsfeld `r_flax` |
+| 3.3 Bronze | Kupfermine `r_copper`, Zinnmine `r_tin`, Metalllager `s_metalstore`, Schmelze `s_smelter`, Gießerei `s_foundry` |
+| 3.4 Handwerk | Weberei `s_weaver`, Webstube `s_linen`, Bogenbauer `s_bowyer`, Pfeilmacher `s_fletcher` |
+| 3.5 Platten und Salz | Plattenwerk `s_platemill`, Pökelei `s_pickling`, Salzsiederei `s_saltworks` |
+
+### Epoche 4 – Eisenzeit (Antike)
+| Gruppe | Gebäude |
+|---|---|
+| 4.1 Glaube | Schrein `s_shrine`, Priesterhaus `k_priests`, Pilgerweg `k_pilgrims`, Hauptgebäude Stufe 4 (Gemini) |
+| 4.2 Bildung und Kultur | Lyzeum `k_university`, Theater `s_theater`, Volksbildung `s_schools`, Festplatz `s_festivals`, Bildhauer `s_artists` |
+| 4.3 Schmieden | Schmiede `s_forge` (Gemini), Kriegsschmiede `k_smithy`, Waffenschmiede `s_weaponsmith`, Zeugschmiede `s_toolsmith`, Werkstatt `k_workshop` |
+| 4.4 Minen | Eisenmine `r_iron`, Bleimine `r_lead`, Goldmine `r_goldmine`, Marmorbruch `r_marble` |
+| 4.5 Verhüttung und Münzen | Rennofen `s_bloomery`, Bleihütte `s_erz_res1`, Münzprägung `s_mint`, Schatzkammer `s_treasury` |
+| 4.6 Am Wasser | Wasserrad `f_wheel1`–`f_wheel4` (ein Modell), Goldwäsche `r_goldpan`, Mühle `s_mill` |
+| 4.7 Nahrung | Bäckerei `s_bakery`, Räucherei `s_smokehouse`, Siederei `s_potash` |
+| 4.8 Stein und Wege | Marmorlager `s_marblestore`, Steinschleiferei `s_polisher`, Wagnerei `s_cartwright`, Wegebau `s_roads` |
+| 4.9 Einzeln | Pyramide `r_pyramid` |
+
+### Epoche 5 – Mittelalter
+| Gruppe | Gebäude |
+|---|---|
+| 5.1 Einzeln | Hauptgebäude Stufe 5 (Gemini) |
+| 5.2 Einzeln | Kathedrale Stufe 1 `r_cathedral` (Gemini) |
+| 5.3 Land | Gestüt `r_stud`, Schäferei `r_sheep`, Haferfeld `r_oats` |
+| 5.4 Stahl | Stahlschmiede `s_steelworks`, Hammerwerk `s_hammer`, Plattnerei `s_plater`, Stahllager `s_steelstore`, Glockengießerei `s_bellfoundry` |
+| 5.5 Baustoffe | Sandgrube `r_sand`, Kalkofen `s_limekiln`, Mörtelmischer `s_mortar` |
+| 5.6 Holz | Zimmerei `s_carpentry`, Bogner `s_longbow`, Leimsiederei `s_glue`, Pechsiederei `s_pitch` |
+| 5.7 Stoffe | Walkmühle `s_fulling`, Färberei `s_dyeworks`, Färbergarten `r_dyegarden` |
+
+### Epoche 6 – Renaissance
+| Gruppe | Gebäude |
+|---|---|
+| 6.1 Einzeln | Hauptgebäude Stufe 6 (Gemini) |
+| 6.2 Einzeln | Dom `r_dome` (Gemini) |
+| 6.3 Druck | Papiermühle `s_papermill`, Druckerei `s_printer`, Tintenküche `s_ink` |
+| 6.4 Glas und Technik | Glashütte `s_glass`, Schleiferei `s_lens`, Pumpwerk `s_pumpworks` |
+| 6.5 Kohle und Eisen | Kohlemine `r_coal`, Schwefelgrube `r_sulfur`, Hochofen `s_blastfurnace` |
+| 6.6 Pulver | Salpetersiederei `s_saltpeter`, Pulvermühle `s_powdermill`, Pulvermagazin `s_magazine`, Kanonengießerei `s_cannonfoundry`, Büchsenmacherei `s_gunsmith` |
+
+(Die Gruppennummern gelten nur in dieser Datei und sind keine Plan-Phasen.)
+
+**Noch nicht eingeplant**, weil ihr Knoten im Spiel fehlt: Belagerungswerkstatt `k_siege`, Kloster `s_monastery`, Apotheke `s_apothecary`, Pergamenterei `s_parchment`, Böttcherei `s_cooper` (E5), Brauerei `s_brewery`, Werft `r_shipyard` (E6). Sie bekommen ihr Modell, sobald sie ins Spiel kommen.
+
+### Danach, noch in Phase 6.6
+Ausbaustufen 2–6 (rund 300), übrige Mauern und Turmtypen, Ufer und Mühlbach, Look je Epoche (Boden, Wege, Beleuchtung). Jede Ausbaustufe ist sichtbar mehr als die vorige.
+
+### Epochen 7–10
+Gebaut wird erst nach der Inhalts-Phase, in Gruppen nach denselben Regeln. Die Gruppen legt die jeweilige Phase fest. Aufwendige Gebäude zuerst, Beschreibungen in `docs/prompts-aufwendig/`.
+
+| Phase | Epochen | Aufwendige Gebäude | Schon fertig |
+|---|---|---|---|
+| 11.5 | 7–8 | Palast, Turm der Winde, Hauptgebäude Stufe 7–8, Kathedrale Stufe 2 | Lokwerk, Kraftwerk (siehe oben) |
+| 12.5 | 9 | Weltraumlift, Hauptgebäude Stufe 9; **Rechenzentrum neu** (Gemini) | Fusionsreaktor |
+| 13.5 | 10 | Mystik-Effekte zuerst, dann Himmelspforte, Höllentor und die übrigen, Hauptgebäude Stufe 10, Kathedrale Stufe 3 | Manaquelle (siehe oben) |

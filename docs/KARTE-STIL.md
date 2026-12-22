@@ -1,5 +1,7 @@
 # Stil-Vorschlag für die 3D-Karte (Phase 6.5)
 
+> Die Gebäude baut seit 22.12.2026 Claude; Qualität und Reihenfolge stehen in `docs/GEBAEUDE-BAU.md`. Diese Datei bleibt für Gelände, Licht und Quellen/Lizenzen gültig.
+
 Stand: Runde 3, Phase 6.5 (Schritt 1b – realistischer Vorschlag nach Rückmeldung des Spielers).
 Ziel: Ein **realistisches Bild** mit einem schönen 3D-Modell für jedes Gebäude und Objekt über alle 10 Epochen, mit **Tag, Dämmerung und Nacht nach der echten Uhrzeit** – flüssig auch auf schwachen Handys.
 

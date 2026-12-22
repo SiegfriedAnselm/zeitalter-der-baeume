@@ -1,5 +1,7 @@
 # Grafik-Liste (Gemini-Prüfung & vollständige Fassung)
 
+> Nur eine Liste der Objekte. Wer die Gebäude baut und wann, steht in `docs/GEBAEUDE-BAU.md` (seit 22.12.2026: Claude).
+
 > **Neue, bereinigte und ergänzte Liste** auf Basis der Spieldaten (`src/data/`), `scripts/ki-modelle/stil.ts`, `docs/REZEPTE.md` und `docs/Armee-Strategie Zeitalter der Baeume.md` (Stand: 12.12.2026).
 > Die bestehende Datei `docs/GRAFIK-LISTE.md` wurde unverändert belassen; alle Korrekturen und Ergänzungen gegenüber ihr stehen kompakt in **Abschnitt 12**.
 
