@@ -38,7 +38,7 @@ Maßstab ist die **Windmühle** (`src/map3d/bau/windmuehle.ts`): „super cool�
 - **Lager zeigen ihren Füllstand selbst** (Spieler, 22.12.): Die Ware liegt im Lager und wird mit den Stufen leer, 25, 50, 75, 100 % mehr. Voll = das volle Modell, leer = Haus, Hof und Werkzeug ohne Ware. Keine Kisten davor. In der Urzeit: `parts` (Haus) und `stock` (Ware) in `StoreSpec` aus `lager.ts`, dazu `ownStock: true` beim Gebäude. Der Fußabdruck ist bei jeder Stufe gleich (Test in `tests/bau-detail.test.ts`). Gilt für alle weiteren Lager (Metalllager, Marmorlager, Stahllager …); noch nicht neu gebaute Lager behalten bis dahin die Kisten der Karte (`fillGoods`).
 
 ## Grenzen
-Plätze, Größen und `free` in `src/data/map.ts` bleiben, ebenso Engine, Spielstand und Balancing. Vorderseite zur Stadtmitte. Texturen entstehen im Code oder sind CC0; Quelle und Lizenz in `docs/KARTE-STIL.md`. Die neuen Gebäude zeigt die Karte nur mit `?bau=1` oder mit dem Schalter „Gebäude auf der Karte: Neu (Probe)“ in den Einstellungen, bis der Spieler die Umstellung für alle freigibt.
+Plätze, Größen und `free` in `src/data/map.ts` bleiben (Ausnahme: Pferch 7 → 11 m auf Wunsch des Spielers, 22.12.), ebenso Engine, Spielstand und Balancing. Vorderseite zur Stadtmitte. Texturen entstehen im Code oder sind CC0; Quelle und Lizenz in `docs/KARTE-STIL.md`. Die neuen Gebäude zeigt die Karte nur mit `?bau=1` oder mit dem Schalter „Gebäude auf der Karte: Neu (Probe)“ in den Einstellungen, bis der Spieler die Umstellung für alle freigibt.
 
 ## Fertig von Claude – nicht neu bauen
 
@@ -129,6 +129,16 @@ Vorschlag für Höhe und Einbau (Feinheiten entscheidet Claude je Stufe, der Spi
 - Große Kronen dürfen die Sicht von oben nicht verdecken: nach oben offen in Etagen, beim Heranzoomen durchsichtig werden lassen.
 - Der Baum steht in `ahnenbaum.ts`: `ancestorTree(t, stufe)`, je Stufe eine Zeile in der Tabelle `STAGES`. Neue Hauptgebäude rufen ihn auf und bauen keinen eigenen.
 - Bis Stufe 3–6 neu gebaut sind, zeigen Geminis alte Modelle keinen Baum.
+
+### Feld und Pferch wachsen mit jeder Epoche (Spieler, 22.12.)
+**Verbindlich:** Das Feld wird in jeder Epoche sichtbar größer („immer größer und größer“) und darf dafür bis an den Rand der Karte gehen. Der Pferch wächst genauso mit. Heute wächst ein Gebäude auf der Karte nur mit dem Level (Level 1 = 80 %, ab Level 5 = 100 % seines Platzes), nicht mit der Epoche.
+
+Vorschlag für die Umsetzung (noch nicht gebaut, Feinheiten entscheidet Claude je Epoche):
+- **Hof und Flächen trennen:** Der Hof mit Speicher und Dreschplatz bleibt auf `r_field`, der Pferch mit Stall auf `r_pen`. Dazu kommen je Epoche weitere Äcker und Koppeln als Landschaft wie der Wald (`mapLandscape`), keine neuen Bauplätze. Ein Tipp darauf öffnet denselben Knoten.
+- **Wohin:** Äcker zuerst rund um den Hof auf Flächen, die noch kein Gebäude nutzt, dann nach außen über den Ring hinaus im Südwesten (etwa 185–215°, 270 m und weiter, diesseits des Flusses). Koppeln im Sektor Vieh, danach ebenfalls außen. Angriffsweg im Süden, Straßen, Tore und Fluss bleiben frei. Baut eine spätere Epoche auf eine Fläche, weicht der Acker nach außen aus, die Gesamtfläche wird dabei nie kleiner.
+- **Wie viel:** Richtwert je Epoche etwa das Anderthalbfache der Fläche davor. Aussehen je Epoche: Hacke und Furchen, dann Ochsenpflug, Dreifelderwirtschaft, Dampfpflug, Traktor, automatische Felder.
+- **Technik:** Große Äcker als Instanzen oder einfache Fern-Fassung; die Dreiecksgrenze gilt je Gebäude, nicht je Hektar. Gemeinsame Teile stehen in `landbau.ts`.
+- **Wann:** Die erste Vergrößerung kommt mit Gruppe 3.2 Weiden (Bronzezeit), danach mit jeder Land-Gruppe.
 
 ### Epoche 2 – Jungsteinzeit
 | Gruppe | Gebäude |

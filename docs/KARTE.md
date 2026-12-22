@@ -260,7 +260,7 @@ Alte Turmtypen vor Phase 8 (Migration v29 → v30 auf Kern 1–8): tw_wood, tw_b
 | s_rocketfuel | Treibstoffwerk | Stadt | 261.1° | 122.9 m | 7 m | 9 | *geplant:* rocketfuel | Platzhalter |
 | s_hellmaw | Höllenschlund | Stadt | 241.7° | 144.2 m | 7 m | 10 | *geplant:* hellmaw | Platzhalter |
 | l_ley3 | Ley-Brunnen | Stadt | 256.4° | 144.2 m | 3 m | 10 | *geplant:* leywell | Platzhalter |
-| r_pen | Pferch | Ring | 233.4° | 174.8 m | 7 m | 2 | pen | pen |
+| r_pen | Pferch | Ring | 233.4° | 174.8 m | 11 m | 2 | pen | pen |
 | r_cattle | Viehweide | Ring | 242.3° | 174.8 m | 10 m | 3 | cattle | pasture |
 | r_chickens | Hühnerhof | Ring | 251° | 174.8 m | 6 m | 3 | chickens | Platzhalter |
 | r_oxen | Ochsenzucht (auch: Weide) | Ring | 259.7° | 174.8 m | 10 m | 3 | oxpasture | pasture |

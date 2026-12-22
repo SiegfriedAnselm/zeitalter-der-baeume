@@ -74,7 +74,7 @@ describe('Gebäude mit zwei Detailstufen (?bau=1)', () => {
     ['Jagdgrund', jagdgrundModel, 10, 14000], ['Sammelplatz', sammelplatzModel, 8, 14000], ['Schilfsammler', schilfsammlerModel, 9, 9000],
     ['Hauptgebäude', hallModel, 12, 14000], ['Holzfällerplatz', holzfaellerplatzModel, 10, 14000],
     ['Hauptgebäude Stufe 2', langhausModel, 12, 14000], ['Ahnenfeuer', ahnenfeuerModel, 3, 5000], ['Heilerhütte', heilerhuetteModel, 5, 8000], ['Lagerhaus', lagerhausModel, 6, 8000],
-    ['Förster', forsthausModel, 9, 14000], ['Feld', feldModel, 10, 14000], ['Pferch', pferchModel, 7, 10000],
+    ['Förster', forsthausModel, 9, 14000], ['Feld', feldModel, 10, 14000], ['Pferch', pferchModel, 11, 14000],
   ] as const)('%s: passt auf den Platz, von weitem leicht und gleich groß, ohne kaputte Punkte', (_name, make, size, limit) => {
     const k = kit(), near = make(k), far = make(k, true);
     expect(triangles(far)).toBeLessThan(limit);

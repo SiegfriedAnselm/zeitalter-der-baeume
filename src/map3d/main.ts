@@ -97,7 +97,9 @@ if (legacyStyle) {
 
 /** Mögliche Baumstandorte im Wald (fest, aus einem Startwert); Plätze, Straßen und Fluss bleiben frei. */
 const F = mapLandscape.forest;
-const forestSpots: Array<{ x: number; z: number; s: number }> = (() => {
+/** Bäume im Gürtel um den Förster. */
+const FOREST_BELT = 85;
+const forestSpots = (() => {
   let seed = 11;
   const rand = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
   const out: Array<{ x: number; z: number; s: number }> = [];
@@ -111,11 +113,36 @@ const forestSpots: Array<{ x: number; z: number; s: number }> = (() => {
     if (holz.some((s) => { const q = polar(s.angle, s.radius); return Math.hypot(q.x - p.x, q.z - p.z) < s.size + 1.2; })) continue;
     out.push({ x: p.x, z: p.z, s: 0.8 + rand() * 0.7 });
   }
+  // Der Förster steht mitten im Wald (Spieler, 22.12.): rundherum ein dichter Gürtel, den er stehen lässt; nur sein Weg zur Stadt bleibt frei.
+  // Diese Bäume kommen zuerst in der Liste, sie fallen also als letzte.
+  const belt: typeof out = [];
+  const fo = mapSlots.find((s) => s.node === 'forester');
+  if (fo) {
+    const c = polar(fo.angle, fo.radius);
+    for (let i = 0; belt.length < FOREST_BELT && i < 1500; i++) {
+      const a = rand() * 360, r = fo.size + 1.6 + Math.sqrt(rand()) * 15, d = polar(a, r), p = { x: c.x + d.x, z: c.z + d.z };
+      const inward = Math.abs(((a - fo.angle - 180 + 900) % 360) - 180); // 0 = Richtung Stadt
+      if (inward < 15 || belt.some((q) => Math.hypot(q.x - p.x, q.z - p.z) < 2.3)) continue;
+      if (holz.some((s) => { const q = polar(s.angle, s.radius); return Math.hypot(q.x - p.x, q.z - p.z) < s.size + 1.6; })) continue;
+      const road = roadDistance(p.x, p.z);
+      if (road.dist < road.half + 1.5 || Math.hypot(p.x, p.z) < F.inner + 2 || riverDistance(p.x, p.z) < mapLandscape.river.halfWidth + 2) continue;
+      belt.push({ ...p, s: 0.85 + rand() * 0.6 });
+    }
+  }
   // Gefällt wird zuerst nahe am Holzfällerplatz: diese Bäume stehen am Ende der Liste
   const lumber = mapSlots.find((s) => s.node === 'lumberjack');
   const lp = lumber ? polar(lumber.angle, lumber.radius) : { x: 0, z: 0 };
-  return out.sort((p, q) => Math.hypot(q.x - lp.x, q.z - lp.z) - Math.hypot(p.x - lp.x, p.z - lp.z));
+  const rest = out.filter((p) => belt.every((q) => Math.hypot(q.x - p.x, q.z - p.z) >= 2));
+  rest.sort((p, q) => Math.hypot(q.x - lp.x, q.z - lp.z) - Math.hypot(p.x - lp.x, p.z - lp.z));
+  return { belt, rest };
 })();
+/** Bäume der Karte für einen Bestand (0–1), die stehenden zuerst: der Gürtel um den Förster bleibt, sobald er gebaut ist. */
+function forestFor(layout: MapLayout): { spots: Array<{ x: number; z: number; s: number }>; share: number } {
+  const { belt, rest } = forestSpots, share = Math.max(F.minShare, layout.land.forest), n = belt.length + rest.length;
+  const kept = layout.slots.some((s) => s.def.node === 'forester' && s.status === 'built') ? belt.length : Math.round(belt.length * share);
+  // Ohne Förster schrumpft auch der Gürtel mit
+  return { spots: [...belt.slice(0, kept), ...rest, ...belt.slice(kept)], share: (kept + Math.round(rest.length * share)) / n };
+}
 
 // ── Ebene für alles, was vom Spielstand abhängt ─────
 let world = new THREE.Group();
@@ -272,10 +299,12 @@ function render(rawLayout: MapLayout) {
   if (useGrund) {
     updateSplatMask(grundAssets!, layout, bauMode ? bauGlowSkip : undefined, EARTH_YARDS);
     world.add(buildGrundRoadsAndGlows(grundAssets!, daylight, layout, anims, bauMode ? bauGlowSkip : undefined));
-    world.add(buildGrundForest(grundAssets!, forestSpots, Math.max(F.minShare, layout.land.forest)));
+    const wood = forestFor(layout);
+    world.add(buildGrundForest(grundAssets!, wood.spots, wood.share));
   } else if (legacyStyle) {
     world.add(buildStyledRoads(legacyStyle, lightMode, layout.land.paved, layout.land.rail));
-    world.add(buildStyledForest(legacyStyle, lightMode, forestSpots, Math.max(F.minShare, layout.land.forest), (c) => mat(c)));
+    const wood = forestFor(layout);
+    world.add(buildStyledForest(legacyStyle, lightMode, wood.spots, wood.share, (c) => mat(c)));
   }
 
   for (const s of layout.slots) {
