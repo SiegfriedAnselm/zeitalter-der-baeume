@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import * as THREE from 'three';
+import { FILL_STAGES } from '../src/data/map';
+import { footprint } from '../src/map3d/models';
 import { DetailModel } from '../src/map3d/bau/detail';
 import { bibliothekModel } from '../src/map3d/bau/bibliothek';
 import type { BauKit } from '../src/map3d/bau/kit';
@@ -26,6 +28,16 @@ const triangles = (g: THREE.Object3D) => {
 };
 
 describe('Gebäude mit zwei Detailstufen (?bau=1)', () => {
+  it.each([
+    ['Werkzeuglager', werkzeuglagerModel], ['Holzlager', holzlagerModel], ['Steinlager', steinlagerModel], ['Schilflager', schilflagerModel], ['Waffenkammer', waffenkammerModel],
+  ] as const)('%s: Die Ware wächst mit dem Füllstand, das Haus bleibt gleich groß', (_name, make) => {
+    const k = kit(), size = footprint(make(k, true, 100));
+    for (const far of [true, false]) {
+      const n = FILL_STAGES.map((f) => { const g = make(k, far, f); expect(footprint(g)).toBeCloseTo(far ? size : footprint(make(k, far, 100)), 2); return triangles(g); });
+      for (let i = 1; i < n.length; i++) expect(n[i]).toBeGreaterThan(n[i - 1]);
+    }
+  });
+
   it.each([['Windmühle', windmuehleModel], ['Bibliothek', bibliothekModel]] as const)('%s: Die Fern-Fassung ist viel leichter, aber gleich groß', (_name, make) => {
     const k = kit(), near = make(k), far = make(k, true);
     expect(triangles(far)).toBeLessThan(20000);

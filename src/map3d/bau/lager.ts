@@ -1,11 +1,12 @@
 // Gemeinsame Teile der Lager in der Urzeit (Werkzeug, Holz, Stein, Schilf, Waffen), Farben und Handgriffe aus `urzeit.ts`.
 // Die Familie erkennt man am Zeichenpfahl (oben ein echtes Stück der Ware, darunter ein bemaltes Banner), an Gabelpfosten, Fackel und Hof;
-// Dach und Bauweise sind je Lager anders. Vorn (+Z) bleibt frei: Dort stellt die Karte die Waren je Füllstand auf (`fillGoods`).
+// Dach und Bauweise sind je Lager anders. Die Ware liegt im Lager selbst (`stock`) und wird mit dem Füllstand mehr oder weniger:
+// leer, 25, 50, 75, 100 %. Haus und Ware sind zwei getrennte Modelle, bei neuem Füllstand entsteht nur die Ware neu.
 import * as THREE from 'three';
 import type { DaylightState } from '../grund';
+import type { FillStage } from '../../data/map';
 import { live, type Anim } from '../models';
-import type { BauPlazaContext } from './buildings';
-import { DetailModel } from './detail';
+import { DetailModel, keepOnly } from './detail';
 import { hash01, type BauKit } from './kit';
 import { banner, flicker, PAINT_WHITE, torch, torchFlames, type BannerStyle } from './krieger';
 import { frame, PartBin, pol, range, shade, soft, TAU, v3, type V } from './teile';
@@ -23,7 +24,10 @@ export interface StoreSpec {
   torches: V[];
   /** Hält Kiesel und Gras von Bauteilen fern. */
   free: (x: number, z: number) => boolean;
+  /** Haus, Hof und Werkzeug: alles, was auch im leeren Lager steht. */
   parts: (t: UrzeitBuilder) => void;
+  /** Die Ware, `fill` = 0 (leer) … 1 (voll). Bleibt innerhalb des Fußabdrucks von `parts`, sonst ändert sich die Größe des Hauses. */
+  stock: (t: UrzeitBuilder, fill: number) => void;
   /** Zeichen auf dem Pfahl; Ursprung = Pfahlspitze. */
   emblem: (t: UrzeitBuilder) => void;
   /** Weitere bewegte Teile, je Teil eine Gruppe mit Drehpunkt `at`. */
@@ -32,14 +36,17 @@ export interface StoreSpec {
 
 const rimOf = (R: number) => (a: number) => R - 0.22 + 0.07 * Math.sin(a * 3 + R) + (soft(Math.cos(a) * 3 + 10, Math.sin(a) * 3 + 10, 301) - 0.5) * 0.35;
 
-/** Eine Fassung eines Lagers, Ursprung = Mitte am Boden. */
-export function storeModel(kit: BauKit, far: boolean, s: StoreSpec): THREE.Group {
+/** So viele von `n` Stücken sind bei Füllstand `fill` (0…1) da; mindestens eins, solange das Lager nicht leer ist. */
+export const stocked = (n: number, fill: number) => (fill > 0 ? Math.max(1, Math.round(n * fill)) : 0);
+
+/** Eine Fassung des leeren Lagers, Ursprung = Mitte am Boden. */
+function houseModel(kit: BauKit, far: boolean, s: StoreSpec): THREE.Group {
   const m = urzeitMaterials(kit, far), t = new UrzeitBuilder(m, !far, far), rim = rimOf(s.R);
   yard(t, s.R, rim);
   s.parts(t);
   signPole(t, s.sign, s.signH, s.R * 100, s.emblem);
   s.torches.forEach((p, i) => torch(t, p, s.R * 90 + i * 5));
-  // Vorn kein Gras: Dort geht der Hof in den Platz für die Waren über
+  // Vorn kein Gras: Dort ist der Eingang
   dressYard(t, s.R, rim, 80, 70, (x, z) => (Math.hypot(x, z) < s.R * 0.8 || z < s.R * 0.45) && s.free(x, z));
   const g = t.b.build([m.soil]);
   const part = (name: string, at: V, build: (q: UrzeitBuilder) => void) => {
@@ -56,11 +63,24 @@ export function storeModel(kit: BauKit, far: boolean, s: StoreSpec): THREE.Group
   return g;
 }
 
+/** Nur die Ware eines Lagers. */
+function stockModel(kit: BauKit, far: boolean, s: StoreSpec, fill: FillStage): THREE.Group {
+  const t = new UrzeitBuilder(urzeitMaterials(kit, far), !far, far);
+  s.stock(t, fill / 100);
+  return t.b.build();
+}
+
+/** Eine Fassung eines Lagers samt Ware. */
+export function storeModel(kit: BauKit, far: boolean, s: StoreSpec, fill: FillStage = 100): THREE.Group {
+  return new THREE.Group().add(houseModel(kit, far, s), stockModel(kit, far, s, fill));
+}
+
 /** Lager fürs Spiel: von weitem die einfache Fassung, beim Heranzoomen die volle; Banner und Fackeln bewegen sich, nachts liegt ihr Schein auf dem Hof. */
-export function buildStore(kit: BauKit, daylight: DaylightState, anims: Anim[], s: StoreSpec): THREE.Group {
-  const g = new THREE.Group(), model = new DetailModel(kit, `${s.key}-1`, (far) => storeModel(kit, far, s), 58);
-  live(model);
-  g.add(model);
+export function buildStore(kit: BauKit, daylight: DaylightState, anims: Anim[], s: StoreSpec, fill: FillStage = 100): THREE.Group {
+  const g = new THREE.Group(), model = new DetailModel(kit, `${s.key}-1`, (far) => houseModel(kit, far, s), 58);
+  const ware = `${s.key}-ware-`, stock = new DetailModel(kit, ware + fill, (far) => stockModel(kit, far, s, fill), 58);
+  keepOnly(kit, ware, ware + fill);
+  for (const o of [model, stock]) { live(o); g.add(o); }
   anims.push((t) => {
     for (const f of model.parts('banner')) f.rotation.set(0.07 * Math.sin(t * 1.5 + s.R) + 0.03 * Math.sin(t * 3.7), 0.05 * Math.sin(t * 1.1), 0);
     s.torches.forEach((_, i) => { for (const f of model.parts(`flamme${i}`)) flicker(f, t, i); });
@@ -78,24 +98,6 @@ export function buildStore(kit: BauKit, daylight: DaylightState, anims: Anim[], 
     live(halo);
     g.add(halo);
   }
-  return g;
-}
-
-const HOF = 5;
-/** Festgetretener Vorplatz unter den Waren, füllt den ganzen Platz des Lagers; das Gebäude steht darauf hinten. */
-export function buildLagerhof(kit: BauKit, ctx: BauPlazaContext): THREE.Group {
-  const g = new THREE.Group(), round = rimOf(HOF);
-  // vorn, unter den Waren, reicht die Erde bis an den Rand des Platzes
-  const rim = (a: number) => round(a) + 0.7 * THREE.MathUtils.smoothstep(Math.cos(a), 0.55, 0.8);
-  const model = new DetailModel(kit, 'lagerhof-1', (far) => {
-    const m = urzeitMaterials(kit, far), t = new UrzeitBuilder(m, !far, far);
-    yard(t, HOF, rim);
-    dressYard(t, HOF, rim, 90, 60, (x, z) => Math.hypot(x, z + 1.25) > 3.6 && (Math.abs(x) > 3.75 || z < 3.1 || z > 4.95));
-    return t.b.build([m.soil]);
-  }, 58);
-  model.scale.setScalar(ctx.buildingRadius / HOF);
-  live(model);
-  g.add(model);
   return g;
 }
 

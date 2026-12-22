@@ -6,6 +6,7 @@
 // Jedes Gebäude ist eine kompakte Komposition aus parametrischen Bauteilen (`kit.ts`),
 // modelliert mit Vorderseite Richtung +Z (wird beim Einsetzen auf die Stadtmitte gedreht).
 import * as THREE from 'three';
+import type { FillStage } from '../../data/map';
 import type { DaylightState } from '../grund';
 import { live, type Anim } from '../models';
 import {
@@ -81,7 +82,9 @@ export interface BauProbeSpec {
   id: BauBuildingId;
   slotId: string;
   age: number;
-  build: (kit: BauKit, daylight: DaylightState, anims: Anim[], tier?: number, age?: number) => THREE.Group;
+  build: (kit: BauKit, daylight: DaylightState, anims: Anim[], tier?: number, age?: number, fill?: FillStage) => THREE.Group;
+  /** True = Lager zeigt seinen Füllstand selbst (`fill`), die Karte stellt keine Kisten davor. */
+  ownStock?: boolean;
   /** Optionaler eigenständiger Platz/Vorhof im freien Ring (`free`), unabhängig vom Gebäude skaliert. */
   buildPlaza?: (kit: BauKit, ctx: BauPlazaContext, daylight: DaylightState, anims: Anim[]) => THREE.Group;
   /** True = Modell wird direkt in echten Weltmetern gebaut (nicht auf `size * levelScale` aufgeblasen, nur auf ≤ `size` gekappt). */

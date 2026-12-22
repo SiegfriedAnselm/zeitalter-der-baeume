@@ -1,12 +1,13 @@
-// Steinlager (Epoche 1, s_stonestore): runde Trockenmauer aus Feldsteinen, darin drei sortierte Haufen: Flusssteine, Feuerstein und Platten.
+// Steinlager (Epoche 1, s_stonestore): runde Trockenmauer aus Feldsteinen, darin drei sortierte Haufen, die mit dem Füllstand wachsen: Flusssteine, Feuerstein, Platten.
 // Hinten ein Felldach über dem Feuerstein, vorn ein Dreibein, an dem ein Findling hängt, und ein Schlitten auf Rollen. Zeichen: ein Steinmann.
 // Alles in Metern (Fußabdruck 3,6 m), Vorderseite +Z.
 import * as THREE from 'three';
 import type { DaylightState } from '../grund';
+import type { FillStage } from '../../data/map';
 import type { Anim } from '../models';
 import { hash01, type BauKit } from './kit';
 import { PAINT_WHITE } from './krieger';
-import { buildStore, dryWall, forkPost, heap, hideRoof, planeRoof, pole, rafters, ropeCoil, storeModel, type StoreSpec } from './lager';
+import { buildStore, dryWall, forkPost, heap, hideRoof, planeRoof, pole, rafters, ropeCoil, stocked, storeModel, type StoreSpec } from './lager';
 import { frame, pol, range, shade, TAU, v3, type V } from './teile';
 import { basket, OCHRE, peeled, ROPE, STONE, type UrzeitBuilder } from './urzeit';
 
@@ -14,7 +15,7 @@ const { lerp, smoothstep } = THREE.MathUtils;
 
 const WALL_R = 3.12, GATE = 0.72;
 const ROOF = planeRoof(v3(1.75, 2.0, -3.2), v3(-1.75, 2.0, -3.2), v3(1.75, 2.95, -0.65), v3(-1.75, 2.95, -0.65), 0.07, 3);
-const APEX = v3(-1.15, 3.35, 0.95), DROP = 1.95;
+const APEX = v3(-1.15, 3.35, 0.95), DROP = 1.95, SLED = frame(v3(1.05, 0, 2.0), 0.42);
 
 function buildWall(t: UrzeitBuilder) {
   const ang = (k: number) => lerp(GATE, TAU - GATE, k), out = (k: number) => pol(ang(k), 1, 0);
@@ -40,15 +41,16 @@ function buildShelter(t: UrzeitBuilder) {
   for (const k of [0.1, 0.92]) pole(t, ROOF(-0.02, k, 0.09), ROOF(1.02, k, 0.09), 0.036, 11080 + k * 10, { ties: [0.05, 0.35, 0.66, 0.95] });
 }
 
-function buildHeaps(t: UrzeitBuilder) {
-  const { b, m, hi } = t, spin = (p: V, s: number, fn: () => void) => b.within(frame(p, hash01(s) * TAU, 0, (hash01(s + 1) - 0.5) * 0.5), fn);
+function buildHeaps(t: UrzeitBuilder, fill: number) {
+  if (!fill) return;
+  const size = Math.sqrt(fill), { b, m, hi } = t, spin = (p: V, s: number, fn: () => void) => b.within(frame(p, hash01(s) * TAU, 0, (hash01(s + 1) - 0.5) * 0.5), fn);
   // Links: glatte, helle Flusssteine
-  heap(t, v3(-1.85, 0, -0.45), 1.0, 1.0, 0.36, 0xa89880, 1, (p, i, k) => spin(p, 11100 + i, () => {
+  heap(t, v3(-1.85, 0, -0.45), size, size, 0.36, 0xa89880, 1, (p, i, k) => spin(p, 11100 + i, () => {
     const r = (hi ? 0.2 : 0.31) * (1.1 - k * 0.25) * (0.88 + hash01(i) * 0.26);
     b.blob(m.stone, v3(0, 0, 0), r * 1.2, r * 0.82, r, shade([...STONE, 0xd6c8b2, 0xf0e2c8][i % 6], i, 0.08), i, 0.94, hi ? 0.02 : 0, 14, 9);
   }));
   // Hinten unter dem Dach: dunkler Feuerstein in heller Kreiderinde
-  heap(t, v3(0, 0, -1.95), 1.02, 0.95, 0.3, 0x6e6a68, 2, (p, i) => spin(p, 11300 + i, () => {
+  heap(t, v3(0, 0, -1.95), 1.02 * size, 0.95 * size, 0.3, 0x6e6a68, 2, (p, i) => spin(p, 11300 + i, () => {
     const r = (hi ? 0.165 : 0.27) * (0.8 + hash01(i) * 0.4), chalk = i % 3 === 0;
     b.blob(m.stone, v3(0, 0, 0), r * 1.25, r * 0.85, r, shade(chalk ? 0xf2e9d6 : 0x7d726a, i, 0.14), i, 0.8, hi ? 0.13 : 0, 9, 6);
     if (chalk && hi) b.blob(m.stone, v3(r * 0.34, r * 0.12, r * 0.2), r * 0.98, r * 0.7, r * 0.8, shade(0x75695f, i, 0.12), i + 3, 0.75, 0.1, 9, 6);
@@ -56,9 +58,15 @@ function buildHeaps(t: UrzeitBuilder) {
   // Rechts: flache Sandsteinplatten, in Stapeln
   const slabs: Array<[number, number, number, number]> = [[1.95, -0.85, 8, 0.4], [2.2, 0.05, 6, 0.36], [1.35, -0.15, 5, 0.35], [1.72, 0.72, 3, 0.33]];
   slabs.forEach(([x, z, n, r], q) => {
-    const N = hi ? n : Math.ceil(n / 2), h = hi ? 0.115 : 0.23;
+    const N = stocked(hi ? n : Math.ceil(n / 2), fill), h = hi ? 0.115 : 0.23;
     for (let i = 0; i < N; i++) { const s = 11500 + q * 20 + i; b.within(frame(v3(x + (hash01(s) - 0.5) * 0.09, h * (i + 0.5) + 0.01, z + (hash01(s + 1) - 0.5) * 0.09), hash01(s + 2) * TAU), () => slab(t, r * (0.92 + hash01(s + 3) * 0.2), h * 0.94, s)); }
   });
+  // Findling auf dem Schlitten, Kiesel im Tragekorb
+  b.within(SLED, () => {
+    b.blob(m.stone, v3(0, 0.66, -0.05), 0.4, 0.33, 0.47, shade(0xd8c4a2, 6), 11730, 0.86, hi ? 0.02 : 0, 20, 12);
+    if (hi) for (const z of [-0.26, 0.16]) t.tube(m.rope, range(-0.12, Math.PI + 0.12, 16).map((a) => v3(Math.cos(a) * 0.43, 0.36 + Math.max(0, Math.sin(a)) * 0.64, z + 0.02 * Math.sin(a * 5))), 0.017, v3(0, 0, 1), shade(ROPE, z * 9), { sides: 5 });
+  });
+  b.within(frame(v3(0.45, 0, 0.35)), () => basket(t, 0.32, 0.4, 11920, true));
 }
 
 /** Gebrochene Platte: unregelmäßiges Vieleck mit rauem Rand. */
@@ -71,15 +79,13 @@ function slab(t: UrzeitBuilder, r: number, h: number, seed: number) {
   }, { closed: true });
 }
 
-/** Schlitten aus zwei Kufen auf Rollen, darauf ein festgebundener Findling. */
+/** Schlitten aus zwei Kufen auf Rollen. */
 function buildSled(t: UrzeitBuilder) {
   const { b, m, hi } = t;
-  b.within(frame(v3(1.05, 0, 2.0), 0.42), () => {
+  b.within(SLED, () => {
     for (const [i, z] of [-0.55, -0.05, 0.5].entries()) t.log(v3(-0.55, 0.085, z), v3(0.55, 0.085, z), 0.085, 0.08, { mat: i % 2 ? m.wood : m.bark, tint: peeled(11700 + i), seed: 11700 + i, seg: 12 });
     for (const s of [-1, 1]) t.tube(m.wood, range(0, 1, hi ? 10 : 3).map((k) => v3(s * 0.33, 0.235 + Math.pow(Math.max(0, k - 0.75) * 4, 2) * 0.24, lerp(-0.75, 0.95, k))), 0.062, v3(1, 0, 0), peeled(11710 + s), { sides: hi ? 9 : 4, vScale: 1.1 });
     for (const [i, z] of [-0.5, -0.05, 0.4].entries()) pole(t, v3(-0.44, 0.325, z), v3(0.44, 0.325, z), 0.042, 11720 + i, { ties: [0.12, 0.88] });
-    b.blob(m.stone, v3(0, 0.66, -0.05), 0.4, 0.33, 0.47, shade(0xd8c4a2, 6), 11730, 0.86, hi ? 0.02 : 0, 20, 12);
-    if (hi) for (const z of [-0.26, 0.16]) t.tube(m.rope, range(-0.12, Math.PI + 0.12, 16).map((a) => v3(Math.cos(a) * 0.43, 0.36 + Math.max(0, Math.sin(a)) * 0.64, z + 0.02 * Math.sin(a * 5))), 0.017, v3(0, 0, 1), shade(ROPE, z * 9), { sides: 5 });
     if (hi) for (const s of [-1, 1]) t.tube(m.rope, range(0, 1, 9).map((k) => v3(s * 0.33 * (1 - k * 0.7), 0.46 * Math.pow(1 - k, 2) + 0.03, 0.93 + k * 0.42)), 0.016, v3(0, 1, 0), shade(ROPE, s), { sides: 5 });
   });
 }
@@ -106,9 +112,8 @@ function hangingStone(t: UrzeitBuilder) {
 }
 
 function buildTools(t: UrzeitBuilder) {
-  // Hebelstangen an der Mauer, Tragekorb, Seil
+  // Hebelstangen an der Mauer, Seil
   for (const [i, x] of [2.35, 2.55].entries()) t.log(v3(x, -0.02, 1.35 - i * 0.2), v3(x + 0.32, 1.95 - i * 0.2, 1.45 - i * 0.3), 0.045, 0.036, { mat: t.m.wood, tint: peeled(11900 + i), seed: 11900 + i, seg: 10, rings: 6, point: 0.16 });
-  t.b.within(frame(v3(0.45, 0, 0.35)), () => basket(t, 0.32, 0.4, 11920, true));
   ropeCoil(t, v3(-0.15, 0.01, 1.35), 0.23, 4, 11930);
 }
 
@@ -116,10 +121,11 @@ export const STEINLAGER: StoreSpec = {
   key: 'steinlager', R: 3.6, sign: v3(-2.62, 0, 2.22), signH: 4.0, torches: [v3(2.62, 0, 2.2)],
   style: { ground: 0x6f9a8c, motif: 'stones', ink: PAINT_WHITE, trim: OCHRE },
   free: (x, z) => Math.hypot(x, z) > 3.4 || (Math.hypot(x, z) < 1 && z > 0),
-  parts: (t) => { for (const f of [buildWall, buildShelter, buildHeaps, buildSled, buildTripod, buildTools]) f(t); },
+  parts: (t) => { for (const f of [buildWall, buildShelter, buildSled, buildTripod, buildTools]) f(t); },
+  stock: buildHeaps,
   // Steinmann: fünf Steine übereinander
   emblem: (t) => { let y = 0; for (const [i, r] of [0.3, 0.24, 0.19, 0.14, 0.09].entries()) { const h = r * 0.62; t.b.blob(t.m.stone, v3((hash01(i) - 0.5) * 0.06, y + h, 0), r * 1.1, h, r, shade([0xe6d0a8, 0xb9b4ae, 0xf0e2c8, 0xc9a878, 0xf4ead8][i], i, 0.05), 11950 + i, 0.9, t.hi ? 0.03 : 0, 16, 9); y += h * 1.86; } },
   moving: [{ name: 'findling', at: APEX, build: hangingStone, move: (o, t) => o.rotation.set(0.035 * Math.sin(t * 1.3), 0.2 * Math.sin(t * 0.4), 0.03 * Math.sin(t * 1.05 + 1)) }],
 };
-export const steinlagerModel = (kit: BauKit, far = false) => storeModel(kit, far, STEINLAGER);
-export const buildSteinlager = (kit: BauKit, daylight: DaylightState, anims: Anim[]) => buildStore(kit, daylight, anims, STEINLAGER);
+export const steinlagerModel = (kit: BauKit, far = false, fill?: FillStage) => storeModel(kit, far, STEINLAGER, fill);
+export const buildSteinlager = (kit: BauKit, daylight: DaylightState, anims: Anim[], _tier?: number, _age?: number, fill?: FillStage) => buildStore(kit, daylight, anims, STEINLAGER, fill);

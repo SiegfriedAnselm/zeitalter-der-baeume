@@ -10,7 +10,6 @@ import { addCampfireFlames, addRisingSmoke } from './effekte';
 import { applyTriplanarUV, BauKit, hash01 } from './kit';
 import { buildKaserne } from './kaserne';
 import { buildKriegerlager } from './kriegerlager';
-import { buildLagerhof } from './lager';
 import { buildHolzlager } from './holzlager';
 import { buildLagerfeuer } from './lagerfeuer';
 import { buildRathaus } from './rathaus';
@@ -1022,11 +1021,11 @@ export const E1_BAU_SPECS: Record<string, BauProbeSpec> = {
   k_barracks: { id: 'kaserne', slotId: 'k_barracks', age: 1, build: buildKaserne },
   k_range: { id: 'schiesshaus', slotId: 'k_range', age: 1, build: buildSchiesshaus },
   k_camp: { id: 'kriegerlager', slotId: 'k_camp', age: 1, build: buildKriegerlager },
-  s_stonestore: { id: 'steinlager', slotId: 's_stonestore', age: 1, build: buildSteinlager, buildPlaza: buildLagerhof },
-  s_toolstore: { id: 'werkzeuglager', slotId: 's_toolstore', age: 1, build: buildWerkzeuglager, buildPlaza: buildLagerhof },
-  s_woodstore: { id: 'holzlager', slotId: 's_woodstore', age: 1, build: buildHolzlager, buildPlaza: buildLagerhof },
-  s_reedstore: { id: 'schilflager', slotId: 's_reedstore', age: 1, build: buildSchilflager, buildPlaza: buildLagerhof },
-  s_armorystore: { id: 'waffenkammer', slotId: 's_armorystore', age: 1, build: buildWaffenkammer, buildPlaza: buildLagerhof },
+  s_stonestore: { id: 'steinlager', slotId: 's_stonestore', age: 1, build: buildSteinlager, ownStock: true },
+  s_toolstore: { id: 'werkzeuglager', slotId: 's_toolstore', age: 1, build: buildWerkzeuglager, ownStock: true },
+  s_woodstore: { id: 'holzlager', slotId: 's_woodstore', age: 1, build: buildHolzlager, ownStock: true },
+  s_reedstore: { id: 'schilflager', slotId: 's_reedstore', age: 1, build: buildSchilflager, ownStock: true },
+  s_armorystore: { id: 'waffenkammer', slotId: 's_armorystore', age: 1, build: buildWaffenkammer, ownStock: true },
   s_granary: { id: 'vorratsgrube', slotId: 's_granary', age: 1, build: buildVorratsgrube },
   s_workbench: { id: 'werkplatz', slotId: 's_workbench', age: 1, build: buildWerkplatz },
   r_hunt: { id: 'jagdgrund', slotId: 'r_hunt', age: 1, build: buildJagdgrund },

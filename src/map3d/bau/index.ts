@@ -81,13 +81,14 @@ export function buildBauSlot(
   const spec = BAU_PROBE_SPECS[slotId];
   if (!spec) return null;
 
-  const model = spec.build(sys.kit, daylight, anims, tier, age);
+  const model = spec.build(sys.kit, daylight, anims, tier, age, fill);
   if (spec.flipFront !== false) model.rotation.y = Math.PI;
   const inner = new THREE.Group();
   inner.add(model);
 
-  const goods = fill !== undefined && fillKind && FILL_EXTENT[fillKind] ? buildFillGoods(fillKind, fill) : null;
-  const share = goods ? 0.72 : 1;
+  const goods = !spec.ownStock && fill !== undefined && fillKind && FILL_EXTENT[fillKind] ? buildFillGoods(fillKind, fill) : null;
+  // Lager mit eigener Ware sind klein gebaut: ganz auf den Platz gezogen wären Balken und Fackeln gröber als bei den Nachbarn
+  const share = goods ? 0.72 : spec.ownStock ? 0.86 : 1;
 
   let targetR = size * levelScale(level);
   let buildingScale = 1;

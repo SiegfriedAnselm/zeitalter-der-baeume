@@ -150,7 +150,11 @@ export function weaponRack(t: UrzeitBuilder, W: number, seed: number, arms: stri
   }
   t.log(v3(-W - 0.18, H - 0.02, 0.05), v3(W + 0.18, H - 0.02, 0.05), 0.036, 0.034, { mat: m.wood, tint: peeled(seed + 7), seed: seed + 7, seg: 10, rings: 8, bend: 0.012 });
   t.log(v3(-W - 0.1, 0.3, 0.31), v3(W + 0.1, 0.3, 0.31), 0.03, 0.028, { tint: bark(seed + 8), seed: seed + 8, seg: 9 });
-  [...arms].forEach((k, i) => {
+  rackArms(t, W, seed, arms);
+}
+/** Nur die Waffen eines Gestells; `count` = wie viele der Plätze belegt sind. */
+export function rackArms(t: UrzeitBuilder, W: number, seed: number, arms: string, count = arms.length) {
+  [...arms].slice(0, count).forEach((k, i) => {
     const x = lerp(-W + 0.14, W - 0.14, arms.length > 1 ? i / (arms.length - 1) : 0.5), s = seed + 20 + i * 5, j = (hash01(s) - 0.5) * 0.08;
     if (k === 's') spear(t, v3(x, 0.01, 0.5), v3(x + j, 1.62 + hash01(s) * 0.2, -0.02), s, i % 2 === 0);
     else club(t, v3(x + j, 1.24, 0.06), v3(x, 0.24, 0.4), k === 'a' ? 1 : k === 'h' ? 2 : 0, s);
