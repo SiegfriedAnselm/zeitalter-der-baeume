@@ -7,7 +7,7 @@ import { hash01 } from './kit';
 import { jung, pot } from './jungstein';
 import { PAINT_WHITE, SUN, TEAL } from './krieger';
 import { foliage, LEAF, type Lobe } from './natur';
-import { pol, range, shade, TAU, v3, type V } from './teile';
+import { frame, pol, range, shade, TAU, v3, type V } from './teile';
 import { bark, BONE, OCHRE, ROPE, stroke, type UrzeitBuilder } from './urzeit';
 
 interface TreeStage {
@@ -24,7 +24,11 @@ interface TreeStage {
   /** Farbringe am Stamm: Unterkante, Höhe, Farbe. */
   bands: Array<[y: number, h: number, color: number]>;
   /** Wurzeln, die aus dem Haus in den Hof laufen: Richtung, Austritt an der Wand, Ende, Dicke. */
-  roots?: Array<{ a: number; from: number; y: number; to: number; r: number }>;
+  roots?: Array<{ a: number; from: number; y: number; to: number; r: number; /** Boden, auf dem die Wurzel ausläuft (Hof im Haus liegt höher). */ base?: number }>;
+  /** Metallringe um den Stamm: Unterkante und Höhe. */
+  rings?: Array<[y: number, h: number]>;
+  /** Große Blätter der Fernfassung. */
+  farLeaves?: number;
 }
 
 const STAGES: Record<number, TreeStage> = {
@@ -38,10 +42,20 @@ const STAGES: Record<number, TreeStage> = {
     bands: [[9.0, 0.17, OCHRE], [9.17, 0.5, PAINT_WHITE], [9.67, 0.17, OCHRE]],
     roots: [{ a: 0.74, from: 4.3, y: 1.0, to: 7.7, r: 0.34 }, { a: -0.7, from: 4.3, y: 1.2, to: 7.9, r: 0.38 }, { a: 2.46, from: 4.3, y: 1.1, to: 7.6, r: 0.36 }, { a: -2.5, from: 4.3, y: 0.9, to: 7.5, r: 0.32 }],
   },
+  3: {
+    foot: 0.6, fork: v3(0.18, 11.9, -0.09), trunk: [1.46, 1.0], top: [16.85, 2.2], ring: { out: 4.35, y: 14.5, dy: 1.9, r: 1.85, jitter: [0.7, 0.5] },
+    inner: { n: 6, out: 2.35, y: 16.0, r: 1.5 }, limb: [0.48, 0.15], leaves: [7200, 0.54], farLeaves: 900,
+    bands: [[7.2, 0.2, OCHRE], [7.4, 0.62, PAINT_WHITE], [8.02, 0.2, OCHRE], [9.6, 0.34, 0x4a869e]],
+    rings: [[2.3, 0.3], [6.55, 0.34], [8.75, 0.3], [10.6, 0.4]],
+    roots: [
+      ...[0.55, 1.5, 2.55, 3.6, 4.7, 5.75].map((a, i) => ({ a, from: 1.7, y: 1.5 + (i % 3) * 0.2, to: 3.0 + (i % 2) * 0.35, r: 0.4, base: 0.6 })),
+      { a: 0.66, from: 8.75, y: 0.62, to: 10.5, r: 0.36 }, { a: -0.64, from: 8.65, y: 0.7, to: 10.6, r: 0.4 },
+    ],
+  },
 };
 
 /** Der Ahnenbaum in der Größe von Stufe `stage`; Ursprung = Hausmitte am Boden. */
-export function ancestorTree(t: UrzeitBuilder, stage: number) {
+export function ancestorTree(t: UrzeitBuilder, stage: number, metal: THREE.Material = t.m.stone) {
   const { m, hi } = t, S = STAGES[stage], { fork, foot, ring, bands } = S, x = jung(t), e = 0.005;
   t.log(v3(0, foot, 0), fork, S.trunk[0], S.trunk[1], {
     tint: shade(0xc8a07a, 3), seed: 310, seg: stage > 1 ? 24 : 16, rings: 14, bend: 0.06, knots: 3,
@@ -54,8 +68,16 @@ export function ancestorTree(t: UrzeitBuilder, stage: number) {
   t.log(fork.clone().add(v3(0, -0.2, 0)), v3(0, S.top[0] + 0.05, 0), S.limb[0] * 1.2, S.limb[1] * 1.15, { tint: bark(360), seed: 360, seg: 8, rings: 4, bend: 0.1 });
   const q = S.inner;
   if (q) for (let i = 0; i < q.n; i++) lobes.push({ p: pol((i / q.n) * TAU + 1.1, q.out + hash01(i + 345) * 0.3, q.y + (hash01(i + 346) - 0.5) * 0.7), r: q.r + hash01(i + 347) * 0.25 });
-  foliage(t, lobes, S.leaves[0], S.leaves[1], LEAF, 370, stage > 1 ? 640 : 0);
-  S.roots?.forEach((r, i) => root(t, r, 420 + i * 9));
+  foliage(t, lobes, S.leaves[0], S.leaves[1], LEAF, 370, S.farLeaves ?? (stage > 1 ? 640 : 0));
+  S.roots?.forEach((r, i) => t.b.within(frame(v3(0, r.base ?? 0, 0)), () => root(t, r, 420 + i * 9)));
+  for (const [y, h] of S.rings ?? []) {
+    // Getriebenes Bronzeband mit Wülsten und Nieten
+    const k = (y - foot) / (fork.y - foot), R = (S.trunk[0] + (S.trunk[1] - S.trunk[0]) * k) * 1.13, C = fork.clone().multiplyScalar(k).setY(y), bronze = new THREE.Color(0xe0a860);
+    t.b.within(frame(C), () => {
+      t.b.lathe(metal, [[R - 0.12, 0], [R + 0.05, 0], [R + 0.08, 0.04], [R + 0.03, 0.08], [R + 0.03, h - 0.08], [R + 0.08, h - 0.04], [R + 0.05, h], [R - 0.12, h]], 40, () => bronze);
+      if (hi) for (let i = 0; i < 18; i++) t.b.blob(metal, pol((i / 18) * TAU, R + 0.035, h / 2), 0.05, 0.05, 0.05, new THREE.Color(0xf0c070), i, 1, 0, 7, 4);
+    });
+  }
   if (!hi) return;
   // Gaben an den Ästen: Knochen, Muscheln und Stoffstreifen, ab der Jungsteinzeit auch kleine bemalte Gefäße
   const k = stage > 1 ? 1.35 : 1;
@@ -63,6 +85,7 @@ export function ancestorTree(t: UrzeitBuilder, stage: number) {
     const L = lobes[1 + (i % 7)], a = Math.atan2(L.p.x, L.p.z) + (hash01(i + 380) - 0.5) * 0.7, p = pol(a, (1.5 + hash01(i + 390) * 0.9) * (ring.out / 1.95), L.p.y - L.r * 0.72), len = (0.3 + hash01(i + 400) * 0.45) * k, end = p.clone().add(v3(0, -len, 0));
     t.tube(m.rope, [p, end], 0.009 * k, v3(1, 0, 0), shade(ROPE, i), { sides: 3 });
     if (stage > 1 && i % 6 === 1) pot(x, i % 12 === 1 ? 'jar' : 'kumpf', (['cream', 'red', 'wave'] as const)[i % 3], end.clone().add(v3(0, -0.24, 0)), 0.26, 410 + i);
+    else if (stage > 2 && i % 3 === 0) t.b.within(frame(end, i, Math.PI / 2), () => t.b.lathe(metal, [[0.001, -0.012], [0.17, -0.012], [0.18, 0], [0.15, 0.016], [0.06, 0.012], [0.05, 0.035], [0.001, 0.04]], 14, () => new THREE.Color(0xf0bc68)));
     else if (i % 2) t.b.blob(m.stone, end.clone().add(v3(0, -0.05, 0)), 0.045 * k, 0.06 * k, 0.045 * k, shade(i % 3 ? BONE : SUN, i, 0.08), i, 1, 0.05, 8, 6);
     else for (const s of [-1, 1]) t.blade(m.hide, end, v3(s * 0.12, -1, 0).normalize(), 0.42 * k, 0.07 * k, v3(0.4, 0.2, 1), new THREE.Color([OCHRE, PAINT_WHITE, TEAL][i % 3]), 1, 1);
   }
