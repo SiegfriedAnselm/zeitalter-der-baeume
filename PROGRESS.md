@@ -2110,3 +2110,14 @@ Bisher von Gemini gebaut (Claude hat geprüft), wird ersetzt; Vergleichsbilder `
 4. Gehen am Priesterhaus die Tempeltüren auf, wenn das Altarfeuer auflodert, und danach wieder zu?
 5. Wehen am Pilgerweg die Bänder in der Eiche, und schlagen die Ketten an den Kessel?
 6. Ruckelt es, wenn du nah an das Hauptgebäude heranzoomst?
+
+- **Bildung und Kultur der Eisenzeit ✅ (0.14.46, Gruppe 4.2):** `k_university` (`lyzeum.ts`), `s_theater` (`theater.ts`), `s_schools` (`volksbildung.ts`), `s_festivals` (`festplatz.ts`), `s_artists` (`bildhauer.ts`), alle in `src/map3d/bau/`. Vom Spieler freigegeben (23.12.). Gemeinsame Teile in `kultur.ts`. Nah 58k bis 148k, fern 5k bis 13k Dreiecke. Offen: Menschen erst mit Phase 6.9; auf einem echten Handy nicht gemessen; Sim nicht gelaufen, weil nur die Karte geändert wurde.
+
+### Bitte auf dem Handy testen (Bildung und Kultur, ab der Eisenzeit sichtbar)
+1. „Neu (Probe)“: Passen die fünf Gebäude in der Größe zu den Nachbarn?
+2. Dreht sich am Lyzeum das Himmelsmodell, und läuft das Wasser am Rad ab?
+3. Wechseln im Theater Meer, Sonnenwagen und Masken, und drehen sich die Kulissen mit?
+4. Verstummen in der Volksbildung die Vögel, wenn die Eule sich umdreht?
+5. Heben und senken sich auf dem Festplatz die Pferde, während das Karussell fährt?
+6. Sinkt beim Bildhauer die Säge langsam in den Block und hebt sich danach wieder?
+7. Ruckelt es, wenn du nah an Theater oder Lyzeum heranzoomst?

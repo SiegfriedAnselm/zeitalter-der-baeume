@@ -12,6 +12,17 @@ export interface ChangelogEntry {
 
 export const changelog: ChangelogEntry[] = [
   {
+    version: '0.14.46',
+    date: '23.12.2026',
+    title: 'Bildung und Feste',
+    points: [
+      'Neu gebaut sind Lyzeum, Theater, Volksbildung, Festplatz und Bildhauer der Eisenzeit.',
+      'Am Lyzeum dreht ein Wasserrad das Modell des Himmels. Im Theater wechseln Meer, Sonnenwagen und Masken auf der Bühne.',
+      'In der Volksbildung verstummen die Bronzevögel, sobald die Eule hinsieht. Auf dem Festplatz treibt Dampf ein Karussell an. Beim Bildhauer sägt Wasserkraft den Marmor.',
+      'Du siehst alles ab der Eisenzeit, wenn in den Einstellungen „Gebäude auf der Karte“ auf „Neu (Probe)“ steht. Dein Spielstand bleibt erhalten.',
+    ],
+  },
+  {
     version: '0.14.45',
     date: '22.12.2026',
     title: 'Glaube und Säulenhof',
