@@ -121,6 +121,8 @@ export function pastureGate(t: UrzeitBuilder, m: BronzeMaterials, p: V, q: V, h:
 // ── Offener Stall ───────────────────────────────────
 
 export interface ShedStyle {
+  /** Lehmboden statt Einstreu, für Werkstätten mit Feuer. */
+  earth?: boolean;
   ridge: number; roof: 'tile' | 'straw'; seed: number;
   /** Zahl der offenen Buchten vorn. */
   bays: number;
@@ -146,9 +148,12 @@ export function openShed(t: UrzeitBuilder, m: BronzeMaterials, x: Ctx, H: Body, 
   b.block(m.wood, cx, H.top + 0.1, H.z1 - 0.08, W + 0.2, 0.22, 0.28, shade(WOOD, 3), 'x', 0.08);
   const n = b.far ? 5 : Math.round(W / 0.75);
   for (let i = 0; i < n; i++) b.block(m.stone, lerp(H.x0, H.x1, (i + 0.5) / n), 0.04, H.z1 + 0.04, W / n - 0.014, 0.12, 0.4, pick(STONE_TONES, i + st.seed), 'x', 0.12);
-  // Einstreu
+  // Einstreu oder gestampfter Lehm
+  if (st.earth) b.quad(m.stone, v3(H.x0 + 0.1, 0.09, H.z1), v3(H.x1 - 0.1, 0.09, H.z1), v3(H.x1 - 0.1, 0.09, H.z0 + 0.1), v3(H.x0 + 0.1, 0.09, H.z0 + 0.1), shade(0xc79f74, st.seed, 0.04));
+  else {
   b.grid(t.m.straw, range(H.x0 + 0.1, H.x1 - 0.1, hi ? Math.round(W * 4) : 5), range(-H.z1 + 0.1, -H.z0 - 0.1, hi ? 9 : 1), (px, nz) => ({ p: v3(px, 0.06 + 0.13 * soft(px * 2 + 30, nz * 2 + 30, 711) * smoothstep(nz, -H.z1 + 0.1, -H.z1 + 0.7), -nz), uv: [px, nz], c: shade(0xe6c27a, Math.floor(px * 4) + Math.floor(nz * 3) * 7, 0.1) }));
   litter(t, x, Math.round(W * 26), (i) => v3(lerp(H.x0 + 0.25, H.x1 - 0.25, hash01(st.seed + i * 3)), 0.12, lerp(H.z0 + 0.35, H.z1 - 0.1, hash01(st.seed + i * 3 + 1))), st.seed + 50, 0.36);
+  }
   // Dach
   b.quad(m.wood, v3(H.x1, H.top + 0.06, H.z1), v3(H.x0, H.top + 0.06, H.z1), v3(H.x0, H.top + 0.06, H.z0), v3(H.x1, H.top + 0.06, H.z0), shade(WOOD_DARK, 4).multiplyScalar(0.75), 0.9);
   const eave = H.top + 0.2;
