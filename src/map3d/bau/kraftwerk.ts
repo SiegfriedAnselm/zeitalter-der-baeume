@@ -276,6 +276,7 @@ function cyl(b: PartBin, mat: THREE.Material, p: V, q: V, r0: number, c: THREE.C
 }
 function disc(b: PartBin, mat: THREE.Material, r: number, y: number, seg: number, c: THREE.Color, down = false, s = 1) {
   const n = v3(0, down ? -1 : 1, 0);
+  if (b.far) { if (down) return; seg = Math.max(4, Math.ceil(seg / 3)); } // gleiche Teilung wie `lathe`
   for (let i = 0; i < seg; i++) {
     const p = pol((i / seg) * TAU, r, y), q = pol(((i + 1) / seg) * TAU, r, y);
     for (const k of down ? [v3(0, y, 0), q, p] : [v3(0, y, 0), p, q]) b.vertex(mat, k, n, k.x, k.z, c, s);
@@ -288,13 +289,14 @@ function pipe(b: PartBin, mat: THREE.Material, pts: V[], r: number, c: THREE.Col
   for (let i = 1; i < pts.length - 1; i++) {
     const p = pts[i], l = pts[i - 1].clone().sub(p), n = pts[i + 1].clone().sub(p), k = Math.min(bend, l.length() * 0.48, n.length() * 0.48);
     const a = p.clone().addScaledVector(l.normalize(), k), d = p.clone().addScaledVector(n.normalize(), k);
-    for (let j = 0; j <= 6; j++) {
-      const t = j / 6;
+    const J = b.far ? 2 : 6;
+    for (let j = 0; j <= J; j++) {
+      const t = j / J;
       path.push(a.clone().multiplyScalar((1 - t) * (1 - t)).addScaledVector(p, 2 * t * (1 - t)).addScaledVector(d, t * t));
     }
   }
   path.push(pts[pts.length - 1].clone());
-  const seg = b.far ? 6 : o.seg ?? 12, tan = path.map((_, i) => path[Math.min(path.length - 1, i + 1)].clone().sub(path[Math.max(0, i - 1)]).normalize());
+  const seg = b.far ? 5 : o.seg ?? 12, tan = path.map((_, i) => path[Math.min(path.length - 1, i + 1)].clone().sub(path[Math.max(0, i - 1)]).normalize());
   let side = Math.abs(tan[0].y) > 0.9 ? v3(1, 0, 0) : UP.clone();
   let run = 0;
   const rings = path.map((p, i) => {
@@ -346,7 +348,7 @@ function ladder(b: PartBin, m: PlantMaterials, y0: number, y1: number, cage = tr
 interface Hole { x: number; y: number; w: number; h: number }
 /** Wand in der Ebene z = 0 (Außenseite +z), 0..w × 0..h, mit echten Öffnungen und Laibungen; unten und unter der Kante leicht verwittert. */
 function wall(b: PartBin, mat: THREE.Material, w: number, h: number, holes: Hole[], c: THREE.Color | ((y: number) => THREE.Color), o: { depth?: number; tile?: number; u0?: number; dirt?: number; step?: number; seams?: number[] } = {}) {
-  const t = o.tile ?? 1, st = b.far ? 2.5 : o.step ?? 0.75, dirt = o.dirt ?? 1, seams = o.seams ?? [];
+  const t = o.tile ?? 1, st = b.far ? 5 : o.step ?? 0.75, dirt = o.dirt ?? 1, seams = o.seams ?? [];
   const xs = withEdges(range(0, w, Math.ceil(w / st)), holes.flatMap((q) => [q.x, q.x + q.w]));
   const ys = withEdges(range(0, h, Math.ceil(h / st)), [...holes.flatMap((q) => [q.y, q.y + q.h]), ...seams.flatMap((s) => [s - 0.002, s + 0.002])]);
   const col = typeof c === 'function' ? c : () => c;
@@ -373,14 +375,15 @@ function windowGrid(b: PartBin, m: PlantMaterials, q: Hole, cols: number, rows: 
     const a = x + (w * i) / cols, d = x + (w * (i + 1)) / cols, e = y + (h * j) / rows, f = y + (h * (j + 1)) / rows, k = 0.86 + hash01(i * 7.1 + j * 3.3 + x * 5 + y) * 0.28;
     b.quad(glass, v3(a, e, z), v3(d, e, z), v3(d, f, z), v3(a, f, z), new THREE.Color(k, k, k));
   }
-  for (let i = 0; i <= cols; i++) { const cx = clamp(x + (w * i) / cols, x + bar / 2, x + w - bar / 2); box(b, m.paint, cx - bar / 2, y, z - 0.04, cx + bar / 2, y + h, z + 0.05, c, { faces: 'fblr' }); }
-  for (let j = 0; j <= rows; j++) { const cy = clamp(y + (h * j) / rows, y + bar / 2, y + h - bar / 2); box(b, m.paint, x, cy - bar / 2, z - 0.035, x + w, cy + bar / 2, z + 0.04, c, { faces: 'fbtd' }); }
+  for (let i = 0; i <= cols; i++) { const cx = clamp(x + (w * i) / cols, x + bar / 2, x + w - bar / 2); box(b, m.paint, cx - bar / 2, y, z - 0.04, cx + bar / 2, y + h, z + 0.05, c, { faces: b.far ? 'f' : 'fblr' }); }
+  for (let j = 0; j <= rows; j++) { const cy = clamp(y + (h * j) / rows, y + bar / 2, y + h - bar / 2); box(b, m.paint, x, cy - bar / 2, z - 0.035, x + w, cy + bar / 2, z + 0.04, c, { faces: b.far ? 'f' : 'fbtd' }); }
 }
 
 /** Stahltür mit Rahmen, Drücker und Bänder. */
 function door(b: PartBin, m: PlantMaterials, x: number, y: number, w: number, h: number, color: number, z = 0) {
-  box(b, m.paint, x - 0.05, y, z - 0.02, x + w + 0.05, y + h + 0.05, z + 0.04, tint(WHITE));
-  box(b, m.paint, x, y + 0.02, z, x + w, y + h, z + 0.065, tint(color), { sh: [0.85, 1] });
+  box(b, m.paint, x - 0.05, y, z - 0.02, x + w + 0.05, y + h + 0.05, z + 0.04, tint(WHITE), { faces: b.far ? 'f' : 'fblrt' });
+  box(b, m.paint, x, y + 0.02, z, x + w, y + h, z + 0.065, tint(color), { faces: b.far ? 'f' : 'fblrt', sh: [0.85, 1] });
+  if (b.far) return;
   box(b, m.paint, x + w - 0.14, y + h * 0.47, z + 0.06, x + w - 0.05, y + h * 0.5, z + 0.11, tint(STEEL));
   box(b, m.pane, x + w * 0.3, y + h * 0.62, z + 0.06, x + w * 0.7, y + h * 0.86, z + 0.07, tint(0xffffff));
 }
@@ -390,7 +393,7 @@ function louvre(b: PartBin, m: PlantMaterials, x: number, y: number, w: number, 
   box(b, m.paint, x, y, 0, x + w, y + h, 0.02, tint(0x3a4a50));
   const n = b.far ? 0 : Math.round(h / 0.11), c = tint(color);
   for (let i = 0; i < n; i++) { const e = y + (h * (i + 0.2)) / n; b.quad(m.paint, v3(x, e, 0.09), v3(x + w, e, 0.09), v3(x + w, e + 0.075, 0.02), v3(x, e + 0.075, 0.02), c); }
-  for (const [x0, x1, y0, y1] of [[x - 0.05, x, y - 0.05, y + h + 0.05], [x + w, x + w + 0.05, y - 0.05, y + h + 0.05], [x, x + w, y - 0.05, y], [x, x + w, y + h, y + h + 0.05]]) box(b, m.paint, x0, y0, 0, x1, y1, 0.11, c, { faces: 'fblrtd' });
+  for (const [x0, x1, y0, y1] of [[x - 0.05, x, y - 0.05, y + h + 0.05], [x + w, x + w + 0.05, y - 0.05, y + h + 0.05], [x, x + w, y - 0.05, y], [x, x + w, y + h, y + h + 0.05]]) box(b, m.paint, x0, y0, 0, x1, y1, 0.11, c, { faces: b.far ? 'f' : 'fblrtd' });
 }
 
 /** Blitz-Zeichen (flacher Körper) in der Ebene z = 0. */
@@ -415,6 +418,7 @@ function slab(b: PartBin, mat: THREE.Material, pts: THREE.Vector2[], y1: number,
 
 /** Gittermast mit vier Stielen und Kreuzverband. */
 function lattice3(b: PartBin, m: PlantMaterials, at: V, h: number, w0: number, w1: number, n: number, color = STEEL, t = 0.06) {
+  if (b.far) n = Math.ceil(n / 2);
   const c = tint(color), P = (k: number, s: number) => { const w = lerp(w0, w1, k) / 2, q = [[-1, -1], [1, -1], [1, 1], [-1, 1]][s % 4]; return v3(at.x + q[0] * w, at.y + k * h, at.z + q[1] * w); };
   for (let s = 0; s < 4; s++) {
     b.beam(m.paint, P(0, s), P(1, s), t, t, c, { bevel: 0 });
@@ -482,7 +486,7 @@ function tuft(b: PartBin, m: PlantMaterials, x: number, z: number, size: number,
 
 /** Laubmasse aus einzelnen Blättern um einen dunkleren Kern. */
 function foliage(b: PartBin, m: PlantMaterials, c: V, sx: number, sy: number, sz: number, n: number, leaf: number, seed: number, tones: number[], sq = 1) {
-  if (b.far) { n = Math.round(n / 7); leaf *= 2.6; }
+  if (b.far) { n = Math.round(n / 16); leaf *= 3.4; }
   b.blob(m.leaf, c, sx * 0.86, sy * 0.86, sz * 0.86, tint(tones[0], 0.55), seed, sq, 0.1, 10, 6);
   const pw = (x: number) => Math.sign(x) * Math.pow(Math.abs(x), sq);
   for (let i = 0; i < n; i++) {
@@ -492,6 +496,7 @@ function foliage(b: PartBin, m: PlantMaterials, c: V, sx: number, sy: number, sz
     e1.addScaledVector(d, 0.4).normalize().multiplyScalar(leaf); e2.multiplyScalar(leaf * 0.55);
     const col = shade(tones[Math.floor(hash01(seed + i * 7) * tones.length)], seed + i, 0.14), nn = d.clone().add(v3(0, 0.25, 0)).normalize(), s = 0.72 + 0.38 * smoothstep(d.y, -0.8, 0.7);
     const A = p.clone().sub(e1), B = p.clone().add(e2), C = p.clone().add(e1), D = p.clone().sub(e2);
+    if (b.far) for (const q of [A, B, C, D]) q.y = Math.max(q.y, c.y - sy); // große Blätter nicht in den Boden
     for (const q of [A, B, C, A, C, D]) b.vertex(m.leaf, q, nn, 0, 0, col, s);
   }
 }
@@ -501,26 +506,33 @@ function tree(b: PartBin, m: PlantMaterials, x: number, z: number, h: number, se
   const T = [0x5f9a3c, 0x78b04a, 0x8fc25a, 0x6aa645];
   for (let i = 0; i < 5; i++) {
     const a = i * 1.3 + seed, r = i ? h * 0.15 : 0, s = h * (i ? 0.19 : 0.25), q = v3(x + Math.sin(a) * r, h * (i ? 0.58 + 0.1 * (i % 3) : 0.74), z + Math.cos(a) * r);
-    if (i) b.beam(m.grain, top.clone().add(v3(0, -h * 0.12, 0)), q, 0.06, 0.06, tint(0x8a6c50), { bevel: 0, ends: false });
-    foliage(b, m, q, s, s * 0.86, s, 130, h * 0.036, seed * 31 + i * 200, T);
+    if (i && !b.far) b.beam(m.grain, top.clone().add(v3(0, -h * 0.12, 0)), q, 0.06, 0.06, tint(0x8a6c50), { bevel: 0, ends: false });
+    foliage(b, m, q, s, s * 0.86, s, 105, h * 0.04, seed * 31 + i * 200, T);
   }
 }
 
 // ── Maße ────────────────────────────────────────────
-/** Oberkante der Betonplatten; Außenradius des ganzen Geländes. */
+/** Oberkante der Betonplatten; Außenradius des ganzen Geländes (Mitte bei z = CZ). */
 const G = 0.08;
-const R_OUT = 13.5;
-const HALL = { x0: -6.6, x1: 6.6, z0: 0.2, z1: 5.2, h: 5.2, bay: 2.2 };
+const R_OUT = 20.9;
+const CZ = -2.5;
+const HALL = { x0: -11, x1: 11, z0: 0.2, z1: 5.2, h: 5.2, bay: 2.2, n: 10, gate: 6 };
 const BOILER = { x0: 0.6, x1: 6.4, z0: -4.9, z1: -0.1, h: 9.6 };
-const OFFICE = { x0: -6.9, x1: -2.35, z0: 5.35, z1: 8.3, h: 3.3 };
+/** Versatz des zweiten Kesselhauses mit Filter. */
+const BLOCK2 = -8.4;
+const OFFICE = { x0: -10.9, x1: -6.35, z0: 5.35, z1: 8.3, h: 3.3 };
 const CHIMNEY = { x: 9.35, z: -6.3, h: 19 };
-const TOWERS = [{ x: -7.0, z: -5.9, s: 1 }, { x: -0.4, z: -8.7, s: 0.97 }];
-const YARD = { x0: 7.95, x1: 11.45, z0: -3.6, z1: 4.4 };
+/** Kühltürme: `s` weitet den Grundriss, die Höhe bleibt. */
+const TOWERS = [{ x: -12.2, z: -8.4, s: 1.24 }, { x: -6.2, z: -15.6, s: 1.24 }, { x: 3.0, z: -16.2, s: 1.24 }];
+const YARD = { x0: 7.95, x1: 12.3, z0: -3.6, z1: 6.6 };
+/** Die Schaltanlage steht rechts neben der Halle. */
+const YARD_DX = 4.4;
+const HEAP = { x: -14.9, z: 0.9, rx: 2.35, rz: 3.1 };
 const TOWER_H = 11.5;
 const LIP = 1.25;
 const towerR = (y: number) => 1.85 * Math.sqrt(1 + Math.pow((y - 8.8) / 5.95, 2));
 /** Umriss der befestigten Fläche (abgerundetes Quadrat). */
-const rimR = (a: number) => 12.1 / Math.pow(Math.pow(Math.abs(Math.sin(a)), 2.6) + Math.pow(Math.abs(Math.cos(a)), 2.6), 1 / 2.6);
+const rimR = (a: number) => 18.8 / Math.pow(Math.pow(Math.abs(Math.sin(a)), 2.6) + Math.pow(Math.abs(Math.cos(a)), 2.6), 1 / 2.6);
 
 // ── Gelände ─────────────────────────────────────────
 
@@ -530,8 +542,8 @@ function fit(pts: Array<[number, number]>, inset = 0.25): THREE.Vector2[] {
   pts.forEach((p, i) => {
     const q = pts[(i + 1) % pts.length], n = Math.max(1, Math.ceil(Math.hypot(q[0] - p[0], q[1] - p[1]) / 0.5));
     for (let k = 0; k < n; k++) {
-      const x = lerp(p[0], q[0], k / n), z = lerp(p[1], q[1], k / n), r = Math.hypot(x, z), R = rimR(Math.atan2(x, z)) - inset, f = r > R ? R / r : 1;
-      const v = new THREE.Vector2(x * f, z * f), l = out[out.length - 1];
+      const x = lerp(p[0], q[0], k / n), z = lerp(p[1], q[1], k / n), r = Math.hypot(x, z - CZ), R = rimR(Math.atan2(x, z - CZ)) - inset, f = r > R ? R / r : 1;
+      const v = new THREE.Vector2(x * f, CZ + (z - CZ) * f), l = out[out.length - 1];
       if (!l || l.distanceTo(v) > 0.02) out.push(v);
     }
   });
@@ -544,53 +556,58 @@ const inPoly = (p: THREE.Vector2[], x: number, z: number) => {
 };
 
 const LAWNS: Array<Array<[number, number]>> = [
-  [[5.75, 6.35], [13, 6.35], [13, 13], [5.75, 13]],
-  [[-12, 11.35], [1.0, 11.35], [1.0, 14], [-12, 14]],
-  [[-12.5, -2.2], [-10.9, -2.2], [-10.9, -9], [-7, -10.4], [-4.2, -9.8], [-4.2, -14], [-13, -14]],
-  [[3.6, -8.7], [7.4, -8.7], [7.4, -8.2], [11.5, -8.2], [11.5, -14], [3.0, -14]],
+  [[12.35, 7.1], [20, 7.1], [20, 11.8], [15.3, 11.8], [15.3, 8.6], [12.35, 8.6]],
+  [[8.1, 13.75], [17, 13.75], [17, 21], [8.1, 21]],
+  [[-17, 13.75], [1.0, 13.75], [1.0, 21], [-17, 21]],
+  [[-20, -12.6], [-12.4, -13.3], [-11.1, -15], [-11.1, -23], [-21, -23]],
+  [[7.9, -16.6], [21, -16.6], [21, -24], [7.9, -24]],
+  [[-2.7, -18.6], [-0.5, -18.6], [-0.5, -24], [-2.7, -24]],
+  [[-21, -3.0], [-17.0, -3.0], [-17.0, -6.6], [-21, -6.6]],
 ];
 
 function buildGround(b: PartBin, m: PlantMaterials) {
   // Ausfransender Erd- und Kiesrand rund um das Gelände
   const A = tint(0xbca67e), B = tint(0x94815c), C = tint(0xd6c8a6);
-  b.grid(m.soil, range(0, TAU, b.far ? 48 : 96), range(0, 1, b.far ? 3 : 8), (a, t) => {
-    const R0 = rimR(a) - 0.4, r = lerp(R0, R_OUT, t), x = Math.sin(a) * r, z = Math.cos(a) * r;
+  b.grid(m.soil, range(0, TAU, b.far ? 48 : 120), range(0, 1, b.far ? 3 : 8), (a, t) => {
+    const R0 = rimR(a) - 0.4, r = lerp(R0, R_OUT, t), x = Math.sin(a) * r, z = CZ + Math.cos(a) * r;
     const n1 = soft(x * 0.8 + 20, z * 0.8 + 20, 82), n2 = soft(x * 2.6 + 30, z * 2.6 + 30, 83);
     return { p: v3(x, 0.025, z), uv: [x / 1.5, z / 1.5], c: A.clone().lerp(B, n1 * 0.8).lerp(C, n2 * 0.4), s: 0.95, a: smoothstep(R_OUT - 0.1 - r + (n2 - 0.6) * 0.7, 0, 0.55) };
   }, { closed: true, flip: true });
 
   // Betonplatten: ein Umriss, Fugen aus der Textur, Flecken aus Vertex-Farben
   const N = b.far ? 48 : 72, stain = (x: number, z: number) => {
-    const coal = Math.exp(-(Math.pow(x + 9.4, 2) + Math.pow(z - 2.2, 2)) / 7), n = soft(x * 0.7 + 40, z * 0.7 + 40, 84);
-    const near = Math.max(0, 1 - Math.max(Math.abs(x) - 6.6, Math.abs(z - 2.7) - 2.5, 0) / 0.8);
+    const coal = Math.exp(-(Math.pow(x - HEAP.x, 2) + Math.pow(z - HEAP.z - 0.8, 2)) / 12), n = soft(x * 0.7 + 40, z * 0.7 + 40, 84);
+    const near = Math.max(0, 1 - Math.max(Math.abs(x) - 11, Math.abs(z - 2.7) - 2.5, 0) / 0.8);
     return (0.92 + n * 0.12) * (1 - coal * 0.42) * (1 - near * 0.12);
   };
   const slabC = tint(0xd9d2c2);
-  b.grid(m.shell, range(0, TAU, N), range(0, 1, b.far ? 5 : 26), (a, t) => {
-    const r = t * (rimR(a) - 0.12), x = Math.sin(a) * r, z = Math.cos(a) * r;
+  b.grid(m.shell, range(0, TAU, N), range(0, 1, b.far ? 4 : 26), (a, t) => {
+    const r = t * (rimR(a) - 0.12), x = Math.sin(a) * r, z = CZ + Math.cos(a) * r;
     return { p: v3(x, G, z), uv: [x / 3.6, z / 3.6], c: slabC, s: stain(x, z) };
   }, { closed: true, flip: true });
   // Randsteine
-  const kerbs = b.far ? 48 : 96;
+  const kerbs = b.far ? 48 : 130;
   for (let i = 0; i < kerbs; i++) {
-    const a = (i / kerbs) * TAU, e = ((i + 0.96) / kerbs) * TAU, p = pol(a, rimR(a) - 0.06, 0.06), q = pol(e, rimR(e) - 0.06, 0.06);
+    const a = (i / kerbs) * TAU, e = ((i + 0.96) / kerbs) * TAU, p = pol(a, rimR(a) - 0.06, 0.06).add(v3(0, 0, CZ)), q = pol(e, rimR(e) - 0.06, 0.06).add(v3(0, 0, CZ));
     b.beam(m.conc, p, q, 0.17, 0.16, shade(CONC, i, 0.07), { bevel: 0.12, up: UP, ends: !b.far });
   }
 
   // Asphalt: Zufahrt zum Tor und Weg zum Kohlelager
-  const road = fit([[1.45, 5.3], [5.25, 5.3], [5.25, 14], [1.45, 14], [1.45, 11.0], [-8.2, 11.0], [-11.5, 8.2], [-11.5, 6.4], [-8.6, 6.4], [-7.9, 8.75], [1.45, 8.75]], 0.0);
+  const road = fit([[1.45, 5.3], [5.25, 5.3], [5.25, 8.75], [6.3, 8.75], [6.3, 6.8], [12.0, 6.8], [12.0, 8.75], [15.0, 8.75], [15.0, 11.0], [5.25, 11.0], [5.25, 21], [1.45, 21], [1.45, 11.0], [-13.4, 11.0], [-17.5, 8.4], [-17.5, 4.9], [-11.6, 4.9], [-11.6, 8.75], [1.45, 8.75]], 0.0);
   slab(b, m.grain, road, G + 0.014, (x, z) => tint(ASPHALT, 0.92 + soft(x * 0.9 + 50, z * 0.9 + 50, 85) * 0.16), false, 0, 1.6);
   const mark = (x0: number, z0: number, x1: number, z1: number, c = WHITE) => box(b, m.paint, x0, G, z0, x1, G + 0.026, z1, tint(c, 0.95), { faces: 't' });
-  for (let z = 6.9; z < 12.2; z += 1.0) mark(3.31, z, 3.39, z + 0.55);
-  for (let x = -7.4; x < 0.8; x += 1.0) mark(x, 9.86, x + 0.55, 9.93);
-  for (const x of [1.58, 5.05]) mark(x, 5.5, x + 0.07, 11.95);
+  for (let z = 6.9; z < 15.8; z += 1.0) if (z < 11 || z > 13.5) mark(3.31, z, 3.39, z + 0.55);
+  for (let x = -12.8; x < 14.4; x += 1.0) if (x < 0.8 || x > 5.4) mark(x, 9.86, x + 0.55, 9.93);
+  for (const x of [1.58, 5.05]) { mark(x, 5.5, x + 0.07, 8.7); mark(x, 11.05, x + 0.07, 11.8); mark(x, 13.6, x + 0.07, 16.1); }
+  // Parkplatz
+  for (let i = 0; i < 6; i++) mark(6.36 + i * 1.11, 6.85, 6.42 + i * 1.11, 8.65);
   // Sperrfläche vor dem Tor, Zebrastreifen zur Schaltwarte
-  for (let i = 0; i < 9; i++) {
+  for (let i = 0; i < 9 && !b.far; i++) {
     const x = 1.8 + i * 0.36;
     b.quad(m.paint, v3(x, G + 0.028, 6.3), v3(x + 0.14, G + 0.028, 6.3), v3(x + 0.44, G + 0.028, 5.65), v3(x + 0.3, G + 0.028, 5.65), tint(YELLOW));
   }
   for (const [z0, z1] of [[5.58, 5.65], [6.3, 6.37]]) mark(1.75, z0, 5.0, z1, YELLOW);
-  for (let i = 0; i < 6; i++) mark(-3.35 + i * 0.3, 8.85, -3.2 + i * 0.3, 10.9);
+  for (let i = 0; i < 6; i++) mark(-8.35 + i * 0.3, 8.85, -8.2 + i * 0.3, 10.9);
 
   // Rasenflächen mit Einfassung
   const edge = tint(0xcfc8b8);
@@ -601,7 +618,7 @@ function buildGround(b: PartBin, m: PlantMaterials) {
       const q = P[(i + 1) % P.length];
       b.beam(m.conc, v3(p.x, G + 0.03, p.y), v3(q.x, G + 0.03, q.y), 0.09, 0.09, edge, { bevel: 0, ends: false });
     });
-    const xs = P.map((p) => p.x), zs = P.map((p) => p.y), x0 = Math.min(...xs), x1 = Math.max(...xs), z0 = Math.min(...zs), z1 = Math.max(...zs), n = Math.round((x1 - x0) * (z1 - z0) * 6);
+    const xs = P.map((p) => p.x), zs = P.map((p) => p.y), x0 = Math.min(...xs), x1 = Math.max(...xs), z0 = Math.min(...zs), z1 = Math.max(...zs), n = Math.round((x1 - x0) * (z1 - z0) * 4);
     for (let i = 0; i < n; i++) {
       const x = lerp(x0, x1, hash01(i * 3 + li * 997)), z = lerp(z0, z1, hash01(i * 3 + 1 + li * 997)), f = hash01(i * 3 + 2 + li * 997);
       if (inPoly(P, x, z)) tuft(b, m, x, z, 0.17 + f * 0.13, i * 11 + li * 77, f > 0.93 ? 0xf6f0e0 : f > 0.87 ? 0xf2c53a : f > 0.83 ? 0xe06a8a : undefined);
@@ -611,13 +628,18 @@ function buildGround(b: PartBin, m: PlantMaterials) {
 
 /** Kleinteile und Grün auf dem Gelände. */
 function buildSite(b: PartBin, m: PlantMaterials) {
-  for (const [x, z, h, s] of [[7.2, 8.1, 3.1, 1], [9.6, 7.5, 2.7, 2], [7.7, 10.2, 2.5, 3], [-9.6, -8.1, 2.9, 4], [8.6, -9.0, 2.6, 5], [-5.6, -11.2, 2.5, 7], [-11.3, -4.2, 2.3, 8]]) tree(b, m, x, z, h, s);
-  // Hecke vor der Zufahrt
-  for (let i = 0; i < 8; i++) foliage(b, m, v3(-6.0 + i * 0.86, G + 0.28, 11.72), 0.46, 0.3, 0.25, 90, 0.085, 400 + i * 131, [0x5c9440, 0x74aa4c, 0x86ba58], 0.6);
-  for (const [x, z, ry] of [[0.9, 8.3, 0], [5.6, 9.6, -Math.PI / 2], [-7.9, 11.5, Math.PI * 0.85], [7.3, -4.6, 0.4], [-10.9, -0.9, Math.PI / 2]]) lampPost(b, m, x, z, ry);
+  for (const [x, z, h, s] of [[16.4, 8.2, 3.0, 1], [16.2, 10.4, 2.6, 2], [13.6, 7.9, 2.4, 3], [10.2, 14.6, 2.6, 4], [-14.2, -14.4, 3.1, 5], [-12.4, -16.2, 2.6, 7], [-17.6, -4.8, 2.4, 8], [12.4, -17.4, 2.9, 9], [9.2, -18.0, 2.4, 10], [-1.6, -19.8, 2.5, 11], [-10.8, 14.5, 2.5, 12]]) tree(b, m, x, z, h, s);
+  // Hecke am Gleis
+  for (let i = 0; i < 9; i++) foliage(b, m, v3(-7.6 + i * 0.86, G + 0.28, 14.25), 0.46, 0.3, 0.25, 80, 0.085, 400 + i * 131, [0x5c9440, 0x74aa4c, 0x86ba58], 0.6);
+  for (const [x, z, ry] of [[0.9, 8.3, 0], [5.75, 11.5, Math.PI], [-11.9, 11.5, Math.PI], [-4.4, 11.5, Math.PI], [12.6, 11.5, Math.PI], [7.9, -8.6, 0.4], [-17.9, -1.0, Math.PI / 2], [-0.4, -10.8, 0]]) lampPost(b, m, x, z, ry);
+  buildRailway(b, m);
+  [[0xd13f2e, 0], [0xf4f2ea, 1], [0x3f86c4, 3], [0xf6bd2c, 4]].forEach(([c, i]) => car(b, m, v3(6.94 + i * 1.11, G + 0.014, 7.75), i % 2 ? 0 : Math.PI, c));
+  car(b, m, v3(-3.7, G, 7.3), Math.PI / 2 + 0.06, WHITE, true);
+  car(b, m, v3(10.4, G + 0.014, 9.35), -Math.PI / 2, 0x4fa574);
+  gatehouse(b, m);
   if (b.far) return;
   // Bank am Rasen
-  b.within(frame(v3(6.2, G, 7.4), Math.PI / 2), () => {
+  b.within(frame(v3(13.2, G, 8.15), Math.PI), () => {
     for (const s of [-1, 1]) { box(b, m.conc, s * 0.5 - 0.05, 0, -0.17, s * 0.5 + 0.05, 0.3, 0.17, tint(CONC)); b.beam(m.paint, v3(s * 0.5, 0.3, -0.16), v3(s * 0.5, 0.66, -0.25), 0.05, 0.04, tint(STEEL)); }
     for (let i = 0; i < 4; i++) b.block(m.grain, 0, 0.33, -0.13 + i * 0.09, 1.3, 0.035, 0.075, shade(0xc89a64, i, 0.1), 'x');
     for (let i = 0; i < 2; i++) b.block(m.grain, 0, 0.48 + i * 0.13, -0.2 - i * 0.03, 1.3, 0.09, 0.03, shade(0xc89a64, i + 9, 0.1), 'x');
@@ -650,7 +672,113 @@ function buildSite(b: PartBin, m: PlantMaterials) {
     }
   });
   // Hydrant
-  b.within(frame(v3(-7.35, G, 6.6)), () => { b.lathe(m.paint, [[0.1, 0], [0.1, 0.04], [0.065, 0.06], [0.065, 0.42], [0.09, 0.44], [0.08, 0.52], [0.03, 0.58], [0.001, 0.59]], 12, () => tint(RED)); cyl(b, m.paint, v3(-0.13, 0.34, 0), v3(0.13, 0.34, 0), 0.04, tint(WHITE), { seg: 8 }); });
+  b.within(frame(v3(-5.75, G, 6.0)), () => { b.lathe(m.paint, [[0.1, 0], [0.1, 0.04], [0.065, 0.06], [0.065, 0.42], [0.09, 0.44], [0.08, 0.52], [0.03, 0.58], [0.001, 0.59]], 12, () => tint(RED)); cyl(b, m.paint, v3(-0.13, 0.34, 0), v3(0.13, 0.34, 0), 0.04, tint(WHITE), { seg: 8 }); });
+}
+
+/** Gleis mit Bahnübergang, Kohlezug und Rangierlok. */
+function buildRailway(b: PartBin, m: PlantMaterials) {
+  const z = 12.7, L = 12.9;
+  slab(b, m.grain, fit([[-16, z - 0.72], [16, z - 0.72], [16, z + 0.72], [-16, z + 0.72]], 0.1), G + 0.03, tint(0xa9a294), false, 0, 0.6);
+  if (!b.far) for (let x = -L; x <= L; x += 0.48) if (x < 1.2 || x > 5.5) b.block(m.grain, x, G + 0.045, z, 0.2, 0.07, 1.24, shade(0x9a7a58, x * 9, 0.14), 'z', 0.06);
+  for (const s of [-0.45, 0.45]) { box(b, m.paint, -L, G, z + s - 0.035, L, G + 0.14, z + s + 0.035, tint(0x9a7258)); box(b, m.paint, -L, G + 0.14, z + s - 0.03, L, G + 0.15, z + s + 0.03, tint(0xd6dce0), { faces: 't' }); }
+  for (const [a, e] of [[-0.72, -0.5], [-0.4, 0.4], [0.5, 0.72]]) box(b, m.conc, 1.3, G, z + a, 5.4, G + 0.125, z + e, tint(CONC_DARK), { tile: CONC_TILE });
+  // Andreaskreuze mit Blinklicht
+  for (const [x, zz, ry] of [[5.75, 13.75, 0], [0.95, 11.6, Math.PI]]) b.within(frame(v3(x, G, zz), ry), () => {
+    cyl(b, m.paint, v3(0, 0, 0), v3(0, 1.75, 0), 0.04, tint(STEEL), { seg: 8 });
+    for (const s of [-1, 1]) { b.beam(m.paint, v3(-0.32 * s, 1.35, 0.06), v3(0.32 * s, 1.7, 0.06 + s * 0.006), 0.11, 0.02, tint(WHITE), { up: v3(0, 0, 1), bevel: 0 }); for (const e of [-1, 1]) b.beam(m.paint, v3(0.21 * s * e, 1.525 + 0.115 * e, 0.075 + s * 0.006), v3(0.32 * s * e, 1.525 + 0.175 * e, 0.075 + s * 0.006), 0.11, 0.012, tint(RED), { up: v3(0, 0, 1), bevel: 0 }); }
+    cyl(b, m.beacon, v3(0, 1.1, 0.03), v3(0, 1.1, 0.1), 0.085, tint(0xffffff), { seg: 12 });
+  });
+  const wheels = (x: number) => { if (b.far) box(b, m.paint, x - 0.17, G + 0.15, z - 0.5, x + 0.17, G + 0.5, z + 0.5, tint(0x4a4e52), { faces: 'fblr' }); else for (const s of [-1, 1]) cyl(b, m.paint, v3(x, G + 0.34, z + s * 0.4), v3(x, G + 0.34, z + s * 0.5), 0.19, tint(0x4a4e52), { seg: 16 }); };
+  const chassis = (x0: number, x1: number, c: number) => {
+    box(b, m.paint, x0, G + 0.42, z - 0.42, x1, G + 0.56, z + 0.42, tint(c), { faces: 'fblrtd' });
+    for (const x of [x0 + 0.42, x0 + 0.86, x1 - 0.86, x1 - 0.42]) wheels(x);
+    if (!b.far) for (const [x, d] of [[x0, -1], [x1, 1]]) for (const s of [-0.28, 0.28]) { cyl(b, m.paint, v3(x, G + 0.49, z + s), v3(x + d * 0.14, G + 0.49, z + s), 0.035, tint(STEEL), { seg: 8 }); cyl(b, m.paint, v3(x + d * 0.14, G + 0.49, z + s), v3(x + d * 0.17, G + 0.49, z + s), 0.085, tint(STEEL_DARK), { seg: 10 }); }
+  };
+  // Vier Schüttgutwagen mit Kohle
+  [0xb5523a, 0x4f7f8c, 0xb5523a, 0x5c8a5a].forEach((c, k) => {
+    const x0 = -13.0 + k * 2.36, x1 = x0 + 2.0, y0 = G + 0.56, y1 = G + 1.36;
+    chassis(x0, x1, 0x3c4246);
+    const lo = [v3(x0 + 0.3, y0, z + 0.36), v3(x1 - 0.3, y0, z + 0.36), v3(x1 - 0.3, y0, z - 0.36), v3(x0 + 0.3, y0, z - 0.36)], hi = [v3(x0 + 0.04, y1, z + 0.52), v3(x1 - 0.04, y1, z + 0.52), v3(x1 - 0.04, y1, z - 0.52), v3(x0 + 0.04, y1, z - 0.52)];
+    for (let i = 0; i < 4; i++) { const j = (i + 1) % 4; b.quad(m.paint, lo[i], lo[j], hi[j], hi[i], tint(c), 1, [k, 0], [0.8, 1]); b.beam(m.paint, hi[i], hi[j], 0.06, 0.07, tint(c, 0.85), { bevel: 0 }); }
+    for (let i = 0; i < 6 && !b.far; i++) for (const s of [0, 1]) { const t = (i + 0.5) / 6, p = lo[s ? 3 : 0].clone().lerp(lo[s ? 2 : 1], t), q = hi[s ? 3 : 0].clone().lerp(hi[s ? 2 : 1], t); b.beam(m.paint, p, q, 0.05, 0.05, tint(c, 0.88), { bevel: 0, ends: false }); }
+    b.grid(m.grain, range(x0 + 0.06, x1 - 0.06, b.far ? 4 : 8), range(z + 0.5, z - 0.5, b.far ? 2 : 4), (x, zz) => ({ p: v3(x, y1 - 0.06 + 0.2 * (1 - Math.pow((zz - z) / 0.5, 2)) * (1 - Math.pow((x - (x0 + x1) / 2) / 0.95, 4)), zz), uv: [x, zz], c: tint(COAL) }));
+    for (let i = 0; i < 55; i++) { const u = hash01(i * 3.3 + k) * 1.8 - 0.9, w = (hash01(i * 5.1 + k) - 0.5) * 0.86; lump(b, m, v3((x0 + x1) / 2 + u, y1 - 0.02 + 0.18 * (1 - Math.pow(w / 0.5, 2)), z + w), 0.085, i + k * 60 + 900); }
+  });
+  // Rangierlok
+  const a = -3.5, e = -0.55, Y = G + 0.56;
+  chassis(a, e, 0x34383a);
+  box(b, m.paint, a + 0.05, Y, z - 0.5, e - 0.05, Y + 0.07, z + 0.5, tint(YELLOW), { faces: 'fblrtd' });
+  b.block(m.paint, a + 1.98, Y + 0.38, z, 1.75, 0.66, 0.7, tint(RED), 'x', 0.1);
+  b.block(m.paint, a + 1.98, Y + 0.4, z, 1.77, 0.12, 0.72, tint(WHITE), 'x', 0);
+  b.within(frame(v3(a + 1.25, Y + 0.12, z + 0.355)), () => louvre(b, m, 0, 0.28, 1.1, 0.26, 0xa03426));
+  cyl(b, m.paint, v3(a + 2.2, Y + 0.7, z), v3(a + 2.2, Y + 0.95, z), 0.07, tint(0x34383a), { seg: 10 });
+  box(b, m.paint, a + 0.2, Y + 0.05, z - 0.48, a + 1.12, Y + 0.68, z + 0.48, tint(RED));
+  box(b, m.paint, a + 0.24, Y + 0.68, z - 0.44, a + 1.08, Y + 1.1, z + 0.44, tint(0x3d6277), { faces: 'fblr' });
+  for (const x of [a + 0.23, a + 0.66, a + 1.09]) for (const s of [-0.455, 0.455]) box(b, m.paint, x - 0.035, Y + 0.66, z + s - 0.03, x + 0.035, Y + 1.12, z + s + 0.03, tint(RED), { faces: 'fblr' });
+  b.block(m.paint, a + 0.66, Y + 1.15, z, 1.04, 0.1, 1.06, tint(0xe8e6de), 'x', 0.2);
+  for (const s of [-0.22, 0.22]) { cyl(b, m.lamp, v3(e - 0.21, Y + 0.45, z + s), v3(e - 0.1, Y + 0.45, z + s), 0.07, tint(0xffffff), { seg: 10 }); }
+  for (const s of [-0.47, 0.47]) railing(b, m, [v3(a + 1.2, Y + 0.05, z + s), v3(e - 0.1, Y + 0.05, z + s)], 0.42, WHITE, 0.6);
+}
+
+/** Pkw bzw. Lieferwagen (`van`), Front nach +z lokal. */
+function car(b: PartBin, m: PlantMaterials, at: V, ry: number, color: number, van = false) {
+  const L = van ? 1.25 : 1.0, W = van ? 0.46 : 0.4, c = tint(color), glass = tint(0x3d6277); // Autoscheiben leuchten nachts nicht
+  // Seitenansicht als (z, y)-Umriss: Karosserie und Fensterband
+  const body = van
+    ? [[-L, 0.2], [-L, 1.12], [-L + 0.06, 1.18], [0.62, 1.18], [1.0, 0.72], [L, 0.62], [L, 0.2]]
+    : [[-L, 0.2], [-L, 0.58], [-0.62, 0.64], [0.42, 0.62], [L - 0.08, 0.52], [L, 0.42], [L, 0.2]];
+  const cabin = van ? [[0.1, 0.72], [0.1, 1.08], [0.6, 1.08], [0.92, 0.72]] : [[-0.82, 0.62], [-0.5, 0.93], [0.08, 0.93], [0.46, 0.62]];
+  const extrude = (P: number[][], w0: number, w1: number, mat: THREE.Material, col: THREE.Color, y0: number, y1: number) => {
+    const w = (y: number) => lerp(w0, w1, clamp((y - y0) / (y1 - y0), 0, 1)), n = P.length;
+    for (let i = 0; i < n; i++) { const [za, ya] = P[i], [zb, yb] = P[(i + 1) % n]; b.quad(mat, v3(w(ya), ya, za), v3(-w(ya), ya, za), v3(-w(yb), yb, zb), v3(w(yb), yb, zb), col); }
+    for (const s of [1, -1]) for (const t of THREE.ShapeUtils.triangulateShape(P.map(([z, y]) => new THREE.Vector2(z, y)), [])) {
+      const q = t.map((i) => v3(s * w(P[i][1]), P[i][1], P[i][0])), nn = q[1].clone().sub(q[0]).cross(q[2].clone().sub(q[0]));
+      if (nn.x * s < 0) q.reverse();
+      for (const p of q) b.vertex(mat, p, v3(s, 0, 0), p.z, p.y, col);
+    }
+  };
+  b.within(frame(at, ry), () => {
+    extrude(body, W, W * (van ? 0.94 : 1), m.paint, c, 0.2, 1.18);
+    if (van) {
+      extrude(cabin.map(([z, y]) => [z + 0.01, y]), W + 0.006, W * 0.95 + 0.006, m.paint, glass, 0.2, 1.18);
+      b.quad(m.paint, v3(-W * 0.86, 0.75, 0.985), v3(W * 0.86, 0.75, 0.985), v3(W * 0.84, 1.13, 0.672), v3(-W * 0.84, 1.13, 0.672), glass);
+      for (const s of [-1, 1]) box(b, m.paint, s * W - 0.008, 0.5, -1.15, s * W + 0.008, 0.62, 0.05, tint(FRAME));
+    } else {
+      extrude(cabin, W * 0.94, W * 0.76, m.paint, glass, 0.62, 0.93);
+      box(b, m.paint, -W * 0.77, 0.92, -0.52, W * 0.77, 0.955, 0.1, c, { faces: 'fblrt' });
+      for (const s of [-1, 1]) for (const [z0, y0, z1, y1] of [[-0.82, 0.62, -0.5, 0.94], [-0.2, 0.62, -0.2, 0.94], [0.46, 0.62, 0.08, 0.94]]) b.beam(m.paint, v3(s * W * 0.95, y0, z0), v3(s * W * 0.77, y1, z1), 0.05, 0.05, c, { bevel: 0, ends: false });
+    }
+    box(b, m.paint, -W - 0.01, 0.17, -L - 0.02, W + 0.01, 0.3, L + 0.02, tint(0x3a3e42), { faces: 'fblrd' });
+    for (const s of [-1, 1]) {
+      box(b, m.lamp, s * W * 0.72 - 0.07, 0.36, L - 0.03, s * W * 0.72 + 0.07, 0.44, L + 0.012, tint(0xffffff), { faces: 'flrt' });
+      box(b, m.paint, s * W * 0.76 - 0.06, 0.4, -L - 0.012, s * W * 0.76 + 0.06, 0.5, -L + 0.02, tint(RED), { faces: 'blrt' });
+      box(b, m.paint, s * (W + 0.06) - 0.04, 0.64, 0.36, s * (W + 0.06) + 0.04, 0.72, 0.44, c);
+      for (const z of [-L * 0.62, L * 0.62]) { cyl(b, m.paint, v3(s * (W - 0.12), 0.17, z), v3(s * (W + 0.025), 0.17, z), 0.17, tint(0x26282a), { seg: 18 }); if (!b.far) cyl(b, m.paint, v3(s * (W + 0.02), 0.17, z), v3(s * (W + 0.035), 0.17, z), 0.1, tint(0xd2d8da), { seg: 10 }); }
+    }
+  });
+}
+
+/** Pförtnerhaus mit Schranke an der Einfahrt. */
+function gatehouse(b: PartBin, m: PlantMaterials) {
+  b.within(frame(v3(5.75, 0, 13.95)), () => {
+    const c = tint(WHITE), w = 1.7, d = 1.5, h = 1.9;
+    const face = (at: THREE.Matrix4, len: number, extra?: () => void) => b.within(at, () => {
+      const q = { x: 0.15, y: 0.85, w: len - 0.3, h: 0.8 };
+      wall(b, m.shell, len, h, [q], c, { depth: 0.1, tile: CONC_TILE });
+      windowGrid(b, m, q, 2, 1, FRAME, m.pane, -0.06);
+      extra?.();
+    });
+    face(frame(v3(0.3, 0, d)), w);
+    face(frame(v3(0.3, 0, 0), -Math.PI / 2), d);
+    face(frame(v3(0.3 + w, 0, d), Math.PI / 2), d);
+    b.within(frame(v3(0.3 + w, 0, 0), Math.PI), () => { wall(b, m.shell, w, h, [], c, { tile: CONC_TILE }); door(b, m, 0.5, G, 0.7, 1.6, RED); });
+    box(b, m.paint, 0, h, -0.3, 0.6 + w, h + 0.13, d + 0.3, tint(RED), { faces: 'fblrtd' });
+  });
+  // Schranke, halb geöffnet
+  b.within(frame(v3(5.6, G, 15.2)), () => {
+    box(b, m.paint, -0.13, 0, -0.13, 0.13, 0.75, 0.13, tint(YELLOW));
+    b.within(frame(v3(0, 0.66, 0.17), 0, 0, Math.PI - 0.95), () => { for (let i = 0; i < 9; i++) box(b, m.paint, -0.5 + i * 0.45, -0.045, -0.02, -0.05 + i * 0.45, 0.045, 0.02, tint(i % 2 ? RED : WHITE), { faces: 'fblrtd' }); });
+  });
 }
 
 // ── Turbinenhalle ───────────────────────────────────
@@ -681,9 +809,9 @@ const SIDE_WINDOWS: Hole[] = [{ x: 0.5, y: 2.3, w: 1.7, h: 2.1 }, { x: 2.8, y: 2
 function buildHall(b: PartBin, m: PlantMaterials) {
   const { x0, x1, z0, z1, h, bay } = HALL, W = x1 - x0, D = z1 - z0, conc = tint(CONC);
   const holes: Hole[] = [];
-  for (let i = 0; i < 6; i++) {
+  for (let i = 0; i < HALL.n; i++) {
     const x = i * bay + 0.27, w = bay - 0.54;
-    if (i === 4) holes.push({ x, y: G, w, h: 3.0 }, { x, y: 3.42, w, h: 0.98 });
+    if (i === HALL.gate) holes.push({ x, y: G, w, h: 3.0 }, { x, y: 3.42, w, h: 0.98 });
     else if (i > 1) holes.push({ x, y: 0.75, w, h: 3.65 });
     else holes.push({ x, y: 3.5, w, h: 0.9 });
   }
@@ -691,7 +819,7 @@ function buildHall(b: PartBin, m: PlantMaterials) {
     wall(b, m.conc, W, h, holes, conc, { depth: 0.26, tile: CONC_TILE });
     holes.forEach((q) => { if (q.y > 0.5) windowGrid(b, m, q, q.h > 2 ? 4 : 4, q.h > 2 ? 7 : 2, FRAME, m.glass, -0.14); });
     // Pfeiler, Sockel, Fensterbänke
-    for (let i = 0; i <= 6; i++) {
+    for (let i = 0; i <= HALL.n; i++) {
       const x = clamp(i * bay, 0.17, W - 0.17);
       box(b, m.conc, x - 0.17, 0, 0, x + 0.17, h - 0.35, 0.2, tint(0xeee7d8), { sh: [0.84, 1], tile: CONC_TILE });
     }
@@ -700,14 +828,15 @@ function buildHall(b: PartBin, m: PlantMaterials) {
     const g = holes.find((q) => q.h === 3.0)!;
     for (const s of [g.x, g.x + g.w - 0.09]) box(b, m.paint, s, G, -0.16, s + 0.09, 3.08, 0.02, tint(YELLOW));
     box(b, m.paint, g.x - 0.05, 3.02, -0.05, g.x + g.w + 0.05, 3.36, 0.24, tint(FRAME), { faces: 'fblrtd' });
-    for (let i = 0; i < 8; i++) {
+    if (b.far) box(b, m.paint, g.x + 0.08, 2.03, -0.1, g.x + g.w - 0.08, 3.08, -0.05, tint(0x5fa9bd), { faces: 'fbd' });
+    else for (let i = 0; i < 8; i++) {
       const y = 2.12 + i * 0.12;
       b.quad(m.paint, v3(g.x + 0.08, y, -0.08), v3(g.x + g.w - 0.08, y, -0.08), v3(g.x + g.w - 0.08, y + 0.11, -0.055), v3(g.x + 0.08, y + 0.11, -0.055), tint(0x5fa9bd));
       b.quad(m.paint, v3(g.x + g.w - 0.08, y, -0.1), v3(g.x + 0.08, y, -0.1), v3(g.x + 0.08, y + 0.12, -0.1), v3(g.x + g.w - 0.08, y + 0.12, -0.1), tint(0x5fa9bd));
     }
     for (let i = 0; i < 10; i++) box(b, m.paint, g.x + 0.08 + (i * (g.w - 0.16)) / 10, 2.03, -0.1, g.x + 0.08 + ((i + 1) * (g.w - 0.16)) / 10, 2.13, -0.04, tint(i % 2 ? 0x2c2c2e : YELLOW), { faces: 'fbd' });
-    // Schlupftür neben dem Büro? – Wandleuchten und Fallrohre an den Pfeilern
-    for (const i of [2, 4, 5]) {
+    // Wandleuchten an den Pfeilern
+    for (const i of [2, 4, 6, 7, 9]) {
       const x = i * bay;
       box(b, m.paint, x - 0.1, 3.0, 0.2, x + 0.1, 3.06, 0.42, tint(FRAME), { faces: 'fblrtd' });
       box(b, m.lamp, x - 0.08, 2.97, 0.24, x + 0.08, 3.0, 0.4, tint(0xffffff), { faces: 'fblrd' });
@@ -736,7 +865,7 @@ function buildHall(b: PartBin, m: PlantMaterials) {
   }
   box(b, m.grain, x0, h, z0, x1, h + 0.06, z1, tint(0xc2c4c0), { faces: 't', tile: 1.4 });
   // Oberlicht-Laterne über die ganze Länge
-  const zc = (z0 + z1) / 2, LX0 = x0 + 0.9, LX1 = x1 - 0.9, ly = h + 0.06, n = 11;
+  const zc = (z0 + z1) / 2, LX0 = x0 + 0.9, LX1 = x1 - 0.9, ly = h + 0.06, n = 18;
   for (const s of [-1, 1]) b.within(s > 0 ? frame(v3(LX0, ly, zc + 0.85)) : frame(v3(LX1, ly, zc - 0.85), Math.PI), () => {
     const L = LX1 - LX0;
     box(b, m.clad, 0, 0, -0.05, L, 0.24, 0, tint(CLAD[2]), { faces: 'ft', tile: CLAD_TILE });
@@ -754,22 +883,25 @@ function buildHall(b: PartBin, m: PlantMaterials) {
   for (const x of ROOF_FANS) b.within(frame(v3(x, ly, z1 - 0.75)), () => {
     box(b, m.paint, -0.36, 0, -0.36, 0.36, 0.2, 0.36, tint(STEEL));
     b.lathe(m.paint, [[0.34, 0.2], [0.31, 0.24], [0.31, 0.42], [0.36, 0.5], [0.33, 0.5], [0.28, 0.42], [0.28, 0.24], [0.02, 0.22]], 20, () => tint(STEEL));
-    for (let i = 0; i < 3; i++) b.within(frame(v3(0, 0.49, 0), (i * Math.PI) / 3), () => b.beam(m.paint, v3(-0.34, 0, 0), v3(0.34, 0, 0), 0.02, 0.02, tint(STEEL_DARK), { bevel: 0 }));
+    for (let i = 0; i < 3 && !b.far; i++) b.within(frame(v3(0, 0.49, 0), (i * Math.PI) / 3), () => b.beam(m.paint, v3(-0.34, 0, 0), v3(0.34, 0, 0), 0.02, 0.02, tint(STEEL_DARK), { bevel: 0 }));
   });
   pipe(b, m.paint, [v3(x0 + 0.5, ly + 0.16, z0 + 0.5), v3(BOILER.x0 - 0.6, ly + 0.16, z0 + 0.5), v3(BOILER.x0 - 0.6, ly + 0.16, -0.1)], 0.09, tint(PIPE_BLUE));
 
   // Schriftzug auf der Attika
-  const text = 'KRAFTWERK', lh = 0.92, tw = textWidth(text) * lh, tx = 2.2 - tw / 2;
+  const text = 'KRAFTWERK', lh = 1.12, tw = textWidth(text) * lh, tx = 4.4 - tw / 2;
   b.within(frame(v3(tx, h + 0.55, z1 + 0.06)), () => lettering(b, m.inner, text, lh, tint(RED)));
-  for (const y of [h + 0.68, h + 1.25]) b.beam(m.paint, v3(tx - 0.1, y, z1 - 0.04), v3(tx + tw + 0.1, y, z1 - 0.04), 0.045, 0.045, tint(STEEL_DARK), { bevel: 0 });
+  for (const y of [h + 0.7, h + 1.45]) b.beam(m.paint, v3(tx - 0.1, y, z1 - 0.04), v3(tx + tw + 0.1, y, z1 - 0.04), 0.045, 0.045, tint(STEEL_DARK), { bevel: 0 });
   for (let i = 0; i <= 8; i++) {
     const x = lerp(tx, tx + tw, i / 8);
-    b.beam(m.paint, v3(x, h + 0.3, z1 - 0.06), v3(x, h + 1.4, z1 - 0.06), 0.045, 0.045, tint(STEEL_DARK), { bevel: 0 });
+    b.beam(m.paint, v3(x, h + 0.3, z1 - 0.06), v3(x, h + 1.6, z1 - 0.06), 0.045, 0.045, tint(STEEL_DARK), { bevel: 0 });
     b.beam(m.paint, v3(x, h + 1.2, z1 - 0.06), v3(x, h + 0.06, z1 - 0.6), 0.035, 0.035, tint(STEEL_DARK), { bevel: 0 });
   }
   hallInterior(b, m);
 }
-const ROOF_FANS = [-5.4, -3.6];
+const ROOF_FANS = [-9.2, -7.2, -5.2, -3.2];
+
+/** Versatz der drei Turbosätze. */
+const TURBINES = [0, -6.6, 8.75];
 
 function hallInterior(b: PartBin, m: PlantMaterials) {
   const { x0, x1, z0, z1, h } = HALL, X0 = x0 + 0.24, X1 = x1 - 0.24, Z0 = z0 + 0.12, Z1 = z1 - 0.26, I = m.inner;
@@ -777,8 +909,7 @@ function hallInterior(b: PartBin, m: PlantMaterials) {
     // Aus der Ferne reichen Boden, Rückwand und der farbige Turbosatz
     box(b, I, X0, 0, Z0, X1, G + 0.03, Z1, tint(0xb8c2bc), { faces: 't' });
     box(b, I, X0, 0, Z0 - 0.05, X1, h, Z0, tint(0xe8e6da), { faces: 'f' });
-    box(b, I, -3.7, G, 1.7, -0.2, 2.4, 3.0, tint(MACHINE), { faces: 'ft' });
-    box(b, I, 0, G, 1.75, 1.4, 2.3, 2.95, tint(PIPE_BLUE), { faces: 'ftr' });
+    for (const dx of TURBINES) { box(b, I, dx - 3.7, G, 1.7, dx - 0.2, 2.4, 3.0, tint(MACHINE), { faces: 'ft' }); box(b, I, dx, G, 1.75, dx + 1.4, 2.3, 2.95, tint(PIPE_BLUE), { faces: 'ftr' }); }
     return;
   }
   // Boden mit Wegmarkierung, Wände, Decke mit Lichtbändern und Bindern
@@ -787,12 +918,12 @@ function hallInterior(b: PartBin, m: PlantMaterials) {
   box(b, I, X0, 0, Z0 - 0.05, X1, 1.4, Z0, tint(0x6fa3a8), { faces: 'f' });
   box(b, I, X0, 1.4, Z0 - 0.05, X1, h, Z0, tint(0xe8e6da), { faces: 'f' });
   box(b, I, X0, h - 0.1, Z0, X1, h - 0.05, Z1, tint(0xd8dcd8), { faces: 'd' });
-  for (let i = 1; i < 6; i++) {
+  for (let i = 1; i < HALL.n; i++) {
     const x = x0 + i * 2.2;
     box(b, I, x - 0.09, h - 0.5, Z0, x + 0.09, h - 0.1, Z1, tint(WHITE), { faces: 'lrd' });
     box(b, I, x - 0.14, G, Z0, x + 0.14, h - 0.5, Z0 + 0.22, tint(WHITE), { faces: 'flr' });
   }
-  for (const z of [1.7, 3.6]) for (let i = 0; i < 6; i++) box(b, m.lamp, x0 + i * 2.2 + 0.4, h - 0.36, z, x0 + i * 2.2 + 1.8, h - 0.3, z + 0.14, tint(0xffffff), { faces: 'fblrd' });
+  for (const z of [1.7, 3.6]) for (let i = 0; i < HALL.n; i++) box(b, m.lamp, x0 + i * 2.2 + 0.4, h - 0.36, z, x0 + i * 2.2 + 1.8, h - 0.3, z + 0.14, tint(0xffffff), { faces: 'fblrd' });
   // Hallenkran auf Kranbahn
   for (const z of [Z0 + 0.3, Z1 - 0.12]) box(b, I, X0, 3.92, z - 0.08, X1, 4.1, z + 0.08, tint(0x5b7d8a), { faces: 'fbtd' });
   for (const x of [-0.7, -0.2]) box(b, I, x - 0.08, 4.1, Z0 + 0.2, x + 0.08, 4.42, Z1, tint(YELLOW), { faces: 'fblrtd' });
@@ -803,10 +934,11 @@ function hallInterior(b: PartBin, m: PlantMaterials) {
 
   // Turbosatz auf Fundament: Hochdruck, Mitteldruck, Niederdruck, Generator, Erreger
   const cz = 2.35, cy = 1.72;
+  const turbine = () => {
   box(b, I, -3.9, G, cz - 0.85, 2.0, 0.95, cz + 0.85, tint(0xc9c4b6), { sh: [0.8, 1] });
   for (let i = 0; i < 5; i++) box(b, I, -3.5 + i * 1.2, G + 0.12, cz + 0.85, -2.8 + i * 1.2, 0.8, cz + 0.86, tint(0x8a9a9a), { faces: 'f' });
   railing(b, { ...m, paint: I } as PlantMaterials, [v3(-3.85, 0.95, cz + 0.8), v3(1.95, 0.95, cz + 0.8)], 0.5, YELLOW, 0.75);
-  const lying = (x: number, prof: Array<[number, number]>, c: number, seg = 44) => b.within(frame(v3(x, cy, cz), 0, 0, -Math.PI / 2), () => b.lathe(I, [[0.001, prof[0][1]], ...prof, [0.001, prof[prof.length - 1][1]]], seg, () => tint(c)));
+  const lying = (x: number, prof: Array<[number, number]>, c: number, seg = 32) => b.within(frame(v3(x, cy, cz), 0, 0, -Math.PI / 2), () => b.lathe(I, [[0.001, prof[0][1]], ...prof, [0.001, prof[prof.length - 1][1]]], seg, () => tint(c)));
   const drum = (x: number, len: number, r: number, c: number, ends = 0.25) => lying(x, [[0.12, 0], [r * 0.7, 0], [r, ends], [r, len - ends], [r * 0.7, len], [0.12, len]], c);
   drum(-3.7, 0.85, 0.42, MACHINE, 0.16);
   drum(-2.75, 1.0, 0.52, MACHINE, 0.2);
@@ -814,18 +946,20 @@ function hallInterior(b: PartBin, m: PlantMaterials) {
   // Teilfugen mit Schraubenreihen
   for (const [x, len, r] of [[-3.6, 0.65, 0.42], [-2.6, 0.7, 0.52], [-1.35, 0.85, 0.72]]) for (const s of [-1, 1]) {
     box(b, I, x, cy - 0.05, cz + s * r - 0.07, x + len, cy + 0.05, cz + s * r + 0.07, tint(0x358474), { faces: 'fblrtd' });
-    for (let i = 0; i < 5; i++) cyl(b, I, v3(x + 0.07 + (i * (len - 0.14)) / 4, cy + 0.05, cz + s * (r + 0.02)), v3(x + 0.07 + (i * (len - 0.14)) / 4, cy + 0.1, cz + s * (r + 0.02)), 0.03, tint(STEEL), { seg: 6 });
+    for (let i = 0; i < 5; i++) cyl(b, I, v3(x + 0.07 + (i * (len - 0.14)) / 4, cy + 0.05, cz + s * (r + 0.02)), v3(x + 0.07 + (i * (len - 0.14)) / 4, cy + 0.1, cz + s * (r + 0.02)), 0.03, tint(STEEL), { seg: 5 });
   }
   lying(-3.95, [[0.1, 0], [0.1, 5.6]], 0xd0d4d4, 12);
   for (const x of [-2.82, -1.7, -0.2, 1.42]) box(b, I, x, 0.95, cz - 0.24, x + 0.16, cy + 0.2, cz + 0.24, tint(0x5b7d8a), { faces: 'fblrt' });
   // Generator mit Kühlrippen
   drum(0.02, 1.35, 0.6, PIPE_BLUE, 0.08);
-  for (let i = 0; i < 9; i++) lying(0.14 + i * 0.13, [[0.6, 0], [0.6, 0.005], [0.68, 0.01], [0.68, 0.015], [0.68, 0.05], [0.68, 0.055], [0.6, 0.06]], 0x5a9ad4);
+  for (let i = 0; i < 9; i++) lying(0.14 + i * 0.13, [[0.6, 0], [0.68, 0.01], [0.68, 0.05], [0.6, 0.06]], 0x5a9ad4);
   box(b, I, 0.1, 0.95, cz - 0.55, 1.3, 1.35, cz + 0.55, tint(0x32709e), { faces: 'fblr' });
   drum(1.6, 0.35, 0.28, YELLOW, 0.05);
   // Dampfleitungen
   pipe(b, I, [v3(-3.3, 2.05, cz), v3(-3.3, 3.2, cz), v3(-3.3, 3.2, Z0)], 0.12, tint(0xd8dcdc));
   pipe(b, I, [v3(-2.3, 2.1, cz), v3(-2.3, 2.85, cz), v3(-1.1, 2.85, cz), v3(-1.1, 2.4, cz)], 0.17, tint(0xd8dcdc));
+  };
+  for (const dx of TURBINES) b.within(frame(v3(dx, 0, 0)), turbine);
   // Schaltschränke mit Anzeigen an der Rückwand, Werkbank neben dem Tor
   for (let i = 0; i < 5; i++) {
     const x = 2.9 + i * 0.62;
@@ -833,9 +967,11 @@ function hallInterior(b: PartBin, m: PlantMaterials) {
     box(b, I, x + 0.08, 1.2, Z0 + 0.4, x + 0.5, 1.6, Z0 + 0.41, tint(0x33454c), { faces: 'f' });
     for (let k = 0; k < 4; k++) box(b, m.lamp, x + 0.12 + k * 0.1, 1.05, Z0 + 0.4, x + 0.16 + k * 0.1, 1.09, Z0 + 0.415, tint([0xff5040, 0x60ff70, 0xffd040, 0x60ff70][(k + i) % 4]), { faces: 'f' });
   }
-  box(b, I, 4.9, 0.85, 3.3, 6.2, 0.92, 4.0, tint(0xc89a64), { faces: 'fblrtd' });
-  for (const x of [4.95, 6.1]) box(b, I, x, G, 3.35, x + 0.07, 0.85, 3.95, tint(FRAME));
-  box(b, I, 5.0, 0.92, 3.45, 5.5, 1.16, 3.75, tint(RED)); box(b, I, 5.7, 0.92, 3.5, 5.95, 1.05, 3.8, tint(STEEL));
+  for (const x of [4.7, 6.7]) {
+    box(b, I, x, 0.85, 3.75, x + 1.3, 0.92, 4.45, tint(0xc89a64), { faces: 'fblrtd' });
+    for (const k of [0.05, 1.2]) box(b, I, x + k, G, 3.8, x + k + 0.07, 0.85, 4.4, tint(FRAME));
+    box(b, I, x + 0.1, 0.92, 3.9, x + 0.6, 1.16, 4.2, tint(x < 6 ? RED : PIPE_BLUE)); box(b, I, x + 0.8, 0.92, 3.95, x + 1.05, 1.05, 4.25, tint(STEEL));
+  }
 }
 
 // ── Schaltwarte mit Eingang ─────────────────────────
@@ -887,7 +1023,7 @@ function buildOffice(b: PartBin, m: PlantMaterials) {
 }
 
 // ── Kesselhaus mit Treppenturm ──────────────────────
-function buildBoilerHouse(b: PartBin, m: PlantMaterials) {
+function buildBoilerHouse(b: PartBin, m: PlantMaterials, emblem: boolean) {
   const { x0, x1, z0, z1, h } = BOILER, W = x1 - x0, D = z1 - z0, S = [2.4, 4.9, 7.3];
   const band = (y: number) => tint(CLAD[y < S[0] ? 0 : y < S[1] ? 1 : y < S[2] ? 2 : 3]);
   const side = (w: number, holes: Hole[], extra: () => void) => {
@@ -899,7 +1035,8 @@ function buildBoilerHouse(b: PartBin, m: PlantMaterials) {
     extra();
   };
   // Vorn über dem Hallendach: Blitz-Emblem und senkrechte Lichtbänder
-  b.within(frame(v3(x0, 0, z1)), () => side(W, [{ x: 0.5, y: 5.9, w: 0.55, h: 3.1 }, { x: W - 1.05, y: 5.9, w: 0.55, h: 3.1 }], () => {
+  b.within(frame(v3(x0, 0, z1)), () => side(W, (emblem ? [0.5, W - 1.05] : [0.5, 1.92, 3.34, W - 1.05]).map((x) => ({ x, y: 5.9, w: 0.55, h: 3.1 })), () => {
+    if (!emblem) return;
     b.within(frame(v3(W / 2, 7.65, 0.02), 0, Math.PI / 2), () => { b.lathe(m.paint, [[1.12, 0], [1.12, 0.09], [1.0, 0.11], [1.0, 0.07], [0.01, 0.07]], 40, (_, k) => tint(k < 3 ? WHITE : 0x24566a)); });
     b.within(frame(v3(0, 0, 0.09)), () => bolt(b, m.inner, W / 2, 7.65, 0.82, 0.1, tint(YELLOW)));
   }));
@@ -921,7 +1058,7 @@ function buildBoilerHouse(b: PartBin, m: PlantMaterials) {
         const p = v3(x + s * wd / 2, y0 + 0.62, a), q = v3(x + s * wd / 2, y1 + 0.62, e);
         b.beam(m.paint, p, q, 0.045, 0.045, tint(YELLOW), { bevel: 0.2 });
         b.beam(m.paint, p.clone().add(v3(0, -0.3, 0)), q.clone().add(v3(0, -0.3, 0)), 0.03, 0.03, tint(YELLOW), { bevel: 0 });
-        for (let k = 0; k <= 4; k++) { const t = p.clone().lerp(q, k / 4); b.beam(m.paint, t.clone().add(v3(0, -0.62, 0)), t, 0.035, 0.035, tint(YELLOW), { bevel: 0, ends: false }); }
+        for (let k = 0; k <= 4 && !b.far; k++) { const t = p.clone().lerp(q, k / 4); b.beam(m.paint, t.clone().add(v3(0, -0.62, 0)), t, 0.035, 0.035, tint(YELLOW), { bevel: 0, ends: false }); }
       }
     }
     for (let k = 1; k <= n && !b.far; k++) { const t = k / (n + 1), y = lerp(y0, y1, t), z = lerp(a, e, t); box(b, m.paint, x - wd / 2, y - 0.03, z - 0.11, x + wd / 2, y, z + 0.11, tint(STEEL), { faces: 'fbtd' }); }
@@ -933,6 +1070,7 @@ function buildBoilerHouse(b: PartBin, m: PlantMaterials) {
   for (const z of [zA - 0.6, zB + 0.6, zA, zB]) b.beam(m.paint, v3(x1 + 0.95, 0, z), v3(x1 + 0.95, h + 0.6, z), 0.09, 0.09, tint(FRAME), { bevel: 0.1 });
   for (let i = 0; i < F; i++) for (const s of [1, -1]) {
     const y0 = i * rise + 0.2, y1 = (i + 1) * rise - 0.1;
+    if (b.far && s < 0) continue;
     b.beam(m.paint, v3(x1 + 0.97, s > 0 ? y0 : y1, zA), v3(x1 + 0.97, s > 0 ? y1 : y0, zB), 0.03, 0.05, tint(FRAME), { bevel: 0 });
   }
 
@@ -954,7 +1092,7 @@ function buildBoilerHouse(b: PartBin, m: PlantMaterials) {
 }
 
 // ── Filter, Rauchgaskanal, Schornstein ──────────────
-function buildFlue(b: PartBin, m: PlantMaterials) {
+function buildFilter(b: PartBin, m: PlantMaterials) {
   const X0 = 4.1, X1 = 6.9, Z0 = -8.0, Z1 = -5.75, Y0 = 2.1, Y1 = 4.5, c = tint(0xd9dedb);
   for (const x of [X0 + 0.1, (X0 + X1) / 2, X1 - 0.1]) for (const z of [Z0 + 0.1, Z1 - 0.1]) { b.beam(m.paint, v3(x, 0, z), v3(x, Y0, z), 0.13, 0.13, tint(FRAME), { bevel: 0.1 }); box(b, m.conc, x - 0.17, 0, z - 0.17, x + 0.17, 0.2, z + 0.17, tint(CONC)); }
   for (const z of [Z0 + 0.1, Z1 - 0.1]) for (let i = 0; i < 2; i++) for (const s of [0, 1]) { const a = X0 + 0.1 + i * 1.3, e = a + 1.3; b.beam(m.paint, v3(s ? a : e, 0.25, z), v3(s ? e : a, Y0 - 0.1, z), 0.05, 0.05, tint(FRAME), { bevel: 0 }); }
@@ -971,15 +1109,23 @@ function buildFlue(b: PartBin, m: PlantMaterials) {
   // Dachaufbauten: Hochspannungs-Isolatoren
   railing(b, m, [v3(X0 + 0.06, Y1, Z0 + 0.06), v3(X0 + 0.06, Y1, Z1 - 0.06), v3(X1 - 0.06, Y1, Z1 - 0.06), v3(X1 - 0.06, Y1, Z0 + 0.06), v3(X0 + 0.06, Y1, Z0 + 0.06)], 0.55);
   for (let i = 0; i < 3; i++) { const x = X0 + 0.6 + i * 0.8; box(b, m.paint, x - 0.2, Y1, -7.35, x + 0.2, Y1 + 0.3, -6.95, tint(MACHINE)); insulator(b, m, v3(x, Y1 + 0.3, -7.15), v3(x, Y1 + 0.75, -7.15), 0.1, 5); }
-  // Kanäle: Kesselhaus → Filter → Schornstein
-  const duct = (p: V, q: V, w: number, h: number) => {
+  // Kanal vom Kesselhaus
+  duct(b, m, v3(5.5, 6.6, -4.85), v3(5.5, 6.6, -5.5), 1.2, 1.0);
+  duct(b, m, v3(5.5, 6.75, -5.35), v3(5.5, 4.4, -6.5), 1.2, 0.95);
+}
+
+/** Rechteckiger Rauchgaskanal mit Versteifungen. */
+function duct(b: PartBin, m: PlantMaterials, p: V, q: V, w: number, h: number) {
     const d = q.clone().sub(p), L = d.length(); d.normalize();
     b.beam(m.paint, p, q, w, h, tint(0xcfd6d6), { bevel: 0, ends: false });
-    for (let k = 0; k * 0.5 <= L; k++) b.beam(m.paint, p.clone().addScaledVector(d, k * 0.5 - 0.03), p.clone().addScaledVector(d, k * 0.5 + 0.03), w + 0.1, h + 0.1, tint(STEEL), { bevel: 0 });
-  };
-  duct(v3(5.5, 6.6, -4.85), v3(5.5, 6.6, -5.5), 1.2, 1.0);
-  duct(v3(5.5, 6.75, -5.35), v3(5.5, 4.4, -6.5), 1.2, 0.95);
-  duct(v3(X1 - 0.05, 3.3, -6.7), v3(CHIMNEY.x - 0.7, 3.3, -6.35), 0.9, 1.1);
+    for (let k = 0; k * 0.5 <= L && !b.far; k++) b.beam(m.paint, p.clone().addScaledVector(d, k * 0.5 - 0.03), p.clone().addScaledVector(d, k * 0.5 + 0.03), w + 0.1, h + 0.1, tint(STEEL), { bevel: 0 });
+}
+
+function buildChimney(b: PartBin, m: PlantMaterials) {
+  // Sammelkanal beider Filter zum Schornstein
+  duct(b, m, v3(6.85, 3.3, -6.7), v3(CHIMNEY.x - 0.7, 3.3, -6.35), 0.9, 1.1);
+  duct(b, m, v3(6.95 + BLOCK2, 3.3, -6.7), v3(4.1, 3.3, -6.7), 0.9, 1.1);
+  lattice3(b, m, v3(1.3, G, -6.7), 2.65, 0.6, 0.6, 3, FRAME, 0.07);
   lattice3(b, m, v3(7.75, G, -6.5), 2.65, 0.6, 0.6, 3, FRAME, 0.07);
 
   // Schornstein: Sockel, Schaft mit Betonierringen, rot-weiße Warnbänder
@@ -1011,22 +1157,23 @@ function buildFlue(b: PartBin, m: PlantMaterials) {
 
 // ── Kühltürme ───────────────────────────────────────
 function buildCoolingTower(b: PartBin, m: PlantMaterials, t: { x: number; z: number; s: number }, seed: number) {
-  b.within(frame(v3(t.x, 0, t.z), seed * 0.2).multiply(new THREE.Matrix4().makeScale(t.s, t.s, t.s)), () => {
-    const base = towerR(LIP), H = TOWER_H, ribs = 40, nu = b.far ? 24 : ribs * 3;
+  b.within(frame(v3(t.x, 0, t.z), seed * 0.2).multiply(new THREE.Matrix4().makeScale(t.s, 1, t.s)), () => {
+    const base = towerR(LIP), H = TOWER_H, ribs = 36, nu = b.far ? 20 : ribs * 3;
     // Becken mit Wasser
     const R = base + 0.42;
     b.lathe(m.shell, [[R, 0], [R, 0.42], [R - 0.05, 0.46], [R - 0.16, 0.46], [R - 0.2, 0.42], [R - 0.2, 0.1]], 56, () => tint(CONC), CONC_TILE);
     disc(b, m.water, R - 0.19, 0.32, 48, tint(0xffffff));
     // Schrägstützen
-    for (let i = 0; i < 22; i++) {
-      const a = (i / 22) * TAU, w = TAU / 44;
+    const legs = b.far ? 10 : 22;
+    for (let i = 0; i < legs; i++) {
+      const a = (i / legs) * TAU, w = TAU / legs / 2;
       for (const s of [-1, 1]) b.beam(m.shell, pol(a, base + 0.2, 0.36), pol(a + s * w, base - 0.03, LIP + 0.06), 0.13, 0.13, tint(0xeee8da), { bevel: 0.18, ends: false });
-      b.within(frame(pol(a, base + 0.2, 0.42), a), () => b.block(m.shell, 0, 0, 0, 0.3, 0.2, 0.26, tint(CONC)));
+      if (!b.far) b.within(frame(pol(a, base + 0.2, 0.42), a), () => b.block(m.shell, 0, 0, 0, 0.3, 0.2, 0.26, tint(CONC)));
     }
     // Einbauten: Rieselkörper und Verteilrohre hinter den Stützen
     b.lathe(m.paint, [[base - 0.5, 0.32], [base - 0.5, LIP + 0.4]], 44, (a) => shade(0x6e9aa4, Math.round(a * 14), 0.22), 0.4);
     // Außenschale: feine Rippen, Regenläufer vom Rand, blauer Wellenanstrich oben
-    const ys = b.far ? range(LIP, H, 18) : [...range(LIP, 7.8, 12), ...range(7.9, 10.4, 26), ...range(10.7, H, 2)], c0 = tint(0xece6d8), sky = [tint(0x9fd0dc), tint(0x6fb4c8)];
+    const ys = b.far ? range(LIP, H, 11) : [...range(LIP, 7.8, 8), ...range(7.9, 10.4, 20), ...range(10.7, H, 2)], c0 = tint(0xece6d8), sky = [tint(0x9fd0dc), tint(0x6fb4c8)];
     b.grid(m.shell, range(0, TAU, nu), ys, (a, y) => {
       const k = Math.round((a / TAU) * nu) % nu, rib = !b.far && k % 3 === 0 ? 0.035 : 0, aw = k === 0 ? 0 : a;
       const w1 = 8.6 + 0.55 * Math.sin(aw * 3 + seed), w2 = 9.75 + 0.45 * Math.sin(aw * 4 + 1.3 + seed);
@@ -1035,18 +1182,18 @@ function buildCoolingTower(b: PartBin, m: PlantMaterials, t: { x: number; z: num
       return { p: pol(a, towerR(y) + rib, y), uv: [(a / TAU) * 6, y / CONC_TILE], c, s: (0.95 + (n - 0.5) * 0.09 - drip * 0.13) * (0.86 + 0.14 * smoothstep(y, LIP, 3)) * (rib ? 1.03 : 0.97) };
     }, { closed: true });
     // Innenschale, nach unten dunkler
-    b.grid(m.shell, range(0, TAU, b.far ? 24 : 40), range(LIP, H, b.far ? 5 : 12), (a, y) => ({ p: pol(a, towerR(y) - 0.13, y), uv: [(a / TAU) * 6, y / CONC_TILE], c: tint(0xd8d4c8), s: lerp(0.25, 0.85, smoothstep(y, 5, H)) }), { closed: true, flip: true });
+    b.grid(m.shell, range(0, TAU, b.far ? 16 : 36), range(LIP, H, b.far ? 3 : 9), (a, y) => ({ p: pol(a, towerR(y) - 0.13, y), uv: [(a / TAU) * 6, y / CONC_TILE], c: tint(0xd8d4c8), s: lerp(0.25, 0.85, smoothstep(y, 5, H)) }), { closed: true, flip: true });
     disc(b, m.paint, towerR(LIP + 0.4) - 0.1, LIP + 0.4, 40, tint(0x7f959a), false, 0.8);
     // Untere Ringkante und Kranz mit Laufsteg, Geländer, Warnleuchten
     b.lathe(m.shell, [[base - 0.13, LIP - 0.02], [base + 0.09, LIP - 0.02], [base + 0.09, LIP + 0.2], [towerR(LIP + 0.26), LIP + 0.26]], nu / 2, () => tint(0xf0eadc), CONC_TILE);
     const rt = towerR(H);
     b.lathe(m.shell, [[rt - 0.02, H - 0.26], [rt + 0.26, H - 0.08], [rt + 0.26, H + 0.04], [rt - 0.15, H + 0.04], [rt - 0.15, H - 0.2]], 60, () => tint(0xf4efe2), CONC_TILE);
-    const n = 32;
+    const n = b.far ? 16 : 32;
     for (let i = 0; i < n; i++) {
       const a = (i / n) * TAU, e = ((i + 1) / n) * TAU, q = rt + 0.21;
-      for (const k of [0.24, 0.46]) b.beam(m.paint, pol(a, q, H + k), pol(e, q, H + k), 0.032, 0.032, tint(WHITE), { bevel: 0, ends: false });
+      for (const k of b.far ? [0.46] : [0.24, 0.46]) b.beam(m.paint, pol(a, q, H + k), pol(e, q, H + k), 0.032, 0.032, tint(WHITE), { bevel: 0, ends: false });
       b.beam(m.paint, pol(a, q, H + 0.02), pol(a, q, H + 0.46), 0.032, 0.032, tint(WHITE), { bevel: 0, ends: false });
-      if (i % 8 === 3) { const p = pol(a, q, H + 0.48); cyl(b, m.beacon, p, p.clone().add(v3(0, 0.18, 0)), 0.08, tint(0xffffff), { seg: 10 }); }
+      if (i % (n / 4) === n / 8 - 1) { const p = pol(a, q, H + 0.48); cyl(b, m.beacon, p, p.clone().add(v3(0, 0.18, 0)), 0.08, tint(0xffffff), { seg: 10 }); }
     }
     if (b.far) return;
     // Steigleiter entlang der Krümmung
@@ -1072,49 +1219,87 @@ function buildPipes(b: PartBin, m: PlantMaterials) {
       for (let k = 0; k < 4; k++) b.beam(m.paint, v3(0, 0.7, 0), pol((k / 4) * TAU, 0.2, 0.7), 0.025, 0.025, tint(c), { bevel: 0, ends: false });
     });
   };
-  const T = TOWERS[0], sup = (x: number, z: number, y: number) => box(b, m.conc, x - 0.18, 0, z - 0.12, x + 0.18, y, z + 0.12, tint(CONC));
-  for (const [x, c] of [[-4.6, PIPE_GREEN], [-3.8, PIPE_BLUE]] as const) {
-    pipe(b, m.paint, [v3(x, 0.62, 0.3), v3(x, 0.62, -4.4 - (x + 4.6) * 0.8), v3(T.x + 3.0, 0.62, -4.4 - (x + 4.6) * 0.8)], 0.27, tint(c), { bend: 0.7, seg: 16 });
-    for (const z of [-0.8, -3.2]) sup(x, z, 0.4);
-    valve(v3(x, 0.62, -1.9), c === PIPE_GREEN ? RED : YELLOW);
+  const sup = (x: number, z: number, y: number) => box(b, m.conc, x - 0.18, 0, z - 0.12, x + 0.18, y, z + 0.12, tint(CONC));
+  for (const [x, z0, z1, c] of [[-9.6, 0.3, -5.2, PIPE_GREEN], [-8.75, 0.3, -6.0, PIPE_BLUE], [-5.7, -4.8, -11.5, PIPE_GREEN], [-4.95, -4.8, -11.6, PIPE_BLUE], [2.0, -4.8, -12.1, PIPE_GREEN], [2.75, -4.8, -12.0, PIPE_BLUE]]) {
+    pipe(b, m.paint, [v3(x, 0.62, z0), v3(x, 0.62, z1)], 0.27, tint(c), { seg: 16 });
+    for (let z = z0 - 0.8; z > z1 + 0.4; z -= 2.2) sup(x, z, 0.4);
+    valve(v3(x, 0.62, z0 - 1.7 - (c === PIPE_BLUE ? 0.7 : 0)), c === PIPE_GREEN ? RED : YELLOW);
   }
-  for (const [z, c] of [[-6.1, PIPE_GREEN], [-6.85, PIPE_BLUE]] as const) {
-    const off = z < -6.5 ? 0.75 : 0;
-    pipe(b, m.paint, [v3(1.3 + off * 1.1, 0.62, -4.8), v3(1.3 + off * 1.1, 0.62, z - 0.4), v3(0.9, 0.62, z - 0.6)], 0.24, tint(c), { bend: 0.6, seg: 16 });
+  // Rohrbrücke quer über das Gelände bis zum Tanklager
+  const zr = -9.75;
+  for (let x = -7.2; x < 10; x += 2.35) {
+    for (const s of [-0.4, 0.4]) b.beam(m.paint, v3(x, 0, zr + s), v3(x, 2.75, zr + s), 0.11, 0.11, tint(FRAME), { bevel: 0.1 });
+    for (const y of [2.05, 2.7]) b.beam(m.paint, v3(x, y, zr - 0.5), v3(x, y, zr + 0.5), 0.1, 0.1, tint(FRAME), { bevel: 0.1 });
+    b.beam(m.paint, v3(x, 1.0, zr - 0.4), v3(x, 2.0, zr + 0.4), 0.05, 0.05, tint(FRAME), { bevel: 0 });
   }
-  // Rohrbrücke zwischen Kühltürmen und Kesselhaus
-  for (const x of [-2.6, -0.8]) { for (const z of [-4.35, -3.55]) b.beam(m.paint, v3(x, 0, z), v3(x, 2.75, z), 0.11, 0.11, tint(FRAME), { bevel: 0.1 }); for (const y of [2.05, 2.7]) b.beam(m.paint, v3(x, y, -4.45), v3(x, y, -3.45), 0.1, 0.1, tint(FRAME), { bevel: 0.1 }); b.beam(m.paint, v3(x, 1.0, -4.35), v3(x, 2.0, -3.55), 0.05, 0.05, tint(FRAME), { bevel: 0 }); }
-  for (const [z, y, r, c] of [[-4.2, 2.23, 0.12, 0xdfe5e6], [-3.9, 2.21, 0.1, YELLOW], [-3.66, 2.19, 0.08, RED], [-4.1, 2.88, 0.13, PIPE_GREEN], [-3.75, 2.85, 0.1, 0xdfe5e6]]) pipe(b, m.paint, [v3(-3.35, 0.3, z), v3(-3.35, y, z), v3(0.62, y, z)], r, tint(c), { bend: 0.3 });
+  for (const [d, y, r, c] of [[-0.3, 2.23, 0.12, 0xdfe5e6], [0, 2.21, 0.1, YELLOW], [0.26, 2.19, 0.08, RED], [-0.2, 2.88, 0.13, PIPE_GREEN], [0.18, 2.85, 0.1, 0xdfe5e6]]) pipe(b, m.paint, [v3(-7.6, 0.1, zr + d), v3(-7.6, y, zr + d), v3(10.1 + d, y, zr + d), v3(10.1 + d, 0.45, zr + d), v3(10.1 + d, 0.45, -11.6)], r, tint(c), { bend: 0.3 });
+}
+
+/** Tanklager mit Auffangwanne und das kleine Nebengebäude hinter der Halle. */
+function buildTanks(b: PartBin, m: PlantMaterials) {
+  const tank = (x: number, z: number, h: number, stripe: number, a0: number) => b.within(frame(v3(x, G, z), a0), () => {
+    const R = 2.15, seg = 40;
+    b.lathe(m.conc, [[R + 0.2, 0], [R + 0.2, 0.14], [R, 0.16]], seg, () => tint(CONC), CONC_TILE);
+    b.lathe(m.paint, [[R, 0.14], [R, h * 0.62], [R + 0.012, h * 0.62], [R + 0.012, h * 0.74], [R, h * 0.74], [R, h], [R + 0.05, h], [R + 0.05, h + 0.08], [R - 0.05, h + 0.08], [0.25, h + 0.42], [0.001, h + 0.42]], seg, (_, k) => tint(k === 2 || k === 3 ? stripe : 0xeef0ea));
+    for (let k = 1; k < 4; k++) b.within(frame(v3(0, (h * k) / 4, 0)), () => b.lathe(m.paint, [[R + 0.005, -0.015], [R + 0.018, 0], [R + 0.005, 0.015]], seg, () => tint(0xcdd4d2)));
+    cyl(b, m.paint, v3(0, h + 0.4, 0), v3(0, h + 0.62, 0), 0.16, tint(STEEL), { seg: 12 });
+    // Wendeltreppe mit Geländer
+    const n = b.far ? 8 : 20, at = (i: number, r: number, dy = 0) => pol((i / n) * 1.9, r, (h * i) / n + dy);
+    for (let i = 1; i <= n; i++) {
+      if (!b.far) b.within(frame(at(i, R + 0.3), (i / n) * 1.9), () => box(b, m.paint, -0.13, -0.03, -0.26, 0.13, 0, 0.26, tint(STEEL), { faces: 'fblrtd' }));
+      b.beam(m.paint, at(i - 1, R + 0.56), at(i, R + 0.56), 0.04, 0.1, tint(YELLOW), { bevel: 0, ends: false });
+      b.beam(m.paint, at(i - 1, R + 0.56, 0.6), at(i, R + 0.56, 0.6), 0.045, 0.045, tint(YELLOW), { bevel: 0, ends: false });
+      if (!b.far && i % 2 === 0) b.beam(m.paint, at(i, R + 0.56), at(i, R + 0.56, 0.6), 0.035, 0.035, tint(YELLOW), { bevel: 0, ends: false });
+    }
+    const e = b.far ? 12 : 24;
+    for (let i = 0; i < e; i++) { const p = pol((i / e) * TAU, R - 0.04, h + 0.06), q = pol(((i + 1) / e) * TAU, R - 0.04, h + 0.06); for (const y of b.far ? [0.58] : [0.3, 0.58]) b.beam(m.paint, p.clone().add(v3(0, y, 0)), q.clone().add(v3(0, y, 0)), 0.04, 0.04, tint(YELLOW), { bevel: 0, ends: false }); if (!b.far) b.beam(m.paint, p, p.clone().add(v3(0, 0.58, 0)), 0.035, 0.035, tint(YELLOW), { bevel: 0, ends: false }); }
+  });
+  tank(10.6, -13.6, 3.7, CLAD[1], 2.2);
+  tank(14.6, -9.9, 3.7, RED, -1.9);
+  // Auffangwanne
+  const P: Array<[number, number]> = [[7.7, -11.3], [11.9, -11.3], [11.9, -7.1], [17.3, -7.1], [17.3, -11.4], [13.5, -16.3], [7.7, -16.3]];
+  P.forEach((p, i) => { const q = P[(i + 1) % P.length]; b.beam(m.conc, v3(p[0], 0.27, p[1]), v3(q[0], 0.27, q[1]), 0.16, 0.54, tint(CONC), { bevel: 0.04 }); });
+
+  // Nebengebäude (Wasseraufbereitung)
+  const x0 = 8.25, x1 = 11.2, z0 = -3.7, z1 = -0.4, h = 2.7;
+  const side = (at: THREE.Matrix4, w: number, extra: () => void) => b.within(at, () => { wall(b, m.shell, w, h, [], tint(CONC), { tile: CONC_TILE }); box(b, m.paint, 0, h - 0.5, 0, w, h - 0.3, 0.03, tint(PIPE_GREEN), { faces: 'f' }); extra(); });
+  side(frame(v3(x1, 0, z0), Math.PI), x1 - x0, () => { door(b, m, 0.4, G, 0.75, 1.65, PIPE_GREEN); louvre(b, m, 1.5, 0.9, 1.1, 0.9, WHITE); });
+  side(frame(v3(x1, 0, z1), Math.PI / 2), z1 - z0, () => { louvre(b, m, 0.4, 0.9, 1.0, 0.8, WHITE); door(b, m, 1.9, G, 0.8, 1.65, PIPE_GREEN); });
+  side(frame(v3(x0, 0, z0), -Math.PI / 2), z1 - z0, () => door(b, m, 1.2, G, 1.0, 1.75, PIPE_GREEN));
+  side(frame(v3(x0, 0, z1)), x1 - x0, () => {});
+  box(b, m.paint, x0 - 0.1, h, z0 - 0.1, x1 + 0.1, h + 0.14, z1 + 0.1, tint(WHITE), { faces: 'fblrtd' });
+  for (const x of [9.1, 10.3]) { cyl(b, m.paint, v3(x, h + 0.14, -2.1), v3(x, h + 1.0, -2.1), 0.42, tint(0xdfe5e6), { seg: 20 }); b.within(frame(v3(x, h + 1.0, -2.1)), () => b.lathe(m.paint, [[0.42, 0], [0.3, 0.13], [0.001, 0.18]], 20, () => tint(0xdfe5e6))); }
+  pipe(b, m.paint, [v3(9.1, h + 1.1, -2.1), v3(9.1, h + 1.45, -2.1), v3(10.3, h + 1.45, -2.1), v3(10.3, h + 1.1, -2.1)], 0.07, tint(PIPE_BLUE), { bend: 0.2 });
 }
 
 // ── Kohlelager und Förderband ───────────────────────
 function buildCoal(b: PartBin, m: PlantMaterials) {
-  const cx = -9.35, cz = 1.95, coal = tint(COAL);
+  const { x: cx, z: cz, rx, rz } = HEAP, coal = tint(COAL);
   // Stützwände
-  for (const [x, z, w, ry] of [[-11.35, 0.35, 3.6, Math.PI / 2], [-11.3, -0.05, 1.5, 0], [-8.1, -0.05, 1.05, 0]] as const) b.within(frame(v3(x, 0, z), ry ? -ry : 0), () => {
+  for (const [x, z, w, ry] of [[-17.75, -2.55, 6.1, Math.PI / 2], [-17.7, -2.65, 5.6, 0]] as const) b.within(frame(v3(x, 0, z), ry ? -ry : 0), () => {
     const n = Math.max(1, Math.round(w / 1.2));
     for (let i = 0; i < n; i++) box(b, m.conc, (i * w) / n + 0.01, 0, -0.16, ((i + 1) * w) / n - 0.01, 1.25, 0.06, shade(CONC, i + x, 0.06), { tile: CONC_TILE, faces: 'fblrt', sh: [0.8, 1] });
   });
-  // Halde: Kegel mit Rauschen, darauf lose Brocken
+  // Halde: Rücken mit Rauschen, darauf lose Brocken
   const hill = (x: number, z: number) => {
-    const d = Math.hypot((x - cx) / 1.0, (z - cz) / 1.1), n = soft(x * 2.1 + 60, z * 2.1 + 60, 121) - 0.5;
-    return Math.max(0, 1.75 * (1 - d / 1.95) + n * 0.32 * Math.min(1, (2 - d) * 2)) + 0.45 * Math.exp(-(Math.pow(x - cx - 0.75, 2) + Math.pow(z - cz - 0.9, 2)) * 2.4);
+    const d = Math.hypot((x - cx) / rx, (z - cz) / rz), n = soft(x * 2.1 + 60, z * 2.1 + 60, 121) - 0.5;
+    return Math.max(0, 2.05 * (1 - d) + n * 0.34 * Math.min(1, (1.03 - d) * 4)) + 0.4 * Math.exp(-(Math.pow(x - cx - 0.8, 2) + Math.pow(z - cz - 1.9, 2)) * 1.6);
   };
-  b.grid(m.grain, range(cx - 1.95, cx + 2.05, b.far ? 12 : 26), range(cz + 2.2, cz - 2.0, b.far ? 12 : 26), (x, z) => ({ p: v3(x, G - 0.02 + hill(x, z), z), uv: [x / 0.9, z / 0.9], c: coal, s: 0.85 + soft(x * 4 + 9, z * 4 + 9, 122) * 0.4 }), { skip: (x, z) => hill(x, z) < 0.01 });
-  for (let i = 0; i < (b.far ? 0 : 620); i++) {
-    const a = hash01(i * 3) * TAU, d = Math.sqrt(hash01(i * 3 + 1)) * 2.25, x = cx + Math.sin(a) * d, z = cz + Math.cos(a) * d * 1.05, s = 0.045 + Math.pow(hash01(i * 3 + 2), 2.5) * 0.11;
-    if (x < -11.2 || z < 0.15) continue;
-    lump(b, m, v3(x, G + hill(x, z) + s * 0.25, z), s * 1.1, i);
+  b.grid(m.grain, range(cx - rx, cx + rx, b.far ? 12 : 28), range(cz + rz + 0.2, cz - rz - 0.1, b.far ? 14 : 34), (x, z) => ({ p: v3(x, G - 0.02 + hill(x, z), z), uv: [x / 0.9, z / 0.9], c: coal, s: 0.85 + soft(x * 4 + 9, z * 4 + 9, 122) * 0.4 }), { skip: (x, z) => hill(x, z) < 0.01 });
+  for (let i = 0; i < (b.far ? 0 : 800); i++) {
+    const a = hash01(i * 3) * TAU, d = Math.sqrt(hash01(i * 3 + 1)) * 1.1, x = cx + Math.sin(a) * d * rx, z = cz + Math.cos(a) * d * rz, s = 0.045 + Math.pow(hash01(i * 3 + 2), 2.5) * 0.12;
+    if (x < -17.5 || z < -2.4) continue;
+    lump(b, m, v3(x, G + hill(x, z) + s * 0.25, z), s * 1.2, i);
   }
 
   // Bandbrücke: lokales System mit x entlang der Steigung
-  const p = v3(-8.95, 0.75, -0.72), q = v3(BOILER.x0 + 0.65, BOILER.h + 0.62, -1.7), d = q.clone().sub(p), L = d.length();
+  const p = v3(-15.8, 0.8, 6.3), q = v3(BOILER.x0 + BLOCK2 + 0.65, BOILER.h + 0.62, -1.75), d = q.clone().sub(p), L = d.length();
   d.normalize();
   const side = v3(0, 0, 0).crossVectors(d, UP).normalize(), up = v3(0, 0, 0).crossVectors(side, d);
   const M = new THREE.Matrix4().makeBasis(d, up, side).setPosition(p), start = 1.7;
   b.within(M, () => {
     const c = tint(CLAD[2]), w = 0.5, hh = 0.86, hole: Hole[] = [];
-    for (let i = 0; i < 7; i++) hole.push({ x: 0.6 + i * 1.32, y: 0.38, w: 0.8, h: 0.34 });
+    for (let i = 0; i < 9 && !b.far; i++) hole.push({ x: 0.6 + i * 1.32, y: 0.38, w: 0.8, h: 0.34 });
     const len = L - start;
     b.within(frame(v3(start, 0, w)), () => { wall(b, m.clad, len, hh, hole, c, { tile: CLAD_TILE, depth: 0.08, dirt: 0.6 }); hole.forEach((k) => windowGrid(b, m, k, 2, 1, WHITE, m.pane, -0.05, 0.04)); });
     b.within(frame(v3(L, 0, -w), Math.PI), () => { wall(b, m.clad, len, hh, hole, c, { tile: CLAD_TILE, depth: 0.08, dirt: 0.6 }); hole.forEach((k) => windowGrid(b, m, k, 2, 1, WHITE, m.pane, -0.05, 0.04)); });
@@ -1133,18 +1318,24 @@ function buildCoal(b: PartBin, m: PlantMaterials) {
     for (let i = 0; i < 60; i++) lump(b, m, v3(-0.1 + hash01(i * 2.7) * 1.8, 0.25 + hash01(i * 1.7) * 0.06, (hash01(i * 3.9) - 0.5) * 0.42), 0.09, i + 600);
   });
   // Aufgabetrichter
-  b.within(frame(v3(-9.0, 0, -0.72)), () => {
+  b.within(frame(v3(p.x, 0, p.z), Math.atan2(-d.z, d.x)), () => {
     const T = [[-1, 1], [1, 1], [1, -1], [-1, -1]], lo = (e: number[]) => v3(e[0] * 0.25, 1.05, e[1] * 0.25), hi = (e: number[], o = 0) => v3(e[0] * (0.62 - o), 1.75, e[1] * (0.5 - o));
     for (let k = 0; k < 4; k++) { const a = T[k], e = T[(k + 1) % 4]; b.quad(m.paint, lo(a), lo(e), hi(e), hi(a), tint(YELLOW)); b.quad(m.paint, lo(e), lo(a), hi(a, 0.03), hi(e, 0.03), tint(0x6a5a3a)); b.beam(m.paint, hi(a), hi(e), 0.07, 0.07, tint(0xd8a020), { bevel: 0 }); b.beam(m.paint, v3(a[0] * 0.55, 0, a[1] * 0.45), v3(a[0] * 0.55, 1.7, a[1] * 0.45), 0.08, 0.08, tint(FRAME), { bevel: 0 }); }
     for (let i = 0; i < 40; i++) lump(b, m, v3((hash01(i * 2.3) - 0.5) * 0.9, 1.6 + hash01(i * 3.1) * 0.14, (hash01(i * 5.3) - 0.5) * 0.7), 0.09, i + 90);
   });
-  // Stützböcke der Bandbrücke
-  for (const t of [0.36, 0.66]) {
-    const k = p.clone().lerp(q, t), y = k.y - 0.12;
-    for (const s of [-1, 1]) { b.beam(m.paint, v3(k.x, 0, k.z + s * 0.62), v3(k.x, y, k.z + s * 0.42), 0.12, 0.12, tint(FRAME), { bevel: 0.1 }); box(b, m.conc, k.x - 0.2, 0, k.z + s * 0.62 - 0.2, k.x + 0.2, 0.22, k.z + s * 0.62 + 0.2, tint(CONC)); }
-    const n = Math.max(2, Math.round(y / 1.4));
-    for (let i = 0; i < n; i++) { const a = 0.2 + ((y - 0.2) * i) / n, e = 0.2 + ((y - 0.2) * (i + 1)) / n; for (const s of [-1, 1]) b.beam(m.paint, v3(k.x, a, k.z + s * 0.55), v3(k.x, e, k.z - s * 0.5), 0.055, 0.055, tint(FRAME), { bevel: 0, ends: false }); b.beam(m.paint, v3(k.x, e, k.z - 0.5), v3(k.x, e, k.z + 0.5), 0.06, 0.06, tint(FRAME), { bevel: 0, ends: false }); }
+  // Stützböcke der Bandbrücke (der letzte steht auf dem Hallendach)
+  const across = side.clone().setY(0).normalize();
+  for (const [t, y0] of [[0.24, 0], [0.42, 0], [0.7, HALL.h + 0.06]]) {
+    const k = p.clone().lerp(q, t), y = k.y - 0.12, at = (o: number, h: number) => k.clone().addScaledVector(across, o).setY(h);
+    for (const s of [-1, 1]) { b.beam(m.paint, at(s * 0.62, y0), at(s * 0.42, y), 0.12, 0.12, tint(FRAME), { bevel: 0.1 }); const f = at(s * 0.62, 0); box(b, m.conc, f.x - 0.2, y0, f.z - 0.2, f.x + 0.2, y0 + 0.2, f.z + 0.2, tint(CONC)); }
+    const n = Math.max(1, Math.round((y - y0) / 1.4));
+    for (let i = 0; i < n; i++) { const a = y0 + 0.2 + ((y - y0 - 0.2) * i) / n, e = y0 + 0.2 + ((y - y0 - 0.2) * (i + 1)) / n; for (const s of [-1, 1]) b.beam(m.paint, at(s * 0.55, a), at(-s * 0.5, e), 0.055, 0.055, tint(FRAME), { bevel: 0, ends: false }); b.beam(m.paint, at(-0.5, e), at(0.5, e), 0.06, 0.06, tint(FRAME), { bevel: 0, ends: false }); }
   }
+  // Übergabebrücke zwischen den beiden Kesselhäusern
+  const h = BOILER.h, xa = BOILER.x0 + BLOCK2 + 2.7, xb = BOILER.x0 + 0.5;
+  box(b, m.clad, xa, h + 0.5, -2.25, xb, h + 1.12, -1.5, tint(CLAD[2]), { tile: CLAD_TILE, faces: 'fbtd' });
+  box(b, m.paint, xa, h + 1.12, -2.32, xb, h + 1.18, -1.43, tint(CLAD[0]), { faces: 'fbtd' });
+  b.within(frame(v3(xa, h + 0.5, -1.5)), () => { for (let i = 0; i < 4; i++) windowGrid(b, m, { x: 0.4 + i * 1.5, y: 0.2, w: 0.8, h: 0.28 }, 2, 1, WHITE, m.pane, 0.02, 0.035); });
 }
 
 /** Gelber Radlader am Kohlelager (Schaufel nach +z lokal). */
@@ -1153,8 +1344,8 @@ function buildLoader(b: PartBin, m: PlantMaterials, at: V, ry: number) {
   b.within(frame(at, ry), () => {
     for (const x of [-0.5, 0.5]) for (const z of [-0.62, 0.62]) b.within(frame(v3(x, 0.36, z), 0, 0, -Math.PI / 2), () => {
       const w = 0.13, prof: Array<[number, number]> = [[0.17, -w], [0.33, -w], [0.36, -w * 0.6], [0.36, w * 0.6], [0.33, w], [0.17, w]];
-      b.grid(m.paint, range(0, TAU, 32), prof.map((_, i) => i), (a, k) => { const r = prof[k][0] - (k > 1 && k < 4 && Math.round((a / TAU) * 32) % 2 ? 0.025 : 0); return { p: v3(Math.sin(a) * r, prof[k][1], Math.cos(a) * r), uv: [a, k], c: tint(0x2f3133) }; }, { closed: true });
-      for (const s of [-1, 1]) { disc(b, m.paint, 0.18, s * w * 0.75, 16, Y, s < 0); cyl(b, m.paint, v3(0, s * w * 0.7, 0), v3(0, s * w * 1.15, 0), 0.07, tint(0xd09a1c), { seg: 8 }); }
+      b.grid(m.paint, range(0, TAU, b.far ? 8 : 32), prof.map((_, i) => i), (a, k) => { const r = prof[k][0] - (k > 1 && k < 4 && Math.round((a / TAU) * 32) % 2 ? 0.025 : 0); return { p: v3(Math.sin(a) * r, prof[k][1], Math.cos(a) * r), uv: [a, k], c: tint(0x2f3133) }; }, { closed: true });
+      for (const s of [-1, 1]) { disc(b, m.paint, 0.18, s * w * 0.75, 16, Y, s < 0); if (!b.far) cyl(b, m.paint, v3(0, s * w * 0.7, 0), v3(0, s * w * 1.15, 0), 0.07, tint(0xd09a1c), { seg: 8 }); }
     });
     b.block(m.paint, 0, 0.5, -0.65, 0.72, 0.28, 1.0, K, 'z', 0.1);
     b.block(m.paint, 0, 0.82, -0.78, 0.8, 0.46, 0.85, Y, 'z', 0.14);
@@ -1190,9 +1381,9 @@ function buildSwitchyard(b: PartBin, m: PlantMaterials) {
   const { x0, x1, z0, z1 } = YARD, cx = (x0 + x1) / 2;
   box(b, m.grain, x0, 0, z0, x1, G + 0.03, z1, tint(0xd6d2c6), { faces: 't', tile: 0.7 });
   // Zaun mit Maschendraht, Tor und Warnschildern
-  const post = (x: number, z: number) => cyl(b, m.paint, v3(x, 0, z), v3(x, 1.42, z), 0.035, tint(PIPE_GREEN), { seg: 8 });
+  const post = (x: number, z: number) => b.far ? b.beam(m.paint, v3(x, 0, z), v3(x, 1.42, z), 0.07, 0.07, tint(PIPE_GREEN), { ends: false }) : cyl(b, m.paint, v3(x, 0, z), v3(x, 1.42, z), 0.035, tint(PIPE_GREEN), { seg: 8 });
   const run = (p: V, q: V) => {
-    const n = Math.round(p.distanceTo(q) / 1.15);
+    const n = Math.round(p.distanceTo(q) / (b.far ? 2.3 : 1.15));
     for (let i = 0; i <= n; i++) { const k = p.clone().lerp(q, i / n); post(k.x, k.z); }
     for (const y of [0.16, 1.36]) b.beam(m.paint, p.clone().setY(y), q.clone().setY(y), 0.03, 0.03, tint(PIPE_GREEN), { bevel: 0 });
     b.quad(m.wire, p.clone().setY(0.14), q.clone().setY(0.14), q.clone().setY(1.36), p.clone().setY(1.36), tint(0xc4d2ca), 0.22);
@@ -1207,15 +1398,16 @@ function buildSwitchyard(b: PartBin, m: PlantMaterials) {
   });
   sign(v3(cx - 0.6, 0.85, z1 + 0.03), 0); sign(v3(x1 + 0.03, 0.85, 1.5), Math.PI / 2); sign(v3(x0 - 0.03, 0.85, 3.4), -Math.PI / 2);
 
-  // Zwei Transformatoren mit Radiatoren, Ausdehnungsgefäß und Durchführungen
+  // Drei Transformatoren mit Radiatoren, Ausdehnungsgefäß und Durchführungen
   const tops: V[][] = [];
-  for (const z of [2.55, 0.35]) {
+  for (const z of [4.75, 2.55, 0.35]) {
     b.within(frame(v3(cx - 0.35, 0, z)), () => {
       box(b, m.conc, -1.15, 0, -0.85, 1.15, 0.26, 0.85, tint(CONC), { tile: CONC_TILE });
       b.block(m.paint, 0, 0.94, 0, 1.3, 1.3, 0.86, tint(0x9fb8b0), 'y', 0.05);
       box(b, m.paint, -0.7, 1.55, -0.48, 0.7, 1.63, 0.48, tint(0x86a39a), { faces: 'fblrtd' });
-      for (let k = 0; k < 5; k++) for (const s of [-1, 1]) box(b, m.paint, -0.5 + k * 0.25 - 0.02, 0.35, s > 0 ? 0.43 : -0.47, -0.5 + k * 0.25 + 0.02, 1.52, s > 0 ? 0.47 : -0.43, tint(0x86a39a));
+      for (let k = 0; k < 5 && !b.far; k++) for (const s of [-1, 1]) box(b, m.paint, -0.5 + k * 0.25 - 0.02, 0.35, s > 0 ? 0.43 : -0.47, -0.5 + k * 0.25 + 0.02, 1.52, s > 0 ? 0.47 : -0.43, tint(0x86a39a));
       for (const s of [-1, 1]) {
+        if (b.far) { box(b, m.paint, s > 0 ? 0.72 : -1.06, 0.5, -0.42, s > 0 ? 1.06 : -0.72, 1.36, 0.42, tint(0xb2c8c0, 0.92)); continue; }
         for (let k = 0; k < 9; k++) box(b, m.paint, s > 0 ? 0.72 : -1.06, 0.5, -0.42 + k * 0.1, s > 0 ? 1.06 : -0.72, 1.36, -0.385 + k * 0.1, tint(0xb2c8c0), { faces: 'fblrtd' });
         for (const y of [0.56, 1.3]) cyl(b, m.paint, v3(s * 0.88, y, -0.46), v3(s * 0.88, y, 0.46), 0.045, tint(0x86a39a), { seg: 8 });
       }
@@ -1226,7 +1418,8 @@ function buildSwitchyard(b: PartBin, m: PlantMaterials) {
     });
     tops.push([0, 1, 2].map((k) => v3(cx - 0.35 - 0.55 + k * 0.55, 2.44, z + 0.36)));
     }
-  // Brandschutzwand dazwischen
+  // Brandschutzwände dazwischen
+  box(b, m.conc, cx - 1.5, 0, 3.58, cx + 0.8, 2.1, 3.72, tint(CONC), { tile: CONC_TILE });
   box(b, m.conc, cx - 1.5, 0, 1.38, cx + 0.8, 2.1, 1.52, tint(CONC), { tile: CONC_TILE });
 
   // Portale mit Hängeisolatoren und Leiterseilen
@@ -1237,7 +1430,7 @@ function buildSwitchyard(b: PartBin, m: PlantMaterials) {
     for (let k = 0; k < n; k++) for (const s of [-1, 1]) { const u = lerp(a, e, k / n), w = lerp(a, e, (k + 0.5) / n), t = lerp(a, e, (k + 1) / n); b.beam(m.paint, v3(u, h, z + s * 0.1), v3(w, h + 0.24, z), 0.028, 0.028, c, { bevel: 0, ends: false }); b.beam(m.paint, v3(w, h + 0.24, z), v3(t, h, z + s * 0.1), 0.028, 0.028, c, { bevel: 0, ends: false }); }
     return [0, 1, 2].map((k) => { const x = cx - 0.9 + k * 0.9; insulator(b, m, v3(x, h - 0.03, z), v3(x, h - 0.62, z), 0.085, 7, 0x6fa3a8); return v3(x, h - 0.66, z); });
   };
-  const g1 = gate(3.75, 4.5), g2 = gate(-0.95, 4.5);
+  const g1 = gate(5.95, 4.5), g2 = gate(-0.95, 4.5);
   // Leistungsschalter und Trenner
   const sw: V[] = [];
   for (let k = 0; k < 3; k++) {
@@ -1249,11 +1442,12 @@ function buildSwitchyard(b: PartBin, m: PlantMaterials) {
   }
   for (let k = 0; k < 3; k++) {
     cable(b, m, g1[k], g2[k], 0.22);
-    cable(b, m, tops[0][k], g1[k], 0.06); cable(b, m, tops[1][k], g2[k].clone().add(v3(0, 0, 0.0)), 0.05);
+    cable(b, m, tops[0][k], g1[k], 0.06); cable(b, m, tops[2][k], g2[k], 0.05);
+    cable(b, m, tops[1][k], g1[k].clone().lerp(g2[k], 0.5).add(v3(0, -0.22, 0)), 0.04);
     cable(b, m, g2[k], sw[k], 0.08);
     // Durchführungen in die Halle
-    const w = v3(HALL.x1 + 0.02, 3.95 - k * 0.0, 2.75 - k * 0.32), o = w.clone().add(v3(0.62, 0.12, 0));
-    if (k < 3) insulator(b, m, w, o, 0.09, 6);
+    const w = v3(HALL.x1 - YARD_DX + 0.02, 3.95, 2.75 - k * 0.32), o = w.clone().add(v3(0.62, 0.12, 0));
+    insulator(b, m, w, o, 0.09, 6);
     cable(b, m, o, v3(cx - 0.35 - 0.55 + k * 0.55, 2.44, 2.91), 0.12);
   }
   // Abspannmast hinten: die Leitung verlässt das Werk
@@ -1281,7 +1475,7 @@ function buildSteam(m: PlantMaterials): THREE.Mesh {
       idx.push(k, k + 1, k + 2, k, k + 2, k + 3);
     }
   };
-  TOWERS.forEach((t, i) => add(t.x, TOWER_H * t.s - 0.5, t.z, 1.5, 34, 8.5, 1.75, 0.5, i * 50));
+  TOWERS.forEach((t, i) => add(t.x, TOWER_H - 0.5, t.z, 1.5 * t.s, 34, 8.5, 2.0, 0.5, i * 50));
   add(CHIMNEY.x, CHIMNEY.h, CHIMNEY.z, 0.2, 18, 4.6, 0.62, 0.26, 200);
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
@@ -1290,6 +1484,7 @@ function buildSteam(m: PlantMaterials): THREE.Mesh {
   g.setAttribute('aCorner', new THREE.Float32BufferAttribute(corner, 2));
   g.setIndex(idx);
   const s = new THREE.Mesh(g, m.steam);
+  s.position.z = -CZ;
   s.castShadow = false;
   s.frustumCulled = false;
   s.renderOrder = 5;
@@ -1303,14 +1498,20 @@ export function kraftwerkModel(kit: BauKit, far: boolean): THREE.Group {
   buildSite(b, m);
   buildHall(b, m);
   buildOffice(b, m);
-  buildBoilerHouse(b, m);
-  buildFlue(b, m);
+  buildBoilerHouse(b, m, true);
+  buildFilter(b, m);
+  b.within(frame(v3(BLOCK2, 0, 0)), () => { buildBoilerHouse(b, m, false); buildFilter(b, m); });
+  buildChimney(b, m);
   TOWERS.forEach((t, i) => buildCoolingTower(b, m, t, i));
   buildPipes(b, m);
+  buildTanks(b, m);
   buildCoal(b, m);
-  buildLoader(b, m, v3(-9.5, G + 0.014, 6.15), Math.PI - 0.12);
-  buildSwitchyard(b, m);
-  const g = b.build([m.soil, m.glass, m.wire, m.lamp, m.beacon]);
+  buildLoader(b, m, v3(-12.9, G + 0.014, 5.9), Math.PI + 0.35);
+  b.within(frame(v3(YARD_DX, 0, 0)), () => buildSwitchyard(b, m));
+  // Grundstück mittig um den Ursprung
+  const g = new THREE.Group(), parts = b.build([m.soil, m.glass, m.wire, m.lamp, m.beacon]);
+  parts.position.z = -CZ;
+  g.add(parts);
   if (far) return g;
   ROOF_FANS.forEach((x, k) => {
     const f = new PartBin();
@@ -1323,7 +1524,7 @@ export function kraftwerkModel(kit: BauKit, far: boolean): THREE.Group {
     const o = f.build();
     o.name = `luefter${k}`;
     o.position.set(x, HALL.h + 0.46, HALL.z1 - 0.75);
-    g.add(o);
+    parts.add(o);
   });
   return g;
 }
@@ -1332,7 +1533,7 @@ export function kraftwerkModel(kit: BauKit, far: boolean): THREE.Group {
 export function buildKraftwerk(kit: BauKit, daylight: DaylightState, anims: Anim[]): THREE.Group {
   const m = plantMaterials(kit), g = new THREE.Group();
   lightKraftwerk(kit, daylight);
-  const model = new DetailModel(kit, 'kraftwerk', (far) => kraftwerkModel(kit, far), 75), steam = buildSteam(m);
+  const model = new DetailModel(kit, 'kraftwerk', (far) => kraftwerkModel(kit, far), 95), steam = buildSteam(m);
   live(model, steam);
   g.add(model, steam);
   anims.push((t) => {

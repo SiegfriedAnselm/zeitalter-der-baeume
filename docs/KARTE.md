@@ -140,7 +140,7 @@ Alte Turmtypen vor Phase 8 (Migration v29 → v30 auf Kern 1–8): tw_wood, tw_b
 | r_coke | Kokerei | Ring | 69° | 211.8 m | 8 m | 7 | *geplant:* cokery | Platzhalter |
 | r_bessemer | Bessemer-Werk | Ring | 75.5° | 211.8 m | 9 m | 7 | *geplant:* bessemer | Platzhalter |
 | r_rolling | Walzwerk | Ring | 82.5° | 211.8 m | 10 m | 7 | *geplant:* rollingmill | Platzhalter |
-| r_powerplant | Kraftwerk (auch: Kohlekraftwerk, Ölkraftwerk) | Ring | 54.7° | 247.8 m | 10 m | 8 | powerplant | Platzhalter |
+| r_powerplant | Kraftwerk (auch: Kohlekraftwerk, Ölkraftwerk) | Ring | 54.7° | 247.8 m | 15.5 m | 8 | powerplant | Platzhalter |
 | r_siliconworks | Reinraum | Ring | 63.7° | 247.8 m | 8 m | 9 | siliconworks | Platzhalter |
 | r_chipfab | Chipfabrik | Ring | 72.5° | 247.8 m | 9 m | 9 | chipfab | Platzhalter |
 | r_erz_res1 | Reserve | Ring | 81.2° | 247.8 m | 8 m | – | *Reserve* | Platzhalter |
