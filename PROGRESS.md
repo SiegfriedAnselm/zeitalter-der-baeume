@@ -1834,6 +1834,7 @@ Gemini baut je Lauf, Claude prüft; je Lauf ein Commit. Vergleichsbilder `docs/p
 
 - **Lauf 1 ✅ (0.14.13) E1 Kern und Militär:** Lagerfeuer, Wohnhaus (Fellkuppel), Rathaus (Schilfdach-Versammlungshaus), Kaserne (zwei Fell-Langhütten, Palisade, Speergestelle), Schießhaus (Wurfunterstand, Strohziele), Lager der Krieger (drei Tipis). Neue Gebäude in `src/map3d/bau/e1.ts`, Urzeit-Bauteile in `kit.ts`, Effekte `addCampfireFlames`, `addFireSparks`, `addRisingSmoke`; Lager bekommen im `?bau=1`-Pfad ihre Waren davor. Fotos: `LAUF=<n> npx tsx scripts/shots.ts .tmp/probe-bau karte-bau`. 1 Korrekturrunde (firePit-Standard, Feuerlicht, Flammenkegel). Je Gebäude 3–6 k Dreiecke.
 - **Lauf 2 ✅ (0.14.14) E1 Lager und Rohstoffe:** Werkzeuglager, Holzlager, Vorratsgrube, Steinlager, Schilflager, Waffenkammer, Werkplatz, Jagdgrund, Sammelplatz, Steinsammler, Schilfsammler (alle in `e1.ts`, 1,5–5,7 k Dreiecke). Lager lassen vorn Platz für die Waren. Ein Abbruch (Gemini-Kontingent), danach ab Stand fortgesetzt; keine Korrekturrunde nötig.
+- **Windmühle ✅ (0.14.15, von Claude gebaut, außerhalb der Läufe):** `s_windmill` in `src/map3d/bau/windmuehle.ts`. **Im Gemini-Lauf für Epoche 5 auslassen.** Qualität vom Spieler freigegeben (22.12.) und Maßstab für Nahansichten. Zwei Detailstufen über `src/map3d/bau/detail.ts` (`DetailModel`): fern rund 16 k, nah rund 86 k Dreiecke, Umschalten bei etwa 70–75 m; die volle Fassung entsteht erst beim ersten Heranzoomen. Offen: Waldbäume verdecken auf der Karte den Mühlenfuß; auf einem echten Handy noch nicht gemessen.
 - **Bekannt:** Zeichenaufrufe der Karte steigen je Gebäude um 3–7 (E1 mit 19 Gebäuden: Kern 37 → 87, Ring 61 → 97); bei den späteren Läufen im Auge behalten, ggf. gleiche Materialien über Gebäude hinweg zusammenfassen. Steinsammler und Holzlager liegen etwas weiter von der Vorlage weg (Haufen wirken klumpig, Holzstapel hell).
 
 ### Bitte auf dem Handy testen (Lauf 1)
@@ -1860,3 +1861,10 @@ Gemini baut je Lauf, Claude prüft; je Lauf ein Commit. Vergleichsbilder `docs/p
 - Langes Balancing nach Phase 1: Die Abstände zwischen den späten Zeitaltern wachsen nicht gleichmäßig. Z5 → Z6 dauert nur etwa 40 min, Z6 → Z7 fast 20 h mit Plateau, weil Eisen, Münzen, Nahrung (früher Brot) und Stahl knapp sind. Mit Phase 10 sind die E5/E6-Ketten da; Eisen bleibt der Engpass (siehe Phase 10 › Bekannt), Feinabstimmung offen.
 - Bronzezeit: Bronze und Bretter sind beim gierigen Bot mehr als die Hälfte der Zeit fast leer und blockieren Käufe (Bronze 60 %, Bretter 54 %). Vor Phase 2: Bronze 52 %, Quader 50 %. Ein Versuch (Schmelze mit Steinen statt Quadern) machte es schlechter und wurde zurückgenommen. Gehört zum Balancing in Phase 10.
 - Bronzezeit nach Phase 2b: Stämme und Nahrung lagen beim gierigen Bot 75 % der Zeit am Lagerlimit (nach Phase 2c: 62 % bzw. 67 %), Bretter fehlen 70 % der Zeit. Das teurere Sägewerk (Level 2 braucht Stämme + Steine) wird später gelevelt, deshalb stauen sich die Stämme. Gehört zum Balancing in Phase 10, eventuell auch zu den Seilen in Phase 3.
+
+### Bitte auf dem Handy testen (Windmühle)
+1. Epoche 5 mit `?bau=1`, Windmühle gebaut: Sieht sie von nah so aus wie in der 3D-Ansicht?
+2. Fällt das Umschalten beim Heran- und Wegzoomen auf?
+3. Ruckelt es kurz beim ersten Heranzoomen?
+4. Drehen sich die Flügel gleichmäßig weiter?
+5. Leuchten nachts Fenster und Laterne?

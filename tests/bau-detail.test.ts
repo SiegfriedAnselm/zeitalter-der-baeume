@@ -1,0 +1,56 @@
+import { describe, expect, it } from 'vitest';
+import * as THREE from 'three';
+import { DetailModel } from '../src/map3d/bau/detail';
+import type { BauKit } from '../src/map3d/bau/kit';
+import { windmuehleModel } from '../src/map3d/bau/windmuehle';
+
+const kit = () => ({ mats: { iron: new THREE.MeshStandardMaterial(), glassWarm: new THREE.MeshStandardMaterial() } }) as unknown as BauKit;
+const triangles = (g: THREE.Object3D) => {
+  let n = 0;
+  g.traverse((o) => { const m = o as THREE.Mesh; if (m.isMesh) n += m.geometry.getAttribute('position').count / 3; });
+  return n;
+};
+
+describe('Gebäude mit zwei Detailstufen (?bau=1)', () => {
+  it('Windmühle: Die Fern-Fassung ist viel leichter, aber gleich groß', () => {
+    const k = kit(), near = windmuehleModel(k), far = windmuehleModel(k, true);
+    expect(triangles(far)).toBeLessThan(20000);
+    expect(triangles(near)).toBeGreaterThan(triangles(far) * 4);
+    const a = new THREE.Box3().setFromObject(near), b = new THREE.Box3().setFromObject(far);
+    for (const key of ['x', 'y', 'z'] as const) {
+      expect(Math.abs(a.min[key] - b.min[key])).toBeLessThan(0.1);
+      expect(Math.abs(a.max[key] - b.max[key])).toBeLessThan(0.1);
+    }
+  });
+
+  it('schaltet beim Heranzoomen um und baut die volle Fassung nur einmal', async () => {
+    const owner = {}, built: boolean[] = [];
+    const make = (far: boolean) => {
+      built.push(far);
+      const g = new THREE.Group();
+      g.name = far ? 'fern' : 'nah';
+      return g;
+    };
+    const cam = new THREE.PerspectiveCamera();
+    const look = (m: DetailModel, d: number) => { cam.position.z = d; cam.updateMatrixWorld(); m.update(cam); };
+    const shown = (m: DetailModel) => m.children.filter((c) => c.visible).map((c) => c.name);
+
+    const m = new DetailModel(owner, 'x', make, 75);
+    look(m, 200);
+    expect(shown(m)).toEqual(['fern']);
+    expect(built).toEqual([true]);
+    look(m, 20);
+    expect(shown(m)).toEqual(['fern']); // wird im Hintergrund gebaut
+    await new Promise((r) => setTimeout(r, 5));
+    look(m, 20);
+    expect(shown(m)).toEqual(['nah']);
+    look(m, 200);
+    expect(shown(m)).toEqual(['fern']);
+
+    // Neuaufbau der Karte: beide Fassungen kommen aus dem Speicher
+    const again = new DetailModel(owner, 'x', make, 75);
+    look(again, 20);
+    expect(shown(again)).toEqual(['nah']);
+    expect(built).toEqual([true, false]);
+  });
+});
