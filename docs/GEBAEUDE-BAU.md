@@ -79,6 +79,9 @@ Plätze, Größen und `free` in `src/data/map.ts` bleiben (Ausnahme: Pferch 7 �
 | 2 | Köhlerei | `s_charcoal` | `koehlerei.ts` | ✅ 0.14.37 |
 | 2 | Brennofen | `s_brickkiln` | `brennofen.ts` | ✅ 0.14.37 |
 | 2 | Steinofen | `s_oven` | `steinofen.ts` | ✅ 0.14.37 |
+| 2 | Sägewerk | `s_sawmill` | `saegewerk.ts` | ✅ 0.14.38 |
+| 2 | Spitzenmacher | `s_tipmaker` | `spitzenmacher.ts` | ✅ 0.14.38 |
+| 2 | Rüstmacher | `s_armorer` | `ruestmacher.ts` | ✅ 0.14.38 |
 | 2 | Töpferei | `s_pottery` | `toepferei.ts` | ✅ 0.14.22 |
 | 3 | Bibliothek | `k_library` | `bibliothek.ts` | ✅ 0.14.20 |
 | 4 | Tempel | `k_temple` | `tempel.ts` | ✅ 0.14.21 |
@@ -157,7 +160,7 @@ Vorschlag für die Umsetzung (noch nicht gebaut, Feinheiten entscheidet Claude j
 | 2.2 Land ✅ | Förster `r_forest`, Feld `r_field`, Pferch `r_pen` |
 | 2.3 Stein und Lehm ✅ | Steinbruch `r_quarry`, Lehmgrube `r_clay`, Steinmetz `s_mason`, Brunnen `s_well` |
 | 2.4 Öfen ✅ | Köhlerei `s_charcoal`, Brennofen `s_brickkiln`, Steinofen `s_oven` |
-| 2.5 Holz und Waffen | Sägewerk `s_sawmill`, Spitzenmacher `s_tipmaker`, Rüstmacher `s_armorer` |
+| 2.5 Holz und Waffen ✅ | Sägewerk `s_sawmill`, Spitzenmacher `s_tipmaker`, Rüstmacher `s_armorer` |
 | 2.6 Fasern und Fluss | Seilerei `s_ropery`, Gerberei `s_tannery`, Fischer `r_fish` |
 
 **Stand 2.1:** Alle vier sind fertig und vom Spieler freigegeben (22.12., 0.14.34). Gemeinsame Teile der Jungsteinzeit (Lehmwände, Strohdächer, Muster) liegen in `jungstein.ts`, die Gebäudetabelle in `e2.ts`. Das Langhaus liegt nah knapp unter der Grenze (rund 190k Dreiecke).
@@ -166,7 +169,9 @@ Vorschlag für die Umsetzung (noch nicht gebaut, Feinheiten entscheidet Claude j
 
 **Stand 2.3:** Alle vier sind fertig und vom Spieler freigegeben (22.12., 0.14.36). Gemeinsame Teile für Stein (Blöcke, Halden, Leitern, Reliefs) liegen in `fels.ts`. **Echte Gruben:** `landHole` im Gebäude meldet ein Loch, `digLandHoles` (`main.ts`) schneidet es aus dem Gelände (`src/map3d/boden.ts`, höchstens 12 auf der Karte). Das Modell muss das Loch rundum mit eigener Fläche schließen; die Erde des Hofs dort mit `solid` in `yard` weglassen. Der Steinbruch liegt nah knapp unter der Grenze (rund 183k Dreiecke).
 
-**Stand 2.4:** Alle drei sind fertig und vom Spieler freigegeben (22.12., 0.14.37). Gemeinsame Ofenteile (Glut, Flammen und Nachtschein als Effekt, Ofenmund, Kohlehaufen, Ziegelstapel, Fladenbrote) liegen in `ofen.ts` und sind auch für spätere Schmelzen und Bäckereien gedacht. Als Nächstes: 2.5 Holz und Waffen.
+**Stand 2.4:** Alle drei sind fertig und vom Spieler freigegeben (22.12., 0.14.37). Gemeinsame Ofenteile (Glut, Flammen und Nachtschein als Effekt, Ofenmund, Kohlehaufen, Ziegelstapel, Fladenbrote) liegen in `ofen.ts` und sind auch für spätere Schmelzen und Bäckereien gedacht.
+
+**Stand 2.5:** Alle drei sind fertig und vom Spieler freigegeben (22.12., 0.14.38). Gemeinsame Teile: `werkhof.ts` (Rahmen für Werkplätze mit Banner, Fackeln und bewegten Teilen), `holz.ts` (Bretter, Spaltholz, Späne), `leder.ts` (Panzer, Helme, Spannrahmen, Häute, Lederrollen; auch für die Gerberei gedacht), Feuersteinspitzen in `fels.ts`. Als Nächstes: 2.6 Fasern und Fluss.
 
 ### Epoche 3 – Bronzezeit
 | Gruppe | Gebäude |

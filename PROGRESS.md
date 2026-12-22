@@ -2033,3 +2033,12 @@ Bisher von Gemini gebaut (Claude hat geprüft), wird ersetzt; Vergleichsbilder `
 3. Leuchten nachts Glut und Fackeln?
 4. Ruckelt es, wenn du nah heranzoomst?
 5. Lassen sich alle drei weiter antippen?
+
+- **Sägewerk, Spitzenmacher, Rüstmacher ✅ (0.14.38, Gruppe 2.5):** `s_sawmill` (`saegewerk.ts`), `s_tipmaker` (`spitzenmacher.ts`), `s_armorer` (`ruestmacher.ts`), alle in `src/map3d/bau/`. Vom Spieler freigegeben (22.12.). Gemeinsame Teile in `werkhof.ts`, `holz.ts`, `leder.ts`. Fern rund 6,1 / 4,9 / 6,6k, nah rund 74 / 76 / 112k Dreiecke. Behoben: Beim ersten Heranzoomen stand die nahe Fassung ein Bild lang in der Kartenmitte, das Gebäude blitzte weg (`detail.ts`). Offen: auf einem echten Handy nicht gemessen; Sim nicht gelaufen, weil nur die Karte geändert wurde.
+
+### Bitte auf dem Handy testen (Holz und Waffen der Jungsteinzeit)
+1. „Neu (Probe)“: Passen Sägewerk, Spitzenmacher und Rüstmacher in der Größe zu den Nachbarn?
+2. Bewegt sich die Säge, und schaukeln die Häute beim Rüstmacher?
+3. Leuchten nachts Fackeln und Feuer?
+4. Ruckelt oder blitzt etwas, wenn du nah heranzoomst?
+5. Lassen sich alle drei weiter antippen?
