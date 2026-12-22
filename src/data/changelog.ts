@@ -12,6 +12,15 @@ export interface ChangelogEntry {
 
 export const changelog: ChangelogEntry[] = [
   {
+    version: '0.14.25',
+    date: '22.12.2026',
+    title: 'Neue Gebäude einschalten',
+    points: [
+      'In den Einstellungen gibt es den Schalter „Gebäude auf der Karte“. Mit „Neu (Probe)“ zeigt die Karte die neu gebauten Modelle, auch in der App auf dem Startbildschirm.',
+      'Gebäude ohne neues Modell sehen noch aus wie bisher. Dein Spielstand bleibt erhalten.',
+    ],
+  },
+  {
     version: '0.14.24',
     date: '22.12.2026',
     title: 'Vorarbeit: Kraftwerk',

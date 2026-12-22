@@ -22,6 +22,8 @@ export interface Settings {
   lines?: boolean;
   /** Runde 3, Phase 6.3: Tipp „Mitte = zurück, Übersicht unten“ schon gesehen. */
   centerTip?: boolean;
+  /** Neu gebaute Gebäude auf der 3D-Karte zeigen (Probe, Standard aus); die Karte liest das selbst (`wantsNewBuildings`). */
+  newBuildings?: boolean;
 }
 
 export interface Toast {

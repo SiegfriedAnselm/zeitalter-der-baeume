@@ -27,7 +27,7 @@ import {
   type GrundAssets,
 } from './grund';
 import { layoutFromGame, polar, type MapLayout } from './layout';
-import { nodeLink } from './link';
+import { nodeLink, wantsNewBuildings } from './link';
 import { mergeStatic } from './merge';
 import { buildLowPowerLodBatch, KiModels, type KiDetail, type KiRequest } from './ki';
 import { BAU_PROBE_SPECS, buildBauSlot, hasBauSlot, initBauSystem, type BauSystem } from './bau';
@@ -40,7 +40,7 @@ const canvas = document.getElementById('map') as HTMLCanvasElement;
 const weak = (navigator.hardwareConcurrency ?? 8) <= 4 || ((navigator as unknown as { deviceMemory?: number }).deviceMemory ?? 8) <= 3;
 const legacyStyle = parseMapStyle(location.search); // optionaler Vergleich (?stil=diorama|atlas|aquarell)
 const mapOpts = parseMapOptions(location.search, weak);
-const bauMode = new URLSearchParams(location.search).get('bau') === '1';
+const bauMode = wantsNewBuildings(location.search, localStorage.getItem('zeitalter-der-baeume/settings'));
 const lowPower = mapOpts.lowPower;
 const daylight = computeDaylight(mapOpts.hour);
 const lightMode = isLightMode(legacyStyle ? undefined : daylight.uiLight);
