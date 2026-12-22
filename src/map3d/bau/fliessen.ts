@@ -40,6 +40,17 @@ export function waterMaterial(anims: Anim[], speed = 1.1, color = 0x7a9ea4): THR
     diffuseColor.rgb = mix(diffuseColor.rgb * (0.8 + 0.3 * flowNoise(vec2(vFlow.x * 6.0, run * 1.6 + 20.0))), vec3(0.9, 0.97, 1.0), foam * 0.8);`, { roughness: 0.35, envMapIntensity: 0.6 });
 }
 
+/** Wasserspiegel eines Beckens: Ringwellen laufen vom Einlauf (`uv` = Meter ab dort) nach außen, das Licht spielt darauf. */
+export function poolMaterial(anims: Anim[], color = 0x6f9ca6): THREE.Material {
+  const u = { uTime: { value: 0 } };
+  anims.push((t) => { u.uTime.value = t % 4096; });
+  return material(color, u, 'fliessen-becken', '', `
+    float d = length(vFlow) + 0.03 * flowNoise(vFlow * 7.0 + uTime * 0.4);
+    float ring = smoothstep(0.55, 1.0, sin(d * 48.0 - uTime * 6.0)) * exp(-d * 4.5);
+    float glint = smoothstep(0.62, 0.8, 0.6 * flowNoise(vFlow * 13.0 + vec2(uTime * 0.5, -uTime * 0.35)) + 0.4 * flowNoise(vFlow * 21.0 - uTime * 0.6));
+    diffuseColor.rgb = mix(diffuseColor.rgb * (0.82 + 0.3 * flowNoise(vFlow * 5.0 - uTime * 0.2)), vec3(0.88, 0.96, 1.0), clamp(ring * 0.6 + glint * 0.35 + 0.7 * smoothstep(0.09, 0.02, d), 0.0, 0.85));`, { roughness: 0.3, envMapIntensity: 0.7 });
+}
+
 /** Fluss, der nur zeitweise läuft (Leim, Sole, rieselndes Salz): Zu sehen ist, was zwischen `tail` und `head` liegt (Meter ab der Quelle). */
 export interface Stream { mat: THREE.Material; set: (head: number, tail?: number) => void }
 export function streamMaterial(anims: Anim[], color: number, speed: number, o: { streak?: number; amount?: number; fine?: number; rough?: number } = {}): Stream {

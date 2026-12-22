@@ -3780,34 +3780,6 @@ export class BauKit {
     return g;
   }
 
-  /** Klassische Stein-Statue auf profiliertem Sockel (Antike & Renaissance). */
-  statuePedestal(
-    parent: THREE.Object3D,
-    opts: { x: number; y?: number; z: number; ry?: number; scale?: number },
-  ): THREE.Group {
-    const g = new THREE.Group();
-    g.position.set(opts.x, opts.y ?? 0, opts.z);
-    if (opts.ry) g.rotation.y = opts.ry;
-    parent.add(g);
-
-    const sc = opts.scale ?? 1.0;
-    // Gestufter Sockel
-    this.box(g, 0.86 * sc, 0.20 * sc, 0.86 * sc, 'limestoneTrim', { y: 0, uv: 1.2, baseDark: 0.78 });
-    this.box(g, 0.66 * sc, 0.68 * sc, 0.66 * sc, 'ashlar', { y: 0.20 * sc, uv: 1.2, baseDark: 0.84 });
-    this.box(g, 0.80 * sc, 0.14 * sc, 0.80 * sc, 'limestoneTrim', { y: 0.88 * sc, uv: 1.2, baseDark: 0.90 });
-
-    // Stilisierte klassische Gewand-Figur (Sockelplatte, Gewand-Standbein, Oberkörper, Umhang, Kopf)
-    const sy = 1.02 * sc;
-    this.cyl(g, 0.23 * sc, 0.26 * sc, 0.10 * sc, 10, 'limestoneTrim', { y: sy });
-    this.cyl(g, 0.19 * sc, 0.23 * sc, 0.66 * sc, 10, 'limestoneTrim', { y: sy + 0.10 * sc, baseDark: 0.88, topDark: 0.98 });
-    this.cyl(g, 0.22 * sc, 0.17 * sc, 0.48 * sc, 10, 'limestoneTrim', { y: sy + 0.74 * sc, baseDark: 0.92, topDark: 1.0 });
-    // Schulter-Umhang & Kopf
-    this.box(g, 0.46 * sc, 0.18 * sc, 0.24 * sc, 'limestoneTrim', { y: sy + 1.08 * sc, ry: 0.12 });
-    const head = new THREE.IcosahedronGeometry(0.14 * sc, 1);
-    this.place(g, head, 'limestoneTrim', { y: sy + 1.38 * sc, baseDark: 0.94, topDark: 1.0 });
-    return g;
-  }
-
   /**
    * Mittelalterlicher Bergfried / Wehrturm (Turm/Bergfried für Pfalz, Burg, Wehrtürme):
    * geböschter Sockel, Quaderschaft mit Eckquadern, Gesimse, Rundbogenfenster, Konsolen-Maschikulis,

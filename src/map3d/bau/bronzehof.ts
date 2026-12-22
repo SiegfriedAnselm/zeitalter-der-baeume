@@ -9,7 +9,7 @@ import { jung, type Ctx } from './jungstein';
 import type { BauKit } from './kit';
 import { flicker } from './krieger';
 import { torchGlow } from './lager';
-import { v3, type V } from './teile';
+import { v3, type PartBin, type V } from './teile';
 import { buildFlame, UrzeitBuilder, urzeitMaterials } from './urzeit';
 
 export interface Flag { at: V; top: number; len: number; h: number; dir: 1 | -1; color: number }
@@ -17,6 +17,8 @@ export interface BronzeYard {
   key: string;
   /** Kameraabstand, ab dem die einfache Fassung reicht. */
   distance: number;
+  /** Eigener Teile-Sammler (Antike), sonst `PartBin`. */
+  bin?: (far: boolean) => PartBin;
   fill: (t: UrzeitBuilder, m: BronzeMaterials, x: Ctx) => void;
   flags: Flag[];
   /** Flammen in Feuerbecken: Fußpunkt der Flamme, Größe, Bodenhöhe des Lichtkreises. */
@@ -26,7 +28,7 @@ export interface BronzeYard {
 
 /** Eine Fassung des Gebäudes. */
 export function bronzeModel(kit: BauKit, far: boolean, s: BronzeYard): THREE.Group {
-  const um = urzeitMaterials(kit, far), m = bronzeMaterials(kit, far), t = new UrzeitBuilder(um, !far, far);
+  const um = urzeitMaterials(kit, far), m = bronzeMaterials(kit, far), t = new UrzeitBuilder(um, !far, far, s.bin?.(far));
   t.stones = [8, 5];
   s.fill(t, m, jung(t));
   for (const [i, f] of s.flags.entries()) mast(t.b, m, f.at, f.top, i);
@@ -38,7 +40,7 @@ export function bronzeModel(kit: BauKit, far: boolean, s: BronzeYard): THREE.Gro
     g.add(flag);
   }
   for (const p of s.moving ?? []) {
-    const q = new UrzeitBuilder(um, !far, far), o = new THREE.Group();
+    const q = new UrzeitBuilder(um, !far, far, s.bin?.(far)), o = new THREE.Group();
     q.stones = [8, 5];
     p.build(q, m, jung(q));
     const inner = q.b.build();

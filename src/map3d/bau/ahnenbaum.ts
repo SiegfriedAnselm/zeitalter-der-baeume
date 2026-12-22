@@ -3,6 +3,7 @@
 // großen Äste, rot-weiße Bemalung am Stamm und die Gaben in den Zweigen. Neu je Stufe: mehr Höhe, mehr Äste, ein weiterer Farbring, eigene Gaben.
 // Höhenplan bis Stufe 10: `docs/GEBAEUDE-BAU.md`. Eine neue Stufe = eine neue Zeile in `STAGES`.
 import * as THREE from 'three';
+import { live, type Anim } from '../models';
 import { hash01 } from './kit';
 import { jung, pot } from './jungstein';
 import { PAINT_WHITE, SUN, TEAL } from './krieger';
@@ -29,6 +30,8 @@ interface TreeStage {
   rings?: Array<[y: number, h: number]>;
   /** Große Blätter der Fernfassung. */
   farLeaves?: number;
+  /** So viel größer ist die oberste Laubkugel der Fernfassung (gleiche Gesamthöhe). */
+  farTop?: number;
 }
 
 const STAGES: Record<number, TreeStage> = {
@@ -52,6 +55,16 @@ const STAGES: Record<number, TreeStage> = {
       { a: 0.66, from: 8.75, y: 0.62, to: 10.5, r: 0.36 }, { a: -0.64, from: 8.65, y: 0.7, to: 10.6, r: 0.4 },
     ],
   },
+  4: {
+    foot: 1.3, fork: v3(0.22, 14.6, -0.11), trunk: [1.9, 1.32], top: [20.4, 2.75], ring: { out: 4.8, y: 17.9, dy: 2.8, r: 2.0, jitter: [1.0, 0.6] },
+    inner: { n: 5, out: 2.7, y: 19.5, r: 1.7 }, limb: [0.64, 0.2], leaves: [5100, 0.76], farLeaves: 480, farTop: 0.75,
+    bands: [[9.7, 0.24, OCHRE], [9.94, 0.78, PAINT_WHITE], [10.72, 0.24, OCHRE], [12.1, 0.4, 0x4a869e], [13.35, 0.4, 0x9c4470]],
+    rings: [[4.3, 0.36], [8.7, 0.4], [11.4, 0.36], [12.75, 0.34], [14.0, 0.42]],
+    roots: [
+      ...[0.3, 1.2, 2.1, 3.05, 4.0, 4.95, 5.85].map((a, i) => ({ a, from: 1.6, y: 1.9 + (i % 3) * 0.25, to: 2.75 + (i % 2) * 0.2, r: 0.5, base: 1.3 })),
+      { a: 1.0, from: 8.9, y: 0.9, to: 10.9, r: 0.42 }, { a: -1.04, from: 8.8, y: 1.0, to: 10.9, r: 0.45 },
+    ],
+  },
 };
 
 /** Der Ahnenbaum in der Größe von Stufe `stage`; Ursprung = Hausmitte am Boden. */
@@ -67,7 +80,7 @@ export function ancestorTree(t: UrzeitBuilder, stage: number, metal: THREE.Mater
     const k = (y - foot) / (fork.y - foot), R = (S.trunk[0] + (S.trunk[1] - S.trunk[0]) * k) * 1.04;
     t.b.within(frame(fork.clone().multiplyScalar(k).setY(y)), () => t.b.lathe(m.stone, [[R, 0], [R * 0.99, h]], 24, () => new THREE.Color(c)));
   }
-  const lobes: Lobe[] = [{ p: v3(0, S.top[0], 0), r: S.top[1] + (hi || stage < 2 ? 0 : stage > 2 ? 0.4 : 0.14) }];
+  const lobes: Lobe[] = [{ p: v3(0, S.top[0], 0), r: S.top[1] + (hi || stage < 2 ? 0 : S.farTop ?? (stage > 2 ? 0.4 : 0.14)) }];
   for (let i = 0; i < 7; i++) lobes.push({ p: pol((i / 7) * TAU + 0.4, ring.out + hash01(i + 330) * ring.jitter[0], ring.y + (hash01(i + 340) - 0.4) * ring.dy), r: ring.r + hash01(i + 320) * ring.jitter[1] });
   for (let i = 1; i < 8; i++) t.log(fork.clone().add(v3(0, -0.25, 0)), lobes[i].p.clone().add(v3(0, 0.1, 0)), S.limb[0], S.limb[1], { tint: bark(350 + i), seed: 350 + i, seg: stage > 1 ? 11 : 8, rings: stage > 1 ? 6 : 4, bend: 0.12 * (stage > 1 ? 1.6 : 1) });
   t.log(fork.clone().add(v3(0, -0.2, 0)), v3(0, S.top[0] + 0.05, 0), S.limb[0] * 1.2, S.limb[1] * 1.15, { tint: bark(360), seed: 360, seg: 8, rings: 4, bend: 0.1 });
@@ -96,6 +109,26 @@ export function ancestorTree(t: UrzeitBuilder, stage: number, metal: THREE.Mater
   }
   // Spiralen auf dem breiten weißen Ring
   if (stage > 1) { const [y0, h] = bands[1], R = S.trunk[1] * 1.17; for (let i = 0; i < 9; i++) stroke(t, range(0, 1, 30).map((f) => { const w = f * TAU * 1.9, r = 0.19 * (1 - f * 0.9); return pol((i / 9) * TAU + (Math.cos(w) * r) / R, R, y0 + h / 2 + Math.sin(w) * r); }), (p) => v3(p.x, 0, p.z).normalize(), 0.045, OCHRE); }
+}
+
+/** Einzelne Blätter lösen sich aus der Krone, trudeln zu Boden und verschwinden; Ursprung wie beim Baum. */
+export function fallingLeaves(g: THREE.Object3D, anims: Anim[], o: { r: number; from: number; to: number; n: number; size: number }) {
+  const S = o.size, geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute([0, 0, -S, S * 0.42, 0.04 * S, 0, 0, 0, S, 0, 0, -S, 0, 0, S, -S * 0.42, 0.04 * S, 0], 3)); geo.computeVertexNormals();
+  const inst = new THREE.InstancedMesh(geo, new THREE.MeshStandardMaterial({ side: THREE.DoubleSide, roughness: 0.9, envMapIntensity: 0.7 }), o.n), m = new THREE.Object3D();
+  for (let i = 0; i < o.n; i++) inst.setColorAt(i, shade([0x93b552, 0xc9b04a, 0x7fa545, 0xd99a45][i % 4], i, 0.1));
+  inst.frustumCulled = false; live(inst); g.add(inst);
+  const step = (t: number) => {
+    for (let i = 0; i < o.n; i++) {
+      const T = 11 + hash01(i + 5) * 6, q = t / T + hash01(i + 9), run = Math.floor(q), k = q - run, id = i * 17 + (run % 97) * 5, a = hash01(id) * TAU, r = o.r * (0.35 + 0.65 * Math.sqrt(hash01(id + 1))), w = t * (1.1 + hash01(i) * 0.7) + i;
+      m.position.set(Math.sin(a) * r + Math.sin(w) * 0.55, o.from + (o.to - o.from) * k, Math.cos(a) * r + Math.cos(w * 0.8) * 0.45);
+      m.rotation.set(0.7 * Math.sin(w * 1.3), w * 0.6, 0.7 * Math.cos(w));
+      m.scale.setScalar(Math.min(1, k * 12, (1 - k) * 12)); m.updateMatrix(); inst.setMatrixAt(i, m.matrix);
+    }
+    inst.instanceMatrix.needsUpdate = true;
+  };
+  step(0);
+  anims.push(step);
 }
 
 /** Mächtige Wurzel: tritt aus der Hauswand, läuft im Bogen in den Hof und taucht in die Erde. */

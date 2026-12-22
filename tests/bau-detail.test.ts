@@ -65,6 +65,10 @@ import { schafhirteModel } from '../src/map3d/bau/schafhirte';
 import { viehweideModel } from '../src/map3d/bau/viehweide';
 import { mapPlots } from '../src/data/map';
 import { palastModel } from '../src/map3d/bau/palast';
+import { pilgerwegModel } from '../src/map3d/bau/pilgerweg';
+import { priesterhausModel } from '../src/map3d/bau/priesterhaus';
+import { saeulenhofModel } from '../src/map3d/bau/saeulenhof';
+import { schreinModel } from '../src/map3d/bau/schrein';
 import { scheuneModel } from '../src/map3d/bau/scheune';
 import { schreiberModel } from '../src/map3d/bau/schreiber';
 import { stallModel } from '../src/map3d/bau/stall';
@@ -122,6 +126,7 @@ describe('Gebäude mit zwei Detailstufen (?bau=1)', () => {
     ['Kupfermine', kupfermineModel, 9, 14000], ['Zinnmine', zinnmineModel, 9, 14000], ['Metalllager', metalllagerModel, 5, 9000], ['Schmelze', schmelzeModel, 5, 9000], ['Gießerei', giessereiModel, 5.5, 9000],
     ['Weberei', webereiModel, 5, 9000], ['Webstube', webstubeModel, 4, 8000], ['Bogenbauer', bogenbauerModel, 4, 8000], ['Pfeilmacher', pfeilmacherModel, 3.5, 8000],
     ['Plattenwerk', plattenwerkModel, 6, 12000], ['Pökelei', poekeleiModel, 4, 8000], ['Salzsiederei', salzsiedereiModel, 5, 9000],
+    ['Hauptgebäude Stufe 4', saeulenhofModel, 12, 20000], ['Schrein', schreinModel, 2.5, 9000], ['Priesterhaus', priesterhausModel, 5, 14000], ['Pilgerweg', pilgerwegModel, 3.5, 10000],
   ] as const)('%s: passt auf den Platz, von weitem leicht und gleich groß, ohne kaputte Punkte', (_name, make, size, limit) => {
     const k = kit(), near = make(k), far = make(k, true);
     expect(triangles(far)).toBeLessThan(limit);
