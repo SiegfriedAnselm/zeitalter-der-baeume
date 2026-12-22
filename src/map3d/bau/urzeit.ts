@@ -478,7 +478,7 @@ export function stroke(t: UrzeitBuilder, pts: V[], nrm: (p: V, i: number) => V, 
 }
 
 /** Höhlenmalerei: Strichfiguren in Einheiten von rund 1 (x nach rechts, y nach oben). */
-export const MOTIFS: Record<'stag' | 'aurochs' | 'hunter' | 'sun' | 'spiral' | 'hand' | 'zigzag' | 'axe' | 'logs' | 'stones' | 'reeds' | 'spears' | 'fish' | 'berries' | 'jar' | 'leaf' | 'tree' | 'grain' | 'goat', Array<{ w: number; p: Array<[number, number]> }>> = (() => {
+export const MOTIFS: Record<'stag' | 'aurochs' | 'hunter' | 'sun' | 'spiral' | 'hand' | 'zigzag' | 'axe' | 'logs' | 'stones' | 'reeds' | 'spears' | 'fish' | 'berries' | 'jar' | 'leaf' | 'tree' | 'grain' | 'goat' | 'blocks' | 'spade' | 'chisel' | 'drops' | 'fox', Array<{ w: number; p: Array<[number, number]> }>> = (() => {
   const arc = (x: number, y: number, r: number, a0: number, a1: number, n: number, grow = 0) => range(a0, a1, n).map((a, i): [number, number] => [x + Math.cos(a) * (r + grow * i), y + Math.sin(a) * (r + grow * i)]);
   return {
     stag: [
@@ -516,6 +516,15 @@ export const MOTIFS: Record<'stag' | 'aurochs' | 'hunter' | 'sun' | 'spiral' | '
       { w: 0.24, p: [[-0.36, 0.02], [-0.1, 0.05], [0.16, 0.04]] }, { w: 0.13, p: [[0.16, 0.08], [0.3, 0.3]] }, { w: 0.13, p: [[0.28, 0.33], [0.46, 0.25]] }, { w: 0.04, p: [[0.42, 0.2], [0.41, 0.06]] },
       ...[[-0.4, -0.44], [-0.28, -0.32], [0.06, 0.08], [0.2, 0.18]].map(([a, b], i) => ({ w: 0.042, p: [[a, -0.04], [b + (i % 2 ? 0.04 : -0.03), -0.24], [b, -0.48]] as Array<[number, number]> })),
       { w: 0.042, p: [[0.3, 0.38], [0.24, 0.56], [0.08, 0.62], [-0.06, 0.52]] }, { w: 0.05, p: [[-0.46, 0.08], [-0.56, 0.2]] },
+    ],
+    blocks: [[-0.27, -0.3, 0.46], [0.27, -0.3, 0.46], [0, 0.06, 0.46], [0, 0.4, 0.3]].map(([x, y, w]) => ({ w: 0.055, p: [[x - w / 2, y - 0.15], [x + w / 2, y - 0.15], [x + w / 2, y + 0.13], [x - w / 2, y + 0.13], [x - w / 2, y - 0.17]] as Array<[number, number]> })),
+    spade: [{ w: 0.07, p: [[0, 0.52], [0, -0.05]] }, { w: 0.07, p: [[-0.14, 0.52], [0.14, 0.52]] }, { w: 0.3, p: [[0, -0.02], [0, -0.34]] }, { w: 0.18, p: [[0, -0.34], [0, -0.48]] }],
+    chisel: [{ w: 0.07, p: [[-0.36, -0.44], [0.16, 0.24]] }, { w: 0.24, p: [[0.0, 0.36], [0.3, 0.12]] }, { w: 0.08, p: [[0.36, -0.44], [-0.04, 0.02]] }, { w: 0.05, p: [[-0.3, 0.2], [-0.44, 0.34]] }, { w: 0.05, p: [[-0.2, 0.32], [-0.26, 0.5]] }],
+    drops: [...[[0, 0.26, 0.3], [-0.24, -0.12, 0.22], [0.24, -0.12, 0.22]].map(([x, y, r]) => ({ w: 0.055, p: [[x, y + r], [x - r * 0.52, y - r * 0.1], [x - r * 0.3, y - r * 0.55], [x + r * 0.3, y - r * 0.55], [x + r * 0.52, y - r * 0.1], [x, y + r]] as Array<[number, number]> })), { w: 0.06, p: range(0, 12, 12).map((i): [number, number] => [-0.48 + i * 0.08, -0.42 + 0.05 * Math.sin(i * 1.57)]) }],
+    fox: [
+      { w: 0.2, p: [[-0.24, 0.0], [0.0, 0.04], [0.2, 0.05]] }, { w: 0.13, p: [[0.2, 0.09], [0.34, 0.2]] }, { w: 0.1, p: [[0.3, 0.22], [0.52, 0.13]] }, { w: 0.05, p: [[0.3, 0.24], [0.27, 0.38]] }, { w: 0.05, p: [[0.36, 0.25], [0.37, 0.38]] },
+      ...[[-0.28, -0.4], [-0.18, -0.24], [0.1, 0.02], [0.2, 0.26]].map(([a, b]) => ({ w: 0.045, p: [[a, -0.04], [(a + b) / 2 + 0.03, -0.22], [b, -0.42]] as Array<[number, number]> })),
+      { w: 0.12, p: [[-0.28, 0.04], [-0.44, 0.16], [-0.5, 0.36]] }, { w: 0.06, p: [[-0.5, 0.36], [-0.47, 0.48]] },
     ],
     zigzag: [{ w: 0.05, p: range(0, 12, 12).map((i): [number, number] => [-0.6 + i * 0.1, i % 2 ? 0.07 : -0.07]) }],
   };
@@ -581,13 +590,13 @@ export function thatch(t: UrzeitBuilder, roof: RoofSurface, o: { length: (k: num
 
 // ── Boden und Hof ───────────────────────────────────
 
-/** Festgetretene Erde, die zum Rand hin in Grasflecken übergeht (Dichte = Alpha, siehe `boden.ts`); `rim(a)` = Radius je Richtung, `mix` färbt einzelne Stellen (Weg, Asche). */
-export function yard(t: UrzeitBuilder, R: number, rim: (a: number) => number, mix?: (x: number, z: number, c: THREE.Color) => number | void, grain = 1) {
+/** Festgetretene Erde, die zum Rand hin in Grasflecken übergeht (Dichte = Alpha, siehe `boden.ts`); `rim(a)` = Radius je Richtung, `mix` färbt einzelne Stellen (Weg, Asche), `solid(x, z)` = 0 lässt die Erde weg (Gruben). */
+export function yard(t: UrzeitBuilder, R: number, rim: (a: number) => number, mix?: (x: number, z: number, c: THREE.Color) => number | void, grain = 1, solid?: (x: number, z: number) => number) {
   const { b, m, hi } = t, A = new THREE.Color(0xcba878), B = new THREE.Color(0xa98458), C = new THREE.Color(0xe2c898), fine = Math.round(R * 3.6 * grain);
   b.grid(m.soil, range(0, TAU, hi ? Math.max(48, Math.round(R * 12 * grain)) : 24), range(0.001, 1, hi ? fine : Math.max(4, Math.round(R))), (a, k) => {
     const r = k * R, x = Math.sin(a) * r, z = Math.cos(a) * r, n1 = soft(x * 1.1 + 20, z * 1.1 + 20, 82), n2 = soft(x * 3.2 + 30, z * 3.2 + 30, 83);
     const c = A.clone().lerp(B, n1 * 0.7).lerp(C, smoothstep(n2, 0.5, 0.95) * 0.5), s = mix?.(x, z, c) ?? 1;
-    return { p: v3(x, 0.014 + 0.012 * (1 - k), z), uv: [x * 0.7, z * 0.7], c, s, a: smoothstep(rim(a % TAU) - r + (n2 - 0.5) * R * 0.2 + (n1 - 0.5) * R * 0.16, -0.05, 0.3 + R * 0.24) * smoothstep(R - r, 0, 0.3) };
+    return { p: v3(x, 0.014 + 0.012 * (1 - k), z), uv: [x * 0.7, z * 0.7], c, s, a: smoothstep(rim(a % TAU) - r + (n2 - 0.5) * R * 0.2 + (n1 - 0.5) * R * 0.16, -0.05, 0.3 + R * 0.24) * smoothstep(R - r, 0, 0.3) * (solid?.(x, z) ?? 1) };
   }, { closed: true, flip: true });
 }
 

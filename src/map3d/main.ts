@@ -30,6 +30,7 @@ import { layoutFromGame, polar, type MapLayout } from './layout';
 import { nodeLink, wantsNewBuildings } from './link';
 import { mergeStatic } from './merge';
 import { buildLowPowerLodBatch, KiModels, type KiDetail, type KiRequest } from './ki';
+import { digLandHoles } from './boden';
 import { BAU_PROBE_SPECS, EARTH_YARDS, buildBauSlot, hasBauSlot, initBauSystem, type BauSystem } from './bau';
 import { buildHolzturm } from './bau/holzturm';
 import { buildPalisade } from './bau/palisade';
@@ -449,6 +450,7 @@ function render(rawLayout: MapLayout) {
       m.receiveShadow = true;
     }
   });
+  digLandHoles(world);
   mergeStatic(world);
   updateHud(layout);
   syncKiHolders(true);

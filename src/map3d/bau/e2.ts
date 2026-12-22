@@ -1,12 +1,16 @@
 // Epoche 2 (Jungsteinzeit): Tabelle der Gebäude im Code. Gemeinsame Teile stehen in `jungstein.ts` (Lehmputz, gestuftes Strohdach,
-// Flechtzaun, bemalte Gefäße) und `landbau.ts` (Getreide, Furchen, Heu, Tröge); Hauptgebäude Stufe 2 = `langhaus.ts` (über `buildHalle`), sein Baum = `ahnenbaum.ts`.
+// Flechtzaun, bemalte Gefäße) und `landbau.ts` (Getreide, Furchen, Heu, Tröge) und `fels.ts` (Blöcke, Leitern, Reliefs); Hauptgebäude Stufe 2 = `langhaus.ts` (über `buildHalle`), sein Baum = `ahnenbaum.ts`.
 import { buildAhnenfeuer } from './ahnenfeuer';
+import { buildBrunnen } from './brunnen';
 import type { BauProbeSpec } from './buildings';
 import { buildFeld } from './feld';
 import { buildForsthaus } from './forsthaus';
 import { buildHeilerhuette } from './heilerhuette';
 import { buildLagerhaus } from './lagerhaus';
+import { buildLehmgrube } from './lehmgrube';
 import { buildPferch } from './pferch';
+import { buildSteinbruch } from './steinbruch';
+import { buildSteinmetz } from './steinmetz';
 
 export const E2_BAU_SPECS: Record<string, BauProbeSpec> = {
   k_ancestor: { id: 'ahnenfeuer', slotId: 'k_ancestor', age: 2, build: buildAhnenfeuer, earthYard: true },
@@ -15,4 +19,8 @@ export const E2_BAU_SPECS: Record<string, BauProbeSpec> = {
   r_forest: { id: 'forsthaus', slotId: 'r_forest', age: 2, build: buildForsthaus, earthYard: true },
   r_field: { id: 'feld', slotId: 'r_field', age: 2, build: buildFeld, earthYard: true },
   r_pen: { id: 'pferch', slotId: 'r_pen', age: 2, build: buildPferch, earthYard: true },
+  r_quarry: { id: 'steinbruch', slotId: 'r_quarry', age: 2, build: buildSteinbruch, earthYard: true },
+  r_clay: { id: 'lehmgrube', slotId: 'r_clay', age: 2, build: buildLehmgrube, earthYard: true },
+  s_mason: { id: 'steinmetz', slotId: 's_mason', age: 2, build: buildSteinmetz, earthYard: true },
+  s_well: { id: 'brunnen', slotId: 's_well', age: 2, build: buildBrunnen, earthYard: true },
 };
