@@ -1830,7 +1830,7 @@ Rest der Phase (Punkte 2, 3, 6); Gemini/Antigravity hat gebaut (2 Runden), Claud
 
 ## Phase 6.6 – Gebäude der Epochen 1–6 (ab 0.14.13, nur `?bau=1`, Spielstand bleibt v31)
 
-**Umstellung am 22.12.2026 (Spieler): Claude baut ab jetzt alle Gebäude, auch Geminis fertige noch einmal.** Reihenfolge, Gruppen, Qualität und Stand: `docs/GEBAEUDE-BAU.md`. Die 14 Gemini-Läufe enden nach Lauf 2, die Nachbesserung „1+2 nach“ entfällt. **Nächster Schritt:** die 17 Urzeit-Gebäude aus Lauf 1 und 2 neu (Gruppen 1.1–1.5), sobald der Spieler das Startwort gibt. Vorher bitte Windmühle und Tempel auf dem Handy testen.
+**Umstellung am 22.12.2026 (Spieler): Claude baut ab jetzt alle Gebäude, auch Geminis fertige noch einmal.** Reihenfolge, Gruppen, Qualität und Stand: `docs/GEBAEUDE-BAU.md`. Die 14 Gemini-Läufe enden nach Lauf 2, die Nachbesserung „1+2 nach“ entfällt. **Nächster Schritt:** die 17 Urzeit-Gebäude aus Lauf 1 und 2 neu (Gruppen 1.1–1.5), sobald der Spieler das Startwort gibt. **Schalter seit 0.14.25:** Einstellungen → „Gebäude auf der Karte: Neu (Probe)“ (`newBuildings`, `wantsNewBuildings` in `src/map3d/link.ts`), weil die App auf dem Startbildschirm kein `?bau=1` kennt; `?bau=0/1` geht vor. Handy-Test: Töpferei und Holzturm (der Spieler ist in der Jungsteinzeit).
 
 Bisher von Gemini gebaut (Claude hat geprüft), wird ersetzt; Vergleichsbilder `docs/probe-bau/lauf-<n>.png`:
 

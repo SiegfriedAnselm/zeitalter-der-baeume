@@ -31,7 +31,7 @@ Maßstab ist die **Windmühle** (`src/map3d/bau/windmuehle.ts`): „super cool�
 - **Lager:** Die Waren je Füllstand setzt die Karte davor (`fillGoods`). Die groben Platzhalter-Kisten sind ein eigener, späterer Schritt.
 
 ## Grenzen
-Plätze, Größen und `free` in `src/data/map.ts` bleiben, ebenso Engine, Spielstand und Balancing. Vorderseite zur Stadtmitte. Texturen entstehen im Code oder sind CC0; Quelle und Lizenz in `docs/KARTE-STIL.md`. Alles bleibt hinter `?bau=1`, bis der Spieler die Umstellung freigibt.
+Plätze, Größen und `free` in `src/data/map.ts` bleiben, ebenso Engine, Spielstand und Balancing. Vorderseite zur Stadtmitte. Texturen entstehen im Code oder sind CC0; Quelle und Lizenz in `docs/KARTE-STIL.md`. Die neuen Gebäude zeigt die Karte nur mit `?bau=1` oder mit dem Schalter „Gebäude auf der Karte: Neu (Probe)“ in den Einstellungen, bis der Spieler die Umstellung für alle freigibt.
 
 ## Fertig von Claude – nicht neu bauen
 

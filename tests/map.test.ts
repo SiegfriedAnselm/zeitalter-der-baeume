@@ -6,7 +6,7 @@ import {
   towerAngles, towerMapAngles, TOWER_SIZE, TOWER_GATE_DIST, GATE_HALF, wallMaterial, fillStage, FILL_STAGES,
 } from '../src/data/map';
 import { layoutFromGame, placeTowers } from '../src/map3d/layout';
-import { backLink, cameFromMap, mapLink, nodeLink, parseNodeLink } from '../src/map3d/link';
+import { backLink, cameFromMap, mapLink, nodeLink, parseNodeLink, wantsNewBuildings } from '../src/map3d/link';
 import { Game } from '../src/engine/game';
 import { newState } from '../src/engine/state';
 
@@ -341,5 +341,18 @@ describe('3D-Karte: Modelle', () => {
         expect(footprint(obj) <= s.size + 0.01, `${s.id} Stufe ${tier} Level ${level}`).toBe(true);
       }
     }
+  });
+});
+
+describe('Schalter „Gebäude auf der Karte“', () => {
+  it('gilt aus den Einstellungen, die Adresse geht vor', () => {
+    const on = JSON.stringify({ theme: 'time', newBuildings: true });
+    expect(wantsNewBuildings('', on)).toBe(true);
+    expect(wantsNewBuildings('?slot=s_pottery', on)).toBe(true);
+    expect(wantsNewBuildings('?bau=0', on)).toBe(false);
+    expect(wantsNewBuildings('?bau=1', null)).toBe(true);
+    expect(wantsNewBuildings('', null)).toBe(false);
+    expect(wantsNewBuildings('', '{}')).toBe(false);
+    expect(wantsNewBuildings('', 'kaputt')).toBe(false);
   });
 });

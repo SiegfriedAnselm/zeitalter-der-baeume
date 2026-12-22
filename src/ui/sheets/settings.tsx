@@ -35,6 +35,12 @@ export function SettingsSheet() {
         {opt(st.lines === false ? 'off' : 'on', 'off', 'Ausblenden', () => s.setSettings({ lines: false }))}
       </div>
       <p class="mute small" style={{ margin: '2px 0 0' }}>Linien zwischen Lieferant und Abnehmer: wandernde Punkte, wenn die Kette läuft, rot, wenn etwas fehlt.</p>
+      <p style={{ margin: '12px 0 0' }}>Gebäude auf der Karte</p>
+      <div class="row" style={{ marginTop: 4 }}>
+        {opt(st.newBuildings ? 'new' : 'old', 'new', 'Neu (Probe)', () => s.setSettings({ newBuildings: true }))}
+        {opt(st.newBuildings ? 'new' : 'old', 'old', 'Bisherige', () => s.setSettings({ newBuildings: false }))}
+      </div>
+      <p class="mute small" style={{ margin: '2px 0 0' }}>„Neu“ zeigt die neu gebauten Modelle. Gebäude ohne neues Modell sehen noch aus wie bisher.</p>
       <p style={{ margin: '12px 0 0' }}>Zahlen</p>
       <div class="row" style={{ marginTop: 4 }}>
         {opt(st.numberFormat, 'short', '1,2 Mio', (v) => s.setSettings({ numberFormat: v }))}

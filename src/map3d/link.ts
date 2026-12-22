@@ -15,6 +15,20 @@ export function mapLink(slot?: string | null): string {
   return slot ? `./karte.html?slot=${encodeURIComponent(slot)}` : './karte.html';
 }
 
+/**
+ * Neue Gebäude (im Code gebaut) auf der Karte zeigen? Die Adresse (`?bau=1` / `?bau=0`) geht vor,
+ * sonst gilt der Schalter „Gebäude auf der Karte“ aus den Einstellungen (roher Text aus dem localStorage).
+ */
+export function wantsNewBuildings(search: string, savedSettings: string | null): boolean {
+  const p = new URLSearchParams(search).get('bau');
+  if (p === '1' || p === '0') return p === '1';
+  try {
+    return JSON.parse(savedSettings ?? '{}')?.newBuildings === true;
+  } catch {
+    return false;
+  }
+}
+
 /** Liest aus der Adresse des Skillbaums, ob man von der Karte kommt. */
 export function parseNodeLink(search: string): { node: string; slot: string | null } | null {
   const p = new URLSearchParams(search);
