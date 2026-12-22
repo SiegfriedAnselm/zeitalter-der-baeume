@@ -12,6 +12,17 @@ export interface ChangelogEntry {
 
 export const changelog: ChangelogEntry[] = [
   {
+    version: '0.14.38',
+    date: '22.12.2026',
+    title: 'Sägewerk, Spitzenmacher und Rüstmacher',
+    points: [
+      'Im Sägewerk läuft eine große Säge mit Zähnen aus Feuerstein durch den Stamm. Der Spitzenmacher schlägt in einer runden Hütte bunte Pfeilspitzen.',
+      'Vor dem Rüstmacher stehen drei fertige Rüstungen: aus Knochenplättchen, aus bemaltem Leder und aus Fell. Daneben trocknen Häute im Wind.',
+      'Behoben: Gebäude konnten beim ersten Heranzoomen ganz kurz verschwinden.',
+      'Du siehst sie, wenn in den Einstellungen „Gebäude auf der Karte“ auf „Neu (Probe)“ steht. Dein Spielstand bleibt erhalten.',
+    ],
+  },
+  {
     version: '0.14.37',
     date: '22.12.2026',
     title: 'Köhlerei, Brennofen und Steinofen',

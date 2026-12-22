@@ -26,6 +26,9 @@ import { koehlereiModel } from '../src/map3d/bau/koehlerei';
 import { steinofenModel } from '../src/map3d/bau/steinofen';
 import { brunnenModel } from '../src/map3d/bau/brunnen';
 import { lehmgrubeModel } from '../src/map3d/bau/lehmgrube';
+import { ruestmacherModel } from '../src/map3d/bau/ruestmacher';
+import { saegewerkModel } from '../src/map3d/bau/saegewerk';
+import { spitzenmacherModel } from '../src/map3d/bau/spitzenmacher';
 import { steinbruchModel } from '../src/map3d/bau/steinbruch';
 import { steinmetzModel } from '../src/map3d/bau/steinmetz';
 import { rathausModel } from '../src/map3d/bau/rathaus';
@@ -84,6 +87,7 @@ describe('Gebäude mit zwei Detailstufen (?bau=1)', () => {
     ['Förster', forsthausModel, 9, 14000], ['Feld', feldModel, 10, 14000], ['Pferch', pferchModel, 11, 14000],
     ['Steinbruch', steinbruchModel, 11.5, 14000], ['Lehmgrube', lehmgrubeModel, 9.5, 14000], ['Steinmetz', steinmetzModel, 4.5, 12000], ['Brunnen', brunnenModel, 2.8, 8000],
     ['Köhlerei', koehlereiModel, 4.5, 12000], ['Brennofen', brennofenModel, 4.5, 12000], ['Steinofen', steinofenModel, 3, 8000],
+    ['Sägewerk', saegewerkModel, 6, 12000], ['Spitzenmacher', spitzenmacherModel, 3.5, 8000], ['Rüstmacher', ruestmacherModel, 4, 8000],
   ] as const)('%s: passt auf den Platz, von weitem leicht und gleich groß, ohne kaputte Punkte', (_name, make, size, limit) => {
     const k = kit(), near = make(k), far = make(k, true);
     expect(triangles(far)).toBeLessThan(limit);

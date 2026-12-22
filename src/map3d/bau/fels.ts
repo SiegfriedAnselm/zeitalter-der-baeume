@@ -134,3 +134,50 @@ export function carvedSpiral(t: UrzeitBuilder, R: number, turns: number, map: (x
   t.tube(t.m.stone, line(0), (R / turns) * 0.26, up, light, { sides: t.hi ? 6 : 3, vScale: 1.5 });
   if (t.hi) t.tube(t.m.stone, line((R / turns) * 0.5), (R / turns) * 0.15, up, dark, { sides: 4, vScale: 1.5 });
 }
+
+// ── Geschlagener Stein ──────────────────────────────
+
+/** Farben für Spitzen: Feuerstein, Jaspis, Schiefer, Obsidian, Achat. */
+export const POINT_TONES = [0x7f7a74, 0xb0583a, 0x8b9a86, 0x4c4846, 0xd9a865, 0xa0968a];
+const POINTS = {
+  leaf: [[0, 0], [0.26, 0.04], [0.48, 0.3], [0.42, 0.58], [0.22, 0.84], [0, 1]],
+  tanged: [[0, 0], [0.13, 0.01], [0.16, 0.24], [0.5, 0.08], [0.4, 0.42], [0.22, 0.73], [0, 1]],
+  hollow: [[0, 0.2], [0.26, 0.09], [0.5, 0], [0.42, 0.34], [0.23, 0.7], [0, 1]],
+} as const;
+export type PointKind = keyof typeof POINTS;
+/** Geschlagene Spitze aus lauter kleinen Bruchflächen; liegt in der XY-Ebene, Fuß im Ursprung, Spitze nach +Y. `fine` = mehr Bruchflächen für große Stücke. */
+export function flintPoint(t: UrzeitBuilder, local: THREE.Matrix4, L: number, W: number, kind: PointKind, tint: number, seed: number, fine = false) {
+  const { b, m, hi } = t, base = POINTS[kind], thick = W * 0.17, big = fine && hi, n = big ? 5 : 1;
+  const out: Array<[number, number]> = [];
+  for (let i = 0; i < base.length - 1; i++) for (let k = 0; k < n; k++) out.push([lerp(base[i][0], base[i + 1][0], k / n), lerp(base[i][1], base[i + 1][1], k / n)]);
+  out.push([0, 1]);
+  const rings = big ? [1, 0.7, 0.36, 0] : [1, 0];
+  b.within(local, () => {
+    for (const s of [-1, 1]) for (const f of [-1, 1]) {
+      // Punkt i des Umrisses auf Ring r: außen dünn, zur Mitte hin dick
+      const at = (i: number, r: number) => {
+        const q = seed + i * 7 + r * 31 + s * 3 + f, [ox, oy] = out[i], k = rings[r], edge = r === 0 && big ? 1 + (hash01(seed + i * 5 + s) - 0.5) * 0.13 : 1, inner = r > 0 && r < rings.length - 1 ? hash01(q) : 0.5;
+        // Abschläge laufen schräg vom Rand zur Mitte: innere Punkte rutschen unregelmäßig nach oben
+        const slip = big && r > 0 && oy < 0.9 && oy > 0.02 ? (hash01(q + 9) - 0.35) * (r === 1 ? 0.075 : 0.13) : 0;
+        return v3(s * ox * W * k * edge, (lerp(clamp(oy, 0.1, 0.96), oy, k) + slip) * L, f * thick * Math.sqrt(1 - k * k) * (0.72 + inner * 0.56) * (oy > 0.95 ? 0.35 : 1));
+      };
+      for (let i = 0; i < out.length - 1; i++) for (let r = 0; r < rings.length - 1; r++) {
+        const p = [at(i, r + 1), at(i, r), at(i + 1, r), at(i + 1, r + 1)], odd = (i + r) % 2, key = seed + i * 11 + r * 5 + s + f * 2;
+        if (s * f < 0) p.reverse();
+        // zwei Dreiecke mit eigener Neigung und Farbe statt eines Vierecks: muschelige Brüche
+        for (const [e, tri] of (odd ? [[0, 1, 2], [0, 2, 3]] : [[0, 1, 3], [1, 2, 3]]).entries()) {
+          const [A, B, C] = tri.map((q) => p[q]), nrm = B.clone().sub(A).cross(C.clone().sub(A)), c = shade(tint, big ? key * 3 + e : key, big ? 0.13 : 0.18).multiplyScalar(r === 0 && big ? 1.18 : 1.06);
+          if (nrm.lengthSq() > 1e-14) { nrm.normalize(); for (const v of [A, B, C]) b.vertex(m.stone, v, nrm, v.x * 0.7 + hash01(key), v.y * 0.7, c); }
+        }
+      }
+    }
+  });
+}
+/** Feuersteinknolle mit heller Kreiderinde; `broken` zeigt nach +Z die dunkle, muschelig gebrochene Fläche. */
+export function nodule(t: UrzeitBuilder, local: THREE.Matrix4, r: number, seed: number, broken = true) {
+  const { b, m, hi } = t, dark = POINT_TONES[seed % 2 ? 0 : 3];
+  b.within(local, () => {
+    b.blob(m.stone, v3(0, 0, broken ? -r * 0.12 : 0), r * 1.15, r * 0.8, r * (broken ? 0.6 : 0.95), shade(0xf3ead6, seed, 0.06), seed, 0.85, hi ? 0.09 : 0, 12, 8);
+    if (broken) b.grid(m.stone, range(0, Math.PI * 2, hi ? 16 : 6), hi ? [0.001, 0.25, 0.5, 0.75, 1] : [0.001, 1], (a, k) => ({ p: v3(Math.sin(a) * k * r * 0.86 * (0.86 + 0.2 * soft(a * 1.7 + 3, seed, 733)), Math.cos(a) * k * r * 0.58 * (0.8 + 0.3 * soft(a * 1.9 + 8, seed, 734)), r * (0.62 - 0.25 * k * k + (hi ? 0.02 * Math.sin(k * 14) : 0))), uv: [Math.sin(a) * k * 0.3, Math.cos(a) * k * 0.3], c: shade(dark, seed, 0.1).lerp(new THREE.Color(0xe6dac4), hi ? 0.12 + 0.35 * k ** 4 : 0.2) }), { closed: true });
+  });
+}
