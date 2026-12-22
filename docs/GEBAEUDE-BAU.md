@@ -100,6 +100,11 @@ Plätze, Größen und `free` in `src/data/map.ts` bleiben (Ausnahme: Pferch 7 �
 | 4 | Schrein | `s_shrine` | `schrein.ts` | ✅ 0.14.45 |
 | 4 | Priesterhaus | `k_priests` | `priesterhaus.ts` | ✅ 0.14.45 |
 | 4 | Pilgerweg | `k_pilgrims` | `pilgerweg.ts` | ✅ 0.14.45 |
+| 4 | Lyzeum | `k_university` | `lyzeum.ts` | ✅ 0.14.46 |
+| 4 | Theater | `s_theater` | `theater.ts` | ✅ 0.14.46 |
+| 4 | Volksbildung | `s_schools` | `volksbildung.ts` | ✅ 0.14.46 |
+| 4 | Festplatz | `s_festivals` | `festplatz.ts` | ✅ 0.14.46 |
+| 4 | Bildhauer | `s_artists` | `bildhauer.ts` | ✅ 0.14.46 |
 | 4 | Tempel | `k_temple` | `tempel.ts` | ✅ 0.14.21 |
 | 5 | Windmühle | `s_windmill` | `windmuehle.ts` | ✅ 0.14.15 |
 | 6 | Sternwarte | `k_observatory` | `sternwarte.ts` | ✅ 0.14.16 |
@@ -218,7 +223,7 @@ Leitlinien (Feinheiten entscheidet Claude je Epoche):
 | Gruppe | Gebäude |
 |---|---|
 | 4.1 Glaube ✅ | Schrein `s_shrine`, Priesterhaus `k_priests`, Pilgerweg `k_pilgrims`, Hauptgebäude Stufe 4 (`k_hall`) |
-| 4.2 Bildung und Kultur | Lyzeum `k_university`, Theater `s_theater`, Volksbildung `s_schools`, Festplatz `s_festivals`, Bildhauer `s_artists` |
+| 4.2 Bildung und Kultur ✅ | Lyzeum `k_university`, Theater `s_theater`, Volksbildung `s_schools`, Festplatz `s_festivals`, Bildhauer `s_artists` |
 | 4.3 Schmieden | Schmiede `s_forge` (Gemini), Kriegsschmiede `k_smithy`, Waffenschmiede `s_weaponsmith`, Zeugschmiede `s_toolsmith`, Werkstatt `k_workshop` |
 | 4.4 Minen | Eisenmine `r_iron`, Bleimine `r_lead`, Goldmine `r_goldmine`, Marmorbruch `r_marble` |
 | 4.5 Verhüttung und Münzen | Rennofen `s_bloomery`, Bleihütte `s_erz_res1`, Münzprägung `s_mint`, Schatzkammer `s_treasury` |
@@ -228,6 +233,8 @@ Leitlinien (Feinheiten entscheidet Claude je Epoche):
 | 4.9 Einzeln | Pyramide `r_pyramid` |
 
 **Stand 4.1:** Alle vier sind fertig und vom Spieler freigegeben (22.12., 0.14.45; `schrein.ts`, `priesterhaus.ts`, `pilgerweg.ts`, `saeulenhof.ts`). Was sich bewegt: Am Schrein füllt ein Löwenkopf eine Bronzeschale, die kippt und sich ins Becken leert; das Wasser läuft durch eine Rinne in den Gully. Am Priesterhaus öffnet das Altarfeuer die Tempeltüren (Heron von Alexandria: Wasser aus der Kugel in den Eimer, Eimer sinkt, Türen gehen auf und wieder zu). Am Pilgerweg schlägt die Kettenpeitsche von Dodona im Wind gegen den Bronzekessel, in der Eiche wehen Weihebänder. Am Hauptgebäude laufen zwei Löwenbrunnen, Blätter fallen aus der Krone, Tauben kreisen. Gemeinsame Teile: `antike.ts` (aus `tempel.ts` herausgezogen: Marmor, Säulen, Gebälk, Dach, Figuren, Bäume) und `antikhof.ts` (Rahmen, Feuer, Mauern mit Öffnungen, Pflaster, Löwenkopf, Becken, Rinne, `crown` = Gebälk und Dach in jeder Größe). Für große Anlagen mit vielen Säulen `b.lean = true` setzen (weniger Flächen je Bauteil).
+
+**Stand 4.2:** Alle fünf sind fertig und vom Spieler freigegeben (23.12., 0.14.46; `lyzeum.ts`, `theater.ts`, `volksbildung.ts`, `festplatz.ts`, `bildhauer.ts`). Was sich bewegt: Am Lyzeum dreht ein Wasserrad über Zahnräder das Himmelsmodell mit den Planeten. Im Theater läuft ein Stück von 46 Sekunden: Meer mit Delfinen und Schiff, der Kran senkt den Sonnenwagen, zwei Masken steigen aus dem Boden; die dreiseitigen Kulissen drehen sich mit. In der Volksbildung singen Bronzevögel am Brunnen und schweigen, sobald die Eule sich umdreht. Auf dem Festplatz treibt eine Dampfkugel über Riemen, Welle und Zahnkranz ein Karussell, ein Windrad den Kolben der Orgel. Beim Bildhauer zieht ein Wasserrad über Kurbel und Stange die Steinsäge, die langsam in den Block sinkt. Alle Vorgänge laufen ohne Menschen. Gemeinsame Teile: `kultur.ts` (runde Bauteile, Rundpflaster, Kegeldach, Zahnrad, Schaufelrad, Scherenschnitte, griechische Schrift, Schriftrollen, Masken, Eule, Pferd). Bewegte Teile liegen in einer Gruppe an ihrem Platz: `move` setzt Ort und Drehung relativ dazu.
 
 ### Epoche 5 – Mittelalter
 | Gruppe | Gebäude |
