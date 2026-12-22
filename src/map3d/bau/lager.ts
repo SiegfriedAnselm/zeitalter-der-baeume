@@ -244,10 +244,11 @@ export function split(t: UrzeitBuilder, x: number, y: number, z0: number, z1: nu
 }
 
 export const REED = [0xf2d68c, 0xe4c578, 0xfae5aa, 0xd6c47c];
-export interface SheafOptions { plume?: boolean; cut?: boolean; heads?: number; blades?: number; ties?: number[] }
+const GRAIN = [0xffd673, 0xf4c057, 0xffe597, 0xe8ae48];
+export interface SheafOptions { plume?: boolean; cut?: boolean; heads?: number; blades?: number; ties?: number[]; /** Getreide statt Schilf: goldene Halme und Ähren. */ gold?: boolean }
 /** Gebundene Schilfgarbe, Ursprung = Schnittfläche unten, wächst nach +Y. `heads` = Rohrkolben, `cut` zeigt die Halmenden. */
 export function sheaf(t: UrzeitBuilder, h: number, r: number, seed: number, o: SheafOptions = {}) {
-  const { b, m, hi } = t, ties = o.ties ?? [0.3, 0.6], top = o.plume ? 0.74 : 1, tone = (i: number) => shade(REED[Math.floor(hash01(seed + i) * 4)], seed + i, 0.1);
+  const { b, m, hi } = t, ties = o.ties ?? [0.3, 0.6], top = o.plume ? 0.74 : 1, tone = (i: number) => shade((o.gold ? GRAIN : REED)[Math.floor(hash01(seed + i) * 4)], seed + i, 0.1);
   const rad = (k: number) => r * (1 - ties.reduce((s, c) => s + 0.2 * Math.exp(-Math.pow((k - c) / 0.07, 2)), 0) + Math.max(0, k - 0.62) * (o.plume ? 0.7 : 0));
   const ks = hi ? range(0, top, 14) : [0, top];
   b.grid(m.straw, range(0, TAU, hi ? 16 : 6), [-1, ...ks, 2], (a, k) => {
@@ -270,7 +271,7 @@ export function sheaf(t: UrzeitBuilder, h: number, r: number, seed: number, o: S
   }
   if (hi && o.plume) for (let i = 0; i < 150; i++) {
     const s = seed + 500 + i * 4, a = hash01(s) * TAU, q = Math.sqrt(hash01(s + 1)), p = pol(a, q * rad(top), (top - 0.05) * h), d = v3(Math.sin(a) * q * 0.36, 1, Math.cos(a) * q * 0.36).normalize();
-    t.blade(i % 3 ? m.straw : m.plant, p, d, h * (0.2 + hash01(s + 2) * 0.13), 0.02 + (i % 3 ? 0 : 0.012), v3(Math.sin(a), 0.2, Math.cos(a)), i % 3 ? tone(i) : shade(i % 2 ? 0xa9b45a : 0xc3c06a, i, 0.12), 0.8, 1.1);
+    t.blade(i % 3 ? m.straw : m.plant, p, d, h * (0.2 + hash01(s + 2) * 0.13), 0.02 + (i % 3 ? 0 : 0.012), v3(Math.sin(a), 0.2, Math.cos(a)), i % 3 ? tone(i) : shade(o.gold ? (i % 2 ? 0xffcf5c : 0xf0b13e) : i % 2 ? 0xa9b45a : 0xc3c06a, i, 0.12), 0.8, 1.1);
   }
   for (let i = 0; i < (o.heads ?? 0); i += hi ? 1 : 3) {
     const s = seed + 900 + i * 3, a = i * 2.4 + seed, q = 0.25 + 0.6 * hash01(s), p = pol(a, q * rad(top) * 0.8, top * h * 0.9), e = p.clone().add(v3(Math.sin(a) * q * 0.2, h * (0.26 + hash01(s + 1) * 0.12), Math.cos(a) * q * 0.2)), d = e.clone().sub(p).normalize();

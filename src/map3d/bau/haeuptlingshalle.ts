@@ -5,12 +5,12 @@
 import * as THREE from 'three';
 import type { DaylightState } from '../grund';
 import { live, type Anim } from '../models';
+import { ancestorTree } from './ahnenbaum';
 import { DetailModel } from './detail';
 import { addSoftSmoke } from './effekte';
 import { hash01, type BauKit } from './kit';
 import { banner, EARTH, flicker, PAINT_WHITE, shield, SUN, TEAL, torch, torchFlames, tuskArch } from './krieger';
 import { planeRoof, rafters, ridge, torchGlow } from './lager';
-import { foliage, LEAF, type Lobe } from './natur';
 import { frame, pol, range, shade, soft, TAU, v3, type V } from './teile';
 import {
   antlers, bark, basket, basketFill, BONE, boulder, dressYard, drum, fireEffects, fireplace, firewood, flatStone, hide, OCHRE, paint, peeled, pouch, ROPE, seat, skull,
@@ -61,25 +61,6 @@ function buildRoof(t: UrzeitBuilder) {
   // Kranz am Baum: dicker Strohring, mit Seil gebunden
   b.grid(m.straw, range(0, TAU, hi ? 40 : 10), range(0, TAU, hi ? 10 : 5), (a, q) => { const rr = 0.24 * (hi ? 1 + 0.06 * Math.sin(a * 22) : 1), r = 0.74 + Math.sin(q) * rr; return { p: pol(a, r, UP.y1 + 0.02 + Math.cos(q) * rr), uv: [q * 0.5, a * 1.4], c: shade(0xf3cd80, Math.floor(a * 6), 0.08) }; }, { closed: true });
   if (hi) for (let i = 0; i < 8; i++) { const a = (i / 8) * TAU; t.coil(pol(a, 0.74, UP.y1 + 0.02), v3(Math.cos(a), 0, -Math.sin(a)), 0.25, 3, 0.02, 200 + i); }
-}
-
-/** Der Ahnenbaum: alter Stamm mitten im Haus, darüber die Krone. */
-function buildTree(t: UrzeitBuilder) {
-  const { m, hi } = t, fork = v3(0.1, 8.05, -0.05);
-  t.log(v3(0, P, 0), fork, 0.66, 0.44, { tint: shade(0xc8a07a, 3), seed: 310, seg: 16, rings: 14, bend: 0.06, knots: 3, stops: hi ? [6.86, 6.87, 7.0, 7.01, 7.14, 7.15] : [], paint: (y) => (y > 6.865 && y < 7.005 ? new THREE.Color(OCHRE) : y > 7.005 && y < 7.145 ? new THREE.Color(PAINT_WHITE) : null) });
-  const lobes: Lobe[] = [{ p: v3(0, 10.35, 0), r: 1.32 }];
-  for (let i = 0; i < 7; i++) { const a = (i / 7) * TAU + 0.4, r = 0.98 + hash01(i + 320) * 0.3; lobes.push({ p: pol(a, 1.95 + hash01(i + 330) * 0.35, 9.35 + (hash01(i + 340) - 0.4) * 0.9), r }); }
-  for (let i = 1; i < lobes.length; i++) t.log(fork.clone().add(v3(0, -0.25, 0)), lobes[i].p.clone().add(v3(0, 0.1, 0)), 0.2, 0.07, { tint: bark(350 + i), seed: 350 + i, seg: 8, rings: 4, bend: 0.12 });
-  t.log(fork.clone().add(v3(0, -0.2, 0)), v3(0, 10.4, 0), 0.24, 0.08, { tint: bark(360), seed: 360, seg: 8, rings: 4, bend: 0.1 });
-  foliage(t, lobes, 3300, 0.33, LEAF, 370);
-  if (!hi) return;
-  // Gaben an den Ästen: Knochen, Muscheln und Stoffstreifen
-  for (let i = 0; i < 16; i++) {
-    const L = lobes[1 + (i % 7)], a = Math.atan2(L.p.x, L.p.z) + (hash01(i + 380) - 0.5) * 0.7, p = pol(a, 1.5 + hash01(i + 390) * 0.9, L.p.y - L.r * 0.72), len = 0.3 + hash01(i + 400) * 0.45;
-    t.tube(m.rope, [p, p.clone().add(v3(0, -len, 0))], 0.009, v3(1, 0, 0), shade(ROPE, i), { sides: 3 });
-    if (i % 2) t.b.blob(m.stone, p.clone().add(v3(0, -len - 0.05, 0)), 0.045, 0.06, 0.045, shade(i % 3 ? BONE : SUN, i, 0.08), i, 1, 0.05, 8, 6);
-    else for (const s of [-1, 1]) t.blade(m.hide, p.clone().add(v3(0, -len, 0)), v3(s * 0.12, -1, 0).normalize(), 0.42, 0.07, v3(0.4, 0.2, 1), new THREE.Color([OCHRE, PAINT_WHITE, TEAL][i % 3]), 1, 1);
-  }
 }
 
 // ── Sockel und Wand ─────────────────────────────────
@@ -190,7 +171,7 @@ function buildPorch(t: UrzeitBuilder) {
 // ── Vorplatz ────────────────────────────────────────
 
 /** Ahnenpfahl: zwei geschnitzte, bemalte Gesichter übereinander, oben Geweih (0) oder Federkranz (1). Blick nach +Z. */
-function ancestor(t: UrzeitBuilder, at: V, ry: number, kind: 0 | 1) {
+export function ancestor(t: UrzeitBuilder, at: V, ry: number, kind: 0 | 1) {
   const { b, m, hi } = t, H = 3.1, r = 0.31, ochre = new THREE.Color(OCHRE), white = new THREE.Color(PAINT_WHITE), earth = new THREE.Color(EARTH), sun = new THREE.Color(SUN), seed = 1000 + kind * 40;
   b.within(frame(at, ry), () => {
     t.log(v3(0, -0.05, 0), v3(0, H, 0), r, r * 0.84, {
@@ -219,7 +200,7 @@ function ancestor(t: UrzeitBuilder, at: V, ry: number, kind: 0 | 1) {
 }
 
 /** Schnur mit bunten Wimpeln vom Baum zu einem Mast. */
-function bunting(t: UrzeitBuilder, p: V, q: V, seed: number) {
+export function bunting(t: UrzeitBuilder, p: V, q: V, seed: number) {
   const { m, hi } = t, at = (k: number) => p.clone().lerp(q, k).add(v3(0, -Math.sin(k * Math.PI) * 0.75, 0)), n = hi ? 17 : 9, side = q.clone().sub(p).setY(0).normalize(), face = v3(side.z, 0.1, -side.x);
   t.tube(m.rope, range(0, 1, hi ? 24 : 5).map(at), hi ? 0.017 : 0.024, v3(0, 1, 0), shade(ROPE, seed), { sides: hi ? 4 : 3 });
   for (let i = 0; i < n; i++) {
@@ -274,7 +255,7 @@ export function hallModel(kit: BauKit, far = false): THREE.Group {
     c.lerp(new THREE.Color(0xe2c794), 0.45 * road).lerp(new THREE.Color(0xb9aa98), 0.65 * Math.exp(-Math.pow((Math.hypot(x - FIRE.x, z - FIRE.z) - 0.6) / 0.45, 2)));
     return 0.78 + 0.22 * smoothstep(Math.hypot(x, z - C.z), 5.3, 6.4);
   });
-  t.b.within(frame(C), () => { for (const f of [buildBase, buildWalls, buildRoof, buildTree]) f(t); });
+  t.b.within(frame(C), () => { for (const f of [buildBase, buildWalls, buildRoof]) f(t); ancestorTree(t, 1); });
   // Die Vorhalle rechnet ab der Hausmitte, reicht aber gleich weit nach vorn
   t.b.within(frame(C.clone().setZ(C.z + 0.9)), () => buildPorch(t));
   buildCourt(t);

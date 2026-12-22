@@ -290,8 +290,8 @@ function render(rawLayout: MapLayout) {
         s.def.free ?? 0, s.tier, layout.age, s.fill, s.def.model,
       );
       if (obj) {
-        // Über der Häuptlingshalle steht die Krone des Ahnenbaums: das warme Nachtlicht des Kerns rückt davor
-        if (s.def.id === 'k_hall') scene.getObjectByName('kernlicht')?.position.set(0, s.tier === 1 ? 7 : 8.5, s.tier === 1 ? 13 : 0);
+        // Über dem Hauptgebäude (Stufe 1 und 2) steht die Krone des Ahnenbaums: das warme Nachtlicht des Kerns rückt davor
+        if (s.def.id === 'k_hall') scene.getObjectByName('kernlicht')?.position.set(0, s.tier <= 2 ? 7 : 8.5, s.tier <= 2 ? 13 : 0);
         obj.position.set(p.x, y, p.z);
         face(obj, s.def.angle, s.def.radius);
         world.add(obj);

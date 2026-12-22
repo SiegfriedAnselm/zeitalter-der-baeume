@@ -1,0 +1,82 @@
+// Der Ahnenbaum am Hauptgebäude (Spieler, 22.12.2026): derselbe Baum in jeder Epoche, er wächst mit und wird am Ende gigantisch.
+// Jede Stufe des Hauptgebäudes baut um ihn herum. Damit man ihn wiedererkennt, bleibt gleich: Standort (Hausmitte), Richtung der sieben
+// großen Äste, rot-weiße Bemalung am Stamm und die Gaben in den Zweigen. Neu je Stufe: mehr Höhe, mehr Äste, ein weiterer Farbring, eigene Gaben.
+// Höhenplan bis Stufe 10: `docs/GEBAEUDE-BAU.md`. Eine neue Stufe = eine neue Zeile in `STAGES`.
+import * as THREE from 'three';
+import { hash01 } from './kit';
+import { jung, pot } from './jungstein';
+import { PAINT_WHITE, SUN, TEAL } from './krieger';
+import { foliage, LEAF, type Lobe } from './natur';
+import { pol, range, shade, TAU, v3, type V } from './teile';
+import { bark, BONE, OCHRE, ROPE, stroke, type UrzeitBuilder } from './urzeit';
+
+interface TreeStage {
+  /** Stammfuß, Gabelung und Dicke des Stamms unten/oben. */
+  foot: number; fork: V; trunk: [number, number];
+  /** Wipfel: Höhe und Radius der obersten Laubkugel. */
+  top: [y: number, r: number];
+  /** Kranz der sieben großen Äste: Abstand, Höhe, Höhenspiel, Laubradius, Zufall auf Abstand und Laub. */
+  ring: { out: number; y: number; dy: number; r: number; jitter: [number, number] };
+  /** Weitere Laubkugeln zwischen Kranz und Wipfel. */
+  inner?: { n: number; out: number; y: number; r: number };
+  limb: [number, number];
+  leaves: [count: number, size: number];
+  /** Farbringe am Stamm: Unterkante, Höhe, Farbe. */
+  bands: Array<[y: number, h: number, color: number]>;
+  /** Wurzeln, die aus dem Haus in den Hof laufen: Richtung, Austritt an der Wand, Ende, Dicke. */
+  roots?: Array<{ a: number; from: number; y: number; to: number; r: number }>;
+}
+
+const STAGES: Record<number, TreeStage> = {
+  1: {
+    foot: 0.42, fork: v3(0.1, 8.05, -0.05), trunk: [0.66, 0.44], top: [10.35, 1.32], ring: { out: 1.95, y: 9.35, dy: 0.9, r: 0.98, jitter: [0.35, 0.3] },
+    limb: [0.2, 0.07], leaves: [3300, 0.33], bands: [[7.285, 0.14, OCHRE], [7.425, 0.14, PAINT_WHITE]],
+  },
+  2: {
+    foot: 0.42, fork: v3(0.14, 10.35, -0.07), trunk: [1.02, 0.7], top: [13.6, 1.75], ring: { out: 3.15, y: 12.0, dy: 1.4, r: 1.5, jitter: [0.55, 0.4] },
+    inner: { n: 5, out: 1.7, y: 13.0, r: 1.2 }, limb: [0.33, 0.11], leaves: [4900, 0.44],
+    bands: [[9.0, 0.17, OCHRE], [9.17, 0.5, PAINT_WHITE], [9.67, 0.17, OCHRE]],
+    roots: [{ a: 0.74, from: 4.3, y: 1.0, to: 7.7, r: 0.34 }, { a: -0.7, from: 4.3, y: 1.2, to: 7.9, r: 0.38 }, { a: 2.46, from: 4.3, y: 1.1, to: 7.6, r: 0.36 }, { a: -2.5, from: 4.3, y: 0.9, to: 7.5, r: 0.32 }],
+  },
+};
+
+/** Der Ahnenbaum in der Größe von Stufe `stage`; Ursprung = Hausmitte am Boden. */
+export function ancestorTree(t: UrzeitBuilder, stage: number) {
+  const { m, hi } = t, S = STAGES[stage], { fork, foot, ring, bands } = S, x = jung(t), e = 0.005;
+  t.log(v3(0, foot, 0), fork, S.trunk[0], S.trunk[1], {
+    tint: shade(0xc8a07a, 3), seed: 310, seg: stage > 1 ? 24 : 16, rings: 14, bend: 0.06, knots: 3,
+    stops: hi ? [...new Set(bands.flatMap(([y, h]) => [y, y + h]).map((y) => +(y - foot).toFixed(3)))].flatMap((y) => [y - e, y + e]) : [],
+    paint: (y) => { const q = bands.find(([y0, h]) => y + foot > y0 && y + foot < y0 + h); return q ? new THREE.Color(q[2]) : null; },
+  });
+  const lobes: Lobe[] = [{ p: v3(0, S.top[0], 0), r: S.top[1] }];
+  for (let i = 0; i < 7; i++) lobes.push({ p: pol((i / 7) * TAU + 0.4, ring.out + hash01(i + 330) * ring.jitter[0], ring.y + (hash01(i + 340) - 0.4) * ring.dy), r: ring.r + hash01(i + 320) * ring.jitter[1] });
+  for (let i = 1; i < 8; i++) t.log(fork.clone().add(v3(0, -0.25, 0)), lobes[i].p.clone().add(v3(0, 0.1, 0)), S.limb[0], S.limb[1], { tint: bark(350 + i), seed: 350 + i, seg: stage > 1 ? 11 : 8, rings: stage > 1 ? 6 : 4, bend: 0.12 * (stage > 1 ? 1.6 : 1) });
+  t.log(fork.clone().add(v3(0, -0.2, 0)), v3(0, S.top[0] + 0.05, 0), S.limb[0] * 1.2, S.limb[1] * 1.15, { tint: bark(360), seed: 360, seg: 8, rings: 4, bend: 0.1 });
+  const q = S.inner;
+  if (q) for (let i = 0; i < q.n; i++) lobes.push({ p: pol((i / q.n) * TAU + 1.1, q.out + hash01(i + 345) * 0.3, q.y + (hash01(i + 346) - 0.5) * 0.7), r: q.r + hash01(i + 347) * 0.25 });
+  foliage(t, lobes, S.leaves[0], S.leaves[1], LEAF, 370);
+  S.roots?.forEach((r, i) => root(t, r, 420 + i * 9));
+  if (!hi) return;
+  // Gaben an den Ästen: Knochen, Muscheln und Stoffstreifen, ab der Jungsteinzeit auch kleine bemalte Gefäße
+  const k = stage > 1 ? 1.35 : 1;
+  for (let i = 0; i < (stage > 1 ? 28 : 16); i++) {
+    const L = lobes[1 + (i % 7)], a = Math.atan2(L.p.x, L.p.z) + (hash01(i + 380) - 0.5) * 0.7, p = pol(a, (1.5 + hash01(i + 390) * 0.9) * (ring.out / 1.95), L.p.y - L.r * 0.72), len = (0.3 + hash01(i + 400) * 0.45) * k, end = p.clone().add(v3(0, -len, 0));
+    t.tube(m.rope, [p, end], 0.009 * k, v3(1, 0, 0), shade(ROPE, i), { sides: 3 });
+    if (stage > 1 && i % 6 === 1) pot(x, i % 12 === 1 ? 'jar' : 'kumpf', (['cream', 'red', 'wave'] as const)[i % 3], end.clone().add(v3(0, -0.24, 0)), 0.26, 410 + i);
+    else if (i % 2) t.b.blob(m.stone, end.clone().add(v3(0, -0.05, 0)), 0.045 * k, 0.06 * k, 0.045 * k, shade(i % 3 ? BONE : SUN, i, 0.08), i, 1, 0.05, 8, 6);
+    else for (const s of [-1, 1]) t.blade(m.hide, end, v3(s * 0.12, -1, 0).normalize(), 0.42 * k, 0.07 * k, v3(0.4, 0.2, 1), new THREE.Color([OCHRE, PAINT_WHITE, TEAL][i % 3]), 1, 1);
+  }
+  // Spiralen auf dem breiten weißen Ring
+  if (stage > 1) { const [y0, h] = bands[1], R = S.trunk[1] * 1.17; for (let i = 0; i < 9; i++) stroke(t, range(0, 1, 30).map((f) => { const w = f * TAU * 1.9, r = 0.19 * (1 - f * 0.9); return pol((i / 9) * TAU + (Math.cos(w) * r) / R, R, y0 + h / 2 + Math.sin(w) * r); }), (p) => v3(p.x, 0, p.z).normalize(), 0.045, OCHRE); }
+}
+
+/** Mächtige Wurzel: tritt aus der Hauswand, läuft im Bogen in den Hof und taucht in die Erde. */
+function root(t: UrzeitBuilder, r: NonNullable<TreeStage['roots']>[number], seed: number) {
+  const { m, hi } = t, tone = shade(0xc99a6c, seed), arm = (a1: number, to: number, r0: number, k0: number, s: number) => {
+    const at = (k: number) => pol(r.a + (a1 - r.a) * k + 0.07 * Math.sin(k * 5 + s), r.from - 0.5 + (to - r.from + 0.5) * k, r.y * Math.pow(1 - k, 1.7) + 0.12 * Math.sin(k * 7 + s) * (1 - k) - 0.1 * k);
+    t.tube(m.wood, range(k0, 1, hi ? 10 : 4).map(at), (k) => r0 * (1 - 0.78 * k) * (1 + 0.1 * Math.sin(k * 13 + s)), v3(0, 1, 0), tone, { sides: hi ? 9 : 5, vScale: 1.1, uScale: 3 });
+  };
+  arm(r.a + 0.05, r.to, r.r, 0, seed);
+  arm(r.a + 0.3, r.to - 0.5, r.r * 0.6, 0.32, seed);
+  arm(r.a - 0.26, r.to - 0.9, r.r * 0.55, 0.28, seed);
+}

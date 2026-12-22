@@ -11,18 +11,18 @@ import { live, type Anim } from '../models';
 import {
   addCirclingDoves,
   addClockTowerHands,
-  addFlickeringFire,
   addFlickeringFires,
   addStainedGlassNightLight,
   addSwingingBells,
-  addWavingBanner,
   addWavingBanners,
 } from './effekte';
 import { buildHaeuptlingshalle } from './haeuptlingshalle';
 import { buildManaquelle } from './manaquelle';
 import { buildBibliothek } from './bibliothek';
 import { E1_BAU_SPECS } from './e1';
+import { E2_BAU_SPECS } from './e2';
 import { buildKraftwerk } from './kraftwerk';
+import { buildLanghaus } from './langhaus';
 import { applyTriplanarUV, applyWorldBoxUV, BauKit, hash01 } from './kit';
 import { buildToepferei } from './toepferei';
 import { buildTempel, buildTempelHof } from './tempel';
@@ -32,6 +32,9 @@ import { buildSternwarte } from './sternwarte';
 import { buildWindmuehle } from './windmuehle';
 
 export type BauBuildingId =
+  | 'ahnenfeuer'
+  | 'heilerhuette'
+  | 'lagerhaus'
   | 'manaquelle'
   | 'holzfaeller'
   | 'kraftwerk'
@@ -1220,96 +1223,6 @@ function buildOctagonEnclosure(
   }
 }
 
-/** Stufe 2 (Jungsteinzeit): größeres Flechtwerk-/Lehm-Langhaus mit Strohdach, Vorratsgruben & eingezäuntem Hof. */
-function buildHalleStage2(kit: BauKit, daylight: DaylightState, anims: Anim[]): THREE.Group {
-  const g = new THREE.Group();
-
-  // 1. Größeres Langhaus aus Lehmputz/Flechtwerk & dickem Strohdach über dem Kern der Stufe 1
-  kit.longhouse(g, {
-    w: 6.4,
-    d: 4.1,
-    wallH: 2.05,
-    roofH: 2.55,
-    z: -1.35,
-    plinthH: 0.48,
-    plinthMat: 'fieldstone',
-    wallMat: 'clay',
-    postMat: 'bark',
-    roofMat: 'thatch',
-    gableFillMat: 'clay',
-    thatchEdge: true,
-    windBattens: 5,
-    sideDoors: true,
-    windows: true,
-    porch: {
-      w: 2.35,
-      d: 1.18,
-      h: 1.92,
-      furCurtain: true,
-      antlers: true,
-    },
-  });
-
-  // 2. Bewahrte Feuerstelle + Bänke + Totempfähle + höheres Stammesbanner aus Stufe 1
-  kit.firePit(g, { x: 0, z: 2.65, radius: 0.94 });
-  addFlickeringFire(g, daylight, anims, { x: 0, y: 0.14, z: 2.65, radius: 0.46, height: 1.02, seed: 2, light: true, halo: true });
-  for (const sx of [-1, 1] as const) {
-    kit.box(g, 1.45, 0.34, 0.38, 'timber', { x: sx * 1.82, y: 0, z: 2.65, ry: sx * 0.25, uv: 0.9, baseDark: 0.72 });
-  }
-  kit.totemPole(g, { x: -3.72, z: 2.45, h: 2.58, ry: 0.28, wings: true });
-  kit.totemPole(g, { x: 3.72, z: 2.45, h: 2.58, ry: -0.28, wings: true });
-
-  kit.bannerPole(g, { x: -4.15, z: 0.55, h: 3.95, crossbarW: 1.12, mat: 'timberDark', finialMat: 'woodCut' });
-  addWavingBanner(g, kit, anims, {
-    x: -4.15,
-    y: 3.78,
-    z: 0.57,
-    ry: 0.15,
-    w: 0.82,
-    h: 1.62,
-    mode: 'hanging',
-    color: 0xa62a20,
-    goldTrim: false,
-    seed: 2,
-  });
-
-  // 3. Drei Vorratsgruben mit Steinrand, geflochtenen Deckeln & Tonkrügen rechts im Hof
-  kit.storagePit(g, { x: 3.92, z: 1.25, radius: 0.58, covered: true, jars: true });
-  kit.storagePit(g, { x: 4.65, z: 0.18, radius: 0.54, covered: false });
-  kit.storagePit(g, { x: 4.48, z: -0.98, radius: 0.56, covered: true });
-  kit.firewoodStack(g, 1.40, 0.76, 0.78, 2.55, 0, 1.25, -0.15, 4);
-  kit.basket(g, 0.32, 0.50, 3.32, 0.72);
-  kit.crate(g, 0.68, -3.15, 1.05, 0.22);
-
-  // 4. Eingezäunter achteckiger Hof (Flechtwerk-Zaun mit Haupttor Süd + 3 Nebentoren N/O/W)
-  const apothem = 6.08; // Ecken bei r = 6,58 m < 9 m
-  buildOctagonEnclosure(apothem, 2.55, 1.65, (x1, z1, x2, z2) => {
-    kit.wickerFence(g, x1, z1, x2, z2, { h: 0.94 });
-  });
-  // Haupttor-Rahmen im Süden (+Z)
-  for (const sx of [-1, 1] as const) {
-    kit.cyl(g, 0.13, 0.15, 2.15, 7, 'bark', { x: sx * 1.28, y: 0, z: apothem, baseDark: 0.68 });
-  }
-  kit.log(g, 0.125, 3.15, { y: 2.08, z: apothem, rz: Math.PI / 2, seg: 7 });
-  // 3 schlichtere Tor-Pfosten an Ost, West & Nord
-  for (const [gx, gz, ry] of [
-    [apothem, 0, Math.PI / 2],
-    [-apothem, 0, -Math.PI / 2],
-    [0, -apothem, Math.PI],
-  ] as const) {
-    const sg = new THREE.Group();
-    sg.position.set(gx, 0, gz);
-    sg.rotation.y = ry;
-    g.add(sg);
-    for (const sx of [-1, 1] as const) {
-      kit.cyl(sg, 0.10, 0.115, 1.55, 6, 'bark', { x: sx * 0.84, y: 0, baseDark: 0.70 });
-    }
-    kit.log(sg, 0.085, 2.05, { y: 1.48, rz: Math.PI / 2, seg: 6 });
-  }
-
-  return g;
-}
-
 /** Stufe 3 (Bronzezeit): Herrenhaus auf Steinsockel mit Holzsäulen-Vorhalle & Bronzebeschlägen, Palisade mit Torhaus. */
 function buildHalleStage3(kit: BauKit, daylight: DaylightState, anims: Anim[]): THREE.Group {
   const g = new THREE.Group();
@@ -2292,7 +2205,7 @@ function buildHalle(kit: BauKit, daylight: DaylightState, anims: Anim[], tier = 
   const stage = Math.max(1, Math.min(6, Math.round(tier)));
   switch (stage) {
     case 1: return buildHaeuptlingshalle(kit, daylight, anims);
-    case 2: return buildHalleStage2(kit, daylight, anims);
+    case 2: return buildLanghaus(kit, daylight, anims);
     case 3: return buildHalleStage3(kit, daylight, anims);
     case 4: return buildHalleStage4(kit, daylight, anims);
     case 5: return buildHalleStage5(kit, daylight, anims);
@@ -3548,6 +3461,7 @@ export const BAU_PROBE_SPECS: Record<string, BauProbeSpec> = {
   r_datacenter: { id: 'rechenzentrum', slotId: 'r_datacenter', age: 9, build: buildRechenzentrum },
   r_mana: { id: 'manaquelle', slotId: 'r_mana', age: 10, build: buildManaquelle, fixedScale: true, earthYard: true },
   ...E1_BAU_SPECS,
+  ...E2_BAU_SPECS,
 };
 
 /** Plätze, deren Gebäude einen Hof aus Erde mitbringen. */
