@@ -33,7 +33,7 @@ const STAGES: Record<number, TreeStage> = {
     limb: [0.2, 0.07], leaves: [3300, 0.33], bands: [[7.285, 0.14, OCHRE], [7.425, 0.14, PAINT_WHITE]],
   },
   2: {
-    foot: 0.42, fork: v3(0.14, 10.35, -0.07), trunk: [1.02, 0.7], top: [13.6, 1.75], ring: { out: 3.15, y: 12.0, dy: 1.4, r: 1.5, jitter: [0.55, 0.4] },
+    foot: 0.42, fork: v3(0.14, 10.35, -0.07), trunk: [1.02, 0.7], top: [13.55, 1.75], ring: { out: 3.15, y: 12.0, dy: 1.4, r: 1.5, jitter: [0.55, 0.4] },
     inner: { n: 5, out: 1.7, y: 13.0, r: 1.2 }, limb: [0.33, 0.11], leaves: [4900, 0.44],
     bands: [[9.0, 0.17, OCHRE], [9.17, 0.5, PAINT_WHITE], [9.67, 0.17, OCHRE]],
     roots: [{ a: 0.74, from: 4.3, y: 1.0, to: 7.7, r: 0.34 }, { a: -0.7, from: 4.3, y: 1.2, to: 7.9, r: 0.38 }, { a: 2.46, from: 4.3, y: 1.1, to: 7.6, r: 0.36 }, { a: -2.5, from: 4.3, y: 0.9, to: 7.5, r: 0.32 }],
@@ -48,13 +48,13 @@ export function ancestorTree(t: UrzeitBuilder, stage: number) {
     stops: hi ? [...new Set(bands.flatMap(([y, h]) => [y, y + h]).map((y) => +(y - foot).toFixed(3)))].flatMap((y) => [y - e, y + e]) : [],
     paint: (y) => { const q = bands.find(([y0, h]) => y + foot > y0 && y + foot < y0 + h); return q ? new THREE.Color(q[2]) : null; },
   });
-  const lobes: Lobe[] = [{ p: v3(0, S.top[0], 0), r: S.top[1] }];
+  const lobes: Lobe[] = [{ p: v3(0, S.top[0], 0), r: S.top[1] + (hi || stage < 2 ? 0 : 0.14) }];
   for (let i = 0; i < 7; i++) lobes.push({ p: pol((i / 7) * TAU + 0.4, ring.out + hash01(i + 330) * ring.jitter[0], ring.y + (hash01(i + 340) - 0.4) * ring.dy), r: ring.r + hash01(i + 320) * ring.jitter[1] });
   for (let i = 1; i < 8; i++) t.log(fork.clone().add(v3(0, -0.25, 0)), lobes[i].p.clone().add(v3(0, 0.1, 0)), S.limb[0], S.limb[1], { tint: bark(350 + i), seed: 350 + i, seg: stage > 1 ? 11 : 8, rings: stage > 1 ? 6 : 4, bend: 0.12 * (stage > 1 ? 1.6 : 1) });
   t.log(fork.clone().add(v3(0, -0.2, 0)), v3(0, S.top[0] + 0.05, 0), S.limb[0] * 1.2, S.limb[1] * 1.15, { tint: bark(360), seed: 360, seg: 8, rings: 4, bend: 0.1 });
   const q = S.inner;
   if (q) for (let i = 0; i < q.n; i++) lobes.push({ p: pol((i / q.n) * TAU + 1.1, q.out + hash01(i + 345) * 0.3, q.y + (hash01(i + 346) - 0.5) * 0.7), r: q.r + hash01(i + 347) * 0.25 });
-  foliage(t, lobes, S.leaves[0], S.leaves[1], LEAF, 370);
+  foliage(t, lobes, S.leaves[0], S.leaves[1], LEAF, 370, stage > 1 ? 640 : 0);
   S.roots?.forEach((r, i) => root(t, r, 420 + i * 9));
   if (!hi) return;
   // Gaben an den Ästen: Knochen, Muscheln und Stoffstreifen, ab der Jungsteinzeit auch kleine bemalte Gefäße
