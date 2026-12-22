@@ -86,19 +86,22 @@ export function buildStore(kit: BauKit, daylight: DaylightState, anims: Anim[], 
     s.torches.forEach((_, i) => { for (const f of model.parts(`flamme${i}`)) flicker(f, t, i); });
     for (const p of s.moving ?? []) for (const o of model.parts(p.name)) p.move(o, t);
   });
-  const glow = daylight.nightGlow;
-  if (glow > 0.12) {
-    // Lichtkreis der Fackeln auf dem Boden, ohne echte Lichtquelle (fünf Lager wären sonst teuer)
-    const m = urzeitMaterials(kit, false), b = new PartBin();
-    for (const p of s.torches) b.within(frame(p), () => {
-      b.grid(m.flame, range(0, TAU, 24), range(0.001, 1, 6), (a, k) => ({ p: pol(a, k * 2.4, 0.05), uv: [0, 0], c: new THREE.Color(0xff9a40), a: 0.6 * glow * (1 - k) * (1 - k) }), { closed: true, flip: true });
-    });
-    const halo = b.build([m.flame]);
-    halo.traverse((o) => { o.receiveShadow = false; });
-    live(halo);
-    g.add(halo);
-  }
+  torchGlow(g, kit, daylight, s.torches);
   return g;
+}
+
+/** Nachts der Lichtkreis der Fackeln auf dem Boden, ohne echte Lichtquelle (viele Gebäude wären sonst teuer). */
+export function torchGlow(g: THREE.Group, kit: BauKit, daylight: DaylightState, torches: V[]) {
+  const glow = daylight.nightGlow;
+  if (glow <= 0.12) return;
+  const m = urzeitMaterials(kit, false), b = new PartBin();
+  for (const p of torches) b.within(frame(p), () => {
+    b.grid(m.flame, range(0, TAU, 24), range(0.001, 1, 6), (a, k) => ({ p: pol(a, k * 2.4, 0.05), uv: [0, 0], c: new THREE.Color(0xff9a40), a: 0.6 * glow * (1 - k) * (1 - k) }), { closed: true, flip: true });
+  });
+  const halo = b.build([m.flame]);
+  halo.traverse((o) => { o.receiveShadow = false; });
+  live(halo);
+  g.add(halo);
 }
 
 /** Bemalter Pfahl mit dem Zeichen des Lagers auf der Spitze. */
@@ -202,6 +205,16 @@ export function dryWall(t: UrzeitBuilder, path: (k: number) => V, side: (k: numb
   }
 }
 
+/** Flechtwand aus Ruten um Pflöcke entlang `path(0…1)`, von beiden Seiten geflochten; `side(k)` = Querrichtung. */
+export function wattle(t: UrzeitBuilder, path: (k: number) => V, side: (k: number) => V, len: number, h: number, seed: number) {
+  const { b, m, hi } = t, n = Math.max(2, Math.round(len / 0.24)), rows = Math.round(h / 0.05);
+  for (const f of [-1, 1]) b.grid(m.wood, range(0, 1, hi ? n * 4 : Math.ceil(n / 2)), hi ? range(0, rows, rows * 2) : [0, rows], (k, y) => {
+    const wave = hi ? Math.sin(k * n * Math.PI + Math.floor(y) * Math.PI) * Math.sin((y % 1) * Math.PI) : 0;
+    return { p: path(k).addScaledVector(side(k), f * 0.016 + wave * 0.024).setY((y / rows) * h), uv: [y * 0.05, k * len], c: shade(0xd8a868, seed + Math.floor(y), 0.16), s: hi ? 0.8 + f * wave * 0.2 - (y % 1 === 0 ? 0.22 : 0) : 0.85 };
+  }, { flip: f < 0 });
+  if (hi) for (let i = 0; i <= n; i++) t.log(path(i / n).setY(0), path(i / n).setY(h + 0.05 + hash01(seed + i) * 0.05), 0.024, 0.021, { mat: m.wood, tint: peeled(seed + i), seed: seed + i, seg: 6, rings: 2 });
+}
+
 /** Haufen aus einzelnen Stücken: `put` setzt Stück `i` an `p`, `k` = 0 unten … 1 oben. */
 export function heap(t: UrzeitBuilder, at: V, R: number, H: number, size: number, core: number, seed: number, put: (p: V, i: number, k: number) => void) {
   const { b, m, hi } = t;
@@ -269,6 +282,17 @@ function cattail(t: UrzeitBuilder, p: V, e: V, d: V, seed: number) {
   const { m } = t, ref = v3(1, 0, 0.2), at = (l: number) => e.clone().addScaledVector(d, l);
   t.tube(m.wood, [p, at(0.22)], (k) => 0.008 - k * 0.004, ref, shade(0xd3cf7e, seed), { sides: t.hi ? 5 : 3 });
   t.tube(m.stone, [at(-0.001), at(0), at(0.02), at(0.12), at(0.14), at(0.141)], (k) => (k < 0.1 || k > 0.95 ? 0.004 : 0.027), ref, shade(0x8a5230, seed, 0.12), { sides: t.hi ? 9 : 4 });
+}
+
+/** Schlitten aus zwei Kufen auf Rollen, vorn = +Z mit Zugseilen. */
+export function sled(t: UrzeitBuilder, local: THREE.Matrix4) {
+  const { b, m, hi } = t;
+  b.within(local, () => {
+    for (const [i, z] of [-0.55, -0.05, 0.5].entries()) t.log(v3(-0.55, 0.085, z), v3(0.55, 0.085, z), 0.085, 0.08, { mat: i % 2 ? m.wood : m.bark, tint: peeled(11700 + i), seed: 11700 + i, seg: 12 });
+    for (const s of [-1, 1]) t.tube(m.wood, range(0, 1, hi ? 10 : 3).map((k) => v3(s * 0.33, 0.235 + Math.pow(Math.max(0, k - 0.75) * 4, 2) * 0.24, lerp(-0.75, 0.95, k))), 0.062, v3(1, 0, 0), peeled(11710 + s), { sides: hi ? 9 : 4, vScale: 1.1 });
+    for (const [i, z] of [-0.5, -0.05, 0.4].entries()) pole(t, v3(-0.44, 0.325, z), v3(0.44, 0.325, z), 0.042, 11720 + i, { ties: [0.12, 0.88] });
+    if (hi) for (const s of [-1, 1]) t.tube(m.rope, range(0, 1, 9).map((k) => v3(s * 0.33 * (1 - k * 0.7), 0.46 * Math.pow(1 - k, 2) + 0.03, 0.93 + k * 0.42)), 0.016, v3(0, 1, 0), shade(ROPE, s), { sides: 5 });
+  });
 }
 
 /** Aufgerolltes Seil auf dem Boden. */
