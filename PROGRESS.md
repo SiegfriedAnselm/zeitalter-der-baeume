@@ -2244,3 +2244,13 @@ Bisher von Gemini gebaut (Claude hat geprüft), wird ersetzt; Vergleichsbilder `
 3. Läuft am Kalkofen der ganze Ablauf ohne Sprung durch?
 4. Wird im Mörtelmischer aus Sand, Kalk und Wasser eine Farbe, und läuft der Mörtel in den Karren?
 5. Ruckelt es, wenn du nah heranzoomst?
+
+- **Holz im Mittelalter ✅ (0.14.59, Gruppe 5.6):** Zimmerei `s_carpentry`, Bogner `s_longbow`, Leimsiederei `s_glue`, Pechsiederei `s_pitch`. Vom Spieler freigegeben (23.12., „passt“). Arbeitsplätze vorgemerkt. Offen: Menschen erst mit Phase 6.9; auf einem echten Handy nicht gemessen; Sim nicht gelaufen, weil nur die Karte geändert wurde.
+
+### Bitte auf dem Handy testen (Holz, ab dem Mittelalter sichtbar)
+1. „Neu (Probe)“: Wird in der Zimmerei aus dem Stamm ein Balken, ohne dass etwas springt?
+2. Trifft beim Bogner der Bolzen die Scheibe?
+3. Läuft der Leim in der Leimsiederei in die Form und rollt sie ins Trockenhaus?
+4. Kippt in der Pechsiederei der Kessel und füllt die Fässer?
+5. Leuchten nachts Fenster und Feuer?
+6. Ruckelt es, wenn du nah heranzoomst?

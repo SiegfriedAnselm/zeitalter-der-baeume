@@ -12,6 +12,18 @@ export interface ChangelogEntry {
 
 export const changelog: ChangelogEntry[] = [
   {
+    version: '0.14.59',
+    date: '23.12.2026',
+    title: 'Holz, Leim und Pech im Mittelalter',
+    points: [
+      'In der neuen Zimmerei treibt ein Tretrad die Säge an, und aus dem Stamm wird Schnitt für Schnitt ein Balken.',
+      'Beim Bogner spannt eine Winde die Armbrust, und der Bolzen trifft die Zielscheibe. In der Laube trocknen die Langbögen.',
+      'In der Leimsiederei hebt ein Drehkran die Knochen in den Kessel. Der Leim fließt in die Form und rollt ins Trockenhaus.',
+      'In der Pechsiederei läuft der Teer aus dem Ofen in einen Kessel, der kippt und die Fässer füllt.',
+      'Du siehst alles ab dem Mittelalter, wenn in den Einstellungen „Gebäude auf der Karte“ auf „Neu (Probe)“ steht. Dein Spielstand bleibt erhalten.',
+    ],
+  },
+  {
     version: '0.14.58',
     date: '23.12.2026',
     title: 'Sand, Kalk und Mörtel im Mittelalter',
