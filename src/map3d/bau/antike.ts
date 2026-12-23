@@ -177,7 +177,7 @@ export function antikMaterials(kit: BauKit, day?: DaylightState, far = false): A
     ivory: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.5, metalness: 0, envMapIntensity: 0.8, emissive: new THREE.Color(0xffb468), emissiveIntensity: 0.08 + glow * 0.3 }),
     gold: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.32, metalness: 0.62, envMapIntensity: 1.15 }),
     bronze: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.42, metalness: 0.5, envMapIntensity: 0.9 }),
-    soil: blendIntoLand(std(t.clay, 1.2, { transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 })),
+    soil: blendIntoLand(std(t.clay, 1.2, { transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: 0, polygonOffsetUnits: -4 })),
     plant: new THREE.MeshStandardMaterial({ vertexColors: true, side: THREE.DoubleSide, roughness: 0.78, metalness: 0, envMapIntensity: 0.55 }),
   };
   // Eigenlicht mit der Vertex-Farbe mischen, sonst verlieren die bemalten Wände nachts ihre Farbe
