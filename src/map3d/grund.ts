@@ -13,7 +13,7 @@ import * as THREE from 'three';
 import { Sky } from 'three/examples/jsm/objects/Sky.js';
 import {
   GATE_HALF, mapLandscape, mapRings, mapSlots, mapWalls, polar, riverDistance, roadDistance,
-  type WallMaterial, mapPlots, plotLocal,
+  type WallMaterial, mapPlots,
 } from '../data/map';
 import { sunTimes } from '../ui/daylight';
 import { cutLandHoles, landUniforms } from './boden';
@@ -145,6 +145,20 @@ const flatSlots = mapSlots.map((s) => {
   return { x: p.x, z: p.z, r: s.size + (s.free ?? 0) + 1.8, flat: s.size + (s.free ?? 0) + TERRAIN_CELL };
 });
 
+// Äcker und Koppeln liegen eben: Abstand zur nächsten Fläche in Metern (0 = darauf), Winkel und Mitten vorberechnet.
+const flatPlots = mapPlots.map((p) => { const c = polar(p.angle, p.radius), a = (-p.angle * Math.PI) / 180; return { x: c.x, z: c.z, cos: Math.cos(a), sin: Math.sin(a), hw: p.w / 2, hd: p.d / 2, reach: Math.hypot(p.w, p.d) / 2 }; });
+function plotGap(x: number, z: number, far: number): number {
+  let gap = far;
+  for (const p of flatPlots) {
+    const dx = x - p.x, dz = z - p.z, r = p.reach + gap;
+    if (dx * dx + dz * dz > r * r) continue;
+    gap = Math.min(gap, Math.hypot(Math.max(0, Math.abs(dx * p.cos - dz * p.sin) - p.hw), Math.max(0, Math.abs(dx * p.sin + dz * p.cos) - p.hd)));
+  }
+  return gap;
+}
+/** Breite des Hangs, mit dem die Außenhügel an einem Acker auslaufen. */
+const PLOT_SLOPE = 34;
+
 /**
  * Gewicht [0..1] für sanfte Bodenwellen innerhalb der Karte: 0 auf Kern, Plätzen, Straßen und Mauern,
  * weich auf 1 in freien Wiesenflächen dazwischen, damit Gebäude immer exakt gerade stehen.
@@ -174,11 +188,9 @@ function waveMask(x: number, z: number, d: number, rd: number): number {
     }
   }
   // Äcker und Koppeln liegen eben
-  for (const p of mapPlots) {
-    const l = plotLocal(p, x, z), out = Math.hypot(Math.max(0, Math.abs(l.x) - p.w / 2), Math.max(0, Math.abs(l.z) - p.d / 2)) - TERRAIN_CELL;
-    if (out <= 0) return 0;
-    mask = Math.min(mask, out / 3.2);
-  }
+  const out = plotGap(x, z, TERRAIN_CELL + 3.2) - TERRAIN_CELL;
+  if (out <= 0) return 0;
+  mask = Math.min(mask, out / 3.2);
   return mask;
 }
 
@@ -216,7 +228,9 @@ export function grundHeightAt(x: number, z: number): number {
       (Math.sin(x * 0.036 + 0.4) * Math.cos(z * 0.032 - 0.6) + 1) * 6.8 +
       (Math.sin(x * 0.088 + z * 0.064) * 0.5 + 0.5) * 3.4 +
       (Math.cos(x * 0.022 - z * 0.027) + 1) * 2.8;
-    h += hills * smoothOuter * valleyMask;
+    // Äcker vor dem Kartenrand liegen in einer flachen Mulde zwischen den Hügeln
+    const reach = TERRAIN_CELL + PLOT_SLOPE, plots = THREE.MathUtils.smoothstep(plotGap(x, z, reach), TERRAIN_CELL, reach);
+    h += hills * smoothOuter * valleyMask * plots;
   }
 
   // Nördliches & nordöstliches Bergland (hinter dem Wald, in der Ring-Ansicht am Horizont deutlich sichtbar)

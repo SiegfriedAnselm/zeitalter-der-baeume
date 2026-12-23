@@ -389,6 +389,13 @@ describe('3D-Karte: Äcker und Koppeln', () => {
     }
   });
 
+  it('wachsen im Mittelalter weiter, auch bei Haferfeld, Schäferei und Gestüt, und verschwinden später nicht', () => {
+    expect(area('r_field', 5)).toBeGreaterThan(area('r_field', 4) + 1000);
+    expect(area('r_pen', 5)).toBeGreaterThan(area('r_pen', 4) + 1000);
+    for (const slot of ['r_oats', 'r_sheep', 'r_stud']) { expect(area(slot, 4)).toBe(0); expect(area(slot, 5)).toBeGreaterThan(1000); }
+    for (const slot of ['r_field', 'r_pen', 'r_oats', 'r_sheep', 'r_stud']) for (let age = 6; age <= 10; age++) expect(area(slot, age), `${slot} in Epoche ${age}`).toBeGreaterThan(300);
+  });
+
   it('halten Abstand zu Gebäuden ihrer Zeit, Straßen, Mauern, Fluss und zueinander', () => {
     for (const p of mapPlots) {
       const pts = edge(p), last = (p.until ?? 11) - 1, gap = (x: number, z: number) => { const l = plotLocal(p, x, z); return Math.hypot(Math.max(0, Math.abs(l.x) - p.w / 2), Math.max(0, Math.abs(l.z) - p.d / 2)); };

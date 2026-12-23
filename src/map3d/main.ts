@@ -6,7 +6,7 @@ import { MapControls } from 'three/examples/jsm/controls/MapControls.js';
 import { content } from '../data';
 import {
   kiModelId, mapLandscape, mapRings, mapSectors, mapSlots, mapWalls, riverDistance, roadDistance,
-  type FillStage, type MapModel, type MapRingId, plotsAt,
+  type FillStage, type MapModel, type MapRingId, type MapPlot, plotLocal, plotsAt,
 } from '../data/map';
 import { ages } from '../data/ages';
 import { Game } from '../engine/game';
@@ -86,9 +86,12 @@ controls.touches = { ONE: THREE.TOUCH.PAN, TWO: THREE.TOUCH.DOLLY_ROTATE };
 
 // ── Landschafts-Helfer ──────────────────────────────
 const angleOf = (x: number, z: number) => ((Math.atan2(x, -z) * 180) / Math.PI + 360) % 360;
+/** Äcker, die schon zu sehen sind: Dort und an ihrem Rand wächst kein Wald. */
+let clearings: MapPlot[] = [];
 const avoidWilds = (x: number, z: number) => {
   const d = Math.hypot(x, z);
   if (d < MAP_R) return true;
+  if (clearings.some((p) => { const l = plotLocal(p, x, z); return Math.abs(l.x) < p.w / 2 + 4 && Math.abs(l.z) < p.d / 2 + 4; })) return true;
   if (riverDistance(x, z) < mapLandscape.river.halfWidth + 3.5) return true;
   if (grundHeightAt(x, z) > 17.5) return true;
   return Math.abs(angleOf(x, z) - 180) < 4.5;
@@ -567,6 +570,8 @@ canvas.addEventListener('pointerup', (e) => {
 const game: Game | null = store.hasSave ? store.game : null;
 $('#empty').hidden = !!game;
 const initialLayout = layoutFromGame(game ?? new Game(content));
+
+if (bauMode) clearings = plotsAt(initialLayout.age).filter((p) => initialLayout.slots.some((s) => s.def.id === p.slot && s.status === 'built'));
 
 const grundReady: Promise<void> = legacyStyle
   ? Promise.resolve()
