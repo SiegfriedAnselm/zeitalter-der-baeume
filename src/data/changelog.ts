@@ -12,6 +12,17 @@ export interface ChangelogEntry {
 
 export const changelog: ChangelogEntry[] = [
   {
+    version: '0.14.65',
+    date: '24.12.2026',
+    title: 'Kohlemine, Schwefelgrube und Hochofen',
+    points: [
+      'Kohlemine: Zwei Kübel fahren im tiefen Schacht auf und ab. Oben rutscht die Kohle in den Karren, der sie ins Lager bringt.',
+      'Schwefelgrube: Das Erz wird in großen Tonkrügen geschmolzen. Der flüssige Schwefel füllt auf einem Drehtisch eine Form nach der anderen und wird fest.',
+      'Hochofen: Über eine Brücke wird er von oben gefüllt, unten fließt glühendes Eisen in die Formen. Ein Kran lädt es auf den Wagen.',
+      'Du siehst die drei Gebäude ab der Renaissance, wenn in den Einstellungen „Gebäude auf der Karte“ auf „Neu (Probe)“ steht. Dein Spielstand bleibt erhalten.',
+    ],
+  },
+  {
     version: '0.14.64',
     date: '23.12.2026',
     title: 'Glashütte, Schleiferei und Pumpwerk',
