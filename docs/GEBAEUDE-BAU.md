@@ -307,6 +307,8 @@ Leitlinien (Feinheiten entscheidet Claude je Epoche):
 
 **Stand 5.4:** Alle fünf sind gebaut und warten auf die Freigabe des Spielers. `stahlschmiede.ts` (Schmelzturm mit Gichtbrücke, Stahl fließt in vier Formen, Barren rutschen auf den Wagen), `hammerwerk.ts` (Wasserrad hebt zwei Schwanzhämmer, das Wasser läuft in den Gully ab), `plattnerei.ts` (Drahtzug, das Kettenhemd wächst Ring um Ring), `stahllager.ts` (Turm mit Drehkran, Füllstand auf drei Stufen in der Halle), `glockengiesserei.ts` (Bronze läuft in die Form, der Mantel hebt sich, die Glocke rollt in die Halle). Gemeinsame Teile: `stahl.ts`. Alle Abläufe sind Schleifen mit Anfang und Ende.
 
+**Stand 5.6:** Alle vier sind gebaut und warten auf die Freigabe des Spielers. `zimmerei.ts` (Tretrad treibt das Sägegatter, der Stamm wird in zwei Durchgängen zum Balken, die Schwarten kippen auf ihre Stapel), `bogner.ts` (Winde spannt die Armbrust, der Bolzen trifft die Scheibe und rutscht zurück in den Korb; Langbögen in der Trockenlaube), `leimsiederei.ts` (Drehkran mit Knochenkorb, der Leim läuft in die Form und rollt ins Trockenhaus), `pechsiederei.ts` (Teer läuft aus dem Ofen in den Kessel, der kippt und füllt die Fässer auf ihrer Bahn). Wiederverwendbar: Holz, durch das der Schnitt ohne Sprünge wächst (`timber`, `sawnAt` in `zimmerei.ts`), Halbkugel-Kessel mit waagrechtem Spiegel beim Kippen (`pechsiederei.ts`).
+
 ### Epoche 6 – Renaissance
 | Gruppe | Gebäude |
 |---|---|

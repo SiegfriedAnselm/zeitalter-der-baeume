@@ -59,9 +59,9 @@ export function drawn(half: number, q: number) {
   const a0 = 0.62, rest = (half * Math.sin(a0)) / a0, tip = at(1);
   return { at, tip, hook: tip.y - Math.sqrt(Math.max(0, rest * rest - tip.x * tip.x)) };
 }
-/** Bogen mit Sehne in der Ebene XY, Griff im Ursprung, Rücken nach +Y; `pull(t)` = Auszug. */
-export function bendingBow(g: THREE.Object3D, anims: Anim[], half: number, r: number, pull: (t: number) => number) {
-  const N = 28, S = 8, geo = new THREE.BufferGeometry(), pos = new Float32Array((N + 1) * (S + 1) * 3), nor = new Float32Array(pos.length), col: number[] = [], index: number[] = [], c = new THREE.Color(YEW[0]), grip = new THREE.Color(0xa8442c), horn = new THREE.Color(TIP);
+/** Bogen mit Sehne in der Ebene XY, Griff im Ursprung, Rücken nach +Y; `pull(t)` = Auszug, `tint` = Farbe der Wurfarme. */
+export function bendingBow(g: THREE.Object3D, anims: Anim[], half: number, r: number, pull: (t: number) => number, tint = YEW[0]) {
+  const N = 28, S = 8, geo = new THREE.BufferGeometry(), pos = new Float32Array((N + 1) * (S + 1) * 3), nor = new Float32Array(pos.length), col: number[] = [], index: number[] = [], c = new THREE.Color(tint), grip = new THREE.Color(0xa8442c), horn = new THREE.Color(TIP);
   for (let i = 0; i <= N; i++) for (let j = 0; j <= S; j++) { const e = Math.abs(i / N - 0.5) * 2, q = e < 0.12 ? grip : e > 0.93 ? horn : c; col.push(q.r, q.g, q.b); if (i && j) { const k = i * (S + 1) + j; index.push(k - S - 2, k - 1, k - S - 1, k - S - 1, k - 1, k); } }
   geo.setAttribute('position', new THREE.BufferAttribute(pos, 3)); geo.setAttribute('normal', new THREE.BufferAttribute(nor, 3)); geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); geo.setIndex(index);
   const wood = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.6, side: THREE.DoubleSide })), cord = [0, 1].map(() => new THREE.Mesh(new THREE.CylinderGeometry(0.009, 0.009, 1, 5), new THREE.MeshStandardMaterial({ color: 0xfff0d2, roughness: 0.9 })));
