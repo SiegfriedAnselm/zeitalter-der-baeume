@@ -96,6 +96,8 @@ import { marmorlagerModel } from '../src/map3d/bau/marmorlager';
 import { steinschleifereiModel } from '../src/map3d/bau/steinschleiferei';
 import { wagnereiModel } from '../src/map3d/bau/wagnerei';
 import { wegebauModel } from '../src/map3d/bau/wegebau';
+import { domModel } from '../src/map3d/bau/dom';
+import { domplatzModel } from '../src/map3d/bau/domplatz';
 import { kathedraleModel } from '../src/map3d/bau/kathedrale';
 import { kathedralplatzModel } from '../src/map3d/bau/kathedralplatz';
 import { gestuetModel } from '../src/map3d/bau/gestuet';
@@ -186,6 +188,7 @@ describe('Gebäude mit zwei Detailstufen (?bau=1)', () => {
     ['Bäckerei', baeckereiModel, 4.5, 8000], ['Räucherei', raeuchereiModel, 4, 8000], ['Siederei', siedereiModel, 4.5, 8000],
     ['Marmorlager', marmorlagerModel, 5, 9000], ['Steinschleiferei', steinschleifereiModel, 4, 8000], ['Wagnerei', wagnereiModel, 4.5, 8000], ['Wegebau', wegebauModel, 4, 8000],
     ['Pyramide', pyramideModel, 19.5, 14000], ['Kathedrale', kathedraleModel, 15, 20000], ['Kathedralplatz', kathedralplatzModel, 23, 14000],
+    ['Dom', domModel, 14, 20000], ['Domplatz', domplatzModel, 22, 14000],
     ['Gestüt', gestuetModel, 9, 14000], ['Schäferei', schaefereiModel, 9, 14000], ['Haferfeld', haferfeldModel, 10, 14000],
     ['Stahlschmiede', stahlschmiedeModel, 5.5, 9000], ['Hammerwerk', hammerwerkModel, 5.6, 9000], ['Plattnerei', plattnereiModel, 4.6, 9000], ['Stahllager', stahllagerModel, 5.5, 9000], ['Glockengießerei', glockengiessereiModel, 5.5, 9000],
     ['Zimmerei', zimmereiModel, 5.5, 9000], ['Bogner', bognerModel, 4, 9000], ['Leimsiederei', leimsiedereiModel, 4, 9000], ['Pechsiederei', pechsiedereiModel, 4, 9000],

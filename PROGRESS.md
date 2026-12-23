@@ -2273,3 +2273,13 @@ Bisher von Gemini gebaut (Claude hat geprüft), wird ersetzt; Vergleichsbilder `
 4. Öffnen sich die Klappen für die Farbpflanzen, ohne dass etwas flackert?
 5. Rollt im Färbergarten der Mühlstein, und fährt der Karren in den Schuppen?
 6. Ruckelt es, wenn du nah heranzoomst?
+
+- **Dom der Renaissance ✅ (0.14.62, Gruppe 6.2):** `r_dome` mit Domplatz (`dom.ts`, `domplatz.ts`, gemeinsame Teile in `marmorbau.ts`), Geminis Modell entfernt. Vom Spieler freigegeben (23.12., „passt“). Arbeitsplätze vorgemerkt. Neue Entscheidung des Spielers: Dom und Hauptgebäude müssen in ihrer nächsten Stufe größer werden (`docs/GEBAEUDE-BAU.md`, Stand 6.2). Offen: Dom nah knapp unter der Dreiecksgrenze; auf einem echten Handy nicht gemessen; Sim nicht gelaufen, weil nur die Karte geändert wurde.
+
+### Bitte auf dem Handy testen (Dom, ab der Renaissance sichtbar)
+1. „Neu (Probe)“: Sieht der Platz rundum fertig aus?
+2. Siehst du durch das offene Portal in den Innenraum?
+3. Schwingen die Glocken im Turm?
+4. Läuft das Wasser am Brunnen über und in den Ablauf?
+5. Leuchten nachts die Fenster?
+6. Flackert etwas oder ruckelt es, wenn du nah heranzoomst?
