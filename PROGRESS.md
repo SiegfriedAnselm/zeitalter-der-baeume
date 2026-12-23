@@ -2293,3 +2293,13 @@ Bisher von Gemini gebaut (Claude hat geprüft), wird ersetzt; Vergleichsbilder `
 4. Tintenküche: Füllen sich die Gläser, und dreht sich die Drehlade?
 5. Leuchten nachts die Fenster?
 6. Flackert etwas oder ruckelt es, wenn du nah heranzoomst?
+
+- **Glas und Technik der Renaissance ✅ (0.14.64, Gruppe 6.4):** Glashütte `s_glass`, Schleiferei `s_lens`, Pumpwerk `s_pumpworks` (gemeinsame Teile in `glas.ts`, Wasser in Schaufelrädern: `bucketWater` in `wasserbau.ts`). Vom Spieler freigegeben (23.12., „passt. ist das beste wasserrad von allen bisher“). Für alle Gebäude: Pflaster verschwindet von weitem nicht mehr unter der Erde, Felgen der Schaufelräder ohne Fugen. Arbeitsplätze vorgemerkt. Offen: auf einem echten Handy nicht gemessen; Sim nicht gelaufen, weil nur die Karte geändert wurde.
+
+### Bitte auf dem Handy testen (Glas und Technik, ab der Renaissance sichtbar)
+1. Glashütte: Wird aus der Blase in der Form eine Flasche, und erkaltet sie auf dem Band?
+2. Schleiferei: Liegt das Wasser in den Schaufeln und kippt es unten aus?
+3. Schleiferei: Gehen die Luken auf, bevor Linsen kommen oder verschwinden?
+4. Pumpwerk: Heben die Pumpen im Wechsel, und wird das Wasser im Becken klar?
+5. Bleibt das Pflaster der Höfe auch von weitem sichtbar?
+6. Flackert etwas oder ruckelt es, wenn du nah heranzoomst?

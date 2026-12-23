@@ -12,6 +12,18 @@ export interface ChangelogEntry {
 
 export const changelog: ChangelogEntry[] = [
   {
+    version: '0.14.64',
+    date: '23.12.2026',
+    title: 'Glashütte, Schleiferei und Pumpwerk',
+    points: [
+      'Glashütte: Am Drehkran wird Glas aus dem Ofen geholt, geblasen und in der Klappform zur Flasche. Auf dem Band erkaltet es, bis es klar ist.',
+      'Schleiferei: Das Wasser füllt die Schaufeln des Rads und kippt unten aus. Damit werden Linsen für Brillen und Fernrohre geschliffen und poliert.',
+      'Pumpwerk: Zwei Pumpen heben schlammiges Wasser aus der Grube, im Becken wird es klar.',
+      'Gepflasterte Höfe sehen auch von weitem richtig aus, vorher schien braune Erde durch.',
+      'Du siehst die drei Gebäude ab der Renaissance, wenn in den Einstellungen „Gebäude auf der Karte“ auf „Neu (Probe)“ steht. Dein Spielstand bleibt erhalten.',
+    ],
+  },
+  {
     version: '0.14.63',
     date: '23.12.2026',
     title: 'Papiermühle, Druckerei und Tintenküche',

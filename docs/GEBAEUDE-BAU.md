@@ -164,9 +164,9 @@ Plätze, Größen und `free` in `src/data/map.ts` bleiben (Ausnahme: Pferch 7 �
 | 6 | Druckerei | `s_printer` | `druckerei.ts` | ✅ 0.14.63 |
 | 6 | Tintenküche | `s_ink` | `tintenkueche.ts` | ✅ 0.14.63 |
 | 6 | Sternwarte | `k_observatory` | `sternwarte.ts` | ✅ 0.14.16 |
-| 6 | Glashütte | `s_glass` | `glashuette.ts` | gebaut, Freigabe offen |
-| 6 | Schleiferei | `s_lens` | `schleiferei.ts` | gebaut, Freigabe offen |
-| 6 | Pumpwerk | `s_pumpworks` | `pumpwerk.ts` | gebaut, Freigabe offen |
+| 6 | Glashütte | `s_glass` | `glashuette.ts` | ✅ 0.14.64 |
+| 6 | Schleiferei | `s_lens` | `schleiferei.ts` | ✅ 0.14.64 |
+| 6 | Pumpwerk | `s_pumpworks` | `pumpwerk.ts` | ✅ 0.14.64 |
 | 7 | Lokwerk | `r_locoworks` | `lokwerk.ts` | ✅ 0.14.17 |
 | 8 | Kraftwerk | `r_powerplant` | `kraftwerk.ts` | ✅ 0.14.24 |
 | 9 | Fusionsreaktor | `r_fusion` | `fusionsreaktor.ts` | ✅ 0.14.19 |
@@ -344,7 +344,7 @@ Leitlinien (Feinheiten entscheidet Claude je Epoche):
 | 6.1 Einzeln ✅ | Hauptgebäude Stufe 6 (`k_hall`) |
 | 6.2 Einzeln ✅ | Dom `r_dome` |
 | 6.3 Druck ✅ | Papiermühle `s_papermill`, Druckerei `s_printer`, Tintenküche `s_ink` |
-| 6.4 Glas und Technik | Glashütte `s_glass`, Schleiferei `s_lens`, Pumpwerk `s_pumpworks` |
+| 6.4 Glas und Technik ✅ | Glashütte `s_glass`, Schleiferei `s_lens`, Pumpwerk `s_pumpworks` |
 | 6.5 Kohle und Eisen | Kohlemine `r_coal`, Schwefelgrube `r_sulfur`, Hochofen `s_blastfurnace` |
 | 6.6 Pulver | Salpetersiederei `s_saltpeter`, Pulvermühle `s_powdermill`, Pulvermagazin `s_magazine`, Kanonengießerei `s_cannonfoundry`, Büchsenmacherei `s_gunsmith` |
 
@@ -360,11 +360,13 @@ Leitlinien (Feinheiten entscheidet Claude je Epoche):
 - Tintenküche: Leinöl siedet im Kupferkessel, der Rauch dreht einen Flügel im Schornstein (Leonardos Rauchdreher), der treibt über Welle und Kammrad den Läuferstein. Firnis und Ruß werden in der Reibschale schwarz, die Farbe füllt Gläser auf einer Drehlade im Wandbogen.
 - Gemeinsame Teile: `druck.ts` (biegsame Papierbogen mit Druckbild, Stapel, Bücher, Luken mit Laden und echtem Raum dahinter, Wasserrad), Tabelle der Epoche: `e6.ts`. Achtung: `position` in `move` ist der Versatz zu `at`, nicht der Ort.
 
-**Stand 6.4:** Glashütte, Schleiferei und Pumpwerk sind gebaut, die Freigabe des Spielers ist offen. Alle Abläufe laufen in Schleife und hängen nur an der Zeit `t`:
+**Stand 6.4:** Glashütte, Schleiferei und Pumpwerk sind fertig und vom Spieler freigegeben (23.12., 0.14.64). Alle Abläufe laufen in Schleife und hängen nur an der Zeit `t`:
 - Glashütte: Gemenge rutscht aus der Luke in den Ofen und schmilzt, die Schmelze fließt ins Becken. Am Drehkran taucht die Pfeife ein, der Blasebalg bläst die Blase, die Klappform schließt sich und formt die Flasche; auf dem Plattenband erkaltet sie im Kühlofen von Orange bis klar und fährt durch das Schiebetor ins Lager.
 - Schleiferei: oberschlächtiges Rad, Seiltrieb und Kammräder drehen zwei Schalen. Ein Drehkreuz trägt die Linsen von der Rutsche über Schleifen (wird matt) und Polieren (wird klar) zum Kipptablett, das sie durch die Luke in die Werkstatt rutschen lässt.
 - Pumpwerk: Rad, Kurbel und Schubstange wippen den Balancier, zwei Kolbenpumpen heben im Wechsel trübes Grubenwasser aus dem Schacht in Kasten, Bottich und hohe Rinne; es klärt sich im Absetzbecken und läuft durch Rinne und Gully ab. Der Schacht hat einen gemauerten Kranz und braucht kein Loch im Gelände.
 - Gemeinsame Teile: `glas.ts` (Schmelze, Glas, das erkaltet oder matt wird, Glasblase, Klappform, Schlauch, bunte Ware).
+- **Wasserräder (Vorbild Schleiferei, laut Spieler das beste bisher):** `bucketWater` in `wasserbau.ts` lässt das Wasser waagrecht in den Schaufeln liegen, mit dem Rad sinken, über die Kante kippen und frei fallen. Das Rad braucht dafür einen Radboden hinter den Schaufeln. Kein Wasserband ums Rad legen. Ältere oberschlächtige Räder haben noch das Band.
+- Trübes Wasser, das sich klärt: `settleMaterial` in `fliessen.ts`. Mündet eine Rinne in eine andere, lässt `open` in `drainChannel` die Wange dort weg. Randsteine und Pflaster nicht in den Gully laufen lassen.
 - **Pflaster von weitem:** Der Erdhof schob sich durch seinen Tiefenversatz ab etwa 40 m vor flache Platten, betroffen waren alle Gebäude mit Pflaster. Der Versatz in `antike.ts` und `teile.ts` hängt jetzt nicht mehr vom Blickwinkel ab.
 
 (Die Gruppennummern gelten nur in dieser Datei und sind keine Plan-Phasen.)
