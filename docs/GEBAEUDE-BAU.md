@@ -146,6 +146,13 @@ Plätze, Größen und `free` in `src/data/map.ts` bleiben (Ausnahme: Pferch 7 �
 | 5 | Plattnerei | `s_plater` | `plattnerei.ts` | ✅ 0.14.57 |
 | 5 | Stahllager | `s_steelstore` | `stahllager.ts` | ✅ 0.14.57 |
 | 5 | Glockengießerei | `s_bellfoundry` | `glockengiesserei.ts` | ✅ 0.14.57 |
+| 5 | Sandgrube | `r_sand` | `sandgrube.ts` | ✅ 0.14.58 |
+| 5 | Kalkofen | `s_limekiln` | `kalkofen.ts` | ✅ 0.14.58 |
+| 5 | Mörtelmischer | `s_mortar` | `moertelmischer.ts` | ✅ 0.14.58 |
+| 5 | Zimmerei | `s_carpentry` | `zimmerei.ts` | ✅ 0.14.59 |
+| 5 | Bogner | `s_longbow` | `bogner.ts` | ✅ 0.14.59 |
+| 5 | Leimsiederei | `s_glue` | `leimsiederei.ts` | ✅ 0.14.59 |
+| 5 | Pechsiederei | `s_pitch` | `pechsiederei.ts` | ✅ 0.14.59 |
 | 4 | Tempel | `k_temple` | `tempel.ts` | ✅ 0.14.21 |
 | 5 | Windmühle | `s_windmill` | `windmuehle.ts` | ✅ 0.14.15 |
 | 6 | Sternwarte | `k_observatory` | `sternwarte.ts` | ✅ 0.14.16 |
@@ -302,8 +309,8 @@ Leitlinien (Feinheiten entscheidet Claude je Epoche):
 | 5.2 Einzeln ✅ | Kathedrale Stufe 1 `r_cathedral` |
 | 5.3 Land ✅ | Gestüt `r_stud`, Schäferei `r_sheep`, Haferfeld `r_oats` |
 | 5.4 Stahl ✅ | Stahlschmiede `s_steelworks`, Hammerwerk `s_hammer`, Plattnerei `s_plater`, Stahllager `s_steelstore`, Glockengießerei `s_bellfoundry` |
-| 5.5 Baustoffe | Sandgrube `r_sand`, Kalkofen `s_limekiln`, Mörtelmischer `s_mortar` |
-| 5.6 Holz | Zimmerei `s_carpentry`, Bogner `s_longbow`, Leimsiederei `s_glue`, Pechsiederei `s_pitch` |
+| 5.5 Baustoffe ✅ | Sandgrube `r_sand`, Kalkofen `s_limekiln`, Mörtelmischer `s_mortar` |
+| 5.6 Holz ✅ | Zimmerei `s_carpentry`, Bogner `s_longbow`, Leimsiederei `s_glue`, Pechsiederei `s_pitch` |
 | 5.7 Stoffe | Walkmühle `s_fulling`, Färberei `s_dyeworks`, Färbergarten `r_dyegarden` |
 
 **Stand 5.1:** Das Hauptgebäude Stufe 5 ist fertig und vom Spieler freigegeben (23.12., 0.14.54; `burg.ts`): Burg um den Ahnenbaum mit Torhaus zwischen zwei Rundtürmen, Saalbau mit Treppengiebeln, Fachwerkhaus, Bergfried und Wehrgang, Türen zu allen vier Straßen. Am Baum Wendeltreppe, Plattform, Baumhaus mit läutender Glocke; ein Tretrad hebt und senkt den Aufzug. Gemeinsame Teile der Epoche stehen in `mittelalter.ts`: Mauern mit echten Öffnungen, Fachwerk, Ziegel-, Kegel- und Pyramidendächer, Treppengiebel, Zinnen, Rundtürme, Geländer, Wappen. Banner mit Wappen: `clothLine` mit `tree` (`weben.ts`). Arbeitsplätze je Ausbaustufe: `workTier` in der Gebäudetabelle.
@@ -314,9 +321,9 @@ Leitlinien (Feinheiten entscheidet Claude je Epoche):
 
 **Stand 5.4:** Alle fünf sind fertig und vom Spieler freigegeben (23.12., 0.14.57). `stahlschmiede.ts` (Schmelzturm mit Gichtbrücke, Stahl fließt in vier Formen, Barren rutschen auf den Wagen), `hammerwerk.ts` (Wasserrad hebt zwei Schwanzhämmer, das Wasser läuft in den Gully ab), `plattnerei.ts` (Drahtzug, das Kettenhemd wächst Ring um Ring), `stahllager.ts` (Turm mit Drehkran, gemauerter Keller unter der Luke mit zwei Löchern im Gelände, damit 11 von höchstens 12; Füllstand in Halle und Keller), `glockengiesserei.ts` (Bronze läuft in die Form, der Mantel hebt sich, die Glocke rollt in die Halle). Gemeinsame Teile: `stahl.ts`. Alle Abläufe sind Schleifen mit Anfang und Ende.
 
-**Stand 5.6:** Alle vier sind gebaut und warten auf die Freigabe des Spielers. `zimmerei.ts` (Tretrad treibt das Sägegatter, der Stamm wird in zwei Durchgängen zum Balken, die Schwarten kippen auf ihre Stapel), `bogner.ts` (Winde spannt die Armbrust, der Bolzen trifft die Scheibe und rutscht zurück in den Korb; Langbögen in der Trockenlaube), `leimsiederei.ts` (Drehkran mit Knochenkorb, der Leim läuft in die Form und rollt ins Trockenhaus), `pechsiederei.ts` (Teer läuft aus dem Ofen in den Kessel, der kippt und füllt die Fässer auf ihrer Bahn). Wiederverwendbar: Holz, durch das der Schnitt ohne Sprünge wächst (`timber`, `sawnAt` in `zimmerei.ts`), Halbkugel-Kessel mit waagrechtem Spiegel beim Kippen (`pechsiederei.ts`).
+**Stand 5.5:** Alle drei sind gebaut und vom Spieler freigegeben (23.12., 0.14.58). `sandgrube.ts` (echte Grube mit geschichteter Sandwand, Sand rutscht in den Kübel, Drehkran mit Tretrad kippt ihn aufs Sieb: Kies rollt ab, feiner Sand fällt in den Karren), `kalkofen.ts` (Schachtofen mit Treppe und Aufzug, glühender Branntkalk rutscht in die Löschpfanne, kocht, fließt als Kalkmilch in die Grube und versickert), `moertelmischer.ts` (rundes Rührbecken nach frühmittelalterlichem Vorbild, Tretrad und Kammrad, Schlieren werden zu Mörtel, der in den Karren fließt). Gemeinsame Teile (Sand, Kalk, Tretrad, Bütten, Kästen, Rutschen, kleine Karren und Karrenhaus, Schutzdach) liegen in `baustoff.ts`, die Rührmasse `mixMaterial` in `fliessen.ts`. Löcher im Gelände jetzt 12 von höchstens 12 (mit dem Keller des Stahllagers): vor der nächsten Grube `MAX_HOLES` in `boden.ts` prüfen.
 
-**Stand 5.5:** Alle drei sind gebaut und vom Spieler freigegeben (23.12.), noch nicht im Spiel (PR #95). `sandgrube.ts` (echte Grube mit geschichteter Sandwand, Sand rutscht in den Kübel, Drehkran mit Tretrad kippt ihn aufs Sieb: Kies rollt ab, feiner Sand fällt in den Karren), `kalkofen.ts` (Schachtofen mit Treppe und Aufzug, glühender Branntkalk rutscht in die Löschpfanne, kocht, fließt als Kalkmilch in die Grube und versickert), `moertelmischer.ts` (rundes Rührbecken nach frühmittelalterlichem Vorbild, Tretrad und Kammrad, Schlieren werden zu Mörtel, der in den Karren fließt). Gemeinsame Teile (Sand, Kalk, Tretrad, Bütten, Kästen, Rutschen, kleine Karren und Karrenhaus, Schutzdach) liegen in `baustoff.ts`, die Rührmasse `mixMaterial` in `fliessen.ts`. Löcher im Gelände jetzt 10 von höchstens 12.
+**Stand 5.6:** Alle vier sind fertig und vom Spieler freigegeben (23.12., 0.14.59). `zimmerei.ts` (Tretrad treibt das Sägegatter, der Stamm wird in zwei Durchgängen zum Balken, die Schwarten kippen auf ihre Stapel), `bogner.ts` (Winde spannt die Armbrust, der Bolzen trifft die Scheibe und rutscht zurück in den Korb; Langbögen in der Trockenlaube), `leimsiederei.ts` (Drehkran mit Knochenkorb, der Leim läuft in die Form und rollt ins Trockenhaus), `pechsiederei.ts` (Teer läuft aus dem Ofen in den Kessel, der kippt und füllt die Fässer auf ihrer Bahn). Wiederverwendbar: Holz, durch das der Schnitt ohne Sprünge wächst (`timber`, `sawnAt` in `zimmerei.ts`), Halbkugel-Kessel mit waagrechtem Spiegel beim Kippen (`pechsiederei.ts`).
 
 ### Epoche 6 – Renaissance
 | Gruppe | Gebäude |

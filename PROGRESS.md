@@ -2235,3 +2235,22 @@ Bisher von Gemini gebaut (Claude hat geprüft), wird ersetzt; Vergleichsbilder `
 4. Ändert sich im Stahllager die Menge Stahl mit deinem Vorrat?
 5. Kommt in der Glockengießerei die goldene Glocke heraus?
 6. Ruckelt es, wenn du nah heranzoomst?
+
+- **Baustoffe im Mittelalter ✅ (0.14.58, Gruppe 5.5):** Sandgrube `r_sand`, Kalkofen `s_limekiln`, Mörtelmischer `s_mortar` (gemeinsame Teile in `baustoff.ts`). Vom Spieler freigegeben (23.12.). Löcher im Gelände: 12 von höchstens 12, weitere Gruben brauchen erst mehr Platz in `boden.ts` (`MAX_HOLES`). Arbeitsplätze vorgemerkt. Offen: Fließender Mörtel und Wasser sind von nah nur eine dünne Scheibe, physikalische Themen kommen auf Wunsch des Spielers später allgemein dran; auf einem echten Handy nicht gemessen; Sim nicht gelaufen, weil nur die Karte geändert wurde.
+
+### Bitte auf dem Handy testen (Baustoffe, ab dem Mittelalter sichtbar)
+1. „Neu (Probe)“: Kippt der Kran an der Sandgrube den Sand auf das Sieb und fällt er in den Karren?
+2. Ist die Sandgrube wirklich ein Loch, ohne Gras darin?
+3. Läuft am Kalkofen der ganze Ablauf ohne Sprung durch?
+4. Wird im Mörtelmischer aus Sand, Kalk und Wasser eine Farbe, und läuft der Mörtel in den Karren?
+5. Ruckelt es, wenn du nah heranzoomst?
+
+- **Holz im Mittelalter ✅ (0.14.59, Gruppe 5.6):** Zimmerei `s_carpentry`, Bogner `s_longbow`, Leimsiederei `s_glue`, Pechsiederei `s_pitch`. Vom Spieler freigegeben (23.12., „passt“). Arbeitsplätze vorgemerkt. Offen: Menschen erst mit Phase 6.9; auf einem echten Handy nicht gemessen; Sim nicht gelaufen, weil nur die Karte geändert wurde.
+
+### Bitte auf dem Handy testen (Holz, ab dem Mittelalter sichtbar)
+1. „Neu (Probe)“: Wird in der Zimmerei aus dem Stamm ein Balken, ohne dass etwas springt?
+2. Trifft beim Bogner der Bolzen die Scheibe?
+3. Läuft der Leim in der Leimsiederei in die Form und rollt sie ins Trockenhaus?
+4. Kippt in der Pechsiederei der Kessel und füllt die Fässer?
+5. Leuchten nachts Fenster und Feuer?
+6. Ruckelt es, wenn du nah heranzoomst?
