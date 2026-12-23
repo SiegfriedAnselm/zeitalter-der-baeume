@@ -12,6 +12,18 @@ export interface ChangelogEntry {
 
 export const changelog: ChangelogEntry[] = [
   {
+    version: '0.14.57',
+    date: '23.12.2026',
+    title: 'Stahl im Mittelalter',
+    points: [
+      'In der neuen Stahlschmiede fließt der Stahl aus dem Schmelzturm in vier Formen, und die fertigen Barren rutschen auf den Wagen.',
+      'Im Hammerwerk hebt ein Wasserrad zwei schwere Hämmer. In der Plattnerei wächst ein Kettenhemd Ring um Ring.',
+      'Am Stahllager hebt ein Drehkran die Bündel durch eine Luke in den gemauerten Keller. In Halle und Keller siehst du, wie voll das Lager ist.',
+      'In der Glockengießerei läuft Bronze in die Form, danach hebt sich der Lehmmantel, und eine goldene Glocke kommt zum Vorschein.',
+      'Du siehst alles ab dem Mittelalter, wenn in den Einstellungen „Gebäude auf der Karte“ auf „Neu (Probe)“ steht. Dein Spielstand bleibt erhalten.',
+    ],
+  },
+  {
     version: '0.14.56',
     date: '23.12.2026',
     title: 'Landleben im Mittelalter',
