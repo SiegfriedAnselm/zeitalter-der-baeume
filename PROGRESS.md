@@ -2283,3 +2283,13 @@ Bisher von Gemini gebaut (Claude hat geprüft), wird ersetzt; Vergleichsbilder `
 4. Läuft das Wasser am Brunnen über und in den Ablauf?
 5. Leuchten nachts die Fenster?
 6. Flackert etwas oder ruckelt es, wenn du nah heranzoomst?
+
+- **Druck der Renaissance ✅ (0.14.63, Gruppe 6.3):** Papiermühle `s_papermill`, Druckerei `s_printer`, Tintenküche `s_ink` (gemeinsame Teile in `druck.ts`, Tabelle `e6.ts`). Vom Spieler freigegeben (23.12., „sehr gut“). Arbeitsplätze vorgemerkt. Offen: auf einem echten Handy nicht gemessen; Sim nicht gelaufen, weil nur die Karte geändert wurde.
+
+### Bitte auf dem Handy testen (Druck, ab der Renaissance sichtbar)
+1. Papiermühle: Dreht das Rad mit dem Wasser, und fallen die Stampfer in den Trog?
+2. Gehen die Klappen auf, bevor Lumpen, Papier und Ruß kommen?
+3. Druckerei: Ist die Seite nach dem Pressen bedruckt, und wandert sie an der Leine weiter?
+4. Tintenküche: Füllen sich die Gläser, und dreht sich die Drehlade?
+5. Leuchten nachts die Fenster?
+6. Flackert etwas oder ruckelt es, wenn du nah heranzoomst?
