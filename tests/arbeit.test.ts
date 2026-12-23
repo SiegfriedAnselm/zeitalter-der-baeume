@@ -10,10 +10,13 @@ import { marmorlagerModel } from '../src/map3d/bau/marmorlager';
 import { steinschleifereiModel } from '../src/map3d/bau/steinschleiferei';
 import { wagnereiModel } from '../src/map3d/bau/wagnerei';
 import { wegebauModel } from '../src/map3d/bau/wegebau';
+import { burgModel } from '../src/map3d/bau/burg';
 import { pyramideModel } from '../src/map3d/bau/pyramide';
 
 /** Nahfassung je Gebäude mit vorgemerkten Arbeitsplätzen. */
 const MODELS: Record<string, (kit: BauKit) => THREE.Object3D> = { s_bakery: baeckereiModel, s_smokehouse: raeuchereiModel, s_potash: siedereiModel, s_marblestore: marmorlagerModel, s_polisher: steinschleifereiModel, s_cartwright: wagnereiModel, s_roads: wegebauModel, r_pyramid: pyramideModel };
+/** Hauptgebäude: je Stufe ein eigenes Modell. */
+const TIERS: Record<string, (kit: BauKit) => THREE.Object3D> = { 'k_hall Stufe 5': burgModel };
 const LOW = 0.25, HIGH = 1.7, HALF = 0.3;
 type P = [number, number];
 
@@ -82,8 +85,14 @@ describe('Vorgemerkte Arbeitsplätze (für die Menschen aus Phase 6.9)', () => {
     expect(specs.map((s) => s.slotId).sort()).toEqual(Object.keys(MODELS).sort());
   });
 
-  it.each(specs.map((s) => [s.slotId, s] as const))('%s: Platz und Weg sind frei und beginnen am Hofrand', (slotId, s) => {
-    const work = s.work!, size = mapSlots.find((q) => q.id === slotId)!.size, tris = trianglesOf(MODELS[slotId](kit()));
+  const tiers = Object.values(BAU_PROBE_SPECS).flatMap((s) => Object.entries(s.workTier ?? {}).map(([tier, work]) => ({ name: `${s.slotId} Stufe ${tier}`, slotId: s.slotId, work })));
+  it('Jede Stufe mit Arbeitsplätzen wird hier geprüft', () => {
+    expect(tiers.map((s) => s.name).sort()).toEqual(Object.keys(TIERS).sort());
+  });
+
+  const all = [...specs.map((s) => ({ name: s.slotId as string, slotId: s.slotId, work: s.work!, model: MODELS[s.slotId] })), ...tiers.map((s) => ({ ...s, model: TIERS[s.name] }))];
+  it.each(all.map((s) => [s.name, s] as const))('%s: Platz und Weg sind frei und beginnen am Hofrand', (_name, { slotId, work, model }) => {
+    const size = mapSlots.find((q) => q.id === slotId)!.size, tris = trianglesOf(model(kit()));
     expect(work.length).toBeGreaterThanOrEqual(1);
     expect(work.length).toBeLessThanOrEqual(3);
     for (const w of work) {

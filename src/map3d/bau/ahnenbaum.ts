@@ -65,7 +65,23 @@ const STAGES: Record<number, TreeStage> = {
       { a: 1.0, from: 8.9, y: 0.9, to: 10.9, r: 0.42 }, { a: -1.04, from: 8.8, y: 1.0, to: 10.9, r: 0.45 },
     ],
   },
+  // Mittelalter: Der helle Ring sitzt über der Plattform am Stamm (11,6 m), neu ist der grüne Ring
+  5: {
+    foot: 0.5, fork: v3(0.27, 18.9, -0.14), trunk: [2.4, 1.62], top: [26.2, 3.1], ring: { out: 5.42, y: 22.9, dy: 3.4, r: 2.4, jitter: [1.1, 0.6] },
+    inner: { n: 6, out: 3.3, y: 25.0, r: 2.0 }, limb: [0.8, 0.25], leaves: [6200, 0.86], farLeaves: 600, farTop: 0.45,
+    bands: [[13.5, 0.28, OCHRE], [13.78, 0.95, PAINT_WHITE], [14.73, 0.28, OCHRE], [15.85, 0.46, 0x4a869e], [16.85, 0.46, 0x9c4470], [17.85, 0.46, 0x4f8f5a]],
+    rings: [[4.6, 0.42], [9.2, 0.42], [15.25, 0.38], [16.4, 0.36], [17.4, 0.36], [18.4, 0.42]],
+    roots: [
+      ...[0.25, 2.2, 3.0, 3.8, 4.6, 5.4].map((a, i) => ({ a, from: 2.0, y: 1.7 + (i % 3) * 0.25, to: 3.1 + (i % 2) * 0.25, r: 0.6, base: 0.5 })),
+    ],
+  },
 };
+
+/** Stamm der Stufe `stage` in Höhe `y`: Mitte und Radius, für Treppen und Plattformen am Baum. */
+export function trunkAt(stage: number, y: number): { x: number; z: number; r: number } {
+  const S = STAGES[stage], k = (y - S.foot) / (S.fork.y - S.foot);
+  return { x: S.fork.x * k, z: S.fork.z * k, r: S.trunk[0] + (S.trunk[1] - S.trunk[0]) * k };
+}
 
 /** Der Ahnenbaum in der Größe von Stufe `stage`; Ursprung = Hausmitte am Boden. */
 export function ancestorTree(t: UrzeitBuilder, stage: number, metal: THREE.Material = t.m.stone) {

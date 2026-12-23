@@ -125,7 +125,7 @@ export function loomWork(g: THREE.Object3D, anims: Anim[], o: Loom) {
 
 // ── Wehende Tücher ──────────────────────────────────
 
-export interface Sheet { /** Mitte der Oberkante. */ at: V; ry: number; w: number; h: number; color: number; trim?: number; seed: number; /** Stärke des Winds, 1 = üblich. */ wind?: number }
+export interface Sheet { /** Mitte der Oberkante. */ at: V; ry: number; w: number; h: number; color: number; trim?: number; seed: number; /** Stärke des Winds, 1 = üblich. */ wind?: number; /** Farbe des Ahnenbaums als Wappen auf der Vorderseite. */ tree?: number }
 /** Tücher an der Leine: oben fest, unten wehen sie in Wellen. Alle in einem Netz, die Bewegung rechnet die Grafikkarte. */
 export function clothLine(g: THREE.Object3D, kit: BauKit, anims: Anim[], sheets: Sheet[]) {
   const pos: number[] = [], nor: number[] = [], uv: number[] = [], col: number[] = [], hang: number[] = [], index: number[] = [], NX = 12, NY = 10;
@@ -137,6 +137,13 @@ export function clothLine(g: THREE.Object3D, kit: BauKit, anims: Anim[], sheets:
       pos.push(p.x, p.y, p.z); nor.push(dir.x, dir.y, dir.z); uv.push(x, vs[j] * s.h); col.push(q.r, q.g, q.b); hang.push(vs[j], x, s.seed % 40, (s.wind ?? 1) * s.h);
       if (i && j) { const k = base + j * (NX + 1) + i, a = k - NX - 2; index.push(a, k - 1, a + 1, a + 1, k - 1, k); }
     }
+    if (s.tree === undefined) continue;
+    // Wappen: Stamm, Wurzeln und Laubkugeln, knapp vor dem Tuch und mit demselben Schwung
+    const e = new THREE.Color(s.tree), at = (x: number, k: number) => { const p = v3(x, -k * s.h, 0.022).applyMatrix4(M); pos.push(p.x, p.y, p.z); nor.push(dir.x, dir.y, dir.z); uv.push(x, k * s.h); col.push(e.r, e.g, e.b); hang.push(k, x, s.seed % 40, (s.wind ?? 1) * s.h); return pos.length / 3 - 1; };
+    const W = s.w, H = W / s.h, strip = (p: number[][]) => { const id = p.map(([x, y]) => at(x * W, 0.4 + y * H)); for (let i = 0; i + 3 < id.length; i += 2) index.push(id[i], id[i + 2], id[i + 1], id[i + 1], id[i + 2], id[i + 3]); };
+    strip([[-0.04, -0.1], [0.04, -0.1], [-0.045, 0.15], [0.045, 0.15], [-0.06, 0.3], [0.06, 0.3]]);
+    for (const d of [-1, 1]) strip(d < 0 ? [[-0.06, 0.24], [0.02, 0.27], [-0.21, 0.38], [-0.17, 0.42]] : [[-0.02, 0.27], [0.06, 0.24], [0.17, 0.42], [0.21, 0.38]]);
+    for (let i = 0; i < 13; i++) { const a = i * 2.4, r = 0.27 * Math.sqrt((i + 0.4) / 13), x = Math.cos(a) * r * 1.15, y = -0.22 + Math.sin(a) * r * 0.85, o = at(x * W, 0.4 + y * H), ring = Array.from({ length: 8 }, (_, j) => at((x + Math.cos((j / 8) * Math.PI * 2) * 0.062) * W, 0.4 + (y - Math.sin((j / 8) * Math.PI * 2) * 0.062) * H)); ring.forEach((v, j) => index.push(o, v, ring[(j + 1) % 8])); }
   }
   const geo = new THREE.BufferGeometry();
   for (const [n, a, k] of [['position', pos, 3], ['normal', nor, 3], ['uv', uv, 2], ['color', col, 3], ['hang', hang, 4]] as const) geo.setAttribute(n, new THREE.Float32BufferAttribute(a, k));
