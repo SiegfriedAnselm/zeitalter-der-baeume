@@ -20,7 +20,7 @@ import { boxTree, dome, domeLantern, facade, GOLD, hipRoof, renaissance, renMate
 import { hofOf } from './stahl';
 import { frame, pick, range, shade, soft, TAU, v3, type V } from './teile';
 import { dressYard, yard } from './urzeit';
-import { drops } from './wasserbau';
+import { bucketWater, drops } from './wasserbau';
 
 const { lerp } = THREE.MathUtils;
 
@@ -33,7 +33,7 @@ const A = v3(Q.x - OFF, 0, Q.z - OFF), B = v3(Q.x - OFF, 0, Q.z + OFF), C = v3(Q
 /** Höhen: Linse in der Schale, Arme, Bank. */
 const LY = 0.945, HUB = 1.5, UP = 0.22, BENCH = 0.8, DISH = 0.27, LENS = 0.14, OVER = 2.25;
 /** Wasserrad, Seilscheiben, Welle unter der Bank. */
-const W = v3(2.72, 1.1, 0.3), WR = 0.85, WW = 0.42, PX = 2.12, PR = 0.36, SR = 0.15, SY = 0.42, PIN = 0.12, CROWN = 0.17;
+const W = v3(2.72, 1.1, 0.3), WR = 0.85, WW = 0.42, BUCKETS = 14, PX = 2.12, PR = 0.36, SR = 0.15, SY = 0.42, PIN = 0.12, CROWN = 0.17;
 /** Luken: rohes Glas heraus, fertige Linsen hinein. */
 const IN = { y: 1.2, w: 0.46, h: 0.5 }, OUT = { y: 0.6, w: 0.46, h: 0.5 }, TIP = v3(D.x, 0.9, D.z - 0.19);
 /** Wasserkasten, Gerinne, Graben, Ablauf der Bank. */
@@ -151,7 +151,9 @@ const pulley = ({ b, m }: Ren, r0: number, seed: number) => { b.lathe(m.wood, [[
 /** Teile entlang X: Lathe-Achse Y wird zu X. */
 const alongX = (S: Ren, x: number, fn: () => void) => S.b.within(frame(v3(x, 0, 0), 0, 0, -Math.PI / 2), fn);
 const wheelShaft = (S: Ren, h: Hof) => {
-  bucketWheel(S.b, h.a.m, WR, WW, 14, 16300);
+  bucketWheel(S.b, h.a.m, WR, WW, BUCKETS, 16300);
+  // Radboden hinter den Schaufeln: hält das Wasser in den Zellen
+  alongX(S, 0, () => S.b.lathe(S.m.wood, [[WR * 0.765, -WW / 2], [WR * 0.79, -WW / 2], [WR * 0.79, WW / 2], [WR * 0.765, WW / 2], [WR * 0.765, -WW / 2]], S.b.far ? 14 : 28, (e) => shade(OAK_DARK, 16302 + Math.floor((e / TAU) * 14 + 7), 0.08)));
   alongX(S, 0, () => S.b.lathe(S.m.wood, [[0.001, PX - W.x - 0.12], [0.075, PX - W.x - 0.12], [0.075, 0.54], [0.001, 0.54]], 12, (e) => shade(OAK, 16305 + Math.floor(e * 2), 0.09))); alongX(S, PX - W.x, () => pulley(S, PR, 16310));
 };
 const lowShaft = (S: Ren) => {
@@ -222,12 +224,14 @@ function water(g: THREE.Group, anims: Anim[]) {
   const run = waterMaterial(anims, 1.3), fall = waterMaterial(anims, 2.2), q = TANK, i = 0.17, S = v3(SPRING.x, LEVEL, SPRING.z + 0.36);
   g.add(ribbon(spout(v3(SPRING.x, TH + 0.59, SPRING.z + 0.13), v3(0, 0, 1), 0.23, TH + 0.6 - LEVEL, 8), 0.085, fall));
   const top = sheet([[q.x0 + i - S.x, q.z0 + i - S.z], [q.x1 - i - S.x, q.z0 + i - S.z], [q.x1 - i - S.x, q.z1 - i - S.z], [W.x + 0.23 - S.x, q.z1 - i - S.z], [W.x - 0.23 - S.x, q.z1 - i - S.z], [q.x0 + i - S.x, q.z1 - i - S.z]], poolMaterial(anims)); top.position.copy(S); g.add(top);
-  // Gerinne, Sturz aufs Rad, in den Schaufeln hinab, Graben
-  const e = (a: number) => v3(W.x, W.y + Math.cos(a) * WR * 0.965, W.z + Math.sin(a) * WR * 0.965);
-  g.add(ribbon([v3(W.x, LEVEL, q.z1 - i), v3(W.x, LEVEL - 0.012, -0.6), v3(W.x, LEVEL - 0.03, FLUME - 0.04)], 0.42, run), stream([v3(W.x, LEVEL - 0.05, FLUME - 0.05), v3(W.x, LEVEL - 0.075, FLUME + 0.05), e(0.12), ...range(0.25, 2.5, 14).map(e), v3(W.x, 0.32, W.z + 0.45), v3(W.x, 0.13, W.z + 0.43)], WW - 0.1, fall, 0.045));
-  g.add(drainWater(toRim(RACE, 0.42).map((p) => p.clone().setY(p.y + 0.005)), 0.42, run), sink(RACE[2], 0.42, run));
+  // Gerinne, Sturz in die oberste Schaufel; in den Schaufeln sinkt das Wasser mit dem Rad, kippt aus und fällt in den Graben
+  g.add(ribbon([v3(W.x, LEVEL, q.z1 - i), v3(W.x, LEVEL - 0.012, -0.6), v3(W.x, LEVEL - 0.03, FLUME - 0.04)], 0.42, run), stream([v3(W.x, LEVEL - 0.05, FLUME - 0.05), v3(W.x, LEVEL - 0.075, FLUME + 0.05), v3(W.x, W.y + 0.88, W.z + 0.13), v3(W.x, W.y + 0.74, W.z + 0.21)], WW - 0.1, fall, 0.045));
+  bucketWater(g, anims, { at: W, R: WR, w: WW - 0.06, n: BUCKETS, spin: SPIN, fill: [0.2, 0.62], full: 0.5, floor: 0.13 }, waterMaterial(anims, 0.12), fall, 2.2);
+  const still = poolMaterial(anims), back = sheet([[-0.21, 0], [0.21, 0], [0.21, 0.92], [-0.21, 0.92]].map(([x, z]): [number, number] => [x, z + 2]), still); back.position.set(W.x, 0.144, RACE[0].z - 2); g.add(back);
+  g.add(drainWater(toRim([v3(W.x, 0.146, W.z + 0.26), ...RACE.slice(1)], 0.42).map((p) => p.clone().setY(p.y + 0.005)), 0.42, run), sink(RACE[2], 0.42, run));
   const foam = ribbon([v3(W.x, 0.152, W.z + 0.35), v3(W.x, 0.148, W.z + 0.9), v3(W.x, 0.144, W.z + 1.3)], 0.36, foamMaterial(anims, 1.4, 1.0, 0.36, 0.9)); foam.renderOrder = 2; foam.castShadow = false; g.add(foam);
-  drops(g, anims, 34, 0.013, 0.5, (k, _s, s) => { const a = lerp(1.75, 2.7, hash01(k * 3 + 1)), v = SPIN * WR, p = v3(W.x + (hash01(k + 7) - 0.5) * WW * 0.8, W.y + Math.cos(a) * WR, W.z + Math.sin(a) * WR).add(v3(0, -Math.sin(a) * v * 0.7 * s - 4.9 * s * s, Math.cos(a) * v * 0.7 * s)); return p.y > 0.15 ? p : null; });
+  // Spritzer, wo der Schleier aufschlägt
+  drops(g, anims, 26, 0.011, 0.42, (k, _s, s) => { const p = v3(W.x + (hash01(k + 7) - 0.5) * WW * 0.8, 0.15 + (0.5 + 0.8 * hash01(k * 3 + 1)) * s - 4.9 * s * s, W.z + lerp(0.62, 0.84, hash01(k * 5 + 2)) + (hash01(k * 9) - 0.3) * 0.7 * s); return p.y > 0.145 ? p : null; });
 }
 
 /** Schleifschlamm, Tropfen, Linsen, Gegengewicht. */

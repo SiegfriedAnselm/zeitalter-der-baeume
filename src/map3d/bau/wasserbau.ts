@@ -77,3 +77,61 @@ export function drops(g: THREE.Object3D, anims: Anim[], n: number, size: number,
   };
   step(0); anims.push(step);
 }
+
+export interface BucketWater {
+  /** Nabe des Rads, Radius, lichte Breite des Wassers, Zahl der Schaufeln (wie bei `bucketWheel`). */
+  at: V; R: number; w: number; n: number;
+  /** Drehung in rad/s; das Rad dreht oben nach +Z. */
+  spin: number;
+  /** Winkel ab dem Scheitel, zwischen denen der Strahl eine Schaufel füllt; wie voll sie wird (Anteil der Zelle). */
+  fill: [number, number]; full: number;
+  /** Höhe, auf der das Wasser unten ankommt. */
+  floor: number;
+}
+/**
+ * Wasser in den Schaufeln eines oberschlächtigen Rads (`bucketWheel` mit geschlossenem Boden): Es liegt waagrecht in jeder Schaufel, sinkt
+ * mit ihr, läuft über die Kante, sobald sie sich neigt, und fällt von dort frei hinab. Schaufeln, die wieder aufsteigen, sind leer.
+ * `calm` = Wasser in den Schaufeln, `fall` = Material des Schleiers (muss mit `speed` Metern je Sekunde ziehen).
+ */
+export function bucketWater(g: THREE.Object3D, anims: Anim[], o: BucketWater, calm: THREE.Material, fall: THREE.Material, speed: number) {
+  type P2 = [number, number];
+  const { R, n, spin } = o, gap = (Math.PI * 2) / n, STEPS = 480, CELL = 7, ROWS = 14, TIME = 0.62, polar = (a: number, r: number): P2 => [Math.sin(a) * r * R, Math.cos(a) * r * R];
+  // Zelle zwischen zwei Schaufelbrettern im Schnitt (z, y): Innenkante, Lippe, Lippe des Bretts dahinter, dessen Innenkante, Boden
+  const cell = (a: number): P2[] => [polar(a, 0.8), polar(a - 0.2, 0.99), polar(a - gap - 0.2, 0.99), polar(a - gap, 0.8), ...range(a - gap, a, CELL).slice(1, -1).map((e) => polar(e, 0.8))];
+  const below = (c: P2[], h: number): P2[] => c.flatMap((p, i) => { const q = c[(i + 1) % c.length], out: P2[] = p[1] <= h ? [p] : []; if (p[1] <= h !== q[1] <= h) { const k = (h - p[1]) / (q[1] - p[1]); out.push([p[0] + (q[0] - p[0]) * k, h]); } return out; });
+  const area = (c: P2[]) => Math.abs(c.reduce((s, p, i) => { const q = c[(i + 1) % c.length]; return s + p[0] * q[1] - q[0] * p[1]; }, 0)) / 2;
+  // Tabelle über den Winkel: Menge, Spiegel und seine Enden
+  const table: Array<{ v: number; h: number; z0: number; z1: number }> = []; let v = 0;
+  const most = o.full * area(cell(Math.PI / 2));
+  for (let i = 0; i < STEPS; i++) {
+    const a = (i / STEPS) * Math.PI * 2, c = cell(a), lip = Math.min(c[1][1], c[2][1]), low = Math.min(...c.map((p) => p[1]));
+    if (a >= o.fill[0] && a <= o.fill[1]) v = Math.max(v, (most * (a - o.fill[0])) / (o.fill[1] - o.fill[0]));
+    v = Math.min(v, area(below(c, lip)));
+    let lo = low, hi = Math.max(low, lip); for (let k = 0; k < 18; k++) { const h = (lo + hi) / 2; if (area(below(c, h)) < v) lo = h; else hi = h; }
+    const top = below(c, hi).filter((p) => Math.abs(p[1] - hi) < 1e-6).map((p) => p[0]); table.push({ v, h: hi, z0: top.length ? Math.min(...top) : c[0][0], z1: top.length ? Math.max(...top) : c[0][0] });
+  }
+  const row = (a: number) => table[Math.floor((((a / (Math.PI * 2)) % 1) + 1) * STEPS) % STEPS];
+  // Wie viel gerade überläuft, 0 bis 1 (nur auf der sinkenden Seite)
+  const spill = (a: number) => { const e = ((a % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2); return e < o.fill[1] || e > Math.PI ? 0 : THREE.MathUtils.clamp(((row(e - 0.05).v - row(e + 0.05).v) / most) * 6, 0, 1); };
+  const sheet = (cols: number, rows: number, mat: THREE.Material, closed: boolean) => {
+    const index: number[] = []; for (let k = 0; k < n; k++) for (let j = 0; j < rows; j++) for (let i = 0; i < cols; i++) { const p = k * (rows + 1) * (cols + 1) + j * (cols + 1) + i; index.push(p, p + cols + 1, p + 1, p + 1, p + cols + 1, p + cols + 2); }
+    const count = n * (rows + 1) * (cols + 1), geo = new THREE.BufferGeometry(), pos = new Float32Array(count * 3), uv = new Float32Array(count * 2), normal = new Float32Array(count * 3); if (!closed) for (let i = 0; i < count; i++) normal[i * 3 + 1] = 1;
+    for (const [name, arr, size] of [['position', pos, 3], ['uv', uv, 2], ['normal', normal, 3]] as const) geo.setAttribute(name, new THREE.BufferAttribute(arr, size)); geo.setIndex(index);
+    const m = new THREE.Mesh(geo, mat); m.frustumCulled = false; m.receiveShadow = true; m.position.copy(o.at); live(m); g.add(m);
+    return { pos, uv, normal, done: () => { for (const k of ['position', 'uv', 'normal']) geo.getAttribute(k).needsUpdate = true; } };
+  };
+  const pools = sheet(1, 1, calm, false), SIDES = 8, falls = sheet(SIDES, ROWS, fall, true), floor = o.floor - o.at.y;
+  const step = (t: number) => {
+    for (let k = 0; k < n; k++) {
+      const a = k * gap + ((t * spin) % (Math.PI * 2)), q = row(a), wet = q.v > most * 0.02 ? 1 : 0;
+      for (let j = 0; j < 2; j++) for (let i = 0; i < 2; i++) { const p = k * 4 + j * 2 + i, x = (i - 0.5) * o.w * wet, z = j ? q.z1 : q.z0; pools.pos.set([x, q.h, z], p * 3); pools.uv.set([x + 3 + k, z - q.z0], p * 2); }
+      for (let j = 0; j <= ROWS; j++) {
+        // Wasser, das vor `s` Sekunden über die Kante lief: Die Kante stand da noch höher, seitdem fällt es
+        const s = (j / ROWS) * TIME, e = a - spin * s, [lz, ly] = polar(e - 0.2, 1.0), vz = Math.cos(e - 0.2) * spin * R, vy = -Math.sin(e - 0.2) * spin * R, z = lz + vz * s, y = Math.max(floor, ly + vy * s - 4.9 * s * s), f = spill(e), half = (o.w / 2) * Math.sqrt(f), th = 0.02 * f;
+        for (let i = 0; i <= SIDES; i++) { const r = (i / SIDES) * Math.PI * 2, p = (k * (ROWS + 1) + j) * (SIDES + 1) + i, x = -Math.cos(r) * half; falls.pos.set([x, y, z + Math.sin(r) * th], p * 3); falls.uv.set([x + k, s * speed], p * 2); falls.normal.set([-Math.cos(r) * 0.3, 0.1, Math.sin(r)], p * 3); }
+      }
+    }
+    pools.done(); falls.done();
+  };
+  step(0); anims.push(step);
+}

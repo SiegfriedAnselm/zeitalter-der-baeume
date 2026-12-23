@@ -96,6 +96,8 @@ export function bucketWheel(b: AntikBin, m: AntikMaterials, R: number, w: number
   const c = (s: number) => shade(OAK, seed + s, 0.09), P = (a: number, r: number, x: number) => v3(x, Math.cos(a) * r, Math.sin(a) * r), N = b.far ? 10 : n * 2;
   for (const s of [-1, 1]) {
     for (let i = 0; i < N; i++) { const a0 = (i / N) * TAU, a1 = ((i + 1) / N) * TAU; b.beam(m.wood, P(a0, R * 0.9, (s * w) / 2), P(a1, R * 0.9, (s * w) / 2), 0.05, R * 0.2, c(i + s), { up: P((a0 + a1) / 2, 1, 0), bevel: 0.08, ends: false }); }
+    // durchgehender Ring in den Felgen: schließt die Fugen zwischen den Stücken
+    if (!b.far) b.within(frame(v3((s * w) / 2, 0, 0), 0, 0, Math.PI / 2), () => b.lathe(m.wood, [[R * 0.81, -0.018], [R * 0.982, -0.018], [R * 0.982, 0.018], [R * 0.81, 0.018], [R * 0.81, -0.018]], N, () => c(29)));
     for (let k = 0; k < 6; k++) b.beam(m.wood, P((k / 6) * TAU, 0.05, (s * w) / 2), P((k / 6) * TAU, R * 0.84, (s * w) / 2), 0.05, 0.06, c(k + 30), { bevel: 0.15 });
   }
   for (let i = 0; i < n; i++) { const a = (i / n) * TAU; b.beam(m.wood, P(a, R * 0.8, 0), P(a - 0.2, R * 0.99, 0), w - 0.04, 0.025, c(i + 50), { up: P(a + Math.PI / 2, 1, 0), bevel: 0, ends: false }); }
