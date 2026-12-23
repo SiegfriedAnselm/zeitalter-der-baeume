@@ -2216,6 +2216,15 @@ Bisher von Gemini gebaut (Claude hat geprüft), wird ersetzt; Vergleichsbilder `
 5. Leuchten nachts die bunten Fenster und die Feuerschalen?
 6. Ruckelt es, wenn du nah heranzoomst?
 
+- **Hauptgebäude der Renaissance ✅ (0.14.60, Gruppe 6.1):** `k_hall` Stufe 6, Palazzo um den Ahnenbaum (`palazzo.ts`, gemeinsame Teile in `renaissance.ts` und `baumwerk.ts`). Vom Spieler freigegeben (23.12., „cool“). Arbeitsplätze vorgemerkt. Offen: Menschen erst mit Phase 6.9; nah und fern knapp unter den Dreiecksgrenzen; auf einem echten Handy nicht gemessen; Sim nicht gelaufen, weil nur die Karte geändert wurde.
+
+### Bitte auf dem Handy testen (Palazzo, ab der Renaissance sichtbar)
+1. „Neu (Probe)“: Steht der Palazzo mit dem großen Baum in der Mitte?
+2. Fahren die beiden Körbe am Baum gegengleich hoch und herunter?
+3. Läuft die Uhr am Turm, und schwingt zur vollen Stunde die Glocke?
+4. Leuchten nachts die Laternen in den Ästen und die Fenster?
+5. Ist der Übergang zwischen nah und fern flüssig, und ruckelt nichts?
+
 - **Land im Mittelalter ✅ (0.14.56, Gruppe 5.3):** Gestüt `r_stud`, Schäferei `r_sheep`, Haferfeld `r_oats` (`gestuet.ts`, `schaeferei.ts`, `haferfeld.ts`, gemeinsame Teile in `landgut.ts`), dazu elf neue Flächen ab dem Mittelalter und Ersatzflächen für Epoche 7 und 9 (`mapPlots`, Aussehen in `mittelflur.ts`). Vom Spieler freigegeben (23.12.). Je Gebäude zwei bis drei Arbeitsplätze vorgemerkt. Offen: Tiere erst mit Phase 6.8, Menschen mit 6.9; auf einem echten Handy nicht gemessen; Sim nicht gelaufen, weil nur die Karte geändert wurde.
 
 ### Bitte auf dem Handy testen (Land, ab dem Mittelalter sichtbar)
@@ -2224,4 +2233,33 @@ Bisher von Gemini gebaut (Claude hat geprüft), wird ersetzt; Vergleichsbilder `
 3. Kippt der Schwingbrunnen am Haferfeld das Wasser in den Trog?
 4. Liegen die neuen Felder und Koppeln sauber im Gras, ohne Bäume darauf?
 5. Leuchten nachts Fenster und Feuerkörbe?
+6. Ruckelt es, wenn du nah heranzoomst?
+
+- **Stahl im Mittelalter ✅ (0.14.57, Gruppe 5.4):** Stahlschmiede `s_steelworks`, Hammerwerk `s_hammer`, Plattnerei `s_plater`, Stahllager `s_steelstore`, Glockengießerei `s_bellfoundry` (gemeinsame Teile in `stahl.ts`). Vom Spieler freigegeben (23.12.); auf seinen Wunsch hat das Stahllager statt des schwarzen Lochs einen echten Keller mit Stahl. Löcher im Gelände: 11 von höchstens 12. Je Gebäude zwei bis drei Arbeitsplätze vorgemerkt. Offen: Menschen erst mit Phase 6.9; auf einem echten Handy nicht gemessen; Sim nicht gelaufen, weil nur die Karte geändert wurde.
+
+### Bitte auf dem Handy testen (Stahl, ab dem Mittelalter sichtbar)
+1. „Neu (Probe)“: Fließt der Stahl in der Stahlschmiede in alle vier Formen?
+2. Läuft das Wasser am Hammerwerk über das Rad und wieder ab?
+3. Hebt der Kran am Stahllager die Bündel in den Keller, ohne dass dort etwas flackert?
+4. Ändert sich im Stahllager die Menge Stahl mit deinem Vorrat?
+5. Kommt in der Glockengießerei die goldene Glocke heraus?
+6. Ruckelt es, wenn du nah heranzoomst?
+
+- **Baustoffe im Mittelalter ✅ (0.14.58, Gruppe 5.5):** Sandgrube `r_sand`, Kalkofen `s_limekiln`, Mörtelmischer `s_mortar` (gemeinsame Teile in `baustoff.ts`). Vom Spieler freigegeben (23.12.). Löcher im Gelände: 12 von höchstens 12, weitere Gruben brauchen erst mehr Platz in `boden.ts` (`MAX_HOLES`). Arbeitsplätze vorgemerkt. Offen: Fließender Mörtel und Wasser sind von nah nur eine dünne Scheibe, physikalische Themen kommen auf Wunsch des Spielers später allgemein dran; auf einem echten Handy nicht gemessen; Sim nicht gelaufen, weil nur die Karte geändert wurde.
+
+### Bitte auf dem Handy testen (Baustoffe, ab dem Mittelalter sichtbar)
+1. „Neu (Probe)“: Kippt der Kran an der Sandgrube den Sand auf das Sieb und fällt er in den Karren?
+2. Ist die Sandgrube wirklich ein Loch, ohne Gras darin?
+3. Läuft am Kalkofen der ganze Ablauf ohne Sprung durch?
+4. Wird im Mörtelmischer aus Sand, Kalk und Wasser eine Farbe, und läuft der Mörtel in den Karren?
+5. Ruckelt es, wenn du nah heranzoomst?
+
+- **Holz im Mittelalter ✅ (0.14.59, Gruppe 5.6):** Zimmerei `s_carpentry`, Bogner `s_longbow`, Leimsiederei `s_glue`, Pechsiederei `s_pitch`. Vom Spieler freigegeben (23.12., „passt“). Arbeitsplätze vorgemerkt. Offen: Menschen erst mit Phase 6.9; auf einem echten Handy nicht gemessen; Sim nicht gelaufen, weil nur die Karte geändert wurde.
+
+### Bitte auf dem Handy testen (Holz, ab dem Mittelalter sichtbar)
+1. „Neu (Probe)“: Wird in der Zimmerei aus dem Stamm ein Balken, ohne dass etwas springt?
+2. Trifft beim Bogner der Bolzen die Scheibe?
+3. Läuft der Leim in der Leimsiederei in die Form und rollt sie ins Trockenhaus?
+4. Kippt in der Pechsiederei der Kessel und füllt die Fässer?
+5. Leuchten nachts Fenster und Feuer?
 6. Ruckelt es, wenn du nah heranzoomst?
