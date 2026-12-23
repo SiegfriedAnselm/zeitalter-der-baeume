@@ -12,6 +12,17 @@ export interface ChangelogEntry {
 
 export const changelog: ChangelogEntry[] = [
   {
+    version: '0.14.51',
+    date: '23.12.2026',
+    title: 'Brot, Rauch und Pottasche',
+    points: [
+      'Neu gebaut sind Bäckerei, Räucherei und Siederei der Eisenzeit.',
+      'In der Bäckerei rührt ein Wasserrad den Teig, vier Teigkugeln fahren in den Ofen und rutschen als braune Brote in den Korb. In der Räucherei hängen Schinken, Speck und Würste im Rauch, bis sie braun sind.',
+      'In der Siederei läuft Wasser durch Asche. Die Lauge kocht in der Pfanne zu weißer Pottasche ein, dann kippt die Pfanne sie in den Kasten.',
+      'Du siehst alles ab der Eisenzeit, wenn in den Einstellungen „Gebäude auf der Karte“ auf „Neu (Probe)“ steht. Dein Spielstand bleibt erhalten.',
+    ],
+  },
+  {
     version: '0.14.50',
     date: '23.12.2026',
     title: 'Räder am Fluss, Gold und Mehl',
