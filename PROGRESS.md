@@ -2196,3 +2196,12 @@ Bisher von Gemini gebaut (Claude hat geprüft), wird ersetzt; Vergleichsbilder `
 3. Hebt das Schöpfwerk Wasser aus dem See, und läuft es durch die Rinne zu den Palmen?
 4. Leuchten nachts die Feuer vor dem Tempel?
 5. Ruckelt es, wenn du nah heranzoomst?
+
+- **Hauptgebäude Stufe 5, Mittelalter ✅ (0.14.54, Gruppe 5.1):** `k_hall` Stufe 5 (`burg.ts`, gemeinsame Teile des Mittelalters in `mittelalter.ts`), Ahnenbaum Stufe 5 rund 30 m. Ersetzt Geminis Modell. Vom Spieler freigegeben (23.12.). Nah rund 177k, fern rund 18k Dreiecke, drei Arbeitsplätze vorgemerkt (`workTier`). Offen: Menschen erst mit Phase 6.9; auf einem echten Handy nicht gemessen; Sim nicht gelaufen, weil nur die Karte geändert wurde.
+
+### Bitte auf dem Handy testen (Burg, ab dem Mittelalter sichtbar)
+1. „Neu (Probe)“: Erkennst du den Ahnenbaum aus den früheren Epochen wieder?
+2. Fährt der Aufzug am Baum hoch und wieder hinunter, und dreht sich dabei das Tretrad?
+3. Läutet die Glocke am Baumhaus von Zeit zu Zeit?
+4. Leuchten nachts die Fenster und die Feuer am Tor warm?
+5. Ruckelt es, wenn du nah heranzoomst?

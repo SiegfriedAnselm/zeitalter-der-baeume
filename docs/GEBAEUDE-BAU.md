@@ -136,6 +136,7 @@ Plätze, Größen und `free` in `src/data/map.ts` bleiben (Ausnahme: Pferch 7 �
 | 4 | Wagnerei | `s_cartwright` | `wagnerei.ts` | ✅ 0.14.52 |
 | 4 | Wegebau | `s_roads` | `wegebau.ts` | ✅ 0.14.52 |
 | 4 | Pyramide | `r_pyramid` | `pyramide.ts` | ✅ 0.14.53 |
+| 5 | Hauptgebäude Stufe 5 | `k_hall` | `burg.ts` | ✅ 0.14.54 |
 | 4 | Tempel | `k_temple` | `tempel.ts` | ✅ 0.14.21 |
 | 5 | Windmühle | `s_windmill` | `windmuehle.ts` | ✅ 0.14.15 |
 | 6 | Sternwarte | `k_observatory` | `sternwarte.ts` | ✅ 0.14.16 |
@@ -183,7 +184,7 @@ Vorschlag für Höhe und Einbau (Feinheiten entscheidet Claude je Stufe, der Spi
 | 2 Jungsteinzeit ✅ | 15 m | Stamm trägt das Langhaus, Wurzeln an der Wand |
 | 3 Bronzezeit ✅ | 19 m | Innenhof, Bronzeringe am Stamm |
 | 4 Eisenzeit ✅ | 24 m | Säulenhof um den Stamm, purpurner Farbring, fünf Metallringe |
-| 5 Mittelalter | 30 m | Burghof, Wendeltreppe und Ausguck am Stamm |
+| 5 Mittelalter ✅ | 30 m | Burghof, Wendeltreppe zur Plattform mit Baumhaus und Aufzug, grüner Farbring |
 | 6 Renaissance | 36 m | Arkadenhof, Laternen in den Ästen |
 | 7 Industrialisierung | 43 m | Glas und Eisen um den Stamm, Hebebühne |
 | 8 Moderne | 50 m | Hochhaus und Baum ineinander gebaut |
@@ -193,7 +194,7 @@ Vorschlag für Höhe und Einbau (Feinheiten entscheidet Claude je Stufe, der Spi
 - Die Krone darf über den 12-m-Platz hinausragen, aber erst oberhalb der Nachbardächer; Stamm und Wurzeln bleiben auf dem Platz.
 - Große Kronen dürfen die Sicht von oben nicht verdecken: nach oben offen in Etagen, beim Heranzoomen durchsichtig werden lassen.
 - Der Baum steht in `ahnenbaum.ts`: `ancestorTree(t, stufe)`, je Stufe eine Zeile in der Tabelle `STAGES`. Neue Hauptgebäude rufen ihn auf und bauen keinen eigenen.
-- Bis Stufe 5–6 neu gebaut sind, zeigen Geminis alte Modelle keinen Baum.
+- Bis Stufe 6 neu gebaut ist, zeigt Geminis altes Modell keinen Baum.
 
 ### Feld und Pferch wachsen mit jeder Epoche (Spieler, 22.12.)
 **Verbindlich:** Das Feld wird in jeder Epoche sichtbar größer („immer größer und größer“) und darf dafür bis an den Rand der Karte gehen. Der Pferch wächst genauso mit. Heute wächst ein Gebäude auf der Karte nur mit dem Level (Level 1 = 80 %, ab Level 5 = 100 % seines Platzes), nicht mit der Epoche.
@@ -284,13 +285,15 @@ Leitlinien (Feinheiten entscheidet Claude je Epoche):
 ### Epoche 5 – Mittelalter
 | Gruppe | Gebäude |
 |---|---|
-| 5.1 Einzeln | Hauptgebäude Stufe 5 (Gemini) |
+| 5.1 Einzeln ✅ | Hauptgebäude Stufe 5 (`k_hall`) |
 | 5.2 Einzeln | Kathedrale Stufe 1 `r_cathedral` (Gemini) |
 | 5.3 Land | Gestüt `r_stud`, Schäferei `r_sheep`, Haferfeld `r_oats` |
 | 5.4 Stahl | Stahlschmiede `s_steelworks`, Hammerwerk `s_hammer`, Plattnerei `s_plater`, Stahllager `s_steelstore`, Glockengießerei `s_bellfoundry` |
 | 5.5 Baustoffe | Sandgrube `r_sand`, Kalkofen `s_limekiln`, Mörtelmischer `s_mortar` |
 | 5.6 Holz | Zimmerei `s_carpentry`, Bogner `s_longbow`, Leimsiederei `s_glue`, Pechsiederei `s_pitch` |
 | 5.7 Stoffe | Walkmühle `s_fulling`, Färberei `s_dyeworks`, Färbergarten `r_dyegarden` |
+
+**Stand 5.1:** Das Hauptgebäude Stufe 5 ist fertig und vom Spieler freigegeben (23.12., 0.14.54; `burg.ts`): Burg um den Ahnenbaum mit Torhaus zwischen zwei Rundtürmen, Saalbau mit Treppengiebeln, Fachwerkhaus, Bergfried und Wehrgang, Türen zu allen vier Straßen. Am Baum Wendeltreppe, Plattform, Baumhaus mit läutender Glocke; ein Tretrad hebt und senkt den Aufzug. Gemeinsame Teile der Epoche stehen in `mittelalter.ts`: Mauern mit echten Öffnungen, Fachwerk, Ziegel-, Kegel- und Pyramidendächer, Treppengiebel, Zinnen, Rundtürme, Geländer, Wappen. Banner mit Wappen: `clothLine` mit `tree` (`weben.ts`). Arbeitsplätze je Ausbaustufe: `workTier` in der Gebäudetabelle.
 
 ### Epoche 6 – Renaissance
 | Gruppe | Gebäude |

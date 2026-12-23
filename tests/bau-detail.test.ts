@@ -67,6 +67,7 @@ import { mapPlots } from '../src/data/map';
 import { palastModel } from '../src/map3d/bau/palast';
 import { pilgerwegModel } from '../src/map3d/bau/pilgerweg';
 import { priesterhausModel } from '../src/map3d/bau/priesterhaus';
+import { burgModel } from '../src/map3d/bau/burg';
 import { saeulenhofModel } from '../src/map3d/bau/saeulenhof';
 import { bildhauerModel } from '../src/map3d/bau/bildhauer';
 import { festplatzModel } from '../src/map3d/bau/festplatz';
@@ -155,7 +156,7 @@ describe('Gebäude mit zwei Detailstufen (?bau=1)', () => {
     ['Kupfermine', kupfermineModel, 9, 14000], ['Zinnmine', zinnmineModel, 9, 14000], ['Metalllager', metalllagerModel, 5, 9000], ['Schmelze', schmelzeModel, 5, 9000], ['Gießerei', giessereiModel, 5.5, 9000],
     ['Weberei', webereiModel, 5, 9000], ['Webstube', webstubeModel, 4, 8000], ['Bogenbauer', bogenbauerModel, 4, 8000], ['Pfeilmacher', pfeilmacherModel, 3.5, 8000],
     ['Plattenwerk', plattenwerkModel, 6, 12000], ['Pökelei', poekeleiModel, 4, 8000], ['Salzsiederei', salzsiedereiModel, 5, 9000],
-    ['Hauptgebäude Stufe 4', saeulenhofModel, 12, 20000], ['Schrein', schreinModel, 2.5, 9000], ['Priesterhaus', priesterhausModel, 5, 14000], ['Pilgerweg', pilgerwegModel, 3.5, 10000],
+    ['Hauptgebäude Stufe 4', saeulenhofModel, 12, 20000], ['Hauptgebäude Stufe 5', burgModel, 12, 20000], ['Schrein', schreinModel, 2.5, 9000], ['Priesterhaus', priesterhausModel, 5, 14000], ['Pilgerweg', pilgerwegModel, 3.5, 10000],
     ['Lyzeum', lyzeumModel, 7, 14000], ['Theater', theaterModel, 7.5, 14000], ['Volksbildung', volksbildungModel, 5.5, 9000], ['Festplatz', festplatzModel, 6, 9000], ['Bildhauer', bildhauerModel, 4.5, 7000],
     ['Schmiede', schmiedeModel, 4.5, 8000], ['Kriegsschmiede', kriegsschmiedeModel, 5, 8000], ['Waffenschmiede', waffenschmiedeModel, 4.5, 8000], ['Zeugschmiede', zeugschmiedeModel, 4.5, 8000], ['Werkstatt', werkstattModel, 5, 8000],
     ['Eisenmine', eisenmineModel, 9, 14000], ['Bleimine', bleimineModel, 9, 14000], ['Goldmine', goldmineModel, 9, 14000], ['Marmorbruch', marmorbruchModel, 10, 14000],

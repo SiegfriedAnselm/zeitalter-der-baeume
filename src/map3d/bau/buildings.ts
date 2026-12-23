@@ -27,6 +27,7 @@ import { buildKraftwerk } from './kraftwerk';
 import { buildLanghaus } from './langhaus';
 import { buildPalast } from './palast';
 import { buildSaeulenhof } from './saeulenhof';
+import { BURG_WORK, buildBurg } from './burg';
 import { applyTriplanarUV, applyWorldBoxUV, BauKit } from './kit';
 import { buildToepferei } from './toepferei';
 import { buildTempel, buildTempelHof } from './tempel';
@@ -143,6 +144,8 @@ export interface BauProbeSpec {
   flipFront?: boolean;
   /** Arbeitsplätze für die Menschen aus Phase 6.9, der wichtigste zuerst (ab Gruppe 4.7). */
   work?: WorkSpot[];
+  /** Dasselbe je Ausbaustufe, wenn jede Stufe ein eigenes Gebäude ist. */
+  workTier?: Record<number, WorkSpot[]>;
 }
 
 // ── 3. Dom – Wunder (Epoche 6, Renaissance) ──────────────────────────────────
@@ -1009,222 +1012,6 @@ function buildRechenzentrum(kit: BauKit, _daylight: DaylightState, anims: Anim[]
   return g;
 }
 
-// ── 5. Hauptgebäude `k_hall` (Epoche 1–6, Platz 12 m; Stufe 1–4 nutzen ~9 m, ab Stufe 5 die volle Fläche) ─────
-// Ausrichtung: +Z = Süden (Hauptstraße 180°), -Z = Norden (0°), +X = Osten (90°), -X = Westen (270°).
-// Direkt in echten Weltmetern gebaut (`fixedScale: true`, `flipFront: false`): jede Stufe wächst sichtbar
-// in Größe, Höhe und Pracht, und die vorige Stufe bleibt als architektonischer Kern erkennbar erhalten.
-
-/** Hilfsfunktion: 8 Eckpunkte eines regulären Achtecks mit flachen Seiten an N/S/O/W (Apothem = `apothem`). */
-function flatOctagonCorners(apothem: number): Array<[number, number]> {
-  const s = apothem * Math.tan(Math.PI / 8); // halbe Kantenlänge
-  // Uhrzeigersinn beginnend rechts der Südkante (+Z)
-  return [
-    [s, apothem],     // 0: S-O-Ecke
-    [apothem, s],     // 1: O-S-Ecke
-    [apothem, -s],    // 2: O-N-Ecke
-    [s, -apothem],    // 3: N-O-Ecke
-    [-s, -apothem],   // 4: N-W-Ecke
-    [-apothem, -s],   // 5: W-N-Ecke
-    [-apothem, s],    // 6: W-S-Ecke
-    [-s, apothem],    // 7: S-W-Ecke
-  ];
-}
-
-/** Zeichnet eine achteckige Umfriedung (Zaun / Palisade / Wehrgang) mit 4 Tor-Lücken in S/O/N/W. */
-function buildOctagonEnclosure(
-  apothem: number,
-  mainGap: number,
-  sideGap: number,
-  drawSegment: (x1: number, z1: number, x2: number, z2: number, edgeIdx: number) => void,
-) {
-  const pts = flatOctagonCorners(apothem);
-  // Kante 7→0 = Süd (+Z, Haupttor), Kante 1→2 = Ost (+X), Kante 3→4 = Nord (-Z), Kante 5→6 = West (-X)
-  for (let i = 0; i < 8; i++) {
-    const [x1, z1] = pts[i];
-    const [x2, z2] = pts[(i + 1) % 8];
-    const isMain = i === 7;
-    const isSide = i === 1 || i === 3 || i === 5;
-    if (isMain || isSide) {
-      const gap = isMain ? mainGap : sideGap;
-      const len = Math.hypot(x2 - x1, z2 - z1);
-      const frac = Math.max(0.06, (len - gap) * 0.5 / len);
-      const mx1 = x1 + (x2 - x1) * frac;
-      const mz1 = z1 + (z2 - z1) * frac;
-      const mx2 = x2 - (x2 - x1) * frac;
-      const mz2 = z2 - (z2 - z1) * frac;
-      if (len - gap > 0.35) {
-        drawSegment(x1, z1, mx1, mz1, i);
-        drawSegment(mx2, mz2, x2, z2, i);
-      }
-    } else {
-      drawSegment(x1, z1, x2, z2, i);
-    }
-  }
-}
-
-/** Stufe 5 (Mittelalter): Kaiserpfalz mit Bergfried, zweistöckigem Saalbau mit Rundbogenfenstern, Wehrgang & Wappenbannern. */
-function buildHalleStage5(kit: BauKit, daylight: DaylightState, anims: Anim[]): THREE.Group {
-  const g = new THREE.Group();
-
-  // 1. Gepflasterter achteckiger Burghof (Spielerwunsch 18.12.: mehr Grundfläche bei gleicher Höhe, r_Ecke < 12 m)
-  const plazaH = 0.22;
-  const apothem = 9.85; // Ringmauer: Ecken bei r ≈ 10,7 m; Haupttor-Außenkante bei r ≈ 10,9 m < 12 m
-  const yard = (apothem + 0.45) * 2;
-  kit.plazaSlab(g, { w: yard, d: yard, h: plazaH + 0.14, bevel: yard * (4.74 / 16.2), y: -0.14, curb: true, uv: 2.5 });
-
-  // 2. Zweistöckiger romanischer Saalbau (Kreuz-Grundriss über dem Kern der Stufe 4) mit Rundbogenfenstern
-  const crossZ = -0.75;
-  const naveW = 6.40;
-  const frontZ = 3.65;
-  const rearZ = -5.05;
-  const transHalfW = 6.00;
-  const transD = 6.40; // identisch mit naveW → exakte 45°-Kehlen im Kreuzdach!
-  const podH = 0.78;
-  const wallH = 4.45;
-  const wallBaseY = plazaH + podH;
-  const eavesY = wallBaseY + wallH;
-  const roofH = 2.15;
-
-  const naveD = frontZ - rearZ;
-  const naveCenterZ = (frontZ + rearZ) * 0.5;
-  const transW = transHalfW * 2;
-
-  // Sockel, Quaderwände, Geschossgesims & Traufgesims
-  kit.box(g, naveW + 0.48, podH, naveD + 0.48, 'limestoneTrim', { y: plazaH, z: naveCenterZ, uv: 1.9, baseDark: 0.72 });
-  kit.box(g, transW + 0.48, podH, transD + 0.48, 'limestoneTrim', { y: plazaH, z: crossZ, uv: 1.9, baseDark: 0.72 });
-  kit.box(g, naveW, wallH, naveD, 'ashlar', { y: wallBaseY, z: naveCenterZ, uv: 1.95, baseDark: 0.82, topDark: 0.98 });
-  kit.box(g, transW, wallH, transD, 'ashlar', { y: wallBaseY, z: crossZ, uv: 1.95, baseDark: 0.82, topDark: 0.98 });
-
-  const midY = wallBaseY + 2.18;
-  kit.cornice(g, { w: naveW, d: naveD, h: 0.22, overhang: 0.14, y: midY, z: naveCenterZ, stepped: false, uv: 1.8 });
-  kit.cornice(g, { w: transW, d: transD, h: 0.22, overhang: 0.14, y: midY, z: crossZ, stepped: false, uv: 1.8 });
-  kit.cornice(g, { w: naveW, d: naveD, h: 0.30, overhang: 0.22, y: eavesY - 0.26, z: naveCenterZ, stepped: true, uv: 1.8 });
-  kit.cornice(g, { w: transW, d: transD, h: 0.30, overhang: 0.22, y: eavesY - 0.26, z: crossZ, stepped: true, uv: 1.8 });
-
-  // Sauberes Kreuz-Satteldach mit Gauben & Zier-Firstspitzen
-  kit.crossGableRoof(g, {
-    naveW,
-    naveFront: frontZ,
-    naveBack: rearZ,
-    transLeft: -transHalfW,
-    transRight: transHalfW,
-    crossZ,
-    h: roofH,
-    y: eavesY,
-    roofMat: 'terracottaTile',
-    trimMat: 'limestoneTrim',
-    gableMat: 'ashlar',
-    ridgeMat: 'limestoneTrim',
-    overhang: 0.28,
-    thickness: 0.18,
-    dormers: true,
-    crosses: false,
-    finials: true,
-    uv: 1.7,
-  });
-
-  // Romanische Rundbogenfenster (2 Stockwerke an allen 4 Fassaden, leuchten nachts warm!)
-  const mul = { mullionMat: 'limestoneTrim' as const, mullionTint: 0x26292e, mullionShadow: true };
-  // Südfassade (+Z): 3 obere Rundbogenfenster + gewölbte Eingangs-Vorhalle + Freitreppe
-  for (const wx of [-2.45, 0, 2.45]) {
-    kit.deepArchedWindow(g, { w: 0.88, h: 1.48, x: wx, y: midY + 0.36, z: frontZ, depth: 0.20, glassMat: 'glassWarm', ...mul });
-  }
-  kit.box(g, 2.25, 2.38, 0.92, 'ashlar', { y: wallBaseY, z: frontZ + 0.44, uv: 1.6, baseDark: 0.82 });
-  kit.gableRoof(g, {
-    w: 2.25,
-    d: 1.02,
-    h: 0.82,
-    y: wallBaseY + 2.38,
-    z: frontZ + 0.46,
-    roofMat: 'terracottaTile',
-    trimMat: 'limestoneTrim',
-    ridgeMat: 'limestoneTrim',
-    gableFillMat: 'ashlar',
-    overhangX: 0.16,
-    overhangZ: 0.16,
-    thickness: 0.12,
-    rafters: 0,
-    uv: 1.4,
-  });
-  kit.archedDoor(g, { w: 1.42, h: 2.15, x: 0, y: wallBaseY, z: frontZ + 0.90, surroundMat: 'limestoneTrim', doorMat: 'timberDark' });
-  kit.grandStairs(g, { w: 2.65, h: podH, depth: 1.12, count: 4, y: plazaH, z: frontZ + 0.92, cheeks: true });
-
-  // Ost- & West-Querhausfassaden: je 3 obere + 2 untere Rundbogenfenster + Nebeneingang & Treppe
-  for (const sx of [-1, 1] as const) {
-    const outX = sx * transHalfW;
-    const ryOut = sx > 0 ? Math.PI / 2 : -Math.PI / 2;
-    for (const wz of [crossZ - 2.0, crossZ, crossZ + 2.0]) {
-      kit.deepArchedWindow(g, { w: 0.84, h: 1.42, x: outX, y: midY + 0.36, z: wz, ry: ryOut, depth: 0.18, glassMat: 'glassWarm', ...mul });
-    }
-    for (const wz of [crossZ - 1.95, crossZ + 1.95]) {
-      kit.deepArchedWindow(g, { w: 0.78, h: 1.32, x: outX, y: wallBaseY + 0.46, z: wz, ry: ryOut, depth: 0.18, glassMat: 'glassWarm', ...mul });
-    }
-    kit.archedDoor(g, { w: 1.18, h: 2.02, x: outX, y: wallBaseY, z: crossZ, ry: ryOut, surroundMat: 'limestoneTrim', doorMat: 'timberDark' });
-    kit.steps(g, 1.68, podH, 0.82, 3, 'limestoneTrim', sx * (transHalfW + 0.72), plazaH, crossZ, ryOut);
-
-    // Flanken-Fenster an den vorderen Langhaus-Wangen
-    kit.deepArchedWindow(g, { w: 0.76, h: 1.32, x: sx * (naveW * 0.5), y: midY + 0.38, z: (frontZ + (crossZ + transD * 0.5)) * 0.5, ry: ryOut, depth: 0.16, glassMat: 'glassWarm', ...mul });
-    // Querhaus-Vorderseiten-Fenster
-    kit.deepArchedWindow(g, { w: 0.82, h: 1.38, x: sx * (naveW * 0.5 + transHalfW) * 0.5, y: midY + 0.38, z: crossZ + transD * 0.5, depth: 0.18, glassMat: 'glassWarm', ...mul });
-    kit.deepArchedWindow(g, { w: 0.82, h: 1.38, x: sx * (naveW * 0.5 + transHalfW) * 0.5, y: midY + 0.38, z: crossZ - transD * 0.5, ry: Math.PI, depth: 0.18, glassMat: 'glassWarm', ...mul });
-  }
-  // Nordfassade (-Z)
-  for (const wx of [-2.2, 0, 2.2]) {
-    kit.deepArchedWindow(g, { w: 0.84, h: 1.42, x: wx, y: midY + 0.36, z: rearZ, ry: Math.PI, depth: 0.18, glassMat: 'glassWarm', ...mul });
-  }
-  kit.archedDoor(g, { w: 1.24, h: 2.05, x: 0, y: wallBaseY, z: rearZ, ry: Math.PI, surroundMat: 'limestoneTrim', doorMat: 'timberDark' });
-  kit.steps(g, 1.75, podH, 0.82, 3, 'limestoneTrim', 0, plazaH, rearZ - 0.72, Math.PI);
-
-  // 3. Mächtiger Bergfried aus der Mitte/Rückseite des Saalbaus mit Zinnen, Ecktürmchen & wehender Fahne
-  const keepZ = -1.95;
-  const { spireTipY } = kit.keepTower(g, {
-    w: 3.48,
-    h: 9.85,
-    x: 0,
-    y: plazaH,
-    z: keepZ,
-    wallMat: 'ashlar',
-    trimMat: 'limestoneTrim',
-    roofMat: 'terracottaTile',
-    glassMat: 'glassWarm',
-    ...mul,
-    crenels: true,
-    bartizans: true,
-    spireH: 2.95,
-  });
-  // Fahnenmast & alle 6 wehenden Wappenbanner (Bergfried-Spitze, Bergfried-Front, 2× Saalbau, 2× Torhaus) in 1 animierten Mesh
-  kit.bannerPole(g, { x: 0, y: spireTipY - 0.05, z: keepZ, h: 1.85, mat: 'iron', finialMat: 'gold' });
-  addWavingBanners(g, kit, anims, [
-    { x: 0, y: spireTipY + 1.32, z: keepZ, ry: 0.22, w: 1.55, h: 0.72, mode: 'flag', goldTrim: true, seed: 50 },
-    { x: 0, y: 9.25, z: keepZ + 1.80, w: 0.68, h: 1.95, mode: 'hanging', goldTrim: true, seed: 51 },
-    { x: -1.55, y: wallBaseY + 2.08, z: frontZ + 0.14, w: 0.58, h: 1.65, mode: 'hanging', goldTrim: true, seed: 54 },
-    { x: 1.55, y: wallBaseY + 2.08, z: frontZ + 0.14, w: 0.58, h: 1.65, mode: 'hanging', goldTrim: true, seed: 56 },
-    { x: -1.24, y: plazaH + 2.28, z: apothem + 0.90, w: 0.44, h: 1.30, mode: 'hanging', goldTrim: true, seed: 58 },
-    { x: 1.24, y: plazaH + 2.28, z: apothem + 0.90, w: 0.44, h: 1.30, mode: 'hanging', goldTrim: true, seed: 59 },
-  ]);
-  for (const sx of [-1, 1] as const) {
-    // Flackernde Hof-Feuerschalen neben der Saalbau-Treppe
-    kit.brazier(g, { x: sx * 2.4, y: plazaH, z: frontZ + 1.45, scale: 1.02, style: 'tripod', ember: false });
-  }
-  addFlickeringFires(g, daylight, anims, [
-    { x: -2.4, y: plazaH + 0.88, z: frontZ + 1.45, radius: 0.26, height: 0.62, seed: 54, light: true, lightPos: [0, plazaH + 1.75, frontZ + 1.55] },
-    { x: 2.4, y: plazaH + 0.88, z: frontZ + 1.45, radius: 0.26, height: 0.62, seed: 62 },
-  ]);
-
-  // 4. Achteckige Ringmauer mit überdachtem Holz-Wehrgang (`outwardSign: -1` fällt bei Uhrzeigersinn nach AUSSEN ab!) + Torhäuser
-  buildOctagonEnclosure(apothem, 3.48, 2.38, (x1, z1, x2, z2) => {
-    kit.battlementWalkway(g, x1, z1, x2, z2, { wallH: 1.48, thickness: 0.62, y: plazaH, outwardSign: -1 });
-  });
-  // Befestigtes Haupttorhaus Süd (+Z) mit Fallgatter & Zinnen
-  kit.gatehouse(g, { x: 0, y: plazaH, z: apothem + 0.04, w: 3.58, d: 1.62, h: 4.05, fortified: true, ...mul });
-  // 3 steinerne Nebentore an Nord, Ost & West
-  kit.gatehouse(g, { x: 0, y: plazaH, z: -apothem, ry: Math.PI, w: 2.50, d: 1.10, h: 2.80, fortified: false });
-  kit.gatehouse(g, { x: apothem, y: plazaH, z: 0, ry: Math.PI / 2, w: 2.50, d: 1.10, h: 2.80, fortified: false });
-  kit.gatehouse(g, { x: -apothem, y: plazaH, z: 0, ry: -Math.PI / 2, w: 2.50, d: 1.10, h: 2.80, fortified: false });
-
-  return g;
-}
-
 /** Stufe 6 (Renaissance, gilt auch für Stufe > 6): Palazzo mit Arkadenhof, Uhrturm mit Glockengeschoss & Laterne, Pilastern, Gesimsen & Balkon. */
 function buildHalleStage6(kit: BauKit, daylight: DaylightState, anims: Anim[]): THREE.Group {
   const g = new THREE.Group();
@@ -1781,7 +1568,7 @@ function buildHalle(kit: BauKit, daylight: DaylightState, anims: Anim[], tier = 
     case 2: return buildLanghaus(kit, daylight, anims);
     case 3: return buildPalast(kit, daylight, anims);
     case 4: return buildSaeulenhof(kit, daylight, anims);
-    case 5: return buildHalleStage5(kit, daylight, anims);
+    case 5: return buildBurg(kit, daylight, anims);
     default: return buildHalleStage6(kit, daylight, anims);
   }
 }
@@ -3019,7 +2806,7 @@ function buildKathedralePlaza(kit: BauKit, ctx: BauPlazaContext, daylight: Dayli
 }
 
 export const BAU_PROBE_SPECS: Record<string, BauProbeSpec> = {
-  k_hall: { id: 'halle', slotId: 'k_hall', age: 1, build: buildHalle, fixedScale: true, flipFront: false, earthYard: true },
+  k_hall: { id: 'halle', slotId: 'k_hall', age: 1, build: buildHalle, fixedScale: true, flipFront: false, earthYard: true, workTier: { 5: BURG_WORK } },
   r_powerplant: { id: 'kraftwerk', slotId: 'r_powerplant', age: 8, build: buildKraftwerk, earthYard: true },
   k_library: { id: 'bibliothek', slotId: 'k_library', age: 3, build: buildBibliothek, earthYard: true },
   s_pottery: { id: 'toepferei', slotId: 's_pottery', age: 2, build: buildToepferei, earthYard: true },
