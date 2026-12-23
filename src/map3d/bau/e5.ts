@@ -3,9 +3,19 @@ import type { BauProbeSpec } from './buildings';
 import { buildGestuet, GESTUET_WORK } from './gestuet';
 import { buildHaferfeld, HAFERFELD_WORK } from './haferfeld';
 import { buildSchaeferei, SCHAEFEREI_WORK } from './schaeferei';
+import { buildStahlschmiede, STAHLSCHMIEDE_WORK } from './stahlschmiede';
+import { buildHammerwerk, HAMMERWERK_WORK } from './hammerwerk';
+import { buildPlattnerei, PLATTNEREI_WORK } from './plattnerei';
+import { buildStahllager, STAHLLAGER_WORK } from './stahllager';
+import { buildGlockengiesserei, GLOCKENGIESSEREI_WORK } from './glockengiesserei';
 
 export const E5_BAU_SPECS: Record<string, BauProbeSpec> = {
   r_stud: { id: 'gestuet', slotId: 'r_stud', age: 5, build: buildGestuet, meadow: true, work: GESTUET_WORK },
   r_sheep: { id: 'schaeferei', slotId: 'r_sheep', age: 5, build: buildSchaeferei, meadow: true, work: SCHAEFEREI_WORK },
   r_oats: { id: 'haferfeld', slotId: 'r_oats', age: 5, build: buildHaferfeld, meadow: true, work: HAFERFELD_WORK },
+  s_steelworks: { id: 'stahlschmiede', slotId: 's_steelworks', age: 5, build: buildStahlschmiede, earthYard: true, work: STAHLSCHMIEDE_WORK },
+  s_hammer: { id: 'hammerwerk', slotId: 's_hammer', age: 5, build: buildHammerwerk, earthYard: true, work: HAMMERWERK_WORK },
+  s_plater: { id: 'plattnerei', slotId: 's_plater', age: 5, build: buildPlattnerei, earthYard: true, work: PLATTNEREI_WORK },
+  s_steelstore: { id: 'stahllager', slotId: 's_steelstore', age: 5, build: buildStahllager, earthYard: true, ownStock: true, work: STAHLLAGER_WORK },
+  s_bellfoundry: { id: 'glockengiesserei', slotId: 's_bellfoundry', age: 5, build: buildGlockengiesserei, earthYard: true, work: GLOCKENGIESSEREI_WORK },
 };

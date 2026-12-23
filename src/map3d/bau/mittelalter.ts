@@ -280,7 +280,7 @@ export function pyramidRoof(M: Mittel, h: number, rise: number, seed: number, o:
 }
 
 /** Treppengiebel aus Backstein mit Sandsteinplatten; Ursprung = Mitte in Traufhöhe, Blick nach +Z, `d` = halbe Breite. */
-export function steppedGable(M: Mittel, d: number, rise: number, steps: number, seed: number, T = 0.45) {
+export function steppedGable(M: Mittel, d: number, rise: number, steps: number, seed: number, T = 0.45, niches = true) {
   const { b, m } = M, W = d + 0.22, sw = W / (steps + 0.5), H = (rise + 0.75) / (steps + 1), uv = (x: number, y: number): [number, number] => [x / BRICK_TILE, y / BRICK_TILE], n = v3(0, 0, 1);
   for (let i = 0; i <= steps; i++) {
     // Stufe i: Streifen von der Traufe bis zu ihrer Platte, die mittlere trägt die Spitze
@@ -296,8 +296,8 @@ export function steppedGable(M: Mittel, d: number, rise: number, steps: number, 
   }
   if (b.far) return;
   // Blendnischen und Rundfenster
-  for (const x of [-1, 1]) b.within(frame(v3(x * sw * 1.25, H * 0.45, 0.005)), () => { fillArch(b, m.plaster, { x: 0, y: 0, w: 0.5, h: H * 1.1, arch: 'round' }, 0.004, new THREE.Color(PLASTER)); b.within(frame(v3(0, H * 1.1 - 0.25, 0)), () => voussoirs(M, 0.5, 'round', 0.12, 0, seed + x, true)); });
-  b.within(frame(v3(0, H * 2.7, 0.01)), () => { b.within(frame(v3(0, 0, 0), 0, Math.PI / 2), () => { b.lathe(m.stone, [[0.3, 0], [0.31, 0.06], [0.44, 0.06], [0.45, 0]], 18, (a) => pick(QUOIN, seed + Math.floor(a * 2))); b.lathe(m.glow, [[0.3, 0.012], [0.001, 0.012]], 14, () => FULL); }); });
+  if (niches) for (const x of [-1, 1]) b.within(frame(v3(x * sw * 1.25, H * 0.45, 0.005)), () => { fillArch(b, m.plaster, { x: 0, y: 0, w: 0.5, h: H * 1.1, arch: 'round' }, 0.004, new THREE.Color(PLASTER)); b.within(frame(v3(0, H * 1.1 - 0.25, 0)), () => voussoirs(M, 0.5, 'round', 0.12, 0, seed + x, true)); });
+  if (niches) b.within(frame(v3(0, H * 2.7, 0.01)), () => { b.within(frame(v3(0, 0, 0), 0, Math.PI / 2), () => { b.lathe(m.stone, [[0.3, 0], [0.31, 0.06], [0.44, 0.06], [0.45, 0]], 18, (a) => pick(QUOIN, seed + Math.floor(a * 2))); b.lathe(m.glow, [[0.3, 0.012], [0.001, 0.012]], 14, () => FULL); }); });
 }
 
 // ── Zinnen und Türme ────────────────────────────────

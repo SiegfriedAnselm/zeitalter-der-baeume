@@ -16,10 +16,15 @@ import { kathedralplatzModel } from '../src/map3d/bau/kathedralplatz';
 import { gestuetModel } from '../src/map3d/bau/gestuet';
 import { haferfeldModel } from '../src/map3d/bau/haferfeld';
 import { schaefereiModel } from '../src/map3d/bau/schaeferei';
+import { stahlschmiedeModel } from '../src/map3d/bau/stahlschmiede';
+import { hammerwerkModel } from '../src/map3d/bau/hammerwerk';
+import { plattnereiModel } from '../src/map3d/bau/plattnerei';
+import { stahllagerModel } from '../src/map3d/bau/stahllager';
+import { glockengiessereiModel } from '../src/map3d/bau/glockengiesserei';
 import { pyramideModel } from '../src/map3d/bau/pyramide';
 
 /** Nahfassung je Gebäude mit vorgemerkten Arbeitsplätzen. */
-const MODELS: Record<string, (kit: BauKit) => THREE.Object3D> = { s_bakery: baeckereiModel, s_smokehouse: raeuchereiModel, s_potash: siedereiModel, s_marblestore: marmorlagerModel, s_polisher: steinschleifereiModel, s_cartwright: wagnereiModel, s_roads: wegebauModel, r_pyramid: pyramideModel, r_stud: gestuetModel, r_sheep: schaefereiModel, r_oats: haferfeldModel, r_cathedral: (k) => new THREE.Group().add(kathedraleModel(k), kathedralplatzModel(k)) };
+const MODELS: Record<string, (kit: BauKit) => THREE.Object3D> = { s_bakery: baeckereiModel, s_smokehouse: raeuchereiModel, s_potash: siedereiModel, s_marblestore: marmorlagerModel, s_polisher: steinschleifereiModel, s_cartwright: wagnereiModel, s_roads: wegebauModel, r_pyramid: pyramideModel, r_stud: gestuetModel, r_sheep: schaefereiModel, r_oats: haferfeldModel, s_steelworks: stahlschmiedeModel, s_hammer: hammerwerkModel, s_plater: plattnereiModel, s_steelstore: stahllagerModel, s_bellfoundry: glockengiessereiModel, r_cathedral: (k) => new THREE.Group().add(kathedraleModel(k), kathedralplatzModel(k)) };
 /** Hauptgebäude: je Stufe ein eigenes Modell. */
 const TIERS: Record<string, (kit: BauKit) => THREE.Object3D> = { 'k_hall Stufe 5': burgModel };
 const LOW = 0.25, HIGH = 1.7, HALF = 0.3;

@@ -305,6 +305,8 @@ Leitlinien (Feinheiten entscheidet Claude je Epoche):
 
 **Stand 5.3:** Alle drei sind fertig und vom Spieler freigegeben (23.12., 0.14.56). `gestuet.ts` (Heuwagen rollt aus der Durchfahrt, der Aufzug hebt die Bündel in den Boden), `schaeferei.ts` (Schafschwemme läuft durch den Schieber ab und wieder voll), `haferfeld.ts` (Schwingbrunnen schöpft, kippt in den Trog, das Wasser läuft durch die Rinne ins Feld). Gemeinsame Teile: `landgut.ts`, Tabelle `e5.ts`. Tiere kommen in Phase 6.8.
 
+**Stand 5.4:** Alle fünf sind gebaut und warten auf die Freigabe des Spielers. `stahlschmiede.ts` (Schmelzturm mit Gichtbrücke, Stahl fließt in vier Formen, Barren rutschen auf den Wagen), `hammerwerk.ts` (Wasserrad hebt zwei Schwanzhämmer, das Wasser läuft in den Gully ab), `plattnerei.ts` (Drahtzug, das Kettenhemd wächst Ring um Ring), `stahllager.ts` (Turm mit Drehkran, Füllstand auf drei Stufen in der Halle), `glockengiesserei.ts` (Bronze läuft in die Form, der Mantel hebt sich, die Glocke rollt in die Halle). Gemeinsame Teile: `stahl.ts`. Alle Abläufe sind Schleifen mit Anfang und Ende.
+
 ### Epoche 6 – Renaissance
 | Gruppe | Gebäude |
 |---|---|
