@@ -34,6 +34,13 @@ Maßstab ist die **Windmühle** (`src/map3d/bau/windmuehle.ts`): „super cool�
   - Das Gebäude selbst bleibt hell. Steine rund und unregelmäßig, keine Würfel. Ring- und große Plätze füllen ihre Fläche.
 - **Einheitlich je Epoche:** gleiche Baustoffe und Bauweise wie die fertigen Gebäude derselben Epoche.
 - **Bewegung:** Flügel, Räder, Rauch, Feuer als Effekt bzw. bewegtes Teil, nie fest im Modell. Nachts warmes Licht.
+- **Arbeitsplätze vormerken (Spieler, 23.12.):** Gilt ab der nächsten Gruppe für jedes Gebäude, in dem im Spiel jemand arbeitet. Menschen kommen erst in Phase 6.9, der Platz für sie entsteht jetzt:
+  - **Ein bis drei Plätze**, der wichtigste zuerst: je Platz Ort, Blickrichtung und was der Arbeiter dort tut (z. B. weben, hämmern, Korb tragen).
+  - **Im Code:** Typ `WorkSpot` in `src/map3d/bau/arbeit.ts` (kommt mit Gruppe 4.7): `at` = Standpunkt `[x, z]`, `y` = Bodenhöhe, falls nicht 0, `face` = Blickrichtung in Radiant (0 = +Z), `job` = was der Arbeiter dort tut (deutsch), `path` = Wegpunkte `[x, z]` vom Rand des Platzes bis vor den Arbeitsplatz; alles in Metern im System des Gebäudes. Die Gebäudedatei exportiert die Liste, eingetragen wird sie als `work` in der Gebäudetabelle (`BauProbeSpec`). Gezeichnet wird davon vorerst nichts.
+  - **Freier Platz:** Richtwert 0,8 m Durchmesser und 2 m Höhe je Arbeitsplatz, ohne Ware, Pflanzen oder bewegte Teile. Dazu ein freier Weg vom Rand des Hofs dorthin, ebenso breit. Mindestens 0,6 m breit und bis 1,7 m hoch frei, das prüft ein Test an der Nahfassung; führt er durch eine Tür, muss sie offen und hoch genug sein.
+  - **Der Ablauf läuft weiter ohne Menschen**, der Arbeiter hilft nur mit. Arbeitet die Maschine ganz von allein (Schmiede, Münzprägung), bringt er Nachschub oder trägt Fertiges weg.
+  - **Bewegte Teile hängen nur an der Zeit `t`**, die der Ablauf übergeben bekommt, nie an einer eigenen Uhr. So kann die Karte ein Gebäude ohne Arbeiter langsamer laufen lassen (6.7).
+  - **Fertige Gebäude** bekommen ihre Liste gesammelt zu Beginn von Phase 6.9; wo es eng ist, werden lose Teile verschoben.
 - **Am Wasser** (Schilfsammler, Fischer, Wasserrad, Mühlen): kein eigenes Wasser im Modell, das über Gras ragt. Die Wasserseite am echten Fluss ausrichten (`src/map3d/grund.ts`), dazu ein Foto von oben.
 - **Lager zeigen ihren Füllstand selbst** (Spieler, 22.12.): Die Ware liegt im Lager und wird mit den Stufen leer, 25, 50, 75, 100 % mehr. Voll = das volle Modell, leer = Haus, Hof und Werkzeug ohne Ware. Keine Kisten davor. In der Urzeit: `parts` (Haus) und `stock` (Ware) in `StoreSpec` aus `lager.ts`, dazu `ownStock: true` beim Gebäude. Der Fußabdruck ist bei jeder Stufe gleich (Test in `tests/bau-detail.test.ts`). Gilt für alle weiteren Lager (Metalllager, Marmorlager, Stahllager …); noch nicht neu gebaute Lager behalten bis dahin die Kisten der Karte (`fillGoods`).
 
@@ -118,6 +125,9 @@ Plätze, Größen und `free` in `src/data/map.ts` bleiben (Ausnahme: Pferch 7 �
 | 4 | Bleihütte | `s_erz_res1` | `bleihuette.ts` | ✅ 0.14.49 |
 | 4 | Münzprägung | `s_mint` | `muenzpraegung.ts` | ✅ 0.14.49 |
 | 4 | Schatzkammer | `s_treasury` | `schatzkammer.ts` | ✅ 0.14.49 |
+| 4 | Wasserrad | `f_wheel1`–`f_wheel4` | `wasserrad.ts` | ✅ 0.14.50 |
+| 4 | Goldwäsche | `r_goldpan` | `goldwaesche.ts` | ✅ 0.14.50 |
+| 4 | Mühle | `s_mill` | `muehle.ts` | ✅ 0.14.50 |
 | 4 | Tempel | `k_temple` | `tempel.ts` | ✅ 0.14.21 |
 | 5 | Windmühle | `s_windmill` | `windmuehle.ts` | ✅ 0.14.15 |
 | 6 | Sternwarte | `k_observatory` | `sternwarte.ts` | ✅ 0.14.16 |
@@ -240,7 +250,7 @@ Leitlinien (Feinheiten entscheidet Claude je Epoche):
 | 4.3 Schmieden ✅ | Schmiede `s_forge`, Kriegsschmiede `k_smithy`, Waffenschmiede `s_weaponsmith`, Zeugschmiede `s_toolsmith`, Werkstatt `k_workshop` |
 | 4.4 Minen ✅ | Eisenmine `r_iron`, Bleimine `r_lead`, Goldmine `r_goldmine`, Marmorbruch `r_marble` |
 | 4.5 Verhüttung und Münzen ✅ | Rennofen `s_bloomery`, Bleihütte `s_erz_res1`, Münzprägung `s_mint`, Schatzkammer `s_treasury` |
-| 4.6 Am Wasser | Wasserrad `f_wheel1`–`f_wheel4` (ein Modell), Goldwäsche `r_goldpan`, Mühle `s_mill` |
+| 4.6 Am Wasser ✅ | Wasserrad `f_wheel1`–`f_wheel4` (ein Modell), Goldwäsche `r_goldpan`, Mühle `s_mill` |
 | 4.7 Nahrung | Bäckerei `s_bakery`, Räucherei `s_smokehouse`, Siederei `s_potash` |
 | 4.8 Stein und Wege | Marmorlager `s_marblestore`, Steinschleiferei `s_polisher`, Wagnerei `s_cartwright`, Wegebau `s_roads` |
 | 4.9 Einzeln | Pyramide `r_pyramid` |
@@ -255,7 +265,7 @@ Leitlinien (Feinheiten entscheidet Claude je Epoche):
 
 **Stand 4.5:** Alle vier sind fertig und vom Spieler freigegeben (23.12., 0.14.49; `rennofen.ts`, `bleihuette.ts`, `muenzpraegung.ts`, `schatzkammer.ts`). Alle Abläufe laufen ohne Menschen und haben Anfang und Ende: Rennofen = rostroter Lehmofen mit Bronzereifen (ein erster Entwurf hatte ein Gesicht, der Spieler wollte es nicht); der heiße Rauch dreht ein Flügelrad, das die Eimerkette mit Erz hebt und zwei Bälge tritt, glühende Schlacke läuft aus dem Abstich in die Pfanne, erkaltet und kippt auf die Halde, dann rollt die Luppe über die Schienen in den Kasten. Bleihütte = weiß-blauer Rundofen, dessen Rauch ein Gang auf Bögen zu einem hohen Schlot führt; silbernes Blei füllt zehn Formen nacheinander, erstarrt, die Platte kippt und die Barren rutschen in den Kasten. Münzprägung = Haus aus gestapelten Riesenmünzen; Wasser aus dem Löwenkopf füllt den Löffel eines Balkens, der ausschüttet und den Prägestempel fallen lässt, flüssiges Gold wird zu Rohlingen, wird geprägt und rollt in die Truhe. Schatzkammer = Marmortresor mit rundem Bronzetor, dessen Schloss eine Wasseruhr öffnet; durch das Gitterdach sieht man den Füllstand (`ownStock`). Gemeinsame Teile: `swarm` in `esse.ts` (viele gleiche bewegte Stücke), `quicksilver` in `fliessen.ts` (flüssiges Blei, das spiegelt statt zu glühen).
 
-**Stand 4.6:** Alle sieben Plätze sind bebaut, Freigabe durch den Spieler steht aus (`wasserrad.ts`, `goldwaesche.ts`, `muehle.ts`; gemeinsame Teile `wasserbau.ts`). Wasserrad = großes Schöpfrad nach Vitruv, ein Modell für alle vier Plätze: Es steht zur Hälfte im echten Fluss und dreht sich mit der Strömung (Richtung und Flussmitte liefert `shoreOf` in `ufer.ts`), seine Kästen kippen oben in einen Trog, das Wasser läuft über Bögen zum Verteilerhaus, durch zwei Löwenköpfe ins Becken und zurück in den Fluss. Das Modell reicht deshalb über seinen Platz hinaus (`fixedScale`, `waterReach` 7,4). Goldwäsche = eigener Bergbach aus dem Fels mit Teich (Loch im Gelände, das neunte von höchstens zwölf) und Durchlass; ein liegendes Löffelrad lässt eine hängende Waschpfanne kreisen, ein Eimer füllt sich, sinkt und kippt die Pfanne in den Goldkasten (19 Sekunden je Durchgang). Mühle = römische Treppenmühle nach Barbegal: Bleileitung, Wasserturm, zwei Räder untereinander, durch die offene Front sieht man Zahnräder, Mühlsteine, Korn und Mehl; daneben ein Backofen. Mehlkasten, Säcke und Körbe sind fest, kein Lagerstand.
+**Stand 4.6:** Alle sechs Plätze sind bebaut und vom Spieler freigegeben (23.12., 0.14.50; `wasserrad.ts`, `goldwaesche.ts`, `muehle.ts`; gemeinsame Teile `wasserbau.ts`). Wasserrad = großes Schöpfrad nach Vitruv, ein Modell für alle vier Plätze: Es steht zur Hälfte im echten Fluss und dreht sich mit der Strömung (Richtung und Flussmitte liefert `shoreOf` in `ufer.ts`), seine Kästen kippen oben in einen Trog, das Wasser läuft über Bögen zum Verteilerhaus, durch zwei Löwenköpfe ins Becken und zurück in den Fluss. Das Modell reicht deshalb über seinen Platz hinaus (`fixedScale`, `waterReach` 7,4). Goldwäsche = eigener Bergbach aus dem Fels mit Teich (Loch im Gelände, das neunte von höchstens zwölf) und Durchlass; ein liegendes Löffelrad lässt eine hängende Waschpfanne kreisen, ein Eimer füllt sich, sinkt und kippt die Pfanne in den Goldkasten (19 Sekunden je Durchgang). Mühle = römische Treppenmühle nach Barbegal: Bleileitung, Wasserturm, zwei Räder untereinander, durch die offene Front sieht man Zahnräder, Mühlsteine, Korn und Mehl; daneben ein Backofen. Mehlkasten, Säcke und Körbe sind fest, kein Lagerstand.
 
 ### Epoche 5 – Mittelalter
 | Gruppe | Gebäude |

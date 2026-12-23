@@ -2154,3 +2154,14 @@ Bisher von Gemini gebaut (Claude hat geprüft), wird ersetzt; Vergleichsbilder `
 5. Siehst du durch das Dach der Schatzkammer, wie voll sie ist, und wächst der Schatz mit deinem Lager?
 6. Geht das Tor der Schatzkammer auf, wenn die Wasseruhr voll ist?
 7. Ruckelt es, wenn du nah an eines der Gebäude heranzoomst?
+
+- **Am Wasser, Eisenzeit ✅ (0.14.50, Gruppe 4.6):** `f_wheel1`–`f_wheel4` (`wasserrad.ts`, ein Modell), `r_goldpan` (`goldwaesche.ts`), `s_mill` (`muehle.ts`), gemeinsame Teile in `wasserbau.ts`, alle in `src/map3d/bau/`. Vom Spieler freigegeben (23.12.). Nah 32k bis 86k, fern 3k bis 8k Dreiecke. Offen: Menschen erst mit Phase 6.9; auf einem echten Handy nicht gemessen; Sim nicht gelaufen, weil nur die Karte geändert wurde.
+
+### Bitte auf dem Handy testen (Am Wasser, ab der Eisenzeit sichtbar)
+1. „Neu (Probe)“: Stehen alle vier Wasserräder richtig im Fluss, und drehen sie sich mit der Strömung?
+2. Läuft das Wasser vom Rad über die Rinne ins Becken und wieder in den Fluss?
+3. Kippt in der Goldwäsche die Pfanne in den Goldkasten, wenn der Eimer voll ist?
+4. Fließt der Bach aus dem Fels in den Teich und vorn durch den Durchlass ab?
+5. Drehen sich in der Mühle beide Räder und die Mahlsteine, und fällt Mehl in die Kästen?
+6. Ist die Mühle sofort von der Windmühle zu unterscheiden?
+7. Ruckelt es, wenn du nah an eines der Gebäude heranzoomst?
