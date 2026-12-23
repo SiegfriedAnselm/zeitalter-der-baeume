@@ -12,6 +12,17 @@ export interface ChangelogEntry {
 
 export const changelog: ChangelogEntry[] = [
   {
+    version: '0.14.52',
+    date: '23.12.2026',
+    title: 'Marmor, Räder und Straßen',
+    points: [
+      'Neu gebaut sind Marmorlager, Steinschleiferei, Wagnerei und Wegebau der Eisenzeit.',
+      'Im Marmorlager siehst du in fünf Fächern, wie viel Marmor du hast, und eine große Waage hebt die Blöcke. In der Steinschleiferei dreht das Wasserrad raue Säulen, bis sie bunt glänzen.',
+      'In der Wagnerei legt ein Kran den glühenden Eisenreifen auf das Holzrad, dann zischt es im Wasser. Im Wegebau stampft ein Pochwerk Schlacke zu Schotter, davor liegt ein Stück Römerstraße.',
+      'Du siehst alles ab der Eisenzeit, wenn in den Einstellungen „Gebäude auf der Karte“ auf „Neu (Probe)“ steht. Dein Spielstand bleibt erhalten.',
+    ],
+  },
+  {
     version: '0.14.51',
     date: '23.12.2026',
     title: 'Brot, Rauch und Pottasche',
