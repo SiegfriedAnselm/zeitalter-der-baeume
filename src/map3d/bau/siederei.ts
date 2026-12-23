@@ -190,7 +190,7 @@ const S: AntikYard = {
     {
       name: 'pfanne', at: LIP,
       build: (_t, a) => {
-        const { b, m } = a, iron = new THREE.Color(0x565c62), soot = new THREE.Color(0x33302f), rs = [0.02, 0.2, 0.38, 0.54, 0.67, PR];
+        const { b, m } = a, iron = new THREE.Color(0x565c62), soot = new THREE.Color(0x33302f), rs = [0.001, 0.2, 0.38, 0.54, 0.67, PR];
         const at = (i: number, dy: number, dr = 0): [number, number] => [rs[i] + dr, bowl(rs[i]) + dy];
         b.within(frame(v3(0, 0, -PR)), () => {
           b.lathe(m.bronze, [...rs.map((_, i) => at(i, -0.035, 0.01)), [PR + 0.05, -0.01], [PR + 0.05, 0.025], [PR, 0.025], ...rs.map((_, i) => at(rs.length - 1 - i, 0))] as Array<[number, number]>, b.far ? 14 : 44, (_q, k) => (k < 6 ? soot : iron).clone());
