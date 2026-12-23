@@ -167,8 +167,8 @@ function buildWares(t: UrzeitBuilder, a: Antik) {
   b.within(frame(v3(2.78, 0, -1.75), 0.1), () => { for (const [i, [x, y]] of ([[-0.28, 0], [0.28, 0], [0.02, 0.5]] as const).entries()) b.within(frame(v3(x, y, (hash01(i) - 0.5) * 0.12), (hash01(i + 5) - 0.5) * 0.12), () => b.slab(m.marble, -0.25, 0.25, 0, 0.49, -0.55, 0.55, shade([0xa85a4c, 0x7d9a80, 0xc7a463][i], i, 0.05), { bev: 0.05, under: true })); });
   // Bodenrosette aus bunten Steinen
   b.within(frame(v3(0.62, 0, 3.02)), () => {
-    const y = 0.06, n = 8; b.lathe(m.marble, [[0.62, -0.04], [0.62, y - 0.012], [0.6, y], [0.001, y]], 32, () => new THREE.Color(INLAY.white));
-    for (let i = 0; i < n * 2; i++) { const q = (i / (n * 2)) * TAU, w = TAU / (n * 4), r = i % 2 ? 0.34 : 0.55, c = new THREE.Color(i % 2 ? INLAY.gold : [INLAY.red, INLAY.green, INLAY.red, INLAY.blue][(i / 2) % 4]); b.quad(m.marble, v3(0, y + 0.004, 0), pol(q - w, r * 0.45, y + 0.004), pol(q, r, y + 0.004), pol(q + w, r * 0.45, y + 0.004), c); }
+    const y = 0.06, n = 8; b.lathe(m.marble, [[0.62, -0.04], [0.62, y - 0.012], [0.6, y], [0.001, y]], 32, () => new THREE.Color(0x4f6076));
+    for (let i = 0; i < n * 2; i++) { const q = (i / (n * 2)) * TAU, w = TAU / (n * 4), r = i % 2 ? 0.34 : 0.55, c = new THREE.Color(i % 2 ? INLAY.gold : [INLAY.red, INLAY.green, INLAY.red, INLAY.white][(i / 2) % 4]); b.quad(m.marble, v3(0, y + 0.004, 0), pol(q - w, r * 0.45, y + 0.004), pol(q, r, y + 0.004), pol(q + w, r * 0.45, y + 0.004), c); }
   });
   lampStand(b, m, LAMP, 1.05);
   if (!b.far) b.within(frame(v3(CX, 2.56, AX.z + 0.062)), () => letters(t, 'ΣΤΙΛΒΩ', 0.1, (x, y) => v3(x, y - 0.05, 0), () => v3(0, 0, 1), IVORY, { gap: 0.3 }));
