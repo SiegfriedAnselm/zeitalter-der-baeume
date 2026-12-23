@@ -200,7 +200,7 @@ const spec = (kit: BauKit): AntikYard => ({
     // Kletterrose am Giebel, Sättel auf dem Geländer, Eimer an den Boxen
     b.within(frame(v3(S.x0 - 0.02, 0, -3.1), -Math.PI / 2), () => climber(h, 2.3, 4.6, 1500, 260, 0xe05a72)); b.within(frame(v3(S.x1 + 0.02, 0, -4.9), Math.PI / 2), () => climber(h, 1.7, 3.6, 900, 270));
     for (const [i, k] of [2.95, 3.5].entries()) { const p = pol(k, PEN_R, 1.31).add(PEN); saddle(h, frame(p, k), i ? 0x7a3c26 : 0xa85a2e, 280 + i); }
-    for (const [i, [x, z]] of ([[-1.95, -1.15], [-4.25, -1.5], [3.1, 5.0], [6.95, 4.1]] as const).entries()) bucket(h, v3(x, 0.04, z), 290 + i, i % 2 ? 0xe2cc7c : WATER);
+    for (const [i, [x, z]] of ([[-1.95, -1.15], [-4.25, -1.5], [3.1, 5.0], [7.75, 4.35]] as const).entries()) bucket(h, v3(x, 0.04, z), 290 + i, i % 2 ? 0xe2cc7c : WATER);
     sack(b, M.m.parts, v3(2.55, 0, -1.05), 0.72, 251); sack(b, M.m.parts, v3(3.0, 0, -1.35), 0.68, 252);
     dressYard(t, R, rim, 46, 60, (x, z) => Math.hypot(x, z) < R - 0.4 && Math.abs(x) > 1.8 && z > 0 && Math.hypot(x - PEN.x, z - PEN.z) > PEN_R + 0.4 && !(x > 2.4 && z > 0.3 && z < 7.3));
   },
@@ -211,8 +211,8 @@ export const gestuetModel = (kit: BauKit, far = false): THREE.Group => antikMode
 /** Vorgemerkte Arbeitsplätze (Phase 6.9). */
 export const GESTUET_WORK: WorkSpot[] = [
   { at: [1.9, 1.3], face: -1.6, job: 'hängt die Heubündel an den Aufzug', path: [[2.0, 7.9], [2.0, 4.0], [1.9, 1.3]] },
-  { at: [5.4, 3.95], face: Math.PI, job: 'beschlägt Hufe am Amboss', path: [[7.6, 4.0], [5.4, 3.95]] },
-  { at: [-4.2, 3.9], face: 0.9, job: 'führt ein Pferd an der Longe', path: [[0, 8.2], [0, 4.6], [-2.2, 4.4], [-4.2, 3.9]] },
+  { at: [5.4, 3.95], face: Math.PI, job: 'beschlägt Hufe am Amboss', path: [[7.1, 5.8], [7.0, 4.6], [6.85, 3.95], [5.4, 3.95]] },
+  { at: [-3.6, 2.9], face: -1.9, job: 'führt ein Pferd an der Longe', path: [[0, 8.2], [0, 4.6], [-2.2, 4.5], [-2.95, 3.75], [-3.6, 2.9]] },
 ];
 
 /** Gestüt fürs Spiel: Seile des Aufzugs, Wasser der Tränke, Glut, Rauch und Dampf kommen als Effekte dazu. */

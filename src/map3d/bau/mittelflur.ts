@@ -80,10 +80,10 @@ export const MITTEL_FILL: Record<MittelKind, Fill> = {
     crop(t, [-w / 2, S[2].z0 - 0.5, w / 2, d / 2], S[2].inside, { h: 0.6, density: 40, stem: GREEN, ear: GREEN, seed: 222000, ears: false, row: 0.28, striped: true });
     corners(t, w, d, 2290);
   },
-  // Brache: Klee und Blumen erholen den Boden, links hat der Räderpflug schon begonnen
+  // Brache: Klee und Blumen erholen den Boden, der Räderpflug hat schon mehr als die Hälfte umgebrochen
   fallow(h, w, d) {
-    const { t } = h, all = field(w, d, 2301), cut = -w * 0.12, done = (x: number, z: number) => Math.min(all(x, z), cut - x + Math.sin(z * 0.4) * 0.3), rest = (x: number, z: number) => Math.min(all(x, z), x - cut - 0.2 - Math.sin(z * 0.4) * 0.3);
-    soil(t, w, d, done, 0x9a7a50);
+    const { t } = h, all = field(w, d, 2301), cut = w * 0.27, done = (x: number, z: number) => Math.min(all(x, z), cut - x + Math.sin(z * 0.4) * 0.3), rest = (x: number, z: number) => Math.min(all(x, z), x - cut - 0.2 - Math.sin(z * 0.4) * 0.3);
+    soil(t, w, d, done, 0x9a7a50); soil(t, w, d, rest, 0x8e9248);
     furrows(t, [-w / 2, -d / 2, cut + 0.4, d / 2], done, 0.62, 0.17, 2302, 0x9c7048);
     cover(h, w, -d / 2, d / 2, rest, CLOVER, [0xf6e8f0, 0xd67ab0, 0xf4d24a, 0xe8583a], 17000, 0.17, 231000);
     wheelPlough(h, v3(cut + 0.2, 0.05, d * 0.12), Math.PI / 2, 2303);

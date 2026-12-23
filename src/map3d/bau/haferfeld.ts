@@ -12,7 +12,7 @@ import { cycle, ribbon, streamMaterial, track, wayLength } from './fliessen';
 import { sheaf } from './lager';
 import { hash01, type BauKit } from './kit';
 import { blowWind, crop, furrows, still, stook, WATER } from './landbau';
-import { bucket, climber, dungHeap, harrow, hayWagon, kerbs, lane, plankDoor, wagonWheel, WAGON, wheelPlough, WHEELS, type Hof } from './landgut';
+import { bucket, climber, dungHeap, harrow, hayWagon, kerbs, lane, plankDoor, torchFlame, torchPost, wagonWheel, WAGON, wheelPlough, WHEELS, type Hof } from './landgut';
 import { OAT, OAT_EAR } from './mittelflur';
 import { BEAM, coneRoof, cornice, drum, gableRoof, joists, mittel, OAK, OAK_DARK, OAK_LIGHT, onFace, pyramidRoof, QUOIN, quoins, SHINGLE, timberGable, timberWall, wall, type Box } from './mittelalter';
 import { frame, pick, pol, range, shade, soft, TAU, v3, WHITE, type V } from './teile';
@@ -25,6 +25,7 @@ const { lerp } = THREE.MathUtils;
 const R = 9.9;
 const BARN: Box = { x0: 3.4, x1: 7.9, z0: -5.3, z1: 0.5 }, STONE = 1.0, EAVE = 3.3, RISE = 3.2, DOOR = 4.9;
 const LANE = { x0: 4.05, x1: 5.75, z1: 8.05 };
+const TORCHES = [v3(LANE.x0 - 0.35, 0, 2.7), v3(LANE.x1 + 0.35, 0, 2.7)];
 const DOVE = v3(7.35, 0, 4.3), DOVE_R = 0.95, DOVE_H = 3.5;
 const RICK = v3(-5.5, 0, 6.0), RICK_H = 1.25;
 const PIVOT = v3(1.0, 2.72, 5.35), ARM = 2.55, ROD = 2.0, WELL = v3(PIVOT.x - 2.5, 0, PIVOT.z), WELL_R = 0.78, TURN = -0.78;
@@ -112,7 +113,7 @@ function buildRick({ M, t }: Hof) {
     // Garben Lage für Lage, die Halmenden nach außen: jede Lage wölbt sich ein wenig vor
     const layers = b.far ? [[r - 0.05, 0.29], [r + 0.03, 1.0], [r * 0.98, 1.95], [r * 0.7, 2.5], [0.05, 2.9]] : [...range(0, 1, 7).slice(0, 7).flatMap((k) => { const y = 0.29 + k * 1.75; return [[r - 0.07, y], [r + 0.03, y + 0.07], [r + 0.03, y + 0.18], [r - 0.07, y + 0.25]]; }), [r * 0.72, 2.45], [r * 0.4, 2.75], [0.02, 2.95]];
     b.lathe(t.m.straw, layers as [number, number][], b.far ? 9 : 34, (q, k) => shade([0xeccb72, 0xdfb95e, 0xf4d98a][(Math.floor(q * 2.7) + k) % 3], Math.floor(q * 5.4) + k * 7, 0.08));
-    if (!b.far) for (let i = 0; i < 2600; i++) { const s = 180 + i * 5, q = hash01(s) * TAU, y = 0.33 + hash01(s + 1) * 2.0, n = pol(q, 1, 0), at = y < 2.05 ? r - 0.02 : lerp(r, r * 0.72, (y - 2.05) / 0.4); t.blade(t.m.straw, pol(q, at, y), n.add(v3((hash01(s + 2) - 0.5) * 0.8, (hash01(s + 3) - 0.62) * 0.9, (hash01(s + 4) - 0.5) * 0.8)).normalize(), 0.13 + hash01(s) * 0.1, 0.02, v3(0, 1, 0), shade(OAT_EAR[i % 4], s, 0.12), 0.8, 1.15); }
+    if (!b.far) for (let i = 0; i < 3400; i++) { const s = 180 + i * 5, q = hash01(s) * TAU, y = 0.33 + hash01(s + 1) * 2.5, n = pol(q, 1, 0), at = y < 2.05 ? r - 0.02 : y < 2.45 ? lerp(r, r * 0.72, (y - 2.05) / 0.4) : lerp(r * 0.72, r * 0.35, (y - 2.45) / 0.38); t.blade(t.m.straw, pol(q, at, y), n.add(v3((hash01(s + 2) - 0.5) * 0.8, (hash01(s + 3) - 0.62) * 0.9, (hash01(s + 4) - 0.5) * 0.8)).normalize(), 0.13 + hash01(s) * 0.1, 0.02, v3(0, 1, 0), shade(OAT_EAR[i % 4], s, 0.12), 0.8, 1.15); }
     b.within(frame(v3(0, H, 0)), () => { for (const s of [-1, 1]) { b.block(m.wood, 0, 0, s * RICK_H, RICK_H * 2 + 0.5, 0.14, 0.14, shade(OAK, 175 + s), 'x', 0.1); b.block(m.wood, s * RICK_H, 0.02, 0, 0.14, 0.14, RICK_H * 2 + 0.5, shade(OAK, 177 + s), 'z', 0.1); } b.within(frame(v3(0, 0.05, 0)), () => pyramidRoof(M, RICK_H + 0.3, 1.15, 178, { tones: SHINGLE, mat: m.wood, w: 0.2, e: 0.28 })); });
   });
 }
@@ -151,6 +152,7 @@ function buildWell(h: Hof) {
 const EIMER = TIP0.clone().add(v3(0, EARS - BAIL - ROD, 0)); // kippt um die Ösen, der Henkel bleibt an der Stange
 const spec = (kit: BauKit): AntikYard => ({
   key: 'haferfeld', distance: 78,
+  fires: TORCHES.map(torchFlame),
   moving: [
     { name: 'baum', at: PIVOT, build: (_t, a) => { const { b, m } = mittel(kit, a); b.beam(m.wood, v3(1.75, -0.02, 0), v3(-ARM - 0.12, 0.02, 0), 0.17, 0.17, shade(OAK_LIGHT, 300), { bevel: 0.22, w1: 0.09, h1: 0.09 }); b.blob(m.stone, v3(1.62, -0.24, 0), 0.32, 0.27, 0.29, pick(QUOIN, 301), 3, 0.8, 0.07, b.far ? 7 : 14, b.far ? 4 : 9); }, move: (o, t) => { const s = swing(t); o.rotation.set(0, s.yaw, -s.lift); } },
     { name: 'stange', at: TIP0.clone(), build: (_t, a) => { const { b, m } = mittel(kit, a); b.beam(m.wood, v3(0, 0.03, 0), v3(0, -ROD + 0.02, 0), 0.05, 0.05, shade(OAK, 303), { bevel: 0.25 }); b.tube(m.iron, range(-1.57, 1.57, b.far ? 4 : 12).map((q) => v3(0, EARS - BAIL - ROD + (Math.cos(q) * 0.17) / BUCKET, (Math.sin(q) * 0.168) / BUCKET)), [0.016], new THREE.Color(0x4a4a50), 6); }, move: (o, t) => { o.position.copy(tipOf(t)).sub(TIP0); } },
@@ -167,6 +169,7 @@ const spec = (kit: BauKit): AntikYard => ({
     kerbs(h, LANE.x0 - 0.1, LANE.x1 + 0.1, BARN.z1 + 0.3, LANE.z1 + 0.06, 0.19, 321, 'lrf');
     buildField(h); buildBarn(h); buildDovecote(h); buildRick(h); buildWell(h);
     wheelPlough(h, v3(-1.0, 0.02, 8.1), -Math.PI / 2, 330); harrow(h, frame(v3(1.75, 0.02, 7.6), 0.3), 335);
+    TORCHES.forEach((p, i) => torchPost(h, p, 380 + i));
     dungHeap(h, v3(8.25, 0, 1.75), 0.85, 0.75, 340);
     // Leiterwagen mit Hafergarben, bereit für die Scheune
     b.within(frame(v3(2.05, 0, 1.0), 0.25), () => { hayWagon(h, 350, 0.9); WHEELS.forEach((w, i) => b.within(frame(w, 0, i * 0.4), () => wagonWheel(h, 0))); for (let i = 0; i < (t.hi ? 9 : 5); i++) b.within(frame(v3(-0.36 + (i % 3) * 0.36, WAGON.bed + 0.18 + Math.floor(i / 3) * 0.28, -0.75 - (i % 2) * 0.1), 0, Math.PI / 2), () => sheaf(t, 1.6, 0.19, 360 + i * 9, { gold: true, plume: true, blades: 22, ties: [0.4] })); });

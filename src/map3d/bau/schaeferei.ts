@@ -13,7 +13,7 @@ import { cycle, poolMaterial, ribbon, sheet, streamMaterial, track, waterMateria
 import { hurdle } from './jungstein';
 import { hash01, type BauKit } from './kit';
 import { hayRack, WATER } from './landbau';
-import { bucket, channelBed, climber, juniper, lane, plankDoor, reedRoof, shepherdCart, stoneTrough, type Hof } from './landgut';
+import { bucket, channelBed, climber, juniper, lane, plankDoor, reedRoof, shepherdCart, stoneTrough, torchFlame, torchPost, type Hof } from './landgut';
 import { BEAM, casement, IRONWORK, joists, gableRoof, mittel, OAK, OAK_DARK, OAK_LIGHT, onFace, QUOIN, quoins, timberGable, timberWall, wall, type Box } from './mittelalter';
 import { woolSack } from './scheune';
 import { frame, GREEN, pick, pol, range, shade, TAU, v3 } from './teile';
@@ -31,6 +31,7 @@ const FOLD = v3(-4.9, 0, 3.2), FOLD_R = 2.7, FOLD_GATE = 1.35;
 const POOL: Box = { x0: 1.0, x1: 5.9, z0: 2.5, z1: 5.3 }, RIM = 0.62, HIGH = 0.5, LOW = 0.16, WT = 0.26;
 const GATE_Z = 3.9, DITCH = [v3(6.15, 0.1, GATE_Z), v3(7.1, 0.08, GATE_Z - 0.1), v3(7.75, 0.06, GATE_Z - 0.5)];
 const PILLAR = v3(1.75, 0, 2.02);
+const TORCH = v3(0.62, 0, 1.0);
 const LINE = { z: 0.75, x0: 2.55, x1: 7.35, y: 2.15 };
 
 // ── Ablauf der Schwemme ─────────────────────────────
@@ -122,6 +123,7 @@ function buildShearing(h: Hof) {
 
 const spec = (kit: BauKit): AntikYard => ({
   key: 'schaeferei', distance: 78,
+  fires: [torchFlame(TORCH)],
   moving: [
     { name: 'schieber', at: v3(POOL.x1 - WT / 2, 0.1, GATE_Z), build: (_t, a) => { const { b, m } = mittel(kit, a); b.block(m.wood, 0, 0.29, 0, 0.07, 0.58, 0.68, shade(OAK_LIGHT, 400), 'y', 0.05); b.block(m.wood, 0, 0.95, 0, 0.07, 0.8, 0.12, shade(OAK, 401), 'y', 0.1); b.block(m.wood, 0, 1.3, 0, 0.09, 0.08, 0.4, shade(OAK, 402), 'z', 0.15); }, move: (o, t) => { o.position.y = slider(t) * 0.52; } },
   ],
@@ -131,6 +133,7 @@ const spec = (kit: BauKit): AntikYard => ({
     const bare = (x: number, z: number) => Math.max(lane(x, z, [[-0.7, 8.8], [-0.7, 3.4], [-1.6, -1.2]], 0.95), lane(x, z, [[-5.6, -1.2], [6.6, -0.25]], 0.75), lane(x, z, [[g.x - 0.4, g.z], [-0.7, 3.7], [0.4, 3.9]], 0.75), fold(x, z) < FOLD_R + 0.2 ? 0.75 : 0, x > POOL.x0 - 0.8 && x < POOL.x1 + 0.4 && z > POOL.z0 - 0.8 && z < POOL.z1 + 0.6 ? 1 : 0, worn(x, z, 1.6, -0.8, 1.6, 0.9), lane(x, z, [[6, GATE_Z], [7.7, GATE_Z - 0.4]], 0.75));
     pasture(t, R, rim, bare, 8600, 1);
     buildBarn(h); buildHouse(h); buildPool(h); buildShearing(h);
+    torchPost(h, TORCH, 570);
     // Hürdenpferch mit Raufe und Trog
     const gap = 0.62;
     hurdle(a.x, (k) => pol(FOLD_GATE + gap / 2 + k * (TAU - gap), FOLD_R, 0).add(FOLD), (TAU - gap) * FOLD_R, 1.05, 500);
@@ -148,9 +151,9 @@ export const schaefereiModel = (kit: BauKit, far = false): THREE.Group => antikM
 
 /** Vorgemerkte Arbeitsplätze (Phase 6.9). */
 export const SCHAEFEREI_WORK: WorkSpot[] = [
-  { at: [1.5, -0.1], face: Math.PI, job: 'schert ein Schaf am Schurtisch', path: [[-0.7, 8.2], [-0.7, 3.5], [-0.4, 0.4], [1.5, -0.1]] },
-  { at: [3.4, 6.35], face: Math.PI, job: 'wäscht die Schafe in der Schwemme', path: [[-0.7, 8.2], [0.2, 6.6], [3.4, 6.35]] },
-  { at: [-1.4, 2.4], face: -1.2, job: 'lässt die Herde aus dem Pferch', path: [[-0.7, 8.2], [-0.7, 3.0], [-1.4, 2.4]] },
+  { at: [1.5, -0.1], face: Math.PI, job: 'schert ein Schaf am Schurtisch', path: [[0.05, 8.15], [0.1, 5.8], [-0.4, 3.5], [-0.4, 0.4], [1.5, -0.1]] },
+  { at: [3.4, 6.35], face: Math.PI, job: 'wäscht die Schafe in der Schwemme', path: [[0.05, 8.15], [0.4, 6.7], [3.4, 6.35]] },
+  { at: [-1.4, 2.4], face: -1.2, job: 'lässt die Herde aus dem Pferch', path: [[0.05, 8.15], [0.1, 5.8], [-0.4, 3.5], [-0.7, 2.7], [-1.4, 2.4]] },
 ];
 
 /** Schäferei fürs Spiel: Wasser der Schwemme, wehende Wolltücher und Rauch kommen als Effekte dazu. */

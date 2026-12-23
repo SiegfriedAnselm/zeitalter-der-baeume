@@ -5,7 +5,7 @@ import type { Antik } from './antikhof';
 import { STRAW as THATCH, ridgeRoll, thatch, type Ctx } from './jungstein';
 import { hash01 } from './kit';
 import { litter, still, WATER } from './landbau';
-import { BEAM, gableRoof, IRONWORK, OAK, OAK_DARK, OAK_LIGHT, onFace, QUOIN, SHINGLE, tiles, timberGable, timberWall, wall, type Box, type Mittel } from './mittelalter';
+import { cresset, BEAM, gableRoof, IRONWORK, OAK, OAK_DARK, OAK_LIGHT, onFace, QUOIN, SHINGLE, tiles, timberGable, timberWall, wall, type Box, type Mittel } from './mittelalter';
 import { frame, GREEN, pick, pol, range, RED, shade, soft, TAU, v3, wheel, WHITE, type V } from './teile';
 import type { UrzeitBuilder } from './urzeit';
 
@@ -109,6 +109,12 @@ export function plankDoor({ M }: Hof, x0: number, x1: number, h: number, color: 
   for (let i = 0; i < n; i++) b.slab(m.wood, x0 + i * w + 0.004, x0 + (i + 1) * w - 0.004, 0, h, -0.03, 0.03, shade(color, seed + i, 0.1), { bev: 0, tile: 0.9, under: true });
   if (!b.far) for (const f of [-1, 1]) for (const y of [0.16, 0.84]) b.block(m.wood, (x0 + x1) / 2, y * h, f * 0.045, x1 - x0 - 0.05, 0.12, 0.03, new THREE.Color(WHITE), 'x', 0);
 }
+/** Pfosten mit Feuerkorb (Korb nach +Z), beleuchtet den Hof bei Nacht; die Flamme dazu: `torchFlame(at)`. */
+export function torchPost({ M }: Hof, at: V, seed: number) {
+  const { b, m } = M;
+  b.within(frame(at), () => { b.block(m.wood, 0, 1.12, 0, 0.16, 2.24, 0.16, shade(OAK_DARK, seed), 'y', 0.14); b.within(frame(v3(0, 2.0, 0.06)), () => cresset(M)); });
+}
+export const torchFlame = (at: V) => ({ at: at.clone().add(v3(0, 2.12, 0.48)), r: 0.1, h: 0.4, light: 4 });
 /** Steinerner Boden einer Rinne unter dem Wasser, damit sie auch leer fertig aussieht. */
 export function channelBed({ M }: Hof, path: V[], w: number, seed: number) {
   const { b, m } = M;
@@ -209,7 +215,7 @@ export function climber({ t }: Hof, w: number, h: number, n: number, seed: numbe
   const { m, hi } = t, TONES = [0x6f9a40, 0x5a8638, 0x86ad50, 0x4e7834], reach = (x: number) => h * (0.55 + 0.45 * soft(x * 1.6 + 20, 5, seed)) * (1 - Math.pow(Math.abs(x) / (w * 0.62), 3));
   if (hi) for (let i = 0; i < 5; i++) { const x = ((i - 2) / 5) * w * 0.8; t.tube(m.wood, range(0, 1, 9).map((k) => v3(x * Math.pow(k, 0.7) + 0.07 * Math.sin(k * 9 + i), k * reach(x) * 0.9, 0.03)), (k) => 0.03 * (1.05 - k), v3(0, 0, 1), shade(0x8a6a48, seed + i), { sides: 5 }); }
   for (let i = 0; i < (hi ? n : n / 16); i++) {
-    const s = seed + i * 6, x = (hash01(s) - 0.5) * w, y = Math.pow(hash01(s + 1), 0.8) * Math.max(0.1, reach(x)), d = v3((hash01(s + 2) - 0.5) * 1.3, -0.6 + hash01(s + 3) * 0.5, 0.35).normalize(), p = v3(x, y, 0.05 + hash01(s + 4) * 0.09);
+    const s = seed + i * 6, x = (hash01(s) - 0.5) * w, y = (hi ? 0 : 0.35) + Math.pow(hash01(s + 1), 0.8) * Math.max(0.1, reach(x) - (hi ? 0 : 0.35)), d = v3((hash01(s + 2) - 0.5) * 1.3, -0.6 + hash01(s + 3) * 0.5, 0.35).normalize(), p = v3(x, y, 0.05 + hash01(s + 4) * 0.09);
     if (bloom !== undefined && i % 9 === 0) { t.b.blob(m.plant, p.clone().setZ(0.15), hi ? 0.055 : 0.11, hi ? 0.05 : 0.1, 0.04, shade(bloom, s, 0.12), i, 0.85, 0.15, hi ? 7 : 5, hi ? 4 : 3); continue; }
     t.blade(m.plant, p, d, hi ? 0.15 : 0.5, hi ? 0.1 : 0.42, v3(0, 0.35, 1), shade(TONES[i % 4], s, 0.14), 0.8, 1.12);
   }
