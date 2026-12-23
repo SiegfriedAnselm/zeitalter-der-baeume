@@ -305,7 +305,7 @@ interface Bell { x: number; z: number; r: number; from: number; pace: number }
 const BELLS: Bell[] = [{ x: -TW.x, z: TW.z, r: 0.82, from: 0, pace: 2.5 }, { x: TW.x - 0.58, z: TW.z, r: 0.45, from: 2.5, pace: 3.3 }, { x: TW.x + 0.58, z: TW.z, r: 0.45, from: 4, pace: 3.55 }];
 const RING = 44;
 const swing = (q: Bell, t: number) => { const c = cycle(t, RING, 6) - q.from; return c < 0 || c > 22 ? 0 : 0.6 * smoothstep(c, 0, 4) * (1 - smoothstep(c, 12, 22)) * Math.sin(c * q.pace); };
-function buildBell({ b, m }: Gotik, r: number) {
+export function buildBell({ b, m }: Gotik, r: number) {
   const c = new THREE.Color(0xe0a850), P: P2[] = [[0.001, -0.18], [0.34, -0.2], [0.5, -0.3], [0.56, -0.6], [0.62, -1.1], [0.76, -1.45], [0.98, -1.68], [1.0, -1.76], [0.9, -1.76], [0.56, -1.2], [0.001, -0.5]];
   b.lathe(m.bronze, P.map(([x, y]): P2 => [x * r, y * r]), 28, (_a, k) => (k === 5 || k === 7 ? c.clone().multiplyScalar(1.12) : c));
   if (!b.far) for (const y of [-0.62, -1.4]) b.lathe(m.bronze, [[(y < -1 ? 0.73 : 0.565) * r, (y + 0.03) * r], [(y < -1 ? 0.79 : 0.6) * r, y * r], [(y < -1 ? 0.77 : 0.57) * r, (y - 0.04) * r]], 28, () => c);
