@@ -2225,3 +2225,13 @@ Bisher von Gemini gebaut (Claude hat geprüft), wird ersetzt; Vergleichsbilder `
 4. Liegen die neuen Felder und Koppeln sauber im Gras, ohne Bäume darauf?
 5. Leuchten nachts Fenster und Feuerkörbe?
 6. Ruckelt es, wenn du nah heranzoomst?
+
+- **Stahl im Mittelalter ✅ (0.14.57, Gruppe 5.4):** Stahlschmiede `s_steelworks`, Hammerwerk `s_hammer`, Plattnerei `s_plater`, Stahllager `s_steelstore`, Glockengießerei `s_bellfoundry` (gemeinsame Teile in `stahl.ts`). Vom Spieler freigegeben (23.12.); auf seinen Wunsch hat das Stahllager statt des schwarzen Lochs einen echten Keller mit Stahl. Löcher im Gelände: 11 von höchstens 12. Je Gebäude zwei bis drei Arbeitsplätze vorgemerkt. Offen: Menschen erst mit Phase 6.9; auf einem echten Handy nicht gemessen; Sim nicht gelaufen, weil nur die Karte geändert wurde.
+
+### Bitte auf dem Handy testen (Stahl, ab dem Mittelalter sichtbar)
+1. „Neu (Probe)“: Fließt der Stahl in der Stahlschmiede in alle vier Formen?
+2. Läuft das Wasser am Hammerwerk über das Rad und wieder ab?
+3. Hebt der Kran am Stahllager die Bündel in den Keller, ohne dass dort etwas flackert?
+4. Ändert sich im Stahllager die Menge Stahl mit deinem Vorrat?
+5. Kommt in der Glockengießerei die goldene Glocke heraus?
+6. Ruckelt es, wenn du nah heranzoomst?
