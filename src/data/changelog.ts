@@ -12,6 +12,17 @@ export interface ChangelogEntry {
 
 export const changelog: ChangelogEntry[] = [
   {
+    version: '0.14.61',
+    date: '23.12.2026',
+    title: 'Tuch und Farben im Mittelalter',
+    points: [
+      'In der neuen Walkmühle hebt das Wasserrad zwei schwere Hämmer, die das Tuch im Trog weich und dicht schlagen. Danach wird es aufgerollt.',
+      'In der Färberei taucht helles Tuch in drei Bottiche und kommt blau, rot oder gelb wieder heraus.',
+      'Im Färbergarten wachsen die Farbpflanzen in bunten Beeten. Ein Mühlstein zerdrückt den Waid zu Brei, der im Karren in den Schuppen fährt.',
+      'Du siehst alles ab dem Mittelalter, wenn in den Einstellungen „Gebäude auf der Karte“ auf „Neu (Probe)“ steht. Dein Spielstand bleibt erhalten.',
+    ],
+  },
+  {
     version: '0.14.60',
     date: '23.12.2026',
     title: 'Ein Palazzo um den Ahnenbaum',

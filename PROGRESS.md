@@ -2263,3 +2263,13 @@ Bisher von Gemini gebaut (Claude hat geprüft), wird ersetzt; Vergleichsbilder `
 4. Kippt in der Pechsiederei der Kessel und füllt die Fässer?
 5. Leuchten nachts Fenster und Feuer?
 6. Ruckelt es, wenn du nah heranzoomst?
+
+- **Stoffe im Mittelalter ✅ (0.14.61, Gruppe 5.7):** Walkmühle `s_fulling`, Färberei `s_dyeworks`, Färbergarten `r_dyegarden` (gemeinsame Teile in `tuch.ts`). Vom Spieler freigegeben (23.12., „passt“). Arbeitsplätze vorgemerkt. Offen: Zugtier am Mühlstein erst mit Phase 6.8; ältere Gebäude haben noch schwarze Gullys und dünne Wasserstrahlen; auf einem echten Handy nicht gemessen; Sim nicht gelaufen, weil nur die Karte geändert wurde.
+
+### Bitte auf dem Handy testen (Stoffe, ab dem Mittelalter sichtbar)
+1. „Neu (Probe)“: Heben sich in der Walkmühle die Hämmer im Takt des Wasserrads?
+2. Gehen die Schiebetüren auf, bevor neues Tuch kommt, und danach wieder zu?
+3. Kommt das Tuch in der Färberei farbig aus den Bottichen?
+4. Öffnen sich die Klappen für die Farbpflanzen, ohne dass etwas flackert?
+5. Rollt im Färbergarten der Mühlstein, und fährt der Karren in den Schuppen?
+6. Ruckelt es, wenn du nah heranzoomst?

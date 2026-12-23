@@ -52,6 +52,7 @@ export type BauBuildingId =
   | 'sandgrube'
   | 'kalkofen'
   | 'moertelmischer'
+  | 'walkmuehle' | 'faerberei' | 'faerbergarten'
   | 'steinschleiferei'
   | 'wagnerei'
   | 'wegebau'
