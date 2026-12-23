@@ -12,6 +12,18 @@ export interface ChangelogEntry {
 
 export const changelog: ChangelogEntry[] = [
   {
+    version: '0.14.56',
+    date: '23.12.2026',
+    title: 'Landleben im Mittelalter',
+    points: [
+      'Neu gebaut ist das Gestüt: Der Heuwagen rollt aus dem Tor, und ein Aufzug hebt die Bündel auf den Dachboden.',
+      'In der Schäferei läuft das Waschbecken für die Schafe durch einen Schieber leer und füllt sich wieder.',
+      'Am Haferfeld schöpft ein Schwingbrunnen Wasser, das durch eine Rinne ins Feld läuft. Daneben stehen Scheune und Taubenturm.',
+      'Das Land wächst weiter: elf neue Äcker, Weiden und Koppeln, drei Äcker liegen schon außerhalb der äußersten Mauer. Die Tiere kommen später.',
+      'Du siehst alles ab dem Mittelalter, wenn in den Einstellungen „Gebäude auf der Karte“ auf „Neu (Probe)“ steht. Dein Spielstand bleibt erhalten.',
+    ],
+  },
+  {
     version: '0.14.55',
     date: '23.12.2026',
     title: 'Die Kathedrale',
