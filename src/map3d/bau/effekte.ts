@@ -416,107 +416,6 @@ export interface ClockFaceSpec {
   radius: number;
 }
 
-/**
- * Montiert 1–4 Renaissance-Turmuhr-Zifferblätter samt laufenden 3D-Stunden- & Minutenzeigern:
- * - Zifferblätter & Goldrahmen sind statisch (werden mit `mergeStatic` verschmolzen)
- * - Alle Stunden- UND Minutenzeiger aller Seiten liegen gemeinsam in EINEM `InstancedMesh`
- *   → nur 1 Zeichenaufruf für das gesamte laufende Uhrwerk!
- * - Synchronisiert mit der Karten-Uhrzeit (`daylight.hour`) + sanftem Echtzeit-Lauf.
- */
-export function addClockTowerHands(
-  parent: THREE.Object3D,
-  kit: BauKit,
-  daylight: DaylightState,
-  anims: Anim[],
-  faces: ClockFaceSpec[],
-): void {
-  if (!faces.length) return;
-
-  // 1. Statische Zifferblätter, Goldringe & Mittelknöpfe (verschmelzen über mergeStatic!)
-  for (const f of faces) {
-    const fg = new THREE.Group();
-    fg.position.set(f.x, f.y, f.z);
-    fg.rotation.y = f.ry;
-    parent.add(fg);
-
-    // Profilierter steinerner Außenrahmen + goldener Innenring
-    const stoneRing = new THREE.TorusGeometry(f.radius * 1.07, f.radius * 0.11, 7, 20);
-    kit.place(fg, stoneRing, 'limestoneTrim', { z: 0.03, baseDark: 0.88 });
-    const goldRing = new THREE.TorusGeometry(f.radius * 0.98, f.radius * 0.045, 6, 20);
-    kit.place(fg, goldRing, 'gold', { z: 0.055, baseDark: 0.94 });
-
-    // Zifferblatt-Scheibe mit römischen Ziffern (leuchtet nachts sanft!)
-    const dial = new THREE.CircleGeometry(f.radius * 0.97, 20);
-    kit.place(fg, dial, 'clockFace', { z: 0.04, shadow: false, baseDark: 0.96, topDark: 1.0 });
-
-    // Goldene Zeiger-Nabe (castShadow=true wie die übrigen Goldteile → kein Merge-Split)
-    const cap = new THREE.CylinderGeometry(f.radius * 0.09, f.radius * 0.11, 0.08, 10);
-    cap.rotateX(Math.PI / 2);
-    kit.place(fg, cap, 'gold', { z: 0.085 });
-  }
-
-  // 2. Alle Stunden- & Minutenzeiger gemeinsam in EINEM `InstancedMesh` (count = faces.length * 2 → nur 1 Draw Call!)
-  const handGeo = new THREE.BoxGeometry(1, 1, 1);
-  // Drehpunkt nahe Zeigerfuß (11 % Gegengewicht nach hinten, 89 % Spitze nach vorn)
-  handGeo.translate(0, 0.39, 0);
-
-  const handMat = kit.mats.iron.clone();
-  handMat.vertexColors = false;
-  handMat.color.setHex(0x1f1a14);
-  handMat.metalness = 0.75;
-  handMat.roughness = 0.28;
-
-  const handsInst = new THREE.InstancedMesh(handGeo, handMat, faces.length * 2);
-  handsInst.castShadow = false;
-  handsInst.frustumCulled = false;
-  live(handsInst);
-  parent.add(handsInst);
-
-  const m4 = new THREE.Matrix4();
-  const qFace = new THREE.Quaternion();
-  const qHand = new THREE.Quaternion();
-  const qFinal = new THREE.Quaternion();
-  const pos = new THREE.Vector3();
-  const scl = new THREE.Vector3();
-  const zAxis = new THREE.Vector3(0, 0, 1);
-  const yAxis = new THREE.Vector3(0, 1, 0);
-
-  const updateHands = (elapsedSec: number) => {
-    // Echte Karten-Uhrzeit + sichtbare sanfte Bewegung (1/2 Minute pro Sekunde → live klar ablesbar,
-    // bei 12:00 / 23:00 zum Start leichter Versatz von +8 min damit beide Zeiger getrennt erkennbar sind)
-    const hoursNow = daylight.hour + (8 + elapsedSec * 0.5) / 60;
-    const hAngle = -((hoursNow % 12) / 12) * Math.PI * 2;
-    const mAngle = -((hoursNow % 1) * Math.PI * 2);
-
-    for (let i = 0; i < faces.length; i++) {
-      const f = faces[i];
-      const nx = Math.sin(f.ry);
-      const nz = Math.cos(f.ry);
-      qFace.setFromAxisAngle(yAxis, f.ry);
-
-      // Stundenzeiger (Instanz i)
-      pos.set(f.x + nx * 0.075, f.y, f.z + nz * 0.075);
-      qHand.setFromAxisAngle(zAxis, hAngle);
-      qFinal.copy(qFace).multiply(qHand);
-      scl.set(f.radius * 0.115, f.radius * 0.58, 0.028);
-      m4.compose(pos, qFinal, scl);
-      handsInst.setMatrixAt(i, m4);
-
-      // Minutenzeiger (Instanz faces.length + i, etwas weiter vorn gegen Z-Fighting)
-      pos.set(f.x + nx * 0.098, f.y, f.z + nz * 0.098);
-      qHand.setFromAxisAngle(zAxis, mAngle);
-      qFinal.copy(qFace).multiply(qHand);
-      scl.set(f.radius * 0.078, f.radius * 0.80, 0.024);
-      m4.compose(pos, qFinal, scl);
-      handsInst.setMatrixAt(faces.length + i, m4);
-    }
-    handsInst.instanceMatrix.needsUpdate = true;
-  };
-
-  updateHands(0);
-  anims.push((t) => updateHands(t));
-}
-
 export interface StainedGlassLightSpec {
   x: number;
   y: number;
@@ -1242,4 +1141,13 @@ export function addSoftSmoke(g: THREE.Group, daylight: DaylightState, anims: Ani
   };
   update(0);
   anims.push(update);
+}
+
+/** Warmer Lichtschein um viele kleine Laternen (ein Zeichenaufruf); tagsüber und ohne Bild (Tests) nichts. `size` in Metern. */
+export function addLampGlow(g: THREE.Group, daylight: DaylightState, at: THREE.Vector3[], size: number, color = 0xffb35c) {
+  if (typeof document === 'undefined' || daylight.nightGlow < 0.05) return;
+  const geo = new THREE.BufferGeometry().setFromPoints(at), mat = new THREE.PointsMaterial({ map: getSoftPuffTex(), size, color, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: 0.55 * daylight.nightGlow });
+  const points = new THREE.Points(geo, mat);
+  live(points);
+  g.add(points);
 }

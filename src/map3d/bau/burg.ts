@@ -10,6 +10,7 @@ import type { Anim } from '../models';
 import { ancestorTree, fallingLeaves, trunkAt } from './ahnenbaum';
 import { antikModel, buildAntikYard, paving, type Antik, type AntikYard } from './antikhof';
 import type { WorkSpot } from './arbeit';
+import { spiralStair, treeDeck, trunkPoint } from './baumwerk';
 import { addCirclingDoves, addSoftSmoke } from './effekte';
 import { cord, stack, stretch } from './esse';
 import { cycle, track } from './fliessen';
@@ -217,30 +218,11 @@ function wallStair({ b, m }: Mittel, p: V, q: V, w: number, seed: number) {
 
 // ── Baum: Treppe, Plattform, Baumhaus ───────────────
 function buildTreeWorks(M: Mittel) {
-  const { b, m } = M, up = v3(0, 1, 0), at = (a: number, r: number, y: number) => { const t = trunkAt(5, y); return v3(t.x + Math.sin(a) * r, y, t.z + Math.cos(a) * r); }, skin = (y: number) => trunkAt(5, y).r;
+  const { b, m } = M, at = trunkPoint(5), a0 = GAP[1], r0 = trunkAt(5, DECK).r * 0.94;
   // Wendeltreppe: anderthalb Umläufe vom Hof bis zur Plattform
-  const N = b.far ? 27 : 74, A0 = GAP[1] - 1.5 * TAU, out = 3.42, foot = (k: number) => ({ a: lerp(A0, GAP[1], k), y: lerp(P, DECK, k) }), rail: V[] = [];
-  for (let i = 0; i < N; i++) {
-    const { a, y } = foot((i + 1) / N), w = (1.5 * TAU * out) / N;
-    b.beam(m.wood, at(a - (0.75 * TAU) / N, skin(y) * 0.9, y - 0.035), at(a - (0.75 * TAU) / N, out, y - 0.035), w * 0.68, 0.07, shade(OAK_LIGHT, 700 + i, 0.14), { w1: w * 1.12, up, bevel: 0 });
-    if (i % (b.far ? 6 : 4) === 2 && y > 1.6) b.beam(m.wood, at(a, skin(y - 1.1) * 0.95, y - 1.15), at(a, out - 0.25, y - 0.16), 0.12, 0.13, shade(BEAM, 720 + i), { bevel: b.far ? 0 : 0.12 });
-    if (!b.far || i % 3 === 0) { const e = at(a, out - 0.03, y); if (i % 2 === 0 || b.far) rail.push(e); }
-    if (i) { const p = foot(i / N), q = foot((i + 1) / N); b.beam(m.wood, at(p.a, out, p.y - 0.12), at(q.a, out, q.y - 0.12), 0.07, 0.24, shade(OAK, 740 + i), { bevel: 0, ends: false }); }
-  }
-  railing(M, rail, 760, 0.95);
-  // Plattform wie die Galerie der Mühle: Bohlen auf Balken, Streben zum Stamm
-  const arc = TAU - (GAP[1] - GAP[0]), a0 = GAP[1], n = b.far ? 14 : 62, r0 = skin(DECK) * 0.94;
-  for (let i = 0; i < n; i++) {
-    const p = a0 + (arc * i) / n + 0.003, q = a0 + (arc * (i + 1)) / n - 0.003, E = DECK_R + (b.far ? 0 : (hash01(i) - 0.5) * 0.07), c = shade([OAK_LIGHT, OAK, 0xc9b08c][i % 3], i, 0.12), v = [at(p, r0, DECK), at(p, E, DECK), at(q, E, DECK), at(q, r0, DECK)], w = v.map((e) => e.clone().setY(DECK - 0.08)), uv = [hash01(i) * 3, hash01(i + 1)];
-    b.quad(m.wood, v[1], v[2], v[3], v[0], c, 0.9, uv); b.quad(m.wood, w[2], w[1], w[0], w[3], c, 0.9, uv, [0.65, 0.55]); b.quad(m.wood, w[1], w[2], v[2], v[1], c, 0.9, uv);
-  }
-  const K = b.far ? 8 : 12;
-  for (let i = 0; i <= K; i++) {
-    const a = a0 + (arc * i) / K, y = DECK - 2.0;
-    b.beam(m.wood, at(a, r0, DECK - 0.19), at(a, DECK_R + 0.1, DECK - 0.19), 0.17, 0.22, shade(OAK_DARK, 780 + i));
-    b.beam(m.wood, at(a, skin(y) * 0.96, y), at(a, DECK_R - 0.4, DECK - 0.3), 0.16, 0.18, shade(OAK, 790 + i));
-    if (i < K) { const q = a0 + (arc * (i + 1)) / K; b.beam(m.wood, at(a, DECK_R - 0.45, DECK - 0.38), at(q, DECK_R - 0.45, DECK - 0.38), 0.16, 0.18, shade(OAK_DARK, 800 + i), { bevel: 0 }); }
-  }
+  spiralStair(M, { stage: 5, from: P, to: DECK, end: a0, turns: 1.5, out: 3.42, steps: { far: 27, near: 74 }, seed: 700, rail: (pts) => railing(M, pts, 760, 0.95) });
+  // Plattform wie die Galerie der Mühle
+  treeDeck(M, { stage: 5, y: DECK, r: DECK_R, gap: GAP, planks: { far: 14, near: 62 }, seed: 780 });
   // Geländer mit Öffnung am Aufzug, vor dem Baumhaus endet es
   const wrap = (a: number) => ((a % TAU) + TAU) % TAU, L = wrap(LIFT.a), H = wrap(HUT.a), hw = 0.32, lw = 0.17, rr = DECK_R - 0.08, span = (p: number, q: number) => railing(M, range(p, q, Math.max(1, Math.round((q - p) / (b.far ? 0.5 : 0.25)))).map((a) => at(a, rr, DECK)), 820 + p * 9);
   span(a0 + 0.12, L - lw); span(L + lw, H - hw + TAU); span(H + hw + TAU, GAP[0] + TAU);
