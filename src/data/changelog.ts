@@ -12,6 +12,17 @@ export interface ChangelogEntry {
 
 export const changelog: ChangelogEntry[] = [
   {
+    version: '0.14.48',
+    date: '23.12.2026',
+    title: 'Erz, Gold und Marmor',
+    points: [
+      'Neu gebaut sind Eisenmine, Bleimine, Goldmine und Marmorbruch der Eisenzeit.',
+      'In der Eisenmine zieht die volle Lore die leere hoch. An der Bleimine hebt ein Windrad Wasser aus dem Schacht, das das Erz wäscht.',
+      'In der Goldmine schießt eine Flut durch den Berg, und das Gold bleibt in der Rinne hängen. Im Marmorbruch hebt ein Kran die Blöcke aus der Grube.',
+      'Du siehst alles ab der Eisenzeit, wenn in den Einstellungen „Gebäude auf der Karte“ auf „Neu (Probe)“ steht. Dein Spielstand bleibt erhalten.',
+    ],
+  },
+  {
     version: '0.14.47',
     date: '23.12.2026',
     title: 'Glut und Hammer',
