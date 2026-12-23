@@ -141,6 +141,11 @@ Plätze, Größen und `free` in `src/data/map.ts` bleiben (Ausnahme: Pferch 7 �
 | 5 | Gestüt | `r_stud` | `gestuet.ts` | ✅ 0.14.56 |
 | 5 | Schäferei | `r_sheep` | `schaeferei.ts` | ✅ 0.14.56 |
 | 5 | Haferfeld | `r_oats` | `haferfeld.ts` | ✅ 0.14.56 |
+| 5 | Stahlschmiede | `s_steelworks` | `stahlschmiede.ts` | ✅ 0.14.57 |
+| 5 | Hammerwerk | `s_hammer` | `hammerwerk.ts` | ✅ 0.14.57 |
+| 5 | Plattnerei | `s_plater` | `plattnerei.ts` | ✅ 0.14.57 |
+| 5 | Stahllager | `s_steelstore` | `stahllager.ts` | ✅ 0.14.57 |
+| 5 | Glockengießerei | `s_bellfoundry` | `glockengiesserei.ts` | ✅ 0.14.57 |
 | 4 | Tempel | `k_temple` | `tempel.ts` | ✅ 0.14.21 |
 | 5 | Windmühle | `s_windmill` | `windmuehle.ts` | ✅ 0.14.15 |
 | 6 | Sternwarte | `k_observatory` | `sternwarte.ts` | ✅ 0.14.16 |
@@ -294,7 +299,7 @@ Leitlinien (Feinheiten entscheidet Claude je Epoche):
 | 5.1 Einzeln ✅ | Hauptgebäude Stufe 5 (`k_hall`) |
 | 5.2 Einzeln ✅ | Kathedrale Stufe 1 `r_cathedral` |
 | 5.3 Land ✅ | Gestüt `r_stud`, Schäferei `r_sheep`, Haferfeld `r_oats` |
-| 5.4 Stahl | Stahlschmiede `s_steelworks`, Hammerwerk `s_hammer`, Plattnerei `s_plater`, Stahllager `s_steelstore`, Glockengießerei `s_bellfoundry` |
+| 5.4 Stahl ✅ | Stahlschmiede `s_steelworks`, Hammerwerk `s_hammer`, Plattnerei `s_plater`, Stahllager `s_steelstore`, Glockengießerei `s_bellfoundry` |
 | 5.5 Baustoffe | Sandgrube `r_sand`, Kalkofen `s_limekiln`, Mörtelmischer `s_mortar` |
 | 5.6 Holz | Zimmerei `s_carpentry`, Bogner `s_longbow`, Leimsiederei `s_glue`, Pechsiederei `s_pitch` |
 | 5.7 Stoffe | Walkmühle `s_fulling`, Färberei `s_dyeworks`, Färbergarten `r_dyegarden` |
@@ -304,6 +309,8 @@ Leitlinien (Feinheiten entscheidet Claude je Epoche):
 **Stand 5.2:** Die Kathedrale Stufe 1 ist fertig und vom Spieler freigegeben (23.12., 0.14.55). `kathedrale.ts` (15 m): zwei Türme mit durchbrochenen Helmen, Portale, Rosette, Königsgalerie, Strebewerk, Kapellenkranz, Innenraum, läutende Glocken, Wetterhahn. `kathedralplatz.ts` (bis 23 m): Freitreppe, runder Weg um die Kirche mit Bordstein, Brunnen mit Ablauf, Linde, Dombauhütte. Gemeinsame gotische Teile stehen in `gotik.ts`: Wände mit Maßwerkfenstern und Buntglas, Rosette, Portal, Fialen, Strebepfeiler und -bögen, Figuren, Wasserspeier, glasierte Ziegel, Turmhelm. Für Stufe 2 und 3 sind Türme, Helme und Dachreiter getrennte Teile. Pflaster immer sauber einfassen, ausgefranste Ränder wirken unfertig.
 
 **Stand 5.3:** Alle drei sind fertig und vom Spieler freigegeben (23.12., 0.14.56). `gestuet.ts` (Heuwagen rollt aus der Durchfahrt, der Aufzug hebt die Bündel in den Boden), `schaeferei.ts` (Schafschwemme läuft durch den Schieber ab und wieder voll), `haferfeld.ts` (Schwingbrunnen schöpft, kippt in den Trog, das Wasser läuft durch die Rinne ins Feld). Gemeinsame Teile: `landgut.ts`, Tabelle `e5.ts`. Tiere kommen in Phase 6.8.
+
+**Stand 5.4:** Alle fünf sind fertig und vom Spieler freigegeben (23.12., 0.14.57). `stahlschmiede.ts` (Schmelzturm mit Gichtbrücke, Stahl fließt in vier Formen, Barren rutschen auf den Wagen), `hammerwerk.ts` (Wasserrad hebt zwei Schwanzhämmer, das Wasser läuft in den Gully ab), `plattnerei.ts` (Drahtzug, das Kettenhemd wächst Ring um Ring), `stahllager.ts` (Turm mit Drehkran, gemauerter Keller unter der Luke mit zwei Löchern im Gelände, damit 11 von höchstens 12; Füllstand in Halle und Keller), `glockengiesserei.ts` (Bronze läuft in die Form, der Mantel hebt sich, die Glocke rollt in die Halle). Gemeinsame Teile: `stahl.ts`. Alle Abläufe sind Schleifen mit Anfang und Ende.
 
 ### Epoche 6 – Renaissance
 | Gruppe | Gebäude |
