@@ -266,3 +266,21 @@ export function embers(g: THREE.Object3D, anims: Anim[], at: V, w: number, d: nu
   anims.push((t) => mat.color.setScalar(0.92 + 0.1 * Math.sin(t * 5.3 + seed) + 0.06 * Math.sin(t * 13.1)));
 }
 export { BLUE, BRONZE, IVORY, RED };
+
+// ── Viele gleiche bewegte Teile ─────────────────────
+
+/** `n` gleiche Stücke (Eimer, Münzen, Barren) mit einem Zeichenaufruf je Material; `put` setzt Lage und Größe eines Stücks, `done` schließt das Bild ab. */
+export interface Swarm { put: (i: number, at: V, q?: THREE.Quaternion | THREE.Euler, scale?: number) => void; hide: (i: number) => void; done: () => void }
+export function swarm(g: THREE.Object3D, n: number, build: (b: AntikBin) => void): Swarm {
+  const b = new AntikBin(), all: THREE.InstancedMesh[] = [], o = new THREE.Object3D();
+  build(b);
+  b.build().traverse((c) => { const q = c as THREE.Mesh; if (q.isMesh) all.push(new THREE.InstancedMesh(q.geometry, q.material, n)); });
+  for (const m of all) { m.castShadow = m.receiveShadow = true; m.frustumCulled = false; live(m); g.add(m); }
+  const set = (i: number) => { o.updateMatrix(); for (const m of all) m.setMatrixAt(i, o.matrix); };
+  const hide = (i: number) => { o.position.set(0, -50, 0); o.scale.setScalar(0.0001); set(i); };
+  for (let i = 0; i < n; i++) hide(i);
+  return {
+    put: (i, at, q, scale = 1) => { o.position.copy(at); if (q instanceof THREE.Quaternion) o.quaternion.copy(q); else if (q) o.rotation.copy(q); else o.rotation.set(0, 0, 0); o.scale.setScalar(scale); set(i); },
+    hide, done: () => { for (const m of all) m.instanceMatrix.needsUpdate = true; },
+  };
+}
