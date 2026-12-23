@@ -40,6 +40,18 @@ export function waterMaterial(anims: Anim[], speed = 1.1, color = 0x7a9ea4): THR
     diffuseColor.rgb = mix(diffuseColor.rgb * (0.8 + 0.3 * flowNoise(vec2(vFlow.x * 6.0, run * 1.6 + 20.0))), vec3(0.9, 0.97, 1.0), foam * 0.8);`, { roughness: 0.35, envMapIntensity: 0.6 });
 }
 
+/** Schaumstreifen über vorhandenem Wasser (Fluss, Teich): dazwischen durchsichtig, zu den Rändern und Enden hin ausgeblendet. `len` und `w` = Maße der Bahn. */
+export function foamMaterial(anims: Anim[], speed: number, len: number, w: number, strength = 0.8): THREE.Material {
+  const u = { uTime: { value: 0 }, uSize: { value: new THREE.Vector3(len, w, strength) } };
+  anims.push((t) => { u.uTime.value = (t * speed) % 4096; });
+  const m = material(0xffffff, u, 'fliessen-schaum', 'uniform vec3 uSize;', `
+    float run = vFlow.y - uTime;
+    float f = 0.6 * flowNoise(vec2(vFlow.x * 7.0 + 0.4 * sin(run * 2.0), run * 1.5)) + 0.4 * flowNoise(vec2(vFlow.x * 17.0 + 5.0, run * 4.5));
+    float edge = smoothstep(0.5, 0.3, abs(vFlow.x) / uSize.y) * smoothstep(0.0, 0.18, vFlow.y / uSize.x) * smoothstep(1.0, 0.45, vFlow.y / uSize.x);
+    diffuseColor = vec4(0.88, 0.96, 1.0, smoothstep(0.62 - 0.22 * edge, 0.82 - 0.2 * edge, f) * edge * uSize.z);`, { roughness: 0.5, transparent: true, depthWrite: false, envMapIntensity: 0.6 });
+  return m;
+}
+
 /** Wasserspiegel eines Beckens: Ringwellen laufen vom Einlauf (`uv` = Meter ab dort) nach außen, das Licht spielt darauf. */
 export function poolMaterial(anims: Anim[], color = 0x6f9ca6): THREE.Material {
   const u = { uTime: { value: 0 } };

@@ -19,6 +19,8 @@ export interface Shore {
   edge: number;
   /** Punkt mit Abstand `d` zur Flussmitte, um `s` am Ufer entlang verschoben (0 = genau hinter dem Gebäude). */
   at: (d: number, s: number, y?: number) => THREE.Vector3;
+  /** Nächster Punkt der Flussmitte und Richtung, in die das Wasser fließt. */
+  mid: THREE.Vector3; flow: THREE.Vector3;
 }
 
 /** Uferlinie am Platz `slotId`; auf der Länge eines Bauplatzes ist der Fluss praktisch gerade. Vorderseite +Z zeigt zur Stadtmitte. */
@@ -29,10 +31,11 @@ export function shoreOf(slotId: string): Shore {
   const curve = new THREE.CatmullRomCurve3(mapLandscape.river.points.map(([a, r]) => { const p = polar(a, r); return v(p.x, p.z); }));
   let best = 0, d0 = Infinity;
   for (let i = 0; i <= 3000; i++) { const d = curve.getPoint(i / 3000).distanceTo(origin); if (d < d0) { d0 = d; best = i / 3000; } }
-  const w = curve.getPoint(best).sub(origin).normalize(), toRiver = v(w.dot(fx), w.dot(fz)), along = v(-toRiver.z, toRiver.x);
+  const c = curve.getPoint(best).sub(origin), w = c.clone().normalize(), f = curve.getTangent(best), toRiver = v(w.dot(fx), w.dot(fz)), along = v(-toRiver.z, toRiver.x);
   return {
     dist: (x, z) => d0 - toRiver.x * x - toRiver.z * z, toRiver, along, edge: mapLandscape.river.halfWidth + RIVER_MARGIN,
     at: (d, s, y = 0) => toRiver.clone().multiplyScalar(d0 - d).addScaledVector(along, s).setY(y),
+    mid: v(c.dot(fx), c.dot(fz)), flow: v(f.dot(fx), f.dot(fz)).normalize(),
   };
 }
 const v = (x: number, z: number) => new THREE.Vector3(x, 0, z);
