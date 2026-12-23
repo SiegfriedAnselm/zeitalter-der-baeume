@@ -320,11 +320,13 @@ Leitlinien (Feinheiten entscheidet Claude je Epoche):
 | Gruppe | Gebäude |
 |---|---|
 | 6.1 Einzeln | Hauptgebäude Stufe 6 (Gemini) |
-| 6.2 Einzeln | Dom `r_dome` (Gemini) |
+| 6.2 Einzeln | Dom `r_dome` |
 | 6.3 Druck | Papiermühle `s_papermill`, Druckerei `s_printer`, Tintenküche `s_ink` |
 | 6.4 Glas und Technik | Glashütte `s_glass`, Schleiferei `s_lens`, Pumpwerk `s_pumpworks` |
 | 6.5 Kohle und Eisen | Kohlemine `r_coal`, Schwefelgrube `r_sulfur`, Hochofen `s_blastfurnace` |
 | 6.6 Pulver | Salpetersiederei `s_saltpeter`, Pulvermühle `s_powdermill`, Pulvermagazin `s_magazine`, Kanonengießerei `s_cannonfoundry`, Büchsenmacherei `s_gunsmith` |
+
+**Stand 6.2:** Der Dom ist gebaut und wartet auf die Freigabe des Spielers, Geminis Modell ist entfernt. `dom.ts` nach dem Vorbild von Florenz: achteckige Rippenkuppel aus Tonziegeln mit Laterne (rund 33 m), Chorkapellen mit Halbkuppeln, Marmorwände in Weiß, Grün und Rosa, Schauseite nach Santa Maria Novella, offenes Hauptportal, begehbarer Innenraum mit ausgemalter Kuppel und drei Altären. `domplatz.ts`: Pflaster rundum bis zur Einfassung, vier Stufen auf allen Seiten, freistehender Glockenturm mit schwingenden Glocken, Schalenbrunnen mit Überlauf, Rinne und Gully, Hochbeete, Orangenbäume. Gemeinsame Teile: `marmorbau.ts`. Der Dom hat nur diese eine Stufe.
 
 (Die Gruppennummern gelten nur in dieser Datei und sind keine Plan-Phasen.)
 

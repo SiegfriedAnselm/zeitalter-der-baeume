@@ -6,7 +6,7 @@ import * as THREE from 'three';
 import type { DaylightState } from '../grund';
 import type { Anim } from '../models';
 import { cypress, type P2 } from './antike';
-import { antikModel, buildAntikYard, drainChannel, drainWater, lionHead, pool, spout, type Antik, type AntikYard } from './antikhof';
+import { antikModel, buildAntikYard, drainChannel, drainWater, lionHead, pool, sink, spout, toRim, type Antik, type AntikYard } from './antikhof';
 import type { WorkSpot } from './arbeit';
 import type { BauPlazaContext } from './buildings';
 import { FLOOR, OUTLINE } from './dom';
@@ -35,8 +35,8 @@ const DRAIN: V[] = [fromF(0, F.r + 0.52, Y + 0.03), fromF(0, F.r + 1.1, Y + 0.02
 /** Hochbeete hinter dem Chor: Winkel von, bis; Radien. */
 const BEDS: P2[] = [[1.76, 2.24], [2.42, 2.9], [3.38, 3.86], [4.04, 4.52]], B0 = 17.1, B1 = 19.7, BH = 0.52;
 const POLES = [-1, 1].map((s) => v3(s * 7.7, 0, 18.4)), BOWLS = [-1, 1].map((s) => v3(s * 4.6, 0, 18.9));
-const POTS: P2[] = [[9.4, 14.9], [-7.6, 15.6], [13.4, 3.4], [-13.4, 3.4], [15.2, -1.2], [-15.2, -1.2]];
-const BENCHES = [1.2, -1.2, 0.52, -0.52].map((a) => pol(a, 19.7, 0));
+const POTS: P2[] = [[11.9, 15.4], [-7.6, 15.6], [13.4, 3.4], [-13.4, 3.4], [15.2, -1.2], [-15.2, -1.2]];
+const BENCHES = [1.2, -1.2, 0.84, -0.52].map((a) => pol(a, 19.7, 0));
 
 /** Abstand zum Umriss der Kirche, innen negativ. */
 function church(x: number, z: number): number {
@@ -116,14 +116,14 @@ function buildTower(M: Marmor) {
       b.within(frame(v3(0, y4, 0)), () => {
         cornice(M, W, 0, 1.25, id + 5, 1); if (!b.far) for (let i = 0; i < 9; i++) b.slab(m.stone, lerp(-w, w, (i + 0.5) / 9) - 0.07, lerp(-w, w, (i + 0.5) / 9) + 0.07, -0.42, 0.12, 0, 0.26, white(i), { bev: 0.02, under: true });
         b.quad(m.stone, v3(-w - 0.4, 0.66, 0.4), v3(w + 0.4, 0.66, 0.4), v3(0, 0.66, -w), v3(0, 0.66, -w), rosa(id));
-        balustrade(M, v3(-w - 0.36, 0.66, 0.34), v3(w + 0.36, 0.66, 0.34), 0.9, id + 6, { gap: 0.28 });
+        balustrade(M, v3(-w - 0.36, 0.66, 0.34), v3(w + 0.36, 0.66, 0.34), 0.9, id + 6, { gap: 0.28, posts: 'end' });
       });
     });
     // Achteckige Eckpfeiler, oben mit goldenen Kugeln
     for (const sx of [-1, 1]) for (const sz of [-1, 1]) b.within(frame(v3(sx * w, 0, sz * w)), () => {
       const oct = (r: number, y: number, h: number, c: (k: number) => THREE.Color) => { for (let k = 0; k < 8; k++) { const p = ((k - 0.5) / 8) * TAU, q = ((k + 0.5) / 8) * TAU, d = pol((k / 8) * TAU, 1, 0); if (d.x * sx < -0.3 && d.z * sz < 0.3 || d.z * sz < -0.3 && d.x * sx < 0.3) continue; b.quad(m.stone, pol(p, r, y), pol(q, r, y), pol(q, r, y + h), pol(p, r, y + h), c(k), 1.6); if (!b.far && h > 1) b.within(frame(pol((k / 8) * TAU, r * Math.cos(Math.PI / 8), y), (k / 8) * TAU), () => panel(M, -0.1, 0.1, 0.3, h - 0.3, 'plain', k)); } };
       oct(0.46, 0, 0.75, () => verde(3)); for (const [y, e] of [[0.75, y1 - 0.32], [y1 + 0.3, y2 - 0.32], [y2 + 0.3, y3 - 0.32], [y3 + 0.3, y4]] as const) oct(0.36, y, e - y, (k) => white(k + Math.round(y)));
-      for (const y of [y1, y2, y3]) b.lathe(m.stone, [[0.38, y - 0.32], [0.42, y - 0.2], [0.42, y], [0.62, y + 0.2], [0.62, y + 0.3], [0.36, y + 0.32]], b.far ? 24 : 16, (_a, k) => (k === 1 ? verde(1) : white(k)));
+      for (const y of [y1, y2, y3]) bands(M, [[0.38, y - 0.32], [0.42, y - 0.2], [0.42, y], [0.62, y + 0.2], [0.62, y + 0.3], [0.36, y + 0.32]], b.far ? 24 : 16, (k) => (k === 1 ? verde(1) : white(k)));
       b.lathe(m.stone, [[0.38, y4 - 0.02], [0.72, y4 + 0.5], [0.72, y4 + 0.66], [0.3, y4 + 0.68]], b.far ? 24 : 16, () => white(4)); orb(M, v3(sx * 0.36, y4 + 1.58, sz * 0.36), 0.18);
     });
     // Glockenstube innen: Boden, Decke mit Balken, Glockenstuhl
@@ -134,6 +134,9 @@ function buildTower(M: Marmor) {
 const RING = 40;
 const swing = (t: number, from: number, pace: number) => { const c = cycle(t, RING, 5) - from; return c < 0 || c > 20 ? 0 : 0.55 * smoothstep(c, 0, 4) * (1 - smoothstep(c, 11, 20)) * Math.sin(c * pace); };
 
+/** Drehkörper mit klaren Farbkanten: jedes Teilstück des Profils bekommt seine eigene Farbe. */
+const bands = ({ b, m }: Marmor, p: P2[], seg: number, c: (k: number) => THREE.Color) => { for (let k = 0; k < p.length - 1; k++) b.lathe(m.stone, [p[k], p[k + 1]], seg, () => c(k), 1.6); };
+
 // ── Brunnen ─────────────────────────────────────────
 
 function buildFountain(M: Marmor, a: Antik) {
@@ -141,20 +144,20 @@ function buildFountain(M: Marmor, a: Antik) {
   b.within(frame(F.at, OUT), () => {
     b.lathe(m.stone, [[r + 0.5, Y - 0.04], [r + 0.5, Y + 0.03], [r + 0.2, Y + 0.03]], seg, (q) => (Math.round((q / TAU) * seg) % 2 ? verde(1) : white(2)));
     // Beckenwand; vorn außen die Kerbe für den Überlauf
-    const gap = 0.075, wall = (p: P2[], c: (k: number) => THREE.Color, open: boolean) => b.grid(m.stone, open ? range(gap, TAU - gap, seg) : range(0, TAU, seg), p.map((_, i) => i), (q, k) => ({ p: pol(q, p[k][0], p[k][1]), uv: [q * 1.3, p[k][1] * 0.6 + p[k][0] * 0.4], c: c(k) }), open ? {} : { closed: true });
-    wall([[r + 0.36, Y], [r + 0.36, 0.22], [r + 0.26, 0.3], [r + 0.2, 0.34], [r + 0.2, 0.6]], (k) => (k < 2 ? verde(k) : white(k)), false);
-    wall([[r + 0.2, 0.6], [r + 0.24, 0.66], [r + 0.34, 0.72], [r + 0.34, rim - 0.02], [r + 0.3, rim], [r + 0.02, rim], [r, rim - 0.03], [r, 0.28]], (k) => (k > 6 ? wet : white(k + 4)), true);
+    const gap = 0.075, wall = (p: P2[], c: (k: number) => THREE.Color, open: boolean) => { for (let e = 0; e < p.length - 1; e++) b.grid(m.stone, open ? range(gap, TAU - gap, seg) : range(0, TAU, seg), [e, e + 1], (q, k) => ({ p: pol(q, p[k][0], p[k][1]), uv: [q * 1.3, p[k][1] * 0.6 + p[k][0] * 0.4], c: c(e) }), open ? {} : { closed: true }); };
+    wall([[r + 0.36, Y], [r + 0.36, 0.22], [r + 0.26, 0.3], [r + 0.2, 0.34], [r + 0.2, 0.6]], (k) => (k < 2 ? verde(1) : white(k)), false);
+    wall([[r + 0.2, 0.6], [r + 0.24, 0.66], [r + 0.34, 0.72], [r + 0.34, rim - 0.02], [r + 0.3, rim], [r + 0.02, rim], [r, rim - 0.03], [r, 0.28]], (k) => (k > 5 ? wet : white(k + 4)), true);
     for (const s of [-1, 1]) { const p = (q: number, y: number) => pol(s * gap, q, y); b.quad(m.stone, ...((s > 0 ? [p(r + 0.34, 0.6), p(r, 0.6), p(r, rim), p(r + 0.34, rim)] : [p(r, 0.6), p(r + 0.34, 0.6), p(r + 0.34, rim), p(r, rim)]) as [V, V, V, V]), white(9)); } b.quad(m.stone, pol(-gap, r + 0.3, 0.6), pol(gap, r + 0.3, 0.6), pol(gap, r, 0.6), pol(-gap, r, 0.6), wet);
     b.lathe(m.stone, [[r + 0.01, 0.28], [0.3, 0.28]], seg, () => wet);
     if (!b.far) for (let i = 0; i < 16; i++) if (i) b.within(frame(pol((i / 16) * TAU, r + 0.202, 0.47), (i / 16) * TAU), () => { b.quad(m.stone, v3(-0.3, -0.1, 0.004), v3(0.3, -0.1, 0.004), v3(0.3, 0.1, 0.004), v3(-0.3, 0.1, 0.004), i % 2 ? rosa(i) : verde(i)); b.blob(m.gold, v3(0, 0, 0.006), 0.07, 0.07, 0.025, gold, i, 1, 0, 8, 3); });
     // Schaft mit vier Löwenköpfen, Schale, Knauf
-    b.lathe(m.stone, [[0.62, 0.28], [0.62, 0.86], [0.5, 0.96], [0.36, 1.04], [0.3, 1.2], [0.36, 1.46], [0.24, 1.62], [0.2, 1.74]], b.far ? 12 : 24, (_q, k) => (k === 3 || k === 4 ? rosa(k) : white(k)));
+    bands(M, [[0.62, 0.28], [0.62, 0.86], [0.5, 0.96], [0.36, 1.04], [0.3, 1.2], [0.36, 1.46], [0.24, 1.62], [0.2, 1.74]], b.far ? 12 : 24, (k) => (k === 3 || k === 4 ? rosa(3) : white(k)));
     b.lathe(m.stone, [[0.2, 1.74], [0.5, 1.84], [0.86, 1.98], [bowl + 0.05, 2.12], [bowl + 0.1, top + 0.0], [bowl + 0.06, top + 0.03], [bowl, top + 0.02], [bowl - 0.04, top - 0.06], [0.5, top - 0.22], [0.1, top - 0.24]], seg, (_q, k) => (k > 6 ? wet : white(k + 2)), 1.6);
-    b.lathe(m.stone, [[0.2, top - 0.24], [0.15, top + 0.1], [0.24, top + 0.34], [0.13, top + 0.5], [0.12, top + 0.62], [0.26, top + 0.74], [0.27, top + 0.78], [0.1, top + 0.76]], b.far ? 9 : 18, (_q, k) => (k === 1 || k === 2 ? verde(k) : white(k)));
+    bands(M, [[0.2, top - 0.24], [0.15, top + 0.1], [0.24, top + 0.34], [0.13, top + 0.5], [0.12, top + 0.62], [0.26, top + 0.74], [0.27, top + 0.78], [0.1, top + 0.76]], b.far ? 9 : 18, (k) => (k === 1 || k === 2 ? verde(1) : white(k)));
     b.within(frame(v3(0, top + 0.76, 0)), () => b.lathe(m.gold, [[0.06, 0], [0.15, 0.08], [0.17, 0.2], [0.12, 0.34], [0.05, 0.46], [0.02, 0.5]], b.far ? 8 : 16, () => gold));
     for (let k = 0; k < 4; k++) { const q = ((k + 0.5) / 4) * TAU; b.within(frame(pol(q, 0.6, 0.98), q), () => lionHead(b, m.gold, v3(0, 0, 0), 0.13)); }
   });
-  drainChannel(b, a.m, DRAIN, 0.26, 77);
+  drainChannel(b, a.m, DRAIN, 0.26, 77, true);
 }
 /** Wasserwege: oben aus dem Knauf in die Schale, über acht Lippen und aus den Löwen ins Becken, durch die Kerbe in die Rinne. */
 function buildWater(g: THREE.Group, anims: Anim[]) {
@@ -163,7 +166,7 @@ function buildWater(g: THREE.Group, anims: Anim[]) {
   for (let k = 0; k < 6; k++) { const q = OUT + (k / 6) * TAU, d = pol(q, 1, 0), o = F.at.clone().setY(top + 1.18); g.add(stream(range(0, 1, 9).map((t) => o.clone().addScaledVector(d, 0.03 + t * 0.62).setY(top + 1.18 + 1.35 * t * (1 - t) - t * t * 1.18)), 0.04, jet, 0.036, 6)); }
   for (let k = 0; k < 8; k++) { const q = OUT + ((k + 0.5) / 8) * TAU, at = (d: number, y: number) => pol(q, d, y).add(F.at); g.add(stream([at(bowl - 0.12, top + 0.005), at(bowl + 0.05, top + 0.04), at(bowl + 0.14, top + 0.0), at(bowl + 0.2, top - 0.2), at(bowl + 0.25, top - 0.6), at(bowl + 0.29, top - 1.05), at(bowl + 0.31, water - 0.04)], 0.1, jet, 0.05)); }
   for (let k = 0; k < 4; k++) { const q = OUT + ((k + 0.5) / 4) * TAU; g.add(stream(spout(pol(q, 0.74, 0.95).add(F.at), pol(q, 1, 0), 0.28, 0.95 - water + 0.03, 6), 0.055, jet)); }
-  g.add(stream([fromF(0, r - 0.25, water - 0.02), fromF(0, r + 0.2, water - 0.02), fromF(0, r + 0.36, water - 0.05), fromF(0, r + 0.44, water - 0.22), fromF(0, r + 0.5, Y + 0.12), fromF(0, r + 0.62, Y + 0.04)], 0.22, run, 0.07), drainWater(DRAIN.map((p) => p.clone().add(v3(0, 0.012, 0))), 0.26, run));
+  g.add(stream([fromF(0, r - 0.25, water - 0.02), fromF(0, r + 0.2, water - 0.02), fromF(0, r + 0.36, water - 0.05), fromF(0, r + 0.44, water - 0.22), fromF(0, r + 0.5, Y + 0.12), fromF(0, r + 0.62, Y + 0.04)], 0.22, run, 0.07), drainWater(toRim(DRAIN, 0.26).map((p) => p.clone().add(v3(0, 0.012, 0))), 0.26, run), sink(DRAIN[2], 0.26, run));
 }
 
 // ── Garten und Schmuck ──────────────────────────────
@@ -173,7 +176,7 @@ function buildBed(t: UrzeitBuilder, M: Marmor, a: Antik, [A, E]: P2, seed: numbe
   const { b, m } = M, plant = a.m.plant, n = b.far ? 4 : 10, green = [0x6f9c4a, 0x64903f, 0x7aa852], s = 0.05;
   const side = (r: number, dir: number) => { for (let i = 0; i < n; i++) { const p = lerp(A, E, i / n), q = lerp(A, E, (i + 1) / n), P = (k: number, d: number, y: number) => pol(k, r + d * dir, y), [u, v] = dir > 0 ? [p, q] : [q, p]; b.quad(m.stone, P(u, 0, Y - 0.05), P(v, 0, Y - 0.05), P(v, 0, BH - 0.12), P(u, 0, BH - 0.12), i % 2 ? white(i) : rosa(i), 1.6, [0, 0], [0.85, 1]); b.quad(m.stone, P(u, 0, BH - 0.12), P(v, 0, BH - 0.12), P(v, s, BH - 0.1), P(u, s, BH - 0.1), white(i), 1.6, [0, 0], [0.8, 0.8]); b.quad(m.stone, P(u, s, BH - 0.1), P(v, s, BH - 0.1), P(v, s, BH), P(u, s, BH), white(i)); b.quad(m.stone, P(u, s, BH), P(v, s, BH), P(v, -0.3, BH), P(u, -0.3, BH), white(i + 3)); b.quad(m.stone, P(u, -0.3, BH), P(v, -0.3, BH), P(v, -0.3, BH - 0.14), P(u, -0.3, BH - 0.14), white(i)); } };
   side(B1, 1); side(B0, -1);
-  for (const [k, d] of [[A, -1], [E, 1]] as const) { const f = pol(k + (d * Math.PI) / 2, 1, 0), p = pol(k, B0 - s, 0), q = pol(k, B1 + s, 0), I = d > 0 ? [q, p] : [p, q], up = (x: V, y: number, o = 0) => x.clone().addScaledVector(f, o).setY(y); b.quad(m.stone, up(I[0], Y - 0.05), up(I[1], Y - 0.05), up(I[1], BH), up(I[0], BH), white(3)); b.quad(m.stone, up(I[0], BH), up(I[1], BH), up(I[1], BH, -0.3), up(I[0], BH, -0.3), white(4)); b.quad(m.stone, up(I[0], BH, -0.3), up(I[1], BH, -0.3), up(I[1], BH - 0.14, -0.3), up(I[0], BH - 0.14, -0.3), white(5)); }
+  for (const [k, d] of [[A, -1], [E, 1]] as const) { const f = pol(k + (d * Math.PI) / 2, 1, 0), p = pol(k, B0 - s, 0), q = pol(k, B1 + s, 0), I = d > 0 ? [q, p] : [p, q], up = (x: V, y: number, o = 0) => x.clone().addScaledVector(f, o).setY(y); b.quad(m.stone, up(I[0], Y - 0.05), up(I[1], Y - 0.05), up(I[1], BH), up(I[0], BH), white(3)); const T0 = pol(k, d > 0 ? B1 - 0.3 : B0 + 0.3, 0), T1 = pol(k, d > 0 ? B0 + 0.3 : B1 - 0.3, 0); b.quad(m.stone, up(T0, BH), up(T1, BH), up(T1, BH, -0.3), up(T0, BH, -0.3), white(4)); b.quad(m.stone, up(I[0], BH, -0.3), up(I[1], BH, -0.3), up(I[1], BH - 0.14, -0.3), up(I[0], BH - 0.14, -0.3), white(5)); }
   b.grid(plant, range(A, E, n), range(B0 + 0.2, B1 - 0.2, 4), (q, r) => ({ p: pol(q, r, BH - 0.07), uv: [q * r, r], c: new THREE.Color(green[Math.floor(hash01(q * 31 + r * 7) * 3)]) }), { flip: true });
   // Niedrige Buchshecke innen an der Kante
   const box = (r: number, h: number) => { const k = b.far ? 4 : 26; for (let i = 0; i < k; i++) { const p = lerp(A + 0.03, E - 0.03, (i + 0.5) / k), l = ((E - A - 0.06) * r) / k; b.within(frame(pol(p, r, BH - 0.08), p), () => { if (b.far) b.block(plant, 0, h / 2, 0, l, h, 0.34, new THREE.Color(0x5f9440), 'y', 0); else b.blob(plant, v3(0, h / 2, 0), l * 0.62, h * 0.56, 0.2, shade([0x5f9440, 0x6ba04a, 0x558a3a][i % 3], seed + i, 0.08), seed + i, 0.5, 0.09, 8, 5); }); } };
@@ -218,7 +221,7 @@ const spec = (kit: BauKit, day?: DaylightState): AntikYard => ({
       b.block(m.stone, p.x, Y + 0.25, p.z, 0.62, 0.58, 0.62, white(p.x), 'y', 0.08); b.within(frame(p.clone().setY(Y + 0.54)), () => b.lathe(m.bronze, [[0.24, 0], [0.24, 0.1], [0.12, 0.24], [0.09, 0.5]], b.far ? 8 : 16, () => new THREE.Color(0xe0a850)));
       b.beam(m.wood, p.clone().setY(0.6), p.clone().setY(7.2), 0.13, 0.13, new THREE.Color(0xf0e6d4), { bevel: 0.29, w1: 0.09, h1: 0.09 }); b.beam(m.wood, v3(p.x - 0.8, 6.65, p.z + 0.1), v3(p.x + 0.8, 6.65, p.z + 0.1), 0.07, 0.07, shade(OAK_DARK, 3), { bevel: 0 }); orb(M, v3(p.x, 7.15, p.z), 0.14, 0);
     }
-    for (const p of BOWLS) b.within(frame(p.clone().setY(Y)), () => { b.slab(m.stone, -0.34, 0.34, -0.04, 0.2, -0.34, 0.34, white(1), { bev: 0.03 }); b.lathe(m.stone, [[0.24, 0.2], [0.18, 0.3], [0.13, 0.5], [0.17, 0.8], [0.12, 0.98], [0.22, 1.1], [0.22, 1.14]], b.far ? 9 : 16, (_q, k) => (k === 2 || k === 3 ? verde(k) : white(k))); b.lathe(m.bronze, [[0.08, 1.12], [0.2, 1.18], [0.34, 1.34], [0.37, 1.44], [0.33, 1.44], [0.28, 1.36], [0.001, 1.32]], b.far ? 9 : 18, () => new THREE.Color(0xe0a850)); });
+    for (const p of BOWLS) b.within(frame(p.clone().setY(Y)), () => { b.slab(m.stone, -0.34, 0.34, -0.04, 0.2, -0.34, 0.34, white(1), { bev: 0.03 }); bands(M, [[0.24, 0.2], [0.18, 0.3], [0.13, 0.5], [0.17, 0.8], [0.12, 0.98], [0.22, 1.1], [0.22, 1.14]], b.far ? 9 : 16, (k) => (k === 2 || k === 3 ? verde(2) : white(k))); b.lathe(m.bronze, [[0.08, 1.12], [0.2, 1.18], [0.34, 1.34], [0.37, 1.44], [0.33, 1.44], [0.28, 1.36], [0.001, 1.32]], b.far ? 9 : 18, () => new THREE.Color(0xe0a850)); });
   },
 });
 export const domplatzModel = (kit: BauKit, far = false, day?: DaylightState): THREE.Group => antikModel(kit, far, spec(kit, day), day);
@@ -233,5 +236,5 @@ export function buildDomplatz(kit: BauKit, _ctx: BauPlazaContext, daylight: Dayl
 /** Vorgemerkte Arbeitsplätze auf dem Platz (Phase 6.9). */
 export const DOMPLATZ_WORK: WorkSpot[] = [
   { at: [T.at.x - T.w - 0.75, T.at.z], y: Y, face: Math.PI / 2, job: 'geht zum Läuten in den Glockenturm', path: [[8.9, 19], [T.at.x - T.w - 0.75, 12.6], [T.at.x - T.w - 0.75, T.at.z]] },
-  { at: [pol(2.33, 18.3, 0).x, pol(2.33, 18.3, 0).z], y: Y, face: 2.33 + Math.PI / 2, job: 'schneidet den Buchs in den Hochbeeten', path: [[pol(2.33, 20.6, 0).x, pol(2.33, 20.6, 0).z], [pol(2.33, 18.3, 0).x, pol(2.33, 18.3, 0).z]] },
+  { at: [12.05, 3.4], y: Y, face: Math.PI / 2, job: 'pflückt Orangen vom Bäumchen im Tontopf', path: [[20.6, 1.1], [12.05, 1.1], [12.05, 3.4]] },
 ];

@@ -80,15 +80,18 @@ function buildNave(M: Marmor) {
     b.within(frame(v3(s * 5.9, BASE, ZB), Math.PI), () => { marbleWall(M, 0.9, AISLE - BASE, [], [], 130); });
     b.within(frame(v3(s * AX, AISLE, zc), side(s)), () => slope(M, LEN, AX - NX, AISLE_TOP - AISLE, 140 + s));
     // Hochwand mit Rundfenstern
-    b.within(frame(v3(s * NX, AISLE_TOP - 0.3, zc), side(s)), () => {
+    const z1 = 0.32, zu = (Z0 + z1) / 2, up = Z0 - z1;
+    b.within(frame(v3(s * NX, AISLE_TOP - 0.3, zu), side(s)), () => {
       const h = EAVE - AISLE_TOP + 0.3;
-      marbleWall(M, LEN, h, bays.map((z, k) => ({ x: at(z), y: 1.32, w: 1.06, h: 0, round: true, k, rim: 0.34 })), [{ y0: 0.5, y1: 2.12, w: 0.75, kind: ['arch', 'lozenge'] }], 150 + s * 7);
-      stringCourse(M, LEN, 0.26, 155); entablature(M, LEN, h - 0.72, 0.72, 156);
-      for (const [i, z] of [Z0 - 0.2, ...bays.slice(0, 2).map((q) => q - BAY / 2)].entries()) pilaster(M, at(z), 0.42, h - 1.14, 0.34, 0.1, 160 + i, { plain: true });
+      marbleWall(M, up, h, bays.map((z, k) => ({ x: (zu - z) * s, y: 1.32, w: 1.06, h: 0, round: true, k, rim: 0.34 })), [{ y0: 0.5, y1: 2.12, w: 0.75, kind: ['arch', 'lozenge'] }], 150 + s * 7);
+      stringCourse(M, up, 0.26, 155); entablature(M, up, h - 0.72, 0.72, 156);
+      for (const [i, z] of [Z0 - 0.2, ...bays.slice(0, 2).map((q) => q - BAY / 2)].entries()) pilaster(M, (zu - z) * s, 0.42, h - 1.14, 0.34, 0.1, 160 + i, { plain: true });
     });
-    b.within(frame(v3(s * (NX + 0.3), EAVE - 0.02, zc), side(s)), () => slope(M, LEN, NX + 0.3, RIDGE - EAVE, 170 + s));
+    // Das hohe Dach endet an den Wänden des Achtecks
+    const run = NX + 0.3, hang = Math.hypot(run, RIDGE - EAVE), end = (y: number) => at(Math.min(ZN - 0.06, C.z + R * 1.3066 - 0.1 - run * (1 - y / hang))), eaveEdge = (y: number): P2 => (s > 0 ? [-LEN / 2, end(y)] : [end(y), LEN / 2]);
+    b.within(frame(v3(s * run, EAVE - 0.02, zc), side(s)), () => slope(M, LEN, run, RIDGE - EAVE, 170 + s, eaveEdge));
   }
-  const n = b.far ? 4 : 30; for (let i = 0; i < n; i++) { const z = lerp(Z0, ZN - 0.4, i / n), e = lerp(Z0, ZN - 0.4, (i + 1) / n); b.beam(m.clay, v3(0, RIDGE + 0.05, z), v3(0, RIDGE + 0.05, e + 0.01), 0.3, 0.17, pick(COTTO, i), { bevel: 0.28, w1: 0.26, h1: 0.14 }); }
+  const n = b.far ? 4 : 30; for (let i = 0; i < n; i++) { const z = lerp(Z0, ZN - 0.15, i / n), e = lerp(Z0, ZN - 0.15, (i + 1) / n); b.beam(m.clay, v3(0, RIDGE + 0.05, z), v3(0, RIDGE + 0.05, e + 0.01), 0.3, 0.17, pick(COTTO, i), { bevel: 0.28, w1: 0.26, h1: 0.14 }); }
 }
 
 // ── Schauseite ──────────────────────────────────────
@@ -120,7 +123,7 @@ function mainPortal(M: Marmor, w: number, h: number) {
     for (let k = 0; k < 7; k++) { const a = s * (0.35 + k * 0.16); b.tri(m.gold, v3(Math.sin(a - 0.02) * 0.98, S + 0.1 + Math.cos(a) * 0.98, z + 0.01), v3(Math.sin(a + 0.02) * 0.98, S + 0.1 + Math.cos(a) * 0.98, z + 0.01), v3(Math.sin(a) * 1.16, S + 0.1 + Math.cos(a) * 1.16, z + 0.01), gold()); }
     b.blob(m.gold, v3(s * 0.98, S + 0.25, z), 0.07, 0.07, 0.02, gold(), 1, 1, 0, 8, 4);
   }
-  reveal(M, w, h, d, white(5), true); b.slab(m.stone, -w / 2, w / 2, S - 0.12, S + 0.06, -d - 0.1, -0.1, white(6), { bev: 0.03, under: true });
+  reveal(M, w, h, d, white(5), false); b.slab(m.stone, -w / 2, w / 2, S - 0.12, S + 0.06, -d - 0.1, -0.1, white(6), { bev: 0.03, under: true });
   for (const s of [-1, 1]) b.slab(m.stone, s > 0 ? dw / 2 : -w / 2, s > 0 ? w / 2 : -dw / 2, 0, dh, -d, -d + 0.22, verde(8 + s), { bev: 0.02 });
   archBand(M, w, h, [[0, 0], [0.02, 0.08], [0.1, 0.08], [0.12, 0.04]], () => white(7)); archBand(M, w, h, [[0.12, 0.04], [0.24, 0.04]], () => rosa(7)); archBand(M, w, h, [[0.24, 0.04], [0.26, 0.09], [0.32, 0.09], [0.34, 0.04]], () => white(8)); archBand(M, w, h, [[0.34, 0.04], [0.46, 0.04]], () => verde(8)); archBand(M, w, h, [[0.46, 0.04], [0.48, 0.15], [0.58, 0.18], [0.62, 0]], () => white(9));
   // Beide Flügel stehen nach innen offen
@@ -201,7 +204,7 @@ function buildOctagon(M: Marmor) {
   });
   // Umgang mit Balustrade am Fuß der Kuppel
   eightSides(b, C, R + 0.36, SPRING, (w) => { b.quad(M.m.stone, v3(-w / 2, 0.02, 0), v3(w / 2, 0.02, 0), v3(w / 2 - 0.4, 0.02, -0.7), v3(-w / 2 + 0.4, 0.02, -0.7), white(360)); });
-  for (let k = 0; k < 8; k++) { const p = (q: number) => pol(((q - 0.5) / 8) * TAU, R + 0.28, SPRING + 0.02).add(C); balustrade(M, p(k), p(k + 1), 0.86, 362 + k, { gap: 0.36 }); }
+  for (let k = 0; k < 8; k++) { const p = (q: number) => pol(((q - 0.5) / 8) * TAU, R + 0.28, SPRING + 0.02).add(C); balustrade(M, p(k), p(k + 1), 0.86, 362 + k, { gap: 0.36, posts: 'end' }); }
 }
 function buildDome(M: Marmor) {
   const { b, m } = M;
@@ -324,7 +327,7 @@ function buildInside(M: Marmor) {
   // Kassettendecke: blaue Felder, weiße Stege, goldene Blüten
   const nx = 5, nz = 8, cw = (X * 2) / nx, cd = (zf - ZN) / nz; for (let i = 0; i < nx; i++) for (let j = 0; j < nz; j++) { const x0 = -X + i * cw, z0 = ZN + j * cd, e = 0.17, y = CEIL, P = (dx: number, dz: number, u: number) => v3(x0 + dx, u, z0 + dz), O = [P(0, 0, y), P(cw, 0, y), P(cw, cd, y), P(0, cd, y)], I = [P(e, e, y), P(cw - e, e, y), P(cw - e, cd - e, y), P(e, cd - e, y)], U = I.map((p) => p.clone().setY(y + 0.2)); for (let k = 0; k < 4; k++) { const n = (k + 1) % 4; quad(O[k], O[n], I[n], I[k], new THREE.Color(0xfff6e2)); quad(I[k], I[n], U[n], U[k], gold(), m.innerGold); } quad(U[0], U[1], U[2], U[3], sky); b.within(frame(P(cw / 2, cd / 2, y + 0.17), 0, Math.PI), () => b.lathe(m.innerGold, [[0.26, 0], [0.14, 0.05], [0.001, 0.07]], 7, () => gold())); }
   // Achteck: vier große Bögen, dazwischen Pfeiler mit Figuren
-  const RI = R - 0.42, HI = DRUM0 - FLOOR; const fl = 8; for (let j = 0; j < fl; j++) for (let k = 0; k < 8; k++) { const r0 = (j / fl) * RI, r1 = ((j + 1) / fl) * RI, a = ((k - 0.5) / 8) * TAU, e = ((k + 0.5) / 8) * TAU, n = Math.max(1, j); for (let i = 0; i < n; i++) { const mix = (r: number, t: number) => pol(a, r, FLOOR).lerp(pol(e, r, FLOOR), t).add(C); quad(mix(r1, i / n), mix(r1, (i + 1) / n), mix(r0, (i + 1) / n), mix(r0, i / n), (i + j) % 3 === 0 ? verde(j * 9 + i) : (i + j) % 3 === 1 ? white(j + i * 5) : rosa(i + j)); } }
+  const RI = R - 0.42, HI = DRUM0 - FLOOR; const fl = 8; for (let j = 0; j < fl; j++) for (let k = 0; k < 8; k++) { const r0 = (j / fl) * RI, r1 = ((j + 1) / fl) * RI, a = ((k - 0.5) / 8) * TAU, e = ((k + 0.5) / 8) * TAU, n = Math.max(1, j); for (let i = 0; i < n; i++) { const mix = (r: number, t: number) => pol(a, r, FLOOR + 0.008).lerp(pol(e, r, FLOOR + 0.008), t).add(C); quad(mix(r1, i / n), mix(r1, (i + 1) / n), mix(r0, (i + 1) / n), mix(r0, i / n), (i + j) % 3 === 0 ? verde(j * 9 + i) : (i + j) % 3 === 1 ? white(j + i * 5) : rosa(i + j)); } }
   eightSides(b, C, RI, FLOOR, (w, k) => b.within(frame(v3(0, 0, 0), Math.PI), () => {
     if (k % 2 === 0) wall(w, HI, [{ x: 0, w: 3.7, h: k ? 7.0 : 9.6 }], 540 + k);
     else { wall(w, HI, [], 540 + k); b.within(frame(v3(0, 1.3, 0.02)), () => { archBand(IN, 1.5, 4.4, [[0, 0.02], [0.03, 0.08], [0.18, 0.08], [0.22, 0]], () => grey, { mat: inner }); b.quad(inner, v3(-0.75, 0, 0.01), v3(0.75, 0, 0.01), v3(0.75, 3.65, 0.01), v3(-0.75, 3.65, 0.01), sky); archPane(IN, 1.5, 4.4, 0.012, k % 4, inner, sky); b.slab(inner, -0.5, 0.5, -0.1, 0.5, 0, 0.62, grey, { bev: 0.02, under: true }); statue({ ...G, m: { ...G.m, stone: inner, gold: m.innerGold } }, frame(v3(0, 0.5, 0.32)), 2.5, 550 + k, false, new THREE.Color([0xb84f42, 0x3f78a4, 0x5d9468, 0xd9a040][(k - 1) / 2])); }); }
@@ -347,7 +350,7 @@ function buildInside(M: Marmor) {
   for (const [j, turn] of [side(1), Math.PI, side(-1)].entries()) {
     const c = pol(turn, TD, 0).add(C), r = TR - 0.4, H = 6.6; b.within(frame(c, turn), () => {
       const T8 = TAU / 8, w = 2 * r * Math.sin(Math.PI / 8), y1 = FLOOR + H;
-      const ring = [0.001, r * 0.3, r * 0.62, r]; for (let j = 0; j < 3; j++) for (let i = 0; i < 16; i++) { const p = (q: number, k: number) => pol(((i + q) / 16) * TAU, ring[j + k], FLOOR + 0.006); quad(p(0, 1), p(1, 1), p(1, 0), p(0, 0), (i + j) % 2 ? white(i) : j === 1 ? verde(i) : rosa(i)); }
+      const ring = [0.001, r * 0.3, r * 0.62, r]; for (let j = 0; j < 3; j++) for (let i = 0; i < 16; i++) { const p = (q: number, k: number) => pol(((i + q) / 16) * TAU, ring[j + k], FLOOR + 0.016); quad(p(0, 1), p(1, 1), p(1, 0), p(0, 0), (i + j) % 2 ? white(i) : j === 1 ? verde(i) : rosa(i)); }
       for (let k = -2; k <= 2; k++) b.within(frame(pol(k * T8, r * cc, FLOOR), k * T8 + Math.PI), () => {
         // Die beiden Endseiten beginnen erst hinter der Wand des Achtecks
         const e = 0.66, x0 = k === 2 ? e : -w / 2, x1 = k === -2 ? -e : w / 2; quad(v3(x0, 0, 0), v3(x1, 0, 0), v3(x1, H, 0), v3(x0, H, 0)); if (Math.abs(k) === 2) return;

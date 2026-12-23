@@ -268,13 +268,13 @@ export function pediment(M: Marmor, d: number, rise: number, T: number, seed: nu
 // ── Balustrade, Kugel, Kreuz ────────────────────────
 
 /** Balustrade von p nach q (Außenseite rechts der Laufrichtung p→q bei Blick von oben … nach +Z gesehen links nach rechts). */
-export function balustrade({ b, m }: Marmor, p: V, q: V, h: number, seed: number, o: { posts?: boolean; gap?: number } = {}) {
+export function balustrade({ b, m }: Marmor, p: V, q: V, h: number, seed: number, o: { posts?: boolean | 'end'; gap?: number } = {}) {
   const len = p.distanceTo(q), d = q.clone().sub(p).normalize(), out = d.clone().cross(v3(0, 1, 0)), n = Math.max(1, Math.round(len / (o.gap ?? 0.3)));
   b.within(new THREE.Matrix4().makeBasis(d, v3(0, 1, 0), out).setPosition(p.clone().lerp(q, 0.5)), () => {
     b.slab(m.stone, -len / 2, len / 2, h - 0.13, h, -0.13, 0.13, white(seed), { bev: 0.03, under: true }); b.slab(m.stone, -len / 2, len / 2, 0, 0.12, -0.12, 0.12, white(seed + 1), { bev: 0.02 });
     if (b.far) { for (const f of [1, -1]) b.within(frame(v3(0, 0, 0), f > 0 ? 0 : Math.PI), () => b.quad(m.stone, v3(-len / 2, 0.1, 0.02), v3(len / 2, 0.1, 0.02), v3(len / 2, h - 0.1, 0.02), v3(-len / 2, h - 0.1, 0.02), new THREE.Color(0xd8cfbd))); }
     else for (let i = 0; i < n; i++) b.within(frame(v3(lerp(-len / 2, len / 2, (i + 0.5) / n), 0.12, 0)), () => { const H = h - 0.25; b.lathe(m.stone, [[0.045, 0], [0.03, H * 0.15], [0.075, H * 0.38], [0.026, H * 0.78], [0.045, H]], 6, () => white(seed + i)); });
-    if (o.posts !== false) for (const s of [-1, 1]) { b.slab(m.stone, (s * len) / 2 - 0.15, (s * len) / 2 + 0.15, 0, h + 0.05, -0.16, 0.16, white(seed + 5 + s), { bev: 0.03 }); }
+    if (o.posts !== false) for (const s of o.posts === 'end' ? [1] : [-1, 1]) { b.slab(m.stone, (s * len) / 2 - 0.15, (s * len) / 2 + 0.15, 0, h + 0.05, -0.16, 0.16, white(seed + 5 + s), { bev: 0.03 }); }
   });
 }
 /** Vergoldete Kugel auf Hals, darüber auf Wunsch ein Kreuz; Ursprung = Fuß. */
