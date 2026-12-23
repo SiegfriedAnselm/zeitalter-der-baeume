@@ -2205,3 +2205,13 @@ Bisher von Gemini gebaut (Claude hat geprüft), wird ersetzt; Vergleichsbilder `
 3. Läutet die Glocke am Baumhaus von Zeit zu Zeit?
 4. Leuchten nachts die Fenster und die Feuer am Tor warm?
 5. Ruckelt es, wenn du nah heranzoomst?
+
+- **Kathedrale Stufe 1, Mittelalter ✅ (0.14.55, Gruppe 5.2):** `r_cathedral` (`kathedrale.ts`, Platz in `kathedralplatz.ts`, gemeinsame gotische Teile in `gotik.ts`). Ersetzt Geminis Modell; dessen gotische Bauteile und Texturen sind aus `kit.ts`, `materials.ts` und `effekte.ts` entfernt. Vom Spieler freigegeben (23.12.). Kirche nah rund 186k, fern rund 16k Dreiecke, Platz nah rund 88k, fern rund 12k; zwei Arbeitsplätze vorgemerkt. Offen: Menschen erst mit Phase 6.9; auf einem echten Handy nicht gemessen; Sim nicht gelaufen, weil nur die Karte geändert wurde. Stufe 2 (Phase 11.5) pflastert den Platz rundum.
+
+### Bitte auf dem Handy testen (Kathedrale, ab dem Mittelalter sichtbar)
+1. „Neu (Probe)“: Wirkt die Kathedrale von weitem und von nahem gleich groß und ohne Sprung beim Heranzoomen?
+2. Kannst du durch das offene Hauptportal bis zum Altar schauen?
+3. Läuten die Glocken von Zeit zu Zeit und pendeln wieder aus?
+4. Läuft das Wasser am Brunnen über die Rinne ab?
+5. Leuchten nachts die bunten Fenster und die Feuerschalen?
+6. Ruckelt es, wenn du nah heranzoomst?

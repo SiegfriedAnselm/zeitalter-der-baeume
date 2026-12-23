@@ -11,10 +11,12 @@ import { steinschleifereiModel } from '../src/map3d/bau/steinschleiferei';
 import { wagnereiModel } from '../src/map3d/bau/wagnerei';
 import { wegebauModel } from '../src/map3d/bau/wegebau';
 import { burgModel } from '../src/map3d/bau/burg';
+import { kathedraleModel } from '../src/map3d/bau/kathedrale';
+import { kathedralplatzModel } from '../src/map3d/bau/kathedralplatz';
 import { pyramideModel } from '../src/map3d/bau/pyramide';
 
 /** Nahfassung je Gebäude mit vorgemerkten Arbeitsplätzen. */
-const MODELS: Record<string, (kit: BauKit) => THREE.Object3D> = { s_bakery: baeckereiModel, s_smokehouse: raeuchereiModel, s_potash: siedereiModel, s_marblestore: marmorlagerModel, s_polisher: steinschleifereiModel, s_cartwright: wagnereiModel, s_roads: wegebauModel, r_pyramid: pyramideModel };
+const MODELS: Record<string, (kit: BauKit) => THREE.Object3D> = { s_bakery: baeckereiModel, s_smokehouse: raeuchereiModel, s_potash: siedereiModel, s_marblestore: marmorlagerModel, s_polisher: steinschleifereiModel, s_cartwright: wagnereiModel, s_roads: wegebauModel, r_pyramid: pyramideModel, r_cathedral: (k) => new THREE.Group().add(kathedraleModel(k), kathedralplatzModel(k)) };
 /** Hauptgebäude: je Stufe ein eigenes Modell. */
 const TIERS: Record<string, (kit: BauKit) => THREE.Object3D> = { 'k_hall Stufe 5': burgModel };
 const LOW = 0.25, HIGH = 1.7, HALF = 0.3;
