@@ -73,6 +73,11 @@ import { festplatzModel } from '../src/map3d/bau/festplatz';
 import { lyzeumModel } from '../src/map3d/bau/lyzeum';
 import { theaterModel } from '../src/map3d/bau/theater';
 import { volksbildungModel } from '../src/map3d/bau/volksbildung';
+import { schmiedeModel } from '../src/map3d/bau/schmiede';
+import { kriegsschmiedeModel } from '../src/map3d/bau/kriegsschmiede';
+import { waffenschmiedeModel } from '../src/map3d/bau/waffenschmiede';
+import { zeugschmiedeModel } from '../src/map3d/bau/zeugschmiede';
+import { werkstattModel } from '../src/map3d/bau/werkstatt';
 import { schreinModel } from '../src/map3d/bau/schrein';
 import { scheuneModel } from '../src/map3d/bau/scheune';
 import { schreiberModel } from '../src/map3d/bau/schreiber';
@@ -133,6 +138,7 @@ describe('Gebäude mit zwei Detailstufen (?bau=1)', () => {
     ['Plattenwerk', plattenwerkModel, 6, 12000], ['Pökelei', poekeleiModel, 4, 8000], ['Salzsiederei', salzsiedereiModel, 5, 9000],
     ['Hauptgebäude Stufe 4', saeulenhofModel, 12, 20000], ['Schrein', schreinModel, 2.5, 9000], ['Priesterhaus', priesterhausModel, 5, 14000], ['Pilgerweg', pilgerwegModel, 3.5, 10000],
     ['Lyzeum', lyzeumModel, 7, 14000], ['Theater', theaterModel, 7.5, 14000], ['Volksbildung', volksbildungModel, 5.5, 9000], ['Festplatz', festplatzModel, 6, 9000], ['Bildhauer', bildhauerModel, 4.5, 7000],
+    ['Schmiede', schmiedeModel, 4.5, 8000], ['Kriegsschmiede', kriegsschmiedeModel, 5, 8000], ['Waffenschmiede', waffenschmiedeModel, 4.5, 8000], ['Zeugschmiede', zeugschmiedeModel, 4.5, 8000], ['Werkstatt', werkstattModel, 5, 8000],
   ] as const)('%s: passt auf den Platz, von weitem leicht und gleich groß, ohne kaputte Punkte', (_name, make, size, limit) => {
     const k = kit(), near = make(k), far = make(k, true);
     expect(triangles(far)).toBeLessThan(limit);

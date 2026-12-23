@@ -1300,10 +1300,11 @@ function getSoftPuffTex(): THREE.CanvasTexture {
   return (softPuffTex = new THREE.CanvasTexture(cv));
 }
 
-/** Weicher Rauch aus Punkten, die immer zur Kamera zeigen (ein Zeichenaufruf). */
-export function addSoftSmoke(g: THREE.Group, daylight: DaylightState, anims: Anim[], at: THREE.Vector3, o: { opacity?: number; size?: number; height?: number } = {}) {
-  if (typeof document === 'undefined') return;
-  const N = 16, geo = new THREE.BufferGeometry(), pos = new Float32Array(N * 3), col = new Float32Array(N * 4), size = new Float32Array(N);
+/** Weiche Wölkchen aus Punkten, die immer zur Kamera zeigen (ein Zeichenaufruf); `set` legt eines fest, `done` überträgt alle. Ohne Bild (Tests) `null`. */
+export interface SoftPuffs { set: (i: number, x: number, y: number, z: number, tone: number, alpha: number, size: number) => void; done: () => void }
+export function softPuffs(g: THREE.Group, at: THREE.Vector3, n: number): SoftPuffs | null {
+  if (typeof document === 'undefined') return null;
+  const geo = new THREE.BufferGeometry(), pos = new Float32Array(n * 3), col = new Float32Array(n * 4), size = new Float32Array(n);
   geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
   geo.setAttribute('color', new THREE.BufferAttribute(col, 4));
   geo.setAttribute('puff', new THREE.BufferAttribute(size, 1));
@@ -1311,19 +1312,28 @@ export function addSoftSmoke(g: THREE.Group, daylight: DaylightState, anims: Ani
   mat.onBeforeCompile = (sh) => {
     sh.vertexShader = sh.vertexShader.replace('uniform float size;', 'uniform float size;\nattribute float puff;').replace('gl_PointSize = size;', 'gl_PointSize = size * puff * length(modelMatrix[0].xyz);');
   };
-  const points = new THREE.Points(geo, mat), tone = THREE.MathUtils.lerp(0.86, 0.3, daylight.nightGlow);
+  const points = new THREE.Points(geo, mat);
   points.frustumCulled = false;
   points.position.copy(at);
   live(points);
   g.add(points);
+  return {
+    set: (i, x, y, z, tone, alpha, s) => { pos.set([x, y, z], i * 3); col.set([tone, tone * 0.985, tone * 0.96, alpha], i * 4); size[i] = s; },
+    done: () => { for (const k of ['position', 'color', 'puff']) geo.getAttribute(k).needsUpdate = true; },
+  };
+}
+
+/** Weicher Rauch, der stetig aufsteigt. */
+export function addSoftSmoke(g: THREE.Group, daylight: DaylightState, anims: Anim[], at: THREE.Vector3, o: { opacity?: number; size?: number; height?: number; /** Helligkeit am Tag: Dampf 0,9, Kohlenrauch 0,4. */ tone?: number } = {}) {
+  const N = 16, puffs = softPuffs(g, at, N), tone = THREE.MathUtils.lerp(o.tone ?? 0.86, Math.min(0.3, o.tone ?? 0.3), daylight.nightGlow);
+  if (!puffs) return;
   const update = (t: number) => {
     for (let i = 0; i < N; i++) {
       const f = (t * 0.13 + i / N) % 1, h = hash01(i + 3);
-      pos.set([f * f * 1.1 + Math.sin(f * 5 + i * 2) * 0.12 * f, f * (o.height ?? 2.5), -f * f * 0.5 + Math.cos(f * 4 + i) * 0.1 * f], i * 3);
-      col.set([tone, tone * 0.985, tone * 0.96, (o.opacity ?? 0.34) * THREE.MathUtils.smoothstep(f, 0, 0.08) * Math.pow(1 - f, 1.3)], i * 4);
-      size[i] = (0.55 + f * (1.9 + h * 0.8)) * (o.size ?? 1);
+      puffs.set(i, f * f * 1.1 + Math.sin(f * 5 + i * 2) * 0.12 * f, f * (o.height ?? 2.5), -f * f * 0.5 + Math.cos(f * 4 + i) * 0.1 * f,
+        tone, (o.opacity ?? 0.34) * THREE.MathUtils.smoothstep(f, 0, 0.08) * Math.pow(1 - f, 1.3), (0.55 + f * (1.9 + h * 0.8)) * (o.size ?? 1));
     }
-    for (const k of ['position', 'color', 'puff']) geo.getAttribute(k).needsUpdate = true;
+    puffs.done();
   };
   update(0);
   anims.push(update);
