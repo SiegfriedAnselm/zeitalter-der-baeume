@@ -72,7 +72,7 @@ export function mineFrame(t: UrzeitBuilder, x: Ctx, at: V, w: number, h: number,
 /** Dunkle Röhre des Stollens von z = `z0` (vorn) nach `z1` (hinten), nach hinten schwarz. */
 export function tunnel(t: UrzeitBuilder, w: number, h: number, z0: number, z1: number, tone: number, x: Ctx, seed: number) {
   const { b, m, hi } = t, prof = [v3(-w, 0, 0), v3(-w * 1.05, h * 0.5, 0), v3(-w * 0.95, h, 0), v3(w * 0.95, h, 0), v3(w * 1.05, h * 0.5, 0), v3(w, 0, 0)], zs = hi ? 6 : 2;
-  b.grid(m.stone, range(0, 5, 5), range(0, 1, zs), (i, k) => ({ p: prof[i].clone().setZ(lerp(z0, z1, k)), uv: [i * 0.5, k * 2], c: new THREE.Color(tone).multiplyScalar(lerp(0.75, 0.04, Math.min(1, k * 1.25))) }));
+  b.grid(m.stone, range(0, 5, 5), range(0, 1, zs), (i, k) => ({ p: prof[i].clone().setZ(lerp(z0, z1, k)), uv: [i * 0.5, k * 2], c: new THREE.Color(tone).multiplyScalar(lerp(0.75, 0.04, Math.min(1, k * 1.25))) }), { flip: true });
   b.quad(m.stone, v3(-w, 0.03, z0), v3(w, 0.03, z0), v3(w, 0.03, z1), v3(-w, 0.03, z1), new THREE.Color(tone).multiplyScalar(0.3));
   b.quad(m.stone, v3(-w * 1.1, 0, z1), v3(w * 1.1, 0, z1), v3(w * 1.1, h, z1), v3(-w * 1.1, h, z1), new THREE.Color(0x0c0807));
   if (hi) for (let z = z0 - 0.15; z > z1 + 1; z -= 0.95) mineFrame(t, x, v3(0, 0, z), w - 0.22, h - 0.3, seed + Math.round(z * 10), 0.1);
