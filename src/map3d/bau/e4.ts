@@ -2,7 +2,7 @@
 // Figuren, Bäume), der Rahmen mit Feuern, Wasser, Mauern und Dachkrone in `antikhof.ts`,
 // runde Bauteile, Schrift, Masken, Pferde und Schriftrollen in `kultur.ts`,
 // alles rund ums Schmieden (glühendes Metall, Funken, Dampf, Amboss, Schwerter, Schilde, Werkzeug) in `esse.ts`,
-// Berge, gemauerte Stollenportale und Loren in `bergwerk.ts`.
+// Berge, gemauerte Stollenportale und Loren in `bergwerk.ts`, alles Ägyptische (Pyramidensteine, Pylone, Sphinx, Palmen, Zeichen, Barke) in `aegypten.ts`.
 // Hauptgebäude Stufe 4 = `saeulenhof.ts` (über `buildHalle`), sein Baum = `ahnenbaum.ts`; der Tempel steht noch in `buildings.ts`.
 import { BAECKEREI_WORK, buildBaeckerei } from './baeckerei';
 import { buildRaeucherei, RAEUCHEREI_WORK } from './raeucherei';
@@ -11,6 +11,7 @@ import { buildMarmorlager, MARMORLAGER_WORK } from './marmorlager';
 import { buildSteinschleiferei, STEINSCHLEIFEREI_WORK } from './steinschleiferei';
 import { buildWagnerei, WAGNEREI_WORK } from './wagnerei';
 import { buildWegebau, WEGEBAU_WORK } from './wegebau';
+import { buildPyramide, PYRAMIDE_WORK } from './pyramide';
 import { buildBildhauer } from './bildhauer';
 import type { BauProbeSpec } from './buildings';
 import { buildBleihuette } from './bleihuette';
@@ -68,6 +69,7 @@ export const E4_BAU_SPECS: Record<string, BauProbeSpec> = {
   s_polisher: { id: 'steinschleiferei', slotId: 's_polisher', age: 4, build: buildSteinschleiferei, earthYard: true, work: STEINSCHLEIFEREI_WORK },
   s_cartwright: { id: 'wagnerei', slotId: 's_cartwright', age: 4, build: buildWagnerei, earthYard: true, work: WAGNEREI_WORK },
   s_roads: { id: 'wegebau', slotId: 's_roads', age: 4, build: buildWegebau, earthYard: true, work: WEGEBAU_WORK },
+  r_pyramid: { id: 'pyramide', slotId: 'r_pyramid', age: 4, build: buildPyramide, earthYard: true, work: PYRAMIDE_WORK },
   // ein Modell, je Platz in den Fluss gedreht; Rinne und Becken reichen bis ans Ufer der Stadtseite
   ...Object.fromEntries(['f_wheel1', 'f_wheel2', 'f_wheel3', 'f_wheel4'].map((slotId): [string, BauProbeSpec] => [slotId, { id: 'wasserrad', slotId, age: 4, build: buildWasserrad(slotId), fixedScale: true, waterReach: 7.4 }])),
 };
