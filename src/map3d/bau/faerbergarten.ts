@@ -6,7 +6,7 @@
 import * as THREE from 'three';
 import type { DaylightState } from '../grund';
 import type { Anim } from '../models';
-import { antikModel, buildAntikYard, drainChannel, drainWater, paving, pool, spout, type AntikYard } from './antikhof';
+import { antikModel, buildAntikYard, drainChannel, drainWater, paving, pool, sink, spout, toRim, type AntikYard } from './antikhof';
 import type { WorkSpot } from './arbeit';
 import { chute, crate, plankway, truck, TRUCK, truckWheel, truckWheels, tub } from './baustoff';
 import { IRON_DARK, piece } from './esse';
@@ -130,7 +130,7 @@ function buildFountain(h: Hof) {
     b.lathe(m.stone, [[0.41, 0.2], [0.001, 0.2]], 18, () => new THREE.Color(0x7d9088)); b.block(m.stone, 0, 0.62, 0, 0.2, 1.1, 0.2, pick(QUOIN, 11520), 'y', 0.15); b.slab(m.stone, -0.15, 0.15, 1.17, 1.24, -0.15, 0.15, pick(QUOIN, 11521), { bev: 0.02, under: true }); b.blob(b.far ? m.wood : m.gold, v3(0, 1.33, 0), 0.1, 0.1, 0.1, new THREE.Color(0xf0c050), 1, 1, 0, 12, 8);
     for (const s of [-1, 1]) { b.beam(m.iron, v3(s * 0.09, 0.98, 0), v3(s * 0.2, 1.0, 0), 0.05, 0.05, new THREE.Color(IRON_DARK), { bevel: 0.28 }); b.slab(m.stone, Math.min(s * 0.36, s * 0.68), Math.max(s * 0.36, s * 0.68), 0.485, 0.515, -0.1, 0.1, pick(QUOIN, 11522 + s), { bev: 0.01, under: true }); }
   });
-  for (const [i, r] of RACES.entries()) { channelBed(h, r.map((p) => p.clone().setY(p.y - 0.05)), 0.26, 11530 + i); drainChannel(b, a.m, r, 0.24, 11535 + i * 9); }
+  for (const [i, r] of RACES.entries()) { channelBed(h, r.map((p) => p.clone().setY(p.y - 0.05)), 0.26, 11530 + i); drainChannel(b, a.m, r, 0.24, 11535 + i * 9, true); }
 }
 
 // ── Waidmühle ───────────────────────────────────────
@@ -233,7 +233,7 @@ function work(g: THREE.Group, anims: Anim[]) {
   for (const [i, s] of [-1, 1].entries()) {
     g.add(stream(spout(v3(s * 0.21, 1.0, 0).add(FOUNT), v3(s, 0, 0), 0.1, 0.5, 7), 0.045, jet));
     g.add(ribbon([v3(s * 0.34, 0.462, 0), v3(s * 0.4, 0.522, 0), v3(s * 0.68, 0.522, 0), v3(s * 0.72, 0.49, 0), v3(s * 0.75, 0.15, 0)].map((p) => p.add(FOUNT)), 0.14, jet));
-    g.add(drainWater(RACES[i].map((p) => p.clone().setY(p.y + 0.02)), 0.26, run));
+    g.add(drainWater(toRim(RACES[i], 0.24).map((p) => p.clone().setY(p.y + 0.02)), 0.26, run), sink(RACES[i][1], 0.24, run));
   }
   // Trog: Blätter werden zu Brei
   const mush = 0x68743e, mix = mixMaterial(0x8ca456, 0x64804a, mush, 0.8), top = pool(RI - 0.01, 0, v3(0, 0, 0), mix.mat, 0.2); g.add(top);

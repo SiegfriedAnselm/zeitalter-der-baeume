@@ -5,7 +5,7 @@
 import * as THREE from 'three';
 import type { DaylightState } from '../grund';
 import type { Anim } from '../models';
-import { antikModel, buildAntikYard, drainChannel, drainWater, paving, spout, type AntikYard } from './antikhof';
+import { antikModel, buildAntikYard, drainChannel, drainWater, paving, sink, spout, toRim, type AntikYard } from './antikhof';
 import type { WorkSpot } from './arbeit';
 import { chute, crate } from './baustoff';
 import { spot } from './erz';
@@ -14,7 +14,7 @@ import { cycle, foamMaterial, poolMaterial, ribbon, sheet, stream, streamMateria
 import { hash01, type BauKit } from './kit';
 import { bucketWheel, cutout } from './kultur';
 import { channelBed, kerbs, torchFlame, torchPost, type Hof } from './landgut';
-import { BEAM, cornice, gableRoof, joists, OAK, OAK_DARK, OAK_LIGHT, onFace, QUOIN, quoins, RUBBLE_TILE, SHINGLE, timberGable, timberWall, treeShield, wall, type Box } from './mittelalter';
+import { chamber, BEAM, cornice, gableRoof, joists, OAK, OAK_DARK, OAK_LIGHT, onFace, QUOIN, quoins, RUBBLE_TILE, SHINGLE, timberGable, timberWall, treeShield, wall, type Box } from './mittelalter';
 import { hofOf } from './stahl';
 import { barrel, frame, pick, range, shade, soft, TAU, v3, type V } from './teile';
 import { clothLump, clothRoll, clothRun, FULLED, RAW_CLOTH, roller, tenterFrame, tenterhooks } from './tuch';
@@ -36,7 +36,7 @@ const BEAT = 1.5, SPIN = TAU / 3 / BEAT, LET = (75 / 180) * Math.PI;
 const TW = 0.72, PROFILE: Array<[number, number]> = [[0.36, 0.7], [0.7, 0.42], [1.05, 0.36], [1.4, 0.45], [1.68, 0.75], [1.82, 1.2]];
 const CLOTH = 1.06, TOPZ = 2.2, TOPY = 1.56, ENDZ = 3.62, ENDY = 1.0, ROLL = v3(X0, 0.93, 3.8), BOX = v3(X0, 0, 4.4);
 /** Teich, Gerinne, Graben. */
-const TANK: Box = { x0: 2.0, x1: 3.64, z0: -3.85, z1: -2.45 }, TH = 2.5, LEVEL = 2.7, FLUME = { y: 2.6, z0: -2.65, z1: AX.z - 0.2 }, SPRING = v3(2.5, 0, -3.55);
+const TANK: Box = { x0: 2.0, x1: 3.64, z0: -3.85, z1: -2.45 }, TH = 2.5, LEVEL = 2.7, FLUME = { y: 2.55, z0: -2.45, y1: 1.86, z1: -1.55 }, SPRING = v3(2.5, 0, -3.55);
 const RACE = [v3(WX, 0.12, AX.z - 0.2), v3(WX, 0.115, 1.4), v3(WX - 0.12, 0.1, 3.3)];
 const FILL = [v3(2.12, 2.52, -2.35), v3(2.12, 2.2, 0.7), v3(X0 + TW + 0.02, 1.4, 1.05)], WASTE = [v3(X0 + TW - 0.02, 0.43, 1.05), v3(WX - 0.4, 0.27, 1.55)];
 const HATCH = v3(-1.75, 2.28, HOUSE.z1 + 0.06), SLIP = [HATCH, v3(X0 - TW + 0.02, 1.3, 1.12)];
@@ -54,18 +54,30 @@ function lift(i: number, t: number): number {
 const hung = (t: number) => track(cycle(t, T), [[2.2, 0.46], [3.0, 0], [21.8, 0], [22.6, 0.46]]);
 const swing = (i: number, t: number) => Math.max(lift(i, t), hung(t));
 const level = (t: number) => track(cycle(t, T), [[1.8, 0], [7, 1], [22.6, 1], [26.4, 0]]);
+/** Schiebetüren der Luke: gehen auf, kurz bevor das nächste Tuch kommt, und danach wieder zu. */
+const hatch = (t: number) => track(cycle(t, T, 2), [[0.7, 0], [1.9, 1], [3.4, 1], [4.5, 0]]);
 const fulled = (t: number) => track(cycle(t, T), [[4, 0], [21.5, 1]]);
 
 // ── Teile ───────────────────────────────────────────
+/** Tuchboden hinter der Luke: Regal mit rohem Tuch, die Rutsche fängt drinnen an. Ursprung = Mitte der Lukenschwelle. */
+function buildLoft(h: Hof) {
+  const { M } = h, { b, m } = M, d = 1.3, back = -0.09 - d;
+  chamber(M, -0.8, 0.8, -0.04, 1.0, -0.09, d, 10600);
+  for (const y of [0.42, 0.74]) { b.block(m.wood, 0, y, back + 0.17, 1.56, 0.035, 0.32, shade(OAK, 10602 + y), 'x', 0); for (let k = 0; k < 4; k++) bolt(h.t, h.a.bronze, frame(v3(-0.57 + k * 0.38, y + 0.02, back + 0.17), Math.PI / 2), 0.28, 0.1, k % 2 ? FULLED : RAW_CLOTH, 10604 + k + y * 9); }
+  for (const x of [-0.62, 0.62]) b.block(m.wood, x, 0.36, back + 0.3, 0.06, 0.76, 0.05, shade(OAK_DARK, 10612 + x), 'y', 0);
+}
 function buildHouse(h: Hof) {
   const { M } = h, { b, m } = M, q = HOUSE, up = EAVE - STONE - 0.06;
   onFace(b, q, 'front', 0, (w) => {
-    wall(M, w, STONE, [{ x: -1.95, y: 0, w: 0.92, h: 1.62, kind: 'door', arch: 'round', color: 0x35706a }, { x: -0.45, y: 0.72, w: 0.5, h: 0.68, kind: 'window', arch: 'round' }], 10310);
+    wall(M, w, STONE, [{ x: -1.76, y: 0, w: 0.82, h: 1.62, kind: 'door', arch: 'round', color: 0x35706a }, { x: -0.45, y: 0.72, w: 0.5, h: 0.68, kind: 'window', arch: 'round' }], 10310);
     joists(M, w, STONE + 0.02, 0.1, 10311);
     b.within(frame(v3(0, STONE + 0.06, 0.1)), () => {
-      timberWall(M, w, up, [{ x: -2.0, y: 0.55, w: 0.55, h: 0.62, shutters: true, flowers: 0xd8483a }, { x: HATCH.x - HCX, y: 0.36, w: 0.74, h: 0.84 }, { x: 0.62, y: 0.55, w: 0.55, h: 0.62, shutters: true }, { x: 1.95, y: 0.55, w: 0.55, h: 0.62, shutters: true, flowers: 0xf0b23a }], 10312);
+      timberWall(M, w, up, [{ x: -2.0, y: 0.55, w: 0.55, h: 0.62, shutters: true, flowers: 0xd8483a }, { x: HATCH.x - HCX, y: 0.36, w: 0.74, h: 0.84, open: true }, { x: 0.62, y: 0.55, w: 0.55, h: 0.62, shutters: true }, { x: 1.95, y: 0.55, w: 0.55, h: 0.62, shutters: true, flowers: 0xf0b23a }], 10312);
       // Luke, aus der das rohe Tuch kommt
-      b.within(frame(v3(HATCH.x - HCX, 0.36, 0)), () => { b.quad(m.wood, v3(-0.35, 0, 0.05), v3(0.35, 0, 0.05), v3(0.35, 0.82, 0.05), v3(-0.35, 0.82, 0.05), new THREE.Color(0x33241a)); for (const s of [-1, 1]) b.within(frame(v3(s * 0.4, 0, 0.1), s * -0.5), () => b.slab(m.wood, s > 0 ? 0 : -0.36, s > 0 ? 0.36 : 0, 0.02, 0.8, -0.02, 0.02, shade(0x35706a, 10313 + s), { bev: 0.008 })); });
+      b.within(frame(v3(HATCH.x - HCX, 0.36, 0)), () => { 
+        if (b.far) b.quad(m.wood, v3(-0.35, 0, 0.1), v3(0.35, 0, 0.1), v3(0.35, 0.82, 0.1), v3(-0.35, 0.82, 0.1), new THREE.Color(0x35706a)); else buildLoft(h);
+        // davor laufen zwei Schiebetüren (bewegte Teile `tor…`) auf einer Schiene
+        for (const y of [-0.02, 0.86]) b.block(m.wood, 0, y, y > 0 ? 0.13 : 0.12, 1.42, 0.05, 0.1, shade(OAK_DARK, 10314), 'x', 0.1); });
     });
   });
   for (const f of ['back', 'left', 'right'] as const) onFace(b, q, f, 0, (w) => {
@@ -76,7 +88,7 @@ function buildHouse(h: Hof) {
   for (const sx of [-1, 1]) for (const sz of [-1, 1]) quoins(M, sx < 0 ? q.x0 : q.x1, sz < 0 ? q.z0 : q.z1, sx, sz, 0, STONE - 0.1, 10330 + sx * 3 + sz);
   b.within(frame(v3(HCX, 0, (q.z0 + q.z1) / 2)), () => gableRoof(M, { L: (q.x1 - q.x0) / 2 + 0.32, d: (q.z1 - q.z0) / 2 + 0.08, y: EAVE, rise: RISE, over: 0.3, seed: 10340, boards: [-1, 1], tones: SHINGLE, mat: m.wood, w: 0.2, e: 0.26 }));
   // Bank mit fertigen Ballen unter der Luke
-  b.within(frame(v3(-1.98, 0, -0.62)), () => { b.slab(m.wood, -0.42, 0.42, 0.36, 0.43, -0.22, 0.22, shade(OAK_LIGHT, 10345), { bev: 0.012, under: true }); for (const x of [-0.32, 0.32]) b.block(m.wood, x, 0.18, 0, 0.09, 0.36, 0.36, shade(OAK, 10346 + x), 'y', 0.1); for (let k = 0; k < 3; k++) bolt(h.t, h.a.bronze, frame(v3(0, k < 2 ? 0.43 : 0.6, k < 2 ? -0.11 + k * 0.21 : 0)), 0.72, 0.1, k === 1 ? 0xf0dcb0 : FULLED, 10347 + k, 0xc4472e); });
+  b.within(frame(v3(-1.79, 0, -0.62)), () => { b.slab(m.wood, -0.34, 0.34, 0.36, 0.43, -0.22, 0.22, shade(OAK_LIGHT, 10345), { bev: 0.012, under: true }); for (const x of [-0.25, 0.25]) b.block(m.wood, x, 0.18, 0, 0.09, 0.36, 0.36, shade(OAK, 10346 + x), 'y', 0.1); for (let k = 0; k < 3; k++) bolt(h.t, h.a.bronze, frame(v3(0, k < 2 ? 0.43 : 0.6, k < 2 ? -0.11 + k * 0.21 : 0)), 0.58, 0.1, k === 1 ? 0xf0dcb0 : FULLED, 10347 + k, 0xc4472e); });
 }
 /** Gemauerter Wasserkasten mit Quellstein, Gerinne aufs Rad, Kropf hinter dem Rad, Graben. */
 function buildWater(h: Hof) {
@@ -90,15 +102,16 @@ function buildWater(h: Hof) {
   b.slab(m.stone, SPRING.x - 0.24, SPRING.x + 0.24, TH + 0.3, TH + 1.0, SPRING.z - 0.3, SPRING.z - 0.02, pick(QUOIN, 10358), { bev: 0.04 }); b.slab(m.stone, SPRING.x - 0.31, SPRING.x + 0.31, TH + 1.0, TH + 1.1, SPRING.z - 0.36, SPRING.z + 0.05, pick(QUOIN, 10359), { bev: 0.03, under: true });
   b.beam(m.iron, v3(SPRING.x, TH + 0.72, SPRING.z - 0.06), v3(SPRING.x, TH + 0.7, SPRING.z + 0.16), 0.11, 0.09, new THREE.Color(IRON_DARK), { bevel: 0.28 });
   // Gerinne
-  b.slab(m.wood, WX - 0.35, WX + 0.35, F.y - 0.1, F.y - 0.04, F.z0, F.z1, wd(1), { bev: 0, under: true });
-  for (const s of [-1, 1]) { b.slab(m.wood, WX + s * 0.35 - 0.03, WX + s * 0.35 + 0.03, F.y - 0.1, F.y + 0.2, F.z0, F.z1, wd(3 + s), { bev: 0.01 }); b.beam(m.wood, v3(WX + s * 0.56, 0, -1.72), v3(WX + s * 0.42, F.y - 0.14, -1.72), 0.14, 0.14, shade(OAK_DARK, 10364 + s), { bevel: 0.12 }); }
-  for (const z of [-1.72, F.z1 - 0.1]) b.block(m.wood, WX, F.y - 0.16, z, 1.0, 0.11, 0.12, wd(z), 'x', 0.1);
+  const Y = (z: number) => lerp(F.y, F.y1, (z - F.z0) / (F.z1 - F.z0)), leg = -1.95;
+  b.beam(m.wood, v3(WX, F.y - 0.07, F.z0), v3(WX, F.y1 - 0.07, F.z1), 0.7, 0.06, wd(1), { up: v3(0, 1, 0), bevel: 0 });
+  for (const s of [-1, 1]) { b.beam(m.wood, v3(WX + s * 0.35, F.y + 0.05, F.z0), v3(WX + s * 0.35, F.y1 + 0.05, F.z1), 0.06, 0.34, wd(3 + s), { up: v3(0, 1, 0), bevel: 0.05 }); b.beam(m.wood, v3(WX + s * 0.56, 0, leg), v3(WX + s * 0.42, Y(leg) - 0.14, leg), 0.14, 0.14, shade(OAK_DARK, 10364 + s), { bevel: 0.12 }); }
+  for (const z of [leg, F.z1 - 0.06]) b.block(m.wood, WX, Y(z) - 0.17, z, 1.0, 0.11, 0.12, wd(z), 'x', 0.1);
   // Kropf: gebogener Bretterboden hält das Wasser am Rad
-  const arc = range(-1.15, -2.95, b.far ? 4 : 12), P = (k: number, r: number, x: number) => v3(x, AX.y + Math.cos(k) * r, AX.z + Math.sin(k) * r);
+  const arc = range(-1.32, -2.95, b.far ? 4 : 12), P = (k: number, r: number, x: number) => v3(x, AX.y + Math.cos(k) * r, AX.z + Math.sin(k) * r);
   for (let i = 0; i + 1 < arc.length; i++) b.beam(m.wood, P((arc[i] + arc[i + 1]) / 2, WR + 0.09, WX - WW / 2 - 0.1), P((arc[i] + arc[i + 1]) / 2, WR + 0.09, WX + WW / 2 + 0.1), WR * 0.165 * (b.far ? 3 : 1), 0.05, wd(20 + i), { up: P(arc[i], 1, 0).sub(v3(0, AX.y, AX.z)), bevel: 0.06 });
   for (const s of [-1, 1]) { b.slab(m.rubble, WX + s * 0.5 - 0.09, WX + s * 0.5 + 0.09, 0, 0.62, AX.z - WR - 0.22, 0.95, white, rubble); b.slab(m.stone, WX + s * 0.5 - 0.12, WX + s * 0.5 + 0.12, 0.62, 0.7, AX.z - WR - 0.26, 0.99, pick(QUOIN, 10370 + s), { bev: 0.02 }); for (const z of [-1.5, -1.1]) b.beam(m.wood, v3(WX + s * 0.44, 0.66, z), v3(WX + s * 0.44, z < -1.3 ? 1.75 : 1.15, z), 0.1, 0.1, wd(30 + s + z), { bevel: 0.12 }); }
   paving(b, a.m, WX - 0.42, WX + 0.42, AX.z - WR - 0.2, 0.98, 0.42, 0.06, 10375);
-  channelBed(h, RACE.map((p) => p.clone().setY(p.y - 0.05)), 0.48, 10376); drainChannel(b, a.m, RACE.map((p, i) => (i ? p : p.clone().setZ(1.0))), 0.46, 10377);
+  channelBed(h, RACE.map((p) => p.clone().setY(p.y - 0.05)), 0.48, 10376); drainChannel(b, a.m, RACE.map((p, i) => (i ? p : p.clone().setZ(1.0))), 0.46, 10377, true);
   // Lager
   for (const [x, w] of [[WX - 0.5, 0.2], [WX + 0.5, 0.2]] as const) { b.slab(m.stone, x - w / 2, x + w / 2, 0.68, AX.y - 0.1, AX.z - 0.2, AX.z + 0.2, pick(QUOIN, x * 3), { bev: 0.03 }); b.block(m.iron, x, AX.y - 0.02, AX.z, 0.16, 0.28, 0.32, new THREE.Color(IRON_DARK), 'y', 0.15); }
 }
@@ -176,6 +189,7 @@ const spec = (kit: BauKit): AntikYard => ({
   fires: [torchFlame(v3(1.75, 0, 1.75))],
   moving: [
     { name: 'welle', at: v3(0, AX.y, AX.z), build: (t, a) => shaft(hofOf(kit, t, a)), move: (o, t) => { o.rotation.x = -t * SPIN; } },
+    ...[-1, 1].map((s) => ({ name: `tor${s}`, at: v3(HATCH.x + s * 0.185, 2.19, HOUSE.z1 + 0.22), build: (t: Hof['t'], a: Hof['a']) => { const { b, m } = hofOf(kit, t, a).M; for (const [i, x] of [-0.123, 0, 0.123].entries()) b.slab(m.wood, x - 0.06, x + 0.06, 0, 0.82, -0.015, 0.015, shade(0x35706a, 10316 + i + s * 3), { bev: 0.006 }); for (const y of [0.16, 0.66]) b.block(m.iron, 0, y, 0.02, 0.36, 0.05, 0.014, new THREE.Color(IRON_DARK), 'x', 0); }, move: (o: THREE.Object3D, t: number) => { o.position.x = s * 0.34 * hatch(t); } })),
     ...XS.map((X, i) => ({ name: `hammer${i}`, at: PIVOT.clone().setX(X), build: (t: Hof['t'], a: Hof['a']) => hammer(hofOf(kit, t, a), i), move: (o: THREE.Object3D, t: number) => { o.rotation.x = swing(i, t); } })),
   ],
   fill: (t, a) => {
@@ -184,10 +198,10 @@ const spec = (kit: BauKit): AntikYard => ({
     yard(t, R, rim, (x, z, c) => { c.lerp(new THREE.Color(0x7a6248), 0.4 * Math.max(spot(x, z, X0, 1.4, 1.5), spot(x, z, WX, 0.6, 1.4))); return 0.93; }, 0.95);
     buildHouse(h); buildWater(h);
     paving(b, a.m, -1.55, 1.6, HOUSE.z1 + 0.05, 2.02, 0.55, 0.08, 10560); kerbs(h, -1.6, 1.65, HOUSE.z1 + 0.05, 2.06, 0.12, 10561, 'lrf');
-    paving(b, a.m, -3.45, -2.4, HOUSE.z1 + 0.05, -0.1, 0.5, 0.08, 10562); kerbs(h, -3.5, -2.35, HOUSE.z1 + 0.05, -0.06, 0.12, 10563, 'lrf');
+    paving(b, a.m, -3.25, -2.27, HOUSE.z1 + 0.05, -0.1, 0.5, 0.08, 10562); kerbs(h, -3.3, -2.22, HOUSE.z1 + 0.05, -0.06, 0.12, 10563, 'lrf');
     buildStocks(h); buildTable(h);
     // Rutsche aus der Luke, Rinne für frisches Wasser, Ablauf
-    chute(M, SLIP[0], SLIP[1], 0.5, 10570, 0.16); chute(M, FILL[0], FILL[1], 0.17, 10572, 0.12); chute(M, FILL[1].clone().add(v3(0.06, -0.02, 0.02)), FILL[2], 0.17, 10574, 0.12); chute(M, WASTE[0].clone().add(v3(0.06, 0, 0)), WASTE[1], 0.2, 10576, 0.12);
+    chute(M, SLIP[0].clone().lerp(SLIP[1], 0.11), SLIP[1], 0.5, 10570, 0.16); if (!b.far) chute(M, SLIP[0].clone().lerp(SLIP[1], -0.42), SLIP[0].clone().lerp(SLIP[1], 0.05), 0.5, 10571, 0.1); chute(M, FILL[0], FILL[1], 0.17, 10572, 0.12); chute(M, FILL[1].clone().add(v3(0.06, -0.02, 0.02)), FILL[2], 0.17, 10574, 0.12); chute(M, WASTE[0].clone().add(v3(0.06, 0, 0)), WASTE[1], 0.2, 10576, 0.12);
     b.block(m.wood, FILL[1].x + 0.06, 1.04, FILL[1].z + 0.02, 0.11, 2.1, 0.11, shade(OAK_DARK, 10578), 'y', 0.12); b.block(m.stone, FILL[1].x + 0.06, 0.05, FILL[1].z + 0.02, 0.3, 0.18, 0.3, pick(QUOIN, 10579), 'y', 0.1);
     b.block(m.wood, FILL[0].x, 1.18, -1.3, 0.1, 2.36, 0.1, shade(OAK_DARK, 10580), 'y', 0.12);
     // Spannrahmen: hier trocknet das gewalkte Tuch
@@ -212,10 +226,11 @@ function water(g: THREE.Group, anims: Anim[]) {
   const run = waterMaterial(anims, 1.2), fall = waterMaterial(anims, 2.2), F = FLUME, q = TANK, i = 0.19;
   g.add(ribbon(spout(v3(SPRING.x, TH + 0.72, SPRING.z + 0.17), v3(0, 0, 1), 0.3, 0.52, 8), 0.1, fall));
   const S = v3(SPRING.x, LEVEL, SPRING.z + 0.47), top = sheet([[q.x0 + i - S.x, q.z0 + i - S.z], [q.x1 - i - S.x, q.z0 + i - S.z], [q.x1 - i - S.x, q.z1 - i - S.z], [q.x0 + i - S.x, q.z1 - i - S.z]], poolMaterial(anims)); top.position.copy(S); g.add(top);
-  const wheel = range(-0.12, -2.75, 18).map((k) => onWheel(k, WR + 0.012));
-  g.add(ribbon([v3(WX, LEVEL + 0.004, F.z0 - 0.02), v3(WX, LEVEL - 0.01, F.z0 + 0.14), v3(WX, F.y + 0.03, F.z0 + 0.34), v3(WX, F.y, -1.6), v3(WX, F.y - 0.01, F.z1), v3(WX, F.y - 0.06, F.z1 + 0.06)], 0.62, fall));
+  const wheel = range(-1.3, -2.75, 14).map((k) => onWheel(k, WR + 0.012));
+  g.add(ribbon([v3(WX, LEVEL + 0.004, F.z0 - 0.22), v3(WX, LEVEL - 0.03, F.z0 - 0.04), v3(WX, F.y + 0.01, F.z0 + 0.1), v3(WX, F.y1 + 0.02, F.z1), v3(WX, F.y1 - 0.06, F.z1 + 0.08), onWheel(-1.3, WR - 0.03)], 0.62, fall));
   g.add(ribbon(wheel, WW * 0.9, fall));
-  g.add(drainWater(RACE.map((p) => p.clone().setY(p.y + 0.02)), 0.48, run));
+  g.add(drainWater(toRim(RACE, 0.46).map((p) => p.clone().setY(p.y + 0.02)), 0.48, run));
+  g.add(sink(RACE[2], 0.46, run));
   const foam = ribbon([v3(WX, 0.155, -0.2), v3(WX, 0.15, 1.0), v3(WX - 0.06, 0.135, 2.2)], 0.44, foamMaterial(anims, 1.4, 2.4, 0.44, 0.9)); foam.renderOrder = 2; foam.castShadow = false; g.add(foam);
   drops(g, anims, 34, 0.02, 0.8, (k, _s, s) => { const e = -lerp(2.2, 3.4, hash01(k * 3 + 1)), p = onWheel(e, WR + 0.02, (hash01(k + 7) - 0.5) * WW).add(v3(0, Math.sin(e) * SPIN * 1.2 * s, -Math.cos(e) * SPIN * 1.2 * s)); p.y -= 4.9 * s * s; return p.y > 0.14 ? p : null; });
 }
@@ -236,8 +251,8 @@ function work(g: THREE.Group, kit: BauKit, anims: Anim[]) {
     const c = cycle(t, T), l = level(t), k = fulled(t);
     pan.visible = l > 0.02; pan.position.set(X0, 0.4 + 0.19 * l, lerp(0.74, 0.49, l)); pan.scale.z = lerp(1.26, 1.52, l) - pan.position.z; bath.color.copy(LYE).lerp(MURK, smoothstep(c, 5, 16));
     flow(fresh, c, 1.2, 6.6, 1.7, wayLength(pf)); flow(waste, c, 22.6, 26.2, 1.1, wayLength(pw));
-    // Paket rutscht aus der Luke in den Trog
-    const s = clamp((c - 0.15) / 1.5, 0, 1) ** 1.6; parcel.set(c > 0.15 && s < 1 ? 1 : 0, 0.4, flat); parcel.mesh.position.copy(SLIP[0]).lerp(SLIP[1], s).add(v3(0, 0.17, 0)); parcel.mesh.rotation.y = -0.95;
+    // Paket liegt schon drinnen auf der Rutsche, wenn die Türen aufgehen, und rutscht in den Trog
+    const s = c > T - 2.5 ? 0 : clamp((c - 0.15) / 1.6, 0, 1) ** 1.6; parcel.set(s < 1 || c > T - 2.5 ? 1 : 0, 0.4, flat); parcel.mesh.position.copy(SLIP[0]).lerp(SLIP[1], lerp(-0.3, 1, s)).add(v3(0, 0.17, 0)); parcel.mesh.rotation.y = -0.95;
     const size = smoothstep(c, 1.5, 2.1) * (1 - clamp((c - PULL) / (end - PULL), 0, 1)), strike = (x: number) => XS.reduce((q, X, i) => Math.max(q, (1 - smoothstep(swing(i, t), 0, 0.16)) * (1 - smoothstep(Math.abs(x + X0 - X), 0.2, 0.42))), 0);
     // Jeder Schlag dreht den Wulst ein Stück weiter
     const turns = XS.reduce((q, _x, i) => { const u = t / BEAT + i / 2, n = Math.floor(u); return q + n + smoothstep(u - n, 0.8, 0.98); }, 0) * 0.32;

@@ -337,7 +337,7 @@ export function corbelRing({ b, m }: Mittel, r: number, out: number, y: number, 
 // ── Fachwerk ────────────────────────────────────────
 
 /** Feld aus Bleiglas im grünen Rahmen, dazu offene Läden und auf Wunsch ein Blumenkasten; Ursprung = Mitte der Unterkante. */
-export function casement({ b, m }: Mittel, w: number, h: number, seed: number, o: { shutters?: boolean; flowers?: number; color?: number } = {}) {
+export function casement({ b, m }: Mittel, w: number, h: number, seed: number, o: { shutters?: boolean; flowers?: number; color?: number; open?: boolean } = {}) {
   const c = shade(o.color ?? GREEN, seed, 0.05), white = shade(WHITE, seed, 0.03), z = -0.09;
   if (b.far) {
     const flat = (x0: number, x1: number, y0: number, y1: number, d: number, t: THREE.Color, mat = m.wood) => b.quad(mat, v3(x0, y0, d), v3(x1, y0, d), v3(x1, y1, d), v3(x0, y1, d), t, 0.9);
@@ -346,10 +346,11 @@ export function casement({ b, m }: Mittel, w: number, h: number, seed: number, o
     if (o.flowers !== undefined) flat(-w / 2 - 0.05, w / 2 + 0.05, -0.24, 0.02, 0.2, shade(o.flowers, seed, 0.1).lerp(new THREE.Color(0x8a6a40), 0.35));
     return;
   }
-  b.quad(m.glow, v3(-w / 2, 0, z), v3(w / 2, 0, z), v3(w / 2, h, z), v3(-w / 2, h, z), FULL);
+  if (!o.open) b.quad(m.glow, v3(-w / 2, 0, z), v3(w / 2, 0, z), v3(w / 2, h, z), v3(-w / 2, h, z), FULL);
   if (!b.far) for (const s of [-1, 1]) { const q = [v3(s * w / 2, 0, 0.03), v3(s * w / 2, 0, z), v3(s * w / 2, h, z), v3(s * w / 2, h, 0.03)]; b.quad(m.wood, ...(s < 0 ? q : [q[1], q[0], q[3], q[2]]) as [V, V, V, V], white, 0.9, [0, 0], [0.8, 0.8]); }
   for (const s of [-1, 1]) b.block(m.wood, s * (w / 2), h / 2, 0.03, 0.07, h + 0.07, 0.09, white, 'y', 0);
   for (const y of [0, h]) b.block(m.wood, 0, y, 0.03, w + 0.07, 0.07, 0.09, white, 'x', 0);
+  if (o.open) return;
   b.block(m.wood, 0, h / 2, z + 0.03, 0.045, h, 0.04, white, 'y', 0);
   if (!b.far) for (const d of [-1, 1]) for (let k = -3; k < 9; k++) { const s = 0.2, p = range(-w / 2 + 0.03, w / 2 - 0.03, 8).map((x) => v3(x, d * x * 1.4 + k * s, z + 0.015)).filter((q) => q.y > 0.02 && q.y < h - 0.02); if (p.length > 1) b.beam(m.iron, p[0], p[p.length - 1], 0.012, 0.012, new THREE.Color(0x6e6a66), { bevel: 0, ends: false }); }
   if (o.shutters) for (const s of [-1, 1]) b.within(frame(v3(s * (w / 2 + 0.04), 0, 0.075), s * -0.22), () => {
@@ -360,7 +361,15 @@ export function casement({ b, m }: Mittel, w: number, h: number, seed: number, o
   b.block(m.wood, 0, -0.17, 0.17, w + 0.1, 0.18, 0.2, shade(OAK, seed), 'x', 0);
   for (let i = 0; i < (b.far ? 3 : 16); i++) { const x = (hash01(seed + i) - 0.5) * w, r = b.far ? 0.14 : 0.055; b.blob(m.plant, v3(x, -0.04 + hash01(seed + i + 20) * 0.08, 0.17 + (hash01(seed + i + 40) - 0.5) * 0.16), r, r, r, i % 3 ? shade(o.flowers, i, 0.12) : shade(0x6d9a3a, i), i, 1, 0.1, 5, 3); }
 }
-export interface TimberWindow { x: number; y: number; w: number; h: number; shutters?: boolean; flowers?: number }
+/** Raum hinter einer Öffnung: Dielenboden, Seiten, Rückwand, Decke, nach hinten dunkler. `z` = Vorderkante, `d` = Tiefe. */
+export function chamber({ b, m }: Mittel, x0: number, x1: number, y0: number, y1: number, z: number, d: number, seed: number, o: { mat?: THREE.Material; tint?: number } = {}) {
+  const mat = o.mat ?? m.plaster, c = new THREE.Color(o.tint ?? 0xf0dcb4), e = z - d, tile = mat === m.wood ? 0.9 : 2.4, A = v3(x0, y0, z), B = v3(x1, y0, z), C = v3(x1, y0, e), D = v3(x0, y0, e), up = (p: V) => p.clone().setY(y1);
+  b.quad(m.wood, A, B, C, D, shade(OAK_LIGHT, seed), 0.9, [0, 0], [1, 0.7]);
+  b.quad(m.wood, up(D), up(C), up(B), up(A), shade(OAK, seed + 1), 0.9, [0, 0], [0.55, 0.7]);
+  b.quad(mat, D, C, up(C), up(D), c, tile, [0, 0], [0.8, 0.62]);
+  b.quad(mat, A, D, up(D), up(A), c, tile, [0, 0], [0.86, 0.72]); b.quad(mat, C, B, up(B), up(C), c, tile, [0, 0], [0.86, 0.72]);
+}
+export interface TimberWindow { x: number; y: number; w: number; h: number; shutters?: boolean; flowers?: number; /** Nur Loch und Rahmen, dahinter baut der Aufrufer einen Raum (`chamber`). */ open?: boolean }
 /** Fachwerkwand: heller Putz, Schwelle, Rähm, Ständer, Riegel und Streben; in jedem Feld ohne Fenster eine Strebe oder ein Andreaskreuz. */
 export function timberWall(M: Mittel, w: number, h: number, windows: TimberWindow[], seed: number, o: { field?: number; mid?: number } = {}) {
   const { b, m } = M, wood = (i: number) => shade(BEAM, seed + i, 0.12), mid = o.mid ?? h * 0.42, T = 0.15, z = 0.02, holes = b.far ? [] : windows;

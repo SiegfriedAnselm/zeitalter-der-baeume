@@ -5,7 +5,7 @@
 import * as THREE from 'three';
 import type { DaylightState } from '../grund';
 import type { Anim } from '../models';
-import { antikModel, buildAntikYard, drainChannel, drainWater, paving, pool, type AntikYard } from './antikhof';
+import { antikModel, buildAntikYard, drainChannel, drainWater, paving, pool, sink, toRim, type AntikYard } from './antikhof';
 import type { WorkSpot } from './arbeit';
 import { chute, crate, tub } from './baustoff';
 import { addSoftSmoke } from './effekte';
@@ -15,7 +15,8 @@ import { cycle, mixMaterial, pour, ribbon, stream, streamMaterial, track, waterM
 import type { BauKit } from './kit';
 import { arcStones } from './kultur';
 import { channelBed, kerbs, torchFlame, torchPost, type Hof } from './landgut';
-import { BEAM, cornice, gableRoof, joists, OAK, OAK_DARK, OAK_LIGHT, onFace, QUOIN, quoins, timberGable, timberWall, treeShield, wall, type Box } from './mittelalter';
+import { hash01 } from './kit';
+import { chamber, BEAM, cornice, gableRoof, joists, OAK, OAK_DARK, OAK_LIGHT, onFace, QUOIN, quoins, timberGable, timberWall, treeShield, wall, type Box } from './mittelalter';
 import { kilnFire } from './ofen';
 import { hofOf } from './stahl';
 import { barrel, frame, pick, pol, range, shade, soft, TAU, v3, type V } from './teile';
@@ -46,6 +47,16 @@ const WAY = [v3(0, 0.36, CHEST), v3(0, 1.0, 2.24), v3(0, FRONT.y + 0.05, 2.07), 
 const WAYL = wayLength(WAY), DIP = wayLength(WAY.slice(0, 7)), STEP = (REEL.r * TAU) / 6, PASS = Math.round((WAYL + 7.4) / STEP) * STEP, LONG = PASS - WAYL, OUT = IN + PASS / V0;
 const at = (i: number, t: number) => cycle(t, T, (i * T) / 3 + 14);
 const level = (c: number) => track(c, [[0.8, 0], [6.5, 1], [OUT + 0.6, 1], [OUT + 6, 0]]);
+/** Klappen der Pflanzenluken: offen, solange Farbpflanzen nachrutschen. */
+const flap = (c: number) => track(c, [[2.1, 0], [2.95, 1], [6.9, 1], [7.8, 0]]);
+
+/** Halbe Breite der Pflanzenluken. */
+const BIN = 0.15;
+/** Brett der Brüstung von `a` bis `e`, an den Luken geteilt: über der Luke läuft es weiter (dritter Wert). */
+function boards(a: number, e: number): Array<readonly [number, number, boolean]> {
+  const cuts = VATS.flatMap((v) => [slipOf(v)[0].x - BIN - 0.02, slipOf(v)[0].x + BIN + 0.02]).filter((x) => x > a + 0.004 && x < e - 0.004), xs = [a, ...cuts, e];
+  return xs.slice(1).map((x, i) => [xs[i], x, VATS.some((v) => Math.abs((xs[i] + x) / 2 - slipOf(v)[0].x) < BIN + 0.02)] as const);
+}
 
 // ── Haus ────────────────────────────────────────────
 function buildHouse(h: Hof) {
@@ -66,7 +77,7 @@ function buildHouse(h: Hof) {
   for (const [i, x] of posts.entries()) { b.block(m.wood, x, (FLOOR + EAVE) / 2, q.z1, 0.19, EAVE - FLOOR, 0.19, wood(i), 'y', 0.12); for (const s of [-1, 1]) if (Math.abs(x + s * 0.5) < q.x1 && !b.far) b.beam(m.wood, v3(x, EAVE - 0.55, q.z1), v3(x + s * 0.5, EAVE - 0.04, q.z1), 0.1, 0.11, wood(5 + i + s), { bevel: 0.1 }); }
   b.block(m.wood, 0, EAVE - 0.02, q.z1, q.x1 - q.x0 + 0.1, 0.2, 0.2, wood(12), 'x', 0.1); b.block(m.wood, 0, FLOOR - 0.03, q.z1 + 0.1, q.x1 - q.x0 + 0.1, 0.18, 0.12, wood(13), 'x', 0.1);
   const n = b.far ? 9 : 40, L = q.x1 - q.x0 - 0.3;
-  for (let i = 0; i < n; i++) { const x = lerp(-L / 2, L / 2, (i + 0.5) / n), w = (L / n) * 0.42; b.slab(m.wood, x - w, x + w, FLOOR + 0.05, FLOOR + PAR - 0.06, q.z1 - 0.02, q.z1 + 0.03, shade(0x3f7a5a, 10730 + i, 0.08), { bev: 0.008, under: true }); }
+  for (let i = 0; i < n; i++) { const x = lerp(-L / 2, L / 2, (i + 0.5) / n), w = (L / n) * 0.42; for (const [x0, x1, cut] of b.far ? [[x - w, x + w, false] as const] : boards(x - w, x + w)) b.slab(m.wood, x0, x1, FLOOR + (cut ? 0.45 : 0.05), FLOOR + PAR - 0.06, q.z1 - 0.02, q.z1 + 0.03, shade(0x3f7a5a, 10730 + i, 0.08), { bev: 0.008, under: true }); }
   b.block(m.wood, 0, FLOOR + PAR - 0.02, q.z1, L + 0.1, 0.09, 0.15, shade(0xf0e2c4, 10731), 'x', 0.12);
   // Dach mit Zwerchgiebel in der Mitte
   b.within(frame(v3(0, 0, cz)), () => gableRoof(M, { L: (q.x1 - q.x0) / 2 + 0.3, d: D / 2 + 0.08, y: EAVE, rise: RISE, over: 0.3, seed: 10740, boards: [-1, 1], w: 0.23, e: 0.24 }));
@@ -110,9 +121,20 @@ function buildVats(h: Hof) {
     });
   });
 }
+/** Pflanzenkasten hinter der Klappe: offener Holzkasten auf dem Trockenboden, darin liegen die Farbpflanzen. */
+function buildBin(h: Hof, v: Vat, i: number) {
+  const { M } = h, { b, m } = M, x = slipOf(v)[0].x, z = HOUSE.z1 + 0.06, y = FLOOR + 0.09;
+  if (b.far) { b.block(m.wood, x, y + 0.17, z - 0.01, 0.34, 0.34, 0.06, new THREE.Color(0x3f7a5a), 'y', 0); return; }
+  chamber(M, x - BIN, x + BIN, y, y + 0.34, z, 0.5, 10620 + i * 3, { mat: m.wood, tint: 0xc09a68 });
+  for (const s of [-1, 1]) b.block(m.wood, x + s * (BIN + 0.02), y + 0.17, z, 0.04, 0.38, 0.05, shade(OAK, 10630 + i + s), 'y', 0);
+  // außen herum Bretter, damit der Kasten auch vom Trockenboden aus einer ist
+  b.slab(m.wood, x - BIN - 0.03, x + BIN + 0.03, y + 0.345, y + 0.37, z - 0.53, z - 0.03, shade(OAK, 10635 + i), { bev: 0 }); b.slab(m.wood, x - BIN - 0.03, x + BIN + 0.03, y - 0.03, y + 0.36, z - 0.53, z - 0.505, shade(OAK, 10636 + i), { bev: 0 });
+  for (const s of [-1, 1]) b.slab(m.wood, x + s * (BIN + 0.016) - 0.012, x + s * (BIN + 0.016) + 0.012, y - 0.03, y + 0.36, z - 0.53, z - 0.03, shade(OAK, 10638 + i + s), { bev: 0 });
+  for (let k = 0; k < 16; k++) { const q = hash01(10640 + i * 20 + k), r = 0.05 + 0.02 * q; b.blob(m.plant, v3(x + (hash01(k * 7 + i) - 0.5) * (BIN * 2 - 0.12), y + 0.05 + (k > 9 ? 0.08 : 0), z - (k > 9 ? 0.28 : 0.12) - q * (k > 9 ? 0.16 : 0.3)), r, r * 0.8, r, shade(v.plants[k % 3], k, 0.12), k, 0.9, 0.2, 6, 4); }
+}
 /** Holzrinne unter dem Trockenboden mit je einem Auslauf, Rutschen für die Farbpflanzen, Steinrinne. */
 const spoutOf = (v: Vat): V[] => [v3(v.x - 0.42, FEED.y - 0.02, FEED.z + 0.1), v3(v.x - 0.36, FEED.y - 0.2, 0.42)];
-const slipOf = (v: Vat): V[] => [v3(v.x + 0.6, FLOOR + 0.12, HOUSE.z1 + 0.18), v3(v.x + 0.42, 1.32, 0.5)];
+const slipOf = (v: Vat): V[] => [v3(v.x + 0.86, FLOOR + 0.12, HOUSE.z1 + 0.18), v3(v.x + 0.42, 1.32, 0.5)];
 function buildLines(h: Hof) {
   const { M, a } = h, { b, m } = M, F = FEED, L = F.x1 - F.x0, cx = (F.x0 + F.x1) / 2;
   b.block(m.wood, cx, F.y - 0.06, F.z, L, 0.05, 0.26, shade(OAK, 10900), 'x', 0); for (const s of [-1, 1]) b.block(m.wood, cx, F.y + 0.01, F.z + s * 0.13, L, 0.18, 0.045, shade(OAK_LIGHT, 10901 + s), 'x', 0.08);
@@ -120,9 +142,9 @@ function buildLines(h: Hof) {
   // Zulauf: Brunnenstube links, Wasser fällt aus dem Rohr in die Rinne
   b.slab(m.stone, F.x0 - 0.42, F.x0 + 0.02, 0, F.y + 0.42, F.z - 0.3, F.z + 0.3, pick(QUOIN, 10905), { bev: 0.04 }); b.slab(m.stone, F.x0 - 0.5, F.x0 + 0.1, F.y + 0.42, F.y + 0.53, F.z - 0.38, F.z + 0.38, pick(QUOIN, 10906), { bev: 0.03, under: true });
   b.beam(m.iron, v3(F.x0, F.y + 0.22, F.z), v3(F.x0 + 0.2, F.y + 0.21, F.z), 0.1, 0.09, new THREE.Color(IRON_DARK), { bevel: 0.28 });
-  for (const [i, v] of VATS.entries()) { const s = spoutOf(v), p = slipOf(v); chute(M, s[0], s[1], 0.14, 10910 + i * 5, 0.09); chute(M, p[0], p[1], 0.3, 10912 + i * 5, 0.13); b.block(m.wood, p[0].x, FLOOR + 0.27, HOUSE.z1 + 0.05, 0.42, 0.36, 0.06, new THREE.Color(0x2e2018), 'y', 0); b.block(m.wood, p[0].x, FLOOR + 0.47, HOUSE.z1 + 0.09, 0.52, 0.07, 0.14, shade(OAK, 10913 + i), 'x', 0.1); }
-  const d = [v3(3.3, DRAIN.y, DRAIN.z), v3(-3.72, DRAIN.y - 0.02, DRAIN.z)]; channelBed(h, d.map((p) => p.clone().setY(p.y - 0.05)), 0.3, 10930); drainChannel(b, a.m, d, 0.28, 10931); b.block(m.stone, 3.36, 0.08, DRAIN.z, 0.12, 0.14, 0.44, pick(QUOIN, 10932), 'z', 0.1);
-  const o = [v3(F.x1 + 0.12, 0.12, F.z - 0.2), v3(F.x1 + 0.12, 0.1, 0.85)]; channelBed(h, o.map((p) => p.clone().setY(p.y - 0.05)), 0.28, 10935); drainChannel(b, a.m, o, 0.26, 10936);
+  for (const [i, v] of VATS.entries()) { const s = spoutOf(v), p = slipOf(v); chute(M, s[0], s[1], 0.14, 10910 + i * 5, 0.09); chute(M, p[0], p[1], 0.3, 10912 + i * 5, 0.13); buildBin(h, v, i); b.block(m.wood, p[0].x, FLOOR + 0.47, HOUSE.z1 + 0.09, 0.42, 0.07, 0.14, shade(OAK, 10913 + i), 'x', 0.1); }
+  const d = [v3(3.3, DRAIN.y, DRAIN.z), v3(-3.72, DRAIN.y - 0.02, DRAIN.z)]; channelBed(h, d.map((p) => p.clone().setY(p.y - 0.05)), 0.3, 10930); drainChannel(b, a.m, d, 0.28, 10931, true); b.block(m.stone, 3.36, 0.08, DRAIN.z, 0.12, 0.14, 0.44, pick(QUOIN, 10932), 'z', 0.1);
+  const o = [v3(F.x1 + 0.12, 0.12, F.z - 0.2), v3(F.x1 + 0.12, 0.1, 0.85)]; channelBed(h, o.map((p) => p.clone().setY(p.y - 0.05)), 0.28, 10935); drainChannel(b, a.m, o, 0.26, 10936, true);
   for (const v of VATS) { const p = pol(TAP, RO + 0.22, 0).add(v3(v.x, 0, VZ)), q = v3(p.x + 0.06, 0.2, DRAIN.z - 0.12); chute(M, p.setY(LOW - 0.08), q, 0.17, 10940 + v.x, 0.1); }
 }
 /** Haspel mit sechs Latten, dreht sich um X. */
@@ -136,7 +158,7 @@ const reel = (h: Hof) => {
 const spec = (kit: BauKit): AntikYard => ({
   key: 'faerberei', distance: 60,
   fires: [torchFlame(v3(4.1, 0, 1.85))],
-  moving: VATS.map((v, i) => ({ name: `haspel${i}`, at: v3(v.x, REEL.y, REEL.z), build: (t: Hof['t'], a: Hof['a']) => reel(hofOf(kit, t, a)), move: (o: THREE.Object3D, t: number) => { const c = at(i, t); o.rotation.x = -(Math.min(Math.max(c - IN, 0), OUT - IN) * V0) / REEL.r; } })),
+  moving: [...VATS.map((v, i) => ({ name: `klappe${i}`, at: v3(slipOf(v)[0].x, FLOOR + 0.435, HOUSE.z1 + 0.11), build: (t: Hof['t'], a: Hof['a']) => { const { b, m } = hofOf(kit, t, a).M; for (const [k, x] of [-0.095, 0, 0.095].entries()) b.slab(m.wood, x - 0.046, x + 0.046, -0.285, 0, -0.012, 0.012, shade(0x3f7a5a, 10990 + i * 3 + k), { bev: 0.004, under: true }); for (const y of [-0.05, -0.22]) b.block(m.iron, 0, y, 0.016, 0.26, 0.03, 0.012, new THREE.Color(IRON_DARK), 'x', 0); }, move: (o: THREE.Object3D, t: number) => { o.rotation.x = -1.4 * flap(at(i, t)); } })), ...VATS.map((v, i) => ({ name: `haspel${i}`, at: v3(v.x, REEL.y, REEL.z), build: (t: Hof['t'], a: Hof['a']) => reel(hofOf(kit, t, a)), move: (o: THREE.Object3D, t: number) => { const c = at(i, t); o.rotation.x = -(Math.min(Math.max(c - IN, 0), OUT - IN) * V0) / REEL.r; } }))],
   fill: (t, a) => {
     a.b.lean = true;
     const h = hofOf(kit, t, a), { b } = a, { M } = h, { m } = M;
@@ -165,22 +187,22 @@ function work(g: THREE.Group, kit: BauKit, anims: Anim[]) {
   const F = FEED, y = F.y + 0.035;
   // Rinne: läuft immer durch, was übrig bleibt, fällt am Ende in den Ablauf
   g.add(ribbon([v3(F.x0 + 0.21, y + 0.18, F.z), v3(F.x0 + 0.3, y + 0.12, F.z), v3(F.x0 + 0.34, y, F.z)], 0.08, waterMaterial(anims, 1.6)), ribbon([v3(F.x0 + 0.02, y, F.z), v3(0, y - 0.01, F.z), v3(F.x1, y - 0.02, F.z), v3(F.x1 + 0.08, y - 0.08, F.z), v3(F.x1 + 0.12, 0.16, F.z)], 0.2, waterMaterial(anims, 1.1)));
-  g.add(drainWater([v3(F.x1 + 0.12, 0.14, F.z - 0.18), v3(F.x1 + 0.12, 0.12, 0.85)], 0.28, waterMaterial(anims, 1)));
+  g.add(drainWater(toRim([v3(F.x1 + 0.12, 0.14, F.z - 0.18), v3(F.x1 + 0.12, 0.12, 0.85)], 0.26), 0.28, waterMaterial(anims, 1)), sink(v3(F.x1 + 0.12, 0.1, 0.85), 0.26, waterMaterial(anims, 1)));
   const WATER = 0x7a9ea4;
   VATS.forEach((v, i) => {
     const bath = mixMaterial(WATER, v.plants[0], v.bath, 0.15), top = pool(v.fire ? RI - 0.02 : RI - 0.03, 0, v3(0, 0, 0), bath.mat, 0.3), std = bath.mat as THREE.MeshStandardMaterial; std.roughness = 0.35; g.add(top);
     const fill = streamMaterial(anims, WATER, 1.6), s = spoutOf(v), pf = [s[0], s[1], s[1].clone().add(v3(0.01, -0.05, 0.05)), s[1].clone().add(v3(0.02, -1.0, 0.12))].map((p) => p.add(v3(0, 0.025, 0))); g.add(stream(pf, 0.1, fill.mat, 0.06));
     const e = pol(TAP, RO + 0.17, 0).add(v3(v.x, 0, VZ)), pale = new THREE.Color(v.bath).lerp(new THREE.Color(WATER), 0.45).getHex(), tap = streamMaterial(anims, pale, 1.2, { streak: 0xf4ead2, amount: 0.45 }), foot = v3(e.x + 0.1, DRAIN.y + 0.03, DRAIN.z), pt = [e.clone().setY(LOW), e.clone().setY(LOW - 0.06).add(v3(0.01, 0, 0.05)), v3(e.x + 0.07, 0.22, DRAIN.z - 0.12), v3(foot.x - 0.01, 0.17, DRAIN.z - 0.03)];
-    const pd = [v3(foot.x + 0.06, DRAIN.y + 0.025, DRAIN.z), v3(-3.72, DRAIN.y + 0.005, DRAIN.z), v3(-3.72, DRAIN.y - 0.02, DRAIN.z)], gutter = streamMaterial(anims, pale, 1.2, { streak: 0xf4ead2, amount: 0.45 });
-    g.add(stream(pt, 0.11, tap.mat, 0.09), ribbon(pd, 0.27, gutter.mat));
-    const sl = slipOf(v); pour(g, anims, [sl[0], sl[1], sl[1].clone().add(v3(-0.03, -0.06, 0.08)), sl[1].clone().add(v3(-0.04, -0.42, 0.16))], { n: 46, size: 0.042, tones: v.plants, time: 1.1, during: 3.6, width: 0.24, seed: 11000 + i * 60, age: (t) => at(i, t) - 3, ease: 1.4 });
+    const pd = [v3(foot.x + 0.06, DRAIN.y + 0.025, DRAIN.z), v3(-3.49, DRAIN.y + 0.005, DRAIN.z), v3(-3.49, DRAIN.y - 0.02, DRAIN.z)], gutter = streamMaterial(anims, pale, 1.2, { streak: 0xf4ead2, amount: 0.45 });
+    g.add(stream(pt, 0.11, tap.mat, 0.09), ribbon(pd, 0.27, gutter.mat)); const pit = sink(v3(-3.72, DRAIN.y - 0.017 + i * 0.001, DRAIN.z), 0.28, gutter.mat, wayLength(pd)); g.add(pit);
+    const sl = slipOf(v); pour(g, anims, [sl[0].clone().add(v3(0, 0.07, -0.34)), sl[0], sl[1], sl[1].clone().add(v3(-0.03, -0.06, 0.08)), sl[1].clone().add(v3(-0.04, -0.42, 0.16))], { n: 46, size: 0.042, tones: v.plants, time: 1.1, during: 3.6, width: 0.24, seed: 11000 + i * 60, age: (t) => at(i, t) - 3, ease: 1.4 });
     const cloth = clothRun(g, WAY.map((p) => p.clone().setX(v.x)), CLOTH, { from: FULLED, to: v.cloth, dip: DIP, via: v.via, air: v.via ? 1.9 : undefined });
     const LT = wayLength(pt), LD = wayLength(pd), run = (q: { set: (h: number, t?: number) => void }, c: number, from: number, to: number, w: number) => (c < from ? q.set(-1) : q.set((c - from) * w, (c - to) * w)), D0 = OUT + 0.7, D1 = OUT + 5.8;
     const step = (t: number) => {
       const c = at(i, t), l = level(c);
       top.visible = l > 0.01; top.position.set(v.x, lerp(LOW + 0.05, 0.9, l), VZ); bath.set(track(c, [[4, 0], [9.4, 1]]), t * 0.35);
       std.color.setScalar(1 + 0.45 * smoothstep(c, IN + 6, OUT));
-      run(fill, c, 0.5, 6.2, 1.6); run(tap, c, D0, D1, 1.2); run(gutter, c, D0 + LT / 1.2, D1 + LT / 1.2, 1.2); if (c > D1 + (LT + LD) / 1.2) { tap.set(-1); gutter.set(-1); }
+      run(fill, c, 0.5, 6.2, 1.6); run(tap, c, D0, D1, 1.2); run(gutter, c, D0 + LT / 1.2, D1 + LT / 1.2, 1.2); if (c > D1 + (LT + LD + 0.4) / 1.2) { tap.set(-1); gutter.set(-1); }
       cloth.set((c - IN) * V0, (c - IN) * V0 - LONG);
     };
     step(0); anims.push(step);
