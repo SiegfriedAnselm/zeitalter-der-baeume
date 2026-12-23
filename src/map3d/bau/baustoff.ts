@@ -96,6 +96,18 @@ export function truck({ b, m }: Mittel, w: number, L: number, seed: number) {
 }
 export const truckWheels = (w: number): V[] => [-1, 1].flatMap((s) => [-1, 1].map((f) => v3(s * (w / 2 + 0.05), TRUCK.r, f * TRUCK.axle)));
 export const truckWheel = (M: Mittel, seed: number) => wheel(M.b, M.m.parts, v3(0, 0, 0), TRUCK.r, 5, Math.PI / 2, shade(OAK, seed).getHex());
+/** Kippkasten für den kleinen Karren, vorn mit niedriger Klappe; Ursprung = Kippkante vorn unten, der Kasten liegt nach −Z (gekippt wird um X). */
+export function tipBox({ b, m }: Mittel, w: number, L: number, h: number, seed: number) {
+  const n = b.far ? 1 : 3, W = w / 2;
+  b.slab(m.wood, -W, W, 0, 0.05, -L, 0, shade(OAK, seed, 0.09), { bev: 0, under: true });
+  for (let i = 0; i < n; i++) {
+    const y0 = (i / n) * h + 0.05, y1 = ((i + 1) / n) * h + 0.045;
+    for (const s of [-1, 1]) b.slab(m.wood, s * W - 0.022, s * W + 0.022, y0, y1, -L, 0, shade(OAK_LIGHT, seed + i + s, 0.1), { bev: 0.006 });
+    b.slab(m.wood, -W, W, y0, y1, -L - 0.022, -L + 0.022, shade(OAK_LIGHT, seed + 6 + i, 0.1), { bev: 0.006 });
+    if (i === 0) b.slab(m.wood, -W, W, y0, b.far ? y0 + h * 0.4 : y1, -0.022, 0.022, shade(OAK_LIGHT, seed + 9, 0.1), { bev: 0.006 });
+  }
+  for (const s of [-1, 1]) for (const z of [-0.08, -L + 0.1]) b.block(m.iron, s * (W + 0.028), h / 2 + 0.03, z, 0.018, h + 0.05, 0.06, new THREE.Color(IRON_DARK), 'y', 0);
+}
 /** Bohlenbahn für den Karren entlang Z mit Eisenschienen und Querhölzern; an beiden Enden mit einem Balken abgeschlossen. */
 export function plankway({ b, m }: Mittel, x: number, z0: number, z1: number, gauge: number, seed: number) {
   const n = b.far ? 4 : Math.round((z1 - z0) / 0.36);

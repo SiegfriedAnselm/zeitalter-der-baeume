@@ -71,7 +71,7 @@ export function blendIntoLand<T extends THREE.MeshStandardMaterial>(mat: T, ref 
 // ── Löcher im Gelände ───────────────────────────────
 
 /** So viele Gruben (Steinbruch, Lehmgrube, Brunnen …) kann die Karte gleichzeitig ins Gelände schneiden. */
-export const MAX_HOLES = 12;
+export const MAX_HOLES = 14;
 /** Je Loch Mitte (x, y = Welt-Z) und Radius (z) in Metern; Radius 0 = kein Loch. */
 export const landHoles = { value: Array.from({ length: MAX_HOLES }, () => new THREE.Vector3()) };
 

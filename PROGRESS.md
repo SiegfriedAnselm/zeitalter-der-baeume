@@ -2303,3 +2303,13 @@ Bisher von Gemini gebaut (Claude hat geprüft), wird ersetzt; Vergleichsbilder `
 4. Pumpwerk: Heben die Pumpen im Wechsel, und wird das Wasser im Becken klar?
 5. Bleibt das Pflaster der Höfe auch von weitem sichtbar?
 6. Flackert etwas oder ruckelt es, wenn du nah heranzoomst?
+
+- **Kohle und Eisen der Renaissance ✅ (0.14.65, Gruppe 6.5):** Kohlemine `r_coal`, Schwefelgrube `r_sulfur`, Hochofen `s_blastfurnace` (`tipBox` in `baustoff.ts`, Löcher im Gelände jetzt bis 14, 13 belegt). Vom Spieler freigegeben (24.12., „passt“). Arbeitsplätze vorgemerkt. Offen: auf einem echten Handy nicht gemessen; Sim nicht gelaufen, weil nur die Karte geändert wurde.
+
+### Bitte auf dem Handy testen (Kohle und Eisen, ab der Renaissance sichtbar)
+1. Kohlemine: Fahren die Kübel gegenläufig, und rutscht die Kohle in den Karren?
+2. Kohlemine: Sieht man in den Schacht hinein, ohne dass Gras darin liegt?
+3. Schwefelgrube: Wird der Schwefel auf dem Drehtisch fest und gelb?
+4. Hochofen: Fließt das Eisen in die Formen, und lädt der Kran es auf den Wagen?
+5. Gehen die Tore auf, bevor die Karren kommen?
+6. Flackert etwas oder ruckelt es, wenn du nah heranzoomst?

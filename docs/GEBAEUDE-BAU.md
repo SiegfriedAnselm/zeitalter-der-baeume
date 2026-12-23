@@ -167,6 +167,9 @@ Plätze, Größen und `free` in `src/data/map.ts` bleiben (Ausnahme: Pferch 7 �
 | 6 | Glashütte | `s_glass` | `glashuette.ts` | ✅ 0.14.64 |
 | 6 | Schleiferei | `s_lens` | `schleiferei.ts` | ✅ 0.14.64 |
 | 6 | Pumpwerk | `s_pumpworks` | `pumpwerk.ts` | ✅ 0.14.64 |
+| 6 | Kohlemine | `r_coal` | `kohlemine.ts` | ✅ 0.14.65 |
+| 6 | Schwefelgrube | `r_sulfur` | `schwefelgrube.ts` | ✅ 0.14.65 |
+| 6 | Hochofen | `s_blastfurnace` | `hochofen.ts` | ✅ 0.14.65 |
 | 7 | Lokwerk | `r_locoworks` | `lokwerk.ts` | ✅ 0.14.17 |
 | 8 | Kraftwerk | `r_powerplant` | `kraftwerk.ts` | ✅ 0.14.24 |
 | 9 | Fusionsreaktor | `r_fusion` | `fusionsreaktor.ts` | ✅ 0.14.19 |
@@ -345,7 +348,7 @@ Leitlinien (Feinheiten entscheidet Claude je Epoche):
 | 6.2 Einzeln ✅ | Dom `r_dome` |
 | 6.3 Druck ✅ | Papiermühle `s_papermill`, Druckerei `s_printer`, Tintenküche `s_ink` |
 | 6.4 Glas und Technik ✅ | Glashütte `s_glass`, Schleiferei `s_lens`, Pumpwerk `s_pumpworks` |
-| 6.5 Kohle und Eisen | Kohlemine `r_coal`, Schwefelgrube `r_sulfur`, Hochofen `s_blastfurnace` |
+| 6.5 Kohle und Eisen ✅ | Kohlemine `r_coal`, Schwefelgrube `r_sulfur`, Hochofen `s_blastfurnace` |
 | 6.6 Pulver | Salpetersiederei `s_saltpeter`, Pulvermühle `s_powdermill`, Pulvermagazin `s_magazine`, Kanonengießerei `s_cannonfoundry`, Büchsenmacherei `s_gunsmith` |
 
 **Stand 6.1:** Das Hauptgebäude Stufe 6 ist fertig und vom Spieler freigegeben (23.12., 0.14.60; `palazzo.ts`): die Burg, umgebaut zum Palazzo. Bruchsteinsockel, Tortürme, Bergfried und Hofmauer stehen noch, darüber Backstein, Kreuzfenster, Pilaster, Sternenfries, Kupferkuppeln, Arkadenhof mit Terrassen. Der Bergfried ist Uhrturm mit laufender Uhr und Glocke. Zwei Körbe an einem Seil fahren gegengleich zur Plattform (Vorbild: Brunelleschis Hebezeuge). Gemeinsame Teile der Epoche stehen in `renaissance.ts` (auch die der Sternwarte), sie geben für 6.2 bis 6.6 den Ton an.
@@ -368,6 +371,13 @@ Leitlinien (Feinheiten entscheidet Claude je Epoche):
 - **Wasserräder (Vorbild Schleiferei, laut Spieler das beste bisher):** `bucketWater` in `wasserbau.ts` lässt das Wasser waagrecht in den Schaufeln liegen, mit dem Rad sinken, über die Kante kippen und frei fallen. Das Rad braucht dafür einen Radboden hinter den Schaufeln. Kein Wasserband ums Rad legen. Ältere oberschlächtige Räder haben noch das Band.
 - Trübes Wasser, das sich klärt: `settleMaterial` in `fliessen.ts`. Mündet eine Rinne in eine andere, lässt `open` in `drainChannel` die Wange dort weg. Randsteine und Pflaster nicht in den Gully laufen lassen.
 - **Pflaster von weitem:** Der Erdhof schob sich durch seinen Tiefenversatz ab etwa 40 m vor flache Platten, betroffen waren alle Gebäude mit Pflaster. Der Versatz in `antike.ts` und `teile.ts` hängt jetzt nicht mehr vom Blickwinkel ab.
+
+**Stand 6.5:** Kohlemine, Schwefelgrube und Hochofen sind fertig und vom Spieler freigegeben (24.12., 0.14.65). Alle Abläufe laufen in Schleife und hängen nur an der Zeit `t`:
+- Kohlemine: Im runden Göpelhaus dreht sich die Seiltrommel, im Förderturm fahren zwei Kübel gegenläufig in einem echten Schacht. Oben kippt der volle Kübel, die Kohle rutscht über die Rutsche in den Karren, der durch das Tor ins Kohlenlager rollt. Dahinter ein Hang mit schwarzen Flözen.
+- Schwefelgrube (Ofen nach Agricola): Vom Abbauplatz auf der Tonwand rutscht das Erz in einen Karren, der auf der Hochbahn reihum drei Tonkrüge beschickt (Deckel schwenken vorher weg). Der Schwefel läuft bernsteinfarben aus den Vorlagen in Rinne und Gießkasten, füllt auf dem Drehtisch eine Form nach der anderen und wird beim Weiterdrehen fest und gelb. Die Brote rutschen in den Karren zum Lager.
+- Hochofen: Über die Gichtbrücke kippt der Karren Erz und Kohle oben hinein, das Wasserrad hebt zwei Blasebälge, unten fließt Eisen durch die Rinne ins Sandbett und erkaltet. Der Kran legt die Masseln auf den Wagen, der ins Eisenlager rollt.
+- Löcher im Gelände: 13 von höchstens 14 belegt (`MAX_HOLES` in `boden.ts`, von 12 angehoben; Ladezeit am Rechner unverändert, rund 20 s mit Software-Grafik).
+- Gemeinsames Teil: `tipBox` in `baustoff.ts` (Kippkasten auf einem kleinen Karren).
 
 (Die Gruppennummern gelten nur in dieser Datei und sind keine Plan-Phasen.)
 
