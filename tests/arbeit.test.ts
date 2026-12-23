@@ -34,10 +34,13 @@ import { faerbereiModel } from '../src/map3d/bau/faerberei';
 import { faerbergartenModel } from '../src/map3d/bau/faerbergarten';
 import { moertelmischerModel } from '../src/map3d/bau/moertelmischer';
 import { walkmuehleModel } from '../src/map3d/bau/walkmuehle';
+import { druckereiModel } from '../src/map3d/bau/druckerei';
+import { papiermuehleModel } from '../src/map3d/bau/papiermuehle';
+import { tintenkuecheModel } from '../src/map3d/bau/tintenkueche';
 import { pyramideModel } from '../src/map3d/bau/pyramide';
 
 /** Nahfassung je Gebäude mit vorgemerkten Arbeitsplätzen. */
-const MODELS: Record<string, (kit: BauKit) => THREE.Object3D> = { s_bakery: baeckereiModel, s_smokehouse: raeuchereiModel, s_potash: siedereiModel, s_marblestore: marmorlagerModel, s_polisher: steinschleifereiModel, s_cartwright: wagnereiModel, s_roads: wegebauModel, r_pyramid: pyramideModel, r_stud: gestuetModel, r_sheep: schaefereiModel, r_oats: haferfeldModel, s_steelworks: stahlschmiedeModel, s_hammer: hammerwerkModel, s_plater: plattnereiModel, s_steelstore: stahllagerModel, s_bellfoundry: glockengiessereiModel, r_sand: sandgrubeModel, s_limekiln: kalkofenModel, s_mortar: moertelmischerModel, s_longbow: bognerModel, s_glue: leimsiedereiModel, s_pitch: pechsiedereiModel, s_carpentry: zimmereiModel, r_cathedral: (k) => new THREE.Group().add(kathedraleModel(k), kathedralplatzModel(k)), s_fulling: walkmuehleModel, s_dyeworks: faerbereiModel, r_dyegarden: faerbergartenModel, r_dome: (k) => new THREE.Group().add(domModel(k), domplatzModel(k)) };
+const MODELS: Record<string, (kit: BauKit) => THREE.Object3D> = { s_papermill: papiermuehleModel, s_printer: druckereiModel, s_ink: tintenkuecheModel, s_bakery: baeckereiModel, s_smokehouse: raeuchereiModel, s_potash: siedereiModel, s_marblestore: marmorlagerModel, s_polisher: steinschleifereiModel, s_cartwright: wagnereiModel, s_roads: wegebauModel, r_pyramid: pyramideModel, r_stud: gestuetModel, r_sheep: schaefereiModel, r_oats: haferfeldModel, s_steelworks: stahlschmiedeModel, s_hammer: hammerwerkModel, s_plater: plattnereiModel, s_steelstore: stahllagerModel, s_bellfoundry: glockengiessereiModel, r_sand: sandgrubeModel, s_limekiln: kalkofenModel, s_mortar: moertelmischerModel, s_longbow: bognerModel, s_glue: leimsiedereiModel, s_pitch: pechsiedereiModel, s_carpentry: zimmereiModel, r_cathedral: (k) => new THREE.Group().add(kathedraleModel(k), kathedralplatzModel(k)), s_fulling: walkmuehleModel, s_dyeworks: faerbereiModel, r_dyegarden: faerbergartenModel, r_dome: (k) => new THREE.Group().add(domModel(k), domplatzModel(k)) };
 /** Hauptgebäude: je Stufe ein eigenes Modell. */
 const TIERS: Record<string, (kit: BauKit) => THREE.Object3D> = { 'k_hall Stufe 5': burgModel, 'k_hall Stufe 6': palazzoModel };
 const LOW = 0.25, HIGH = 1.7, HALF = 0.3;

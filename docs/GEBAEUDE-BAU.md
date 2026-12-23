@@ -160,6 +160,9 @@ Plätze, Größen und `free` in `src/data/map.ts` bleiben (Ausnahme: Pferch 7 �
 | 5 | Windmühle | `s_windmill` | `windmuehle.ts` | ✅ 0.14.15 |
 | 6 | Hauptgebäude Stufe 6 | `k_hall` | `palazzo.ts` | ✅ 0.14.60 |
 | 6 | Dom | `r_dome` | `dom.ts`, `domplatz.ts` | ✅ 0.14.62 |
+| 6 | Papiermühle | `s_papermill` | `papiermuehle.ts` | gebaut, Freigabe offen |
+| 6 | Druckerei | `s_printer` | `druckerei.ts` | gebaut, Freigabe offen |
+| 6 | Tintenküche | `s_ink` | `tintenkueche.ts` | gebaut, Freigabe offen |
 | 6 | Sternwarte | `k_observatory` | `sternwarte.ts` | ✅ 0.14.16 |
 | 7 | Lokwerk | `r_locoworks` | `lokwerk.ts` | ✅ 0.14.17 |
 | 8 | Kraftwerk | `r_powerplant` | `kraftwerk.ts` | ✅ 0.14.24 |
@@ -347,6 +350,12 @@ Leitlinien (Feinheiten entscheidet Claude je Epoche):
 **Stand 6.2:** Der Dom ist fertig und vom Spieler freigegeben (23.12., 0.14.62), Geminis Modell ist entfernt. `dom.ts` nach dem Vorbild von Florenz: achteckige Rippenkuppel aus Tonziegeln mit Laterne (rund 33 m), Chorkapellen mit Halbkuppeln, Marmorwände in Weiß, Grün und Rosa, Schauseite nach Santa Maria Novella, offenes Hauptportal, begehbarer Innenraum mit ausgemalter Kuppel und drei Altären. `domplatz.ts`: Pflaster rundum bis zur Einfassung, vier Stufen auf allen Seiten, freistehender Glockenturm mit schwingenden Glocken, Schalenbrunnen mit Überlauf, Rinne und Gully, Hochbeete, Orangenbäume. Gemeinsame Teile: `marmorbau.ts`. Der Dom hat bisher nur diese eine Stufe.
 
 **Nächste Stufen werden größer (Spieler, 23.12., verbindlich):** Der Dom bekommt eine Stufe 2 und muss darin sichtbar größer werden, das Hauptgebäude in Stufe 7 ebenso. Gemeint ist das Haus selbst, nicht nur der Ahnenbaum oder mehr Schmuck. Deshalb vor dem Bauen in `src/data/map.ts` die Grundfläche vergrößern und die Nachbarplätze prüfen. Geplant in Phase 11.5, zusammen mit Kathedrale Stufe 2 (Vorschlag Claude). Beide Modelle liegen nah knapp unter der Grenze von 190 000 Dreiecken: Mehr Größe braucht sparsamere Teile, nicht mehr davon.
+
+**Stand 6.3:** Papiermühle, Druckerei und Tintenküche sind gebaut und warten auf die Freigabe des Spielers. Alle Abläufe laufen in Schleife und hängen nur an der Zeit `t`:
+- Papiermühle: Wasser unter dem Rad, Nockenwelle hebt vier Stampfer, Lumpen rutschen aus der Luke (geht auf und zu), werden im Trog zu Brei, der Brei läuft in die Bütte. Die Schöpfform am Schwenkarm taucht, tropft ab, legt den Bogen auf Filz; die Klemmleiste zieht ihn auf den offenen Trockenboden, dort wandert er trocknend ins Papierlager.
+- Druckerei: Presse nach Gutenberg. Bogen rutscht aus der Turmluke auf den Pressdeckel, Druckerballen färben den Satz, Deckel zu, Karren unter den Tiegel, Bengel zieht, Karren zurück, die bedruckte Seite kommt an die Leine und wandert in die Buchbinderei.
+- Tintenküche: Leinöl siedet im Kupferkessel, der Rauch dreht einen Flügel im Schornstein (Leonardos Rauchdreher), der treibt über Welle und Kammrad den Läuferstein. Firnis und Ruß werden in der Reibschale schwarz, die Farbe füllt Gläser auf einer Drehlade im Wandbogen.
+- Gemeinsame Teile: `druck.ts` (biegsame Papierbogen mit Druckbild, Stapel, Bücher, Luken mit Laden und echtem Raum dahinter, Wasserrad), Tabelle der Epoche: `e6.ts`. Achtung: `position` in `move` ist der Versatz zu `at`, nicht der Ort.
 
 (Die Gruppennummern gelten nur in dieser Datei und sind keine Plan-Phasen.)
 

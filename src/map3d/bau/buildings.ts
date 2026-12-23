@@ -15,6 +15,7 @@ import { E3_BAU_SPECS } from './e3';
 import type { WorkSpot } from './arbeit';
 import { E4_BAU_SPECS } from './e4';
 import { E5_BAU_SPECS } from './e5';
+import { E6_BAU_SPECS } from './e6';
 import { buildKraftwerk } from './kraftwerk';
 import { buildLanghaus } from './langhaus';
 import { buildPalast } from './palast';
@@ -54,6 +55,7 @@ export type BauBuildingId =
   | 'kalkofen'
   | 'moertelmischer'
   | 'walkmuehle' | 'faerberei' | 'faerbergarten'
+  | 'papiermuehle' | 'druckerei' | 'tintenkueche'
   | 'steinschleiferei'
   | 'wagnerei'
   | 'wegebau'
@@ -405,6 +407,7 @@ export const BAU_PROBE_SPECS: Record<string, BauProbeSpec> = {
   ...E3_BAU_SPECS,
   ...E4_BAU_SPECS,
   ...E5_BAU_SPECS,
+  ...E6_BAU_SPECS,
 };
 
 /** Plätze, deren Gebäude einen Hof aus Erde mitbringen. */

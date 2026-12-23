@@ -95,7 +95,7 @@ export function crustMaterial(): { mat: THREE.Material; set: (grow: number, from
 
 /** Rührmasse in Pfanne oder Becken (Mörtel, gelöschter Kalk; `uv` = Meter ab der Mitte): erst liegen beide Zutaten in Schlieren nebeneinander,
  *  mit `mix` 0 → 1 werden sie zu einer Farbe. `turn` = Winkel des Rührarms, der Furchen zieht (`furrow` = wie deutlich). */
-export function mixMaterial(first: number, second: number, mixed: number, furrow = 1): { mat: THREE.Material; set: (mix: number, turn: number) => void } {
+export function mixMaterial(first: number, second: number, mixed: number, furrow = 1): { mat: THREE.Material; set: (mix: number, turn: number) => void; /** Farbe der zweiten Zutat, solange sie erst dazukommt. */ second: THREE.Color } {
   const u = { uTime: { value: 0 }, uMix: { value: 0 }, uTurn: { value: 0 }, uFurrow: { value: furrow }, uTwist: { value: furrow > 0.5 ? 1.6 : 0.2 }, uFirst: { value: new THREE.Color(first) }, uSecond: { value: new THREE.Color(second) }, uMixed: { value: new THREE.Color(mixed) } };
   return {
     mat: material(0xffffff, u, 'fliessen-ruehren', 'uniform float uMix, uTurn, uFurrow, uTwist;\nuniform vec3 uFirst, uSecond, uMixed;', `
@@ -108,7 +108,7 @@ export function mixMaterial(first: number, second: number, mixed: number, furrow
       float behind = fract((uTurn - a) / 3.14159265);
       float ridge = 0.5 + 0.5 * sin(r * 40.0 + 1.4 * flowNoise(q * 5.0));
       diffuseColor.rgb *= 1.0 - uFurrow * (0.34 * ridge - 0.08) * (1.0 - 0.65 * behind);`, { roughness: 0.9, envMapIntensity: 0.35 }),
-    set: (mix, turn) => { u.uMix.value = mix; u.uTurn.value = turn; },
+    set: (mix, turn) => { u.uMix.value = mix; u.uTurn.value = turn; }, second: u.uSecond.value,
   };
 }
 
