@@ -21,6 +21,7 @@ import { buildBibliothek } from './bibliothek';
 import { E1_BAU_SPECS } from './e1';
 import { E2_BAU_SPECS } from './e2';
 import { E3_BAU_SPECS } from './e3';
+import type { WorkSpot } from './arbeit';
 import { E4_BAU_SPECS } from './e4';
 import { buildKraftwerk } from './kraftwerk';
 import { buildLanghaus } from './langhaus';
@@ -35,6 +36,9 @@ import { buildSternwarte } from './sternwarte';
 import { buildWindmuehle } from './windmuehle';
 
 export type BauBuildingId =
+  | 'baeckerei'
+  | 'raeucherei'
+  | 'siederei'
   | 'wasserrad'
   | 'goldwaesche'
   | 'muehle'
@@ -132,6 +136,8 @@ export interface BauProbeSpec {
   waterReach?: number;
   /** False = Vorderseite (+Z) nicht um 180° drehen (für k_hall im Zentrum, wo +Z direkt zur Hauptstraße im Süden zeigt). */
   flipFront?: boolean;
+  /** Arbeitsplätze für die Menschen aus Phase 6.9, der wichtigste zuerst (ab Gruppe 4.7). */
+  work?: WorkSpot[];
 }
 
 // ── 3. Dom – Wunder (Epoche 6, Renaissance) ──────────────────────────────────

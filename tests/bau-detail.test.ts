@@ -87,6 +87,9 @@ import { bleihuetteModel } from '../src/map3d/bau/bleihuette';
 import { muenzpraegungModel } from '../src/map3d/bau/muenzpraegung';
 import { schatzkammerModel } from '../src/map3d/bau/schatzkammer';
 import { goldwaescheModel } from '../src/map3d/bau/goldwaesche';
+import { baeckereiModel } from '../src/map3d/bau/baeckerei';
+import { raeuchereiModel } from '../src/map3d/bau/raeucherei';
+import { siedereiModel } from '../src/map3d/bau/siederei';
 import { muehleModel } from '../src/map3d/bau/muehle';
 import { wasserradModel } from '../src/map3d/bau/wasserrad';
 import { schreinModel } from '../src/map3d/bau/schrein';
@@ -153,6 +156,7 @@ describe('Gebäude mit zwei Detailstufen (?bau=1)', () => {
     ['Eisenmine', eisenmineModel, 9, 14000], ['Bleimine', bleimineModel, 9, 14000], ['Goldmine', goldmineModel, 9, 14000], ['Marmorbruch', marmorbruchModel, 10, 14000],
     ['Rennofen', rennofenModel, 4, 8000], ['Bleihütte', bleihuetteModel, 5, 8000], ['Münzprägung', muenzpraegungModel, 5, 8000], ['Schatzkammer', schatzkammerModel, 5, 9000],
     ['Wasserrad', wasserradModel, 9.5, 5000], ['Goldwäsche', goldwaescheModel, 6, 9000], ['Mühle', muehleModel, 6, 9000],
+    ['Bäckerei', baeckereiModel, 4.5, 8000], ['Räucherei', raeuchereiModel, 4, 8000], ['Siederei', siedereiModel, 4.5, 8000],
   ] as const)('%s: passt auf den Platz, von weitem leicht und gleich groß, ohne kaputte Punkte', (_name, make, size, limit) => {
     const k = kit(), near = make(k), far = make(k, true);
     expect(triangles(far)).toBeLessThan(limit);
