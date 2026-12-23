@@ -309,6 +309,8 @@ Leitlinien (Feinheiten entscheidet Claude je Epoche):
 
 **Stand 5.5:** Alle drei sind gebaut und warten auf die Freigabe des Spielers. `sandgrube.ts` (echte Grube mit geschichteter Sandwand, Sand rutscht in den Kübel, Drehkran mit Tretrad kippt ihn aufs Sieb: Kies rollt ab, feiner Sand fällt in den Karren), `kalkofen.ts` (Schachtofen mit Treppe und Aufzug, glühender Branntkalk rutscht in die Löschpfanne, kocht, fließt als Kalkmilch in die Grube und versickert), `moertelmischer.ts` (rundes Rührbecken nach frühmittelalterlichem Vorbild, Tretrad und Kammrad, Schlieren werden zu Mörtel, der in den Karren fließt). Gemeinsame Teile (Sand, Kalk, Tretrad, Bütten, Kästen, Rutschen, kleine Karren und Karrenhaus, Schutzdach) liegen in `baustoff.ts`, die Rührmasse `mixMaterial` in `fliessen.ts`. Löcher im Gelände jetzt 10 von höchstens 12.
 
+**Stand 5.7:** Alle drei sind gebaut und warten auf die Freigabe des Spielers. `walkmuehle.ts` (Wasserrad und Nockenwelle schwingen zwei Walkhämmer, das Tuch rutscht in den Trog, wird gewalkt, die Lauge läuft ab, das Tuch wird aufgerollt), `faerberei.ts` (drei Bottiche mit Waid, Krapp und Wau, das Tuch taucht ein und läuft farbig auf den Trockenboden, die blasse Brühe fließt in den Gully), `faerbergarten.ts` (Hochbeete im Wind, Laufbrunnen mit Rinnen, Waidmühle mit rollendem Stein, Karren, Trockenschuppen). Gemeinsame Teile für laufendes Tuch, Rollen und Walzen: `tuch.ts`. Der Mühlstein steht im Kreis eines Zugbaums, das Zugtier dazu kommt in Phase 6.8.
+
 ### Epoche 6 – Renaissance
 | Gruppe | Gebäude |
 |---|---|

@@ -10,7 +10,10 @@ import { buildStahllager, STAHLLAGER_WORK } from './stahllager';
 import { buildGlockengiesserei, GLOCKENGIESSEREI_WORK } from './glockengiesserei';
 import { buildSandgrube, SANDGRUBE_WORK } from './sandgrube';
 import { buildKalkofen, KALKOFEN_WORK } from './kalkofen';
+import { buildFaerberei, FAERBEREI_WORK } from './faerberei';
+import { buildFaerbergarten, FAERBERGARTEN_WORK } from './faerbergarten';
 import { buildMoertelmischer, MOERTELMISCHER_WORK } from './moertelmischer';
+import { buildWalkmuehle, WALKMUEHLE_WORK } from './walkmuehle';
 
 export const E5_BAU_SPECS: Record<string, BauProbeSpec> = {
   r_stud: { id: 'gestuet', slotId: 'r_stud', age: 5, build: buildGestuet, meadow: true, work: GESTUET_WORK },
@@ -24,4 +27,7 @@ export const E5_BAU_SPECS: Record<string, BauProbeSpec> = {
   r_sand: { id: 'sandgrube', slotId: 'r_sand', age: 5, build: buildSandgrube, earthYard: true, work: SANDGRUBE_WORK },
   s_limekiln: { id: 'kalkofen', slotId: 's_limekiln', age: 5, build: buildKalkofen, earthYard: true, work: KALKOFEN_WORK },
   s_mortar: { id: 'moertelmischer', slotId: 's_mortar', age: 5, build: buildMoertelmischer, earthYard: true, work: MOERTELMISCHER_WORK },
+  s_fulling: { id: 'walkmuehle', slotId: 's_fulling', age: 5, build: buildWalkmuehle, earthYard: true, work: WALKMUEHLE_WORK },
+  s_dyeworks: { id: 'faerberei', slotId: 's_dyeworks', age: 5, build: buildFaerberei, earthYard: true, work: FAERBEREI_WORK },
+  r_dyegarden: { id: 'faerbergarten', slotId: 'r_dyegarden', age: 5, build: buildFaerbergarten, meadow: true, work: FAERBERGARTEN_WORK },
 };

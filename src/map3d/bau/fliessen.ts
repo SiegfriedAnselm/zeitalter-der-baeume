@@ -17,7 +17,8 @@ float flowNoise(vec2 p) {
   return mix(mix(flowHash(i), flowHash(i + vec2(1, 0)), f.x), mix(flowHash(i + vec2(0, 1)), flowHash(i + vec2(1, 1)), f.x), f.y);
 }`;
 
-function material(color: number, uniforms: Record<string, THREE.IUniform>, key: string, declare: string, body: string, o: THREE.MeshStandardMaterialParameters): THREE.MeshStandardMaterial {
+/** Grundstoff für alles, was auf der Grafikkarte läuft: `body` ändert `diffuseColor`, `vFlow` = uv in Metern, `flowNoise` = Rauschen. */
+export function material(color: number, uniforms: Record<string, THREE.IUniform>, key: string, declare: string, body: string, o: THREE.MeshStandardMaterialParameters): THREE.MeshStandardMaterial {
   const m = new THREE.MeshStandardMaterial({ color, side: THREE.DoubleSide, ...o });
   m.onBeforeCompile = (sh) => {
     Object.assign(sh.uniforms, uniforms);
