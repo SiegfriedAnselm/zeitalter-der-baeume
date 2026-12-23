@@ -12,6 +12,17 @@ export interface ChangelogEntry {
 
 export const changelog: ChangelogEntry[] = [
   {
+    version: '0.14.50',
+    date: '23.12.2026',
+    title: 'Räder am Fluss, Gold und Mehl',
+    points: [
+      'Neu gebaut sind Wasserrad, Goldwäsche und Mühle der Eisenzeit.',
+      'Die vier Wasserräder stehen im Fluss, drehen sich mit der Strömung und schöpfen Wasser in ein Becken am Ufer.',
+      'In der Goldwäsche kreist eine große Pfanne. Ist der Eimer daneben voll, kippt sie den Goldsand in den Kasten. In der Mühle treiben zwei Räder untereinander die Mahlsteine an.',
+      'Du siehst alles ab der Eisenzeit, wenn in den Einstellungen „Gebäude auf der Karte“ auf „Neu (Probe)“ steht. Dein Spielstand bleibt erhalten.',
+    ],
+  },
+  {
     version: '0.14.49',
     date: '23.12.2026',
     title: 'Öfen, Münzen und ein Tresor',
