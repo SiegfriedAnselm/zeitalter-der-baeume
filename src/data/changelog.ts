@@ -12,6 +12,17 @@ export interface ChangelogEntry {
 
 export const changelog: ChangelogEntry[] = [
   {
+    version: '0.14.58',
+    date: '23.12.2026',
+    title: 'Sand, Kalk und Mörtel im Mittelalter',
+    points: [
+      'In der neuen Sandgrube rutscht der Sand in den Kübel. Ein Drehkran mit Tretrad kippt ihn auf das Sieb: Der Kies rollt ab, der feine Sand fällt in den Karren.',
+      'Am Kalkofen siehst du, wie aus dem Kalkstein gebrannter Kalk wird.',
+      'Im Mörtelmischer werden Sand und Kalk mit Wasser verrührt, bis alles eine Farbe hat, und der fertige Mörtel läuft in den Karren.',
+      'Du siehst alles ab dem Mittelalter, wenn in den Einstellungen „Gebäude auf der Karte“ auf „Neu (Probe)“ steht. Dein Spielstand bleibt erhalten.',
+    ],
+  },
+  {
     version: '0.14.57',
     date: '23.12.2026',
     title: 'Stahl im Mittelalter',

@@ -146,6 +146,9 @@ Plätze, Größen und `free` in `src/data/map.ts` bleiben (Ausnahme: Pferch 7 �
 | 5 | Plattnerei | `s_plater` | `plattnerei.ts` | ✅ 0.14.57 |
 | 5 | Stahllager | `s_steelstore` | `stahllager.ts` | ✅ 0.14.57 |
 | 5 | Glockengießerei | `s_bellfoundry` | `glockengiesserei.ts` | ✅ 0.14.57 |
+| 5 | Sandgrube | `r_sand` | `sandgrube.ts` | ✅ 0.14.58 |
+| 5 | Kalkofen | `s_limekiln` | `kalkofen.ts` | ✅ 0.14.58 |
+| 5 | Mörtelmischer | `s_mortar` | `moertelmischer.ts` | ✅ 0.14.58 |
 | 4 | Tempel | `k_temple` | `tempel.ts` | ✅ 0.14.21 |
 | 5 | Windmühle | `s_windmill` | `windmuehle.ts` | ✅ 0.14.15 |
 | 6 | Sternwarte | `k_observatory` | `sternwarte.ts` | ✅ 0.14.16 |
@@ -302,7 +305,7 @@ Leitlinien (Feinheiten entscheidet Claude je Epoche):
 | 5.2 Einzeln ✅ | Kathedrale Stufe 1 `r_cathedral` |
 | 5.3 Land ✅ | Gestüt `r_stud`, Schäferei `r_sheep`, Haferfeld `r_oats` |
 | 5.4 Stahl ✅ | Stahlschmiede `s_steelworks`, Hammerwerk `s_hammer`, Plattnerei `s_plater`, Stahllager `s_steelstore`, Glockengießerei `s_bellfoundry` |
-| 5.5 Baustoffe | Sandgrube `r_sand`, Kalkofen `s_limekiln`, Mörtelmischer `s_mortar` |
+| 5.5 Baustoffe ✅ | Sandgrube `r_sand`, Kalkofen `s_limekiln`, Mörtelmischer `s_mortar` |
 | 5.6 Holz | Zimmerei `s_carpentry`, Bogner `s_longbow`, Leimsiederei `s_glue`, Pechsiederei `s_pitch` |
 | 5.7 Stoffe | Walkmühle `s_fulling`, Färberei `s_dyeworks`, Färbergarten `r_dyegarden` |
 
@@ -314,7 +317,7 @@ Leitlinien (Feinheiten entscheidet Claude je Epoche):
 
 **Stand 5.4:** Alle fünf sind fertig und vom Spieler freigegeben (23.12., 0.14.57). `stahlschmiede.ts` (Schmelzturm mit Gichtbrücke, Stahl fließt in vier Formen, Barren rutschen auf den Wagen), `hammerwerk.ts` (Wasserrad hebt zwei Schwanzhämmer, das Wasser läuft in den Gully ab), `plattnerei.ts` (Drahtzug, das Kettenhemd wächst Ring um Ring), `stahllager.ts` (Turm mit Drehkran, gemauerter Keller unter der Luke mit zwei Löchern im Gelände, damit 11 von höchstens 12; Füllstand in Halle und Keller), `glockengiesserei.ts` (Bronze läuft in die Form, der Mantel hebt sich, die Glocke rollt in die Halle). Gemeinsame Teile: `stahl.ts`. Alle Abläufe sind Schleifen mit Anfang und Ende.
 
-**Stand 5.5:** Alle drei sind gebaut und vom Spieler freigegeben (23.12.), noch nicht im Spiel (PR #95). `sandgrube.ts` (echte Grube mit geschichteter Sandwand, Sand rutscht in den Kübel, Drehkran mit Tretrad kippt ihn aufs Sieb: Kies rollt ab, feiner Sand fällt in den Karren), `kalkofen.ts` (Schachtofen mit Treppe und Aufzug, glühender Branntkalk rutscht in die Löschpfanne, kocht, fließt als Kalkmilch in die Grube und versickert), `moertelmischer.ts` (rundes Rührbecken nach frühmittelalterlichem Vorbild, Tretrad und Kammrad, Schlieren werden zu Mörtel, der in den Karren fließt). Gemeinsame Teile (Sand, Kalk, Tretrad, Bütten, Kästen, Rutschen, kleine Karren und Karrenhaus, Schutzdach) liegen in `baustoff.ts`, die Rührmasse `mixMaterial` in `fliessen.ts`. Löcher im Gelände jetzt 10 von höchstens 12.
+**Stand 5.5:** Alle drei sind gebaut und vom Spieler freigegeben (23.12., 0.14.58). `sandgrube.ts` (echte Grube mit geschichteter Sandwand, Sand rutscht in den Kübel, Drehkran mit Tretrad kippt ihn aufs Sieb: Kies rollt ab, feiner Sand fällt in den Karren), `kalkofen.ts` (Schachtofen mit Treppe und Aufzug, glühender Branntkalk rutscht in die Löschpfanne, kocht, fließt als Kalkmilch in die Grube und versickert), `moertelmischer.ts` (rundes Rührbecken nach frühmittelalterlichem Vorbild, Tretrad und Kammrad, Schlieren werden zu Mörtel, der in den Karren fließt). Gemeinsame Teile (Sand, Kalk, Tretrad, Bütten, Kästen, Rutschen, kleine Karren und Karrenhaus, Schutzdach) liegen in `baustoff.ts`, die Rührmasse `mixMaterial` in `fliessen.ts`. Löcher im Gelände jetzt 12 von höchstens 12 (mit dem Keller des Stahllagers): vor der nächsten Grube `MAX_HOLES` in `boden.ts` prüfen.
 
 ### Epoche 6 – Renaissance
 | Gruppe | Gebäude |

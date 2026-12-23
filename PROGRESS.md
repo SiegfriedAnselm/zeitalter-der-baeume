@@ -2235,3 +2235,12 @@ Bisher von Gemini gebaut (Claude hat geprüft), wird ersetzt; Vergleichsbilder `
 4. Ändert sich im Stahllager die Menge Stahl mit deinem Vorrat?
 5. Kommt in der Glockengießerei die goldene Glocke heraus?
 6. Ruckelt es, wenn du nah heranzoomst?
+
+- **Baustoffe im Mittelalter ✅ (0.14.58, Gruppe 5.5):** Sandgrube `r_sand`, Kalkofen `s_limekiln`, Mörtelmischer `s_mortar` (gemeinsame Teile in `baustoff.ts`). Vom Spieler freigegeben (23.12.). Löcher im Gelände: 12 von höchstens 12, weitere Gruben brauchen erst mehr Platz in `boden.ts` (`MAX_HOLES`). Arbeitsplätze vorgemerkt. Offen: Fließender Mörtel und Wasser sind von nah nur eine dünne Scheibe, physikalische Themen kommen auf Wunsch des Spielers später allgemein dran; auf einem echten Handy nicht gemessen; Sim nicht gelaufen, weil nur die Karte geändert wurde.
+
+### Bitte auf dem Handy testen (Baustoffe, ab dem Mittelalter sichtbar)
+1. „Neu (Probe)“: Kippt der Kran an der Sandgrube den Sand auf das Sieb und fällt er in den Karren?
+2. Ist die Sandgrube wirklich ein Loch, ohne Gras darin?
+3. Läuft am Kalkofen der ganze Ablauf ohne Sprung durch?
+4. Wird im Mörtelmischer aus Sand, Kalk und Wasser eine Farbe, und läuft der Mörtel in den Karren?
+5. Ruckelt es, wenn du nah heranzoomst?
