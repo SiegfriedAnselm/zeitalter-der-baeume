@@ -87,9 +87,11 @@ export function stoneBasin(b: AntikBin, m: AntikMaterials, at: V, r: number, h: 
   });
 }
 /** Runder Wasserspiegel (Material: `poolMaterial`). */
-export function pool(r: number, y: number, at: V, mat: THREE.Material): THREE.Mesh {
+export function pool(r: number, y: number, at: V, mat: THREE.Material, depth = 0): THREE.Mesh {
   const pos: number[] = [], uv: number[] = [], index: number[] = [], n = 28, rows = 5;
   for (let j = 0; j <= rows; j++) for (let i = 0; i <= n; i++) { const a = (i / n) * TAU, q = (j / rows) * r, p = pol(a, q, y).add(at); pos.push(p.x, p.y, p.z); uv.push(p.x - at.x, p.z - at.z); if (i < n && j < rows) { const k = j * (n + 1) + i; index.push(k, k + n + 1, k + 1, k + 1, k + n + 1, k + n + 2); } }
+  // Seitenwand: durch Öffnungen im Becken sieht man einen Körper statt einer Scheibe
+  if (depth) for (let i = 0; i <= n; i++) { const a = (i / n) * TAU, k = pos.length / 3; for (const d of [0, depth]) { const p = pol(a, r, y - d).add(at); pos.push(p.x, p.y, p.z); uv.push(p.x - at.x, p.z - at.z); } if (i < n) index.push(k, k + 1, k + 2, k + 2, k + 1, k + 3); }
   const geo = new THREE.BufferGeometry();
   geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); geo.setIndex(index); geo.computeVertexNormals();
   const o = new THREE.Mesh(geo, mat); o.userData.live = true; o.receiveShadow = true;

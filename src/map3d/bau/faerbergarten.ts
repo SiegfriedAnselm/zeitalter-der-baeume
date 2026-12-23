@@ -10,7 +10,7 @@ import { antikModel, buildAntikYard, drainChannel, drainWater, paving, pool, spo
 import type { WorkSpot } from './arbeit';
 import { chute, crate, plankway, truck, TRUCK, truckWheel, truckWheels, tub } from './baustoff';
 import { IRON_DARK, piece } from './esse';
-import { cycle, mixMaterial, poolMaterial, pour, ribbon, streamMaterial, track, waterMaterial, wayLength } from './fliessen';
+import { cycle, mixMaterial, poolMaterial, pour, ribbon, stream, streamMaterial, track, waterMaterial, wayLength } from './fliessen';
 import { hash01, type BauKit } from './kit';
 import { arcStones } from './kultur';
 import { sheaf } from './lager';
@@ -137,7 +137,9 @@ function buildFountain(h: Hof) {
 function buildMill(h: Hof) {
   const { M, t } = h, { b, m } = M, seg = b.far ? 14 : 44, g = -Math.PI / 2, half = 0.17 / RO;
   b.within(frame(C), () => {
-    b.lathe(m.rubble, [[RO, 0], [RO, TOP - 0.1]], b.far ? 14 : 40, () => new THREE.Color(0xf6ead2), 2.7);
+    // über dem Auslauf ist die Mauer offen
+    const SILL = FLOOR - 0.06, wall = (a0: number, a1: number, y0: number, y1: number) => b.grid(m.rubble, range(a0, a1, b.far ? 14 : 40), [y0, y1], (a, y) => ({ p: pol(a, RO, y), uv: [(a * RO) / 2.7, (y + RO) / 2.7], c: new THREE.Color(0xf6ead2) }));
+    wall(g, g + TAU, 0, SILL); wall(g + half, g + TAU - half, SILL, TOP - 0.1);
     arcStones(b, m.stone, { r0: RI, r1: RO + 0.06, y0: TOP - 0.13, y1: TOP, a0: g + half, a1: g + TAU - half }, 0.46, (s) => pick(QUOIN, s), 11600, { outer: true, inner: true, bev: 0.02 });
     b.lathe(m.stone, [[RI + 0.005, TOP - 0.1], [RI, FLOOR + 0.06], [RI - 0.06, FLOOR], [HUB, FLOOR], [HUB, TOP + 0.02], [HUB - 0.05, TOP + 0.06], [0.14, TOP + 0.16], [0.001, TOP + 0.16]], seg, (a, i) => shade(i < 4 ? 0xb9ab8c : 0xe2d0a8, Math.floor(a * 5) + i, 0.06));
     b.within(frame(v3(0, 0, 0), g), () => { b.slab(m.stone, -0.16, 0.16, FLOOR - 0.12, FLOOR - 0.01, RI - 0.04, RO + 0.2, pick(QUOIN, 11610), { bev: 0.015, under: true }); for (const s of [-1, 1]) b.slab(m.stone, s * 0.22 - 0.07, s * 0.22 + 0.07, FLOOR - 0.2, TOP + 0.05, RI - 0.01, RO + 0.1, pick(QUOIN, 11611 + s), { bev: 0.02 }); });
@@ -229,15 +231,15 @@ function work(g: THREE.Group, anims: Anim[]) {
   // Brunnen, Überlauf, Rinnen
   const jet = waterMaterial(anims, 1.8), run = waterMaterial(anims, 0.9); g.add(pool(0.395, 0.455, FOUNT, poolMaterial(anims)));
   for (const [i, s] of [-1, 1].entries()) {
-    g.add(ribbon(spout(v3(s * 0.21, 1.0, 0).add(FOUNT), v3(s, 0, 0), 0.1, 0.5, 7), 0.045, jet));
+    g.add(stream(spout(v3(s * 0.21, 1.0, 0).add(FOUNT), v3(s, 0, 0), 0.1, 0.5, 7), 0.045, jet));
     g.add(ribbon([v3(s * 0.34, 0.462, 0), v3(s * 0.4, 0.522, 0), v3(s * 0.68, 0.522, 0), v3(s * 0.72, 0.49, 0), v3(s * 0.75, 0.15, 0)].map((p) => p.add(FOUNT)), 0.14, jet));
     g.add(drainWater(RACES[i].map((p) => p.clone().setY(p.y + 0.02)), 0.26, run));
   }
   // Trog: Blätter werden zu Brei
-  const mush = 0x68743e, mix = mixMaterial(0x8ca456, 0x64804a, mush, 0.8), top = pool(RI - 0.01, 0, v3(0, 0, 0), mix.mat); g.add(top);
+  const mush = 0x68743e, mix = mixMaterial(0x8ca456, 0x64804a, mush, 0.8), top = pool(RI - 0.01, 0, v3(0, 0, 0), mix.mat, 0.2); g.add(top);
   const fall = [SLIP[0], SLIP[1], SLIP[1].clone().add(v3(-0.07, -0.08, 0)), SLIP[1].clone().add(v3(-0.12, -1.22, 0))].map((p) => p.clone().add(v3(0, 0.03, 0)));
   pour(g, anims, fall, { n: 90, size: 0.045, tones: GREEN.rosette, time: 1.2, during: 7.5, width: 0.32, seed: 11950, age: (t) => cycle(t, T) - 1, ease: 1.4 });
-  const x = C.x - RO, out = streamMaterial(anims, mush, 0.55, { streak: 0x8c9658, amount: 0.7, fine: 0.8, rough: 0.7 }), po = [v3(C.x - RI + 0.1, FLOOR + 0.06, C.z), v3(x - 0.05, FLOOR + 0.05, C.z), v3(x - 0.2, FLOOR + 0.02, C.z), v3(x - 0.27, FLOOR - 0.04, C.z), v3(x - 0.33, TRUCK.bed + 0.05, C.z)], OL = wayLength(po); g.add(ribbon(po, 0.22, out.mat));
+  const x = C.x - RO, out = streamMaterial(anims, mush, 0.55, { streak: 0x8c9658, amount: 0.7, fine: 0.8, rough: 0.7 }), po = [v3(C.x - RI + 0.1, FLOOR + 0.06, C.z), v3(x - 0.05, FLOOR + 0.05, C.z), v3(x - 0.2, FLOOR + 0.02, C.z), v3(x - 0.27, FLOOR - 0.04, C.z), v3(x - 0.33, TRUCK.bed + 0.05, C.z)], OL = wayLength(po); g.add(stream(po, 0.22, out.mat, 0.12));
   const mass = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.8 }), heap = piece(g, (b) => b.grid(mass, range(0, TAU, 24), range(0.001, 1, 7), (a, k) => { const r = k * (TUBR - 0.05), n = soft(Math.sin(a) * r * 9 + 20, Math.cos(a) * r * 9 + 20, 11960); return { p: pol(a, r, 0.06 * (1 - k * k) + 0.025 * n), uv: [a, k], c: new THREE.Color(mush).multiplyScalar(0.85 + 0.3 * n) }; }, { closed: true, flip: true }));
   const step = (t: number) => {
     const c = cycle(t, T), l = level(t), f = loaded(t);

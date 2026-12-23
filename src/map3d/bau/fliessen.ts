@@ -195,6 +195,23 @@ export function ribbon(path: V[], w: number | ((k: number) => number), mat: THRE
   });
   return mesh(pos, uv, index, mat);
 }
+/**
+ * Strahl mit Körper: wie `ribbon`, aber als geschlossener, runder Strang der Dicke `thick`. Für alles Flüssige, das frei fällt
+ * oder von der Seite zu sehen ist; in Rinnen verschwindet die untere Hälfte im Boden.
+ */
+export function stream(path: V[], w: number, mat: THREE.Material, thick = w * 0.6, sides = 8): THREE.Mesh {
+  const pos: number[] = [], uv: number[] = [], index: number[] = [], up = v3(0, 1, 0), n = sides + 1;
+  let way = 0, side = v3(1, 0, 0);
+  path.forEach((p, i) => {
+    if (i) way += p.distanceTo(path[i - 1]);
+    const d = path[Math.min(path.length - 1, i + 1)].clone().sub(path[Math.max(0, i - 1)]).normalize(), s = up.clone().cross(v3(d.x, 0, d.z));
+    if (s.lengthSq() > 1e-6) side = s.normalize();
+    const top = d.clone().cross(side).normalize();
+    for (let k = 0; k < n; k++) { const a = (k / sides) * Math.PI * 2, q = p.clone().addScaledVector(side, (-Math.cos(a) * w) / 2).addScaledVector(top, (Math.sin(a) * thick) / 2); pos.push(q.x, q.y, q.z); uv.push((-Math.cos(a) * w) / 2, way); }
+    if (i) for (let k = 0; k < sides; k++) { const o = (i - 1) * n + k; index.push(o, o + n, o + 1, o + 1, o + n, o + n + 1); }
+  });
+  return mesh(pos, uv, index, mat);
+}
 /** Ebene Fläche in der Form `shape` (Vieleck in XZ). */
 export function sheet(shape: Array<[number, number]>, mat: THREE.Material): THREE.Mesh {
   const tris = THREE.ShapeUtils.triangulateShape(shape.map(([x, z]) => new THREE.Vector2(x, z)), []);

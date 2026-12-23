@@ -10,7 +10,7 @@ import type { WorkSpot } from './arbeit';
 import { chute, crate } from './baustoff';
 import { spot } from './erz';
 import { cord, IRON, IRON_DARK, stretch } from './esse';
-import { cycle, foamMaterial, poolMaterial, ribbon, sheet, streamMaterial, track, waterMaterial, wayLength, type Stream } from './fliessen';
+import { cycle, foamMaterial, poolMaterial, ribbon, sheet, stream, streamMaterial, track, waterMaterial, wayLength, type Stream } from './fliessen';
 import { hash01, type BauKit } from './kit';
 import { bucketWheel, cutout } from './kultur';
 import { channelBed, kerbs, torchFlame, torchPost, type Hof } from './landgut';
@@ -224,7 +224,7 @@ function work(g: THREE.Group, kit: BauKit, anims: Anim[]) {
   const LYE = new THREE.Color(0x8fb0b0), MURK = new THREE.Color(0xb7a888), bath = poolMaterial(anims, 0xffffff, 0.3) as THREE.MeshStandardMaterial, pan = sheet([[-TW, 0], [TW, 0], [TW, 1], [-TW, 1]], bath); g.add(pan);
   const fresh = streamMaterial(anims, 0x7a9ea4, 1.7), waste = streamMaterial(anims, 0xb7a888, 1.4, { streak: 0xf2ead6, amount: 0.8 });
   const up = (p: V, y = 0.02) => p.clone().add(v3(0, y, 0)), pf = [up(FILL[0]), up(FILL[1]), up(FILL[1], 0.01).add(v3(-0.1, -0.04, 0.03)), up(FILL[2]), up(FILL[2]).add(v3(-0.1, -0.1, 0)), up(FILL[2]).add(v3(-0.16, -0.85, 0))], pw = [up(WASTE[0]), up(WASTE[1]), up(WASTE[1]).add(v3(0.09, -0.06, 0.02)), up(WASTE[1]).add(v3(0.13, -0.16, 0.03))];
-  g.add(ribbon(pf, 0.12, fresh.mat), ribbon(pw, 0.14, waste.mat));
+  g.add(stream(pf, 0.12, fresh.mat, 0.07), stream(pw, 0.14, waste.mat, 0.09));
   const flow = (s: Stream, c: number, from: number, to: number, v: number, L: number) => (c < from || c > to + L / v ? s.set(-1) : s.set((c - from) * v, (c - to) * v));
   const parcel = clothLump(g, 0.5, 0.17, RAW_CLOTH, RAW_CLOTH), lump = clothLump(g, TW * 2 - 0.12, 0.37, RAW_CLOTH, FULLED), L0 = v3(X0, 0.74, 1.24);
   const path = [v3(X0, 0.86, 1.3), v3(X0, 1.12, 1.68), v3(X0, 1.3, 1.9), v3(X0, TOPY + 0.03, TOPZ - 0.09), v3(X0, TOPY + 0.055, TOPZ - 0.02), v3(X0, TOPY + 0.04, TOPZ + 0.07), v3(X0, ENDY + 0.035, ENDZ), v3(X0, ROLL.y + 0.06, ROLL.z - 0.02)];

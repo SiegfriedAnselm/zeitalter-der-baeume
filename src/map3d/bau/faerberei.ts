@@ -11,7 +11,7 @@ import { chute, crate, tub } from './baustoff';
 import { addSoftSmoke } from './effekte';
 import { spot } from './erz';
 import { IRON_DARK, stack } from './esse';
-import { cycle, mixMaterial, pour, ribbon, streamMaterial, track, waterMaterial, wayLength } from './fliessen';
+import { cycle, mixMaterial, pour, ribbon, stream, streamMaterial, track, waterMaterial, wayLength } from './fliessen';
 import type { BauKit } from './kit';
 import { arcStones } from './kultur';
 import { channelBed, kerbs, torchFlame, torchPost, type Hof } from './landgut';
@@ -168,11 +168,11 @@ function work(g: THREE.Group, kit: BauKit, anims: Anim[]) {
   g.add(drainWater([v3(F.x1 + 0.12, 0.14, F.z - 0.18), v3(F.x1 + 0.12, 0.12, 0.85)], 0.28, waterMaterial(anims, 1)));
   const WATER = 0x7a9ea4;
   VATS.forEach((v, i) => {
-    const bath = mixMaterial(WATER, v.plants[0], v.bath, 0.15), top = pool(v.fire ? RI - 0.02 : RI - 0.03, 0, v3(0, 0, 0), bath.mat), std = bath.mat as THREE.MeshStandardMaterial; std.roughness = 0.35; g.add(top);
-    const fill = streamMaterial(anims, WATER, 1.6), s = spoutOf(v), pf = [s[0], s[1], s[1].clone().add(v3(0.01, -0.05, 0.05)), s[1].clone().add(v3(0.02, -1.0, 0.12))].map((p) => p.add(v3(0, 0.025, 0))); g.add(ribbon(pf, 0.1, fill.mat));
+    const bath = mixMaterial(WATER, v.plants[0], v.bath, 0.15), top = pool(v.fire ? RI - 0.02 : RI - 0.03, 0, v3(0, 0, 0), bath.mat, 0.3), std = bath.mat as THREE.MeshStandardMaterial; std.roughness = 0.35; g.add(top);
+    const fill = streamMaterial(anims, WATER, 1.6), s = spoutOf(v), pf = [s[0], s[1], s[1].clone().add(v3(0.01, -0.05, 0.05)), s[1].clone().add(v3(0.02, -1.0, 0.12))].map((p) => p.add(v3(0, 0.025, 0))); g.add(stream(pf, 0.1, fill.mat, 0.06));
     const e = pol(TAP, RO + 0.17, 0).add(v3(v.x, 0, VZ)), pale = new THREE.Color(v.bath).lerp(new THREE.Color(WATER), 0.45).getHex(), tap = streamMaterial(anims, pale, 1.2, { streak: 0xf4ead2, amount: 0.45 }), foot = v3(e.x + 0.1, DRAIN.y + 0.03, DRAIN.z), pt = [e.clone().setY(LOW), e.clone().setY(LOW - 0.06).add(v3(0.01, 0, 0.05)), v3(e.x + 0.07, 0.22, DRAIN.z - 0.12), v3(foot.x - 0.01, 0.17, DRAIN.z - 0.03)];
     const pd = [v3(foot.x + 0.06, DRAIN.y + 0.025, DRAIN.z), v3(-3.72, DRAIN.y + 0.005, DRAIN.z), v3(-3.72, DRAIN.y - 0.02, DRAIN.z)], gutter = streamMaterial(anims, pale, 1.2, { streak: 0xf4ead2, amount: 0.45 });
-    g.add(ribbon(pt, 0.11, tap.mat), ribbon(pd, 0.27, gutter.mat));
+    g.add(stream(pt, 0.11, tap.mat, 0.09), ribbon(pd, 0.27, gutter.mat));
     const sl = slipOf(v); pour(g, anims, [sl[0], sl[1], sl[1].clone().add(v3(-0.03, -0.06, 0.08)), sl[1].clone().add(v3(-0.04, -0.42, 0.16))], { n: 46, size: 0.042, tones: v.plants, time: 1.1, during: 3.6, width: 0.24, seed: 11000 + i * 60, age: (t) => at(i, t) - 3, ease: 1.4 });
     const cloth = clothRun(g, WAY.map((p) => p.clone().setX(v.x)), CLOTH, { from: FULLED, to: v.cloth, dip: DIP, via: v.via, air: v.via ? 1.9 : undefined });
     const LT = wayLength(pt), LD = wayLength(pd), run = (q: { set: (h: number, t?: number) => void }, c: number, from: number, to: number, w: number) => (c < from ? q.set(-1) : q.set((c - from) * w, (c - to) * w)), D0 = OUT + 0.7, D1 = OUT + 5.8;
