@@ -11,6 +11,7 @@ import { buildBleimine } from './bleimine';
 import { buildEisenmine } from './eisenmine';
 import { buildFestplatz } from './festplatz';
 import { buildGoldmine } from './goldmine';
+import { buildGoldwaesche } from './goldwaesche';
 import { buildKriegsschmiede } from './kriegsschmiede';
 import { buildLyzeum } from './lyzeum';
 import { buildMarmorbruch } from './marmorbruch';
@@ -24,6 +25,8 @@ import { buildSchrein } from './schrein';
 import { buildTheater } from './theater';
 import { buildVolksbildung } from './volksbildung';
 import { buildWaffenschmiede } from './waffenschmiede';
+import { buildMuehle } from './muehle';
+import { buildWasserrad } from './wasserrad';
 import { buildWerkstatt } from './werkstatt';
 import { buildZeugschmiede } from './zeugschmiede';
 
@@ -49,4 +52,8 @@ export const E4_BAU_SPECS: Record<string, BauProbeSpec> = {
   s_erz_res1: { id: 'bleihuette', slotId: 's_erz_res1', age: 4, build: buildBleihuette, earthYard: true },
   s_mint: { id: 'muenzpraegung', slotId: 's_mint', age: 4, build: buildMuenzpraegung, earthYard: true },
   s_treasury: { id: 'schatzkammer', slotId: 's_treasury', age: 4, build: buildSchatzkammer, ownStock: true, earthYard: true },
+  s_mill: { id: 'muehle', slotId: 's_mill', age: 4, build: buildMuehle, earthYard: true },
+  r_goldpan: { id: 'goldwaesche', slotId: 'r_goldpan', age: 4, build: buildGoldwaesche, earthYard: true },
+  // ein Modell, je Platz in den Fluss gedreht; Rinne und Becken reichen bis ans Ufer der Stadtseite
+  ...Object.fromEntries(['f_wheel1', 'f_wheel2', 'f_wheel3', 'f_wheel4'].map((slotId): [string, BauProbeSpec] => [slotId, { id: 'wasserrad', slotId, age: 4, build: buildWasserrad(slotId), fixedScale: true, waterReach: 7.4 }])),
 };

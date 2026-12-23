@@ -35,6 +35,9 @@ import { buildSternwarte } from './sternwarte';
 import { buildWindmuehle } from './windmuehle';
 
 export type BauBuildingId =
+  | 'wasserrad'
+  | 'goldwaesche'
+  | 'muehle'
   | 'ahnenfeuer'
   | 'feld'
   | 'forsthaus'

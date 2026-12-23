@@ -125,6 +125,9 @@ Plätze, Größen und `free` in `src/data/map.ts` bleiben (Ausnahme: Pferch 7 �
 | 4 | Bleihütte | `s_erz_res1` | `bleihuette.ts` | ✅ 0.14.49 |
 | 4 | Münzprägung | `s_mint` | `muenzpraegung.ts` | ✅ 0.14.49 |
 | 4 | Schatzkammer | `s_treasury` | `schatzkammer.ts` | ✅ 0.14.49 |
+| 4 | Wasserrad | `f_wheel1`–`f_wheel4` | `wasserrad.ts` | ✅ 0.14.50 |
+| 4 | Goldwäsche | `r_goldpan` | `goldwaesche.ts` | ✅ 0.14.50 |
+| 4 | Mühle | `s_mill` | `muehle.ts` | ✅ 0.14.50 |
 | 4 | Tempel | `k_temple` | `tempel.ts` | ✅ 0.14.21 |
 | 5 | Windmühle | `s_windmill` | `windmuehle.ts` | ✅ 0.14.15 |
 | 6 | Sternwarte | `k_observatory` | `sternwarte.ts` | ✅ 0.14.16 |
@@ -247,7 +250,7 @@ Leitlinien (Feinheiten entscheidet Claude je Epoche):
 | 4.3 Schmieden ✅ | Schmiede `s_forge`, Kriegsschmiede `k_smithy`, Waffenschmiede `s_weaponsmith`, Zeugschmiede `s_toolsmith`, Werkstatt `k_workshop` |
 | 4.4 Minen ✅ | Eisenmine `r_iron`, Bleimine `r_lead`, Goldmine `r_goldmine`, Marmorbruch `r_marble` |
 | 4.5 Verhüttung und Münzen ✅ | Rennofen `s_bloomery`, Bleihütte `s_erz_res1`, Münzprägung `s_mint`, Schatzkammer `s_treasury` |
-| 4.6 Am Wasser | Wasserrad `f_wheel1`–`f_wheel4` (ein Modell), Goldwäsche `r_goldpan`, Mühle `s_mill` |
+| 4.6 Am Wasser ✅ | Wasserrad `f_wheel1`–`f_wheel4` (ein Modell), Goldwäsche `r_goldpan`, Mühle `s_mill` |
 | 4.7 Nahrung | Bäckerei `s_bakery`, Räucherei `s_smokehouse`, Siederei `s_potash` |
 | 4.8 Stein und Wege | Marmorlager `s_marblestore`, Steinschleiferei `s_polisher`, Wagnerei `s_cartwright`, Wegebau `s_roads` |
 | 4.9 Einzeln | Pyramide `r_pyramid` |
@@ -261,6 +264,8 @@ Leitlinien (Feinheiten entscheidet Claude je Epoche):
 **Stand 4.4:** Alle vier sind fertig und vom Spieler freigegeben (23.12., 0.14.48; `eisenmine.ts`, `bleimine.ts`, `goldmine.ts`, `marmorbruch.ts`). Jede hat eigene Farbe, Silhouette und einen Ablauf, der ohne Menschen läuft: Eisenmine = rot-stahlblau gebänderte Zacken, dazwischen eine schiefe Ebene; zwei Loren hängen am selben Seil, die volle fährt hinab, kippt auf die Halde und zieht die leere hoch. Bleimine = heller Kalkbuckel mit Bleiglanzwürfeln; ein Segelwindrad dreht eine archimedische Schraube, sie hebt Grubenwasser aus einem echten Schacht auf den runden Waschplatz (Laurion), das Blei bleibt in den Näpfen liegen. Goldmine = orangerote Erdtürme (Las Médulas); eine Quelle füllt den Stausee, beim Öffnen des Schützes schießt eine schlammige Flut aus der Höhle in die Goldrinne mit Schaffellen. Marmorbruch = weiße, rechtwinklige Stufen über einer echten Grube; ein Eimer mit Wasser vom Aquädukt zieht am Schwenkkran den Block hoch, der auf Rollen in die Halle fährt. Bleimine und Marmorbruch brauchen je ein Loch im Gelände. Gemeinsame Teile: `bergwerk.ts` (Berg als Höhenfeld, gemauertes Stollenportal, Lore), in `fliessen.ts` neu `pour` (Schüttung auf Zeit).
 
 **Stand 4.5:** Alle vier sind fertig und vom Spieler freigegeben (23.12., 0.14.49; `rennofen.ts`, `bleihuette.ts`, `muenzpraegung.ts`, `schatzkammer.ts`). Alle Abläufe laufen ohne Menschen und haben Anfang und Ende: Rennofen = rostroter Lehmofen mit Bronzereifen (ein erster Entwurf hatte ein Gesicht, der Spieler wollte es nicht); der heiße Rauch dreht ein Flügelrad, das die Eimerkette mit Erz hebt und zwei Bälge tritt, glühende Schlacke läuft aus dem Abstich in die Pfanne, erkaltet und kippt auf die Halde, dann rollt die Luppe über die Schienen in den Kasten. Bleihütte = weiß-blauer Rundofen, dessen Rauch ein Gang auf Bögen zu einem hohen Schlot führt; silbernes Blei füllt zehn Formen nacheinander, erstarrt, die Platte kippt und die Barren rutschen in den Kasten. Münzprägung = Haus aus gestapelten Riesenmünzen; Wasser aus dem Löwenkopf füllt den Löffel eines Balkens, der ausschüttet und den Prägestempel fallen lässt, flüssiges Gold wird zu Rohlingen, wird geprägt und rollt in die Truhe. Schatzkammer = Marmortresor mit rundem Bronzetor, dessen Schloss eine Wasseruhr öffnet; durch das Gitterdach sieht man den Füllstand (`ownStock`). Gemeinsame Teile: `swarm` in `esse.ts` (viele gleiche bewegte Stücke), `quicksilver` in `fliessen.ts` (flüssiges Blei, das spiegelt statt zu glühen).
+
+**Stand 4.6:** Alle sechs Plätze sind bebaut und vom Spieler freigegeben (23.12., 0.14.50; `wasserrad.ts`, `goldwaesche.ts`, `muehle.ts`; gemeinsame Teile `wasserbau.ts`). Wasserrad = großes Schöpfrad nach Vitruv, ein Modell für alle vier Plätze: Es steht zur Hälfte im echten Fluss und dreht sich mit der Strömung (Richtung und Flussmitte liefert `shoreOf` in `ufer.ts`), seine Kästen kippen oben in einen Trog, das Wasser läuft über Bögen zum Verteilerhaus, durch zwei Löwenköpfe ins Becken und zurück in den Fluss. Das Modell reicht deshalb über seinen Platz hinaus (`fixedScale`, `waterReach` 7,4). Goldwäsche = eigener Bergbach aus dem Fels mit Teich (Loch im Gelände, das neunte von höchstens zwölf) und Durchlass; ein liegendes Löffelrad lässt eine hängende Waschpfanne kreisen, ein Eimer füllt sich, sinkt und kippt die Pfanne in den Goldkasten (19 Sekunden je Durchgang). Mühle = römische Treppenmühle nach Barbegal: Bleileitung, Wasserturm, zwei Räder untereinander, durch die offene Front sieht man Zahnräder, Mühlsteine, Korn und Mehl; daneben ein Backofen. Mehlkasten, Säcke und Körbe sind fest, kein Lagerstand.
 
 ### Epoche 5 – Mittelalter
 | Gruppe | Gebäude |
