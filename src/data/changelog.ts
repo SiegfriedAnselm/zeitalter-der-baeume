@@ -12,6 +12,17 @@ export interface ChangelogEntry {
 
 export const changelog: ChangelogEntry[] = [
   {
+    version: '0.14.54',
+    date: '23.12.2026',
+    title: 'Die Burg um den Ahnenbaum',
+    points: [
+      'Neu gebaut ist das Hauptgebäude des Mittelalters: eine kleine Burg mit Torhaus, Saalbau, Fachwerkhaus, Bergfried und Wehrgang.',
+      'Der Ahnenbaum im Burghof ist jetzt rund 30 m hoch. Eine Wendeltreppe führt um den Stamm zu einem Baumhaus, dessen Glocke läutet.',
+      'Ein Tretrad zieht den Aufzug vom Hof zur Plattform am Baum und lässt ihn wieder hinunter.',
+      'Du siehst sie ab dem Mittelalter, wenn in den Einstellungen „Gebäude auf der Karte“ auf „Neu (Probe)“ steht. Dein Spielstand bleibt erhalten.',
+    ],
+  },
+  {
     version: '0.14.53',
     date: '23.12.2026',
     title: 'Die große Pyramide',
