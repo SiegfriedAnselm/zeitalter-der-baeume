@@ -201,7 +201,7 @@ export function partMaterials(kit: BauKit): PartMaterials {
     wood: lazy(() => std(woodTextures(), 0.8)),
     stone: lazy(() => std(stoneTex(), 0.8)),
     cloth: lazy(() => std(clothTextures(), 0.5, { side: THREE.DoubleSide })),
-    soil: lazy(() => blendIntoLand(std(stoneTex(), 1.3, { transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }))),
+    soil: lazy(() => blendIntoLand(std(stoneTex(), 1.3, { transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: 0, polygonOffsetUnits: -4 }))),
     mound: lazy(() => blendIntoLand(std(stoneTex(), 1.3))),
     plant: lazy(() => new THREE.MeshStandardMaterial({ vertexColors: true, side: THREE.DoubleSide, roughness: 0.8, metalness: 0, envMapIntensity: 0.5 })),
   };
