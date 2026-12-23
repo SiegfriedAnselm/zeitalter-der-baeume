@@ -92,11 +92,10 @@ const cap = (h: Hof) => {
 };
 /** Kellerluke: Steinkranz, dunkler Schacht, zwei offene Klappen. */
 function buildHatch(h: Hof) {
-  const { M } = h, { b, m } = M, { hx, hz, h: H } = LUKE, e = 0.2, dark = new THREE.Color(0x15110e), low0 = new THREE.Color(0x6a5a48);
+  const { M } = h, { b, m } = M, { hx, hz, h: H } = LUKE, e = 0.2, dark = new THREE.Color(0x15110e);
   b.within(frame(P2.clone().setY(0), A2 + Math.PI * 0), () => {
     for (const [i, [x0, x1, z0, z1]] of [[-hx - e, hx + e, hz, hz + e], [-hx - e, hx + e, -hz - e, -hz], [-hx - e, -hx, -hz, hz], [hx, hx + e, -hz, hz]].entries()) { b.slab(m.stone, x0, x1, -0.04, H, z0, z1, pick(QUOIN, 130 + i), { bev: 0.035 }); }
-    b.quad(m.stone, v3(-hx, 0.05, hz), v3(hx, 0.05, hz), v3(hx, 0.05, -hz), v3(-hx, 0.05, -hz), dark);
-    for (const s of [-1, 1]) { b.quad(m.stone, v3(-s * hx, 0.05, -s * hz), v3(s * hx, 0.05, -s * hz), v3(s * hx, H, -s * hz), v3(-s * hx, H, -s * hz), low0, 1, [0, 0], [0.3, 1]); b.quad(m.stone, v3(-s * hx, 0.05, s * hz), v3(-s * hx, 0.05, -s * hz), v3(-s * hx, H, -s * hz), v3(-s * hx, H, s * hz), low0, 1, [0, 0], [0.3, 1]); }
+    b.quad(m.stone, v3(-hx, 0.05, hz), v3(hx, 0.05, hz), v3(hx, 0.05, -hz), v3(-hx, 0.05, -hz), dark); // Wände innen = Steinkranz selbst, nichts Zweites davor (flackert)
     for (const s of [-1, 1]) b.within(frame(v3(0, H + 0.02, s * (hz + e * 0.6)), s > 0 ? 0 : Math.PI, 0.3), () => { for (let i = 0; i < (b.far ? 1 : 5); i++) { const n = b.far ? 1 : 5; b.slab(m.wood, lerp(-hx, hx, i / n) + 0.006, lerp(-hx, hx, (i + 1) / n) - 0.006, 0, 0.06, 0.02, 0.56, shade(OAK, 134 + i + s, 0.1), { bev: 0.01, under: true }); } if (!b.far) for (const x of [-hx * 0.6, hx * 0.6]) b.block(m.iron, x, 0.07, 0.28, 0.08, 0.02, 0.5, new THREE.Color(IRON_DARK), 'z', 0); });
   });
 }
