@@ -4,6 +4,9 @@
 // alles rund ums Schmieden (glühendes Metall, Funken, Dampf, Amboss, Schwerter, Schilde, Werkzeug) in `esse.ts`,
 // Berge, gemauerte Stollenportale und Loren in `bergwerk.ts`.
 // Hauptgebäude Stufe 4 = `saeulenhof.ts` (über `buildHalle`), sein Baum = `ahnenbaum.ts`; der Tempel steht noch in `buildings.ts`.
+import { BAECKEREI_WORK, buildBaeckerei } from './baeckerei';
+import { buildRaeucherei, RAEUCHEREI_WORK } from './raeucherei';
+import { buildSiederei, SIEDEREI_WORK } from './siederei';
 import { buildBildhauer } from './bildhauer';
 import type { BauProbeSpec } from './buildings';
 import { buildBleihuette } from './bleihuette';
@@ -54,6 +57,9 @@ export const E4_BAU_SPECS: Record<string, BauProbeSpec> = {
   s_treasury: { id: 'schatzkammer', slotId: 's_treasury', age: 4, build: buildSchatzkammer, ownStock: true, earthYard: true },
   s_mill: { id: 'muehle', slotId: 's_mill', age: 4, build: buildMuehle, earthYard: true },
   r_goldpan: { id: 'goldwaesche', slotId: 'r_goldpan', age: 4, build: buildGoldwaesche, earthYard: true },
+  s_bakery: { id: 'baeckerei', slotId: 's_bakery', age: 4, build: buildBaeckerei, earthYard: true, work: BAECKEREI_WORK },
+  s_smokehouse: { id: 'raeucherei', slotId: 's_smokehouse', age: 4, build: buildRaeucherei, earthYard: true, work: RAEUCHEREI_WORK },
+  s_potash: { id: 'siederei', slotId: 's_potash', age: 4, build: buildSiederei, earthYard: true, work: SIEDEREI_WORK },
   // ein Modell, je Platz in den Fluss gedreht; Rinne und Becken reichen bis ans Ufer der Stadtseite
   ...Object.fromEntries(['f_wheel1', 'f_wheel2', 'f_wheel3', 'f_wheel4'].map((slotId): [string, BauProbeSpec] => [slotId, { id: 'wasserrad', slotId, age: 4, build: buildWasserrad(slotId), fixedScale: true, waterReach: 7.4 }])),
 };

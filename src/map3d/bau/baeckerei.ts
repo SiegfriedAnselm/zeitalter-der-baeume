@@ -269,7 +269,7 @@ export const baeckereiModel = (kit: BauKit, far = false): THREE.Group => antikMo
 /** Arbeitsplätze: am Ofen, am Brotkorb, am Trog. */
 export const BAECKEREI_WORK: WorkSpot[] = [
   { at: [0, 2.5], face: Math.PI, job: 'schiebt Teiglinge in den Ofen und holt Brote heraus', path: [[0, 4.1], [0, 2.5]] },
-  { at: [2.85, 1.75], face: -Math.PI / 2, job: 'holt fertige Brote aus dem Korb', path: [[3.7, 2.2], [2.85, 1.75]] },
+  { at: [2.85, 1.98], face: -Math.PI / 2, job: 'holt fertige Brote aus dem Korb', path: [[1.2, 3.75], [2.15, 2.45], [2.85, 1.98]] },
   { at: [-1.35, 2.4], face: Math.atan2(-1.2, -0.9), job: 'sticht Teig aus dem Trog ab', path: [[-1.05, 4], [-1.35, 2.4]] },
 ];
 

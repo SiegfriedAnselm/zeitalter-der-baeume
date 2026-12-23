@@ -217,9 +217,9 @@ export const siedereiModel = (kit: BauKit, far = false): THREE.Group => antikMod
 
 /** Arbeitsplätze: an der Winde, am Kasten, am Aschehaufen. */
 export const SIEDEREI_WORK: WorkSpot[] = [
-  { at: [2.95, 1.1], face: Math.atan2(-0.6, -0.7), job: 'dreht die Winde und kippt die Pfanne', path: [[2.75, 3.15], [2.95, 1.1]] },
-  { at: [0.0, 2.1], face: Math.PI / 2, job: 'schaufelt die Pottasche aus dem Kasten', path: [[0.3, 3.75], [0.0, 2.1]] },
-  { at: [-2.1, 1.45], face: Math.atan2(-0.9, -1.1), job: 'füllt Asche in die Körbe', path: [[-1.7, 3.6], [-2.1, 1.45]] },
+  { at: [2.95, 1.1], face: Math.atan2(-0.6, -0.7), job: 'dreht die Winde und kippt die Pfanne', path: [[3.1, 2.6], [2.95, 1.1]] },
+  { at: [-0.1, 2.05], face: Math.PI / 2, job: 'schaufelt die Pottasche aus dem Kasten', path: [[-2.2, 2.7], [-0.1, 2.05]] },
+  { at: [-2.1, 1.45], face: Math.atan2(-0.9, -1.1), job: 'füllt Asche in die Körbe', path: [[-2.2, 3.1], [-2.1, 1.45]] },
 ];
 
 // ── Fürs Spiel ──────────────────────────────────────

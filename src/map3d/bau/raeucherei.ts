@@ -189,7 +189,7 @@ function buildYard(t: UrzeitBuilder, a: Antik) {
   });
   saltBasket(t, v3(-3.05, 0, 1.15), 0.27, 0.34, 8810); saltBasket(t, v3(-2.95, 0, 1.78), 0.23, 0.3, 8815);
   // Buchenholz und Hackklotz
-  firewood(t, v3(3.05, 0, 1.35), Math.PI / 2 - 0.25, 7, 4, 0.55, 8820);
+  firewood(t, v3(2.95, 0, 1.95), Math.PI / 2 - 0.25, 7, 4, 0.55, 8820);
   b.within(frame(v3(2.0, 0, 2.55)), () => { b.lathe(m.wood, [[0.27, -0.02], [0.24, 0.42], [0.22, 0.45], [0.001, 0.45]], 18, (_q, k) => shade(k > 1 ? 0xe2b880 : 0x9a6c46, k + 8830)); b.beam(m.wood, v3(-0.02, 0.5, 0), v3(0.36, 0.86, 0.1), 0.035, 0.045, shade(OAK, 8832), { bevel: 0.2 }); b.beam(m.bronze, v3(-0.05, 0.43, 0.02), v3(0.0, 0.6, -0.0), 0.05, 0.14, new THREE.Color(IRON), { bevel: 0.1 }); });
   amphora(b, m, v3(-0.98, 0, 0.62), 0.6, 8840); lampStand(b, m, LAMP, 1.15);
   paving(b, m, -0.6, 0.6, 0.2, 3.3, 0.5, 0.1, 8850, (x, z) => z < 1.8 || hash01(Math.round(x * 9 + z * 31)) > 0.3);
@@ -202,7 +202,7 @@ const S: AntikYard = {
     a.b.lean = true;
     yard(t, R, rim, (x, z, c) => { c.lerp(new THREE.Color(0x6a5242), 0.55 * spot(x, z, C.x, C.z, 1.5)); c.lerp(new THREE.Color(0xe8dcc4), 0.4 * spot(x, z, TABLE.x, TABLE.z, 0.9)); }, 0.95);
     buildTower(a); buildHearth(a); buildWings(a); buildRails(a); buildYard(t, a);
-    dressYard(t, R, rim, 50, 75, (x, z) => z > 2.0 && Math.abs(x) > 0.7 && Math.hypot(x - 2, z - 2.55) > 0.4 && Math.hypot(x - 2.4, z - 1.6) > 0.8 || z < -2.2);
+    dressYard(t, R, rim, 50, 75, (x, z) => z > 2.0 && Math.abs(x) > 0.7 && Math.hypot(x - 2, z - 2.55) > 0.4 && Math.hypot(x - 2.6, z - 1.95) > 0.8 || z < -2.2);
   },
   moving: [
     {
@@ -238,8 +238,8 @@ export const raeuchereiModel = (kit: BauKit, far = false): THREE.Group => antikM
 /** Arbeitsplätze: am Feuer, am Salztisch, am Fenster der Vorratskammer. */
 export const RAEUCHEREI_WORK: WorkSpot[] = [
   { at: [0, 0.35], face: Math.PI, job: 'legt Holz nach und wacht über den Rauch', path: [[0, 3.6], [0, 0.35]] },
-  { at: [-1.75, 2.35], face: Math.atan2(-0.3, -0.85), job: 'reibt Fleisch mit Salz ein', path: [[-1.35, 3.35], [-1.75, 2.35]] },
-  { at: [2.1, 0.75], face: Math.PI - 0.6, job: 'hängt fertige Schinken ab', path: [[1.0, 1.7], [2.1, 0.75]] },
+  { at: [-1.9, 2.4], face: Math.atan2(-0.3, -0.85), job: 'reibt Fleisch mit Salz ein', path: [[-2.6, 2.95], [-1.9, 2.4]] },
+  { at: [2.4, 0.65], face: Math.PI - 0.35, job: 'hängt fertige Schinken ab', path: [[0, 3.5], [0.15, 1.6], [2.4, 0.65]] },
 ];
 
 // ── Fürs Spiel ──────────────────────────────────────
