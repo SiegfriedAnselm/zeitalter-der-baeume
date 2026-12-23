@@ -2165,3 +2165,14 @@ Bisher von Gemini gebaut (Claude hat geprüft), wird ersetzt; Vergleichsbilder `
 5. Drehen sich in der Mühle beide Räder und die Mahlsteine, und fällt Mehl in die Kästen?
 6. Ist die Mühle sofort von der Windmühle zu unterscheiden?
 7. Ruckelt es, wenn du nah an eines der Gebäude heranzoomst?
+
+- **Nahrung, Eisenzeit ✅ (0.14.51, Gruppe 4.7):** `s_bakery` (`baeckerei.ts`), `s_smokehouse` (`raeucherei.ts`), `s_potash` (`siederei.ts`), alle in `src/map3d/bau/`. Vom Spieler freigegeben (23.12.). Nah 30k bis 45k, fern 4k bis 6k Dreiecke. Erste Gruppe mit vorgemerkten Arbeitsplätzen (`arbeit.ts`, `work` in der Gebäudetabelle, Test `tests/arbeit.test.ts`). Offen: Menschen erst mit Phase 6.9; auf einem echten Handy nicht gemessen; Sim nicht gelaufen, weil nur die Karte geändert wurde.
+
+### Bitte auf dem Handy testen (Nahrung, ab der Eisenzeit sichtbar)
+1. „Neu (Probe)“: Fahren die Teigkugeln in den Ofen, und rutschen braune Brote in den Korb?
+2. Dreht sich das Wasserrad unter dem Knettrog, und läuft das Wasser vorn wieder ab?
+3. Werden Schinken, Speck und Würste im Rauch braun, und rutschen sie danach nach rechts?
+4. Rollt in der Räucherei ein Holzscheit ins Feuer nach?
+5. Kocht die braune Lauge in der Siederei zu weißen Brocken ein, und kippt die Pfanne sie in den Kasten?
+6. Sind die drei sofort von Steinofen, Pökelei und Salzsiederei zu unterscheiden?
+7. Ruckelt es, wenn du nah an eines der Gebäude heranzoomst?
