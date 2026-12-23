@@ -23,6 +23,18 @@ export const changelog: ChangelogEntry[] = [
     ],
   },
   {
+    version: '0.14.60',
+    date: '23.12.2026',
+    title: 'Ein Palazzo um den Ahnenbaum',
+    points: [
+      'In der Renaissance wird aus deiner Burg ein Palazzo mit Uhrturm, Kupferkuppeln, Balkon und Arkadenhof.',
+      'Der Ahnenbaum ist auf 36 Meter gewachsen. In seinen Ästen hängen Laternen, die nachts leuchten.',
+      'Am Baum fahren zwei Körbe an einem Seil: Fährt der eine hoch, kommt der andere herunter.',
+      'Die Uhr am Turm läuft auf allen vier Seiten, und zur vollen Stunde schwingt die Glocke.',
+      'Du siehst das ab der Renaissance, wenn in den Einstellungen „Gebäude auf der Karte“ auf „Neu (Probe)“ steht. Dein Spielstand bleibt erhalten.',
+    ],
+  },
+  {
     version: '0.14.59',
     date: '23.12.2026',
     title: 'Holz, Leim und Pech im Mittelalter',

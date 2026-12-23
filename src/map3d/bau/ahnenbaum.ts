@@ -75,6 +75,16 @@ const STAGES: Record<number, TreeStage> = {
       ...[0.25, 2.2, 3.0, 3.8, 4.6, 5.4].map((a, i) => ({ a, from: 2.0, y: 1.7 + (i % 3) * 0.25, to: 3.1 + (i % 2) * 0.25, r: 0.6, base: 0.5 })),
     ],
   },
+  // Renaissance: Treppe und Plattform bleiben auf ihrer Höhe, neu ist der sonnengelbe Ring; Laternen hängt `palazzo.ts` in die Äste
+  6: {
+    foot: 0.5, fork: v3(0.33, 20.6, -0.17), trunk: [2.85, 2.05], top: [31.9, 3.7], ring: { out: 5.6, y: 25.3, dy: 4.4, r: 2.7, jitter: [0.75, 0.4] },
+    inner: { n: 6, out: 3.9, y: 29.0, r: 2.8 }, limb: [1.0, 0.32], leaves: [5250, 0.97], farLeaves: 600, farTop: 0.5,
+    bands: [[14.2, 0.3, OCHRE], [14.5, 1.0, PAINT_WHITE], [15.5, 0.3, OCHRE], [16.6, 0.42, 0x4a869e], [17.5, 0.42, 0x9c4470], [18.4, 0.42, 0x4f8f5a], [19.3, 0.42, 0xe8b03c]],
+    rings: [[4.8, 0.46], [9.3, 0.46], [16.05, 0.36], [17.12, 0.3], [18.02, 0.3], [18.92, 0.3], [19.85, 0.4]],
+    roots: [
+      ...[0.25, 2.2, 3.0, 3.8, 4.6, 5.4].map((a, i) => ({ a, from: 2.4, y: 1.8 + (i % 3) * 0.25, to: 3.45 + (i % 2) * 0.2, r: 0.68, base: 0.5 })),
+    ],
+  },
 };
 
 /** Stamm der Stufe `stage` in Höhe `y`: Mitte und Radius, für Treppen und Plattformen am Baum. */

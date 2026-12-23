@@ -2216,6 +2216,15 @@ Bisher von Gemini gebaut (Claude hat geprüft), wird ersetzt; Vergleichsbilder `
 5. Leuchten nachts die bunten Fenster und die Feuerschalen?
 6. Ruckelt es, wenn du nah heranzoomst?
 
+- **Hauptgebäude der Renaissance ✅ (0.14.60, Gruppe 6.1):** `k_hall` Stufe 6, Palazzo um den Ahnenbaum (`palazzo.ts`, gemeinsame Teile in `renaissance.ts` und `baumwerk.ts`). Vom Spieler freigegeben (23.12., „cool“). Arbeitsplätze vorgemerkt. Offen: Menschen erst mit Phase 6.9; nah und fern knapp unter den Dreiecksgrenzen; auf einem echten Handy nicht gemessen; Sim nicht gelaufen, weil nur die Karte geändert wurde.
+
+### Bitte auf dem Handy testen (Palazzo, ab der Renaissance sichtbar)
+1. „Neu (Probe)“: Steht der Palazzo mit dem großen Baum in der Mitte?
+2. Fahren die beiden Körbe am Baum gegengleich hoch und herunter?
+3. Läuft die Uhr am Turm, und schwingt zur vollen Stunde die Glocke?
+4. Leuchten nachts die Laternen in den Ästen und die Fenster?
+5. Ist der Übergang zwischen nah und fern flüssig, und ruckelt nichts?
+
 - **Land im Mittelalter ✅ (0.14.56, Gruppe 5.3):** Gestüt `r_stud`, Schäferei `r_sheep`, Haferfeld `r_oats` (`gestuet.ts`, `schaeferei.ts`, `haferfeld.ts`, gemeinsame Teile in `landgut.ts`), dazu elf neue Flächen ab dem Mittelalter und Ersatzflächen für Epoche 7 und 9 (`mapPlots`, Aussehen in `mittelflur.ts`). Vom Spieler freigegeben (23.12.). Je Gebäude zwei bis drei Arbeitsplätze vorgemerkt. Offen: Tiere erst mit Phase 6.8, Menschen mit 6.9; auf einem echten Handy nicht gemessen; Sim nicht gelaufen, weil nur die Karte geändert wurde.
 
 ### Bitte auf dem Handy testen (Land, ab dem Mittelalter sichtbar)
