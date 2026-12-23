@@ -99,21 +99,31 @@ export function pool(r: number, y: number, at: V, mat: THREE.Material, depth = 0
 }
 
 /** Offene Steinrinne entlang des Wegs (Punkte = Wasserhöhe), am Ende ein Gully aus Marmor mit dunklem Schacht: Dort läuft das Wasser ab. */
-export function drainChannel(b: AntikBin, m: AntikMaterials, path: V[], w: number, seed: number) {
+export function drainChannel(b: AntikBin, m: AntikMaterials, path: V[], w: number, seed: number, wet = false) {
+  const run = wet ? toRim(path, w) : path;
   for (let i = 0; i < path.length - 1; i++) {
-    const p = path[i], q = path[i + 1], d = q.clone().sub(p).setY(0).normalize(), side = v3(d.z, 0, -d.x);
+    const p = run[i], q = run[i + 1], d = q.clone().sub(p).setY(0).normalize(), side = v3(d.z, 0, -d.x);
     for (const s of [-1, 1]) b.beam(m.marble, p.clone().addScaledVector(side, s * (w / 2 + 0.05)).setY(p.y - 0.01), q.clone().addScaledVector(side, s * (w / 2 + 0.05)).setY(q.y - 0.01), 0.1, 0.12, pick(PAVING, seed + i * 3 + s), { bevel: 0.15 });
   }
   const e = path[path.length - 1], R = w * 0.95;
   b.within(frame(v3(e.x, 0, e.z)), () => {
     b.lathe(m.marble, [[R + 0.09, -0.04], [R + 0.08, e.y + 0.05], [R, e.y + 0.055], [R * 0.96, e.y - 0.015]], 22, () => marble(seed + 9));
-    b.grid(m.bronze, range(0, TAU, b.far ? 6 : 20), [0.001, R * 0.97], (a, r) => ({ p: pol(a, r, e.y - 0.012), uv: [a, r], c: new THREE.Color(0x1c2422) }), { closed: true, flip: true });
+    b.grid(m.bronze, range(0, TAU, b.far ? 6 : 20), [0.001, R * 0.97], (a, r) => ({ p: pol(a, r, e.y - 0.012), uv: [a, r], c: new THREE.Color(wet ? 0x7c7566 : 0x1c2422) }), { closed: true, flip: true });
     if (!b.far) for (let k = -2; k <= 2; k++) { const x = (k / 2.6) * R, z = Math.sqrt(R * R - x * x); b.block(m.bronze, x, e.y + 0.012, 0, 0.022, 0.02, z * 2, new THREE.Color(0xa87a44), 'z', 0.2); }
   });
 }
 /** Das Wasser dazu: läuft in der Rinne und fällt im Gully durch das Gitter. */
 export const drainWater = (path: V[], w: number, mat: THREE.Material): THREE.Mesh => { const e = path[path.length - 1]; return ribbon([...path.map((p) => p.clone()), e.clone().add(v3(0, -0.02, 0))], w * 0.96, mat); };
 export { waterMaterial };
+/** Rinnenweg, der am Rand des Gullys endet statt in der Mitte (für Gullys mit `sink`). */
+export const toRim = (path: V[], w: number): V[] => { const e = path[path.length - 1], p = path[path.length - 2]; return [...path.slice(0, -1), e.clone().addScaledVector(p.clone().sub(e).setY(0).normalize(), w * 0.82)]; };
+/** Wasser im Gully: strömt mit leichtem Drall zur Mitte, statt an einer dunklen Fläche zu enden. `way` = Weg bis hierher (für Ströme mit Anfang und Ende). */
+export function sink(e: V, w: number, mat: THREE.Material, way = 0): THREE.Mesh {
+  const R = w * 0.93, o = pool(R, 0, v3(0, 0, 0), mat), p = o.geometry.getAttribute('position'), uv = o.geometry.getAttribute('uv');
+  for (let i = 0; i < p.count; i++) { const r = Math.hypot(p.getX(i), p.getZ(i)), a = Math.atan2(p.getX(i), p.getZ(i)) + 1.8 * (1 - r / R); uv.setXY(i, Math.sin(a) * r, way + R - r); }
+  o.position.set(e.x, e.y - 0.002, e.z);
+  return o;
+}
 
 // ── Mauern mit Öffnungen ────────────────────────────
 
