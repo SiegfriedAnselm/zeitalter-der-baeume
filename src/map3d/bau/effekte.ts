@@ -530,17 +530,15 @@ export interface StainedGlassLightSpec {
  * Buntglas-Nachtlicht für gotische Sakralbauten (Kathedrale, Kloster, Sanktum):
  * - Bei Tag inaktiv (0 Kosten).
  * - Bei Nacht (`daylight.nightGlow > 0.12`): warme, ruhige Innenlicht-Quellen werfen farbigen/goldenen
- *   Lichtschein auf Strebewerk, Maßwerk & Fassaden, und das Buntglas atmet sanft wie Kerzenschein.
- * - Verursacht 0 zusätzliche Mesh-Drawcalls (nur Punktlichter + Material-Pulse, geschützt über `live()`).
+ *   Lichtschein auf Strebewerk, Maßwerk & Fassaden.
+ * - Verursacht 0 zusätzliche Mesh-Drawcalls (nur Punktlichter, geschützt über `live()`).
  */
 export function addStainedGlassNightLight(
   parent: THREE.Object3D,
-  kit: BauKit,
   daylight: DaylightState,
   anims: Anim[],
   opts: {
     lights: StainedGlassLightSpec[];
-    pulseMats?: Array<'stainedGlass' | 'stainedRose'>;
     seed?: number;
   },
 ): THREE.Group | null {
@@ -561,110 +559,17 @@ export function addStainedGlassNightLight(
     pts.push({ light: pt, base, phase: seed * 1.7 + idx * 2.1 });
   });
 
-  const pulseTargets = (opts.pulseMats ?? ['stainedGlass', 'stainedRose']).map((k) => ({
-    mat: kit.mats[k],
-    base: kit.mats[k].emissiveIntensity,
-  }));
-
   anims.push((t) => {
     // Ruhiges, feierliches Kirchenkerzen-Atmen (sehr sanfte Amplitude ±6 %)
-    const breath = 0.94 + Math.sin(t * 1.35 + seed) * 0.04 + Math.sin(t * 2.85 + seed * 1.9) * 0.02;
     for (const p of pts) {
       const local = 0.93 + Math.sin(t * 1.55 + p.phase) * 0.05 + Math.cos(t * 3.1 + p.phase) * 0.02;
       p.light.intensity = p.base * local;
-    }
-    for (const pm of pulseTargets) {
-      pm.mat.emissiveIntensity = pm.base * breath;
     }
   });
 
   return g;
 }
 
-export interface SwingingBellSpec {
-  x: number;
-  y: number;
-  z: number;
-  /** Blickrichtung der Schallarkade (0 = +Z, PI/2 = +X, PI = -Z, -PI/2 = -X); Glocke schwingt quer zur Öffnung. */
-  ry?: number;
-  scale?: number;
-  phase?: number;
-  /** Schwingfrequenz in rad/s (Standard ~3.6). */
-  freq?: number;
-  /** Maximaler Ausschlag in Radiant (Standard ~0.50 ≈ 29°). */
-  maxSwing?: number;
-}
-
-/**
- * Schwingende Kirchenglocken in den Schallarkaden (Kathedrale, Kloster, Sanktum):
- * - Alle Glocken eines Gebäudes teilen sich EIN `InstancedMesh` (`live()` → nur 1 Zeichenaufruf).
- * - Periodisches Läuten „ab und zu“ (ca. 7,5 s aktives Geläut mit weichem An- und Ausschwingen,
- *   danach ca. 10,5 s Ruhepause; startet beim Öffnen der Karte mitten in einer Läutphase).
- */
-export function addSwingingBells(
-  parent: THREE.Object3D,
-  kit: BauKit,
-  anims: Anim[],
-  bells: SwingingBellSpec[],
-): THREE.InstancedMesh | null {
-  if (!bells.length) return null;
-
-  const geo = kit.churchBellGeo(0.28, 0.56, 7);
-  const mat = kit.mats.bronze.clone();
-  mat.vertexColors = true;
-  mat.color.setHex(0xffffff);
-  mat.metalness = 0.68;
-  mat.roughness = 0.36;
-
-  const inst = new THREE.InstancedMesh(geo, mat, bells.length);
-  inst.castShadow = false;
-  inst.receiveShadow = true;
-  inst.frustumCulled = false;
-  live(inst);
-  parent.add(inst);
-
-  const m4 = new THREE.Matrix4();
-  const pos = new THREE.Vector3();
-  const qYaw = new THREE.Quaternion();
-  const qSwing = new THREE.Quaternion();
-  const qFinal = new THREE.Quaternion();
-  const scl = new THREE.Vector3();
-  const yAxis = new THREE.Vector3(0, 1, 0);
-  const xAxis = new THREE.Vector3(1, 0, 0);
-
-  const CYCLE = 18.0;
-  const RING_DUR = 7.6;
-
-  const update = (t: number) => {
-    // Versatz +2,4 s, damit beim Öffnen/Foto ein kurzes natürliches Geläut läuft und danach ab und zu wiederkehrt
-    const cyc = (t + 2.4) % CYCLE;
-    const env = cyc < RING_DUR ? Math.pow(Math.sin((cyc / RING_DUR) * Math.PI), 0.72) : 0;
-
-    for (let i = 0; i < bells.length; i++) {
-      const b = bells[i];
-      const ry = b.ry ?? 0;
-      const sc = b.scale ?? 1.0;
-      const ph = b.phase ?? i * 1.15;
-      const freq = b.freq ?? (3.55 + (i % 3) * 0.22);
-      const maxA = b.maxSwing ?? 0.48;
-      // Sanftes Ausschwingen nach dem Geläut + feines Pendeln im Wind
-      const swing = Math.sin(t * freq + ph) * maxA * env;
-
-      pos.set(b.x, b.y, b.z);
-      qYaw.setFromAxisAngle(yAxis, ry);
-      qSwing.setFromAxisAngle(xAxis, swing);
-      qFinal.copy(qYaw).multiply(qSwing);
-      scl.setScalar(sc);
-      m4.compose(pos, qFinal, scl);
-      inst.setMatrixAt(i, m4);
-    }
-    inst.instanceMatrix.needsUpdate = true;
-  };
-
-  update(0);
-  anims.push(update);
-  return inst;
-}
 /** Kompakte stilisierte Tauben-Geometrie (16 Dreiecke, weiß-graue Vertex-Farben, Flugrichtung +Z). */
 function buildDoveGeo(): THREE.BufferGeometry {
   // Schlanker Körper + Schwanz + zwei leicht angehobene Gleitflügel (als sauberes Dreiecks-Mesh)
