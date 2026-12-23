@@ -12,6 +12,17 @@ export interface ChangelogEntry {
 
 export const changelog: ChangelogEntry[] = [
   {
+    version: '0.14.55',
+    date: '23.12.2026',
+    title: 'Die Kathedrale',
+    points: [
+      'Neu gebaut ist die Kathedrale des Mittelalters: zwei Türme mit durchbrochenen Spitzen, drei Portale mit Figuren, eine große Rosette und ein Dach aus bunten Ziegeln.',
+      'Das Hauptportal steht offen, dahinter liegen Säulen, Sternengewölbe und Altar. Von Zeit zu Zeit läuten die Glocken, nachts leuchten die bunten Fenster.',
+      'Auf dem gepflasterten Platz stehen ein Brunnen, eine alte Linde und die Hütte der Steinmetze.',
+      'Du siehst sie ab dem Mittelalter, wenn in den Einstellungen „Gebäude auf der Karte“ auf „Neu (Probe)“ steht. Dein Spielstand bleibt erhalten.',
+    ],
+  },
+  {
     version: '0.14.54',
     date: '23.12.2026',
     title: 'Die Burg um den Ahnenbaum',

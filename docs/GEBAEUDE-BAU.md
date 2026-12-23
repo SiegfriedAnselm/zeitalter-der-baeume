@@ -137,6 +137,7 @@ Plätze, Größen und `free` in `src/data/map.ts` bleiben (Ausnahme: Pferch 7 �
 | 4 | Wegebau | `s_roads` | `wegebau.ts` | ✅ 0.14.52 |
 | 4 | Pyramide | `r_pyramid` | `pyramide.ts` | ✅ 0.14.53 |
 | 5 | Hauptgebäude Stufe 5 | `k_hall` | `burg.ts` | ✅ 0.14.54 |
+| 5 | Kathedrale Stufe 1 | `r_cathedral` | `kathedrale.ts`, `kathedralplatz.ts` | ✅ 0.14.55 |
 | 4 | Tempel | `k_temple` | `tempel.ts` | ✅ 0.14.21 |
 | 5 | Windmühle | `s_windmill` | `windmuehle.ts` | ✅ 0.14.15 |
 | 6 | Sternwarte | `k_observatory` | `sternwarte.ts` | ✅ 0.14.16 |
@@ -286,7 +287,7 @@ Leitlinien (Feinheiten entscheidet Claude je Epoche):
 | Gruppe | Gebäude |
 |---|---|
 | 5.1 Einzeln ✅ | Hauptgebäude Stufe 5 (`k_hall`) |
-| 5.2 Einzeln | Kathedrale Stufe 1 `r_cathedral` (Gemini) |
+| 5.2 Einzeln ✅ | Kathedrale Stufe 1 `r_cathedral` |
 | 5.3 Land | Gestüt `r_stud`, Schäferei `r_sheep`, Haferfeld `r_oats` |
 | 5.4 Stahl | Stahlschmiede `s_steelworks`, Hammerwerk `s_hammer`, Plattnerei `s_plater`, Stahllager `s_steelstore`, Glockengießerei `s_bellfoundry` |
 | 5.5 Baustoffe | Sandgrube `r_sand`, Kalkofen `s_limekiln`, Mörtelmischer `s_mortar` |
@@ -294,6 +295,8 @@ Leitlinien (Feinheiten entscheidet Claude je Epoche):
 | 5.7 Stoffe | Walkmühle `s_fulling`, Färberei `s_dyeworks`, Färbergarten `r_dyegarden` |
 
 **Stand 5.1:** Das Hauptgebäude Stufe 5 ist fertig und vom Spieler freigegeben (23.12., 0.14.54; `burg.ts`): Burg um den Ahnenbaum mit Torhaus zwischen zwei Rundtürmen, Saalbau mit Treppengiebeln, Fachwerkhaus, Bergfried und Wehrgang, Türen zu allen vier Straßen. Am Baum Wendeltreppe, Plattform, Baumhaus mit läutender Glocke; ein Tretrad hebt und senkt den Aufzug. Gemeinsame Teile der Epoche stehen in `mittelalter.ts`: Mauern mit echten Öffnungen, Fachwerk, Ziegel-, Kegel- und Pyramidendächer, Treppengiebel, Zinnen, Rundtürme, Geländer, Wappen. Banner mit Wappen: `clothLine` mit `tree` (`weben.ts`). Arbeitsplätze je Ausbaustufe: `workTier` in der Gebäudetabelle.
+
+**Stand 5.2:** Die Kathedrale Stufe 1 ist fertig und vom Spieler freigegeben (23.12., 0.14.55). `kathedrale.ts` (15 m): zwei Türme mit durchbrochenen Helmen, Portale, Rosette, Königsgalerie, Strebewerk, Kapellenkranz, Innenraum, läutende Glocken, Wetterhahn. `kathedralplatz.ts` (bis 23 m): Freitreppe, runder Weg um die Kirche mit Bordstein, Brunnen mit Ablauf, Linde, Dombauhütte. Gemeinsame gotische Teile stehen in `gotik.ts`: Wände mit Maßwerkfenstern und Buntglas, Rosette, Portal, Fialen, Strebepfeiler und -bögen, Figuren, Wasserspeier, glasierte Ziegel, Turmhelm. Für Stufe 2 und 3 sind Türme, Helme und Dachreiter getrennte Teile. Pflaster immer sauber einfassen, ausgefranste Ränder wirken unfertig.
 
 ### Epoche 6 – Renaissance
 | Gruppe | Gebäude |
