@@ -159,6 +159,7 @@ Plätze, Größen und `free` in `src/data/map.ts` bleiben (Ausnahme: Pferch 7 �
 | 4 | Tempel | `k_temple` | `tempel.ts` | ✅ 0.14.21 |
 | 5 | Windmühle | `s_windmill` | `windmuehle.ts` | ✅ 0.14.15 |
 | 6 | Hauptgebäude Stufe 6 | `k_hall` | `palazzo.ts` | ✅ 0.14.60 |
+| 6 | Dom | `r_dome` | `dom.ts`, `domplatz.ts` | ✅ 0.14.62 |
 | 6 | Sternwarte | `k_observatory` | `sternwarte.ts` | ✅ 0.14.16 |
 | 7 | Lokwerk | `r_locoworks` | `lokwerk.ts` | ✅ 0.14.17 |
 | 8 | Kraftwerk | `r_powerplant` | `kraftwerk.ts` | ✅ 0.14.24 |
@@ -335,7 +336,7 @@ Leitlinien (Feinheiten entscheidet Claude je Epoche):
 | Gruppe | Gebäude |
 |---|---|
 | 6.1 Einzeln ✅ | Hauptgebäude Stufe 6 (`k_hall`) |
-| 6.2 Einzeln | Dom `r_dome` |
+| 6.2 Einzeln ✅ | Dom `r_dome` |
 | 6.3 Druck | Papiermühle `s_papermill`, Druckerei `s_printer`, Tintenküche `s_ink` |
 | 6.4 Glas und Technik | Glashütte `s_glass`, Schleiferei `s_lens`, Pumpwerk `s_pumpworks` |
 | 6.5 Kohle und Eisen | Kohlemine `r_coal`, Schwefelgrube `r_sulfur`, Hochofen `s_blastfurnace` |
@@ -343,7 +344,9 @@ Leitlinien (Feinheiten entscheidet Claude je Epoche):
 
 **Stand 6.1:** Das Hauptgebäude Stufe 6 ist fertig und vom Spieler freigegeben (23.12., 0.14.60; `palazzo.ts`): die Burg, umgebaut zum Palazzo. Bruchsteinsockel, Tortürme, Bergfried und Hofmauer stehen noch, darüber Backstein, Kreuzfenster, Pilaster, Sternenfries, Kupferkuppeln, Arkadenhof mit Terrassen. Der Bergfried ist Uhrturm mit laufender Uhr und Glocke. Zwei Körbe an einem Seil fahren gegengleich zur Plattform (Vorbild: Brunelleschis Hebezeuge). Gemeinsame Teile der Epoche stehen in `renaissance.ts` (auch die der Sternwarte), sie geben für 6.2 bis 6.6 den Ton an.
 
-**Stand 6.2:** Der Dom ist gebaut und wartet auf die Freigabe des Spielers, Geminis Modell ist entfernt. `dom.ts` nach dem Vorbild von Florenz: achteckige Rippenkuppel aus Tonziegeln mit Laterne (rund 33 m), Chorkapellen mit Halbkuppeln, Marmorwände in Weiß, Grün und Rosa, Schauseite nach Santa Maria Novella, offenes Hauptportal, begehbarer Innenraum mit ausgemalter Kuppel und drei Altären. `domplatz.ts`: Pflaster rundum bis zur Einfassung, vier Stufen auf allen Seiten, freistehender Glockenturm mit schwingenden Glocken, Schalenbrunnen mit Überlauf, Rinne und Gully, Hochbeete, Orangenbäume. Gemeinsame Teile: `marmorbau.ts`. Der Dom hat nur diese eine Stufe.
+**Stand 6.2:** Der Dom ist fertig und vom Spieler freigegeben (23.12., 0.14.62), Geminis Modell ist entfernt. `dom.ts` nach dem Vorbild von Florenz: achteckige Rippenkuppel aus Tonziegeln mit Laterne (rund 33 m), Chorkapellen mit Halbkuppeln, Marmorwände in Weiß, Grün und Rosa, Schauseite nach Santa Maria Novella, offenes Hauptportal, begehbarer Innenraum mit ausgemalter Kuppel und drei Altären. `domplatz.ts`: Pflaster rundum bis zur Einfassung, vier Stufen auf allen Seiten, freistehender Glockenturm mit schwingenden Glocken, Schalenbrunnen mit Überlauf, Rinne und Gully, Hochbeete, Orangenbäume. Gemeinsame Teile: `marmorbau.ts`. Der Dom hat bisher nur diese eine Stufe.
+
+**Nächste Stufen werden größer (Spieler, 23.12., verbindlich):** Der Dom bekommt eine Stufe 2 und muss darin sichtbar größer werden, das Hauptgebäude in Stufe 7 ebenso. Gemeint ist das Haus selbst, nicht nur der Ahnenbaum oder mehr Schmuck. Deshalb vor dem Bauen in `src/data/map.ts` die Grundfläche vergrößern und die Nachbarplätze prüfen. Geplant in Phase 11.5, zusammen mit Kathedrale Stufe 2 (Vorschlag Claude). Beide Modelle liegen nah knapp unter der Grenze von 190 000 Dreiecken: Mehr Größe braucht sparsamere Teile, nicht mehr davon.
 
 (Die Gruppennummern gelten nur in dieser Datei und sind keine Plan-Phasen.)
 
@@ -357,6 +360,6 @@ Gebaut wird erst nach der Inhalts-Phase, in Gruppen nach denselben Regeln. Die G
 
 | Phase | Epochen | Aufwendige Gebäude | Schon fertig |
 |---|---|---|---|
-| 11.5 | 7–8 | Palast, Turm der Winde, Hauptgebäude Stufe 7–8, Kathedrale Stufe 2 (dabei den Kathedralplatz **komplett rundum pflastern**, in Stufe 1 ist hinter dem Rundweg noch Wiese); dazu der **Stadtpark** (Kultur, E7, neu aus Phase 11) | Lokwerk, Kraftwerk (siehe oben) |
+| 11.5 | 7–8 | Palast, Turm der Winde, Hauptgebäude Stufe 7–8 (**Haus und Grundfläche größer** als Stufe 6), **Dom Stufe 2** (größer, siehe Stand 6.2), Kathedrale Stufe 2 (dabei den Kathedralplatz **komplett rundum pflastern**, in Stufe 1 ist hinter dem Rundweg noch Wiese); dazu der **Stadtpark** (Kultur, E7, neu aus Phase 11) | Lokwerk, Kraftwerk (siehe oben) |
 | 12.5 | 9 | Weltraumlift, Hauptgebäude Stufe 9; **Rechenzentrum neu** (Gemini) | Fusionsreaktor |
 | 13.5 | 10 | Mystik-Effekte zuerst, dann Himmelspforte, Höllentor und die übrigen, Hauptgebäude Stufe 10, Kathedrale Stufe 3 | Manaquelle (siehe oben) |

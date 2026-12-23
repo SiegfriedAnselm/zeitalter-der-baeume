@@ -12,6 +12,17 @@ export interface ChangelogEntry {
 
 export const changelog: ChangelogEntry[] = [
   {
+    version: '0.14.62',
+    date: '23.12.2026',
+    title: 'Der Dom der Renaissance',
+    points: [
+      'Der Dom ist neu gebaut: eine große rote Ziegelkuppel über Wänden aus weißem, grünem und rosa Marmor.',
+      'Durch das offene Hauptportal siehst du in den Innenraum mit Altären und ausgemalter Kuppel.',
+      'Der Domplatz ist rundum gepflastert. Im Glockenturm schwingen die Glocken, und am Brunnen läuft das Wasser über und wieder ab.',
+      'Du siehst das ab der Renaissance, wenn in den Einstellungen „Gebäude auf der Karte“ auf „Neu (Probe)“ steht. Dein Spielstand bleibt erhalten.',
+    ],
+  },
+  {
     version: '0.14.61',
     date: '23.12.2026',
     title: 'Tuch und Farben im Mittelalter',
