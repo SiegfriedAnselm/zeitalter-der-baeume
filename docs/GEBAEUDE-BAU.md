@@ -262,6 +262,8 @@ Leitlinien (Feinheiten entscheidet Claude je Epoche):
 
 **Regel für Abläufe (Spieler, 22.12.):** Wasser, Metall, Erz und Ähnliches bewegen sich von Anfang bis Ende sichtbar (woher, wohin, wieder ab). Einen Vorgang richtig zeigen oder ganz weglassen.
 
+**Für später vorgemerkt (Spieler, 23.12.):** Physikalische Themen allgemein angehen. Fließendes (Mörtel, Wasser) ist von nah nur eine dünne Scheibe an der Oberfläche; es soll Dicke haben und die Rinne wirklich füllen. Betrifft `ribbon` in `fliessen.ts` und damit alle Gebäude, die es nutzen. Aufgefallen am Auslauf des Mörtelmischers.
+
 ### Epoche 4 – Eisenzeit (Antike)
 | Gruppe | Gebäude |
 |---|---|
@@ -313,6 +315,8 @@ Leitlinien (Feinheiten entscheidet Claude je Epoche):
 **Stand 5.4:** Alle fünf sind fertig und vom Spieler freigegeben (23.12., 0.14.57). `stahlschmiede.ts` (Schmelzturm mit Gichtbrücke, Stahl fließt in vier Formen, Barren rutschen auf den Wagen), `hammerwerk.ts` (Wasserrad hebt zwei Schwanzhämmer, das Wasser läuft in den Gully ab), `plattnerei.ts` (Drahtzug, das Kettenhemd wächst Ring um Ring), `stahllager.ts` (Turm mit Drehkran, gemauerter Keller unter der Luke mit zwei Löchern im Gelände, damit 11 von höchstens 12; Füllstand in Halle und Keller), `glockengiesserei.ts` (Bronze läuft in die Form, der Mantel hebt sich, die Glocke rollt in die Halle). Gemeinsame Teile: `stahl.ts`. Alle Abläufe sind Schleifen mit Anfang und Ende.
 
 **Stand 5.6:** Alle vier sind gebaut und warten auf die Freigabe des Spielers. `zimmerei.ts` (Tretrad treibt das Sägegatter, der Stamm wird in zwei Durchgängen zum Balken, die Schwarten kippen auf ihre Stapel), `bogner.ts` (Winde spannt die Armbrust, der Bolzen trifft die Scheibe und rutscht zurück in den Korb; Langbögen in der Trockenlaube), `leimsiederei.ts` (Drehkran mit Knochenkorb, der Leim läuft in die Form und rollt ins Trockenhaus), `pechsiederei.ts` (Teer läuft aus dem Ofen in den Kessel, der kippt und füllt die Fässer auf ihrer Bahn). Wiederverwendbar: Holz, durch das der Schnitt ohne Sprünge wächst (`timber`, `sawnAt` in `zimmerei.ts`), Halbkugel-Kessel mit waagrechtem Spiegel beim Kippen (`pechsiederei.ts`).
+
+**Stand 5.5:** Alle drei sind gebaut und vom Spieler freigegeben (23.12.), noch nicht im Spiel (PR #95). `sandgrube.ts` (echte Grube mit geschichteter Sandwand, Sand rutscht in den Kübel, Drehkran mit Tretrad kippt ihn aufs Sieb: Kies rollt ab, feiner Sand fällt in den Karren), `kalkofen.ts` (Schachtofen mit Treppe und Aufzug, glühender Branntkalk rutscht in die Löschpfanne, kocht, fließt als Kalkmilch in die Grube und versickert), `moertelmischer.ts` (rundes Rührbecken nach frühmittelalterlichem Vorbild, Tretrad und Kammrad, Schlieren werden zu Mörtel, der in den Karren fließt). Gemeinsame Teile (Sand, Kalk, Tretrad, Bütten, Kästen, Rutschen, kleine Karren und Karrenhaus, Schutzdach) liegen in `baustoff.ts`, die Rührmasse `mixMaterial` in `fliessen.ts`. Löcher im Gelände jetzt 10 von höchstens 12.
 
 ### Epoche 6 – Renaissance
 | Gruppe | Gebäude |
