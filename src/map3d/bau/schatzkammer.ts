@@ -63,7 +63,7 @@ function buildChamber(a: Antik) {
   for (const [p, q, f] of [[-x1, x1, -0.75], [-x1, -E, zf], [E, x1, zf]] as const) { b.slab(m.marble, p, q, FLOOR, STAGE - 0.02, f > 0 ? -0.8 : zb, f, marble(p * 5 + f), { bev: 0 }); b.quad(m.marble, v3(p, STAGE, f), v3(q, STAGE, f), v3(q, STAGE, f > 0 ? -0.75 : zb), v3(p, STAGE, f > 0 ? -0.75 : zb), blue, 1.6); }
   for (let k = 0; k < 3; k++) b.slab(m.marble, -E, E, FLOOR, STAGE - (k + 1) * 0.19, -0.8, -0.75 + (k + 1) * 0.22, marble(k + 8), { bev: 0.015 });
   b.slab(m.gold, -E, E, STAGE - 0.05, STAGE + 0.02, -0.8, -0.73, new THREE.Color(GOLD), { bev: 0.01 });
-  for (let i = 0; i < 16; i++) { const q = (i / 16) * TAU, r = i % 2 ? 0.55 : 0.95, w = 0.11, c = v3(0, STAGE + 0.012, -1.78), d = pol(q, 1, 0), s = pol(q + Math.PI / 2, 1, 0); for (const f of [1, -1]) { const p = [c, c.clone().addScaledVector(d, r * 0.42).addScaledVector(s, w * f), c.clone().addScaledVector(d, r)]; if (f < 0) p.reverse(); b.tri(m.gold, p[0], p[1], p[2], new THREE.Color(f > 0 ? 0xffc65a : 0xd99a34)); } }
+  for (let i = 0; i < 16; i++) { const q = (i / 16) * TAU, r = i % 2 ? 0.55 : 0.95, w = 0.11, c = v3(0, STAGE + 0.012, -1.78), d = pol(q, 1, 0), s = pol(q + Math.PI / 2, 1, 0); for (const f of [1, -1]) { const p = [c, c.clone().addScaledVector(d, r * 0.42).addScaledVector(s, w * f), c.clone().addScaledVector(d, r)]; if (f > 0) p.reverse(); b.tri(m.gold, p[0], p[1], p[2], new THREE.Color(f > 0 ? 0xffc65a : 0xd99a34)); } }
   // Mauern aus großen Quadern, nach oben leicht zurückgesetzt; vorn in der Mitte bleibt das Feld fürs Tor frei
   const P = 1.24;
   for (let j = 0; j < rows; j++) {
