@@ -38,7 +38,7 @@ const W = v3(2.72, 1.1, 0.3), WR = 0.85, WW = 0.42, PX = 2.12, PR = 0.36, SR = 0
 const IN = { y: 1.2, w: 0.46, h: 0.5 }, OUT = { y: 0.6, w: 0.46, h: 0.5 }, TIP = v3(D.x, 0.9, D.z - 0.19);
 /** Wasserkasten, Gerinne, Graben, Ablauf der Bank. */
 const TANK: Box = { x0: 2.1, x1: 3.34, z0: -2.78, z1: -1.5 }, TH = 1.92, LEVEL = 2.1, SPRING = v3(W.x, 0, -2.52), FLUME = W.z - 0.06;
-const RACE = [v3(W.x, 0.14, -0.35), v3(W.x, 0.125, 1.5), v3(W.x - 0.24, 0.11, 2.55)];
+const RACE = [v3(W.x, 0.14, -0.35), v3(W.x, 0.125, 1.5), v3(W.x - 0.04, 0.11, 2.36)];
 const GUTTER = [v3(0.58, 0.8, 1.2), v3(1.6, 0.6, 1.28), v3(2.5, 0.42, 1.34)], PIPE = { y: 2.02, z: 1.18 };
 
 // ── Ablauf ──────────────────────────────────────────
@@ -224,10 +224,10 @@ function water(g: THREE.Group, anims: Anim[]) {
   const top = sheet([[q.x0 + i - S.x, q.z0 + i - S.z], [q.x1 - i - S.x, q.z0 + i - S.z], [q.x1 - i - S.x, q.z1 - i - S.z], [W.x + 0.23 - S.x, q.z1 - i - S.z], [W.x - 0.23 - S.x, q.z1 - i - S.z], [q.x0 + i - S.x, q.z1 - i - S.z]], poolMaterial(anims)); top.position.copy(S); g.add(top);
   // Gerinne, Sturz aufs Rad, in den Schaufeln hinab, Graben
   const e = (a: number) => v3(W.x, W.y + Math.cos(a) * WR * 0.965, W.z + Math.sin(a) * WR * 0.965);
-  g.add(ribbon([v3(W.x, LEVEL, q.z1 - i), v3(W.x, LEVEL - 0.012, -0.6), v3(W.x, LEVEL - 0.03, FLUME - 0.04)], 0.42, run), stream([v3(W.x, LEVEL - 0.05, FLUME - 0.05), v3(W.x, LEVEL - 0.075, FLUME + 0.05), e(0.12), ...range(0.25, 1.54, 8).map(e)], WW - 0.1, fall, 0.045));
+  g.add(ribbon([v3(W.x, LEVEL, q.z1 - i), v3(W.x, LEVEL - 0.012, -0.6), v3(W.x, LEVEL - 0.03, FLUME - 0.04)], 0.42, run), stream([v3(W.x, LEVEL - 0.05, FLUME - 0.05), v3(W.x, LEVEL - 0.075, FLUME + 0.05), e(0.12), ...range(0.25, 2.5, 14).map(e), v3(W.x, 0.32, W.z + 0.45), v3(W.x, 0.13, W.z + 0.43)], WW - 0.1, fall, 0.045));
   g.add(drainWater(toRim(RACE, 0.42).map((p) => p.clone().setY(p.y + 0.005)), 0.42, run), sink(RACE[2], 0.42, run));
   const foam = ribbon([v3(W.x, 0.152, W.z + 0.35), v3(W.x, 0.148, W.z + 0.9), v3(W.x, 0.144, W.z + 1.3)], 0.36, foamMaterial(anims, 1.4, 1.0, 0.36, 0.9)); foam.renderOrder = 2; foam.castShadow = false; g.add(foam);
-  drops(g, anims, 34, 0.02, 0.5, (k, _s, s) => { const a = lerp(1.75, 2.7, hash01(k * 3 + 1)), v = SPIN * WR, p = v3(W.x + (hash01(k + 7) - 0.5) * WW * 0.8, W.y + Math.cos(a) * WR, W.z + Math.sin(a) * WR).add(v3(0, -Math.sin(a) * v * 0.7 * s - 4.9 * s * s, Math.cos(a) * v * 0.7 * s)); return p.y > 0.15 ? p : null; });
+  drops(g, anims, 34, 0.013, 0.5, (k, _s, s) => { const a = lerp(1.75, 2.7, hash01(k * 3 + 1)), v = SPIN * WR, p = v3(W.x + (hash01(k + 7) - 0.5) * WW * 0.8, W.y + Math.cos(a) * WR, W.z + Math.sin(a) * WR).add(v3(0, -Math.sin(a) * v * 0.7 * s - 4.9 * s * s, Math.cos(a) * v * 0.7 * s)); return p.y > 0.15 ? p : null; });
 }
 
 /** Schleifschlamm, Tropfen, Linsen, Gegengewicht. */

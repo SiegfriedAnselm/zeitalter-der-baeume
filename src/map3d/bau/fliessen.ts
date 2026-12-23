@@ -64,6 +64,19 @@ export function poolMaterial(anims: Anim[], color = 0x6f9ca6, glint = 0.35): THR
     diffuseColor.rgb = mix(diffuseColor.rgb * (0.82 + 0.3 * flowNoise(vFlow * 5.0 - uTime * 0.2)), vec3(0.88, 0.96, 1.0), clamp(ring * 0.6 + glint * uGlint + 0.7 * smoothstep(0.09, 0.02, d), 0.0, 0.85));`, { roughness: 0.3, envMapIntensity: 0.7 });
 }
 
+/** Absetzbecken: Um den Einlauf `inlet` wölkt trübes Wasser, bis `reach` Meter weiter hat es sich zu `clear` geklärt (Maße ab der Beckenmitte). */
+export function settleMaterial(anims: Anim[], muddy: number, clear: number, inlet: [number, number], reach: number): THREE.Material {
+  const u = { uTime: { value: 0 }, uMuddy: { value: new THREE.Color(muddy) }, uInlet: { value: new THREE.Vector3(inlet[0], inlet[1], reach) } };
+  anims.push((t) => { u.uTime.value = t % 4096; });
+  return material(clear, u, 'fliessen-absetzen', 'uniform vec3 uMuddy, uInlet;', `
+    vec2 q = vFlow - uInlet.xy; float d = length(q);
+    float cloud = 0.6 * flowNoise(q * 5.0 - normalize(q + 1e-4) * uTime * 0.22) + 0.4 * flowNoise(q * 12.0 - normalize(q + 1e-4) * uTime * 0.3);
+    float mud = 1.0 - smoothstep(0.25, 1.0, d / uInlet.z + (cloud - 0.5) * 0.7);
+    float ring = smoothstep(0.55, 1.0, sin(d * 48.0 - uTime * 6.0)) * exp(-d * 4.5);
+    float glint = smoothstep(0.64, 0.82, 0.6 * flowNoise(vFlow * 13.0 + vec2(uTime * 0.5, -uTime * 0.35)) + 0.4 * flowNoise(vFlow * 21.0 - uTime * 0.6));
+    diffuseColor.rgb = mix(mix(diffuseColor.rgb, uMuddy, mud) * (0.86 + 0.24 * cloud), vec3(0.88, 0.96, 1.0), clamp(ring * 0.5 + glint * 0.3 + 0.7 * smoothstep(0.09, 0.02, d), 0.0, 0.85));`, { roughness: 0.3, envMapIntensity: 0.7 });
+}
+
 /** Fluss, der nur zeitweise läuft (Leim, Sole, rieselndes Salz): Zu sehen ist, was zwischen `tail` und `head` liegt (Meter ab der Quelle). */
 export interface Stream { mat: THREE.Material; set: (head: number, tail?: number) => void }
 export function streamMaterial(anims: Anim[], color: number, speed: number, o: { streak?: number; amount?: number; fine?: number; rough?: number } = {}): Stream {
@@ -201,11 +214,12 @@ export function ribbon(path: V[], w: number | ((k: number) => number), mat: THRE
  */
 export function stream(path: V[], w: number, mat: THREE.Material, thick = w * 0.6, sides = 8): THREE.Mesh {
   const pos: number[] = [], uv: number[] = [], index: number[] = [], up = v3(0, 1, 0), n = sides + 1;
-  let way = 0, side = v3(1, 0, 0);
+  let way = 0, side = v3(1, 0, 0), known = false;
   path.forEach((p, i) => {
     if (i) way += p.distanceTo(path[i - 1]);
     const d = path[Math.min(path.length - 1, i + 1)].clone().sub(path[Math.max(0, i - 1)]).normalize(), s = up.clone().cross(v3(d.x, 0, d.z));
-    if (s.lengthSq() > 1e-6) side = s.normalize();
+    // kippt der Weg im Fallen nach hinten (unten am Rad), bleibt die Seite dieselbe, sonst verdreht sich der Strahl
+    if (s.lengthSq() > 1e-6) { s.normalize(); side = known && s.dot(side) < 0 ? s.negate() : s; known = true; }
     const top = d.clone().cross(side).normalize();
     for (let k = 0; k < n; k++) { const a = (k / sides) * Math.PI * 2, q = p.clone().addScaledVector(side, (-Math.cos(a) * w) / 2).addScaledVector(top, (Math.sin(a) * thick) / 2); pos.push(q.x, q.y, q.z); uv.push((-Math.cos(a) * w) / 2, way); }
     if (i) for (let k = 0; k < sides; k++) { const o = (i - 1) * n + k; index.push(o, o + n, o + 1, o + 1, o + n, o + n + 1); }

@@ -106,9 +106,10 @@ export function mouldHalf(b: AntikBin, wood: THREE.Material, iron: THREE.Materia
   b.grid(wood, as, prof.map((_, i) => i), (a, i) => ({ p: P(a, prof[i][0], prof[i][1]), uv: [a * 0.1, prof[i][1]], c: char }), { flip: !flip });
   b.grid(wood, as, [0, 1], (a, k) => ({ p: P(a, k ? prof[prof.length - 1][0] : R, y1), uv: [a * 0.2, k * 0.1], c: outer }), { flip });
   b.grid(wood, as, [0, 1], (a, k) => ({ p: P(a, k ? 0 : prof[0][0], 0.004), uv: [a * 0.2, k * 0.1], c: char }), { flip });
+  b.grid(wood, as, [0, 1], (a, k) => ({ p: P(a, k ? R : 0, y0), uv: [a * 0.2, k * 0.1], c: outer }), { flip });
   // Trennflächen vorn und hinten
-  const cut: Array<[number, number]> = [[0, 0.004], ...prof];
-  for (const z of [0, Math.PI]) for (let i = 0; i + 1 < cut.length; i++) { const [p, q] = [cut[i], cut[i + 1]], f = [P(z, p[0], p[1]), P(z, R, p[1]), P(z, R, q[1]), P(z, q[0], q[1])]; const front = (z === 0) !== (side > 0); b.quad(wood, ...(front ? f : [f[1], f[0], f[3], f[2]]) as [V, V, V, V], outer); }
+  const cut: Array<[number, number]> = [[0, y0], [0, 0.004], ...prof];
+  for (const z of [0, Math.PI]) b.grid(wood, [0, 1], cut.map((_, i) => i), (k, i) => { const r = k ? R : cut[i][0]; return { p: P(z, r, cut[i][1]), uv: [r, cut[i][1]], c: outer }; }, { flip: (z === 0) !== (side > 0) });
   if (!b.far) for (const y of [0.04, 0.24]) b.grid(iron, as, [0, 1, 2, 3], (a, k) => ({ p: P(a, R + (k === 1 || k === 2 ? 0.012 : 0), y + (k < 2 ? -0.018 : 0.018)), uv: [a, k], c: new THREE.Color(0x6d757d) }), { flip });
 }
 

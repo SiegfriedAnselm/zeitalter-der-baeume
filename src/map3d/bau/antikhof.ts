@@ -98,12 +98,12 @@ export function pool(r: number, y: number, at: V, mat: THREE.Material, depth = 0
   return o;
 }
 
-/** Offene Steinrinne entlang des Wegs (Punkte = Wasserhöhe), am Ende ein Gully aus Marmor mit dunklem Schacht: Dort läuft das Wasser ab. */
-export function drainChannel(b: AntikBin, m: AntikMaterials, path: V[], w: number, seed: number, wet = false) {
+/** Offene Steinrinne entlang des Wegs (Punkte = Wasserhöhe), am Ende ein Gully aus Marmor mit dunklem Schacht: Dort läuft das Wasser ab. `open` lässt die Wange an Abschnitt i und Seite ±1 weg, wo eine andere Rinne mündet. */
+export function drainChannel(b: AntikBin, m: AntikMaterials, path: V[], w: number, seed: number, wet = false, open: (i: number, side: number) => boolean = () => false) {
   const run = wet ? toRim(path, w) : path;
   for (let i = 0; i < path.length - 1; i++) {
     const p = run[i], q = run[i + 1], d = q.clone().sub(p).setY(0).normalize(), side = v3(d.z, 0, -d.x);
-    for (const s of [-1, 1]) b.beam(m.marble, p.clone().addScaledVector(side, s * (w / 2 + 0.05)).setY(p.y - 0.01), q.clone().addScaledVector(side, s * (w / 2 + 0.05)).setY(q.y - 0.01), 0.1, 0.12, pick(PAVING, seed + i * 3 + s), { bevel: 0.15 });
+    for (const s of [-1, 1]) if (!open(i, s)) b.beam(m.marble, p.clone().addScaledVector(side, s * (w / 2 + 0.05)).setY(p.y - 0.01), q.clone().addScaledVector(side, s * (w / 2 + 0.05)).setY(q.y - 0.01), 0.1, 0.12, pick(PAVING, seed + i * 3 + s), { bevel: 0.15 });
   }
   const e = path[path.length - 1], R = w * 0.95;
   b.within(frame(v3(e.x, 0, e.z)), () => {

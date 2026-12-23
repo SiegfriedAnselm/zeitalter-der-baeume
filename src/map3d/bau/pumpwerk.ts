@@ -10,7 +10,7 @@ import type { WorkSpot } from './arbeit';
 import { chute, crate, tub } from './baustoff';
 import { paddleWheel } from './druck';
 import { IRON, IRON_DARK, piece, stretch } from './esse';
-import { cycle, foamMaterial, poolMaterial, ribbon, sheet, stream, streamMaterial, waterMaterial, wayLength } from './fliessen';
+import { cycle, foamMaterial, poolMaterial, ribbon, settleMaterial, sheet, stream, streamMaterial, waterMaterial, wayLength } from './fliessen';
 import { hash01, type BauKit } from './kit';
 import { gear } from './kultur';
 import { channelBed, kerbs, torchFlame, torchPost, type Hof } from './landgut';
@@ -36,7 +36,7 @@ const LAUNDER = [v3(BOX.x - 0.24, 1.25, Z), v3(P2.x + 0.4, 1.12, Z)], HIGH = [v3
 /** Wasserkasten, Schussrinne, Graben, Ablauf des Beckens. */
 const TANK: Box = { x0: -4.05, x1: -2.55, z0: -3.5, z1: -2.15 }, TH = 1.45, LEVEL = 1.63, SPRING = v3(WX, 0, -3.24);
 const SHOOT = [v3(WX, LEVEL - 0.03, -2.2), v3(WX, 1.44, -2.0), v3(WX, 0.95, -1.68), v3(WX, 0.6, -1.38), v3(WX, 0.45, -1.04), v3(WX, 0.42, Z), v3(WX, 0.4, 0.72), v3(WX, 0.36, 0.98), v3(WX, 0.17, 1.24), v3(WX, 0.14, 1.42)];
-const RACE = [v3(WX, 0.14, 1.4), v3(WX, 0.125, 2.2), v3(WX + 0.32, 0.11, 3.05)], OVERFLOW = [v3(BASIN.x - BR - 0.12, 0.15, 2.02), v3(WX + 0.22, 0.142, 2.02)];
+const RACE = [v3(WX, 0.14, 1.4), v3(WX, 0.133, 1.81), v3(WX, 0.125, 2.23), v3(WX - 0.06, 0.11, 2.66)], OVERFLOW = [v3(BASIN.x - BR - 0.12, 0.15, 2.02), v3(WX + 0.22, 0.142, 2.02)];
 
 // ── Ablauf ──────────────────────────────────────────
 const SPIN = 1.1, PERIOD = TAU / SPIN;
@@ -79,7 +79,7 @@ function buildWater(h: Hof) {
   // Gerinne: gemauerte Wangen, Boden aus Bohlen
   for (const s of [-1, 1]) { const x = WX + s * 0.5; b.slab(m.rubble, x - 0.09, x + 0.09, 0, 0.66, q.z1 - 0.02, 1.28, white, rubble); b.slab(m.stone, x - 0.12, x + 0.12, 0.66, 0.74, q.z1, 1.32, pick(QUOIN, 17130 + s), { bev: 0.02 }); b.beam(m.wood, v3(WX + s * 0.38, 1.62, q.z1 + 0.05), v3(WX + s * 0.38, 0.62, -1.32), 0.06, 0.42, shade(OAK, 17133 + s), { up: v3(0, 1, 0), bevel: 0.05 }); }
   for (let i = 0; i + 1 < SHOOT.length; i++) b.beam(m.wood, SHOOT[i].clone().add(v3(0, -0.07, 0)), SHOOT[i + 1].clone().add(v3(0, -0.07, 0)), 0.84, 0.06, shade(OAK_DARK, 17136 + i, 0.09), { up: v3(0, 1, 0.01), bevel: 0, ends: false });
-  channelBed(h, RACE.map((p) => p.clone().setY(p.y - 0.05)), 0.5, 17140); drainChannel(b, a.m, RACE.map((p, i) => (i ? p : p.clone().setZ(1.34))), 0.48, 17141, true);
+  channelBed(h, RACE.map((p) => p.clone().setY(p.y - 0.05)), 0.5, 17140); drainChannel(b, a.m, RACE.map((p, i) => (i ? p : p.clone().setZ(1.34))), 0.48, 17141, true, (i, s) => i === 1 && s === 1);
   // Lager der Radwelle
   for (const x of [WX - 0.5, WX + 0.5]) { b.slab(m.stone, x - 0.11, x + 0.11, 0.7, AY - 0.1, Z - 0.2, Z + 0.2, pick(QUOIN, x * 3), { bev: 0.03 }); b.block(m.iron, x, AY - 0.02, Z, 0.16, 0.28, 0.32, dark(), 'y', 0.15); }
 }
@@ -120,7 +120,7 @@ function buildPumps(S: Ren, h: Hof) {
   // Absetzbecken mit Überlauf
   b.within(frame(BASIN), () => { b.lathe(m.stone, [[BR + 0.1, 0.05], [BR + 0.1, 0.16], [BR + 0.03, 0.2], [BR + 0.02, BH - 0.12], [BR + 0.09, BH - 0.08], [BR + 0.09, BH - 0.01], [BR + 0.06, BH], [BR - 0.1, BH], [BR - 0.12, 0.2], [0.001, 0.16]], b.far ? 20 : 36, (e, k) => (k > 7 ? tone(0xa89470) : pick(QUOIN, 17300 + Math.floor((e / TAU) * 10 + 5)))); turned(b, m.stone, [[BR + 0.022, 0.3], [BR + 0.036, 0.305], [BR + 0.036, 0.375], [BR + 0.022, 0.38]], b.far ? 20 : 36, () => tone(BLUE)); });
   b.slab(m.stone, BASIN.x - BR - 0.2, BASIN.x - BR + 0.12, STILL - 0.09, STILL - 0.02, BASIN.z - 0.13, BASIN.z + 0.13, tone(0xf0d8a8), { bev: 0.015, under: true }); for (const s of [-1, 1]) b.slab(m.stone, BASIN.x - BR - 0.18, BASIN.x - BR + 0.1, STILL - 0.02, BH + 0.03, BASIN.z + s * 0.11 - 0.035, BASIN.z + s * 0.11 + 0.035, tone(0xf0d8a8), { bev: 0.012 });
-  channelBed(h, OVERFLOW.map((p) => p.clone().setY(p.y - 0.05)), 0.24, 17310); for (const s of [-1, 1]) b.beam(h.a.m.marble, v3(OVERFLOW[0].x + 0.04, 0.14, BASIN.z + s * 0.16), v3(WX + 0.36, 0.13, BASIN.z + s * 0.16), 0.09, 0.12, pick(QUOIN, 17312 + s), { bevel: 0.15 });
+  channelBed(h, OVERFLOW.map((p) => p.clone().setY(p.y - 0.05)), 0.24, 17310); for (const s of [-1, 1]) b.beam(h.a.m.marble, v3(OVERFLOW[0].x + 0.04, 0.14, BASIN.z + s * 0.16), v3(WX + 0.25, 0.13, BASIN.z + s * 0.16), 0.09, 0.12, pick(QUOIN, 17312 + s), { bevel: 0.15 });
 }
 
 // ── Bewegtes ────────────────────────────────────────
@@ -162,7 +162,7 @@ const spec = (kit: BauKit): AntikYard => {
       yard(t, R, rim, () => 0.93, 0.95);
       buildHouse(P); buildWater(h); buildPumps(P, h); buildYard(h, P);
       for (const [x0, z0, z1, n] of [[-2.62, TOWER.z1 + 0.08, BASIN.z - 0.23, 0], [BASIN.x, BASIN.z - 0.23, BASIN.z + 0.23, 7], [-2.62, BASIN.z + 0.23, 2.95, 9]]) paving(a.b, a.m, x0, 1.18, z0, z1, 0.6, 0.09, 17530 + n); paving(a.b, a.m, 1.2, 4.0, HALL.z1 + 0.08, 2.4, 0.6, 0.09, 17531); kerbs(h, -2.67, 1.2, TOWER.z1 + 0.08, 2.99, 0.13, 17532, 'f'); kerbs(h, 1.24, 4.05, HALL.z1 + 0.08, 2.44, 0.13, 17533, 'rf');
-      dressYard(t, R, rim, 44, 70, (x, z) => Math.hypot(x, z) < R - 0.4 && !(x > -2.8 && x < 4.3 && z < 3.15) && !(x < -2.4 && z < -2) && Math.abs(x - WX) > 0.8 && !(Math.abs(x + 3) < 0.7 && z > 1));
+      dressYard(t, R, rim, 44, 70, (x, z) => Math.hypot(x, z) < R - 0.4 && !(x > -2.8 && x < 4.3 && z < 3.15) && !(x < -2.4 && z < -2) && Math.abs(x - WX) > 0.8 && !(Math.abs(x + 3.2) < 0.8 && z > 1));
     },
   };
 };
@@ -179,14 +179,14 @@ function water(g: THREE.Group, anims: Anim[]) {
   const run = waterMaterial(anims, 1.3), fall = waterMaterial(anims, 2.6), q = TANK, i = 0.19;
   g.add(ribbon(spout(v3(SPRING.x, TH + 0.72, SPRING.z + 0.17), v3(0, 0, 1), 0.26, 0.54, 8), 0.1, fall));
   const S = v3(SPRING.x, LEVEL, SPRING.z + 0.43), top = sheet([[q.x0 + i - S.x, q.z0 + i - S.z], [q.x1 - i - S.x, q.z0 + i - S.z], [q.x1 - i - S.x, q.z1 - i - S.z], [WX + 0.41 - S.x, q.z1 - i - S.z], [WX + 0.41 - S.x, q.z1 - 0.06 - S.z], [WX - 0.41 - S.x, q.z1 - 0.06 - S.z], [WX - 0.41 - S.x, q.z1 - i - S.z], [q.x0 + i - S.x, q.z1 - i - S.z]], poolMaterial(anims)); top.position.copy(S); g.add(top);
-  g.add(ribbon(new THREE.CatmullRomCurve3(SHOOT).getPoints(40), 0.74, fall), drainWater(toRim(RACE, 0.48).map((p) => p.clone().setY(p.y + 0.005)), 0.5, run), sink(RACE[2], 0.48, run));
+  g.add(ribbon(new THREE.CatmullRomCurve3(SHOOT).getPoints(40), 0.74, fall), drainWater(toRim(RACE, 0.48).map((p) => p.clone().setY(p.y + 0.005)), 0.5, run), sink(RACE[3], 0.48, run));
   const foam = ribbon([v3(WX, 0.455, -1.05), v3(WX, 0.44, -0.1), v3(WX, 0.425, 0.8)], 0.7, foamMaterial(anims, 2.4, 1.9, 0.7, 0.95)); foam.renderOrder = 2; foam.castShadow = false; g.add(foam);
   drops(g, anims, 30, 0.02, 0.7, (k, _s, s) => { const e = lerp(1.7, 2.9, hash01(k * 3 + 1)), v = SPIN * WR, p = v3(WX + (hash01(k + 7) - 0.5) * WW, AY + Math.cos(e) * WR, Z + Math.sin(e) * WR).add(v3(0, Math.sin(e) * v * 0.7 * s, -Math.cos(e) * v * 0.7 * s)); p.y -= 4.9 * s * s; return p.y > 0.42 ? p : null; });
 }
 
 /** Gepumptes Wasser: trübe aus dem Schacht, stoßweise aus den Pumpen, klar aus dem Becken; dazu Schubstange und Kolbenstangen. */
 function pumps(g: THREE.Group, kit: BauKit, anims: Anim[]) {
-  const m = renMaterials(kit), MUD = 0x9a8a68, streak = 0xd8cba4, mine = poolMaterial(anims, 0x7c6a48, 0.25), shaft = pool(CURB - 0.13, 0, v3(0, 0, 0), mine); shaft.position.copy(P1); g.add(shaft);
+  const m = renMaterials(kit), MUD = 0x8c8468, streak = 0xe4e8dc, mine = poolMaterial(anims, 0x7c6a48, 0.25), shaft = pool(CURB - 0.13, 0, v3(0, 0, 0), mine); shaft.position.copy(P1); g.add(shaft);
   // Kasten, Rinne durch den Bock, Bottich
   const box = sheet([[-0.21, -0.19], [0.21, -0.19], [0.21, 0.19], [-0.21, 0.19]], poolMaterial(anims, 0x85754f, 0.25)); box.position.set(BOX.x, BOX.level, Z); g.add(box);
   const steady = waterMaterial(anims, 1.0, 0x8f8160), end = LAUNDER[1]; g.add(stream([v3(BOX.x - 0.15, BOX.level - 0.015, Z), LAUNDER[0].clone().add(v3(0, 0.03, 0)), end.clone().add(v3(0, 0.02, 0)), end.clone().add(v3(-0.09, -0.02, 0)), end.clone().add(v3(-0.15, -0.16, 0)), v3(end.x - 0.2, TUB.level - 0.05, Z)], 0.16, steady, 0.07));
@@ -198,8 +198,8 @@ function pumps(g: THREE.Group, kit: BauKit, anims: Anim[]) {
   // Pumpenköpfe randvoll, solange der Kolben hebt
   const full = [P1, P2].map((p, i) => { const o = pool(i ? 0.155 : 0.185, 0, v3(0, 0, 0), poolMaterial(anims, 0x85754f, 0.25)); o.position.copy(p); g.add(o); return o; });
   // Absetzbecken: trüb, zum Überlauf hin klar
-  const still = pool(BR - 0.11, 0, v3(0, 0, 0), poolMaterial(anims, 0x7f9c96)); still.position.copy(BASIN).setY(STILL); g.add(still);
-  const clear = waterMaterial(anims, 0.9), x = BASIN.x - BR; g.add(stream([v3(x + 0.12, STILL - 0.005, BASIN.z), v3(x - 0.19, STILL - 0.012, BASIN.z), v3(x - 0.26, STILL - 0.05, BASIN.z), v3(x - 0.31, STILL - 0.17, BASIN.z), v3(x - 0.34, 0.15, BASIN.z)], 0.13, clear, 0.05), ribbon([v3(x - 0.16, 0.152, BASIN.z), v3(WX + 0.2, 0.139, BASIN.z)], 0.225, clear));
+  const still = pool(BR - 0.11, 0, v3(0, 0, 0), settleMaterial(anims, 0x85754f, 0x6f9ca6, [0, HIGH[1].z + 0.46 - BASIN.z], 0.8)); still.position.copy(BASIN).setY(STILL); g.add(still);
+  const clear = waterMaterial(anims, 0.9), x = BASIN.x - BR; g.add(stream([v3(x + 0.12, STILL - 0.005, BASIN.z), v3(x - 0.19, STILL - 0.012, BASIN.z), v3(x - 0.26, STILL - 0.05, BASIN.z), v3(x - 0.31, STILL - 0.17, BASIN.z), v3(x - 0.34, 0.15, BASIN.z)], 0.13, clear, 0.05), ribbon([v3(x - 0.07, 0.153, BASIN.z), v3(WX + 0.2, 0.139, BASIN.z)], 0.225, clear));
   drops(g, anims, 12, 0.016, 0.5, (k, st, s) => { if (cycle(st - 1.6, PERIOD) > PERIOD / 2) return null; const e = hash01(k * 7 + Math.floor(st * 5)) * TAU, y = STILL + (0.9 + 0.7 * hash01(k)) * s - 4.9 * s * s; return y > STILL ? v3(BASIN.x + Math.cos(e) * 0.7 * s, y, HIGH[1].z + 0.44 + Math.sin(e) * 0.7 * s) : null; });
   // Schubstange und Kolbenstangen
   const rod = piece(g, (b) => { b.beam(m.wood, v3(0, 0.05, 0), v3(0, 0.95, 0), 0.085, 0.085, shade(OAK, 17600), { bevel: 0.15 }); }), ends = [0, 1].map(() => piece(g, (b) => { b.lathe(m.iron, [[0.045, -0.045], [0.085, -0.045], [0.085, 0.045], [0.045, 0.045], [0.045, -0.045]], 16, dark); })), bars = [P1, P2].map(() => piece(g, (b) => { b.lathe(m.iron, [[0.022, 0], [0.022, 1]], 8, () => tone(IRON)); }));
