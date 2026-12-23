@@ -8,6 +8,9 @@ import { buildHammerwerk, HAMMERWERK_WORK } from './hammerwerk';
 import { buildPlattnerei, PLATTNEREI_WORK } from './plattnerei';
 import { buildStahllager, STAHLLAGER_WORK } from './stahllager';
 import { buildGlockengiesserei, GLOCKENGIESSEREI_WORK } from './glockengiesserei';
+import { buildSandgrube, SANDGRUBE_WORK } from './sandgrube';
+import { buildKalkofen, KALKOFEN_WORK } from './kalkofen';
+import { buildMoertelmischer, MOERTELMISCHER_WORK } from './moertelmischer';
 
 export const E5_BAU_SPECS: Record<string, BauProbeSpec> = {
   r_stud: { id: 'gestuet', slotId: 'r_stud', age: 5, build: buildGestuet, meadow: true, work: GESTUET_WORK },
@@ -18,4 +21,7 @@ export const E5_BAU_SPECS: Record<string, BauProbeSpec> = {
   s_plater: { id: 'plattnerei', slotId: 's_plater', age: 5, build: buildPlattnerei, earthYard: true, work: PLATTNEREI_WORK },
   s_steelstore: { id: 'stahllager', slotId: 's_steelstore', age: 5, build: buildStahllager, earthYard: true, ownStock: true, work: STAHLLAGER_WORK },
   s_bellfoundry: { id: 'glockengiesserei', slotId: 's_bellfoundry', age: 5, build: buildGlockengiesserei, earthYard: true, work: GLOCKENGIESSEREI_WORK },
+  r_sand: { id: 'sandgrube', slotId: 'r_sand', age: 5, build: buildSandgrube, earthYard: true, work: SANDGRUBE_WORK },
+  s_limekiln: { id: 'kalkofen', slotId: 's_limekiln', age: 5, build: buildKalkofen, earthYard: true, work: KALKOFEN_WORK },
+  s_mortar: { id: 'moertelmischer', slotId: 's_mortar', age: 5, build: buildMoertelmischer, earthYard: true, work: MOERTELMISCHER_WORK },
 };

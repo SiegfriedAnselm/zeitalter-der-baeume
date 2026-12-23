@@ -92,6 +92,25 @@ export function crustMaterial(): { mat: THREE.Material; set: (grow: number, from
   };
 }
 
+/** Rührmasse in Pfanne oder Becken (Mörtel, gelöschter Kalk; `uv` = Meter ab der Mitte): erst liegen beide Zutaten in Schlieren nebeneinander,
+ *  mit `mix` 0 → 1 werden sie zu einer Farbe. `turn` = Winkel des Rührarms, der Furchen zieht (`furrow` = wie deutlich). */
+export function mixMaterial(first: number, second: number, mixed: number, furrow = 1): { mat: THREE.Material; set: (mix: number, turn: number) => void } {
+  const u = { uTime: { value: 0 }, uMix: { value: 0 }, uTurn: { value: 0 }, uFurrow: { value: furrow }, uTwist: { value: furrow > 0.5 ? 1.6 : 0.2 }, uFirst: { value: new THREE.Color(first) }, uSecond: { value: new THREE.Color(second) }, uMixed: { value: new THREE.Color(mixed) } };
+  return {
+    mat: material(0xffffff, u, 'fliessen-ruehren', 'uniform float uMix, uTurn, uFurrow, uTwist;\nuniform vec3 uFirst, uSecond, uMixed;', `
+      float r = length(vFlow), a = atan(vFlow.x, vFlow.y);
+      float w = uTurn * 0.55 - r * uTwist;
+      vec2 q = mat2(cos(w), -sin(w), sin(w), cos(w)) * vFlow;
+      float n = 0.65 * flowNoise(q * 3.4 + 20.0) + 0.35 * flowNoise(q * 9.0 + 5.0);
+      vec3 raw = mix(uFirst, uSecond, smoothstep(0.44, 0.56, n));
+      diffuseColor.rgb = mix(raw, uMixed, smoothstep(0.0, 1.0, uMix)) * (0.9 + 0.2 * flowNoise(q * 26.0));
+      float behind = fract((uTurn - a) / 3.14159265);
+      float ridge = 0.5 + 0.5 * sin(r * 40.0 + 1.4 * flowNoise(q * 5.0));
+      diffuseColor.rgb *= 1.0 - uFurrow * (0.34 * ridge - 0.08) * (1.0 - 0.65 * behind);`, { roughness: 0.9, envMapIntensity: 0.35 }),
+    set: (mix, turn) => { u.uMix.value = mix; u.uTurn.value = turn; },
+  };
+}
+
 // ── Flüssiges Metall ────────────────────────────────
 
 export interface Molten {
@@ -237,10 +256,10 @@ export const cycle = (t: number, T: number, offset = 0) => (((t + offset) % T) +
 
 // ── Schüttung auf Zeit ──────────────────────────────
 
-export interface PourOptions { n: number; size: number; tones: number[]; /** Sekunden je Brocken vom Anfang bis zum Ende des Wegs. */ time: number; /** So lange kommen Brocken nach. */ during: number; width: number; seed: number; /** Sekunden seit Beginn der Schüttung, negativ = Ruhe. */ age: (t: number) => number; /** Wie stark die Brocken schneller werden (1 = gleichmäßig). */ ease?: number }
+export interface PourOptions { n: number; size: number; tones: number[]; /** Sekunden je Brocken vom Anfang bis zum Ende des Wegs. */ time: number; /** So lange kommen Brocken nach. */ during: number; width: number; seed: number; /** Sekunden seit Beginn der Schüttung, negativ = Ruhe. */ age: (t: number) => number; /** Wie stark die Brocken schneller werden (1 = gleichmäßig). */ ease?: number; /** Eigenes Material (glühende Brocken). */ mat?: THREE.Material }
 /** Brocken, die nur in einem Abschnitt des Ablaufs fallen (Wagen beladen, Wagen kippt, Flutwelle); wie `slide`, aber mit Anfang und Ende. */
 export function pour(g: THREE.Object3D, anims: Anim[], path: V[], o: PourOptions) {
-  const m = new THREE.InstancedMesh(new THREE.DodecahedronGeometry(1, 0), new THREE.MeshStandardMaterial({ roughness: 0.8, metalness: 0.1, flatShading: true }), o.n);
+  const m = new THREE.InstancedMesh(new THREE.DodecahedronGeometry(1, 0), o.mat ?? new THREE.MeshStandardMaterial({ roughness: 0.8, metalness: 0.1, flatShading: true }), o.n);
   for (let i = 0; i < o.n; i++) m.setColorAt(i, shade(o.tones[i % o.tones.length], o.seed + i, 0.14));
   m.castShadow = true; m.frustumCulled = false;
   live(m); g.add(m);
