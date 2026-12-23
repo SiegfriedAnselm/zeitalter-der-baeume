@@ -1,16 +1,22 @@
 // Epoche 4 (Eisenzeit, Antike): Tabelle der Gebäude im Code. Gemeinsame Teile stehen in `antike.ts` (Marmor, Säulen, Gebälk, Ziegeldach,
 // Figuren, Bäume), der Rahmen mit Feuern, Wasser, Mauern und Dachkrone in `antikhof.ts`,
-// runde Bauteile, Schrift, Masken, Pferde und Schriftrollen in `kultur.ts`.
+// runde Bauteile, Schrift, Masken, Pferde und Schriftrollen in `kultur.ts`,
+// alles rund ums Schmieden (glühendes Metall, Funken, Dampf, Amboss, Schwerter, Schilde, Werkzeug) in `esse.ts`.
 // Hauptgebäude Stufe 4 = `saeulenhof.ts` (über `buildHalle`), sein Baum = `ahnenbaum.ts`; der Tempel steht noch in `buildings.ts`.
 import { buildBildhauer } from './bildhauer';
 import type { BauProbeSpec } from './buildings';
 import { buildFestplatz } from './festplatz';
+import { buildKriegsschmiede } from './kriegsschmiede';
 import { buildLyzeum } from './lyzeum';
 import { buildPilgerweg } from './pilgerweg';
 import { buildPriesterhaus } from './priesterhaus';
+import { buildSchmiede } from './schmiede';
 import { buildSchrein } from './schrein';
 import { buildTheater } from './theater';
 import { buildVolksbildung } from './volksbildung';
+import { buildWaffenschmiede } from './waffenschmiede';
+import { buildWerkstatt } from './werkstatt';
+import { buildZeugschmiede } from './zeugschmiede';
 
 export const E4_BAU_SPECS: Record<string, BauProbeSpec> = {
   s_shrine: { id: 'schrein', slotId: 's_shrine', age: 4, build: buildSchrein, earthYard: true },
@@ -21,4 +27,9 @@ export const E4_BAU_SPECS: Record<string, BauProbeSpec> = {
   s_schools: { id: 'volksbildung', slotId: 's_schools', age: 4, build: buildVolksbildung, earthYard: true },
   s_festivals: { id: 'festplatz', slotId: 's_festivals', age: 4, build: buildFestplatz, earthYard: true },
   s_artists: { id: 'bildhauer', slotId: 's_artists', age: 4, build: buildBildhauer, earthYard: true },
+  s_forge: { id: 'schmiede', slotId: 's_forge', age: 4, build: buildSchmiede, earthYard: true },
+  k_smithy: { id: 'kriegsschmiede', slotId: 'k_smithy', age: 4, build: buildKriegsschmiede, earthYard: true },
+  s_weaponsmith: { id: 'waffenschmiede', slotId: 's_weaponsmith', age: 4, build: buildWaffenschmiede, earthYard: true },
+  s_toolsmith: { id: 'zeugschmiede', slotId: 's_toolsmith', age: 4, build: buildZeugschmiede, earthYard: true },
+  k_workshop: { id: 'werkstatt', slotId: 'k_workshop', age: 4, build: buildWerkstatt, earthYard: true },
 };

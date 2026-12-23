@@ -654,11 +654,6 @@ export function updateSplatMask(
         rCtx.fill();
         rCtx.restore();
         radial(aCtx, p.x, p.z, s.def.size * 0.3, s.def.size * 0.95, 0.16);
-      } else if (bauYardSlots?.has(s.def.id) && s.def.id === 's_forge') {
-        // Schmiede (?bau=1): weicher festgetretener Werkplatz-Hof unter Amboss, Kohle & Trittplatten
-        radial(dCtx, p.x, p.z, s.def.size * 0.72, s.def.size * 1.48, 0.92);
-        radial(sCtx, p.x, p.z, s.def.size * 0.42, s.def.size * 1.08, 0.42);
-        radial(aCtx, p.x, p.z, s.def.size * 0.28, s.def.size * 0.96, 0.36);
       } else if (bauYardSlots?.has(s.def.id) && (s.def.id === 'r_dome' || s.def.id === 'r_cathedral')) {
         // Dom & Kathedrale (?bau=1): sanfte Boden-Kontakt-AO direkt um Terrasse & Vorplatz (size + free)
         const outerR = s.def.size + (s.def.free ?? 0);

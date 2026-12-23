@@ -2121,3 +2121,14 @@ Bisher von Gemini gebaut (Claude hat geprüft), wird ersetzt; Vergleichsbilder `
 5. Heben und senken sich auf dem Festplatz die Pferde, während das Karussell fährt?
 6. Sinkt beim Bildhauer die Säge langsam in den Block und hebt sich danach wieder?
 7. Ruckelt es, wenn du nah an Theater oder Lyzeum heranzoomst?
+
+- **Schmieden und Werkstatt der Eisenzeit ✅ (0.14.47, Gruppe 4.3):** `s_forge` (`schmiede.ts`, ersetzt Geminis Modell), `k_smithy` (`kriegsschmiede.ts`), `s_weaponsmith` (`waffenschmiede.ts`), `s_toolsmith` (`zeugschmiede.ts`), `k_workshop` (`werkstatt.ts`), alle in `src/map3d/bau/`. Vom Spieler freigegeben (23.12.). Gemeinsame Teile in `esse.ts`. Nah 37k bis 44k, fern 4k bis 7k Dreiecke. Offen: Menschen erst mit Phase 6.9; auf einem echten Handy nicht gemessen; Sim nicht gelaufen, weil nur die Karte geändert wurde.
+
+### Bitte auf dem Handy testen (Schmieden und Werkstatt, ab der Eisenzeit sichtbar)
+1. „Neu (Probe)“: Sind die fünf Gebäude in der Stadtansicht auf den ersten Blick zu unterscheiden?
+2. Hebt in der Schmiede das Wasserrad den Hammer, und wird aus dem glühenden Klumpen ein Barren?
+3. Entstehen vor dem Helm der Kriegsschmiede Schilde, und läuft das Löschwasser ab?
+4. Zischt in der Waffenschmiede das Schwert im Wasser, und sprühen am Schleifstein Funken?
+5. Bekommt in der Zeugschmiede das Sägeblatt bei jedem Schlag einen Zahn?
+6. Trifft das Katapult der Werkstatt die Zielwand, und rollt die Kugel zurück in den Löffel?
+7. Ruckelt es, wenn du nah an eines der Gebäude heranzoomst?

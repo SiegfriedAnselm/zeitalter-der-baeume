@@ -12,6 +12,17 @@ export interface ChangelogEntry {
 
 export const changelog: ChangelogEntry[] = [
   {
+    version: '0.14.47',
+    date: '23.12.2026',
+    title: 'Glut und Hammer',
+    points: [
+      'Neu gebaut sind Schmiede, Kriegsschmiede, Waffenschmiede, Zeugschmiede und Werkstatt der Eisenzeit.',
+      'In der Schmiede hebt ein Wasserrad den Hammer. Die Kriegsschmiede ist ein riesiger Helm, vor dem Schilde entstehen. In der Waffenschmiede bringt ein Kran das glühende Schwert ins Wasser und an den Schleifstein.',
+      'In der Zeugschmiede stanzt Windkraft die Zähne in ein Sägeblatt. Vor der Werkstatt schießt ein Katapult, und die Kugel rollt von selbst zurück.',
+      'Du siehst alles ab der Eisenzeit, wenn in den Einstellungen „Gebäude auf der Karte“ auf „Neu (Probe)“ steht. Dein Spielstand bleibt erhalten.',
+    ],
+  },
+  {
     version: '0.14.46',
     date: '23.12.2026',
     title: 'Bildung und Feste',

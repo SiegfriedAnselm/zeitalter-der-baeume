@@ -1,5 +1,4 @@
 // Tabelle aller Gebäude im Code und die älteren Modelle aus dem Baukasten (Phase 6.6):
-// - Schmiede (Epoche 4, s_forge)
 // - Dom / Wunder (Epoche 6, r_dome)
 // - Rechenzentrum (Epoche 9, r_datacenter)
 // Jedes Gebäude ist eine kompakte Komposition aus parametrischen Bauteilen (`kit.ts`),
@@ -27,7 +26,7 @@ import { buildKraftwerk } from './kraftwerk';
 import { buildLanghaus } from './langhaus';
 import { buildPalast } from './palast';
 import { buildSaeulenhof } from './saeulenhof';
-import { applyTriplanarUV, applyWorldBoxUV, BauKit, hash01 } from './kit';
+import { applyTriplanarUV, applyWorldBoxUV, BauKit } from './kit';
 import { buildToepferei } from './toepferei';
 import { buildTempel, buildTempelHof } from './tempel';
 import { buildFusionsreaktor } from './fusionsreaktor';
@@ -62,7 +61,6 @@ export type BauBuildingId =
   | 'holzfaeller'
   | 'kraftwerk'
   | 'bibliothek'
-  | 'schmiede'
   | 'tempel'
   | 'dom'
   | 'rechenzentrum'
@@ -91,6 +89,7 @@ export type BauBuildingId =
   | 'huehnerhof'
   | 'flachsfeld' | 'kupfermine' | 'zinnmine' | 'metalllager' | 'schmelze' | 'giesserei' | 'weberei' | 'webstube' | 'bogenbauer' | 'pfeilmacher' | 'plattenwerk' | 'poekelei' | 'salzsiederei' | 'schrein' | 'priesterhaus' | 'pilgerweg'
   | 'lyzeum' | 'theater' | 'volksbildung' | 'festplatz' | 'bildhauer'
+  | 'schmiede' | 'kriegsschmiede' | 'waffenschmiede' | 'zeugschmiede' | 'werkstatt'
   | 'windmuehle'
   | 'toepferei'
   | 'fusionsreaktor'
@@ -129,212 +128,6 @@ export interface BauProbeSpec {
   waterReach?: number;
   /** False = Vorderseite (+Z) nicht um 180° drehen (für k_hall im Zentrum, wo +Z direkt zur Hauptstraße im Süden zeigt). */
   flipFront?: boolean;
-}
-
-function makeForgeHaloTex(): THREE.CanvasTexture {
-  const s = 64;
-  const c = document.createElement('canvas');
-  c.width = c.height = s;
-  const ctx = c.getContext('2d')!;
-  const grad = ctx.createRadialGradient(s / 2, s / 2, 1, s / 2, s / 2, s / 2);
-  grad.addColorStop(0, 'rgba(255, 240, 175, 1.0)');
-  grad.addColorStop(0.28, 'rgba(255, 165, 55, 0.82)');
-  grad.addColorStop(0.62, 'rgba(255, 92, 18, 0.28)');
-  grad.addColorStop(1, 'rgba(255, 60, 8, 0.0)');
-  ctx.fillStyle = grad;
-  ctx.fillRect(0, 0, s, s);
-  const tex = new THREE.CanvasTexture(c);
-  tex.colorSpace = THREE.SRGBColorSpace;
-  return tex;
-}
-
-let forgeHaloTex: THREE.CanvasTexture | null = null;
-
-// ── 2. Schmiede (Epoche 4, Eisenzeit / Antike) ───────────────────────────────
-// Vorlage: kompakter Feldstein-Werkstattbau mit Fachwerk-Giebel in hellem Kalkputz,
-// steilem rotem Tonziegel-Satteldach, massivem rußigem Feldstein-Schornstein über glühender Esse links,
-// offenem Holz-Pultdach über dem Schmiedehof mit Amboss auf Eichenstumpf, Löschwasser-Fass,
-// Kohlehaufen, Eisenbarren-Gestell, Schleifstein, Brennholz, Rundbogentür mit Eisenbändern,
-// Fenster mit Holzläden, Wassertrog & lehnendem Wagenrad.
-
-function buildSchmiede(kit: BauKit, daylight: DaylightState, anims: Anim[]): THREE.Group {
-  const g = new THREE.Group();
-
-  // Hauptbau (rechts versetzt, damit der Schmiedehof links sauber im Fußabdruck sitzt)
-  const bx = 0.88;
-  const bz = -0.35;
-  const bw = 2.95; // X (Giebelbreite)
-  const bd = 3.55; // Z (Firstlänge)
-  const wallH = 2.18;
-  const roofH = 1.72;
-
-  // Leicht auskragender Feldstein-Sockel (leicht im Boden verankert)
-  kit.box(g, bw + 0.18, 0.34, bd + 0.18, 'fieldstone', { x: bx, y: -0.06, z: bz, uv: 1.2, baseDark: 0.62 });
-  // Hauptmauern aus verwittertem Feldstein
-  kit.box(g, bw, wallH - 0.28, bd, 'fieldstone', { x: bx, y: 0.28, z: bz, uv: 1.25, baseDark: 0.74, topDark: 0.94 });
-
-  // Behauene Eckquader (Quoins) an allen 4 Gebäudeecken
-  for (const sx of [-1, 1] as const) {
-    for (const sz of [-1, 1] as const) {
-      for (let q = 0; q < 6; q++) {
-        const longX = q % 2 === 0;
-        kit.box(g, longX ? 0.34 : 0.22, 0.28, longX ? 0.22 : 0.34, 'limestone', {
-          x: bx + sx * (bw * 0.5 - (longX ? 0.14 : 0.08)),
-          y: 0.30 + q * 0.31,
-          z: bz + sz * (bd * 0.5 - (longX ? 0.08 : 0.14)),
-          uv: 1.0,
-          baseDark: 0.80,
-        });
-      }
-    }
-  }
-
-  // Steiles Tonziegel-Satteldach mit Kalkputz-Giebeldreieck, Dachüberstand & sichtbaren Sparren
-  kit.gableRoof(g, {
-    w: bw,
-    d: bd,
-    h: roofH,
-    y: wallH,
-    x: bx,
-    z: bz,
-    roofMat: 'terracotta',
-    trimMat: 'timberDark',
-    ridgeMat: 'terracotta',
-    gableFillMat: 'plaster',
-    overhangX: 0.38,
-    overhangZ: 0.38,
-    thickness: 0.16,
-    rafters: 7,
-    uv: 1.35,
-  });
-
-  // Fachwerk-Giebel vorn (+Z) und hinten (-Z) + dekorative Firstspitzen
-  kit.halfTimberGable(g, { w: bw, h: roofH, x: bx, y: wallH, z: bz + bd * 0.5, atticShutter: true });
-  kit.halfTimberGable(g, { w: bw, h: roofH, x: bx, y: wallH, z: bz - bd * 0.5, ry: Math.PI });
-  for (const sz of [-1, 1] as const) {
-    kit.box(g, 0.11, 0.55, 0.11, 'timberDark', { x: bx, y: wallH + roofH + 0.02, z: bz + sz * (bd * 0.5 + 0.36) });
-  }
-
-  // Vorderfassade (+Z): Rundbogentür aus Eiche + 2 Fenster mit offenen Holzläden
-  const frontZ = bz + bd * 0.5;
-  kit.archedDoor(g, { w: 0.92, h: 1.68, x: bx, y: 0.14, z: frontZ, surroundMat: 'fieldstone', doorMat: 'timberDark' });
-  kit.mullionedWindow(g, { w: 0.56, h: 0.68, x: bx - 0.96, y: 0.96, z: frontZ, shutters: true });
-  kit.mullionedWindow(g, { w: 0.56, h: 0.68, x: bx + 0.96, y: 0.96, z: frontZ, shutters: true });
-
-  // Seitenfenster zum Schmiedehof (-X) und rechts (+X)
-  kit.mullionedWindow(g, { w: 0.68, h: 0.72, x: bx - bw * 0.5, y: 0.96, z: bz + 0.62, ry: -Math.PI / 2, shutters: true });
-  kit.mullionedWindow(g, { w: 0.62, h: 0.68, x: bx + bw * 0.5, y: 0.96, z: bz - 0.25, ry: Math.PI / 2, shutters: true });
-
-  // Massiver verjüngter Feldstein-Schornstein mit offener glühender Esse links hinten
-  const chimX = bx - bw * 0.5 - 0.52;
-  const chimZ = bz - 0.92;
-  kit.forgeChimneyAndHearth(g, chimX, chimZ, 4.75, 0);
-
-  // Flackernde mehrschichtige Flammen-Zungen + heißer Kern + warmer Feuerschein (Tag & Nacht deutlich sichtbar!)
-  const emberMat = kit.mats.forgeGlow.clone();
-  emberMat.vertexColors = false;
-  const coreMat = kit.mats.forgeCore.clone();
-  coreMat.vertexColors = false;
-  const ember = new THREE.Group();
-  const em1 = new THREE.Mesh(new THREE.ConeGeometry(0.11, 0.42, 6), emberMat);
-  em1.position.set(chimX - 0.04, 1.12, chimZ + 0.22);
-  const em2 = new THREE.Mesh(new THREE.ConeGeometry(0.085, 0.32, 6), emberMat);
-  em2.position.set(chimX - 0.17, 1.07, chimZ + 0.27);
-  const em3 = new THREE.Mesh(new THREE.ConeGeometry(0.08, 0.30, 6), emberMat);
-  em3.position.set(chimX + 0.09, 1.06, chimZ + 0.26);
-  const emCore = new THREE.Mesh(new THREE.ConeGeometry(0.065, 0.24, 6), coreMat);
-  emCore.position.set(chimX - 0.04, 1.03, chimZ + 0.26);
-  em1.castShadow = em2.castShadow = em3.castShadow = emCore.castShadow = false;
-  ember.add(em1, em2, em3, emCore);
-
-  // Weicher additiver Feuerschein-Halo direkt in der offenen Gewölbe-Esse
-  const glow = daylight.nightGlow;
-  if (typeof document !== 'undefined') {
-    forgeHaloTex ??= makeForgeHaloTex();
-    const haloMat = new THREE.SpriteMaterial({
-      map: forgeHaloTex,
-      color: 0xff7c1e,
-      transparent: true,
-      opacity: 0.22 + glow * 0.58,
-      blending: THREE.AdditiveBlending,
-      depthWrite: false,
-    });
-    const halo = new THREE.Sprite(haloMat);
-    halo.position.set(chimX - 0.04, 1.11, chimZ + 0.38);
-    const baseHalo = 0.62 + glow * 0.88;
-    halo.scale.set(baseHalo * 1.12, baseHalo * 0.92, 1);
-    ember.add(halo);
-    // Warmes lokales Punktlicht aus der Esse (ohne Schattenkarte → sehr günstig; beleuchtet Gewölbe, Amboss & Boden!)
-    const forgeLight = new THREE.PointLight(0xff741c, 2.2 + glow * 19, 9.5, 1.5);
-    forgeLight.position.set(chimX - 0.14, 1.24, chimZ + 0.84);
-    ember.add(forgeLight);
-    const baseLight = forgeLight.intensity;
-    const baseEm = 1.65 + glow * 2.5;
-    const baseCore = 2.1 + glow * 3.0;
-    anims.push((t) => {
-      const f = 0.88 + Math.sin(t * 7.3) * 0.11 + Math.sin(t * 13.7) * 0.07;
-      emberMat.emissiveIntensity = baseEm * f;
-      coreMat.emissiveIntensity = baseCore * f;
-      forgeLight.intensity = baseLight * f;
-      halo.scale.set(baseHalo * 1.15 * (0.94 + f * 0.08), baseHalo * 0.95 * (0.94 + f * 0.08), 1);
-      em1.scale.y = 0.86 + Math.sin(t * 9.1) * 0.22;
-      em2.scale.y = 0.86 + Math.cos(t * 11.3) * 0.22;
-      em3.scale.y = 0.86 + Math.sin(t * 10.4 + 1.1) * 0.20;
-      emCore.scale.y = 0.88 + Math.cos(t * 12.6) * 0.18;
-    });
-  } else {
-    const baseEm = 2.0 + glow * 2.8;
-    anims.push((t) => {
-      const f = 0.88 + Math.sin(t * 7.3) * 0.11;
-      emberMat.emissiveIntensity = baseEm * f;
-    });
-  }
-  live(ember);
-  g.add(ember);
-
-  // Offenes Holz-Pultdach links über der Esse & dem Arbeitsplatz (hoch genug für freien Blick ins Feuer!)
-  kit.leanToRoof(g, {
-    w: 2.05,
-    d: 2.38,
-    hBack: 2.54,
-    hFront: 2.02,
-    x: bx - bw * 0.5 - 0.98,
-    z: bz - 0.62,
-    roofMat: 'timber',
-    trimMat: 'timberDark',
-    posts: true,
-    braces: true,
-    uv: 1.2,
-  });
-
-  // Schmiedehof-Requisiten (wie in der Vorlage!)
-  kit.anvilOnStump(g, -1.25, 0.85, 0.25);
-  kit.barrel(g, 0.32, 0.66, -2.05, -0.68, true);
-  kit.coalPile(g, 0.62, 0.42, -2.18, 0.58);
-  kit.ingotRack(g, -1.62, 1.78, 0.28);
-  kit.grindstone(g, -0.68, 0.82, 0.52);
-  kit.firewoodStack(g, 0.92, 0.54, 0.68, -0.32, 0, 1.62, 0.2, 4);
-
-  // Kleiner Holztrog vor der linken Hauswand & angelehntes Wagenrad rechts
-  kit.box(g, 0.72, 0.30, 0.32, 'timberDark', { x: bx - 0.82, y: 0, z: frontZ + 0.36, uv: 0.8 });
-  kit.box(g, 0.62, 0.04, 0.22, 'water', { x: bx - 0.82, y: 0.27, z: frontZ + 0.36, shadow: false });
-  kit.cartWheel(g, 0.46, bx + 1.05, frontZ + 0.24, 0.05);
-
-  // Ein paar flache Kopfstein-Trittplatten im Hof (organisch, ohne harte Platte)
-  for (let i = 0; i < 12; i++) {
-    const px = -1.7 + (i % 4) * 0.92 + (hash01(i * 11) - 0.5) * 0.35;
-    const pz = 1.35 + Math.floor(i / 4) * 0.46 + (hash01(i * 17) - 0.5) * 0.22;
-    kit.chamferBox(g, 0.48 + hash01(i * 5) * 0.22, 0.045, 0.36 + hash01(i * 9) * 0.16, 0.08, 'cobblePad', {
-      x: px,
-      y: 0,
-      z: pz,
-      ry: hash01(i * 19) * 0.6,
-      shadow: false,
-      baseDark: 0.86,
-    });
-  }
-
-  return g;
 }
 
 // ── 3. Dom – Wunder (Epoche 6, Renaissance) ──────────────────────────────────
@@ -3214,7 +3007,6 @@ export const BAU_PROBE_SPECS: Record<string, BauProbeSpec> = {
   k_hall: { id: 'halle', slotId: 'k_hall', age: 1, build: buildHalle, fixedScale: true, flipFront: false, earthYard: true },
   r_powerplant: { id: 'kraftwerk', slotId: 'r_powerplant', age: 8, build: buildKraftwerk, earthYard: true },
   k_library: { id: 'bibliothek', slotId: 'k_library', age: 3, build: buildBibliothek, earthYard: true },
-  s_forge: { id: 'schmiede', slotId: 's_forge', age: 4, build: buildSchmiede },
   s_pottery: { id: 'toepferei', slotId: 's_pottery', age: 2, build: buildToepferei, earthYard: true },
   k_temple: { id: 'tempel', slotId: 'k_temple', age: 4, build: buildTempel, buildPlaza: buildTempelHof, fixedScale: true, earthYard: true },
   s_windmill: { id: 'windmuehle', slotId: 's_windmill', age: 5, build: buildWindmuehle, earthYard: true },
