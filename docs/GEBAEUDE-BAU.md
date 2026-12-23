@@ -307,6 +307,8 @@ Leitlinien (Feinheiten entscheidet Claude je Epoche):
 
 **Stand 5.4:** Alle fünf sind gebaut und warten auf die Freigabe des Spielers. `stahlschmiede.ts` (Schmelzturm mit Gichtbrücke, Stahl fließt in vier Formen, Barren rutschen auf den Wagen), `hammerwerk.ts` (Wasserrad hebt zwei Schwanzhämmer, das Wasser läuft in den Gully ab), `plattnerei.ts` (Drahtzug, das Kettenhemd wächst Ring um Ring), `stahllager.ts` (Turm mit Drehkran, Füllstand auf drei Stufen in der Halle), `glockengiesserei.ts` (Bronze läuft in die Form, der Mantel hebt sich, die Glocke rollt in die Halle). Gemeinsame Teile: `stahl.ts`. Alle Abläufe sind Schleifen mit Anfang und Ende.
 
+**Stand 5.5:** Alle drei sind gebaut und warten auf die Freigabe des Spielers. `sandgrube.ts` (echte Grube mit geschichteter Sandwand, Sand rutscht in den Kübel, Drehkran mit Tretrad kippt ihn aufs Sieb: Kies rollt ab, feiner Sand fällt in den Karren), `kalkofen.ts` (Schachtofen mit Treppe und Aufzug, glühender Branntkalk rutscht in die Löschpfanne, kocht, fließt als Kalkmilch in die Grube und versickert), `moertelmischer.ts` (rundes Rührbecken nach frühmittelalterlichem Vorbild, Tretrad und Kammrad, Schlieren werden zu Mörtel, der in den Karren fließt). Gemeinsame Teile (Sand, Kalk, Tretrad, Bütten, Kästen, Rutschen, kleine Karren und Karrenhaus, Schutzdach) liegen in `baustoff.ts`, die Rührmasse `mixMaterial` in `fliessen.ts`. Löcher im Gelände jetzt 10 von höchstens 12.
+
 ### Epoche 6 – Renaissance
 | Gruppe | Gebäude |
 |---|---|
