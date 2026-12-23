@@ -12,6 +12,40 @@ export interface ChangelogEntry {
 
 export const changelog: ChangelogEntry[] = [
   {
+    version: '0.14.61',
+    date: '23.12.2026',
+    title: 'Tuch und Farben im Mittelalter',
+    points: [
+      'In der neuen Walkmühle hebt das Wasserrad zwei schwere Hämmer, die das Tuch im Trog weich und dicht schlagen. Danach wird es aufgerollt.',
+      'In der Färberei taucht helles Tuch in drei Bottiche und kommt blau, rot oder gelb wieder heraus.',
+      'Im Färbergarten wachsen die Farbpflanzen in bunten Beeten. Ein Mühlstein zerdrückt den Waid zu Brei, der im Karren in den Schuppen fährt.',
+      'Du siehst alles ab dem Mittelalter, wenn in den Einstellungen „Gebäude auf der Karte“ auf „Neu (Probe)“ steht. Dein Spielstand bleibt erhalten.',
+    ],
+  },
+  {
+    version: '0.14.59',
+    date: '23.12.2026',
+    title: 'Holz, Leim und Pech im Mittelalter',
+    points: [
+      'In der neuen Zimmerei treibt ein Tretrad die Säge an, und aus dem Stamm wird Schnitt für Schnitt ein Balken.',
+      'Beim Bogner spannt eine Winde die Armbrust, und der Bolzen trifft die Zielscheibe. In der Laube trocknen die Langbögen.',
+      'In der Leimsiederei hebt ein Drehkran die Knochen in den Kessel. Der Leim fließt in die Form und rollt ins Trockenhaus.',
+      'In der Pechsiederei läuft der Teer aus dem Ofen in einen Kessel, der kippt und die Fässer füllt.',
+      'Du siehst alles ab dem Mittelalter, wenn in den Einstellungen „Gebäude auf der Karte“ auf „Neu (Probe)“ steht. Dein Spielstand bleibt erhalten.',
+    ],
+  },
+  {
+    version: '0.14.58',
+    date: '23.12.2026',
+    title: 'Sand, Kalk und Mörtel im Mittelalter',
+    points: [
+      'In der neuen Sandgrube rutscht der Sand in den Kübel. Ein Drehkran mit Tretrad kippt ihn auf das Sieb: Der Kies rollt ab, der feine Sand fällt in den Karren.',
+      'Am Kalkofen siehst du, wie aus dem Kalkstein gebrannter Kalk wird.',
+      'Im Mörtelmischer werden Sand und Kalk mit Wasser verrührt, bis alles eine Farbe hat, und der fertige Mörtel läuft in den Karren.',
+      'Du siehst alles ab dem Mittelalter, wenn in den Einstellungen „Gebäude auf der Karte“ auf „Neu (Probe)“ steht. Dein Spielstand bleibt erhalten.',
+    ],
+  },
+  {
     version: '0.14.57',
     date: '23.12.2026',
     title: 'Stahl im Mittelalter',

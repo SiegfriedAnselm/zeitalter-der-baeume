@@ -41,6 +41,9 @@ const RACE = [v3(WX, 0.12, AX.z - 0.2), v3(WX, 0.115, 1.4), v3(WX - 0.12, 0.1, 3
 const FILL = [v3(2.12, 2.52, -2.35), v3(2.12, 2.2, 0.7), v3(X0 + TW + 0.02, 1.4, 1.05)], WASTE = [v3(X0 + TW - 0.02, 0.43, 1.05), v3(WX - 0.4, 0.27, 1.55)];
 const HATCH = v3(-1.75, 2.28, HOUSE.z1 + 0.06), SLIP = [HATCH, v3(X0 - TW + 0.02, 1.3, 1.12)];
 
+/** Winde der Haltetaue: quer zwischen den beiden Seitenbalken des Bocks. */
+const WINCH = v3(X0, 2.76, -0.05), WINCH_R = 0.075;
+
 // ── Ablauf ──────────────────────────────────────────
 const T = 27 * BEAT, LONG = 6.5, SPEED = 0.8, PULL = 23.4;
 /** Hub eines Hammers: Der Nocken schiebt die Zunge hoch, gleitet ab, der Hammer fällt und federt kurz nach. */
@@ -123,8 +126,8 @@ function buildStocks(h: Hof) {
     b.block(m.stone, x, 0.08, PIVOT.z, 0.38, 0.26, 0.42, pick(QUOIN, 10400 + s), 'y', 0.1); b.block(m.wood, x, 1.6, PIVOT.z, 0.2, 2.9, 0.24, shade(BEAM, 10402 + s), 'y', 0.12);
     b.beam(m.wood, v3(x, 2.96, PIVOT.z + 0.24), v3(x, 2.96, HOUSE.z1 + 0.05), 0.18, 0.2, shade(BEAM, 10404 + s), { bevel: 0.1 }); b.beam(m.wood, v3(x, 2.15, PIVOT.z), v3(x, 2.88, PIVOT.z - 0.72), 0.12, 0.12, shade(OAK, 10406 + s), { bevel: 0.1 }); b.beam(m.wood, v3(x, 1.0, PIVOT.z), v3(x + s * 0.02, 0.1, PIVOT.z + 0.62), 0.12, 0.12, shade(OAK, 10408 + s), { bevel: 0.1 });
     b.block(m.iron, x, PIVOT.y, PIVOT.z, 0.24, 0.22, 0.28, dark, 'y', 0.15);
-    // Umlenkrolle der Haltetaue am Haus
-    b.block(m.wood, XS[s < 0 ? 0 : 1], 2.72, HOUSE.z1 + 0.22, 0.1, 0.2, 0.24, shade(OAK_DARK, 10410 + s), 'y', 0.12);
+    // Lager der Seilwinde, hängt unter dem Seitenbalken
+    b.block(m.wood, x, WINCH.y + 0.02, WINCH.z, 0.13, 0.32, 0.2, shade(OAK_DARK, 10410 + s), 'y', 0.12);
   }
   b.block(m.wood, X0, 3.14, PIVOT.z, X * 2 + 0.5, 0.22, 0.26, shade(BEAM, 10412), 'x', 0.1); b.block(m.wood, X0, PIVOT.y, PIVOT.z, X * 2, 0.13, 0.13, shade(OAK_DARK, 10413), 'x', 0.25);
   b.within(frame(v3(X0, 3.12, PIVOT.z + 0.14)), () => treeShield(M, 0.44, 0x35588c, 10414));
@@ -170,6 +173,15 @@ const shaft = (h: Hof) => {
   for (const [i, X] of XS.entries()) for (let k = 0; k < 3; k++) { const f = (k / 3) * TAU + (i * TAU) / 6, p = (r: number, d = 0) => v3(X, Math.sin(f + d) * r, Math.cos(f + d) * r); b.beam(m.wood, p(0.16), p(CAM - 0.01), 0.17, 0.12, shade(OAK_LIGHT, 10520 + k + i * 3), { up: v3(1, 0, 0), h1: 0.08, bevel: 0.12 }); b.beam(m.iron, p(CAM - 0.1), p(CAM), 0.18, 0.1, new THREE.Color(IRON), { up: v3(1, 0, 0), h1: 0.07, bevel: 0.1 }); }
   b.within(frame(v3(WX, 0, 0), Math.PI), () => bucketWheel(b, h.a.m, WR, WW, 18, 10530));
 };
+/** Seilwinde mit Wicklungen und Handspeichen, Ursprung = Achse. */
+const winch = (h: Hof) => {
+  const { b, m } = h.M, L = 1.24;
+  b.within(frame(v3(0, 0, 0), 0, 0, -Math.PI / 2), () => {
+    b.lathe(m.wood, [[0.001, -L], [WINCH_R - 0.012, -L], [WINCH_R - 0.012, L], [0.001, L]], b.far ? 6 : 14, (q) => shade(OAK, 10660 + Math.floor(q * 2), 0.08));
+    if (!b.far) for (const X of XS) for (let k = -3; k <= 3; k++) { const y = X - X0 + k * 0.032; b.lathe(m.wood, [[WINCH_R - 0.012, y - 0.016], [WINCH_R + 0.012, y - 0.008], [WINCH_R + 0.012, y + 0.008], [WINCH_R - 0.012, y + 0.016]], 12, () => shade(0xc8a870, 10665 + k)); }
+  });
+  for (let k = 0; k < 2; k++) { const q = (k / 2) * Math.PI + 0.4, d = v3(0, Math.cos(q) * 0.3, Math.sin(q) * 0.3).setX(0); b.beam(m.wood, d.clone().negate().setX(L - 0.06 - k * 0.05), d.clone().setX(L - 0.06 - k * 0.05), 0.045, 0.045, shade(OAK_LIGHT, 10675 + k), { bevel: 0.25 }); }
+};
 /** Walkhammer in Ruhelage, Ursprung = Drehpunkt. */
 const hammer = (h: Hof, i: number) => {
   const { b, m } = h.M, at = HEAD.clone().sub(PIVOT), d = at.clone().normalize(), n = v3(0, d.z, -d.y), dark = new THREE.Color(IRON_DARK), P = (along: number, out: number) => at.clone().addScaledVector(d, along).addScaledVector(n, out);
@@ -189,6 +201,7 @@ const spec = (kit: BauKit): AntikYard => ({
   fires: [torchFlame(v3(1.75, 0, 1.75))],
   moving: [
     { name: 'welle', at: v3(0, AX.y, AX.z), build: (t, a) => shaft(hofOf(kit, t, a)), move: (o, t) => { o.rotation.x = -t * SPIN; } },
+    { name: 'winde', at: WINCH, build: (t, a) => winch(hofOf(kit, t, a)), move: (o, t) => { o.rotation.x = hung(t) * 9; } },
     ...[-1, 1].map((s) => ({ name: `tor${s}`, at: v3(HATCH.x + s * 0.185, 2.19, HOUSE.z1 + 0.22), build: (t: Hof['t'], a: Hof['a']) => { const { b, m } = hofOf(kit, t, a).M; for (const [i, x] of [-0.123, 0, 0.123].entries()) b.slab(m.wood, x - 0.06, x + 0.06, 0, 0.82, -0.015, 0.015, shade(0x35706a, 10316 + i + s * 3), { bev: 0.006 }); for (const y of [0.16, 0.66]) b.block(m.iron, 0, y, 0.02, 0.36, 0.05, 0.014, new THREE.Color(IRON_DARK), 'x', 0); }, move: (o: THREE.Object3D, t: number) => { o.position.x = s * 0.34 * hatch(t); } })),
     ...XS.map((X, i) => ({ name: `hammer${i}`, at: PIVOT.clone().setX(X), build: (t: Hof['t'], a: Hof['a']) => hammer(hofOf(kit, t, a), i), move: (o: THREE.Object3D, t: number) => { o.rotation.x = swing(i, t); } })),
   ],
@@ -263,7 +276,7 @@ function work(g: THREE.Group, kit: BauKit, anims: Anim[]) {
     roll.group.visible = c < T - 0.25 && c > 0.4 || c < 36; roll.set(v3(X0, y - sink, z), c < PULL ? 0.055 : r, -w / 0.16 - away * 3);
     // die nächste leere Walze steigt vom Stapel hinter dem Tisch auf und rollt in die Gabel
     const q = clamp((c - 37.2) / 2.2, 0, 1) ** 1.5, e = clamp(q, 0, 1), on = v3(X0, lerp(TOPY + 0.12, ENDY + 0.1, Math.min(1, e / 0.9)), lerp(TOPZ, ENDZ, Math.min(1, e / 0.9))); if (e > 0.9) on.lerp(ROLL, (e - 0.9) / 0.1); const rise = track(c, [[35.2, 0], [37.0, 1]]); if (!q) on.set(X0, lerp(0.34, TOPY + 0.12, rise), lerp(2.0, TOPZ, smoothstep(rise, 0.86, 1))); core.group.visible = c > 35; core.set(on, 0.055, -e * 20);
-    ropes.forEach((o, i) => { const f = swing(i, t), d = HEAD.clone().sub(PIVOT).multiplyScalar(0.52).applyAxisAngle(v3(1, 0, 0), f); stretch(o, d.add(PIVOT).setX(XS[i]), v3(XS[i], 2.72, HOUSE.z1 + 0.34)); });
+    ropes.forEach((o, i) => { const f = swing(i, t), d = HEAD.clone().sub(PIVOT).multiplyScalar(0.52).applyAxisAngle(v3(1, 0, 0), f); stretch(o, d.add(PIVOT).setX(XS[i]), v3(XS[i], WINCH.y + 0.02, WINCH.z + WINCH_R)); });
   };
   step(0); anims.push(step);
   clothLine(g, kit, anims, FRAMES.map((f, i) => ({ at: v3(f.x, FH[1], f.z).add(v3(Math.sin(f.ry) * 0.09, 0, Math.cos(f.ry) * 0.09)), ry: f.ry, w: FL - 0.12, h: FH[1] - FH[0], color: i ? 0xf0dfba : FULLED, trim: i ? 0x3f78a4 : 0xc4472e, seed: 10620 + i, wind: 0.16 })));
