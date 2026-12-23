@@ -1,9 +1,10 @@
 // Stahllager (Epoche 5, s_steelstore): runder Kranturm nach dem Vorbild des Alten Krans von Andernach, dazu eine lange, vorn offene Halle mit
 // Schieferdach, in der die Stahlgebinde auf drei Stufen liegen. Ablauf: Der Wagen rollt mit einem Gebinde aus dem Packhaus, die drehbare
-// Haube des Kranturms schwenkt herum, hebt das Gebinde vom Wagen und lässt es in die Kellerluke hinab; der leere Wagen rollt zurück.
-// Füllstand: Gebinde auf den Stufen und vor der Halle. Alles in Metern, Vorderseite +Z.
+// Haube des Kranturms schwenkt herum, hebt das Gebinde vom Wagen und lässt es durch die Luke in den gemauerten Keller hinab; dort rutscht es
+// auf zwei Balken zu den Stapeln, der leere Wagen rollt zurück. Füllstand: Gebinde auf den Stufen, im Keller und vor der Halle. Alles in Metern, Vorderseite +Z.
 import * as THREE from 'three';
 import type { FillStage } from '../../data/map';
+import { landHole } from '../boden';
 import type { DaylightState } from '../grund';
 import { live, type Anim } from '../models';
 import { AntikBin, antikMaterials, type AntikMaterials } from './antike';
@@ -31,15 +32,21 @@ const TW = v3(3.35, 0, -1.15), TR = (y: number) => 1.5 - 0.05 * y, TH = 3.75, RE
 /** Winkel der Haube über dem Wagen und über der Luke. */
 const A1 = -Math.PI / 4, A2 = 0.17, P1 = pol(A1, REACH, 0).add(TW), P2 = pol(A2, REACH, 0).add(TW);
 const PACK: Box = { x0: -5.1, x1: -3.1, z0: P1.z - 1.0, z1: P1.z + 1.0 }, IN = -4.15, L = 1.5, BH = 0.345;
-const LUKE = { hx: 0.98, hz: 0.55, h: 0.34 };
+const LUKE = { hx: 0.98, hz: 0.55, h: 0.34, e: 0.28 };
+/** Keller unter der Luke (gleiche Achsen wie die Luke): Raum, Boden, Balkenrutsche unter dem Kran. */
+const ROOM = { x: 1.2, z0: -0.95, z1: 1.9, y: -1.6 }, SKID = (z: number) => ROOM.y + 0.34 - 0.12 * z, SLIDE = 1.5;
+/** Rahmen der Luke. */
+const DOWN = frame(P2.clone().setY(0), A2);
+/** Punkt der Karte in Metern vor der Mitte der Luke (x längs, z nach vorn). */
+const atLuke = (x: number, z: number): [number, number] => { const c = Math.cos(A2), n = Math.sin(A2), dx = x - P2.x, dz = z - P2.z; return [dx * c - dz * n, dx * n + dz * c]; };
 
 // ── Ablauf ──────────────────────────────────────────
 const T = 38;
 const roll = (t: number) => track(cycle(t, T), [[2, IN], [8, P1.x], [16.5, P1.x], [22.5, IN]]);
 const yaw = (t: number) => track(cycle(t, T), [[2.5, A2], [7.5, A1], [15, A1], [19.5, A2], [T, A2]]);
 /** Unterkante des Gebindes am Haken. */
-const low = (t: number) => track(cycle(t, T), [[7, 3.0], [10.3, CART.bed], [11.6, CART.bed], [15, 2.2], [19.5, 2.2], [24.5, -0.75], [26, -0.75], [31, 3.0]]);
-const hung = (t: number) => { const c = cycle(t, T); return c > 11.2 && c < 25.2; };
+const low = (t: number) => track(cycle(t, T), [[7, 3.0], [10.3, CART.bed], [11.6, CART.bed], [15, 2.2], [19.5, 2.2], [25.2, SKID(0)], [26.4, SKID(0)], [31.5, 3.0]]);
+const hung = (t: number) => { const c = cycle(t, T); return c > 11.2 && c < 25.6; };
 
 // ── Teile ───────────────────────────────────────────
 function buildHall(h: Hof) {
@@ -90,12 +97,19 @@ const cap = (h: Hof) => {
   b.within(frame(v3(0, 4.62, 0.95), Math.PI / 2), () => gableRoof(M, { L: 0.55, d: 0.42, y: 0.42, rise: 0.4, over: 0.1, seed: 125, tones: SLATE, w: 0.2, e: 0.2 }));
   for (const s of [-1, 1]) b.block(m.wood, s * 0.4, 4.85, 1.42, 0.1, 0.5, 0.1, shade(OAK_DARK, 126 + s), 'y', 0.1);
 };
-/** Kellerluke: Steinkranz, dunkler Schacht, zwei offene Klappen. */
+/** Kellerluke: Steinkranz mit zwei offenen Klappen, darunter der gemauerte Keller mit Regalbalken, Balkenrutsche und Lampe. */
 function buildHatch(h: Hof) {
-  const { M } = h, { b, m } = M, { hx, hz, h: H } = LUKE, e = 0.2, dark = new THREE.Color(0x15110e);
-  b.within(frame(P2.clone().setY(0), A2 + Math.PI * 0), () => {
-    for (const [i, [x0, x1, z0, z1]] of [[-hx - e, hx + e, hz, hz + e], [-hx - e, hx + e, -hz - e, -hz], [-hx - e, -hx, -hz, hz], [hx, hx + e, -hz, hz]].entries()) { b.slab(m.stone, x0, x1, -0.04, H, z0, z1, pick(QUOIN, 130 + i), { bev: 0.035 }); }
-    b.quad(m.stone, v3(-hx, 0.05, hz), v3(hx, 0.05, hz), v3(hx, 0.05, -hz), v3(-hx, 0.05, -hz), dark); // Wände innen = Steinkranz selbst, nichts Zweites davor (flackert)
+  const { M } = h, { b, m } = M, { hx, hz, h: H, e } = LUKE, { x: X, z0, z1, y: Y } = ROOM, D = 0.3;
+  b.within(DOWN, () => {
+    for (const [i, [x0, x1, za, zb]] of [[-hx - e, hx + e, hz, hz + e], [-hx - e, hx + e, -hz - e, -hz], [-hx - e, -hx, -hz, hz], [hx, hx + e, -hz, hz]].entries()) b.slab(m.stone, x0, x1, -0.04, H, za, zb, pick(QUOIN, 130 + i), { bev: 0.035 });
+    // Schacht durch die Decke, dann der Raum; nach unten dunkler
+    const face = (p: [number, number], q: [number, number], y0: number, y1: number, k: [number, number]) => b.quad(m.rubble, v3(p[0], y0, p[1]), v3(q[0], y0, q[1]), v3(q[0], y1, q[1]), v3(p[0], y1, p[1]), new THREE.Color(0xf2dfbe), 1.6, [0, 0], k);
+    const box = (x0: number, x1: number, za: number, zb: number, y0: number, y1: number, k: [number, number]) => { face([x0, za], [x1, za], y0, y1, k); face([x1, za], [x1, zb], y0, y1, k); face([x1, zb], [x0, zb], y0, y1, k); face([x0, zb], [x0, za], y0, y1, k); };
+    box(-hx, hx, -hz, hz, -D, -0.03, [0.78, 0.95]); box(-X, X, z0, z1, Y, -D, [0.62, 0.8]);
+    b.quad(m.stone, v3(-X, Y, z1), v3(X, Y, z1), v3(X, Y, z0), v3(-X, Y, z0), new THREE.Color(0xa08a6c), 1.2);
+    if (!b.far) paving(b, h.a.m, -X + 0.03, X - 0.03, z0 + 0.03, z1 - 0.03, 0.5, Y + 0.05, 180);
+    // Lagerbalken unter den Stapeln, Rutsche unter dem Kran
+    for (const x of [-0.45, 0.45]) { b.block(m.wood, x, Y + 0.09, z0 + 0.32, 0.12, 0.1, 0.56, shade(OAK_DARK, 181 + x), 'z', 0.1); b.beam(m.wood, v3(x, SKID(-0.3) - 0.06, -0.3), v3(x, SKID(z1 - 0.1) - 0.06, z1 - 0.1), 0.1, 0.12, shade(OAK, 183 + x), { bevel: 0.1 }); for (const z of [-0.22, 1.2]) b.block(m.wood, x, (Y + SKID(z)) / 2 - 0.05, z, 0.11, SKID(z) - Y - 0.1, 0.11, shade(OAK_DARK, 185 + z), 'y', 0.08); }
     for (const s of [-1, 1]) b.within(frame(v3(0, H + 0.02, s * (hz + e * 0.6)), s > 0 ? 0 : Math.PI, 0.3), () => { for (let i = 0; i < (b.far ? 1 : 5); i++) { const n = b.far ? 1 : 5; b.slab(m.wood, lerp(-hx, hx, i / n) + 0.006, lerp(-hx, hx, (i + 1) / n) - 0.006, 0, 0.06, 0.02, 0.56, shade(OAK, 134 + i + s, 0.1), { bev: 0.01, under: true }); } if (!b.far) for (const x of [-hx * 0.6, hx * 0.6]) b.block(m.iron, x, 0.07, 0.28, 0.08, 0.02, 0.5, new THREE.Color(IRON_DARK), 'z', 0); });
   });
 }
@@ -107,10 +121,12 @@ function buildPack(h: Hof) {
   b.within(frame(v3(cx, 0, cz)), () => gableRoof(M, { L: W / 2 + 0.28, d: D / 2 + 0.05, y: E, rise: 1.25, over: 0.28, seed: 150, tones: SLATE, boards: [-1, 1], w: 0.24, e: 0.24 }));
 }
 
+/** Öllampe an der Rückwand des Kellers. */
+const LAMP = { at: v3(1.0, -0.8, ROOM.z0 + 0.14).applyMatrix4(DOWN) };
 const cartAt = v3(IN, 0, P1.z);
 const spec = (kit: BauKit): AntikYard => ({
   key: 'stahllager', distance: 60,
-  fires: [torchFlame(v3(-2.55, 0, 3.3)), torchFlame(v3(1.75, 0, -1.55))],
+  fires: [torchFlame(v3(-2.55, 0, 3.3)), torchFlame(v3(1.75, 0, -1.55)), { ...LAMP, r: 0.06, h: 0.22, light: 2.5, halo: false }],
   moving: [
     { name: 'haube', at: TW, build: (t, a) => cap(hofOf(kit, t, a)), move: (o, t) => { o.rotation.y = yaw(t); } },
     { name: 'wagen', at: cartAt, ry: Math.PI / 2, build: (t, a) => flatCart(hofOf(kit, t, a).M, 160), move: (o, t) => { o.position.z = roll(t) - IN; } },
@@ -119,7 +135,7 @@ const spec = (kit: BauKit): AntikYard => ({
   fill: (t, a) => {
     a.b.lean = true;
     const h = hofOf(kit, t, a), { b } = a, z = P1.z;
-    yard(t, R, rim, (x, zz, c) => { c.lerp(new THREE.Color(0xa58f70), 0.35 * spot(x, zz, 0, 0, 4)); return 0.93; }, 0.95);
+    yard(t, R, rim, (x, zz, c) => { c.lerp(new THREE.Color(0xa58f70), 0.35 * spot(x, zz, 0, 0, 4)); return 0.93; }, 0.95, (x, zz) => { const [u, w] = atLuke(x, zz), k = b.far ? 0.75 : 0.35; return Math.abs(u) < LUKE.hx + k && Math.abs(w) < LUKE.hz + k ? 0 : 1; });
     paving(b, a.m, PACK.x1, P1.x + 1.15, z - 0.72, z + 0.72, 0.55, 0.08, 170); kerbs(h, PACK.x1 + 0.06, P1.x + 1.2, z - 0.78, z + 0.78, 0.12, 171, 'rfb');
     paving(b, a.m, HALL.x0 + 0.1, HALL.x1 - 0.1, HALL.z1 - 0.1, HALL.z1 + 0.75, 0.55, 0.08, 172); kerbs(h, HALL.x0 + 0.04, HALL.x1 - 0.04, HALL.z1, HALL.z1 + 0.8, 0.12, 173, 'lrf');
     buildHall(h); buildTower(h); buildHatch(h); buildPack(h);
@@ -133,17 +149,18 @@ const spec = (kit: BauKit): AntikYard => ({
 
 // ── Ware ────────────────────────────────────────────
 
-/** Plätze der Gebinde, die vorderen Stufen zuerst, reihum durch alle Felder. */
-const LOTS: Array<[number, number, number]> = (() => {
-  const bay = (i: number) => lerp(HALL.x0 + 0.34, HALL.x1 - 0.34, (i + 0.5) / BAYS), out: Array<[number, number, number]> = [], order = [1, 2, 0, 3], row = (s: number, layer: number) => order.forEach((i) => out.push([bay(i), STEPS[s][1] + layer * 0.24, STEPS[s][0] - 0.02]));
-  row(0, 0); row(1, 0); row(0, 1); row(2, 0); row(1, 1); row(2, 1); row(0, 2);
+/** Plätze der Gebinde (vierter Wert 1 = im Keller, Maße ab der Luke), die vorderen Stufen zuerst, reihum durch alle Felder. */
+const LOTS: Array<[number, number, number, number?]> = (() => {
+  const bay = (i: number) => lerp(HALL.x0 + 0.34, HALL.x1 - 0.34, (i + 0.5) / BAYS), out: Array<[number, number, number, number?]> = [], order = [1, 2, 0, 3], row = (s: number, layer: number) => order.forEach((i) => out.push([bay(i), STEPS[s][1] + layer * 0.24, STEPS[s][0] - 0.02]));
+  const cellar = (layer: number, x: number) => out.push([x, ROOM.y + 0.14 + layer * 0.24, ROOM.z0 + 0.32, 1]);
+  cellar(0, -0.08); row(0, 0); cellar(1, 0.06); row(1, 0); row(0, 1); cellar(2, -0.04); row(2, 0); row(1, 1); cellar(3, 0.03); row(2, 1); row(0, 2);
   // erst wenn die Halle voll ist: Stapel auf dem Pflaster davor
   for (const layer of [0, 1]) for (const x of [bay(0), bay(3)]) for (const z of layer ? [-1.98] : [-2.16, -1.8]) out.push([x, 0.16 + layer * 0.24, z]);
   return out;
 })();
 function stockModel(kit: BauKit, far: boolean, fill: FillStage, day?: DaylightState): THREE.Group {
   const b = new AntikBin(far), m = antikMaterials(kit, day, far);
-  for (let k = 0; k < stocked(LOTS.length, fill / 100); k++) { const [x, y, z] = LOTS[k]; b.within(frame(v3(x + (hash01(k) - 0.5) * 0.05, y, z), (hash01(k + 40) - 0.5) * 0.04), () => bundle(b, m.bronze, 1.36, k)); }
+  for (let k = 0; k < stocked(LOTS.length, fill / 100); k++) { const [x, y, z, down] = LOTS[k], put = () => b.within(frame(v3(x + (hash01(k) - 0.5) * 0.05, y, z), (hash01(k + 40) - 0.5) * 0.04), () => bundle(b, m.bronze, down ? 1.6 : 1.36, k, down ? 4 : 3)); if (down) b.within(DOWN, put); else put(); }
   return b.build();
 }
 export const stahllagerModel = (kit: BauKit, far = false, fill: FillStage = 100): THREE.Group => new THREE.Group().add(antikModel(kit, far, spec(kit)), stockModel(kit, far, fill));
@@ -160,11 +177,11 @@ function hoist(g: THREE.Group, m: AntikMaterials, anims: Anim[]) {
   const iron = new THREE.MeshStandardMaterial({ color: 0x8d8a88, roughness: 0.5, metalness: 0.6 }), rope = cord(g, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1 }), 0.03), sling = [-1, 1].map(() => cord(g, iron, 0.017));
   const step = (t: number) => {
     const c = cycle(t, T), y = low(t), a = yaw(t), at = pol(a, REACH - 0.1, 0).add(TW), on = hung(t), sway = on ? 0.02 * Math.sin(t * 1.7) : 0, k = smoothstep(c, 15, 19.5), hy = y + BH + 0.62;
-    load.visible = !(c > 25.2 && c < 37);
-    if (on) { load.position.set(at.x + sway, y, at.z); load.rotation.y = lerp(0, A2, k); } else { load.position.set(roll(t), CART.bed, P1.z); load.rotation.y = 0; }
+    load.visible = !(c > 29.4 && c < 37); const slip = smoothstep(c, 26.6, 29) * SLIDE;
+    if (c > 25.6 && c < 37) { load.position.copy(v3(0, SKID(slip), slip).applyMatrix4(DOWN)); load.rotation.y = A2; } else if (on) { load.position.set(at.x + sway, y, at.z); load.rotation.y = lerp(0, A2, k); } else { load.position.set(roll(t), CART.bed, P1.z); load.rotation.y = 0; }
     hook.position.set(at.x + sway, hy, at.z); stretch(rope, v3(at.x + sway, hy + 0.18, at.z), v3(at.x, TOP - 0.05, at.z));
     const u = v3(Math.cos(load.rotation.y), 0, -Math.sin(load.rotation.y));
-    sling.forEach((o, i) => { const s = i ? 1 : -1; o.visible = c > 10.6 && c < 25.6; stretch(o, v3(at.x + sway, hy - 0.12, at.z), v3(at.x + sway, y + BH, at.z).addScaledVector(u, s * L * 0.32)); });
+    sling.forEach((o, i) => { const s = i ? 1 : -1; o.visible = c > 10.6 && c < 25.8; stretch(o, v3(at.x + sway, hy - 0.12, at.z), v3(at.x + sway, y + BH, at.z).addScaledVector(u, s * L * 0.32)); });
   };
   step(0); anims.push(step);
 }
@@ -173,7 +190,8 @@ function hoist(g: THREE.Group, m: AntikMaterials, anims: Anim[]) {
 export function buildStahllager(kit: BauKit, daylight: DaylightState, anims: Anim[], _tier?: number, _age?: number, fill: FillStage = 100): THREE.Group {
   const g = buildAntikYard(kit, daylight, anims, spec(kit)), key = 'stahllager-ware-', stock = new DetailModel(kit, key + fill, (far) => stockModel(kit, far, fill, daylight), 60);
   keepOnly(kit, key, key + fill);
-  live(stock); g.add(stock);
+  const holes = [-0.5, 0.5].map((x) => landHole(v3(x, 0, 0).applyMatrix4(DOWN), 0.75));
+  live(stock, ...holes); g.add(stock, ...holes);
   hoist(g, antikMaterials(kit, daylight), anims);
   return g;
 }
