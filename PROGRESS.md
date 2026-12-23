@@ -2225,3 +2225,42 @@ Bisher von Gemini gebaut (Claude hat geprüft), wird ersetzt; Vergleichsbilder `
 4. Liegen die neuen Felder und Koppeln sauber im Gras, ohne Bäume darauf?
 5. Leuchten nachts Fenster und Feuerkörbe?
 6. Ruckelt es, wenn du nah heranzoomst?
+
+- **Stahl im Mittelalter ✅ (0.14.57, Gruppe 5.4):** Stahlschmiede `s_steelworks`, Hammerwerk `s_hammer`, Plattnerei `s_plater`, Stahllager `s_steelstore`, Glockengießerei `s_bellfoundry` (gemeinsame Teile in `stahl.ts`). Vom Spieler freigegeben (23.12.); auf seinen Wunsch hat das Stahllager statt des schwarzen Lochs einen echten Keller mit Stahl. Löcher im Gelände: 11 von höchstens 12. Je Gebäude zwei bis drei Arbeitsplätze vorgemerkt. Offen: Menschen erst mit Phase 6.9; auf einem echten Handy nicht gemessen; Sim nicht gelaufen, weil nur die Karte geändert wurde.
+
+### Bitte auf dem Handy testen (Stahl, ab dem Mittelalter sichtbar)
+1. „Neu (Probe)“: Fließt der Stahl in der Stahlschmiede in alle vier Formen?
+2. Läuft das Wasser am Hammerwerk über das Rad und wieder ab?
+3. Hebt der Kran am Stahllager die Bündel in den Keller, ohne dass dort etwas flackert?
+4. Ändert sich im Stahllager die Menge Stahl mit deinem Vorrat?
+5. Kommt in der Glockengießerei die goldene Glocke heraus?
+6. Ruckelt es, wenn du nah heranzoomst?
+
+- **Baustoffe im Mittelalter ✅ (0.14.58, Gruppe 5.5):** Sandgrube `r_sand`, Kalkofen `s_limekiln`, Mörtelmischer `s_mortar` (gemeinsame Teile in `baustoff.ts`). Vom Spieler freigegeben (23.12.). Löcher im Gelände: 12 von höchstens 12, weitere Gruben brauchen erst mehr Platz in `boden.ts` (`MAX_HOLES`). Arbeitsplätze vorgemerkt. Offen: Fließender Mörtel und Wasser sind von nah nur eine dünne Scheibe, physikalische Themen kommen auf Wunsch des Spielers später allgemein dran; auf einem echten Handy nicht gemessen; Sim nicht gelaufen, weil nur die Karte geändert wurde.
+
+### Bitte auf dem Handy testen (Baustoffe, ab dem Mittelalter sichtbar)
+1. „Neu (Probe)“: Kippt der Kran an der Sandgrube den Sand auf das Sieb und fällt er in den Karren?
+2. Ist die Sandgrube wirklich ein Loch, ohne Gras darin?
+3. Läuft am Kalkofen der ganze Ablauf ohne Sprung durch?
+4. Wird im Mörtelmischer aus Sand, Kalk und Wasser eine Farbe, und läuft der Mörtel in den Karren?
+5. Ruckelt es, wenn du nah heranzoomst?
+
+- **Holz im Mittelalter ✅ (0.14.59, Gruppe 5.6):** Zimmerei `s_carpentry`, Bogner `s_longbow`, Leimsiederei `s_glue`, Pechsiederei `s_pitch`. Vom Spieler freigegeben (23.12., „passt“). Arbeitsplätze vorgemerkt. Offen: Menschen erst mit Phase 6.9; auf einem echten Handy nicht gemessen; Sim nicht gelaufen, weil nur die Karte geändert wurde.
+
+### Bitte auf dem Handy testen (Holz, ab dem Mittelalter sichtbar)
+1. „Neu (Probe)“: Wird in der Zimmerei aus dem Stamm ein Balken, ohne dass etwas springt?
+2. Trifft beim Bogner der Bolzen die Scheibe?
+3. Läuft der Leim in der Leimsiederei in die Form und rollt sie ins Trockenhaus?
+4. Kippt in der Pechsiederei der Kessel und füllt die Fässer?
+5. Leuchten nachts Fenster und Feuer?
+6. Ruckelt es, wenn du nah heranzoomst?
+
+- **Stoffe im Mittelalter ✅ (0.14.61, Gruppe 5.7):** Walkmühle `s_fulling`, Färberei `s_dyeworks`, Färbergarten `r_dyegarden` (gemeinsame Teile in `tuch.ts`). Vom Spieler freigegeben (23.12., „passt“). Arbeitsplätze vorgemerkt. Offen: Zugtier am Mühlstein erst mit Phase 6.8; ältere Gebäude haben noch schwarze Gullys und dünne Wasserstrahlen; auf einem echten Handy nicht gemessen; Sim nicht gelaufen, weil nur die Karte geändert wurde.
+
+### Bitte auf dem Handy testen (Stoffe, ab dem Mittelalter sichtbar)
+1. „Neu (Probe)“: Heben sich in der Walkmühle die Hämmer im Takt des Wasserrads?
+2. Gehen die Schiebetüren auf, bevor neues Tuch kommt, und danach wieder zu?
+3. Kommt das Tuch in der Färberei farbig aus den Bottichen?
+4. Öffnen sich die Klappen für die Farbpflanzen, ohne dass etwas flackert?
+5. Rollt im Färbergarten der Mühlstein, und fährt der Karren in den Schuppen?
+6. Ruckelt es, wenn du nah heranzoomst?
