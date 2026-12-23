@@ -12,6 +12,17 @@ export interface ChangelogEntry {
 
 export const changelog: ChangelogEntry[] = [
   {
+    version: '0.14.63',
+    date: '23.12.2026',
+    title: 'Papiermühle, Druckerei und Tintenküche',
+    points: [
+      'Papiermühle: Das Wasserrad hebt die Stampfer, aus Lumpen wird Brei, daraus werden Bogen geschöpft und oben im Haus getrocknet.',
+      'Druckerei: Die Presse färbt den Satz ein und druckt. Die fertigen Seiten wandern an der Leine in die Buchbinderei.',
+      'Tintenküche: Öl und Ruß werden unter dem Mühlstein zu schwarzer Farbe, die in Gläser läuft.',
+      'Du siehst das ab der Renaissance, wenn in den Einstellungen „Gebäude auf der Karte“ auf „Neu (Probe)“ steht. Dein Spielstand bleibt erhalten.',
+    ],
+  },
+  {
     version: '0.14.62',
     date: '23.12.2026',
     title: 'Der Dom der Renaissance',

@@ -186,11 +186,11 @@ export function onFace(b: AntikBin, q: Box, f: Face, y: number, fn: (w: number) 
   const [p, ry, w] = f === 'front' ? [v3(cx, y, q.z1 + out), 0, W] as const : f === 'back' ? [v3(cx, y, q.z0 - out), Math.PI, W] as const : f === 'left' ? [v3(q.x0 - out, y, cz), -Math.PI / 2, D] as const : [v3(q.x1 + out, y, cz), Math.PI / 2, D] as const;
   b.within(frame(p, ry), () => fn(w));
 }
-/** Eckquader, abwechselnd lang und kurz; `sx`/`sz` = Seite, auf der die Ecke liegt. */
-export function quoins({ b, m }: Mittel, x: number, z: number, sx: number, sz: number, y0: number, y1: number, seed: number) {
-  const n = b.far ? 1 : Math.round((y1 - y0) / 0.44), H = (y1 - y0) / n, e = 0.035;
+/** Eckquader, abwechselnd lang und kurz; `sx`/`sz` = Seite, auf der die Ecke liegt, `k` = Maßstab der Steine. */
+export function quoins({ b, m }: Mittel, x: number, z: number, sx: number, sz: number, y0: number, y1: number, seed: number, k = 1) {
+  const n = b.far ? 1 : Math.round((y1 - y0) / 0.44 / k), H = (y1 - y0) / n, e = 0.035;
   for (let i = 0; i < n; i++) {
-    const a = b.far ? 0.4 : i % 2 ? 0.62 : 0.34, c = b.far ? 0.4 : i % 2 ? 0.34 : 0.62, xs = [x + sx * e, x - sx * a].sort((p, q) => p - q), zs = [z + sz * e, z - sz * c].sort((p, q) => p - q);
+    const a = k * (b.far ? 0.4 : i % 2 ? 0.62 : 0.34), c = k * (b.far ? 0.4 : i % 2 ? 0.34 : 0.62), xs = [x + sx * e, x - sx * a].sort((p, q) => p - q), zs = [z + sz * e, z - sz * c].sort((p, q) => p - q);
     b.slab(m.stone, xs[0], xs[1], y0 + i * H + 0.005, y0 + (i + 1) * H - 0.005, zs[0], zs[1], pick(QUOIN, seed + i * 3), { bev: 0.018, low: 0.92 });
   }
 }

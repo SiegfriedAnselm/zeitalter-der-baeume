@@ -125,6 +125,9 @@ import { faerbereiModel } from '../src/map3d/bau/faerberei';
 import { faerbergartenModel } from '../src/map3d/bau/faerbergarten';
 import { moertelmischerModel } from '../src/map3d/bau/moertelmischer';
 import { walkmuehleModel } from '../src/map3d/bau/walkmuehle';
+import { druckereiModel } from '../src/map3d/bau/druckerei';
+import { papiermuehleModel } from '../src/map3d/bau/papiermuehle';
+import { tintenkuecheModel } from '../src/map3d/bau/tintenkueche';
 import { windmuehleModel } from '../src/map3d/bau/windmuehle';
 import { wohnhausModel } from '../src/map3d/bau/wohnhaus';
 
@@ -194,6 +197,7 @@ describe('Gebäude mit zwei Detailstufen (?bau=1)', () => {
     ['Zimmerei', zimmereiModel, 5.5, 9000], ['Bogner', bognerModel, 4, 9000], ['Leimsiederei', leimsiedereiModel, 4, 9000], ['Pechsiederei', pechsiedereiModel, 4, 9000],
     ['Sandgrube', sandgrubeModel, 8, 14000], ['Kalkofen', kalkofenModel, 4.5, 8000], ['Mörtelmischer', moertelmischerModel, 4, 8000],
     ['Walkmühle', walkmuehleModel, 5, 9500], ['Färberei', faerbereiModel, 5, 9500], ['Färbergarten', faerbergartenModel, 7, 14000],
+    ['Papiermühle', papiermuehleModel, 5.5, 9500], ['Druckerei', druckereiModel, 5, 9500], ['Tintenküche', tintenkuecheModel, 3.5, 8000],
   ] as const)('%s: passt auf den Platz, von weitem leicht und gleich groß, ohne kaputte Punkte', (_name, make, size, limit) => {
     const k = kit(), near = make(k), far = make(k, true);
     expect(triangles(far)).toBeLessThan(limit);
