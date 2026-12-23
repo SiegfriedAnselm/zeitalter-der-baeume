@@ -12,6 +12,17 @@ export interface ChangelogEntry {
 
 export const changelog: ChangelogEntry[] = [
   {
+    version: '0.14.53',
+    date: '23.12.2026',
+    title: 'Die große Pyramide',
+    points: [
+      'Neu gebaut ist das Wunder der Eisenzeit: eine weiße Pyramide mit goldener Spitze, die man von weitem sieht.',
+      'Davor steht ein bunter Tempel mit Obelisken und Säulenhof, daneben liegen ein Sphinx, drei kleine Pyramiden und Kornspeicher.',
+      'Auf dem heiligen See setzt die Sonnenbarke ihr Segel und fährt eine Runde. Ein Schöpfwerk hebt Wasser aus dem See und gießt die Palmen.',
+      'Du siehst sie ab der Eisenzeit, wenn in den Einstellungen „Gebäude auf der Karte“ auf „Neu (Probe)“ steht. Dein Spielstand bleibt erhalten.',
+    ],
+  },
+  {
     version: '0.14.52',
     date: '23.12.2026',
     title: 'Marmor, Räder und Straßen',
