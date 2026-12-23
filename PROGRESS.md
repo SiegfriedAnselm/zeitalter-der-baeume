@@ -2187,3 +2187,12 @@ Bisher von Gemini gebaut (Claude hat geprüft), wird ersetzt; Vergleichsbilder `
 5. Heben und fallen die Stempel im Wegebau, und kippt die blaue Mulde den Schotter auf den Haufen?
 6. Läuft das Wasser überall wieder ab?
 7. Ruckelt es, wenn du nah an eines der Gebäude heranzoomst?
+
+- **Pyramide, Eisenzeit ✅ (0.14.53, Gruppe 4.9):** `r_pyramid` (`pyramide.ts`, gemeinsame Teile Ägyptens in `aegypten.ts`). Vom Spieler freigegeben (23.12.). Nah rund 180k, fern rund 10k Dreiecke, Platz von 14 auf 19,5 m vergrößert, drei Arbeitsplätze vorgemerkt. Damit sind die Grundgebäude der Eisenzeit komplett. Offen: Menschen erst mit Phase 6.9; auf einem echten Handy nicht gemessen; Sim nicht gelaufen, weil nur die Karte geändert wurde.
+
+### Bitte auf dem Handy testen (Pyramide, ab der Eisenzeit sichtbar)
+1. „Neu (Probe)“: Ist die Pyramide von weitem gleich als Wunder zu erkennen?
+2. Setzt die Barke ihr Segel, fährt eine Runde und legt wieder an?
+3. Hebt das Schöpfwerk Wasser aus dem See, und läuft es durch die Rinne zu den Palmen?
+4. Leuchten nachts die Feuer vor dem Tempel?
+5. Ruckelt es, wenn du nah heranzoomst?

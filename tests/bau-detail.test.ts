@@ -94,6 +94,7 @@ import { marmorlagerModel } from '../src/map3d/bau/marmorlager';
 import { steinschleifereiModel } from '../src/map3d/bau/steinschleiferei';
 import { wagnereiModel } from '../src/map3d/bau/wagnerei';
 import { wegebauModel } from '../src/map3d/bau/wegebau';
+import { pyramideModel } from '../src/map3d/bau/pyramide';
 import { muehleModel } from '../src/map3d/bau/muehle';
 import { wasserradModel } from '../src/map3d/bau/wasserrad';
 import { schreinModel } from '../src/map3d/bau/schrein';
@@ -162,6 +163,7 @@ describe('Gebäude mit zwei Detailstufen (?bau=1)', () => {
     ['Wasserrad', wasserradModel, 9.5, 5000], ['Goldwäsche', goldwaescheModel, 6, 9000], ['Mühle', muehleModel, 6, 9000],
     ['Bäckerei', baeckereiModel, 4.5, 8000], ['Räucherei', raeuchereiModel, 4, 8000], ['Siederei', siedereiModel, 4.5, 8000],
     ['Marmorlager', marmorlagerModel, 5, 9000], ['Steinschleiferei', steinschleifereiModel, 4, 8000], ['Wagnerei', wagnereiModel, 4.5, 8000], ['Wegebau', wegebauModel, 4, 8000],
+    ['Pyramide', pyramideModel, 19.5, 14000],
   ] as const)('%s: passt auf den Platz, von weitem leicht und gleich groß, ohne kaputte Punkte', (_name, make, size, limit) => {
     const k = kit(), near = make(k), far = make(k, true);
     expect(triangles(far)).toBeLessThan(limit);

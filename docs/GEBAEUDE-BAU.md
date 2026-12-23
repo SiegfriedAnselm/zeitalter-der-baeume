@@ -135,6 +135,7 @@ Plätze, Größen und `free` in `src/data/map.ts` bleiben (Ausnahme: Pferch 7 �
 | 4 | Steinschleiferei | `s_polisher` | `steinschleiferei.ts` | ✅ 0.14.52 |
 | 4 | Wagnerei | `s_cartwright` | `wagnerei.ts` | ✅ 0.14.52 |
 | 4 | Wegebau | `s_roads` | `wegebau.ts` | ✅ 0.14.52 |
+| 4 | Pyramide | `r_pyramid` | `pyramide.ts` | ✅ 0.14.53 |
 | 4 | Tempel | `k_temple` | `tempel.ts` | ✅ 0.14.21 |
 | 5 | Windmühle | `s_windmill` | `windmuehle.ts` | ✅ 0.14.15 |
 | 6 | Sternwarte | `k_observatory` | `sternwarte.ts` | ✅ 0.14.16 |
@@ -260,7 +261,7 @@ Leitlinien (Feinheiten entscheidet Claude je Epoche):
 | 4.6 Am Wasser ✅ | Wasserrad `f_wheel1`–`f_wheel4` (ein Modell), Goldwäsche `r_goldpan`, Mühle `s_mill` |
 | 4.7 Nahrung ✅ | Bäckerei `s_bakery`, Räucherei `s_smokehouse`, Siederei `s_potash` |
 | 4.8 Stein und Wege ✅ | Marmorlager `s_marblestore`, Steinschleiferei `s_polisher`, Wagnerei `s_cartwright`, Wegebau `s_roads` |
-| 4.9 Einzeln | Pyramide `r_pyramid` |
+| 4.9 Einzeln ✅ | Pyramide `r_pyramid` |
 
 **Stand 4.1:** Alle vier sind fertig und vom Spieler freigegeben (22.12., 0.14.45; `schrein.ts`, `priesterhaus.ts`, `pilgerweg.ts`, `saeulenhof.ts`). Was sich bewegt: Am Schrein füllt ein Löwenkopf eine Bronzeschale, die kippt und sich ins Becken leert; das Wasser läuft durch eine Rinne in den Gully. Am Priesterhaus öffnet das Altarfeuer die Tempeltüren (Heron von Alexandria: Wasser aus der Kugel in den Eimer, Eimer sinkt, Türen gehen auf und wieder zu). Am Pilgerweg schlägt die Kettenpeitsche von Dodona im Wind gegen den Bronzekessel, in der Eiche wehen Weihebänder. Am Hauptgebäude laufen zwei Löwenbrunnen, Blätter fallen aus der Krone, Tauben kreisen. Gemeinsame Teile: `antike.ts` (aus `tempel.ts` herausgezogen: Marmor, Säulen, Gebälk, Dach, Figuren, Bäume) und `antikhof.ts` (Rahmen, Feuer, Mauern mit Öffnungen, Pflaster, Löwenkopf, Becken, Rinne, `crown` = Gebälk und Dach in jeder Größe). Für große Anlagen mit vielen Säulen `b.lean = true` setzen (weniger Flächen je Bauteil).
 
@@ -277,6 +278,8 @@ Leitlinien (Feinheiten entscheidet Claude je Epoche):
 **Stand 4.7:** Alle drei sind fertig und vom Spieler freigegeben (23.12., 0.14.51; `baeckerei.ts`, `raeucherei.ts`, `siederei.ts`). Bäckerei = ockergelbes Haus mit runden Steinröhren (Grabmal des Bäckers Eurysaces) und Ziegelofen mit Tonnengewölbe; ein liegendes Wasserrad rührt den Knettrog, vier Teiglinge rollen aufs Blech, fahren in den Ofen und rutschen als braune Brote in den Korb. Räucherei = hoher Rauchfang auf Steinpfeilern über offenem Feuer; Schinken, Speck und Würste rutschen aus der Salzkammer auf den Hängebalken, ein Gegengewicht zieht sie in den Rauch, braun geräuchert rutschen sie in die Vorratskammer, je Gang rollt ein Scheit nach. Siederei = Terrasse mit drei Aschebottichen; Wasser läuft hindurch, die Lauge rinnt in die eiserne Pfanne, kocht zu weißer Pottasche ein, die Winde kippt die Pfanne in den Kasten. Erste Gruppe mit Arbeitsplätzen (`arbeit.ts`, je drei, Test `tests/arbeit.test.ts`).
 
 **Stand 4.8:** Alle vier sind fertig und vom Spieler freigegeben (23.12., 0.14.52; `marmorlager.ts`, `steinschleiferei.ts`, `wagnerei.ts`, `wegebau.ts`). Marmorlager = Halbrund aus Stufen mit fünf Fächern bunten Marmors, der Füllstand steht in den Fächern; eine große Steinwaage hebt Block um Block vom linken Torhaus ins rechte. Steinschleiferei = Säulenschleifbank (Theodoros von Samos): Eine raue Säule rollt aus der Halle, das Wasserrad dreht sie, der Sandsteinschuh fährt darüber, glatter bunter Marmor rollt unten zurück, jede Runde eine andere Sorte. Wagnerei = Fachwerkhaus; der Eisenreifen glüht auf dem Feuerring, der Kran legt ihn auf das Rad, der Rost taucht ins Becken, das fertige Rad rollt in den Schuppen. Wegebau = Pochwerk am Wasserrad macht aus Schlacke Schotter, die Kippmulde leert ihn auf den Haufen; davor ein Stück Römerstraße mit offenen Schichten, Meilenstein und Groma. Arbeitsplätze sind eingetragen.
+
+**Stand 4.9:** Die Pyramide ist fertig und vom Spieler freigegeben (23.12., 0.14.53; `pyramide.ts`, gemeinsame Teile Ägyptens in `aegypten.ts`: Verkleidung aus einzelnen Steinen, Hohlkehle, Papyrussäule, Bildzeichen, Falke, Obelisk, Sphinx, Dattelpalme, Barke). Weiße Kalkstein-Pyramide auf rotem Granitsockel mit Goldspitze, 14,8 m hoch, davor Tempel mit Pylon, Obelisken und Säulenhof, links Sphinx und heiliger See, rechts drei Königinnenpyramiden und Kornspeicher. Die Sonnenbarke setzt Segel, fährt eine Runde und legt wieder an; das Schöpfwerk hebt Wasser aus dem See, es läuft durch die Rinne zu den Palmen und versickert. Der See hat Zulauf und Überlauf. Der Platz wurde von 14 auf 19,5 m Radius vergrößert, Nachbarn bleiben frei. Arbeitsplätze sind eingetragen.
 
 ### Epoche 5 – Mittelalter
 | Gruppe | Gebäude |

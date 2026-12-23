@@ -43,6 +43,7 @@ export type BauBuildingId =
   | 'steinschleiferei'
   | 'wagnerei'
   | 'wegebau'
+  | 'pyramide'
   | 'wasserrad'
   | 'goldwaesche'
   | 'muehle'

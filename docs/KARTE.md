@@ -103,7 +103,7 @@ Alte Turmtypen vor Phase 8 (Migration v29 → v30 auf Kern 1–8): tw_wood, tw_b
 | r_marble | Marmorbruch | Ring | 25.8° | 178.5 m | 10 m | 4 | marblequarry | Platzhalter |
 | r_sand | Sandgrube | Ring | 32.9° | 178.5 m | 8 m | 5 | sandpit | Platzhalter |
 | r_gravel | Steinbrecher | Ring | 38.9° | 178.5 m | 7 m | 7 | *geplant:* gravelcrusher | Platzhalter |
-| r_pyramid | Pyramide | Ring | 9.6° | 211.8 m | 14 m | 4 | w_pyramid | Platzhalter |
+| r_pyramid | Pyramide | Ring | 9.6° | 211.8 m | 19.5 m | 4 | w_pyramid | Platzhalter |
 | r_cement | Zementwerk | Ring | 17.6° | 211.8 m | 9 m | 7 | *geplant:* cementworks | Platzhalter |
 | r_concrete | Mischanlage | Ring | 23.4° | 211.8 m | 6 m | 7 | *geplant:* mixingplant | Platzhalter |
 | r_datacenter | Rechenzentrum | Ring | 29° | 211.8 m | 8 m | 9 | *geplant:* datacenter | Platzhalter |

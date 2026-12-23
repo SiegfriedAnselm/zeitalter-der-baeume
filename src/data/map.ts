@@ -226,7 +226,7 @@ export const mapSlots: MapSlotDef[] = [
   { id: 'r_marble', ring: 'ring', sector: 'stein', angle: 25.8, radius: 178.5, size: 10, name: 'Marmorbruch', node: 'marblequarry', age: 4 },
   { id: 'r_sand', ring: 'ring', sector: 'stein', angle: 32.9, radius: 178.5, size: 8, name: 'Sandgrube', node: 'sandpit', age: 5 },
   { id: 'r_gravel', ring: 'ring', sector: 'stein', angle: 38.9, radius: 178.5, size: 7, name: 'Steinbrecher', planned: 'gravelcrusher', age: 7 },
-  { id: 'r_pyramid', ring: 'ring', sector: 'stein', angle: 9.6, radius: 211.8, size: 14, name: 'Pyramide', node: 'w_pyramid', age: 4 },
+  { id: 'r_pyramid', ring: 'ring', sector: 'stein', angle: 9.6, radius: 211.8, size: 19.5, name: 'Pyramide', node: 'w_pyramid', age: 4 },
   { id: 'r_cement', ring: 'ring', sector: 'stein', angle: 17.6, radius: 211.8, size: 9, name: 'Zementwerk', planned: 'cementworks', age: 7 },
   { id: 'r_concrete', ring: 'ring', sector: 'stein', angle: 23.4, radius: 211.8, size: 6, name: 'Mischanlage', planned: 'mixingplant', age: 7 },
   { id: 'r_datacenter', ring: 'ring', sector: 'stein', angle: 29, radius: 211.8, size: 8, name: 'Rechenzentrum', planned: 'datacenter', age: 9 },
