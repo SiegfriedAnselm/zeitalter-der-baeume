@@ -1,13 +1,18 @@
 // Epoche 4 (Eisenzeit, Antike): Tabelle der Gebäude im Code. Gemeinsame Teile stehen in `antike.ts` (Marmor, Säulen, Gebälk, Ziegeldach,
 // Figuren, Bäume), der Rahmen mit Feuern, Wasser, Mauern und Dachkrone in `antikhof.ts`,
 // runde Bauteile, Schrift, Masken, Pferde und Schriftrollen in `kultur.ts`,
-// alles rund ums Schmieden (glühendes Metall, Funken, Dampf, Amboss, Schwerter, Schilde, Werkzeug) in `esse.ts`.
+// alles rund ums Schmieden (glühendes Metall, Funken, Dampf, Amboss, Schwerter, Schilde, Werkzeug) in `esse.ts`,
+// Berge, gemauerte Stollenportale und Loren in `bergwerk.ts`.
 // Hauptgebäude Stufe 4 = `saeulenhof.ts` (über `buildHalle`), sein Baum = `ahnenbaum.ts`; der Tempel steht noch in `buildings.ts`.
 import { buildBildhauer } from './bildhauer';
 import type { BauProbeSpec } from './buildings';
+import { buildBleimine } from './bleimine';
+import { buildEisenmine } from './eisenmine';
 import { buildFestplatz } from './festplatz';
+import { buildGoldmine } from './goldmine';
 import { buildKriegsschmiede } from './kriegsschmiede';
 import { buildLyzeum } from './lyzeum';
+import { buildMarmorbruch } from './marmorbruch';
 import { buildPilgerweg } from './pilgerweg';
 import { buildPriesterhaus } from './priesterhaus';
 import { buildSchmiede } from './schmiede';
@@ -32,4 +37,8 @@ export const E4_BAU_SPECS: Record<string, BauProbeSpec> = {
   s_weaponsmith: { id: 'waffenschmiede', slotId: 's_weaponsmith', age: 4, build: buildWaffenschmiede, earthYard: true },
   s_toolsmith: { id: 'zeugschmiede', slotId: 's_toolsmith', age: 4, build: buildZeugschmiede, earthYard: true },
   k_workshop: { id: 'werkstatt', slotId: 'k_workshop', age: 4, build: buildWerkstatt, earthYard: true },
+  r_iron: { id: 'eisenmine', slotId: 'r_iron', age: 4, build: buildEisenmine, earthYard: true },
+  r_lead: { id: 'bleimine', slotId: 'r_lead', age: 4, build: buildBleimine, earthYard: true },
+  r_goldmine: { id: 'goldmine', slotId: 'r_goldmine', age: 4, build: buildGoldmine, earthYard: true },
+  r_marble: { id: 'marmorbruch', slotId: 'r_marble', age: 4, build: buildMarmorbruch, earthYard: true },
 };

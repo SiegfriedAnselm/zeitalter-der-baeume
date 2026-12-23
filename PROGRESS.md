@@ -2132,3 +2132,14 @@ Bisher von Gemini gebaut (Claude hat geprüft), wird ersetzt; Vergleichsbilder `
 5. Bekommt in der Zeugschmiede das Sägeblatt bei jedem Schlag einen Zahn?
 6. Trifft das Katapult der Werkstatt die Zielwand, und rollt die Kugel zurück in den Löffel?
 7. Ruckelt es, wenn du nah an eines der Gebäude heranzoomst?
+
+- **Minen und Marmorbruch der Eisenzeit ✅ (0.14.48, Gruppe 4.4):** `r_iron` (`eisenmine.ts`), `r_lead` (`bleimine.ts`), `r_goldmine` (`goldmine.ts`), `r_marble` (`marmorbruch.ts`), alle in `src/map3d/bau/`. Vom Spieler freigegeben (23.12.). Gemeinsame Teile in `bergwerk.ts`. Nah 90k bis 168k, fern 8k bis 12k Dreiecke. Offen: Menschen erst mit Phase 6.9; auf einem echten Handy nicht gemessen; Sim nicht gelaufen, weil nur die Karte geändert wurde.
+
+### Bitte auf dem Handy testen (Minen und Marmorbruch, ab der Eisenzeit sichtbar)
+1. „Neu (Probe)“: Sind die vier Minen in der Stadtansicht auf den ersten Blick zu unterscheiden, auch von Kupfer- und Zinnmine?
+2. Zieht in der Eisenmine die volle Lore die leere hoch, und kippt sie das Erz auf die Halde?
+3. Hebt an der Bleimine die Schraube das Wasser, und läuft es über den Waschplatz in den Gully?
+4. Schießt in der Goldmine die Flut aus der Höhle, nachdem oben das Schütz aufgeht?
+5. Hebt im Marmorbruch der Kran den Block aus der Grube, und rollt der Block in die Halle?
+6. Sieht man in Schacht und Grube wirklich in die Tiefe?
+7. Ruckelt es, wenn du nah an eine der Minen heranzoomst?

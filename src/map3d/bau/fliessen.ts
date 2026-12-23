@@ -203,3 +203,37 @@ export function track(t: number, keys: Array<[number, number]>): number {
 }
 /** Zeit innerhalb eines Durchgangs von `T` Sekunden. */
 export const cycle = (t: number, T: number, offset = 0) => (((t + offset) % T) + T) % T;
+
+// ── Schüttung auf Zeit ──────────────────────────────
+
+export interface PourOptions { n: number; size: number; tones: number[]; /** Sekunden je Brocken vom Anfang bis zum Ende des Wegs. */ time: number; /** So lange kommen Brocken nach. */ during: number; width: number; seed: number; /** Sekunden seit Beginn der Schüttung, negativ = Ruhe. */ age: (t: number) => number; /** Wie stark die Brocken schneller werden (1 = gleichmäßig). */ ease?: number }
+/** Brocken, die nur in einem Abschnitt des Ablaufs fallen (Wagen beladen, Wagen kippt, Flutwelle); wie `slide`, aber mit Anfang und Ende. */
+export function pour(g: THREE.Object3D, anims: Anim[], path: V[], o: PourOptions) {
+  const m = new THREE.InstancedMesh(new THREE.DodecahedronGeometry(1, 0), new THREE.MeshStandardMaterial({ roughness: 0.8, metalness: 0.1, flatShading: true }), o.n);
+  for (let i = 0; i < o.n; i++) m.setColorAt(i, shade(o.tones[i % o.tones.length], o.seed + i, 0.14));
+  m.castShadow = true; m.frustumCulled = false;
+  live(m); g.add(m);
+  const len = [0];
+  for (let i = 1; i < path.length; i++) len.push(len[i - 1] + path[i].distanceTo(path[i - 1]));
+  const L = len[len.length - 1], q = new THREE.Object3D(), side = v3(0, 0, 0), up = v3(0, 1, 0);
+  const step = (t: number) => {
+    const age = o.age(t);
+    m.visible = age >= 0 && age < o.during + o.time;
+    if (!m.visible) return;
+    for (let i = 0; i < o.n; i++) {
+      const s = o.seed + i * 7, k = (age - ((i + hash01(s) * 0.8) / o.n) * o.during) / o.time;
+      if (k <= 0 || k >= 1) { q.scale.setScalar(0.0001); q.updateMatrix(); m.setMatrixAt(i, q.matrix); continue; }
+      const d = Math.pow(k, o.ease ?? 1.5) * L, j = clamp(len.findIndex((e) => e >= d), 1, len.length - 1), f = (d - len[j - 1]) / Math.max(1e-6, len[j] - len[j - 1]), r = o.size * (0.65 + hash01(s + 1) * 0.6);
+      side.copy(up).cross(path[j].clone().sub(path[j - 1]).setY(0));
+      if (side.lengthSq() < 1e-6) side.set(1, 0, 0);
+      side.normalize();
+      q.position.copy(path[j - 1]).lerp(path[j], f).addScaledVector(side, (hash01(s + 2) - 0.5) * (o.width - r * 2));
+      q.position.y += r * 0.6 + r * 0.4 * Math.abs(Math.sin(d * 7 + s));
+      q.rotation.set(d * (2.2 + hash01(s + 3) * 2.5), s, d * 1.3);
+      q.scale.set(r * 1.2, r * 0.85, r).multiplyScalar(clamp(k * 14, 0, 1) * clamp((1 - k) * 12, 0.001, 1));
+      q.updateMatrix(); m.setMatrixAt(i, q.matrix);
+    }
+    m.instanceMatrix.needsUpdate = true;
+  };
+  step(0); anims.push(step);
+}
