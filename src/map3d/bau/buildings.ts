@@ -57,6 +57,7 @@ export type BauBuildingId =
   | 'walkmuehle' | 'faerberei' | 'faerbergarten'
   | 'papiermuehle' | 'druckerei' | 'tintenkueche'
   | 'glashuette' | 'schleiferei' | 'pumpwerk'
+  | 'kohlemine' | 'schwefelgrube' | 'hochofen'
   | 'steinschleiferei'
   | 'wagnerei'
   | 'wegebau'
