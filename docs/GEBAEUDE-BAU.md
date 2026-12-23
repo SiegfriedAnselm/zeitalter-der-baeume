@@ -155,6 +155,7 @@ Plätze, Größen und `free` in `src/data/map.ts` bleiben (Ausnahme: Pferch 7 �
 | 5 | Pechsiederei | `s_pitch` | `pechsiederei.ts` | ✅ 0.14.59 |
 | 4 | Tempel | `k_temple` | `tempel.ts` | ✅ 0.14.21 |
 | 5 | Windmühle | `s_windmill` | `windmuehle.ts` | ✅ 0.14.15 |
+| 6 | Hauptgebäude Stufe 6 | `k_hall` | `palazzo.ts` | ✅ 0.14.60 |
 | 6 | Sternwarte | `k_observatory` | `sternwarte.ts` | ✅ 0.14.16 |
 | 7 | Lokwerk | `r_locoworks` | `lokwerk.ts` | ✅ 0.14.17 |
 | 8 | Kraftwerk | `r_powerplant` | `kraftwerk.ts` | ✅ 0.14.24 |
@@ -201,7 +202,7 @@ Vorschlag für Höhe und Einbau (Feinheiten entscheidet Claude je Stufe, der Spi
 | 3 Bronzezeit ✅ | 19 m | Innenhof, Bronzeringe am Stamm |
 | 4 Eisenzeit ✅ | 24 m | Säulenhof um den Stamm, purpurner Farbring, fünf Metallringe |
 | 5 Mittelalter ✅ | 30 m | Burghof, Wendeltreppe zur Plattform mit Baumhaus und Aufzug, grüner Farbring |
-| 6 Renaissance | 36 m | Arkadenhof, Laternen in den Ästen |
+| 6 Renaissance ✅ | 36 m | Arkadenhof, Laternen in den Ästen, Pavillon auf der Plattform, sonnengelber Farbring |
 | 7 Industrialisierung | 43 m | Glas und Eisen um den Stamm, Hebebühne |
 | 8 Moderne | 50 m | Hochhaus und Baum ineinander gebaut |
 | 9 Zukunft | 60 m | Plattformen und Licht in der Krone |
@@ -210,7 +211,7 @@ Vorschlag für Höhe und Einbau (Feinheiten entscheidet Claude je Stufe, der Spi
 - Die Krone darf über den 12-m-Platz hinausragen, aber erst oberhalb der Nachbardächer; Stamm und Wurzeln bleiben auf dem Platz.
 - Große Kronen dürfen die Sicht von oben nicht verdecken: nach oben offen in Etagen, beim Heranzoomen durchsichtig werden lassen.
 - Der Baum steht in `ahnenbaum.ts`: `ancestorTree(t, stufe)`, je Stufe eine Zeile in der Tabelle `STAGES`. Neue Hauptgebäude rufen ihn auf und bauen keinen eigenen.
-- Bis Stufe 6 neu gebaut ist, zeigt Geminis altes Modell keinen Baum.
+- Die Stufen 7 bis 10 zeigen bis zu ihrem Neubau Stufe 6. Treppe und Plattform am Stamm: `baumwerk.ts` (ab Stufe 5).
 
 ### Feld und Pferch wachsen mit jeder Epoche (Spieler, 22.12.)
 **Verbindlich:** Das Feld wird in jeder Epoche sichtbar größer („immer größer und größer“) und darf dafür bis an den Rand der Karte gehen. Der Pferch wächst genauso mit. Heute wächst ein Gebäude auf der Karte nur mit dem Level (Level 1 = 80 %, ab Level 5 = 100 % seines Platzes), nicht mit der Epoche.
@@ -328,12 +329,14 @@ Leitlinien (Feinheiten entscheidet Claude je Epoche):
 ### Epoche 6 – Renaissance
 | Gruppe | Gebäude |
 |---|---|
-| 6.1 Einzeln | Hauptgebäude Stufe 6 (Gemini) |
+| 6.1 Einzeln ✅ | Hauptgebäude Stufe 6 (`k_hall`) |
 | 6.2 Einzeln | Dom `r_dome` (Gemini) |
 | 6.3 Druck | Papiermühle `s_papermill`, Druckerei `s_printer`, Tintenküche `s_ink` |
 | 6.4 Glas und Technik | Glashütte `s_glass`, Schleiferei `s_lens`, Pumpwerk `s_pumpworks` |
 | 6.5 Kohle und Eisen | Kohlemine `r_coal`, Schwefelgrube `r_sulfur`, Hochofen `s_blastfurnace` |
 | 6.6 Pulver | Salpetersiederei `s_saltpeter`, Pulvermühle `s_powdermill`, Pulvermagazin `s_magazine`, Kanonengießerei `s_cannonfoundry`, Büchsenmacherei `s_gunsmith` |
+
+**Stand 6.1:** Das Hauptgebäude Stufe 6 ist fertig und vom Spieler freigegeben (23.12., 0.14.60; `palazzo.ts`): die Burg, umgebaut zum Palazzo. Bruchsteinsockel, Tortürme, Bergfried und Hofmauer stehen noch, darüber Backstein, Kreuzfenster, Pilaster, Sternenfries, Kupferkuppeln, Arkadenhof mit Terrassen. Der Bergfried ist Uhrturm mit laufender Uhr und Glocke. Zwei Körbe an einem Seil fahren gegengleich zur Plattform (Vorbild: Brunelleschis Hebezeuge). Gemeinsame Teile der Epoche stehen in `renaissance.ts` (auch die der Sternwarte), sie geben für 6.2 bis 6.6 den Ton an.
 
 (Die Gruppennummern gelten nur in dieser Datei und sind keine Plan-Phasen.)
 
