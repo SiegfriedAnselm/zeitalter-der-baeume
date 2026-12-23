@@ -34,6 +34,12 @@ Maßstab ist die **Windmühle** (`src/map3d/bau/windmuehle.ts`): „super cool�
   - Das Gebäude selbst bleibt hell. Steine rund und unregelmäßig, keine Würfel. Ring- und große Plätze füllen ihre Fläche.
 - **Einheitlich je Epoche:** gleiche Baustoffe und Bauweise wie die fertigen Gebäude derselben Epoche.
 - **Bewegung:** Flügel, Räder, Rauch, Feuer als Effekt bzw. bewegtes Teil, nie fest im Modell. Nachts warmes Licht.
+- **Arbeitsplätze vormerken (Spieler, 23.12.):** Gilt ab der nächsten Gruppe für jedes Gebäude, in dem im Spiel jemand arbeitet. Menschen kommen erst in Phase 6.9, der Platz für sie entsteht jetzt:
+  - **Ein bis drei Plätze**, der wichtigste zuerst: je Platz Ort, Blickrichtung und was der Arbeiter dort tut (z. B. weben, hämmern, Korb tragen). Sie stehen als benannte Liste `WORK` in der Datei des Gebäudes; die gemeinsame Form legt die erste Gruppe in `src/map3d/bau/arbeitsplatz.ts` an.
+  - **Freier Platz:** etwa 0,8 m Durchmesser und 2 m Höhe je Arbeitsplatz, ohne Ware, Pflanzen oder bewegte Teile. Dazu ein freier Weg vom Rand des Hofs dorthin, etwa 0,8 m breit; führt er durch eine Tür, muss sie offen und hoch genug sein.
+  - **Der Ablauf läuft weiter ohne Menschen**, der Arbeiter hilft nur mit. Arbeitet die Maschine ganz von allein (Schmiede, Münzprägung), bringt er Nachschub oder trägt Fertiges weg.
+  - **Bewegte Teile hängen nur an der Zeit `t`**, die der Ablauf übergeben bekommt, nie an einer eigenen Uhr. So kann die Karte ein Gebäude ohne Arbeiter langsamer laufen lassen (6.7).
+  - **Fertige Gebäude** bekommen ihre Liste gesammelt vor Phase 6.9; wo es eng ist, werden lose Teile verschoben.
 - **Am Wasser** (Schilfsammler, Fischer, Wasserrad, Mühlen): kein eigenes Wasser im Modell, das über Gras ragt. Die Wasserseite am echten Fluss ausrichten (`src/map3d/grund.ts`), dazu ein Foto von oben.
 - **Lager zeigen ihren Füllstand selbst** (Spieler, 22.12.): Die Ware liegt im Lager und wird mit den Stufen leer, 25, 50, 75, 100 % mehr. Voll = das volle Modell, leer = Haus, Hof und Werkzeug ohne Ware. Keine Kisten davor. In der Urzeit: `parts` (Haus) und `stock` (Ware) in `StoreSpec` aus `lager.ts`, dazu `ownStock: true` beim Gebäude. Der Fußabdruck ist bei jeder Stufe gleich (Test in `tests/bau-detail.test.ts`). Gilt für alle weiteren Lager (Metalllager, Marmorlager, Stahllager …); noch nicht neu gebaute Lager behalten bis dahin die Kisten der Karte (`fillGoods`).
 
