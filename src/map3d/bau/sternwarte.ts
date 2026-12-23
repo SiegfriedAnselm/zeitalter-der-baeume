@@ -11,105 +11,12 @@ import { live, type Anim } from '../models';
 import { DetailModel } from './detail';
 import { BauKit, hash01 } from './kit';
 import {
-  archTop, bakeTextures, BRICK_ROWS, BRICK_TILE, frame, lattice, MORTAR, OAK, OAK_DARK, OAK_LIGHT, PartBin, partMaterials, pick,
-  plankLeaf, pol, range, shade, soft, TAU, tileNoise, tuft, v3, withEdges, type Opening, type PartMaterials, type TexSet, type V,
-} from './teile';
+  angDist, arcade, ASHLAR_TONES, atOpening, ball, BLUE, boxTree, BRASS, buildClockFace, buildHand, column, CREAM, curvedBlock, GOLD, hedge, hoop, lantern, NIGHT,
+  opening, PATINA_TONES, PAVE_TONES, renMaterials, ring, rod, roundWall, SANDSTONE, SLATE_TONES, star, TILE_TONES, tone, turned, type RenMaterials,
+} from './renaissance';
+import { BRICK_TILE, frame, MORTAR, OAK, OAK_DARK, OAK_LIGHT, PartBin, pick, pol, range, shade, soft, TAU, tuft, v3, type Opening, type V } from './teile';
 
 const { lerp, clamp, smoothstep } = THREE.MathUtils;
-
-// ── Farben ──────────────────────────────────────────
-const CREAM = 0xf6ecd6;
-const BLUE = 0x4a7ecb;
-const NIGHT = 0x365ca6;
-const GOLD = 0xf2c14e;
-const BRASS = 0xd9a441;
-const SANDSTONE = 0xf2d6a0;
-const ASHLAR_TONES = [0xf0d8a8, 0xe6c896, 0xf6e4bc, 0xdcbc88, 0xeccf9c];
-const TILE_TONES = [0xd8744a, 0xcc6640, 0xe28a58, 0xc05c3a, 0xe0996c];
-const SLATE_TONES = [0x7088a8, 0x6079a0, 0x8298b4, 0x5c7090, 0x7a86a8];
-const PATINA_TONES = [0x92d0b8, 0x84c6ae, 0xa2d8c2, 0x7cbca6, 0x98ccb0];
-const PAVE_TONES = [0xe4d0a8, 0xd6be92, 0xecdcb8, 0xccb894, 0xe0c69a];
-
-// ── Texturen und Materialien ────────────────────────
-
-/** Heller Backstein: gleiche Fugen wie in `teile.ts`, aber honiggelb bis apricot. */
-function paleBrickTextures() {
-  return bakeTextures(1024, 5.5, (u, v, o) => {
-    const wob = (tileNoise(u, v, 40, 40, 3) - 0.5) * 0.10;
-    const rowF = v * BRICK_ROWS + wob;
-    const row = ((Math.floor(rowF) % BRICK_ROWS) + BRICK_ROWS) % BRICK_ROWS;
-    const header = row % 4 === 3; // jede vierte Lage Binder
-    const n = header ? 16 : 8;
-    const colF = u * n + (header ? 0.25 : (row & 1) * 0.5) + wob * 0.6;
-    const col = ((Math.floor(colF) % n) + n) % n;
-    const fx = colF - Math.floor(colF), fy = rowF - Math.floor(rowF);
-    // Abstand zur Fuge in Metern, Ecken leicht verrundet
-    const wM = BRICK_TILE / n, hM = BRICK_TILE / BRICK_ROWS;
-    const ex = Math.min(fx, 1 - fx) * wM, ey = Math.min(fy, 1 - fy) * hM;
-    const chip = (tileNoise(u, v, 90, 90, 9) - 0.5) * 0.007;
-    const edge = Math.min(ex, ey, (ex + ey) * 0.62) + chip;
-    const face = smoothstep(edge, 0.0045, 0.0125);
-    const h1 = lattice(col, row, 21), h2 = lattice(col, row, 22), h3 = lattice(col, row, 23);
-    const grain = tileNoise(u, v, 230, 230, 5) - 0.5, blot = tileNoise(u, v, 34, 34, 6) - 0.5;
-    // Ziegelton: helles Honiggelb bis Apricot, einzelne dunklere Steine
-    let r = 218, g = 150, b = 104;
-    if (h1 > 0.88) { r = 190; g = 116; b = 84; } else if (h1 > 0.64) { r = 230; g = 170; b = 120; } else if (h1 < 0.1) { r = 236; g = 190; b = 146; } else if (h1 < 0.32) { r = 206; g = 134; b = 94; }
-    const k = 1 + (h2 - 0.5) * 0.16 + grain * 0.24 + blot * 0.20;
-    r *= k; g *= k * (1 + (h3 - 0.5) * 0.07); b *= k;
-    const mk = 1 + grain * 0.22 + blot * 0.16;
-    o.r = lerp(236 * mk, r, face); o.g = lerp(218 * mk, g, face); o.b = lerp(186 * mk, b, face);
-    o.h = face * (0.72 + h3 * 0.22) + grain * 0.13 + blot * 0.10;
-    o.rough = lerp(0.98, 0.84 + grain * 0.12, face);
-  });
-}
-
-
-/** Grünspan auf Kupferblech: helle, senkrechte Laufspuren und einzelne blanke Stellen (Farbton aus den Vertex-Farben). */
-function patinaTextures() {
-  return bakeTextures(512, 1.6, (u, v, o) => {
-    const run = tileNoise(u, v, 60, 4, 61) * 0.6 + tileNoise(u, v, 130, 7, 62) * 0.4;
-    const blot = tileNoise(u, v, 9, 9, 63), fine = tileNoise(u, v, 110, 110, 64);
-    const bare = smoothstep(tileNoise(u, v, 22, 16, 65) * 0.7 + blot * 0.3, 0.76, 0.9) * 0.3;
-    const k = 0.82 + run * 0.16 + blot * 0.10 + fine * 0.06;
-    o.r = lerp(244 * k, 250 * k, bare); o.g = lerp(246 * k, 176 * k, bare); o.b = lerp(242 * k, 140 * k, bare);
-    o.h = blot * 0.5 + fine * 0.12 + run * 0.2;
-    o.rough = 0.62 + run * 0.2 - bare * 0.15;
-  });
-}
-
-/** Feiner Kalk- und Sandstein: weiche Wolken und zarte Schichtung, kaum Poren. */
-function fineStoneTextures() {
-  return bakeTextures(512, 1.8, (u, v, o) => {
-    const a = tileNoise(u, v, 6, 6, 141), b = tileNoise(u, v, 24, 30, 142), c = tileNoise(u, v, 140, 140, 143);
-    const bed = tileNoise(u + (a - 0.5) * 0.05, v, 5, 46, 144), pit = smoothstep(tileNoise(u, v, 64, 64, 145), 0.9, 0.98);
-    const k = 0.85 + a * 0.08 + b * 0.05 + c * 0.05 + bed * 0.05 - pit * 0.1;
-    o.r = 250 * k; o.g = 246 * k; o.b = 238 * k;
-    o.h = a * 0.25 + b * 0.25 + c * 0.22 + bed * 0.3 - pit * 0.5;
-    o.rough = 0.8 + c * 0.14;
-  });
-}
-
-interface ObsMaterials extends PartMaterials { patina: THREE.Material; brass: THREE.Material }
-const materialCache = new WeakMap<BauKit, ObsMaterials>();
-
-function obsMaterials(kit: BauKit): ObsMaterials {
-  const hit = materialCache.get(kit);
-  if (hit) return hit;
-  const std = (tex: TexSet | null, normal: number, o: THREE.MeshStandardMaterialParameters = {}) =>
-    new THREE.MeshStandardMaterial({
-      ...(tex ?? {}), normalScale: new THREE.Vector2(normal, normal), vertexColors: true, roughness: 1, metalness: 0, envMapIntensity: 0.7, ...o,
-    });
-  const p = partMaterials(kit);
-  const mats: ObsMaterials = {
-    wood: p.wood, stone: std(fineStoneTextures(), 0.7), soil: p.soil, mound: p.mound, plant: p.plant, iron: p.iron, glass: p.glass,
-    get cloth() { return p.cloth; },
-    brick: std(paleBrickTextures(), 0.9),
-    patina: std(patinaTextures(), 0.6, { metalness: 0.15, envMapIntensity: 0.9 }),
-    brass: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.34, metalness: 0.62, envMapIntensity: 1.1 }),
-  };
-  materialCache.set(kit, mats);
-  return mats;
-}
 
 // ── Maße ────────────────────────────────────────────
 const FLOOR = 0.5; // Fußboden der Halle, drei Stufen über dem Hof
@@ -135,96 +42,8 @@ const DRUM_OPENINGS: Opening[] = [
 
 // ── Bausteine ───────────────────────────────────────
 
-const angDist = (a: number, b: number) => Math.atan2(Math.sin(a - b), Math.cos(a - b));
-/** Rotationskörper mit harten Kanten: Jeder Profilpunkt gehört doppelt zum Gitter, die leeren Zwischenreihen entfallen. */
-function turned(b: PartBin, mat: THREE.Material, prof: Array<[number, number]>, seg: number, tint: (a: number, k: number) => THREE.Color) {
-  const pts = prof.flatMap((p) => [p, p]), len = [0];
-  for (let i = 1; i < pts.length; i++) len.push(len[i - 1] + Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]));
-  b.grid(mat, range(0, TAU, b.far ? Math.max(4, Math.ceil(seg / 3)) : seg), pts.map((_, k) => k), (a, k) => ({
-    p: pol(a, pts[k][0], pts[k][1]), uv: [a * Math.max(pts[k][0], 0.1), len[k]], c: tint(a, k),
-  }), { closed: true, skip: (_a, k) => Math.floor(k) % 2 === 0 });
-}
-const tone = (hex: number) => new THREE.Color(hex);
-
-/** Gewölbter Quader auf einem Zylinder mit gefasten Kanten; `deep` schließt die Seiten bis zur Wand. */
-function curvedBlock(b: PartBin, mat: THREE.Material, r: number, a0: number, a1: number, y0: number, y1: number, proud: number, bevel: number, tint: THREE.Color, deep = false) {
-  if (b.far) {
-    const h = r + proud;
-    b.quad(mat, pol(a0, h, y0), pol(a1, h, y0), pol(a1, h, y1), pol(a0, h, y1), tint);
-    if (!deep) return;
-    b.quad(mat, pol(a1, h, y0), pol(a1, r, y0), pol(a1, r, y1), pol(a1, h, y1), tint);
-    b.quad(mat, pol(a0, r, y0), pol(a0, h, y0), pol(a0, h, y1), pol(a0, r, y1), tint);
-    b.quad(mat, pol(a0, h, y1), pol(a1, h, y1), pol(a1, r, y1), pol(a0, r, y1), tint);
-    return;
-  }
-  const da = bevel / r, hi = r + proud, lo = hi - bevel * 0.8, n = Math.max(1, Math.round((a1 - a0) / 0.16));
-  const seed = hash01(a0 * 31 + y0 * 17) * 3, inA = [a0 + da, a1 - da], inY = [y0 + bevel, y1 - bevel];
-  b.grid(mat, range(inA[0], inA[1], n), inY, (a, y) => ({ p: pol(a, hi, y), uv: [a * r + seed, y + seed], c: tint }));
-  const lip = [0.62, 1] as [number, number];
-  for (let i = 0; i < n; i++) {
-    const s = i / n, t = (i + 1) / n, o0 = lerp(a0, a1, s), o1 = lerp(a0, a1, t), i0 = lerp(inA[0], inA[1], s), i1 = lerp(inA[0], inA[1], t);
-    b.quad(mat, pol(o0, lo, y0), pol(o1, lo, y0), pol(i1, hi, inY[0]), pol(i0, hi, inY[0]), tint, 1, [seed, 0], lip);
-    b.quad(mat, pol(i0, hi, inY[1]), pol(i1, hi, inY[1]), pol(o1, lo, y1), pol(o0, lo, y1), tint, 1, [seed, 0]);
-    if (deep) {
-      b.quad(mat, pol(o0, r - 0.03, y0), pol(o1, r - 0.03, y0), pol(o1, lo, y0), pol(o0, lo, y0), tint, 1, [seed, 0], [0.6, 0.7]);
-      b.quad(mat, pol(o0, lo, y1), pol(o1, lo, y1), pol(o1, r - 0.03, y1), pol(o0, r - 0.03, y1), tint, 1, [seed, 0]);
-    }
-  }
-  b.quad(mat, pol(inA[1], hi, inY[0]), pol(a1, lo, y0), pol(a1, lo, y1), pol(inA[1], hi, inY[1]), tint, 1, [seed, 0], [0.85, 0.85]);
-  b.quad(mat, pol(a0, lo, y0), pol(inA[0], hi, inY[0]), pol(inA[0], hi, inY[1]), pol(a0, lo, y1), tint, 1, [seed, 0], [0.85, 0.85]);
-  if (!deep) return;
-  b.quad(mat, pol(a1, lo, y0), pol(a1, r - 0.03, y0), pol(a1, r - 0.03, y1), pol(a1, lo, y1), tint, 1, [seed, 0], [0.8, 0.8]);
-  b.quad(mat, pol(a0, r - 0.03, y0), pol(a0, lo, y0), pol(a0, lo, y1), pol(a0, r - 0.03, y1), tint, 1, [seed, 0], [0.8, 0.8]);
-}
-
-/** Zylindrische Wand mit echten Öffnungen. */
-function roundWall(b: PartBin, mat: THREE.Material, r: number, y0: number, y1: number, holes: Opening[], tile: number, tint: (a: number, y: number) => { c: THREE.Color; s: number }) {
-  if (b.far) holes = [];
-  const half = (o: Opening) => Math.asin(o.w / 2 / r), repeats = Math.max(1, Math.round((TAU * r) / tile));
-  const as = withEdges(range(-Math.PI, Math.PI, b.far ? 27 : 54), holes.flatMap((o) => (Math.abs(o.a) > 3.1 ? [] : [o.a - half(o), o.a + half(o)])));
-  const ys = withEdges(range(y0, y1, Math.max(2, Math.round((y1 - y0) / 0.4))), holes.flatMap((o) => [o.y, o.y + o.h]));
-  b.grid(mat, as, ys, (a, y) => ({ p: pol(a, r, y), uv: [((a + Math.PI) / TAU) * repeats, y / tile], ...tint(a, y) }), {
-    skip: (a, y) => holes.some((o) => Math.abs(angDist(a, o.a)) < half(o) && y > o.y && y < o.y + o.h), closed: true,
-  });
-}
-/** Setzt `fn` in die Ebene einer Öffnung; Ursprung = Mitte der Unterkante, +Z nach außen. */
-function atOpening(b: PartBin, r: number, o: Opening, fn: () => void) {
-  b.within(frame(pol(o.a, Math.sqrt(r * r - (o.w * o.w) / 4), o.y), o.a), fn);
-}
-
-/** Flache Ringscheibe in der XY-Ebene (Blick von +Z). */
-function ring(b: PartBin, mat: THREE.Material, r0: number, r1: number, z: number, seg: number, tint: (k: number) => THREE.Color) {
-  if (b.far) seg = Math.ceil(seg / 4) * 2;
-  for (let k = 0; k < seg; k++) {
-    const at = (i: number, r: number) => v3(Math.sin((i / seg) * TAU) * r, Math.cos((i / seg) * TAU) * r, z);
-    b.quad(mat, at(k, r0), at(k + 1, r0), at(k + 1, r1), at(k, r1), tint(k), 1);
-  }
-}
-/** Erhabener Stern in der XY-Ebene; jede Zacke hat zwei Flächen und fängt so das Licht. */
-function star(b: PartBin, mat: THREE.Material, R: number, points: number, tint: THREE.Color, inner = 0.42, lift = 0.25, z = 0) {
-  if (b.far) {
-    if (R < 0.12) return;
-    points = Math.min(points, 6);
-  }
-  const top = v3(0, 0, z + R * lift), n = points * 2;
-  const at = (i: number) => { const r = i % 2 ? R * inner : R, a = (i / n) * TAU; return v3(Math.sin(a) * r, Math.cos(a) * r, z); };
-  for (let i = 0; i < n; i++) {
-    const p = at(i + 1), q = at(i), nn = v3(0, 0, 0).crossVectors(q.clone().sub(p), top.clone().sub(p)).normalize();
-    for (const w of [p, q, top]) b.vertex(mat, w, nn, w.x, w.y, tint, i % 2 ? 1 : 0.86);
-  }
-}
-/** Reifen um die Y-Achse. */
-function hoop(b: PartBin, mat: THREE.Material, R: number, w: number, h: number, tint: THREE.Color, seg = 40) {
-  if (b.far && Math.max(w, h) < 0.035) return;
-  turned(b, mat, [[R - w / 2, -h / 2], [R + w / 2, -h / 2], [R + w / 2, h / 2], [R - w / 2, h / 2], [R - w / 2, -h / 2]], seg, () => tint);
-}
-function rod(b: PartBin, mat: THREE.Material, p: V, q: V, r: number, tint: THREE.Color, r1 = r) {
-  b.beam(mat, p, q, r * 2, r * 2, tint, { bevel: 0.29, w1: r1 * 2, h1: r1 * 2 });
-}
-const ball = (b: PartBin, mat: THREE.Material, c: V, r: number, tint: THREE.Color, nu = 14, nv = 8) => b.blob(mat, c, r, r, r, tint, 1, 1, 0, nu, nv);
-
 /** Runder Dielenboden (oder Decke mit `down`). */
-function plankDisc(b: PartBin, m: ObsMaterials, R: number, y: number, color: number, down = false) {
+function plankDisc(b: PartBin, m: RenMaterials, R: number, y: number, color: number, down = false) {
   const n = b.far ? 4 : Math.round((2 * R) / 0.24), half = (x: number) => Math.sqrt(Math.max(0, R * R - x * x));
   for (let i = 0; i < n; i++) {
     const x0 = lerp(-R, R, i / n), x1 = lerp(-R, R, (i + 1) / n), h0 = half(x0), h1 = half(x1), c = shade(color, i + R, 0.12), uv = [hash01(i) * 3, hash01(i + 7) * 3];
@@ -233,135 +52,10 @@ function plankDisc(b: PartBin, m: ObsMaterials, R: number, y: number, color: num
   }
 }
 
-/** Säule mit Basis, Entasis und Kapitell. */
-function column(b: PartBin, m: ObsMaterials, x: number, z: number, y: number, h: number, r: number, tint: THREE.Color) {
-  b.within(frame(v3(x, y, z)), () => {
-    b.block(m.stone, 0, 0.045, 0, r * 2.9, 0.09, r * 2.9, tint, 'y', 0.05);
-    b.lathe(m.stone, [[r * 1.36, 0.09], [r * 1.42, 0.12], [r * 1.36, 0.155], [r * 1.14, 0.165], [r * 1.12, 0.185], [r * 1.2, 0.2], [r * 1.18, 0.225], [r, 0.24], [r, 0.26], [r * 1.02, h * 0.36], [r * 0.86, h - 0.24], [r * 0.86, h - 0.23], [r * 1.0, h - 0.22], [r * 1.0, h - 0.195], [r * 0.88, h - 0.185], [r * 0.9, h - 0.13], [r * 1.25, h - 0.07]], 18, () => tint);
-    b.block(m.stone, 0, h - 0.035, 0, r * 2.75, 0.07, r * 2.75, tint, 'y', 0.05);
-    for (let i = 0; i < (b.far ? 0 : 8); i++) {
-      const a = (i / 8) * TAU;
-      b.within(frame(pol(a, r * 0.98, h - 0.13), a, 0.35), () => b.blob(m.brass, v3(0, 0, 0), r * 0.26, 0.055, r * 0.1, tone(GOLD), i, 1, 0, 6, 4));
-    }
-  });
-}
-
-/** Bogen aus Keilsteinen, abwechselnd Sandstein und Ziegel, mit Schlussstein; Ursprung = Mitte der Bogenlinie. */
-function stoneArch(b: PartBin, m: ObsMaterials, r: number, thick: number, depth: number, seed: number, plain = false, proud = 0.05) {
-  const n = Math.max(7, Math.round((Math.PI * (r + thick / 2)) / (plain ? 0.26 : 0.17)) | 1);
-  const wedge = (a0: number, a1: number, r0: number, r1: number, z1: number, c: THREE.Color) => {
-    const at = (a: number, rr: number, z: number) => v3(-Math.cos(a) * rr, Math.sin(a) * rr, z);
-    const f = [at(a0, r0, z1), at(a1, r0, z1), at(a1, r1, z1), at(a0, r1, z1)], k = [at(a0, r0, -depth), at(a1, r0, -depth), at(a1, r1, -depth), at(a0, r1, -depth)];
-    b.quad(m.stone, f[0], f[1], f[2], f[3], c, 0.8, [a0, r0]);
-    b.quad(m.stone, k[0], k[1], f[1], f[0], c, 0.8, [a0, 0], [0.6, 0.92]);
-    b.quad(m.stone, f[3], f[2], k[2], k[3], c, 0.8, [a0, 0]);
-    b.quad(m.stone, k[0], f[0], f[3], k[3], c, 0.8, [0, 0], [0.8, 0.8]);
-    b.quad(m.stone, f[1], k[1], k[2], f[2], c, 0.8, [0, 0], [0.8, 0.8]);
-  };
-  if (b.far) {
-    for (let i = 0; i < 6; i++) wedge((i / 6) * Math.PI, ((i + 1) / 6) * Math.PI, r, r + thick, proud, tone(plain ? SANDSTONE : 0xe0b48c));
-    return;
-  }
-  for (let i = 0; i < 12; i++) wedge((i / 12) * Math.PI, ((i + 1) / 12) * Math.PI, r + 0.004, r + thick - 0.01, proud - 0.022, tone(MORTAR));
-  for (let i = 0; i < n; i++) {
-    const key = i === (n - 1) / 2, g = 0.005 / r, e = key ? 0.025 : 0;
-    const c = key || plain || i % 2 === 0 ? shade(SANDSTONE, seed + i, 0.06) : shade(0xd07850, seed + i, 0.1);
-    wedge((i / n) * Math.PI + g - e, ((i + 1) / n) * Math.PI - g + e, r, r + thick + (key ? 0.06 : 0), proud + (key ? 0.05 : hash01(seed + i) * 0.006), c);
-  }
-}
-
-/** Fenster, Tür oder Portal in der Öffnung; Ursprung = Mitte der Unterkante auf der Wandfläche, +Z nach außen. */
-function opening(b: PartBin, m: ObsMaterials, o: Opening, seed: number) {
-  const r = o.w / 2, spring = o.h - r, depth = 0.32, sand = shade(SANDSTONE, seed, 0.04), white = shade(CREAM, seed, 0.02), full = tone(0xffffff);
-  const thick = o.kind === 'gate' ? 0.24 : o.w * 0.24 + 0.02;
-  b.within(frame(v3(0, spring, 0)), () => stoneArch(b, m, r, Math.max(thick, r * 0.43), b.far ? 0 : depth, seed, o.kind === 'gate'));
-  if (b.far) {
-    // Ohne Loch in der Wand: Gewände, helles Rahmenfeld und Glas bzw. Türblatt liegen flach davor
-    const field = (mat: THREE.Material, rr: number, z: number, c: THREE.Color) => {
-      b.quad(mat, v3(-rr, 0, z), v3(rr, 0, z), v3(rr, spring, z), v3(-rr, spring, z), c);
-      const at = (k: number) => v3(-Math.cos((k / 6) * Math.PI) * rr, spring + Math.sin((k / 6) * Math.PI) * rr, z);
-      for (let k = 0; k < 6; k++) for (const p of [v3(0, spring, z), at(k + 1), at(k)]) b.vertex(mat, p, v3(0, 0, 1), p.x, p.y, c);
-    };
-    for (const s of [-1, 1]) b.block(m.stone, s * (r + thick / 2), spring / 2, 0, thick, spring, 0.1, sand);
-    field(m.wood, r, 0.03, white);
-    if (o.kind === 'window') {
-      field(m.glass, r - 0.06, 0.042, full);
-      b.block(m.stone, 0, -0.05, 0.05, o.w + 0.36, 0.1, 0.2, sand, 'x');
-      b.block(m.wood, 0, o.h / 2, 0.045, 0.06, o.h - 0.05, 0.02, white);
-      b.block(m.wood, 0, spring, 0.045, o.w, 0.06, 0.02, white, 'x');
-    } else {
-      field(m.wood, r - 0.07, 0.042, tone(BLUE));
-      if (o.kind === 'gate') b.quad(m.wood, v3(-r + 0.08, 0.02, 0.05), v3(0, 0.02, 0.05), v3(0, o.h - 0.1, 0.05), v3(-r + 0.08, spring + 0.1, 0.05), tone(0x4a3a2c));
-    }
-    return;
-  }
-  // Laibung und Gewände aus wechselnd langen Sandsteinen
-  const q = Math.max(3, Math.round(spring / 0.27));
-  for (const s of [-1, 1]) {
-    const f = v3(s * r, 0, 0.03), k = v3(s * r, 0, -depth), up = v3(0, spring, 0), [p0, p1] = s < 0 ? [f, k] : [k, f];
-    b.quad(m.stone, p0, p1, p1.clone().add(up), p0.clone().add(up), sand, 1, [seed, 0], [0.75, 0.9]);
-    for (let i = 0; i < q; i++) {
-      const w = thick * (i % 2 ? 0.78 : 1.1);
-      b.block(m.stone, s * (r + w / 2 + 0.002), ((i + 0.5) / q) * spring, 0.0, w, spring / q - 0.008, 0.1, shade(SANDSTONE, seed + i * 3 + s, 0.07), 'y', 0.07);
-    }
-  }
-  if (o.kind === 'window') {
-    b.block(m.stone, 0, -0.05, -depth / 2 + 0.1, o.w + 0.36, 0.1, depth + 0.16, shade(SANDSTONE, seed, 0.05), 'x', 0.12);
-    for (const s of [-1, 1]) b.block(m.stone, s * (r + 0.06), -0.17, 0.05, 0.1, 0.16, 0.13, sand, 'y', 0.12);
-  }
-  const fz = -0.15, fw = o.kind === 'window' ? 0.05 : 0.07, segs = 12;
-  for (const s of [-1, 1]) b.block(m.wood, s * (r - fw / 2), spring / 2, fz, fw, spring, 0.1, white);
-  const rim = (k: number, rr: number) => v3(-Math.cos((k / segs) * Math.PI) * rr, spring + Math.sin((k / segs) * Math.PI) * rr, fz);
-  for (let k = 0; k < segs; k++) b.beam(m.wood, rim(k - 0.04, r - fw / 2), rim(k + 1.04, r - fw / 2), 0.1, fw, white, { up: v3(0, 0, 1).cross(rim(k + 1, 1).sub(rim(k, 1))).normalize(), ends: false, bevel: 0 });
-  if (o.kind === 'window') {
-    // Bleiverglasung: Rautengitter aus Messingruten vor dem Glas
-    const zg = fz - 0.03, n = v3(0, 0, 1), lead = tone(0xc9a765);
-    b.quad(m.glass, v3(-r, 0, zg), v3(r, 0, zg), v3(r, spring, zg), v3(-r, spring, zg), full);
-    for (let k = 0; k < segs; k++) for (const w of [v3(0, spring, zg), rim(k + 1, r).setZ(zg), rim(k, r).setZ(zg)]) b.vertex(m.glass, w, n, 0, 0, full);
-    const hw = r - fw, inside = (x: number, y: number) => y > 0.05 && Math.abs(x) < hw && (y < spring || Math.hypot(x, y - spring) < hw);
-    const step = 0.2, slope = 1.5;
-    for (const s of [-1, 1]) for (let c = -8; c * step < o.h + slope * hw; c++) {
-      let from: V | null = null, to: V | null = null;
-      for (let i = 0; i <= 60; i++) {
-        const x = lerp(-hw, hw, i / 60), y = c * step + s * slope * x;
-        if (inside(x, y)) { const w = v3(x, y, zg + 0.012); from ??= w; to = w; }
-      }
-      if (from && to && from.distanceTo(to) > 0.05) b.beam(m.brass, from, to, 0.012, 0.01, lead, { up: n, bevel: 0, ends: false });
-    }
-    b.block(m.wood, 0, o.h / 2, fz + 0.01, 0.05, o.h - 0.04, 0.09, white, 'y', 0.05);
-    b.block(m.wood, 0, spring, fz + 0.012, o.w - fw, 0.055, 0.09, white, 'x', 0.05);
-    b.block(m.wood, 0, 0.03, fz + 0.015, o.w - fw, 0.06, 0.1, white, 'x', 0.05);
-    return;
-  }
-  const inner = r - fw, gold = tone(GOLD);
-  const leaf = (x0: number, x1: number, z: number, k: number) => {
-    plankLeaf(b, m, x0, x1, inner, spring, 3, z, BLUE, seed + k);
-    b.quad(m.wood, v3(x0, 0.03, z + 0.012), v3(x1, 0.03, z + 0.012), v3(x1, archTop(x1, inner, spring), z + 0.012), v3(x0, archTop(x0, inner, spring), z + 0.012), tone(NIGHT));
-    const outer = Math.abs(x0) > Math.abs(x1) ? x0 : x1, mid = (x0 + x1) / 2, w = Math.abs(x1 - x0);
-    for (const y of [0.28, spring - 0.1]) {
-      b.beam(m.brass, v3(outer, y, z + 0.06), v3(outer - Math.sign(outer) * w * 0.8, y, z + 0.06), 0.02, 0.05, gold, { h1: 0.02, bevel: 0 });
-    }
-    // Kassetten mit goldenem Stern
-    for (const y of [spring * 0.32, spring * 0.72]) {
-      b.block(m.wood, mid, y, z + 0.055, w * 0.72, spring * 0.3, 0.025, shade(NIGHT, k + y, 0.06), 'y', 0.06);
-      b.within(frame(v3(mid, y, z + 0.069)), () => star(b, m.brass, Math.min(w * 0.27, 0.15), 8, gold, 0.4));
-    }
-  };
-  if (o.kind === 'door') {
-    leaf(-inner, 0, fz - 0.03, 1); leaf(0, inner, fz - 0.03, 2);
-    ball(b, m.brass, v3(0.05, spring * 0.52, fz + 0.05), 0.028, gold, 8, 5);
-    return;
-  }
-  // Portal: rechter Flügel zu, linker steht offen und gibt den Blick in die Halle frei
-  leaf(0, inner, fz - 0.03, 1);
-  b.within(frame(v3(-inner, 0, fz - 0.05), 1.75).multiply(frame(v3(inner, 0, 0))), () => leaf(-inner, 0, -0.02, 2));
-  ball(b, m.brass, v3(0.07, 0.95, fz + 0.05), 0.036, gold, 10, 6);
-}
-
 // ── Instrumente ─────────────────────────────────────
 
 /** Himmelsglobus im Holzgestell; `s` = Kugelradius. */
-function globe(b: PartBin, m: ObsMaterials, at: V, s: number, seed: number) {
+function globe(b: PartBin, m: RenMaterials, at: V, s: number, seed: number) {
   const gold = tone(GOLD), oak = (k: number) => shade(0x9c5f36, seed + k, 0.08), c = v3(0, s * 2.15, 0);
   b.within(frame(at, seed), () => {
     for (let i = 0; i < 4; i++) {
@@ -383,7 +77,7 @@ function globe(b: PartBin, m: ObsMaterials, at: V, s: number, seed: number) {
 }
 
 /** Armillarsphäre: Meridian, Äquator, Wendekreise und breite Ekliptik mit Tierkreis-Teilung. */
-function armillary(b: PartBin, m: ObsMaterials, c: V, R: number, seed: number) {
+function armillary(b: PartBin, m: RenMaterials, c: V, R: number, seed: number) {
   const gold = tone(GOLD), brass = tone(BRASS);
   if (b.far && R < 0.3) return;
   b.within(frame(c, seed), () => {
@@ -404,7 +98,7 @@ function armillary(b: PartBin, m: ObsMaterials, c: V, R: number, seed: number) {
 }
 
 /** Fernrohr entlang +Z, Ursprung am Drehpunkt; `L` = Länge vor dem Drehpunkt. */
-function telescope(b: PartBin, m: ObsMaterials, L: number, r: number) {
+function telescope(b: PartBin, m: RenMaterials, L: number, r: number) {
   const gold = tone(GOLD), leather = tone(0xa8402e), back = L * 0.5;
   b.within(frame(v3(0, 0, 0), 0, Math.PI / 2), () => {
     turned(b, m.wood, [[r * 0.72, -back * 0.72], [r * 0.72, 0], [r, 0.0], [r, L * 0.8]], 22, (a) => leather.clone().multiplyScalar(0.94 + 0.06 * Math.sin(a * 5)));
@@ -421,7 +115,7 @@ function telescope(b: PartBin, m: ObsMaterials, L: number, r: number) {
 
 // ── Turm ────────────────────────────────────────────
 
-function buildTower(b: PartBin, m: ObsMaterials) {
+function buildTower(b: PartBin, m: RenMaterials) {
   const sand = (s: number, k = 0.05) => shade(SANDSTONE, s, k), gold = tone(GOLD);
   // Sockel mit Wulst
   turned(b, m.stone, [[RG + 0.26, 0], [RG + 0.26, 0.3], [RG + 0.2, 0.38], [RG + 0.08, FLOOR], [RG - 0.1, FLOOR]], 54, (a) => sand(Math.floor(a * 5.1), 0.07).multiplyScalar(0.93));
@@ -552,7 +246,7 @@ function buildTower(b: PartBin, m: ObsMaterials) {
 }
 
 /** Halle hinter dem Portal: Schachbrettboden, helle Wände, Wendeltreppe, Regal und großer Himmelsglobus. */
-function buildHall(b: PartBin, m: ObsMaterials) {
+function buildHall(b: PartBin, m: RenMaterials) {
   if (b.far) return;
   const R = RG - 0.3, y0 = FLOOR + 0.012;
   for (let i = -5; i < 5; i++) for (let k = -5; k < 6; k++) {
@@ -583,7 +277,7 @@ function buildHall(b: PartBin, m: ObsMaterials) {
 }
 
 /** Portal: Freitreppe, zwei Säulen, Gebälk und Dreiecksgiebel mit goldener Sonne. */
-function buildPortal(b: PartBin, m: ObsMaterials) {
+function buildPortal(b: PartBin, m: RenMaterials) {
   const c = (s: number) => shade(SANDSTONE, s, 0.05), gold = tone(GOLD);
   const steps: Array<[number, number, number]> = [[0.0, 4.55, 3.3], [0.167, 4.2, 2.95], [0.333, 3.85, 2.6]];
   steps.forEach(([y, z1, w], j) => {
@@ -619,75 +313,7 @@ function buildPortal(b: PartBin, m: ObsMaterials) {
   for (const s of [-1, 1]) b.within(frame(pol(s * 0.475, RG + 0.04, 2.25), s * 0.475), () => lantern(b, m));
 }
 
-function lantern(b: PartBin, m: ObsMaterials) {
-  const c = tone(BRASS);
-  b.beam(m.brass, v3(0, 0.2, 0), v3(0, 0.26, 0.3), 0.03, 0.03, c);
-  b.beam(m.brass, v3(0, 0.02, 0), v3(0, 0.23, 0.22), 0.02, 0.02, c);
-  b.block(m.glass, 0, 0, 0.3, 0.12, 0.2, 0.12, tone(0xffffff));
-  for (const x of [-1, 1]) for (const z of [-1, 1]) b.block(m.brass, x * 0.065, 0, 0.3 + z * 0.065, 0.016, 0.22, 0.016, c, 'y', 0);
-  b.block(m.brass, 0, -0.115, 0.3, 0.17, 0.025, 0.17, c, 'y', 0);
-  b.within(frame(v3(0, 0.1, 0.3), Math.PI / 4), () => turned(b, m.brass, [[0.13, 0], [0.04, 0.1], [0.001, 0.15]], 4, () => c));
-}
-
 // ── Astronomische Uhr ───────────────────────────────
-
-const ROMAN = ['XII', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI'];
-
-/** Zifferblatt: Stundenring mit römischen Zahlen, Tierkreisring und Sternenhimmel in der Mitte. */
-function buildClockFace(b: PartBin, m: ObsMaterials) {
-  const gold = tone(GOLD), blue = tone(BLUE), night = tone(0x213c7c), cream = tone(0xf8eed8);
-  b.within(frame(v3(0, 0, 0), 0, Math.PI / 2), () => {
-    turned(b, m.stone, [[0.93, -0.2], [0.93, 0.05], [0.89, 0.1], [0.83, 0.1], [0.8, 0.05]], 48, () => shade(SANDSTONE, 4, 0.02));
-    b.lathe(m.brass, [[0.835, 0.07], [0.82, 0.095], [0.795, 0.09], [0.785, 0.04]], 48, () => gold);
-  });
-  ring(b, m.stone, 0.55, 0.8, 0.04, 48, () => blue);
-  ring(b, m.brass, 0.535, 0.56, 0.048, 48, () => gold);
-  ring(b, m.stone, 0.36, 0.54, 0.044, 48, (k) => (Math.floor(k / 4) % 2 ? cream : tone(0xeed9ac)));
-  ring(b, m.brass, 0.345, 0.365, 0.052, 40, () => gold);
-  ring(b, m.stone, 0.001, 0.35, 0.046, 32, () => night);
-  const stroke = (x0: number, y0: number, x1: number, y1: number, w: number) => b.beam(m.brass, v3(x0, y0, 0.05), v3(x1, y1, 0.05), w, 0.014, gold, { up: v3(0, 0, 1), bevel: 0 });
-  if (b.far) return;
-  for (let i = 0; i < 60; i++) if (i % 5) b.within(frame(v3(0, 0, 0), 0, 0, (i / 60) * TAU), () => stroke(0, 0.755, 0, 0.78, 0.008));
-  ROMAN.forEach((txt, i) => b.within(frame(v3(0, 0, 0), 0, 0, (-i / 12) * TAU), () => {
-    const wOf = (ch: string) => (ch === 'I' ? 0.036 : 0.078), total = [...txt].reduce((s, ch) => s + wOf(ch), 0);
-    let x = -total / 2;
-    for (const ch of txt) {
-      const w = wOf(ch), y0 = 0.605, y1 = 0.735, l = x + 0.012, r = x + w - 0.012;
-      if (ch === 'I') stroke(x + w / 2, y0, x + w / 2, y1, 0.016);
-      else if (ch === 'V') { stroke(x + w / 2, y0, l, y1, 0.017); stroke(x + w / 2, y0, r, y1, 0.012); } else { stroke(l, y1, r, y0, 0.017); stroke(l, y0, r, y1, 0.012); }
-      x += w;
-    }
-  }));
-  // Tierkreis: je Feld ein kleines Sternbild
-  for (let i = 0; i < 12; i++) b.within(frame(v3(0, 0, 0), 0, 0, -((i + 0.5) / 12) * TAU), () => {
-    let last: V | null = null;
-    for (let k = 0; k < 4; k++) {
-      const p = v3((k - 1.5) * 0.045, 0.45 + (hash01(i * 7 + k) - 0.5) * 0.1, 0.048);
-      b.within(frame(p), () => star(b, m.brass, 0.017 + hash01(i + k * 3) * 0.008, 5, tone(0xb87a20)));
-      if (last) b.beam(m.stone, last, p, 0.005, 0.004, tone(BLUE), { up: v3(0, 0, 1), bevel: 0 });
-      last = p;
-    }
-  });
-  for (let i = 0; i < 34; i++) {
-    const a = hash01(i * 3 + 5) * TAU, r = 0.08 + Math.sqrt(hash01(i * 3 + 6)) * 0.24;
-    b.within(frame(v3(Math.sin(a) * r, Math.cos(a) * r, 0.048)), () => star(b, m.brass, 0.008 + hash01(i) * 0.014, 5, gold));
-  }
-}
-
-/** Zeiger als eigenes, bewegtes Teil: Sonnenzeiger lang, Mondzeiger kurz. */
-function buildHand(m: ObsMaterials, moon: boolean, far: boolean): THREE.Group {
-  const b = new PartBin(far), gold = tone(0xffd460), L = moon ? 0.46 : 0.74, z = moon ? 0.075 : 0.1;
-  b.beam(m.brass, v3(0, -0.16, z), v3(0, L, z), far ? 0.05 : 0.036, 0.014, gold, { up: v3(0, 0, 1), w1: 0.012, bevel: 0.1 });
-  if (moon) {
-    // Halb goldene, halb nachtblaue Mondkugel
-    b.blob(m.brass, v3(0, 0.3, z + 0.01), 0.062, 0.062, 0.035, tone(0xf4f0e4), 1, 1, 0, 14, 7);
-    b.blob(m.stone, v3(0.024, 0.3, z + 0.018), 0.048, 0.056, 0.034, tone(NIGHT), 1, 1, 0, 12, 7);
-  } else {
-    b.within(frame(v3(0, 0.45, z + 0.006)), () => { star(b, m.brass, 0.1, 12, gold, 0.62); ball(b, m.brass, v3(0, 0, 0.012), 0.042, gold, 12, 6); });
-    ball(b, m.brass, v3(0, 0, z + 0.012), 0.05, gold, 12, 6);
-  }
-  return b.build();
-}
 
 // ── Kuppel ──────────────────────────────────────────
 
@@ -700,7 +326,7 @@ function slitPoint(x: number, th: number, off = 0): V {
   return v3(x, (DOME.h + off) * Math.cos(th), Math.sqrt(Math.max(0, r * r - x * x)));
 }
 
-function buildDome(m: ObsMaterials, far: boolean): THREE.Group {
+function buildDome(m: RenMaterials, far: boolean): THREE.Group {
   const b = new PartBin(far), gold = tone(GOLD), brass = tone(BRASS);
   const SEG = 24, ROWS = 8, ths = range(Math.PI / 2, DOME.cap, ROWS), OPEN = ths[1];
   // Fußring
@@ -790,7 +416,7 @@ function buildDome(m: ObsMaterials, far: boolean): THREE.Group {
 
 // ── Treppenturm ─────────────────────────────────────
 
-function buildStairTower(b: PartBin, m: ObsMaterials) {
+function buildStairTower(b: PartBin, m: RenMaterials) {
   const { r, top, tip } = STAIR, gold = tone(GOLD), sand = (s: number) => shade(SANDSTONE, s, 0.05);
   const corner = (k: number, rr: number, y: number) => pol(((k + 0.5) / 8) * TAU, rr, y);
   const face = (k: number) => (k / 8) * TAU, apo = Math.cos(Math.PI / 8);
@@ -881,34 +507,7 @@ function buildStairTower(b: PartBin, m: ObsMaterials) {
 
 // ── Loggia ──────────────────────────────────────────
 
-/** Bogenwand in der XY-Ebene (Außenseite +Z, Dicke `t`), zwischen den Bögen auf Säulen. */
-function arcade(b: PartBin, m: ObsMaterials, x0: number, x1: number, h: number, t: number, arches: Array<{ x: number; r: number }>, spring: number, seed: number) {
-  const c = shade(0xfbe8c0, seed, 0.02), segs: Array<[number, number, number, number]> = [];
-  let x = x0;
-  arches.forEach((o, i) => {
-    segs.push([x, o.x - o.r, i ? spring : 0, i ? spring : 0]);
-    const n = b.far ? 6 : 14;
-    for (let k = 0; k < n; k++) {
-      const u = -Math.cos((k / n) * Math.PI) * o.r, w = -Math.cos(((k + 1) / n) * Math.PI) * o.r;
-      segs.push([o.x + u, o.x + w, archTop(u, o.r, spring), archTop(w, o.r, spring)]);
-    }
-    x = o.x + o.r;
-  });
-  segs.push([x, x1, 0, 0]);
-  for (const [a, d, y0, y1] of segs) {
-    if (d - a < 1e-4) continue;
-    const foot: [number, number] = y0 === 0 ? [0.86, 1] : [1, 1];
-    b.quad(m.stone, v3(a, y0, 0), v3(d, y1, 0), v3(d, h, 0), v3(a, h, 0), c, 1.4, [a / 1.4, y0 / 1.4], foot);
-    b.quad(m.stone, v3(d, y1, -t), v3(a, y0, -t), v3(a, h, -t), v3(d, h, -t), c, 1.4, [a / 1.4, y0 / 1.4], foot);
-    b.quad(m.stone, v3(a, y0, 0), v3(a, y0, -t), v3(d, y1, -t), v3(d, y1, 0), c, 1.4, [0, 0], [0.85, 0.85]);
-    if (y0 || y1) continue;
-    b.quad(m.stone, v3(d, 0, 0), v3(d, 0, -t), v3(d, h, -t), v3(d, h, 0), c, 1.4, [0, 0], [0.9, 0.9]);
-    b.quad(m.stone, v3(a, 0, -t), v3(a, 0, 0), v3(a, h, 0), v3(a, h, -t), c, 1.4, [0, 0], [0.9, 0.9]);
-  }
-  arches.forEach((o, i) => b.within(frame(v3(o.x, spring, 0)), () => stoneArch(b, m, o.r, 0.15, t + 0.012, seed + i * 9, true, 0.03)));
-}
-
-function buildLoggia(b: PartBin, m: ObsMaterials) {
+function buildLoggia(b: PartBin, m: RenMaterials) {
   const { x0, x1, z, d, floor, eave, ridge } = LOGGIA, h = eave - floor, gold = tone(GOLD), sand = (s: number) => shade(SANDSTONE, s, 0.06), T = 0.24;
   // Sockel und Boden
   for (let i = 0; i < 6; i++) for (let k = 0; k < 5; k++) {
@@ -1008,7 +607,7 @@ function buildLoggia(b: PartBin, m: ObsMaterials) {
 // ── Hof ─────────────────────────────────────────────
 
 /** Pflasterplatte als Ringstück mit gefasten Kanten. */
-function paver(b: PartBin, m: ObsMaterials, r0: number, r1: number, a0: number, a1: number, y: number, color: number, seed: number) {
+function paver(b: PartBin, m: RenMaterials, r0: number, r1: number, a0: number, a1: number, y: number, color: number, seed: number) {
   const g = 0.012, e = 0.02, c = shade(color, seed, 0.09), uv = [hash01(seed) * 4, hash01(seed + 1) * 4], h = y - 0.035;
   const at = (a: number, r: number, i: number, yy: number) => pol(a + (i * 1) / r, r, yy);
   const o = [at(a0, r0 + g, g, h), at(a0, r1 - g, g, h), at(a1, r1 - g, -g, h), at(a1, r0 + g, -g, h)];
@@ -1018,44 +617,7 @@ function paver(b: PartBin, m: ObsMaterials, r0: number, r1: number, a0: number, 
   for (let i = 0; i < 4; i++) { const k = (i + 1) % 4; b.quad(m.stone, o[k], o[i], t[i], t[k], c, 1.1, uv, [0.55, 0.85]); }
 }
 
-/** Buchsbaum: dichter Kern mit vielen kleinen Blättern auf der Oberfläche. */
-function box(b: PartBin, m: ObsMaterials, at: (u: number, v: number) => { p: V; n: V }, count: number, seed: number, size = 0.075) {
-  if (b.far) { count = Math.round(count / 7); size *= 2; }
-  for (let i = 0; i < count; i++) {
-    const { p, n } = at(hash01(seed + i * 3), hash01(seed + i * 3 + 1)), a = hash01(seed + i * 3 + 2) * TAU;
-    const t = v3(Math.sin(a), Math.cos(a * 1.7), Math.cos(a)).cross(n).normalize(), s = v3(0, 0, 0).crossVectors(n, t), k = size * (0.7 + hash01(i + seed) * 0.6);
-    const c = shade([0x6f9e44, 0x82b04e, 0x5c8c3c, 0x94bc5a][i % 4], seed + i, 0.12), tip = p.clone().addScaledVector(t, k).addScaledVector(n, k * 0.55);
-    const l = p.clone().addScaledVector(s, k * 0.45), r = p.clone().addScaledVector(s, -k * 0.45), nn = n.clone().addScaledVector(t, 0.3).normalize();
-    b.vertex(m.plant, l, nn, 0, 0, c, 0.75); b.vertex(m.plant, r, nn, 0, 0, c, 0.75); b.vertex(m.plant, tip, nn, 0, 0, c, 1.1);
-  }
-}
-function boxTree(b: PartBin, m: ObsMaterials, x: number, z: number, y: number, seed: number) {
-  // Steinkübel und Spirale aus drei Kugeln
-  b.within(frame(v3(x, y, z)), () => {
-    turned(b, m.stone, [[0.17, 0], [0.19, 0.05], [0.16, 0.08], [0.25, 0.36], [0.29, 0.38], [0.29, 0.45], [0.24, 0.45], [0.22, 0.4]], 16, () => shade(SANDSTONE, seed, 0.04));
-    rod(b, m.wood, v3(0, 0.38, 0), v3(0, 1.4, 0), 0.028, tone(OAK_DARK));
-    for (const [cy, r] of [[0.68, 0.29], [1.13, 0.21], [1.45, 0.14]]) {
-      ball(b, m.plant, v3(0, cy, 0), r * 0.94, tone(0x4c7a34), 12, 8);
-      box(b, m, (u, v) => { const w = v * 2 - 1, q = Math.sqrt(1 - w * w), n = v3(Math.sin(u * TAU) * q, w, Math.cos(u * TAU) * q); return { p: n.clone().multiplyScalar(r * 0.95).setY(cy + w * r * 0.95), n }; }, Math.round(r * r * 4200), seed + cy * 100, 0.06);
-    }
-  });
-}
-function hedge(b: PartBin, m: ObsMaterials, a0: number, a1: number, r: number, seed: number) {
-  const w = 0.15, h = 0.38, L = (a1 - a0) * r, green = tone(0x4c7a34), n = Math.max(2, Math.round((a1 - a0) / 0.09));
-  b.grid(m.plant, range(a0, a1, n), [0, 1, 2, 3, 4, 5], (a, k) => {
-    const [dr, y] = [[w, 0], [w, h * 0.8], [w * 0.7, h], [-w * 0.7, h], [-w, h * 0.8], [-w, 0]][k];
-    return { p: pol(a, r + dr, y), uv: [0, 0], c: green, s: 0.6 + 0.4 * (y / h) };
-  });
-  for (const [a, s] of [[a0, -1], [a1, 1]]) ball(b, m.plant, pol(a - s * 0.012, r, h * 0.5), 0.2, green, 10, 6);
-  box(b, m, (u, v) => {
-    const a = lerp(a0 - 0.02, a1 + 0.02, u), k = v * 3, out = v3(Math.sin(a), 0, Math.cos(a));
-    if (k < 1) return { p: pol(a, r + w, k * h), n: out };
-    if (k < 2) return { p: pol(a, r + (k - 1.5) * 2 * w, h), n: v3(0, 1, 0) };
-    return { p: pol(a, r - w, (k - 2) * h), n: out.negate() };
-  }, Math.round(L * 260), seed);
-}
-
-function buildYard(b: PartBin, m: ObsMaterials) {
+function buildYard(b: PartBin, m: RenMaterials) {
   // Erdreich unter und um das Pflaster, Rand franst ins Gras aus
   const rim = (a: number) => 6.15 + (soft(Math.cos(a) * 3 + 10, Math.sin(a) * 3 + 10, 81) - 0.5) * 0.7;
   const soilA = tone(0xc4a679), soilB = tone(0x9c8058);
@@ -1145,7 +707,7 @@ function buildYard(b: PartBin, m: ObsMaterials) {
 
 /** Eine Fassung der Sternwarte: statischer Teil plus Kuppel (`kuppel`) und Uhrzeiger (`sonne`, `mond`). */
 export function sternwarteModel(kit: BauKit, far = false): THREE.Group {
-  const m = obsMaterials(kit), b = new PartBin(far);
+  const m = renMaterials(kit), b = new PartBin(far);
   buildYard(b, m);
   buildTower(b, m);
   buildHall(b, m);
