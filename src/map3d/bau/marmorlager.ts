@@ -232,7 +232,7 @@ export const marmorlagerModel = (kit: BauKit, far = false, fill: FillStage = 100
 /** Arbeitsplätze: an der Zange links, am Schreibpult, an der Rollenbahn rechts. */
 export const MARMORLAGER_WORK: WorkSpot[] = [
   { at: [-1.15, 2.75], face: Math.atan2(-0.8, -1.2), job: 'setzt die Zange an den Block und führt ihn beim Anheben', path: [[-0.75, 4.2], [-1.15, 2.75]] },
-  { at: [2.45, 2.42], face: Math.PI * 0.2, job: 'liest das Gewicht ab und schreibt es auf die Wachstafel', path: [[1.35, 4.1], [1.55, 2.75], [2.45, 2.42]] },
+  { at: [1.05, 3.05], face: Math.atan2(-1.05, -1.5), job: 'liest das Gewicht ab und schreibt es auf die Wachstafel', path: [[1.1, 4.2], [1.05, 3.05]] },
 ];
 
 // ── Block, Zange, Kette ─────────────────────────────

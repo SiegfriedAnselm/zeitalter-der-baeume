@@ -6,9 +6,13 @@ import { BAU_PROBE_SPECS } from '../src/map3d/bau/buildings';
 import type { BauKit } from '../src/map3d/bau/kit';
 import { raeuchereiModel } from '../src/map3d/bau/raeucherei';
 import { siedereiModel } from '../src/map3d/bau/siederei';
+import { marmorlagerModel } from '../src/map3d/bau/marmorlager';
+import { steinschleifereiModel } from '../src/map3d/bau/steinschleiferei';
+import { wagnereiModel } from '../src/map3d/bau/wagnerei';
+import { wegebauModel } from '../src/map3d/bau/wegebau';
 
 /** Nahfassung je Gebäude mit vorgemerkten Arbeitsplätzen. */
-const MODELS: Record<string, (kit: BauKit) => THREE.Object3D> = { s_bakery: baeckereiModel, s_smokehouse: raeuchereiModel, s_potash: siedereiModel };
+const MODELS: Record<string, (kit: BauKit) => THREE.Object3D> = { s_bakery: baeckereiModel, s_smokehouse: raeuchereiModel, s_potash: siedereiModel, s_marblestore: marmorlagerModel, s_polisher: steinschleifereiModel, s_cartwright: wagnereiModel, s_roads: wegebauModel };
 const LOW = 0.25, HIGH = 1.7, HALF = 0.3;
 type P = [number, number];
 

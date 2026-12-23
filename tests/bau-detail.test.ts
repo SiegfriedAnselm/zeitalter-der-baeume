@@ -90,6 +90,10 @@ import { goldwaescheModel } from '../src/map3d/bau/goldwaesche';
 import { baeckereiModel } from '../src/map3d/bau/baeckerei';
 import { raeuchereiModel } from '../src/map3d/bau/raeucherei';
 import { siedereiModel } from '../src/map3d/bau/siederei';
+import { marmorlagerModel } from '../src/map3d/bau/marmorlager';
+import { steinschleifereiModel } from '../src/map3d/bau/steinschleiferei';
+import { wagnereiModel } from '../src/map3d/bau/wagnerei';
+import { wegebauModel } from '../src/map3d/bau/wegebau';
 import { muehleModel } from '../src/map3d/bau/muehle';
 import { wasserradModel } from '../src/map3d/bau/wasserrad';
 import { schreinModel } from '../src/map3d/bau/schrein';
@@ -109,7 +113,7 @@ const triangles = (g: THREE.Object3D) => {
 describe('Gebäude mit zwei Detailstufen (?bau=1)', () => {
   it.each([
     ['Werkzeuglager', werkzeuglagerModel], ['Holzlager', holzlagerModel], ['Steinlager', steinlagerModel], ['Schilflager', schilflagerModel], ['Waffenkammer', waffenkammerModel],
-    ['Vorratsgrube', vorratsgrubeModel], ['Lagerhaus', lagerhausModel], ['Scheune', scheuneModel], ['Metalllager', metalllagerModel], ['Schatzkammer', schatzkammerModel],
+    ['Vorratsgrube', vorratsgrubeModel], ['Lagerhaus', lagerhausModel], ['Scheune', scheuneModel], ['Metalllager', metalllagerModel], ['Schatzkammer', schatzkammerModel], ['Marmorlager', marmorlagerModel],
   ] as const)('%s: Die Ware wächst mit dem Füllstand, das Haus bleibt gleich groß', (_name, make) => {
     const k = kit(), size = footprint(make(k, true, 100));
     for (const far of [true, false]) {
@@ -157,6 +161,7 @@ describe('Gebäude mit zwei Detailstufen (?bau=1)', () => {
     ['Rennofen', rennofenModel, 4, 8000], ['Bleihütte', bleihuetteModel, 5, 8000], ['Münzprägung', muenzpraegungModel, 5, 8000], ['Schatzkammer', schatzkammerModel, 5, 9000],
     ['Wasserrad', wasserradModel, 9.5, 5000], ['Goldwäsche', goldwaescheModel, 6, 9000], ['Mühle', muehleModel, 6, 9000],
     ['Bäckerei', baeckereiModel, 4.5, 8000], ['Räucherei', raeuchereiModel, 4, 8000], ['Siederei', siedereiModel, 4.5, 8000],
+    ['Marmorlager', marmorlagerModel, 5, 9000], ['Steinschleiferei', steinschleifereiModel, 4, 8000], ['Wagnerei', wagnereiModel, 4.5, 8000], ['Wegebau', wegebauModel, 4, 8000],
   ] as const)('%s: passt auf den Platz, von weitem leicht und gleich groß, ohne kaputte Punkte', (_name, make, size, limit) => {
     const k = kit(), near = make(k), far = make(k, true);
     expect(triangles(far)).toBeLessThan(limit);

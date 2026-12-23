@@ -182,7 +182,7 @@ const S: AntikYard = {
     a.b.lean = true;
     yard(t, R, rim, (x, z, c) => { c.lerp(new THREE.Color(0xb39c78), 0.45 * spot(x, z, 0.4, 1.6, 2.4)); }, 0.95);
     buildHall(a); buildBench(a); buildWater(a); buildWares(t, a);
-    dressYard(t, R, rim, 45, 80, (x, z) => (z > 2.6 && Math.abs(x - 0.6) > 0.9 && Math.hypot(x + 1.45, z - 3.1) > 0.7) || z < -3.15 || (x < -3.2 && z < 0.6) || (x > 3.45 && z > 1.5));
+    dressYard(t, R, rim, 45, 80, (x, z) => (z > 2.6 && Math.abs(x - 0.4) > 1.25 && x < 1.3 && Math.hypot(x + 1.45, z - 3.1) > 0.7) || z < -3.15 || (x < -3.2 && z < 0.6) || (x > 3.45 && z > 1.5));
   },
   moving: [
     { name: 'rad', at: WH, build: (_t, a) => { const { b, m } = a; bucketWheel(b, m, WR, WW, 14, 9995); b.within(frame(v3(0, 0, 0), 0, 0, Math.PI / 2), () => b.lathe(m.wood, [[0.001, -(CX - HL - 0.3 - WH.x)], [0.075, -(CX - HL - 0.3 - WH.x)], [0.075, WW / 2 + 0.3], [0.001, WW / 2 + 0.3]], 12, (q) => shade(OAK, Math.floor(q * 2), 0.1))); }, move: (o, t) => { o.rotation.x = t * SPIN; } },

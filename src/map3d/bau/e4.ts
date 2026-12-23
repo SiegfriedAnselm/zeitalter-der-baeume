@@ -7,6 +7,10 @@
 import { BAECKEREI_WORK, buildBaeckerei } from './baeckerei';
 import { buildRaeucherei, RAEUCHEREI_WORK } from './raeucherei';
 import { buildSiederei, SIEDEREI_WORK } from './siederei';
+import { buildMarmorlager, MARMORLAGER_WORK } from './marmorlager';
+import { buildSteinschleiferei, STEINSCHLEIFEREI_WORK } from './steinschleiferei';
+import { buildWagnerei, WAGNEREI_WORK } from './wagnerei';
+import { buildWegebau, WEGEBAU_WORK } from './wegebau';
 import { buildBildhauer } from './bildhauer';
 import type { BauProbeSpec } from './buildings';
 import { buildBleihuette } from './bleihuette';
@@ -60,6 +64,10 @@ export const E4_BAU_SPECS: Record<string, BauProbeSpec> = {
   s_bakery: { id: 'baeckerei', slotId: 's_bakery', age: 4, build: buildBaeckerei, earthYard: true, work: BAECKEREI_WORK },
   s_smokehouse: { id: 'raeucherei', slotId: 's_smokehouse', age: 4, build: buildRaeucherei, earthYard: true, work: RAEUCHEREI_WORK },
   s_potash: { id: 'siederei', slotId: 's_potash', age: 4, build: buildSiederei, earthYard: true, work: SIEDEREI_WORK },
+  s_marblestore: { id: 'marmorlager', slotId: 's_marblestore', age: 4, build: buildMarmorlager, ownStock: true, earthYard: true, work: MARMORLAGER_WORK },
+  s_polisher: { id: 'steinschleiferei', slotId: 's_polisher', age: 4, build: buildSteinschleiferei, earthYard: true, work: STEINSCHLEIFEREI_WORK },
+  s_cartwright: { id: 'wagnerei', slotId: 's_cartwright', age: 4, build: buildWagnerei, earthYard: true, work: WAGNEREI_WORK },
+  s_roads: { id: 'wegebau', slotId: 's_roads', age: 4, build: buildWegebau, earthYard: true, work: WEGEBAU_WORK },
   // ein Modell, je Platz in den Fluss gedreht; Rinne und Becken reichen bis ans Ufer der Stadtseite
   ...Object.fromEntries(['f_wheel1', 'f_wheel2', 'f_wheel3', 'f_wheel4'].map((slotId): [string, BauProbeSpec] => [slotId, { id: 'wasserrad', slotId, age: 4, build: buildWasserrad(slotId), fixedScale: true, waterReach: 7.4 }])),
 };
