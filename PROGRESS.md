@@ -2143,3 +2143,14 @@ Bisher von Gemini gebaut (Claude hat geprüft), wird ersetzt; Vergleichsbilder `
 5. Hebt im Marmorbruch der Kran den Block aus der Grube, und rollt der Block in die Halle?
 6. Sieht man in Schacht und Grube wirklich in die Tiefe?
 7. Ruckelt es, wenn du nah an eine der Minen heranzoomst?
+
+- **Verhüttung und Münzen der Eisenzeit ✅ (0.14.49, Gruppe 4.5):** `s_bloomery` (`rennofen.ts`), `s_erz_res1` (`bleihuette.ts`), `s_mint` (`muenzpraegung.ts`), `s_treasury` (`schatzkammer.ts`, zeigt den Füllstand selbst), alle in `src/map3d/bau/`. Vom Spieler freigegeben (23.12.); der Rennofen hatte zuerst ein Gesicht und wurde auf Wunsch schlicht umgebaut. Nah 50k bis 90k, fern 6k bis 8k Dreiecke. Offen: Menschen erst mit Phase 6.9; auf einem echten Handy nicht gemessen; Sim nicht gelaufen, weil nur die Karte geändert wurde.
+
+### Bitte auf dem Handy testen (Verhüttung und Münzen, ab der Eisenzeit sichtbar)
+1. „Neu (Probe)“: Sind Rennofen und Bleihütte in der Stadtansicht sofort zu unterscheiden, auch von Schmelze und Gießerei?
+2. Läuft im Rennofen die Schlacke in die Pfanne, erkaltet sie und kippt auf die Halde?
+3. Füllen sich in der Bleihütte die Formen nacheinander, und rutschen die Barren in den Kasten?
+4. Trifft in der Münzprägung der Hammer die Münze, und rollt sie in die Truhe?
+5. Siehst du durch das Dach der Schatzkammer, wie voll sie ist, und wächst der Schatz mit deinem Lager?
+6. Geht das Tor der Schatzkammer auf, wenn die Wasseruhr voll ist?
+7. Ruckelt es, wenn du nah an eines der Gebäude heranzoomst?

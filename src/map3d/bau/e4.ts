@@ -6,6 +6,7 @@
 // Hauptgebäude Stufe 4 = `saeulenhof.ts` (über `buildHalle`), sein Baum = `ahnenbaum.ts`; der Tempel steht noch in `buildings.ts`.
 import { buildBildhauer } from './bildhauer';
 import type { BauProbeSpec } from './buildings';
+import { buildBleihuette } from './bleihuette';
 import { buildBleimine } from './bleimine';
 import { buildEisenmine } from './eisenmine';
 import { buildFestplatz } from './festplatz';
@@ -13,8 +14,11 @@ import { buildGoldmine } from './goldmine';
 import { buildKriegsschmiede } from './kriegsschmiede';
 import { buildLyzeum } from './lyzeum';
 import { buildMarmorbruch } from './marmorbruch';
+import { buildMuenzpraegung } from './muenzpraegung';
 import { buildPilgerweg } from './pilgerweg';
 import { buildPriesterhaus } from './priesterhaus';
+import { buildRennofen } from './rennofen';
+import { buildSchatzkammer } from './schatzkammer';
 import { buildSchmiede } from './schmiede';
 import { buildSchrein } from './schrein';
 import { buildTheater } from './theater';
@@ -41,4 +45,8 @@ export const E4_BAU_SPECS: Record<string, BauProbeSpec> = {
   r_lead: { id: 'bleimine', slotId: 'r_lead', age: 4, build: buildBleimine, earthYard: true },
   r_goldmine: { id: 'goldmine', slotId: 'r_goldmine', age: 4, build: buildGoldmine, earthYard: true },
   r_marble: { id: 'marmorbruch', slotId: 'r_marble', age: 4, build: buildMarmorbruch, earthYard: true },
+  s_bloomery: { id: 'rennofen', slotId: 's_bloomery', age: 4, build: buildRennofen, earthYard: true },
+  s_erz_res1: { id: 'bleihuette', slotId: 's_erz_res1', age: 4, build: buildBleihuette, earthYard: true },
+  s_mint: { id: 'muenzpraegung', slotId: 's_mint', age: 4, build: buildMuenzpraegung, earthYard: true },
+  s_treasury: { id: 'schatzkammer', slotId: 's_treasury', age: 4, build: buildSchatzkammer, ownStock: true, earthYard: true },
 };

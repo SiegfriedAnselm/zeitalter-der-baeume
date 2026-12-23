@@ -114,6 +114,25 @@ export function moltenMaterial(anims: Anim[], color: number, from?: [number, num
   };
 }
 
+/** Flüssiges Blei oder Silber: glüht nicht, sondern spiegelt; zu sehen ist, was zwischen `tail` und `head` liegt (Meter ab der Quelle).
+ *  `wet` 1 = blanker, wandernder Spiegel, 0 = erstarrt und matt; die ersten `warm` Meter leuchten noch vom Ofen. */
+export function quicksilver(anims: Anim[], color: number, warm = 0): { mat: THREE.Material; set: (head: number, tail?: number, wet?: number) => void } {
+  const u = { uTime: { value: 0 }, uHead: { value: 0 }, uTail: { value: 0 }, uWet: { value: 1 }, uWarm: { value: warm } };
+  anims.push((t) => { u.uTime.value = t % 4096; });
+  return {
+    mat: material(color, u, 'fliessen-blei', 'uniform float uHead, uTail, uWet, uWarm;', `
+      float way = vFlow.y + (flowNoise(vec2(vFlow.x * 30.0, vFlow.y * 9.0)) - 0.5) * 0.06;
+      if (way > uHead || way < uTail) discard;
+      vec2 q = vec2(vFlow.x * 11.0, vFlow.y * 3.0 - uTime * 1.5);
+      float sheen = smoothstep(0.42, 0.72, 0.6 * flowNoise(q) + 0.4 * flowNoise(q * 2.4 + 9.0));
+      vec3 mirror = mix(vec3(0.5, 0.58, 0.68), vec3(1.0, 1.0, 1.0), sheen);
+      float skin = 0.86 + 0.2 * flowNoise(vFlow * 26.0);
+      diffuseColor.rgb = mix(diffuseColor.rgb * skin, mirror, uWet);
+      totalEmissiveRadiance += uWet * (0.16 * mirror + vec3(1.1, 0.36, 0.06) * (1.0 - smoothstep(0.0, uWarm + 0.001, vFlow.y)) * step(0.01, uWarm));`, { roughness: 0.32, metalness: 0.35, envMapIntensity: 1.1 }),
+    set: (head, tail = -1, wet = 1) => { u.uHead.value = head; u.uTail.value = tail; u.uWet.value = wet; },
+  };
+}
+
 // ── Formen der Flächen ──────────────────────────────
 
 function mesh(pos: number[], uv: number[], index: number[], mat: THREE.Material): THREE.Mesh {

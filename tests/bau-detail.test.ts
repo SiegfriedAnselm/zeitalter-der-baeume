@@ -82,6 +82,10 @@ import { eisenmineModel } from '../src/map3d/bau/eisenmine';
 import { bleimineModel } from '../src/map3d/bau/bleimine';
 import { goldmineModel } from '../src/map3d/bau/goldmine';
 import { marmorbruchModel } from '../src/map3d/bau/marmorbruch';
+import { rennofenModel } from '../src/map3d/bau/rennofen';
+import { bleihuetteModel } from '../src/map3d/bau/bleihuette';
+import { muenzpraegungModel } from '../src/map3d/bau/muenzpraegung';
+import { schatzkammerModel } from '../src/map3d/bau/schatzkammer';
 import { schreinModel } from '../src/map3d/bau/schrein';
 import { scheuneModel } from '../src/map3d/bau/scheune';
 import { schreiberModel } from '../src/map3d/bau/schreiber';
@@ -99,7 +103,7 @@ const triangles = (g: THREE.Object3D) => {
 describe('Gebäude mit zwei Detailstufen (?bau=1)', () => {
   it.each([
     ['Werkzeuglager', werkzeuglagerModel], ['Holzlager', holzlagerModel], ['Steinlager', steinlagerModel], ['Schilflager', schilflagerModel], ['Waffenkammer', waffenkammerModel],
-    ['Vorratsgrube', vorratsgrubeModel], ['Lagerhaus', lagerhausModel], ['Scheune', scheuneModel], ['Metalllager', metalllagerModel],
+    ['Vorratsgrube', vorratsgrubeModel], ['Lagerhaus', lagerhausModel], ['Scheune', scheuneModel], ['Metalllager', metalllagerModel], ['Schatzkammer', schatzkammerModel],
   ] as const)('%s: Die Ware wächst mit dem Füllstand, das Haus bleibt gleich groß', (_name, make) => {
     const k = kit(), size = footprint(make(k, true, 100));
     for (const far of [true, false]) {
@@ -144,6 +148,7 @@ describe('Gebäude mit zwei Detailstufen (?bau=1)', () => {
     ['Lyzeum', lyzeumModel, 7, 14000], ['Theater', theaterModel, 7.5, 14000], ['Volksbildung', volksbildungModel, 5.5, 9000], ['Festplatz', festplatzModel, 6, 9000], ['Bildhauer', bildhauerModel, 4.5, 7000],
     ['Schmiede', schmiedeModel, 4.5, 8000], ['Kriegsschmiede', kriegsschmiedeModel, 5, 8000], ['Waffenschmiede', waffenschmiedeModel, 4.5, 8000], ['Zeugschmiede', zeugschmiedeModel, 4.5, 8000], ['Werkstatt', werkstattModel, 5, 8000],
     ['Eisenmine', eisenmineModel, 9, 14000], ['Bleimine', bleimineModel, 9, 14000], ['Goldmine', goldmineModel, 9, 14000], ['Marmorbruch', marmorbruchModel, 10, 14000],
+    ['Rennofen', rennofenModel, 4, 8000], ['Bleihütte', bleihuetteModel, 5, 8000], ['Münzprägung', muenzpraegungModel, 5, 8000], ['Schatzkammer', schatzkammerModel, 5, 9000],
   ] as const)('%s: passt auf den Platz, von weitem leicht und gleich groß, ohne kaputte Punkte', (_name, make, size, limit) => {
     const k = kit(), near = make(k), far = make(k, true);
     expect(triangles(far)).toBeLessThan(limit);

@@ -114,6 +114,10 @@ Plätze, Größen und `free` in `src/data/map.ts` bleiben (Ausnahme: Pferch 7 �
 | 4 | Bleimine | `r_lead` | `bleimine.ts` | ✅ 0.14.48 |
 | 4 | Goldmine | `r_goldmine` | `goldmine.ts` | ✅ 0.14.48 |
 | 4 | Marmorbruch | `r_marble` | `marmorbruch.ts` | ✅ 0.14.48 |
+| 4 | Rennofen | `s_bloomery` | `rennofen.ts` | ✅ 0.14.49 |
+| 4 | Bleihütte | `s_erz_res1` | `bleihuette.ts` | ✅ 0.14.49 |
+| 4 | Münzprägung | `s_mint` | `muenzpraegung.ts` | ✅ 0.14.49 |
+| 4 | Schatzkammer | `s_treasury` | `schatzkammer.ts` | ✅ 0.14.49 |
 | 4 | Tempel | `k_temple` | `tempel.ts` | ✅ 0.14.21 |
 | 5 | Windmühle | `s_windmill` | `windmuehle.ts` | ✅ 0.14.15 |
 | 6 | Sternwarte | `k_observatory` | `sternwarte.ts` | ✅ 0.14.16 |
@@ -235,7 +239,7 @@ Leitlinien (Feinheiten entscheidet Claude je Epoche):
 | 4.2 Bildung und Kultur ✅ | Lyzeum `k_university`, Theater `s_theater`, Volksbildung `s_schools`, Festplatz `s_festivals`, Bildhauer `s_artists` |
 | 4.3 Schmieden ✅ | Schmiede `s_forge`, Kriegsschmiede `k_smithy`, Waffenschmiede `s_weaponsmith`, Zeugschmiede `s_toolsmith`, Werkstatt `k_workshop` |
 | 4.4 Minen ✅ | Eisenmine `r_iron`, Bleimine `r_lead`, Goldmine `r_goldmine`, Marmorbruch `r_marble` |
-| 4.5 Verhüttung und Münzen | Rennofen `s_bloomery`, Bleihütte `s_erz_res1`, Münzprägung `s_mint`, Schatzkammer `s_treasury` |
+| 4.5 Verhüttung und Münzen ✅ | Rennofen `s_bloomery`, Bleihütte `s_erz_res1`, Münzprägung `s_mint`, Schatzkammer `s_treasury` |
 | 4.6 Am Wasser | Wasserrad `f_wheel1`–`f_wheel4` (ein Modell), Goldwäsche `r_goldpan`, Mühle `s_mill` |
 | 4.7 Nahrung | Bäckerei `s_bakery`, Räucherei `s_smokehouse`, Siederei `s_potash` |
 | 4.8 Stein und Wege | Marmorlager `s_marblestore`, Steinschleiferei `s_polisher`, Wagnerei `s_cartwright`, Wegebau `s_roads` |
@@ -248,6 +252,8 @@ Leitlinien (Feinheiten entscheidet Claude je Epoche):
 **Stand 4.3:** Alle fünf sind fertig und vom Spieler freigegeben (23.12., 0.14.47; `schmiede.ts`, `kriegsschmiede.ts`, `waffenschmiede.ts`, `zeugschmiede.ts`, `werkstatt.ts`; Geminis Schmiede ist entfernt). Jedes hat einen eigenen Umriss und einen Ablauf, der ohne Menschen läuft: Schmiede = Wasserrad hebt den Schwanzhammer und tritt die Bälge, ein Rohling wird zum Barren. Kriegsschmiede = Haus als riesiger korinthischer Helm, davor ein Drehtisch, auf dem Schilde gewölbt, gelöscht und geprägt werden. Waffenschmiede = Säulenhalle im Halbrund, ein Schwenkkran bringt das Schwert vom Schachtofen ins Wasser, zum Schleifstein und in die Truhe. Zeugschmiede = Mühlenturm mit Segeln, der eine Stanze treibt; ein Sägeblatt bekommt Zahn für Zahn seine Form. Werkstatt = Halle mit roten Säulen, davor ein Katapult, das ein Wassereimer spannt; die Kugel rollt durch eine Rinne zurück. Gemeinsame Teile: `esse.ts`.
 
 **Stand 4.4:** Alle vier sind fertig und vom Spieler freigegeben (23.12., 0.14.48; `eisenmine.ts`, `bleimine.ts`, `goldmine.ts`, `marmorbruch.ts`). Jede hat eigene Farbe, Silhouette und einen Ablauf, der ohne Menschen läuft: Eisenmine = rot-stahlblau gebänderte Zacken, dazwischen eine schiefe Ebene; zwei Loren hängen am selben Seil, die volle fährt hinab, kippt auf die Halde und zieht die leere hoch. Bleimine = heller Kalkbuckel mit Bleiglanzwürfeln; ein Segelwindrad dreht eine archimedische Schraube, sie hebt Grubenwasser aus einem echten Schacht auf den runden Waschplatz (Laurion), das Blei bleibt in den Näpfen liegen. Goldmine = orangerote Erdtürme (Las Médulas); eine Quelle füllt den Stausee, beim Öffnen des Schützes schießt eine schlammige Flut aus der Höhle in die Goldrinne mit Schaffellen. Marmorbruch = weiße, rechtwinklige Stufen über einer echten Grube; ein Eimer mit Wasser vom Aquädukt zieht am Schwenkkran den Block hoch, der auf Rollen in die Halle fährt. Bleimine und Marmorbruch brauchen je ein Loch im Gelände. Gemeinsame Teile: `bergwerk.ts` (Berg als Höhenfeld, gemauertes Stollenportal, Lore), in `fliessen.ts` neu `pour` (Schüttung auf Zeit).
+
+**Stand 4.5:** Alle vier sind fertig und vom Spieler freigegeben (23.12., 0.14.49; `rennofen.ts`, `bleihuette.ts`, `muenzpraegung.ts`, `schatzkammer.ts`). Alle Abläufe laufen ohne Menschen und haben Anfang und Ende: Rennofen = rostroter Lehmofen mit Bronzereifen (ein erster Entwurf hatte ein Gesicht, der Spieler wollte es nicht); der heiße Rauch dreht ein Flügelrad, das die Eimerkette mit Erz hebt und zwei Bälge tritt, glühende Schlacke läuft aus dem Abstich in die Pfanne, erkaltet und kippt auf die Halde, dann rollt die Luppe über die Schienen in den Kasten. Bleihütte = weiß-blauer Rundofen, dessen Rauch ein Gang auf Bögen zu einem hohen Schlot führt; silbernes Blei füllt zehn Formen nacheinander, erstarrt, die Platte kippt und die Barren rutschen in den Kasten. Münzprägung = Haus aus gestapelten Riesenmünzen; Wasser aus dem Löwenkopf füllt den Löffel eines Balkens, der ausschüttet und den Prägestempel fallen lässt, flüssiges Gold wird zu Rohlingen, wird geprägt und rollt in die Truhe. Schatzkammer = Marmortresor mit rundem Bronzetor, dessen Schloss eine Wasseruhr öffnet; durch das Gitterdach sieht man den Füllstand (`ownStock`). Gemeinsame Teile: `swarm` in `esse.ts` (viele gleiche bewegte Stücke), `quicksilver` in `fliessen.ts` (flüssiges Blei, das spiegelt statt zu glühen).
 
 ### Epoche 5 – Mittelalter
 | Gruppe | Gebäude |

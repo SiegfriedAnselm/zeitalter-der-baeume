@@ -12,6 +12,17 @@ export interface ChangelogEntry {
 
 export const changelog: ChangelogEntry[] = [
   {
+    version: '0.14.49',
+    date: '23.12.2026',
+    title: 'Öfen, Münzen und ein Tresor',
+    points: [
+      'Neu gebaut sind Rennofen, Bleihütte, Münzprägung und Schatzkammer der Eisenzeit.',
+      'Aus dem Rennofen läuft glühende Schlacke in die Pfanne, dann rollt das Roheisen heraus. In der Bleihütte füllt flüssiges Blei eine Form nach der anderen.',
+      'In der Münzprägung hebt Wasser den Hammer, der aus Gold Münzen schlägt. Die Schatzkammer öffnet eine Wasseruhr, und durch das Gitterdach siehst du, wie voll sie ist.',
+      'Du siehst alles ab der Eisenzeit, wenn in den Einstellungen „Gebäude auf der Karte“ auf „Neu (Probe)“ steht. Dein Spielstand bleibt erhalten.',
+    ],
+  },
+  {
     version: '0.14.48',
     date: '23.12.2026',
     title: 'Erz, Gold und Marmor',
