@@ -105,6 +105,11 @@ Plätze, Größen und `free` in `src/data/map.ts` bleiben (Ausnahme: Pferch 7 �
 | 4 | Volksbildung | `s_schools` | `volksbildung.ts` | ✅ 0.14.46 |
 | 4 | Festplatz | `s_festivals` | `festplatz.ts` | ✅ 0.14.46 |
 | 4 | Bildhauer | `s_artists` | `bildhauer.ts` | ✅ 0.14.46 |
+| 4 | Schmiede | `s_forge` | `schmiede.ts` | ✅ 0.14.47 |
+| 4 | Kriegsschmiede | `k_smithy` | `kriegsschmiede.ts` | ✅ 0.14.47 |
+| 4 | Waffenschmiede | `s_weaponsmith` | `waffenschmiede.ts` | ✅ 0.14.47 |
+| 4 | Zeugschmiede | `s_toolsmith` | `zeugschmiede.ts` | ✅ 0.14.47 |
+| 4 | Werkstatt | `k_workshop` | `werkstatt.ts` | ✅ 0.14.47 |
 | 4 | Tempel | `k_temple` | `tempel.ts` | ✅ 0.14.21 |
 | 5 | Windmühle | `s_windmill` | `windmuehle.ts` | ✅ 0.14.15 |
 | 6 | Sternwarte | `k_observatory` | `sternwarte.ts` | ✅ 0.14.16 |
@@ -224,7 +229,7 @@ Leitlinien (Feinheiten entscheidet Claude je Epoche):
 |---|---|
 | 4.1 Glaube ✅ | Schrein `s_shrine`, Priesterhaus `k_priests`, Pilgerweg `k_pilgrims`, Hauptgebäude Stufe 4 (`k_hall`) |
 | 4.2 Bildung und Kultur ✅ | Lyzeum `k_university`, Theater `s_theater`, Volksbildung `s_schools`, Festplatz `s_festivals`, Bildhauer `s_artists` |
-| 4.3 Schmieden | Schmiede `s_forge` (Gemini), Kriegsschmiede `k_smithy`, Waffenschmiede `s_weaponsmith`, Zeugschmiede `s_toolsmith`, Werkstatt `k_workshop` |
+| 4.3 Schmieden ✅ | Schmiede `s_forge`, Kriegsschmiede `k_smithy`, Waffenschmiede `s_weaponsmith`, Zeugschmiede `s_toolsmith`, Werkstatt `k_workshop` |
 | 4.4 Minen | Eisenmine `r_iron`, Bleimine `r_lead`, Goldmine `r_goldmine`, Marmorbruch `r_marble` |
 | 4.5 Verhüttung und Münzen | Rennofen `s_bloomery`, Bleihütte `s_erz_res1`, Münzprägung `s_mint`, Schatzkammer `s_treasury` |
 | 4.6 Am Wasser | Wasserrad `f_wheel1`–`f_wheel4` (ein Modell), Goldwäsche `r_goldpan`, Mühle `s_mill` |
@@ -236,7 +241,7 @@ Leitlinien (Feinheiten entscheidet Claude je Epoche):
 
 **Stand 4.2:** Alle fünf sind fertig und vom Spieler freigegeben (23.12., 0.14.46; `lyzeum.ts`, `theater.ts`, `volksbildung.ts`, `festplatz.ts`, `bildhauer.ts`). Was sich bewegt: Am Lyzeum dreht ein Wasserrad über Zahnräder das Himmelsmodell mit den Planeten. Im Theater läuft ein Stück von 46 Sekunden: Meer mit Delfinen und Schiff, der Kran senkt den Sonnenwagen, zwei Masken steigen aus dem Boden; die dreiseitigen Kulissen drehen sich mit. In der Volksbildung singen Bronzevögel am Brunnen und schweigen, sobald die Eule sich umdreht. Auf dem Festplatz treibt eine Dampfkugel über Riemen, Welle und Zahnkranz ein Karussell, ein Windrad den Kolben der Orgel. Beim Bildhauer zieht ein Wasserrad über Kurbel und Stange die Steinsäge, die langsam in den Block sinkt. Alle Vorgänge laufen ohne Menschen. Gemeinsame Teile: `kultur.ts` (runde Bauteile, Rundpflaster, Kegeldach, Zahnrad, Schaufelrad, Scherenschnitte, griechische Schrift, Schriftrollen, Masken, Eule, Pferd). Bewegte Teile liegen in einer Gruppe an ihrem Platz: `move` setzt Ort und Drehung relativ dazu.
 
-**Stand 4.3:** Alle fünf sind gebaut, die Freigabe durch den Spieler steht aus (`schmiede.ts`, `kriegsschmiede.ts`, `waffenschmiede.ts`, `zeugschmiede.ts`, `werkstatt.ts`; Geminis Schmiede ist entfernt). Jedes hat einen eigenen Umriss und einen Ablauf, der ohne Menschen läuft: Schmiede = Wasserrad hebt den Schwanzhammer und tritt die Bälge, ein Rohling wird zum Barren. Kriegsschmiede = Haus als riesiger korinthischer Helm, davor ein Drehtisch, auf dem Schilde gewölbt, gelöscht und geprägt werden. Waffenschmiede = Säulenhalle im Halbrund, ein Schwenkkran bringt das Schwert vom Schachtofen ins Wasser, zum Schleifstein und in die Truhe. Zeugschmiede = Mühlenturm mit Segeln, der eine Stanze treibt; ein Sägeblatt bekommt Zahn für Zahn seine Form. Werkstatt = Halle mit roten Säulen, davor ein Katapult, das ein Wassereimer spannt; die Kugel rollt durch eine Rinne zurück. Gemeinsame Teile: `esse.ts`.
+**Stand 4.3:** Alle fünf sind fertig und vom Spieler freigegeben (23.12., 0.14.47; `schmiede.ts`, `kriegsschmiede.ts`, `waffenschmiede.ts`, `zeugschmiede.ts`, `werkstatt.ts`; Geminis Schmiede ist entfernt). Jedes hat einen eigenen Umriss und einen Ablauf, der ohne Menschen läuft: Schmiede = Wasserrad hebt den Schwanzhammer und tritt die Bälge, ein Rohling wird zum Barren. Kriegsschmiede = Haus als riesiger korinthischer Helm, davor ein Drehtisch, auf dem Schilde gewölbt, gelöscht und geprägt werden. Waffenschmiede = Säulenhalle im Halbrund, ein Schwenkkran bringt das Schwert vom Schachtofen ins Wasser, zum Schleifstein und in die Truhe. Zeugschmiede = Mühlenturm mit Segeln, der eine Stanze treibt; ein Sägeblatt bekommt Zahn für Zahn seine Form. Werkstatt = Halle mit roten Säulen, davor ein Katapult, das ein Wassereimer spannt; die Kugel rollt durch eine Rinne zurück. Gemeinsame Teile: `esse.ts`.
 
 ### Epoche 5 – Mittelalter
 | Gruppe | Gebäude |
