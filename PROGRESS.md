@@ -2215,3 +2215,13 @@ Bisher von Gemini gebaut (Claude hat geprüft), wird ersetzt; Vergleichsbilder `
 4. Läuft das Wasser am Brunnen über die Rinne ab?
 5. Leuchten nachts die bunten Fenster und die Feuerschalen?
 6. Ruckelt es, wenn du nah heranzoomst?
+
+- **Land im Mittelalter ✅ (0.14.56, Gruppe 5.3):** Gestüt `r_stud`, Schäferei `r_sheep`, Haferfeld `r_oats` (`gestuet.ts`, `schaeferei.ts`, `haferfeld.ts`, gemeinsame Teile in `landgut.ts`), dazu elf neue Flächen ab dem Mittelalter und Ersatzflächen für Epoche 7 und 9 (`mapPlots`, Aussehen in `mittelflur.ts`). Vom Spieler freigegeben (23.12.). Je Gebäude zwei bis drei Arbeitsplätze vorgemerkt. Offen: Tiere erst mit Phase 6.8, Menschen mit 6.9; auf einem echten Handy nicht gemessen; Sim nicht gelaufen, weil nur die Karte geändert wurde.
+
+### Bitte auf dem Handy testen (Land, ab dem Mittelalter sichtbar)
+1. „Neu (Probe)“: Rollt der Heuwagen am Gestüt heraus und wieder hinein?
+2. Läuft das Becken der Schäferei leer und wieder voll?
+3. Kippt der Schwingbrunnen am Haferfeld das Wasser in den Trog?
+4. Liegen die neuen Felder und Koppeln sauber im Gras, ohne Bäume darauf?
+5. Leuchten nachts Fenster und Feuerkörbe?
+6. Ruckelt es, wenn du nah heranzoomst?

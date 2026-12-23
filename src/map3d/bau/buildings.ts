@@ -20,6 +20,7 @@ import { E2_BAU_SPECS } from './e2';
 import { E3_BAU_SPECS } from './e3';
 import type { WorkSpot } from './arbeit';
 import { E4_BAU_SPECS } from './e4';
+import { E5_BAU_SPECS } from './e5';
 import { buildKraftwerk } from './kraftwerk';
 import { buildLanghaus } from './langhaus';
 import { buildPalast } from './palast';
@@ -36,6 +37,9 @@ import { buildSternwarte } from './sternwarte';
 import { buildWindmuehle } from './windmuehle';
 
 export type BauBuildingId =
+  | 'gestuet'
+  | 'schaeferei'
+  | 'haferfeld'
   | 'baeckerei'
   | 'raeucherei'
   | 'siederei'
@@ -1590,6 +1594,7 @@ export const BAU_PROBE_SPECS: Record<string, BauProbeSpec> = {
   ...E2_BAU_SPECS,
   ...E3_BAU_SPECS,
   ...E4_BAU_SPECS,
+  ...E5_BAU_SPECS,
 };
 
 /** Plätze, deren Gebäude einen Hof aus Erde mitbringen. */

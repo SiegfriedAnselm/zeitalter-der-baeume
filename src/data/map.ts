@@ -467,8 +467,8 @@ export const mapLandscape = {
 
 export interface MapPlot {
   /** Platz, zu dem die Fläche gehört: Sie erscheint, sobald er bebaut ist, und ein Tipp darauf öffnet ihn. */
-  slot: 'r_field' | 'r_pen';
-  kind: 'grain' | 'green' | 'plough' | 'paddock' | 'paddock2';
+  slot: 'r_field' | 'r_pen' | 'r_oats' | 'r_sheep' | 'r_stud';
+  kind: 'grain' | 'green' | 'plough' | 'paddock' | 'paddock2' | 'rye' | 'strips' | 'fallow' | 'oats' | 'cows' | 'cows2' | 'heath' | 'heath2' | 'horses' | 'horses2';
   angle: number; radius: number;
   /** Breite quer und Tiefe längs zur Kartenmitte, in Metern. */
   w: number; d: number;
@@ -485,6 +485,24 @@ export const mapPlots: MapPlot[] = [
   { slot: 'r_field', kind: 'plough', angle: 202.5, radius: 222, w: 26, d: 18, from: 3, until: 7 },
   { slot: 'r_pen', kind: 'paddock', angle: 232, radius: 198.5, w: 24, d: 16, from: 3 },
   { slot: 'r_pen', kind: 'paddock2', angle: 239.3, radius: 195.4, w: 22, d: 16, from: 3 },
+  // Mittelalter: Dreifelderwirtschaft bis über den Kartenrand hinaus, Hafer am Haferfeld, Weiden jenseits des Flusses, Heide, Pferdekoppeln
+  { slot: 'r_field', kind: 'rye', angle: 192, radius: 284, w: 28, d: 20, from: 5 },
+  { slot: 'r_field', kind: 'fallow', angle: 198.4, radius: 284, w: 28, d: 20, from: 5 },
+  { slot: 'r_field', kind: 'strips', angle: 204.8, radius: 284, w: 28, d: 20, from: 5 },
+  { slot: 'r_oats', kind: 'oats', angle: 197, radius: 246, w: 26, d: 20, from: 5, until: 9 },
+  { slot: 'r_oats', kind: 'oats', angle: 204, radius: 246, w: 26, d: 20, from: 5, until: 9 },
+  { slot: 'r_pen', kind: 'cows', angle: 241.6, radius: 247, w: 32, d: 20, from: 5 },
+  { slot: 'r_pen', kind: 'cows2', angle: 249.8, radius: 247, w: 32, d: 20, from: 5 },
+  { slot: 'r_sheep', kind: 'heath', angle: 283, radius: 245, w: 30, d: 22, from: 5 },
+  { slot: 'r_sheep', kind: 'heath2', angle: 291, radius: 245, w: 30, d: 22, from: 5 },
+  { slot: 'r_stud', kind: 'horses', angle: 97, radius: 227, w: 30, d: 24, from: 5, until: 7 },
+  { slot: 'r_stud', kind: 'horses2', angle: 107, radius: 248, w: 22, d: 16, from: 5 },
+  // Ersatz für die drei alten Äcker (ab Epoche 7 stehen dort Fabriken) und für den Hafer (ab 9)
+  { slot: 'r_field', kind: 'strips', angle: 192, radius: 307, w: 28, d: 20, from: 7 },
+  { slot: 'r_field', kind: 'rye', angle: 197.9, radius: 307, w: 28, d: 20, from: 7 },
+  { slot: 'r_field', kind: 'fallow', angle: 203.8, radius: 307, w: 28, d: 20, from: 7 },
+  { slot: 'r_oats', kind: 'oats', angle: 192, radius: 330, w: 26, d: 20, from: 9 },
+  { slot: 'r_oats', kind: 'oats', angle: 197.4, radius: 330, w: 26, d: 20, from: 9 },
 ];
 export const plotsAt = (age: number): MapPlot[] => mapPlots.filter((p) => age >= p.from && !(p.until && age >= p.until));
 

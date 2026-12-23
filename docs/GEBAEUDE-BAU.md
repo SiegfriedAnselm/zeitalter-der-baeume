@@ -138,6 +138,9 @@ Plätze, Größen und `free` in `src/data/map.ts` bleiben (Ausnahme: Pferch 7 �
 | 4 | Pyramide | `r_pyramid` | `pyramide.ts` | ✅ 0.14.53 |
 | 5 | Hauptgebäude Stufe 5 | `k_hall` | `burg.ts` | ✅ 0.14.54 |
 | 5 | Kathedrale Stufe 1 | `r_cathedral` | `kathedrale.ts`, `kathedralplatz.ts` | ✅ 0.14.55 |
+| 5 | Gestüt | `r_stud` | `gestuet.ts` | ✅ 0.14.56 |
+| 5 | Schäferei | `r_sheep` | `schaeferei.ts` | ✅ 0.14.56 |
+| 5 | Haferfeld | `r_oats` | `haferfeld.ts` | ✅ 0.14.56 |
 | 4 | Tempel | `k_temple` | `tempel.ts` | ✅ 0.14.21 |
 | 5 | Windmühle | `s_windmill` | `windmuehle.ts` | ✅ 0.14.15 |
 | 6 | Sternwarte | `k_observatory` | `sternwarte.ts` | ✅ 0.14.16 |
@@ -201,6 +204,8 @@ Vorschlag für Höhe und Einbau (Feinheiten entscheidet Claude je Stufe, der Spi
 **Verbindlich:** Das Feld wird in jeder Epoche sichtbar größer („immer größer und größer“) und darf dafür bis an den Rand der Karte gehen. Der Pferch wächst genauso mit. Heute wächst ein Gebäude auf der Karte nur mit dem Level (Level 1 = 80 %, ab Level 5 = 100 % seines Platzes), nicht mit der Epoche.
 
 **Umgesetzt mit Gruppe 3.2 (Bronzezeit):** drei Äcker (reif, grün, frisch gepflügt) und zwei Ziegenkoppeln. Tabelle `mapPlots` in `src/data/map.ts` (`from`/`until` = Epochen), Aussehen in `flur.ts`, das Gelände darunter ist eben. Ab Epoche 7 bauen Fabriken auf den drei Äckern: Spätestens Gruppe 5.3 (Land) legt Ersatz weiter außen an, jede Land-Gruppe hängt neue Zeilen an. Große Äcker nutzen `striped` in `crop` (halb so viele Dreiecke je Halm).
+
+**Umgesetzt mit Gruppe 5.3 (Mittelalter):** Drei Äcker außerhalb des Walls (Roggen in Hocken, Brache unter dem Pflug, Streifenacker), zwei Haferschläge, zwei Rinderweiden, zwei Heideflächen für Schafe, zwei Pferdekoppeln. Aussehen in `mittelflur.ts`. Ersatz für die Flächen, auf denen ab Epoche 7 und 9 gebaut wird, steht schon in `mapPlots`. Hügel und Waldbäume weichen den Flächen aus. Freie Plätze für neue Zeilen sind knapp: `tests/map.test.ts` prüft Abstand zu Häusern, Straßen, Mauern und Fluss.
 
 Leitlinien (Feinheiten entscheidet Claude je Epoche):
 - **Hof und Flächen trennen:** Der Hof mit Speicher und Dreschplatz bleibt auf `r_field`, der Pferch mit Stall auf `r_pen`. Dazu kommen je Epoche weitere Äcker und Koppeln als Landschaft wie der Wald (`mapLandscape`), keine neuen Bauplätze. Ein Tipp darauf öffnet denselben Knoten.
@@ -288,7 +293,7 @@ Leitlinien (Feinheiten entscheidet Claude je Epoche):
 |---|---|
 | 5.1 Einzeln ✅ | Hauptgebäude Stufe 5 (`k_hall`) |
 | 5.2 Einzeln ✅ | Kathedrale Stufe 1 `r_cathedral` |
-| 5.3 Land | Gestüt `r_stud`, Schäferei `r_sheep`, Haferfeld `r_oats` |
+| 5.3 Land ✅ | Gestüt `r_stud`, Schäferei `r_sheep`, Haferfeld `r_oats` |
 | 5.4 Stahl | Stahlschmiede `s_steelworks`, Hammerwerk `s_hammer`, Plattnerei `s_plater`, Stahllager `s_steelstore`, Glockengießerei `s_bellfoundry` |
 | 5.5 Baustoffe | Sandgrube `r_sand`, Kalkofen `s_limekiln`, Mörtelmischer `s_mortar` |
 | 5.6 Holz | Zimmerei `s_carpentry`, Bogner `s_longbow`, Leimsiederei `s_glue`, Pechsiederei `s_pitch` |
@@ -297,6 +302,8 @@ Leitlinien (Feinheiten entscheidet Claude je Epoche):
 **Stand 5.1:** Das Hauptgebäude Stufe 5 ist fertig und vom Spieler freigegeben (23.12., 0.14.54; `burg.ts`): Burg um den Ahnenbaum mit Torhaus zwischen zwei Rundtürmen, Saalbau mit Treppengiebeln, Fachwerkhaus, Bergfried und Wehrgang, Türen zu allen vier Straßen. Am Baum Wendeltreppe, Plattform, Baumhaus mit läutender Glocke; ein Tretrad hebt und senkt den Aufzug. Gemeinsame Teile der Epoche stehen in `mittelalter.ts`: Mauern mit echten Öffnungen, Fachwerk, Ziegel-, Kegel- und Pyramidendächer, Treppengiebel, Zinnen, Rundtürme, Geländer, Wappen. Banner mit Wappen: `clothLine` mit `tree` (`weben.ts`). Arbeitsplätze je Ausbaustufe: `workTier` in der Gebäudetabelle.
 
 **Stand 5.2:** Die Kathedrale Stufe 1 ist fertig und vom Spieler freigegeben (23.12., 0.14.55). `kathedrale.ts` (15 m): zwei Türme mit durchbrochenen Helmen, Portale, Rosette, Königsgalerie, Strebewerk, Kapellenkranz, Innenraum, läutende Glocken, Wetterhahn. `kathedralplatz.ts` (bis 23 m): Freitreppe, runder Weg um die Kirche mit Bordstein, Brunnen mit Ablauf, Linde, Dombauhütte. Gemeinsame gotische Teile stehen in `gotik.ts`: Wände mit Maßwerkfenstern und Buntglas, Rosette, Portal, Fialen, Strebepfeiler und -bögen, Figuren, Wasserspeier, glasierte Ziegel, Turmhelm. Für Stufe 2 und 3 sind Türme, Helme und Dachreiter getrennte Teile. Pflaster immer sauber einfassen, ausgefranste Ränder wirken unfertig.
+
+**Stand 5.3:** Alle drei sind fertig und vom Spieler freigegeben (23.12., 0.14.56). `gestuet.ts` (Heuwagen rollt aus der Durchfahrt, der Aufzug hebt die Bündel in den Boden), `schaeferei.ts` (Schafschwemme läuft durch den Schieber ab und wieder voll), `haferfeld.ts` (Schwingbrunnen schöpft, kippt in den Trog, das Wasser läuft durch die Rinne ins Feld). Gemeinsame Teile: `landgut.ts`, Tabelle `e5.ts`. Tiere kommen in Phase 6.8.
 
 ### Epoche 6 – Renaissance
 | Gruppe | Gebäude |

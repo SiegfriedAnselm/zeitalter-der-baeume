@@ -1,53 +1,23 @@
 // Flur: Äcker und Koppeln, die mit den Epochen zu Feld und Pferch dazukommen (Tabelle `mapPlots` in src/data/map.ts). Sie sind Landschaft
 // wie der Wald, keine Bauplätze. Bronzezeit: reifer Kornacker mit Hocken und Vogelscheuche, grüner Acker, frisch gepflügter Acker mit
-// Hakenpflug, dazu zwei Ziegenkoppeln (leer bis Phase 6.8). Alles in Metern, Vorderseite +Z zeigt zur Stadt.
+// Hakenpflug, dazu zwei Ziegenkoppeln (leer bis Phase 6.8). Die Flächen des Mittelalters stehen in `mittelflur.ts`.
+// Alles in Metern, Vorderseite +Z zeigt zur Stadt.
 import * as THREE from 'three';
 import type { MapPlot } from '../../data/map';
 import type { DaylightState } from '../grund';
 import type { Anim } from '../models';
+import { antikModel, buildAntikYard } from './antikhof';
+import { corners, EAR, field, flowers, GOLD, GREEN, soil } from './acker';
 import { BLUE, jar, RED, WOOD, WOOD_LIGHT, type Body, type BronzeMaterials } from './bronze';
 import { bronzeModel, buildBronzeYard, type BronzeYard } from './bronzehof';
 import type { Ctx } from './jungstein';
 import { hash01, type BauKit } from './kit';
 import { blowWind, crop, furrows, hayRack, haystack, stook, trough, WATER } from './landbau';
+import { MITTEL_FILL, mittelSpec, type MittelKind } from './mittelflur';
 import { leafTree } from './natur';
-import { frame, range, shade, soft, TAU, v3 } from './teile';
+import { frame, shade, soft, TAU, v3 } from './teile';
 import { boulder, type UrzeitBuilder } from './urzeit';
 import { along, ard, CAPS, gateLeaf, openShed, pasture, railFence, trail, worn } from './weide';
-
-const { smoothstep } = THREE.MathUtils;
-
-const GOLD = [0xf2c04e, 0xe8ae3e, 0xf8d06a, 0xdca03a], EAR = [0xffd468, 0xf6bf4c, 0xffe08a, 0xeeb046], GREEN = [0x8fb048, 0x7ba23e, 0xa3bf58];
-
-/** Abstand zum Rand eines Ackers: Rechteck mit runden Ecken, von Hand gezogen. */
-const field = (w: number, d: number, seed: number) => (x: number, z: number) => {
-  const r = 1.6, qx = Math.max(0, Math.abs(x) - w / 2 + r), qz = Math.max(0, Math.abs(z) - d / 2 + r);
-  return Math.min(r - Math.hypot(qx, qz), w / 2 - Math.abs(x), d / 2 - Math.abs(z)) - 0.15 - soft(x * 0.7 + 50, z * 0.7 + 50, seed) * 0.5;
-};
-
-/** Ackererde, die am Rand unregelmäßig ins Gras ausläuft. */
-function soil(t: UrzeitBuilder, w: number, d: number, inside: (x: number, z: number) => number, color: number) {
-  const { b, m, hi } = t, step = hi ? 0.4 : 2, base = new THREE.Color(color);
-  b.grid(m.soil, range(-w / 2, w / 2, Math.round(w / step)), range(-d / 2, d / 2, Math.round(d / step)), (x, nz) => {
-    const z = -nz, e = Math.min(w / 2 - Math.abs(x), d / 2 - Math.abs(z));
-    return { p: v3(x, 0.02, z), uv: [x * 0.7, z * 0.7], c: base.clone().multiplyScalar(0.9 + 0.2 * soft(x * 1.2 + 20, z * 1.2 + 20, 82)), a: smoothstep(inside(x, z), -0.35, 0.5) * smoothstep(e, 0, 0.3) };
-  });
-}
-
-/** Mohn, Kornblumen und Kamille am Ackerrand. */
-function flowers(t: UrzeitBuilder, w: number, d: number, inside: (x: number, z: number) => number, n: number, h: number, seed: number) {
-  const { b, m, hi } = t;
-  for (let i = 0; i < n; i += hi ? 1 : 4) {
-    const s = seed + i * 4, x = (hash01(s) - 0.5) * w, z = (hash01(s + 1) - 0.5) * d, e = inside(x, z);
-    if (e < 0.05 || (e > 1.1 && i % 5)) continue;
-    const c = [0xe23a26, 0xe8432c, 0x4a62d4, 0xfaf3e2][i % 4], p = v3(x, h * (0.98 + hash01(s + 2) * 0.2), z);
-    if (!hi) { b.blob(m.plant, p, 0.13, 0.07, 0.13, new THREE.Color(c), i, 1, 0, 5, 3); continue; }
-    for (let k = 0; k < 5; k++) { const a = (k / 5) * TAU + i; t.blade(m.plant, p, v3(Math.sin(a), 0.4, Math.cos(a)).normalize(), 0.08, 0.08, v3(0, 1, 0), shade(c, s + k, 0.12), 0.95, 1.1); }
-  }
-}
-
-/** Grenzsteine an den Ecken, nach altem Brauch weiß getüncht. */
-const corners = (t: UrzeitBuilder, w: number, d: number, seed: number) => { for (const s of [-1, 1]) for (const f of [-1, 1]) boulder(t, v3(s * (w / 2 - 0.5), 0.16, f * (d / 2 - 0.5)), 0.34, 0.42, 0.3, seed + s + f * 3, { moss: 0.3 }); };
 
 function scarecrow(t: UrzeitBuilder, m: BronzeMaterials, at: THREE.Vector3) {
   const { b, hi } = t;
@@ -63,7 +33,7 @@ function scarecrow(t: UrzeitBuilder, m: BronzeMaterials, at: THREE.Vector3) {
 
 type Fill = (t: UrzeitBuilder, m: BronzeMaterials, x: Ctx, w: number, d: number) => void;
 
-const FILL: Record<MapPlot['kind'], Fill> = {
+const FILL: Record<Exclude<MapPlot['kind'], MittelKind>, Fill> = {
   grain(t, m, _x, w, d) {
     // Der vordere Streifen ist schon geschnitten, dort trocknen die Garben
     const all = field(w, d, 1101), cut = d / 2 - 4.2, ripe = (x: number, z: number) => Math.min(all(x, z), cut - z + (soft(x * 0.9 + 30, 5, 1102) - 0.5) * 0.35), stub = (x: number, z: number) => Math.min(all(x, z), z - cut - 0.1);
@@ -120,10 +90,13 @@ function paddock(t: UrzeitBuilder, m: BronzeMaterials, x: Ctx, w: number, d: num
 }
 
 /** Grenzt die Flächen, auf denen Kornacker, Koppel usw. gebaut sind, als Bauplan für beide Fassungen ab. */
-const spec = (kind: MapPlot['kind'], w: number, d: number): BronzeYard => ({ key: `flur-${kind}-${w}x${d}`, distance: 46, fill: (t, m, x) => FILL[kind](t, m, x, w, d), flags: [], flames: [] });
+const spec = (kind: keyof typeof FILL, w: number, d: number): BronzeYard => ({ key: `flur-${kind}-${w}x${d}`, distance: 46, fill: (t, m, x) => FILL[kind](t, m, x, w, d), flags: [], flames: [] });
 
-export const plotModel = (kit: BauKit, kind: MapPlot['kind'], w: number, d: number, far = false): THREE.Group => bronzeModel(kit, far, spec(kind, w, d));
+const isMittel = (kind: MapPlot['kind']): kind is MittelKind => kind in MITTEL_FILL;
+export const plotModel = (kit: BauKit, kind: MapPlot['kind'], w: number, d: number, far = false): THREE.Group => (isMittel(kind) ? antikModel(kit, far, mittelSpec(kit, kind, w, d)) : bronzeModel(kit, far, spec(kind, w, d)));
+/** Flächen mit stehendem Getreide: Dort läuft der Wind darüber. */
+const WINDY: ReadonlySet<MapPlot['kind']> = new Set(['grain', 'green', 'rye', 'strips', 'oats']);
 export function buildPlot(kit: BauKit, daylight: DaylightState, anims: Anim[], p: MapPlot): THREE.Group {
-  if (p.kind === 'grain' || p.kind === 'green') blowWind(anims);
-  return buildBronzeYard(kit, daylight, anims, spec(p.kind, p.w, p.d));
+  if (WINDY.has(p.kind)) blowWind(anims);
+  return isMittel(p.kind) ? buildAntikYard(kit, daylight, anims, mittelSpec(kit, p.kind, p.w, p.d)) : buildBronzeYard(kit, daylight, anims, spec(p.kind, p.w, p.d));
 }

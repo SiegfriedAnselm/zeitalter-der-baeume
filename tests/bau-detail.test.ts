@@ -97,6 +97,9 @@ import { wagnereiModel } from '../src/map3d/bau/wagnerei';
 import { wegebauModel } from '../src/map3d/bau/wegebau';
 import { kathedraleModel } from '../src/map3d/bau/kathedrale';
 import { kathedralplatzModel } from '../src/map3d/bau/kathedralplatz';
+import { gestuetModel } from '../src/map3d/bau/gestuet';
+import { haferfeldModel } from '../src/map3d/bau/haferfeld';
+import { schaefereiModel } from '../src/map3d/bau/schaeferei';
 import { pyramideModel } from '../src/map3d/bau/pyramide';
 import { muehleModel } from '../src/map3d/bau/muehle';
 import { wasserradModel } from '../src/map3d/bau/wasserrad';
@@ -167,6 +170,7 @@ describe('Gebäude mit zwei Detailstufen (?bau=1)', () => {
     ['Bäckerei', baeckereiModel, 4.5, 8000], ['Räucherei', raeuchereiModel, 4, 8000], ['Siederei', siedereiModel, 4.5, 8000],
     ['Marmorlager', marmorlagerModel, 5, 9000], ['Steinschleiferei', steinschleifereiModel, 4, 8000], ['Wagnerei', wagnereiModel, 4.5, 8000], ['Wegebau', wegebauModel, 4, 8000],
     ['Pyramide', pyramideModel, 19.5, 14000], ['Kathedrale', kathedraleModel, 15, 20000], ['Kathedralplatz', kathedralplatzModel, 23, 14000],
+    ['Gestüt', gestuetModel, 9, 14000], ['Schäferei', schaefereiModel, 9, 14000], ['Haferfeld', haferfeldModel, 10, 14000],
   ] as const)('%s: passt auf den Platz, von weitem leicht und gleich groß, ohne kaputte Punkte', (_name, make, size, limit) => {
     const k = kit(), near = make(k), far = make(k, true);
     expect(triangles(far)).toBeLessThan(limit);

@@ -93,8 +93,8 @@ export function archLine(w: number, arch: 'round' | 'point', n: number): Array<{
 }
 /** Fläche einer Öffnung (Glas, Dunkel) bei Tiefe `z`. */
 function fillArch(b: AntikBin, mat: THREE.Material, o: Gap, z: number, c: THREE.Color, grow = 0) {
-  const w = o.w + grow * 2, rise = archRise(o), spring = o.h - rise, n = v3(0, 0, 1);
-  b.quad(mat, v3(-w / 2, -grow, z), v3(w / 2, -grow, z), v3(w / 2, spring, z), v3(-w / 2, spring, z), c);
+  const w = o.w + grow * 2, rise = archRise(o), spring = o.h - rise, n = v3(0, 0, 1), low = -Math.min(grow, Math.max(0, o.y)); // Türrahmen wachsen nicht in den Boden
+  b.quad(mat, v3(-w / 2, low, z), v3(w / 2, low, z), v3(w / 2, spring, z), v3(-w / 2, spring, z), c);
   if (!rise) return;
   const L = archLine(w, o.arch === 'point' ? 'point' : 'round', b.far ? 6 : 12);
   for (let i = 0; i < L.length - 1; i++) for (const q of [v3(0, spring, z), v3(L[i + 1].x, spring + L[i + 1].y, z), v3(L[i].x, spring + L[i].y, z)]) b.vertex(mat, q, n, q.x, q.y, c);
