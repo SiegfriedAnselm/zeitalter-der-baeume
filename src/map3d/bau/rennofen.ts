@@ -1,12 +1,12 @@
-// Rennofen (Epoche 4, s_bloomery): ein dicker, rostroter Lehmofen mit dem Gesicht des Schmiedegotts. Solche Fratzen hängten griechische
-// Schmiede an ihre Öfen, damit nichts misslingt. Der heiße Rauch dreht oben ein Flügelrad, das über Zahnräder die Eimerkette mit Erz hebt und
-// die beiden Bälge tritt; bei jedem Atemzug glühen die Augen auf. Hebt sich das Zahngitter, läuft glühende Schlacke aus dem Mund über die
-// Schwenkrinne in die Pfanne, erkaltet und kippt auf die Halde. Dann schwenkt die Rinne herum und die Luppe (Roheisen) rollt heraus,
-// kühlt auf den Schienen ab und fällt in den Kasten. Alles in Metern (Platz 4 m Radius), Vorderseite +Z.
+// Rennofen (Epoche 4, s_bloomery): ein dicker, rostroter Lehmofen mit Bronzereifen und einem Abstich aus Quadern. Der heiße Rauch dreht oben
+// ein Flügelrad, das über Zahnräder die Eimerkette mit Erz hebt und die beiden Bälge tritt; bei jedem Balgstoß glühen die Windlöcher auf.
+// Hebt sich das Gitter, läuft glühende Schlacke über die Schwenkrinne in die Pfanne, erkaltet und kippt auf die Halde. Dann schwenkt die
+// Rinne herum und die Luppe (Roheisen) rollt heraus, kühlt auf den Schienen ab und fällt in den Kasten.
+// Alles in Metern (Platz 4 m Radius), Vorderseite +Z.
 import * as THREE from 'three';
 import type { DaylightState } from '../grund';
 import { live, type Anim } from '../models';
-import { amphora, antikMaterials, BAND, BLUE, BRONZE, GOLD, IVORY, marble, OAK, RED, type AntikMaterials } from './antike';
+import { amphora, antikMaterials, BAND, BLUE, BRONZE, GOLD, marble, OAK, RED, type AntikMaterials } from './antike';
 import { antikModel, buildAntikYard, paving, type Antik, type AntikYard } from './antikhof';
 import { addSoftSmoke } from './effekte';
 import { disc, oreHeap, RUST_ROCK, SLAG, slagHeap, spot, tongs } from './erz';
@@ -22,7 +22,7 @@ const { clamp, lerp, smoothstep } = THREE.MathUtils;
 
 const R = 3.9;
 const rim = (a: number) => 3.6 + 0.1 * Math.sin(a * 3 + 0.8) + (soft(Math.cos(a) * 4 + 10, Math.sin(a) * 4 + 10, 4001) - 0.5) * 0.4;
-/** Ofen: Mitte, Oberkante, Mund (halbe Breite, Unterkante, Höhe). */
+/** Ofen: Mitte, Oberkante, Abstich (halbe Breite, Unterkante, Höhe). */
 const F = v3(0, 0, -0.95), TOP = 4.0, MOUTH = { w: 0.42, y: 0.52, h: 0.56 };
 const PROFILE: Array<[number, number]> = [[0, 1.4], [0.7, 1.5], [1.6, 1.42], [2.4, 1.18], [3.1, 0.84], [3.6, 0.64], [4.0, 0.68]];
 const shaft = (y: number) => track(y, PROFILE);
@@ -42,28 +42,22 @@ const tilt = (t: number) => track(t, [[17.6, 0], [19.4, 0.8], [20.6, 0.8], [22.4
 /** Stellung eines Balgs: Höhe der Anlenkung aus Kurbel und Stange. */
 const rodAt = (c: (typeof CRANKS)[number], t: number) => { const q = t * SPIN + c.ph, y = SHAFT_Y + Math.cos(q) * c.r, z = ZF + c.z * 0.4 + Math.sin(q) * c.r, dz = ZF + c.z - z; return { pin: v3(c.x, y, z), end: v3(c.x, y - Math.sqrt(ROD * ROD - dz * dz), ZF + c.z) }; };
 
-// ── Ofen mit Gesicht ────────────────────────────────
+// ── Ofen ────────────────────────────────────────────
 
-const bell = (d: number, w: number) => Math.exp(-(d * d) / (w * w));
-/** Wie weit das Gesicht aus dem Schacht tritt; `u` = Meter seitlich, `s` = Betrag davon. */
-function face(u: number, y: number) {
-  const s = Math.abs(u), brow = 2.24 + 0.16 * s - 0.2 * bell(s, 0.16);
-  return 0.24 * bell(y - brow, 0.13) * smoothstep(1.02 - s, 0, 0.35) - 0.13 * bell(Math.hypot(s - 0.44, (y - 1.98) * 1.25), 0.2)
-    + 0.17 * bell(Math.hypot(s - 0.62, (y - 1.52) * 1.1), 0.27) + 0.12 * bell(Math.hypot(s * 0.8, y - 0.98), 0.55) * smoothstep(1.4 - y, 0, 0.3);
-}
-const wall = (a: number, y: number) => { const c = Math.cos(a) > 0, r = shaft(y), u = Math.sin(a) * r; return r + (c ? face(u, y) * smoothstep(Math.cos(a), 0.1, 0.45) : 0); };
-const onFace = (u: number, y: number, out = 0) => { const a = Math.asin(clamp(u / shaft(y), -1, 1)); return pol(a, wall(a, y) + out, y).add(F); };
+/** Windlöcher rund um den Schacht: Winkel und Höhe. */
+const HOLES = range(0, TAU, 12).slice(0, -1).map((a) => ({ a: a + TAU / 24, y: 3.12 }));
 
 function buildFurnace(a: Antik) {
   const { b, m } = a, M = MOUTH, clay = new THREE.Color(0xc8623a), pale = new THREE.Color(0xe08a5a), dark = new THREE.Color(0x4a2c22);
   b.within(frame(F), () => {
     // Sockel aus Bruchstein, vorn für die Rinne offen
     for (let j = 0; j < 2; j++) arcStones(b, m.marble, { r0: 1.2, r1: 1.72 - j * 0.1, y0: j * 0.2 - 0.03, y1: (j + 1) * 0.2 - 0.03, a0: 0.34 + j * 0.1, a1: TAU - 0.34 - j * 0.02 }, 0.46, (s) => pick(HEARTH, s), 4010 + j * 40, { outer: true, bev: 0.024 });
-    const as = b.far ? range(-Math.PI, Math.PI, 22) : [...range(-Math.PI, -1.15, 18), ...range(-1.15, 1.15, 68).slice(1), ...range(1.15, Math.PI, 18).slice(1)], my = [M.y, M.y + M.h];
-    const ys = [...(b.far ? [0, 1.5, 2.0, 2.24, 2.62, 2.9, 3.3, 3.7, TOP] : range(0, TOP, 58).filter((y) => my.every((q) => Math.abs(q - y) > 0.03))), ...my].sort((p, q) => p - q);
+    const as = b.far ? range(-Math.PI, Math.PI, 22) : [...range(-Math.PI, -0.5, 30), ...range(-0.5, 0.5, 16).slice(1), ...range(0.5, Math.PI, 30).slice(1)], my = [M.y, M.y + M.h];
+    const ys = [...(b.far ? [0, 1.5, 2.4, 3.1, 3.6, TOP] : range(0, TOP, 58).filter((y) => my.every((q) => Math.abs(q - y) > 0.03))), ...my].sort((p, q) => p - q);
     b.grid(m.clay, as, ys, (q, y) => {
-      const r = wall(q, y) + (b.far ? 0 : (soft(q * 5 + 20, y * 4 + 20, 4003) - 0.5) * 0.045), u = Math.sin(q) * shaft(y), c = clay.clone().lerp(pale, 0.55 * soft(q * 3 + 20, y * 2 + 20, 4004));
-      if (Math.cos(q) > 0) c.lerp(pale, 0.55 * smoothstep(0.95 - Math.hypot(u * 0.9, y - 1.6), 0, 0.3)).lerp(new THREE.Color(0xe8683c), 0.55 * bell(Math.hypot(Math.abs(u) - 0.62, y - 1.5), 0.24)).lerp(dark, 0.75 * bell(Math.hypot(u, y - 0.8), 0.52) * smoothstep(M.w + 0.24 - Math.abs(u), 0, 0.2));
+      // Lehmwülste, Lage auf Lage aufgesetzt; über dem Abstich verrußt
+      const r = shaft(y) + (b.far ? 0 : 0.018 * Math.sin(y * 21 + 2 * soft(q * 2 + 20, 3, 4002)) + (soft(q * 5 + 20, y * 4 + 20, 4003) - 0.5) * 0.06), u = Math.sin(q) * shaft(y), c = clay.clone().lerp(pale, 0.7 * soft(q * 3 + 20, y * 2 + 20, 4004));
+      if (Math.cos(q) > 0) c.lerp(dark, 0.7 * smoothstep(1.9 + 0.3 * soft(q * 6 + 20, 9, 4006) - y, 0, 0.7) * smoothstep(0.62 - Math.abs(u), 0, 0.3));
       return { p: pol(q, r, y), uv: [q * 1.1, y * 0.8], c: c.lerp(dark, 0.8 * smoothstep(y + soft(q * 3 + 20, 5, 4005) * 0.7, 3.5, 4.3)) };
     }, { closed: true, skip: (q, y) => Math.cos(q) > 0 && Math.abs(Math.sin(q)) * shaft(y) < M.w && y > M.y && y < M.y + M.h });
     b.lathe(m.clay, [[0.68, TOP - 0.02], [0.78, TOP + 0.04], [0.74, TOP + 0.14], [0.56, TOP + 0.13], [0.52, TOP - 0.5], [0.001, TOP - 0.55]], 30, (_q, k) => (k < 4 ? dark : new THREE.Color(0x160f0c)));
@@ -72,34 +66,18 @@ function buildFurnace(a: Antik) {
     for (const s of [-1, 1]) { const q = [v3(s * W, M.y, z1), v3(s * W, M.y, z0), v3(s * W, M.y + H, z0), v3(s * W, M.y + H, z1)]; b.quad(m.clay, ...(s < 0 ? q : [q[1], q[0], q[3], q[2]]) as [V, V, V, V], th); }
     b.quad(m.clay, v3(-W, M.y, z1 + 0.1), v3(W, M.y, z1 + 0.1), v3(W, M.y, z0), v3(-W, M.y, z0), th); b.quad(m.clay, v3(-W, M.y + H, z0), v3(W, M.y + H, z0), v3(W, M.y + H, z1), v3(-W, M.y + H, z1), th);
     b.quad(m.clay, v3(-W, M.y, z0), v3(W, M.y, z0), v3(W, M.y + H, z0), v3(-W, M.y + H, z0), new THREE.Color(0x3a140c));
-    // Stirnband mit Goldscheiben, darüber flammendes Haar
-    b.lathe(m.marble, [[shaft(2.64), 2.62], [shaft(2.66) + 0.09, 2.64], [shaft(2.86) + 0.09, 2.86], [shaft(2.9), 2.88]], 40, () => new THREE.Color(BLUE));
-    ringBand(b, m, shaft(2.75) + 0.105, 2.66, 2.84, BAND.meander, 26);
-    for (const s of [-1, 0, 1]) b.within(frame(pol(s * 0.6, shaft(2.75) + 0.1, 2.77), s * 0.6, Math.PI / 2 - 0.2), () => b.lathe(m.gold, [[0.17, 0], [0.16, 0.03], [0.07, 0.045], [0.05, 0.075], [0.001, 0.08]], 18, () => new THREE.Color(GOLD)));
-    const locks = b.far ? 9 : 22;
-    for (let k = 0; k < locks; k++) { const q = (k / locks) * TAU, L = 0.42 + 0.26 * hash01(k + 4100) + (k % 2) * 0.12, c = shade([0xf0a030, 0xb8402e, 0xe07028][k % 3], k, 0.08), n = b.far ? 2 : 7; b.tube(m.clay, range(0, 1, n).map((e) => { const y = 2.9 + e * L; return pol(q + 0.12 * Math.sin(e * 4 + k), shaft(y) + 0.045, y); }), range(0, 1, n).map((e) => 0.105 * (b.far ? 1.5 : 1) * Math.pow(Math.max(0, Math.sin((0.2 + e * 0.8) * Math.PI)), 0.8) + 0.004), c, 7, 0.6); }
-  });
-  // Augen, Nase, Brauen, Lippen, Bart
-  for (const s of [-1, 1]) {
-    const e = onFace(s * 0.44, 1.98, 0.03), ry = s * 0.32;
-    b.within(frame(e, ry), () => { b.within(frame(v3(0, 0, 0), 0, Math.PI / 2), () => b.lathe(m.marble, [[0.245, -0.05], [0.235, 0.035], [0.15, 0.06]], 24, () => new THREE.Color(IVORY))); b.tube(m.bronze, range(0, TAU, b.far ? 6 : 20).map((q) => v3(Math.cos(q) * 0.245, Math.sin(q) * 0.2, 0.03)), [0.035], new THREE.Color(0x3a2420), 6); });
-    b.tube(m.clay, range(0, 1, b.far ? 2 : 9).map((k) => onFace(s * lerp(0.14, 0.86, k), 2.2 + 0.2 * Math.sin(k * 2.4) - 0.06 * k, 0.04)), (b.far ? [1, 1, 0.4] : range(0, 1, 9).map((k) => 1.1 - k * 0.8)).map((k) => 0.1 * k), new THREE.Color(0x3a2420), 7);
-    b.blob(m.clay, onFace(s * 0.15, 1.42, 0.07), 0.12, 0.09, 0.1, new THREE.Color(0xd0683e), s, 1, 0, 9, 6);
-    b.within(frame(onFace(s * 1.12, 1.95, 0.02), s * 1.1), () => b.blob(m.clay, v3(0, 0, 0), 0.07, 0.26, 0.17, new THREE.Color(0xd4774a), s, 1, 0, 10, 7));
-  }
-  b.tube(m.clay, [onFace(0, 2.2, 0.0), onFace(0, 1.9, 0.09), onFace(0, 1.6, 0.17), onFace(0, 1.45, 0.17), onFace(0, 1.36, 0.02)], [0.09, 0.11, 0.15, 0.16, 0.06], new THREE.Color(0xdc7c4c), 12);
-  const lip = (q: number, k = 1) => onFace(Math.cos(q) * (M.w + 0.07) * k, M.y + M.h / 2 + Math.sin(q) * (M.h / 2 + 0.07) * k, 0.05), n = b.far ? 10 : 34;
-  b.tube(m.clay, range(0.0, Math.PI, n).map((q) => lip(q)), [0.085], new THREE.Color(0xa83a26), 9); b.tube(m.clay, range(Math.PI, Math.PI + 0.72, 5).map((q) => lip(q)), [0.085], new THREE.Color(0xa83a26), 9); b.tube(m.clay, range(-0.72, 0, 5).map((q) => lip(q)), [0.085], new THREE.Color(0xa83a26), 9);
-  for (const s of [-1, 1]) {
-    b.tube(m.clay, range(0, 1, b.far ? 3 : 12).map((k) => onFace(s * lerp(0.06, 0.92, k), 1.27 + 0.05 * Math.sin(k * 3.1) - 0.3 * k * k, 0.12)), (b.far ? [0.7, 1, 0.8, 0.1] : range(0, 1, 12).map((k) => Math.sin((0.2 + k * 0.78) * Math.PI))).map((k) => 0.115 * k + 0.004), new THREE.Color(0x7c2f20), 8);
-    // Bartlocken: aufgerollte Lehmwülste
-    for (let j = 0; j < 3; j++) for (let k = 0; k < 4; k++) {
-      const u = s * (0.66 + k * 0.17 + (j % 2) * 0.07), y = 0.98 - j * 0.29 - k * 0.02, c = shade([0x8c3522, 0xa8482c, 0x74291c][(j + k) % 3], j * 5 + k, 0.08);
-      if (Math.abs(u) > 1.28 || y < 0.3) continue;
-      const o = onFace(u, y, 0.06), ry = Math.asin(clamp(u / shaft(y), -1, 1));
-      b.within(frame(o, ry), () => { if (b.far) { b.blob(m.clay, v3(0, 0, 0), 0.13, 0.14, 0.09, c, k, 1, 0); return; } b.tube(m.clay, range(0, 1, 16).map((e) => { const q = e * 8.5 * s, r = 0.115 * (1 - e * 0.82); return v3(Math.sin(q) * r, Math.cos(q) * r, 0.05 * e); }), range(0, 1, 16).map((e) => 0.048 - e * 0.02), c, 6); });
+    // Abstich: Pfosten und Sturz aus Quadern
+    for (const s of [-1, 1]) for (let j = 0; j < 2; j++) b.slab(m.marble, s * (M.w + 0.15) - 0.15, s * (M.w + 0.15) + 0.15, j ? 0.56 : -0.03, j ? M.y + M.h : 0.56, 1.2, 1.62 + j * -0.03, pick(HEARTH, 4090 + j * 3 + s), { bev: 0.03 });
+    b.slab(m.marble, -M.w - 0.4, M.w + 0.4, M.y + M.h, M.y + M.h + 0.28, 1.1, 1.66, pick(HEARTH, 4097), { bev: 0.035, under: true });
+    // Blaues Mäanderband, Bronzereifen mit Nieten, Windlöcher
+    b.lathe(m.marble, [[shaft(2.54), 2.52], [shaft(2.56) + 0.08, 2.54], [shaft(2.76) + 0.08, 2.76], [shaft(2.8), 2.78]], 40, () => new THREE.Color(BLUE));
+    ringBand(b, m, shaft(2.65) + 0.1, 2.56, 2.74, BAND.meander, 28);
+    for (const y of [1.72, 3.5]) {
+      b.lathe(m.bronze, [[shaft(y - 0.08), y - 0.08], [shaft(y - 0.07) + 0.06, y - 0.07], [shaft(y + 0.07) + 0.06, y + 0.07], [shaft(y + 0.08), y + 0.08]], 44, () => new THREE.Color(BRONZE));
+      for (let k = 0; k < (b.far ? 0 : 20); k++) b.blob(m.gold, pol(((k + 0.5) / 20) * TAU, shaft(y) + 0.065, y), 0.035, 0.035, 0.035, new THREE.Color(GOLD), k, 1, 0, 8, 5);
     }
-  }
+    for (const h of HOLES) b.within(frame(pol(h.a, shaft(h.y) - 0.03, h.y), h.a, Math.PI / 2 - 0.36), () => b.lathe(m.clay, [[0.13, -0.02], [0.12, 0.05], [0.08, 0.06], [0.07, 0.0]], 14, () => new THREE.Color(0x8a3c24)));
+  });
 }
 
 // ── Getriebe, Eimerkette, Bälge ─────────────────────
@@ -216,9 +194,9 @@ const S: AntikYard = {
       { name: `stange${i}`, at: v3(0, 0, 0), build: (_t, a) => { const { b, m } = a; b.beam(m.wood, v3(0, -0.04, 0), v3(0, ROD + 0.05, 0), 0.055, 0.06, shade(0xc99a62, i), { bevel: 0.2 }); for (const y of [0, ROD]) b.within(frame(v3(0, y, 0), 0, 0, Math.PI / 2), () => b.lathe(m.bronze, [[0.001, -0.04], [0.06, -0.04], [0.06, 0.04], [0.001, 0.04]], 12, () => new THREE.Color(IRON))); }, move: (o, t) => { const e = rodAt(c, t); o.position.copy(e.end); o.rotation.x = Math.atan2(e.pin.z - e.end.z, e.pin.y - e.end.y); } },
     ]),
     {
-      // Zahngitter: hebt sich in den Oberkiefer
-      name: 'zaehne', at: v3(0, MOUTH.y, F.z + 1.26),
-      build: (_t, a) => { const { b, m } = a, n = 6, w = (MOUTH.w * 2) / n; b.slab(m.bronze, -MOUTH.w, MOUTH.w, MOUTH.h - 0.12, MOUTH.h, -0.05, 0.04, new THREE.Color(IRON_DARK), { bev: 0.01, under: true }); for (let k = 0; k < n; k++) { const x = -MOUTH.w + (k + 0.5) * w; b.tube(m.marble, [v3(x, MOUTH.h - 0.1, 0), v3(x, MOUTH.h * 0.45, 0.02), v3(x, 0.03, 0)], [w * 0.47, w * 0.46, w * 0.3], new THREE.Color(IVORY), 8, 0.7); } },
+      // Gitter: hebt sich hinter den Sturz
+      name: 'gitter', at: v3(0, MOUTH.y, F.z + 1.26),
+      build: (_t, a) => { const { b, m } = a, n = 6, w = (MOUTH.w * 2) / n; b.slab(m.bronze, -MOUTH.w, MOUTH.w, MOUTH.h - 0.12, MOUTH.h, -0.05, 0.04, new THREE.Color(IRON_DARK), { bev: 0.01, under: true }); for (let k = 0; k < n; k++) { const x = -MOUTH.w + (k + 0.5) * w; b.block(m.bronze, x, MOUTH.h / 2, 0, 0.045, MOUTH.h - 0.04, 0.045, new THREE.Color(IRON_DARK), 'y', 0.2); } },
       move: (o, t) => { o.position.y = gate(cycle(t, T)) * (MOUTH.h - 0.1); },
     },
     {
@@ -281,11 +259,11 @@ function bucketChain(g: THREE.Group, m: AntikMaterials, anims: Anim[]) {
 }
 const slideBeat = (g: THREE.Group, anims: Anim[], beat: number, first: number) => pour(g, anims, FALL, { n: 16, size: 0.075, tones: RUST_ROCK, time: 1.35, during: 0.35, width: 0.28, seed: 4500, age: (t) => cycle(t - first, beat), ease: 1.25 });
 
-/** Schlacke: läuft aus dem Mund, füllt die Pfanne, erkaltet, rutscht als Kuchen auf die Halde. */
+/** Schlacke: läuft aus dem Abstich, füllt die Pfanne, erkaltet, rutscht als Kuchen auf die Halde. */
 function slagRun(g: THREE.Group, m: AntikMaterials, anims: Anim[]) {
-  const e = tip(LEFT), way = [v3(0, MOUTH.y + 0.03, F.z + 0.75), v3(0, MOUTH.y + 0.03, 0.42), P.clone().add(v3(0, 0.045, -0.1)), P.clone().add(v3(0, 0.03, 0)).lerp(e, 0.05), e.clone().add(v3(0, 0.02, 0)), e.clone().add(pol(LEFT, 0.1, -0.05)), e.clone().add(pol(LEFT, 0.13, -0.17))], L = wayLength(way);
+  const e = tip(LEFT), way = [v3(0, MOUTH.y + 0.17, F.z + 0.75), v3(0, MOUTH.y + 0.09, 0.4), P.clone().add(v3(0, 0.045, -0.1)), P.clone().add(v3(0, 0.03, 0)).lerp(e, 0.05), e.clone().add(v3(0, 0.02, 0)), e.clone().add(pol(LEFT, 0.1, -0.05)), e.clone().add(pol(LEFT, 0.13, -0.17))], L = wayLength(way);
   const run = moltenMaterial(anims, 0x2a1812), inlet = e.clone().add(pol(LEFT, 0.13, 0)).sub(PAN).setY(0).applyAxisAngle(v3(0, 1, 0), -PRY), cake = moltenMaterial(anims, 0x4a4246, [inlet.x, inlet.z]);
-  g.add(ribbon(way, (k) => (k < 0.3 ? 0.5 - k * 0.8 : 0.25), run.mat));
+  g.add(ribbon(way, (k) => (k < 0.3 ? 0.42 - k * 0.56 : 0.25), run.mat));
   const pan = new THREE.Group(), pool = sheet(disc(PR * 0.86, 26), cake.mat), body = piece(pan, (b) => b.lathe(m.marble, [[0.001, -0.1], [PR * 0.72, -0.08], [PR * 0.86, 0]], 26, () => new THREE.Color(0x4a4246)));
   live(pan); pan.position.copy(PAN); pan.rotation.order = 'YXZ'; pan.rotation.y = PRY; pan.add(pool); g.add(pan);
   const step = (time: number) => {
@@ -304,7 +282,7 @@ function slagRun(g: THREE.Group, m: AntikMaterials, anims: Anim[]) {
   pour(g, anims, [lipAt.clone().add(v3(0, 0.1, 0)), lipAt.clone().lerp(HEAP, 0.4).setY(0.34), HEAP.clone().add(pol(PRY, -0.1, 0.34)), HEAP.clone().add(pol(PRY, 0.5, 0.08))], { n: 26, size: 0.13, tones: SLAG, time: 1.3, during: 0.45, width: 0.85, seed: 4520, age: (t) => cycle(t, T) - 19.7, ease: 1.1 });
 }
 
-/** Luppe: rollt aus dem Mund über die Rinne auf die Schienen, kühlt ab und fällt in den Kasten. */
+/** Luppe: rollt aus dem Abstich über die Rinne auf die Schienen, kühlt ab und fällt in den Kasten. */
 function bloom(g: THREE.Group, anims: Anim[]) {
   const hot = hotMetal(), o = piece(g, (b) => lump(b, hot.mat, v3(0, 0, 0), 4)), e = tip(RIGHT), up = v3(0, LR * 0.85, 0);
   const way = [v3(0, MOUTH.y, F.z + 0.6), v3(0, MOUTH.y, 0.42), P.clone().add(v3(0, 0.02, 0)), e.clone(), Q0.clone(), Q0.clone().lerp(Q1, 0.52), Q1.clone(), BOX.clone().setY(0.34)].map((p) => p.add(up)), len = [0];
@@ -327,10 +305,10 @@ function bloom(g: THREE.Group, anims: Anim[]) {
 export function buildRennofen(kit: BauKit, daylight: DaylightState, anims: Anim[]): THREE.Group {
   const g = buildAntikYard(kit, daylight, anims, S), m = antikMaterials(kit, daylight);
   kilnFire(g, kit, daylight, anims, [{ at: v3(0, MOUTH.y + 0.01, F.z + 1.32), ry: 0, w: MOUTH.w * 0.95, h: MOUTH.h * 0.85, deep: 0.85, flame: 0.45 }]);
-  // Augen: leuchten mit jedem Balgstoß auf
-  const eye = new THREE.MeshBasicMaterial({ vertexColors: true }), eyes = piece(g, (b) => { for (const s of [-1, 1]) b.within(frame(onFace(s * 0.44, 1.98, 0.075), s * 0.32, Math.PI / 2), () => b.lathe(eye, [[0.17, 0], [0.12, 0.035], [0.05, 0.05], [0.001, 0.052]], 20, (_q, k) => new THREE.Color([0xb8280a, 0xff7a1c, 0xffd060, 0xffe890][k]))); });
-  eyes.traverse((o) => { o.castShadow = o.receiveShadow = false; });
-  anims.push((t) => eye.color.setScalar(0.72 + 0.34 * Math.pow(Math.abs(Math.sin(t * SPIN)), 1.5) + 0.05 * Math.sin(t * 17)));
+  // Windlöcher: glühen mit jedem Balgstoß auf
+  const glow = new THREE.MeshBasicMaterial({ vertexColors: true }), dots = piece(g, (b) => { for (const h of HOLES) b.within(frame(pol(h.a, shaft(h.y) + 0.005, h.y).add(F), h.a, Math.PI / 2 - 0.36), () => b.lathe(glow, [[0.085, 0], [0.04, 0.006], [0.001, 0.008]], 14, (_q, k) => new THREE.Color([0xc8380c, 0xff9a30, 0xffd878][k]))); });
+  dots.traverse((o) => { o.castShadow = o.receiveShadow = false; });
+  anims.push((t) => glow.color.setScalar(0.6 + 0.45 * Math.pow(Math.abs(Math.sin(t * SPIN)), 1.5) + 0.05 * Math.sin(t * 17)));
   bucketChain(g, m, anims); slagRun(g, m, anims); bloom(g, anims);
   sparks(g, anims, { n: 40, at: v3(0, MOUTH.y + 0.15, 0.45), dir: v3(0, 0.7, 1), spread: 0.8, speed: 1.9, life: 0.6, seed: 4540, age: (t, h) => { const q = cycle(t, T); return (q > OPEN && q < SHUT) || (q > OPEN2 && q < SHUT2) ? cycle(t + h * 9, 0.9) : -1; } });
   addSoftSmoke(g, daylight, anims, F.clone().setY(TOP + 0.35), { opacity: 0.42, size: 0.95, height: 3.6, tone: 0.5 });
