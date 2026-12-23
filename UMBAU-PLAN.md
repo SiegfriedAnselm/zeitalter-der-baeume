@@ -396,7 +396,7 @@ Kein geändertes Spielverhalten. `src/engine/game.ts` in thematische Module unte
 
 ### Phase 6.7 – Karte: Bedienung und Stimmung (Claude baut; Spieler, 22.12.)
 1. **Antippen:** sichtbare Auswahl (Umriss/Hervorhebung), kurzes Namensschild, dann Sprung zum Knoten wie bisher; Tippziele ≥ 44 px auch bei weitem Zoom.
-2. **Was läuft, sieht man:** Gebäude, die stehen (Engpass, Nebenprodukt voll, keine Arbeiter), zeigen ein kleines Zeichen. Träger und Karren auf den Straßen kommen in Phase 6.9 (Menschen). Die Karte **liest** nur aus dem Spiel und ändert nichts daran.
+2. **Was läuft, sieht man:** Gebäude, die stehen (Engpass, Nebenprodukt voll, keine Arbeiter), zeigen ein kleines Zeichen. **Tempo (Spieler, 23.12.):** Der Ablauf eines Gebäudes läuft so schnell, wie es besetzt ist: voll besetzt normal, ohne Arbeiter sehr langsam (im Spiel leisten leere Plätze meist 15 %). Eine gemeinsame Lösung in der Karte, nicht je Gebäude. Träger und Karren auf den Straßen kommen in Phase 6.9 (Menschen). Die Karte **liest** nur aus dem Spiel und ändert nichts daran.
 3. **Wetter** (Regen, Nebel, Schnee nach Jahreszeit), wenn die Leistung es hergibt, abschaltbar.
 4. Fotos früher, mittlerer und später Spielstand, Tag und Nacht; Leistung wie in 6.5.
 
@@ -411,7 +411,7 @@ Kein geändertes Spielverhalten. `src/engine/game.ts` in thematische Module unte
 
 ### Phase 6.9 – Karte: Menschen (Claude baut, nach der Probe aus 6.8; Spieler, 22.12.)
 1. **Ein Baukasten-Körper** (Mann/Frau) mit Kleidung je Epoche (erst E1–6; Kleidung E7–10 kommt in 11.5, 12.5 und 13.5) und Werkzeug/Requisite je Beruf (Axt, Hammer, Korb, Schaufel …; Liste in `docs/GRAFIK-LISTE-GEMINI.md` Abschnitt 8). Roboter und Golem-Arbeiter kommen in 12.5 bzw. 13.5.
-2. **Arbeiter am Gebäude:** je besetztem Arbeitsplatz eine Figur, die am Gebäude arbeitet (hacken, hämmern, tragen); leere Arbeitsplätze bleiben leer – man sieht, wo Leute fehlen.
+2. **Arbeiter am Gebäude:** je besetztem Arbeitsplatz eine Figur, die am Gebäude arbeitet (hacken, hämmern, tragen); leere Arbeitsplätze bleiben leer – man sieht, wo Leute fehlen. **Wo sie stehen (Spieler, 23.12.):** an den vorgemerkten Arbeitsplätzen der Gebäude (Regel in `docs/GEBAEUDE-BAU.md`, „Arbeitsplätze vormerken“). Zu Beginn dieser Phase bekommen auch die früher gebauten Gebäude ihre Plätze. Sind mehr Leute eingeteilt als Plätze vorgemerkt, zeigt die Karte nur die vorgemerkten.
 3. **Bewohner im Dorf:** ein Teil der Bewohner läuft zwischen Wohnhaus, Arbeit und Dorfmitte; nachts weniger, mit Fackel/Laterne je Epoche.
 4. **Träger und Karren** (aus 6.7 hierher verschoben) fahren auf den Straßen, sobald Logistik läuft; Bauarbeiter stehen an Baustellen.
 5. **Soldaten und Gegner:** Die Kegel-Figuren der Wellen nutzen den neuen Körper (Gegner in Feindfarben); der Ablauf der Wellen bleibt bei Claude (Phase 8).
