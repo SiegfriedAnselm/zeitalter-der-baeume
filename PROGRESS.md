@@ -2176,3 +2176,14 @@ Bisher von Gemini gebaut (Claude hat geprüft), wird ersetzt; Vergleichsbilder `
 5. Kocht die braune Lauge in der Siederei zu weißen Brocken ein, und kippt die Pfanne sie in den Kasten?
 6. Sind die drei sofort von Steinofen, Pökelei und Salzsiederei zu unterscheiden?
 7. Ruckelt es, wenn du nah an eines der Gebäude heranzoomst?
+
+- **Stein und Wege, Eisenzeit ✅ (0.14.52, Gruppe 4.8):** `s_marblestore` (`marmorlager.ts`), `s_polisher` (`steinschleiferei.ts`), `s_cartwright` (`wagnerei.ts`), `s_roads` (`wegebau.ts`), alle in `src/map3d/bau/`. Vom Spieler freigegeben (23.12.). Nah 17k bis 46k, fern 4k bis 8,5k Dreiecke, je zwei Arbeitsplätze vorgemerkt. Offen: Menschen erst mit Phase 6.9; auf einem echten Handy nicht gemessen; Sim nicht gelaufen, weil nur die Karte geändert wurde.
+
+### Bitte auf dem Handy testen (Stein und Wege, ab der Eisenzeit sichtbar)
+1. „Neu (Probe)“: Siehst du im Marmorlager, wie voll es ist, und stehen keine Kisten davor?
+2. Hebt die Steinwaage den Block vom linken Torhaus ins rechte?
+3. Wird die raue Säule in der Steinschleiferei hinter dem Schleifstein glatt und bunt, und wechselt die Farbe jede Runde?
+4. Glüht der Reifen in der Wagnerei, zischt er im Wasser, und rollt das fertige Rad in den Schuppen?
+5. Heben und fallen die Stempel im Wegebau, und kippt die blaue Mulde den Schotter auf den Haufen?
+6. Läuft das Wasser überall wieder ab?
+7. Ruckelt es, wenn du nah an eines der Gebäude heranzoomst?
