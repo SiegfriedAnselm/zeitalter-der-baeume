@@ -14,11 +14,11 @@ import { FLOOR } from './kathedrale';
 import { hash01, type BauKit } from './kit';
 import { gableRoof, mittel } from './mittelalter';
 import { bush, leafTree } from './natur';
-import { frame, GREEN, OAK, OAK_DARK, pol, range, RED, shade, soft, TAU, v3, type V } from './teile';
+import { frame, GREEN, OAK, OAK_DARK, pol, range, RED, shade, TAU, v3, type V } from './teile';
 import { dressYard, yard, type UrzeitBuilder } from './urzeit';
 import { clothLine } from './weben';
 
-const { smoothstep } = THREE.MathUtils;
+const { lerp, smoothstep } = THREE.MathUtils;
 
 const R = 21.5;
 const STAIR = { x: 7.0, z0: 10.8, z1: 15.1, n: 5, tread: 0.38 };
@@ -33,9 +33,10 @@ const DRAIN: V[] = [fromF(0, AP + 0.28, 0.12), fromF(0, AP + 1.0, 0.1), fromF(0,
 /** Abstand zum Grundriss der Kirche. */
 const box = (x: number, z: number, hx: number, z0: number, z1: number) => Math.max(Math.abs(x) - hx, z0 - z, z - z1);
 const church = (x: number, z: number) => Math.min(box(x, z, 7.0, 7.9, 13), box(x, z, 6.1, -9, 8.4), box(x, z, 9.6, -4.9, -0.7), Math.hypot(x, z + 8.72) - 5.9);
-const wobble = (x: number, z: number) => (soft(x * 0.5 + 40, z * 0.5 + 40, 611) - 0.5) * 1.6;
+/** Runder Weg um die Kirche (Radius `ROUND`), vorn der Platz bis `FRONT`, seitlich begrenzt beim Winkel `ARC`. */
+const ROUND = 16, FRONT = 21.3, ARC = 1.09;
 /** > 0 = gepflastert, Meter bis zum Rand. */
-const paved = (x: number, z: number) => Math.max(Math.min(21.4 - Math.hypot(x, z), z - 9.6 + wobble(x, 7)), 2.4 - church(x, z) + wobble(x, z) * 0.4, Math.min(HUT.w / 2 + 0.6 - Math.abs(z - HUT.z), x + 17.2, -6 - x)) + wobble(x, z) * 0.35;
+const paved = (x: number, z: number) => { const r = Math.hypot(x, z); return Math.max(ROUND - r, Math.min(FRONT - r, (ARC - Math.abs(Math.atan2(x, z))) * r)); };
 
 function buildStairs(G: Gotik) {
   const { b, m } = G, { x, z0, z1, n, tread } = STAIR, h = FLOOR / n;
@@ -48,11 +49,11 @@ function buildStairs(G: Gotik) {
   const N = b.far ? 5 : 14, M = b.far ? 2 : 6; for (let i = 0; i < N; i++) for (let k = 0; k < M; k++) { const w = (2 * x) / N, d = (z1 - 0.9 - z0) / M; b.slab(m.stone, -x + i * w + 0.006, -x + (i + 1) * w - 0.006, FLOOR - 0.12, FLOOR - 0.002, z0 + k * d + 0.006, z0 + (k + 1) * d - 0.006, shade((i + k) % 2 ? 0xe8d3ac : 0xfbf0d8, i * 7 + k, 0.06), { bev: 0.012 }); }
 }
 
-/** Platten in Bögen um die Kirche, damit der Platz vorn rund abschließt; `keep` lässt Stellen frei. */
-function ringPaving({ b, m }: Gotik, r1: number, r0: number, size: number, y: number, keep: (x: number, z: number) => boolean) {
+/** Platten in Bögen um die Kirche, `half` = halber Winkel ab +Z; `keep` lässt Stellen frei. */
+function ringPaving({ b, m }: Gotik, r1: number, r0: number, size: number, y: number, half: number, keep: (x: number, z: number) => boolean) {
   const s = b.far ? size * 1.8 : size, rows = Math.round((r1 - r0) / s), d = (r1 - r0) / rows;
   for (let j = 0; j < rows; j++) {
-    const a0 = r0 + j * d + 0.01, a1 = r0 + (j + 1) * d - 0.01, n = Math.round((TAU * a1) / (s * 1.3)), cut = (i: number) => ((i + (hash01(j * 77 + (i % n) * 7) - 0.5) * 0.4) / n) * TAU;
+    const a0 = r0 + j * d + 0.01, a1 = r0 + (j + 1) * d - 0.01, n = Math.round((2 * half * a1) / (s * 1.3)), cut = (i: number) => -half + ((i + (i % n ? (hash01(j * 77 + i * 7) - 0.5) * 0.4 : 0)) / n) * 2 * half;
     for (let i = 0; i < n; i++) {
       const p = cut(i), q = cut(i + 1), mid = pol((p + q) / 2, (a0 + a1) / 2, 0); if (!keep(mid.x, mid.z)) continue;
       const id = j * 57 + i * 13, g = 0.012, h = y - hash01(id) * 0.014, c = shade([0xfaefd8, 0xe9d8b8, 0xf2e2c4, 0xdcc9a6, 0xefd0ae][Math.floor(hash01(id + 5) * 5)], id, 0.07), at = (a: number, r: number, k: number) => pol(a + (g * k) / r, r, h), T = [at(p, a0, 1), at(p, a1, 1), at(q, a1, -1), at(q, a0, -1)];
@@ -62,11 +63,19 @@ function ringPaving({ b, m }: Gotik, r1: number, r0: number, size: number, y: nu
   }
 }
 
+/** Bordstein: am runden Weg, am Bogen des Vorplatzes und an seinen beiden Enden. */
+function buildKerb({ b, m }: Gotik, keep: (x: number, z: number) => boolean) {
+  const stone = (p: V, q: V, i: number) => { if (keep((p.x + q.x) / 2, (p.z + q.z) / 2)) b.beam(m.stone, p.setY(0.06), q.setY(0.06), 0.24, 0.2, lime(i), { bevel: b.far ? 0 : 0.18 }); };
+  const arc = (r: number, a0: number, a1: number, i0: number) => { const n = Math.round(((a1 - a0) * r) / (b.far ? 2.4 : 1.1)); for (let i = 0; i < n; i++) stone(pol(lerp(a0, a1, (i + 0.01) / n), r, 0), pol(lerp(a0, a1, (i + 0.99) / n), r, 0), i0 + i); };
+  arc(ROUND + 0.1, ARC, TAU - ARC, 0); arc(FRONT + 0.1, -ARC, ARC, 200);
+  for (const s of [-1, 1]) { const n = b.far ? 2 : 5; for (let i = 0; i < n; i++) stone(pol(s * ARC, lerp(ROUND, FRONT + 0.2, (i + 0.01) / n), 0), pol(s * ARC, lerp(ROUND, FRONT + 0.2, (i + 0.99) / n), 0), 400 + i); }
+}
+
 function buildFountain(G: Gotik, a: Antik) {
   const { b, m } = G, gold = new THREE.Color(GILT), wet = new THREE.Color(0x7fa9ad);
   b.within(frame(F.at, OUT), () => {
     // Achteckige Platte unter dem Becken, bündig mit dem Pflaster
-    for (let k = 0; k < 8; k++) { const r = F.R + 0.8, y = 0.105, p = pol(((k - 0.5) / 8) * TAU, r, y), q = pol(((k + 0.5) / 8) * TAU, r, y), f = AP / r / Math.cos(Math.PI / 8); b.quad(m.stone, p.clone().setY(0), q.clone().setY(0), q, p, lime(k)); b.quad(m.stone, p, q, q.clone().multiplyScalar(f * 0.98).setY(y), p.clone().multiplyScalar(f * 0.98).setY(y), lime(k + 3)); }
+    for (let k = 0; k < 8; k++) { const r = F.R + 0.8, y = 0.115, p = pol(((k - 0.5) / 8) * TAU, r, y), q = pol(((k + 0.5) / 8) * TAU, r, y), f = AP / r / Math.cos(Math.PI / 8); b.quad(m.stone, p.clone().setY(0), q.clone().setY(0), q, p, lime(k)); b.quad(m.stone, p, q, q.clone().multiplyScalar(f * 0.98).setY(y), p.clone().multiplyScalar(f * 0.98).setY(y), lime(k + 3)); }
     // Achteckiges Becken; in der Seite nach außen ist die Kerbe für den Überlauf
     for (let k = 0; k < 8; k++) b.within(frame(pol((k / 8) * TAU, AP, 0), (k / 8) * TAU), () => {
       const w = SIDE / 2, T = 0.24, gap = 0.17, notch = k === 0, part = (x0: number, x1: number, y0: number, y1: number, i: number, over = 0) => b.slab(m.stone, x0, x1, y0, y1, -T - over, over, lime(k * 5 + i), { bev: b.far ? 0 : 0.035, under: over > 0 });
@@ -137,10 +146,11 @@ const spec = (kit: BauKit, day?: DaylightState): AntikYard => ({
     if (t.hi) yard(t, R, () => R - 0.5, (x, z) => 0.8 + 0.2 * smoothstep(church(x, z), 0, 1.5), 0.6, (x, z) => 0.92 * smoothstep(paved(x, z), -1.7, -0.2) * (1 - smoothstep(paved(x, z), -0.1, 0.7)));
     // Grenzsteine der Domfreiheit rings um den hinteren Teil
     for (let k = 0; k < 7; k++) b.within(frame(pol(((k + 3) / 12) * TAU, R - 0.22, 0)), () => b.lathe(m.stone, [[0.22, 0], [0.2, 0.55], [0.15, 0.72], [0.001, 0.78]], 10, () => lime(k)));
-    ringPaving(G, 21.4, 7, 1.02, 0.1, (x, z) => paved(x, z) > 0.15 && church(x, z) > -0.2 && !(Math.abs(x) < STAIR.x + 1 && z > 11 && z < 16.2) && Math.hypot(x - F.at.x, z - F.at.z) > F.R + 1.0 && Math.hypot(x - LINDEN.x, z - LINDEN.z) > 1.75 && !DRAIN.some((p) => Math.hypot(x - p.x, z - p.z) < 0.75));
+    const clear = (x: number, z: number) => Math.hypot(x - F.at.x, z - F.at.z) > F.R + 0.75 && Math.hypot(x - LINDEN.x, z - LINDEN.z) > 1.7 && !DRAIN.some((p) => Math.hypot(x - p.x, z - p.z) < 0.6), free = (x: number, z: number) => Math.hypot(x - F.at.x, z - F.at.z) > F.R - 0.3 && Math.hypot(x - LINDEN.x, z - LINDEN.z) > 1.7 && Math.hypot(x - DRAIN[2].x, z - DRAIN[2].z) > 0.6 && church(x, z) > -0.8 && !(Math.abs(x) < STAIR.x + 0.4 && z > 11.4 && z < 15.6);
+    ringPaving(G, ROUND, 5, 1, 0.1, Math.PI, free); ringPaving(G, FRONT, ROUND, 1.06, 0.1, ARC, free); buildKerb(G, clear);
     buildStairs(G); buildFountain(G, a); buildLinden(t, G); buildLodge(kit, G, a);
     for (const [i, [x, z, h, r]] of TREES.entries()) leafTree(t, v3(x, 0, z), h, r, 40 + i * 7, { tones: i % 2 ? [0x8fb04a, 0x779c40, 0xa8bf58, 0x688e3c] : [0x9cb84a, 0x86a640, 0xb4c95c, 0x769a3c], leaves: 1900 });
-    for (const [i, [x, z]] of ([[10.6, -8.2], [-10.6, -8.0], [8.6, -14.6], [-8.4, -14.8], [12.6, 5.4], [12.4, 7.2]] as const).entries()) bush(t, v3(x, 0, z), 0.75, 0.95, 70 + i, { fruit: i % 2 ? [0xe0503a, 0xf07a5a] : [0xfaf0e0, 0xf6c8c0], fruits: 26 });
+    for (const [i, [x, z]] of ([[17.0, -6.6], [9.2, -15.8], [4.8, -17.8], [-9.0, -15.8], [-4.6, -17.8], [17.6, 3.6]] as const).entries()) bush(t, v3(x, 0, z), 0.75, 0.95, 70 + i, { fruit: i % 2 ? [0xe0503a, 0xf07a5a] : [0xfaf0e0, 0xf6c8c0], fruits: 26 });
     for (const p of POLES) {
       b.block(m.stone, p.x, 0.25, p.z, 0.6, 0.5, 0.6, lime(p.x), 'y', 0.08); b.beam(m.wood, p.clone().setY(0.45), p.clone().setY(6.6), 0.13, 0.13, shade(GREEN, 2), { bevel: 0.29, w1: 0.09, h1: 0.09 });
       b.beam(m.wood, v3(p.x - 0.78, 6.15, p.z + 0.1), v3(p.x + 0.78, 6.15, p.z + 0.1), 0.07, 0.07, shade(OAK_DARK, 3), { bevel: 0 }); finial(G, v3(p.x, 6.55, p.z), 0.45, 4, m.gold, new THREE.Color(GILT));

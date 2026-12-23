@@ -317,6 +317,6 @@ Gebaut wird erst nach der Inhalts-Phase, in Gruppen nach denselben Regeln. Die G
 
 | Phase | Epochen | Aufwendige Gebäude | Schon fertig |
 |---|---|---|---|
-| 11.5 | 7–8 | Palast, Turm der Winde, Hauptgebäude Stufe 7–8, Kathedrale Stufe 2; dazu der **Stadtpark** (Kultur, E7, neu aus Phase 11) | Lokwerk, Kraftwerk (siehe oben) |
+| 11.5 | 7–8 | Palast, Turm der Winde, Hauptgebäude Stufe 7–8, Kathedrale Stufe 2 (dabei den Kathedralplatz **komplett rundum pflastern**, in Stufe 1 ist hinter dem Rundweg noch Wiese); dazu der **Stadtpark** (Kultur, E7, neu aus Phase 11) | Lokwerk, Kraftwerk (siehe oben) |
 | 12.5 | 9 | Weltraumlift, Hauptgebäude Stufe 9; **Rechenzentrum neu** (Gemini) | Fusionsreaktor |
 | 13.5 | 10 | Mystik-Effekte zuerst, dann Himmelspforte, Höllentor und die übrigen, Hauptgebäude Stufe 10, Kathedrale Stufe 3 | Manaquelle (siehe oben) |
