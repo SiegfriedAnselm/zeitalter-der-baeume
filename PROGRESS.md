@@ -2352,3 +2352,12 @@ Bisher von Gemini gebaut (Claude hat geprüft), wird ersetzt; Vergleichsbilder `
 4. Wird Ware verbraucht, liegt weniger im Lager.
 5. Heran- und Wegzoomen ohne Ruckeln.
 6. Karte lädt nicht spürbar länger.
+
+- **Ausbaustufen, Gruppe A1.4 ✅ (0.14.70):** Werkzeuglager, Waffenkammer und Vorratsgrube mit den Stufen 2–6 (15 Modelle), jede Stufe mit sichtbarem Füllstand. Vom Spieler freigegeben (24.12.). Neue Regel von ihm: Höhere Stufen und spätere Epochen brauchen mehr Grundfläche, nicht nur Höhe (`docs/GEBAEUDE-BAU.md`). Offen: auf einem echten Handy nicht gemessen. Als Nächstes: Gruppe A1.5.
+
+### Bitte auf dem Handy testen
+1. Einstellungen → „Gebäude auf der Karte“ auf „Neu (Probe)“: Sehen die drei Lager nach dem Ausbau auf Stufe II neu aus?
+2. Erkennst du von oben, wie voll Werkzeuglager, Waffenkammer und Vorratsgrube sind?
+3. Laufen Steinbohrer, Aufzug und Drehkran flüssig?
+4. Flackert etwas beim Heranzoomen oder Drehen?
+5. Dauert das Laden der Karte spürbar länger als vorher?

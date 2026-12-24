@@ -12,6 +12,16 @@ export interface ChangelogEntry {
 
 export const changelog: ChangelogEntry[] = [
   {
+    version: '0.14.70',
+    date: '24.12.2026',
+    title: 'Werkzeug, Waffen und Vorräte',
+    points: [
+      'Werkzeuglager, Waffenkammer und Vorratsgrube sehen auf der Karte nach jedem Ausbau anders aus: Stufe II bis VI, und mit jeder Stufe wächst auch der sichtbare Vorrat.',
+      'Vor dem Werkzeuglager wird gebohrt und später geschliffen, an der Waffenkammer hebt ein Kran die Waffen nach oben, und an der Vorratsgrube schwenkt ein Kran Körbe vom Wagen.',
+      'Du siehst das ab der Jungsteinzeit, wenn in den Einstellungen „Gebäude auf der Karte“ auf „Neu (Probe)“ steht. Dein Spielstand bleibt erhalten.',
+    ],
+  },
+  {
     version: '0.14.69',
     date: '24.12.2026',
     title: 'Größere Lager',
