@@ -404,12 +404,14 @@ Ausbaustufen 2–6 (**307**, Einteilung unten), übrige Mauern und Turmtypen, Uf
 
 **Reihenfolge:** wie bei den Grundgebäuden, immer alle Stufen eines Gebäudes zusammen (eine Reihe), damit es dasselbe Gebäude bleibt. **24 Gruppen**, höchstens 16 Stufen je Gruppe.
 
+**Fläche wächst mit (Regel des Spielers, 24.12.2026, zu A1.4):** Höhere Stufen und spätere Epochen wachsen auch in die Breite und Tiefe, nicht nur in die Höhe, sonst entsteht nur ein dünner Turm. Den größeren Platz auf der Karte (`size` und Abstände in `src/data/map.ts`) vor dem Bauen mitplanen. Gilt für alle kommenden Gebäude; A1.4 bleibt wie freigegeben.
+
 | Gruppe | Gebäude | Stufen |
 |---|---|---|
 | A1.1 ✅ | Lagerfeuer, Rathaus, Werkplatz | 15 |
 | A1.2 ✅ | Kaserne, Schießhaus, Lager der Krieger | 15 |
 | A1.3 ✅ | Holzlager, Steinlager, Schilflager | 15 |
-| A1.4 | Werkzeuglager, Waffenkammer, Vorratsgrube | 15 |
+| A1.4 ✅ | Werkzeuglager, Waffenkammer, Vorratsgrube | 15 |
 | A1.5 | Jagdgrund, Sammelplatz, Schilfsammler | 15 |
 | A1.6 | Steinsammler, Holzfällerplatz | 10 |
 | A2.1 | Ahnenfeuer, Heilerhütte, Lagerhaus, Brunnen | 16 |
@@ -434,7 +436,7 @@ Ausbaustufen 2–6 (**307**, Einteilung unten), übrige Mauern und Turmtypen, Uf
 **So wächst ein Gebäude:**
 - **Baustil:** Stufe T sieht aus wie die Epoche, in der sie kommt (Stufe 2 der Urzeit = Jungsteinzeit, Stufe 6 = Renaissance).
 - **Dasselbe bleibt:** Aufbau und Wahrzeichen bleiben am selben Fleck und werden reicher (Lagerfeuer: Feuerkreis mit Spieß in der Mitte; Rathaus: Ratskreis vorn, Ahnenfigur rechts, Gesetzesstein links; Werkplatz: Drehmaschine links, Amboss in der Mitte, Feuer rechts).
-- **Mehr:** Jede Stufe ist höher und fester gebaut als die vorige und von weitem an Dach und Umriss zu erkennen. Der Platz bleibt gleich groß, gewachsen wird nach oben und in die Tiefe. Die Arbeit wird moderner (Bohrer, Bogen-, Wipp-, Tretdrehbank).
+- **Mehr:** Jede Stufe ist höher und fester gebaut als die vorige und von weitem an Dach und Umriss zu erkennen. Gewachsen wird nach oben, in die Breite und in die Tiefe; den Platz dafür vorher auf der Karte einplanen („Fläche wächst mit“). Die Arbeit wird moderner (Bohrer, Bogen-, Wipp-, Tretdrehbank).
 - **Beim Aufwerten nie kleiner:** `levelScale(level, tier)` lässt spätere Stufen fast in voller Größe beginnen.
 
 **Technik:** `stufen.ts` (`staged`, `stageModel`, `stageWork`), je Gebäude eine Datei `<gebaeude>-stufen.ts` mit einer Tabelle 2–6. Stufen bauen auf den gemeinsamen Teilen ihrer Epoche und den Teilen der Stufe 1 auf. Nur das Modell der aktuellen Stufe entsteht, die Karte zeigt also nicht mehr Gebäude als bisher. Grenzen je Stufe: nah unter 120.000 Dreiecke, fern unter 9.000 (Test `bau-stufen.test.ts`; neue Gebäude dort und in `arbeit.test.ts` eintragen).
@@ -447,6 +449,8 @@ Ausbaustufen 2–6 (**307**, Einteilung unten), übrige Mauern und Turmtypen, Uf
 **Stand A1.2:** Kaserne, Schießhaus und Lager der Krieger (Stufe 2–6) sind fertig und vom Spieler freigegeben (24.12., 0.14.68). Kaserne: 2 Langhaus mit zwei Lehmtürmen, 3 Palast mit Hörnern, 4 Säulenhalle aus Marmor, 5 Burg mit Torhaus, 6 Festung mit Kuppeln; der Kampfring bleibt in der Mitte. Schießhaus: 2 Schützenhaus mit Ausguck, 3 bemalte Halle, 4 Säulenhalle, 5 Gildenhaus mit Vogelstange, 6 Schützenhaus aus Marmor und Ziegeln; die Tierziele links bleiben und sind auf jeder Stufe aus Stroh, weil dort Pfeile stecken (Rückmeldung des Spielers). Lager: 2 Rundhütten, 3 bemalte Häuser, 4 Marmorhäuser, 5 Türme, 6 Kuppelbauten; immer drei Häuser um das Feuer mit dem schwingenden Kessel. Gemeinsame Teile je Epoche: `krieger-stufen.ts`.
 
 **Stand A1.3:** Holzlager, Steinlager und Schilflager (Stufe 2–6) sind fertig und vom Spieler freigegeben (24.12., 0.14.69). Holzlager: drei Felder mit Stämmen, Stangen und Scheiten, darüber ein Speicher, in den ein Kranbalken Bündel hebt und wieder herablässt (2 Langhaus, 3 Magazin mit roten Säulen, 4 Marmorhalle, 5 Steinhaus mit Rundtürmen, 6 Arsenal mit Kuppel). Steinlager: runder Hof mit fünf Kammern, ein Kran schwenkt einen Stein vom Wagen auf den Steinblock und zurück (2 Ringmauer mit Riesensteinen, 3 Rundbau mit Löwen, 4 Säulengang, 5 Burghof mit Tretradkran, 6 Bogenhof mit Kuppel). Schilflager: Halle voller Garben auf trockenem Sockel, davor wächst eine Matte am Webrahmen (2 Pfahlhaus, 3 Schilfhalle nach Uruk, 4 Speicher mit Säulen, 5 Zehntscheune, 6 Loggia mit Kuppel). Holz, Feldsteine und Schilf bleiben in jeder Stufe, was sie sind. **Regel (Spieler, 24.12.):** Mit jeder Stufe wächst auch der sichtbare Vorrat, nicht nur das Haus darum: Holz ab Stufe 3 und Schilf in Stufe 6 in zwei Geschossen, höhere Hallen, Steinkammern von Wand zu Wand gefüllt. Gilt für alle weiteren Lager. Regel für Lager: `stock: (k, fill)` in der Stufe setzt die Ware, ab Stufe 2 füllt das Lager seinen Platz ganz aus (vorher 86 %), sonst wäre es auf der Karte kaum höher als das erste.
+
+**Stand A1.4:** Werkzeuglager, Waffenkammer und Vorratsgrube (Stufe 2–6) sind fertig und vom Spieler freigegeben (24.12., 0.14.70). Werkzeuglager: Werkzeugwand hinter offener Front, je Stufe eine Reihe mehr, davor Bogenbohrer (2, 3) oder Schleifstein mit Kurbel und Tritt (4–6); 2 Langhaus, 3 Galeriehaus mit roten Säulen, 4 Marmortempel, 5 Zunfthaus, 6 Loggia mit Kuppel. Waffenkammer: festes Haus mit Tor, Schilden an der Front und offenen Rüstböden, ein Kranbalken hebt ein Bündel Speere (6: ein Kanonenrohr) hinauf und herab, ab 3 schwingt das Tor auf und zu; 2 Langhaus mit Spitzpfählen, 3 Bau aus riesigen Blöcken, 4 Arsenal zwischen Marmortürmen, 5 Burg, 6 Zeughaus. Vorratsgrube: die Grube mit vier Fächern bleibt der Kern und wird weiter und voller, darüber wachsen Speicherböden (3–4 einer, 5–6 zwei), ein Drehkran setzt einen Korb vom Wagen auf den Stein am Grubenrand; 2 Rundbau unter Stroh, 3 rote Säulen mit Lehmkuppel, 4 Tholos, 5 achteckiger Kornturm, 6 Kuppelbau. Gemeinsames Teil neu: `trestle` in `lager-stufen.ts` (leeres Gestell für Lehnendes).
 
 ### Epochen 7–10
 Gebaut wird erst nach der Inhalts-Phase, in Gruppen nach denselben Regeln. Die Gruppen legt die jeweilige Phase fest. Aufwendige Gebäude zuerst, Beschreibungen in `docs/prompts-aufwendig/`.

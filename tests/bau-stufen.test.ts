@@ -21,6 +21,12 @@ import { LAGERFEUER_STUFEN } from '../src/map3d/bau/lagerfeuer-stufen';
 import { rathausModel } from '../src/map3d/bau/rathaus';
 import { RATHAUS_STUFEN } from '../src/map3d/bau/rathaus-stufen';
 import { stageFor, stageModel, type Stages } from '../src/map3d/bau/stufen';
+import { vorratsgrubeModel } from '../src/map3d/bau/vorratsgrube';
+import { VORRATSGRUBE_STUFEN } from '../src/map3d/bau/vorratsgrube-stufen';
+import { waffenkammerModel } from '../src/map3d/bau/waffenkammer';
+import { WAFFENKAMMER_STUFEN } from '../src/map3d/bau/waffenkammer-stufen';
+import { werkzeuglagerModel } from '../src/map3d/bau/werkzeuglager';
+import { WERKZEUGLAGER_STUFEN } from '../src/map3d/bau/werkzeuglager-stufen';
 import { werkplatzModel } from '../src/map3d/bau/werkplatz';
 import { WERKPLATZ_STUFEN } from '../src/map3d/bau/werkplatz-stufen';
 import { wohnhausModel } from '../src/map3d/bau/wohnhaus';
@@ -39,6 +45,9 @@ const LINES: Record<string, { first: (kit: BauKit, far?: boolean) => THREE.Group
   s_woodstore: { first: holzlagerModel, later: HOLZLAGER_STUFEN, far: 9000 },
   s_stonestore: { first: steinlagerModel, later: STEINLAGER_STUFEN, far: 9000 },
   s_reedstore: { first: schilflagerModel, later: SCHILFLAGER_STUFEN, far: 9000 },
+  s_toolstore: { first: werkzeuglagerModel, later: WERKZEUGLAGER_STUFEN, far: 9000 },
+  s_armorystore: { first: waffenkammerModel, later: WAFFENKAMMER_STUFEN, far: 9000 },
+  s_granary: { first: vorratsgrubeModel, later: VORRATSGRUBE_STUFEN, far: 9000 },
   s_workbench: { first: werkplatzModel, later: WERKPLATZ_STUFEN, far: 7000 },
 };
 const kit = () => ({ mats: { iron: new THREE.MeshStandardMaterial(), glassWarm: new THREE.MeshStandardMaterial() } }) as unknown as BauKit;

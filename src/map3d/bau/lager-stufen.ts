@@ -1,4 +1,4 @@
-// Gemeinsame Teile der Lager in den Ausbaustufen 2–6 (Holz, Stein, Schilf): Höfe, Innenräume, Wagen, Aufzug, Pfosten für Fahnen.
+// Gemeinsame Teile der Lager in den Ausbaustufen 2–6 (Holz, Stein, Schilf, Werkzeug, Waffen, Vorräte): Höfe, Innenräume, Gestell, Wagen, Aufzug, Pfosten für Fahnen.
 // Die Stufe `n` ist zugleich die Epoche. Die Ware selbst ist auf jeder Stufe dieselbe wie im ersten Lager. Meter, Vorderseite +Z.
 import * as THREE from 'three';
 import * as A from './antike';
@@ -68,6 +68,18 @@ export function splitRack(k: Kits, q: Rack, seed: number, fill: number) {
   const top = Math.max(dy, Math.floor(n / cols) * dy); if (!far && fill) b.block(t.m.wood, (q.x0 + q.x1) / 2, q.y + top / 2, (q.z0 + mid) / 2, W - 0.05, top - 0.02, mid - q.z0 - 0.02, shade(0xd2a878, 7), 'z', 0);
 }
 
+// ── Gestell ─────────────────────────────────────────
+
+/** Leeres Gestell für Lehnendes (Werkzeug, Waffen), halbe Breite `W`, Stufen 3–6: Steinfüße, bemalte Pfosten, Holm bei 1,1 m, Fußleiste vorn. */
+export function trestle(k: Kits, n: number, W: number) {
+  const { b, x, a, far } = k, { mat, c } = stoneOf(k, n), w = (s: number) => shade([0, 0, 0, B.RED, 0x9c6a42, 0x4a7a5c, 0x6d4a34][n], s, 0.06);
+  for (const s of [-1, 1]) {
+    b.slab(mat, s * W - 0.13, s * W + 0.13, 0, 0.16, -0.4, 0.42, c(s), { bev: 0.03 }); b.block(x.m.wood, s * W, 0.72, 0, 0.1, 1.2, 0.12, w(s), 'y', 0.15);
+    b.blob(n > 3 && !far ? a.m.gold : x.m.wood, v3(s * W, 1.38, 0), 0.075, 0.075, 0.075, new THREE.Color(0xf0c050), 1, 1, 0, 10, 6); b.block(x.m.wood, s * W, 0.3, 0.12, 0.07, 0.07, 0.26, w(5 + s), 'z', 0.1);
+  }
+  b.block(x.m.wood, 0, 1.1, 0, W * 2, 0.08, 0.09, w(3), 'x', 0.12); b.block(x.m.wood, 0, 0.3, 0.24, W * 2, 0.07, 0.09, w(4), 'x', 0.12);
+}
+
 // ── Wagen ───────────────────────────────────────────
 
 /** Höhe der Ladefläche je Stufe. */
@@ -77,6 +89,7 @@ export function dray(k: Kits, n: number, seed: number) {
   if (n === 2) { sled(k.t, frame(v3(0, 0, -0.05))); return; }
   flatCart(k.M, seed);
   for (const p of CART_WHEELS) k.b.within(frame(p), () => {
+    if (k.far) { k.b.within(frame(v3(0, 0, 0), 0, 0, Math.PI / 2), () => k.b.lathe(k.x.m.wood, [[0.001, -0.04], [0.24, -0.04], [0.24, 0.04], [0.001, 0.04]], 9, () => new THREE.Color(B.WOOD))); return; }
     if (n > 3) { cartWheel(k.M, seed); return; }
     // Scheibenräder der Bronzezeit
     k.b.within(frame(v3(0, 0, 0), 0, 0, Math.PI / 2), () => k.b.lathe(k.x.m.wood, [[0.001, -0.045], [0.24, -0.04], [0.24, 0.04], [0.09, 0.05], [0.08, 0.09], [0.001, 0.09]], 20, (_a, i) => new THREE.Color(i < 3 ? B.WOOD : i < 4 ? B.RED : B.BRONZE)));
