@@ -12,6 +12,17 @@ export interface ChangelogEntry {
 
 export const changelog: ChangelogEntry[] = [
   {
+    version: '0.14.66',
+    date: '24.12.2026',
+    title: 'Pulver und Kanonen',
+    points: [
+      'Kanonengießerei: Glühendes Eisen fließt aus dem Ofen in die Form. Sie klappt auf, und der Kran legt das fertige Rohr auf den Wagen.',
+      'Pulvermühle und Salpetersiederei: Ein Wasserrad rollt zwei schwere Mahlsteine im Kreis. Nebenan wachsen in der Pfanne weiße Kristalle.',
+      'Büchsenmacherei: Läufe rollen aus dem Haus auf die Bohrbank, werden gebohrt und rollen zurück. Im Pulvermagazin siehst du, wie voll das Lager ist.',
+      'Du siehst die fünf Gebäude ab der Renaissance, wenn in den Einstellungen „Gebäude auf der Karte“ auf „Neu (Probe)“ steht. Dein Spielstand bleibt erhalten.',
+    ],
+  },
+  {
     version: '0.14.65',
     date: '24.12.2026',
     title: 'Kohlemine, Schwefelgrube und Hochofen',
