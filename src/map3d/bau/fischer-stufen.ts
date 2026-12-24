@@ -8,7 +8,7 @@ import { pool, spout } from './antikhof';
 import * as B from './bronze';
 import { fishTrap, net } from './fasern';
 import { catchBasket, TROUT } from './fischer';
-import { cycle, poolMaterial, pour, stream, waterMaterial } from './fliessen';
+import { cycle, poolMaterial, pour, slide, stream, waterMaterial } from './fliessen';
 import { FLOOR, house, light, lightFire, pier, roundPlaza, way, type House } from './haus-stufen';
 import { boat, HULL } from './kahn';
 import { hash01 } from './kit';
@@ -48,7 +48,7 @@ const PIERS = (T: number) => [-1, 1].map((s) => v3(s * 1.55, 0, RADIUS[T] - 0.75
 // ── Senknetz und Becken ─────────────────────────────
 
 /** Mast, Reichweite des Auslegers, Höhe der Spitze über dem Kai, halbe Breite des Netzes, Becken; alles im System des Kais. */
-const NET = (T: number) => { const { L } = kai(T), i = T - 2, x = L / 2 - 1.65, reach = 2.6 + i * 0.2, a = -1.2, half = 0.85 + i * 0.1; return { C: v3(x, DECK, 0.5), reach, top: 3.15 + i * 0.2, half, bow: 1.15 + i * 0.05, sag: 0.42 + i * 0.03, a, r: 0.92 + i * 0.11, basin: v3(x + reach * Math.sin(a), DECK, 0.5 + reach * Math.cos(a)) }; };
+export const NET = (T: number) => { const { L } = kai(T), i = T - 2, x = L / 2 - 1.65, reach = 2.6 + i * 0.2, a = -1.2, half = 0.85 + i * 0.1; return { C: v3(x, DECK, 0.5), reach, top: 3.15 + i * 0.2, half, bow: 1.15 + i * 0.05, sag: 0.42 + i * 0.03, a, r: 0.92 + i * 0.11, basin: v3(x + reach * Math.sin(a), DECK, 0.5 + reach * Math.cos(a)) }; };
 const RIM = 0.72, LEVEL = 0.58, TIME = 48;
 const ease = smoothstep;
 /** Drehung des Auslegers (π = über dem Fluss), Länge des Seils bis zum Scheitel des Netzes, Fische frei. */
@@ -136,8 +136,8 @@ function quay(k: Kits, T: number) {
   });
 }
 function bollard(k: Kits, n: number, at: V, s: number) { const { b, t, x, far } = k, { mat, c } = stoneOf(k, n); b.within(frame(at), () => { b.lathe(n === 3 ? x.m.wood : mat, [[0.11, 0], [0.095, 0.3], [0.14, 0.35], [0.14, 0.44], [0.001, 0.48]], far ? 5 : 12, (_q, j) => (n === 3 ? new THREE.Color(j > 1 ? B.CREAM : B.RED) : c(j > 1 ? 3 : 7)), 1); if (!far) t.coil(v3(0, 0.12, 0), v3(0, 1, 0), 0.115, 3, 0.018, 13890 + s); }); }
-/** Liegeplätze: zu beiden Seiten des Stegs, ab Stufe 3 rechts neben dem Kai, auf Stufe 5 auch längs davor. [x, z, Drehung gegen den Fluss]. */
-const BERTHS = (T: number): Array<[number, number, number]> => { const { L } = kai(T), px = JETTY(T), w = 0.5 + T * 0.03, side = w + HULL(style(T))[1] + 0.2, all: Array<[number, number, number]> = [[px + side, -1.95, 0], [px - side, -1.85, 0], [L / 2 + 0.85, -1.6, 0.06], [-0.95, -0.85, Math.PI / 2]]; return all.slice(0, T === 2 ? 2 : T === 5 ? 4 : 3); };
+/** Liegeplätze: zu beiden Seiten des Stegs, ab Stufe 3 rechts neben dem Kai, auf Stufe 5 auch längs davor (dafür liegt das Boot am Steg weiter draußen). Kein Boot liegt unter dem Überlauf des Beckens. [x, z, Drehung gegen den Fluss]. */
+export const BERTHS = (T: number): Array<[number, number, number]> => { const { L } = kai(T), px = JETTY(T), w = 0.5 + T * 0.03, side = w + HULL(style(T))[1] + 0.2, all: Array<[number, number, number]> = [[px + side, T === 5 ? -3.7 : T === 2 ? -2.4 : -1.95, 0], [px - side, -1.85, 0], [L / 2 + 0.85, -1.6, 0.06], [-1.75, -0.85, Math.PI / 2]]; return all.slice(0, T === 2 ? 2 : T === 5 ? 4 : 3); };
 /** Fischerboot: Kahn mit Netzhaufen und Fang, ab dem Marmorkai mit Mast und gerefftem Segel. */
 const fisher = (T: number, i: number) => (k: Kits) => {
   const n = style(T), { b, t, x, far } = k, [L] = HULL(n); boat(k, n, i);
@@ -230,6 +230,12 @@ const effects = (T: number): StageSpec['effects'] => (g, _d, anims) => {
   q.add(pool(N.r - 0.005, y, B0.clone().setY(0), poolMaterial(anims, 0x7fb3b8, 0.14), 0.4));
   const zr = B0.z - N.r; q.add(stream([v3(B0.x, y - 0.01, zr + 0.15), v3(B0.x, y - 0.015, zr - 0.1), v3(B0.x, y - 0.02, Math.min(-0.3, zr - 0.15)), v3(B0.x, y - 0.06, -0.4), v3(B0.x, y - 0.3, -0.52), v3(B0.x, y - 0.75, -0.6), v3(B0.x, WATER_Y - 0.06, -0.64)], 0.2, run, 0.07));
   q.add(stream(spout(v3(B0.x, DECK + 1.03, B0.z + N.r - 0.14), v3(0, 0, -1), 0.24, 0.47, 8), 0.075, run, 0.055));
+  // Wo der Überlauf in den Fluss fällt: Wellenringe, die nach außen laufen und vergehen
+  for (let i = 0; i < 3; i++) {
+    const m = new THREE.MeshStandardMaterial({ color: 0xe6f4f6, roughness: 0.4, transparent: true, depthWrite: false }), ring = new THREE.Mesh(new THREE.RingGeometry(0.86, 1, 28).rotateX(-Math.PI / 2), m); ring.position.set(B0.x, WATER_Y + 0.03 + i * 0.004, -0.68); q.add(ring);
+    anims.push((t) => { const u = (t * 0.55 + i / 3) % 1; ring.scale.setScalar(0.16 + 0.34 * u); m.opacity = 0.8 * (1 - u) * smoothstep(u, 0, 0.15); });
+  }
+  slide(q, anims, [v3(B0.x, WATER_Y + 0.02, -0.64), v3(B0.x, WATER_Y + 0.13, -0.72), v3(B0.x, WATER_Y + 0.01, -0.82)], { n: 26, size: 0.018, tones: [0xbfdce0, 0xe6f4f6], time: 0.45, loads: 26, width: 0.24, seed: 14950 });
   // Wasser tropft aus dem gehobenen Netz
   const out = N.C.z - N.reach, y0 = DECK + N.top - UP - N.bow - N.sag; pour(q, anims, [v3(N.C.x, y0 + 0.12, out), v3(N.C.x, WATER_Y - 0.05, out)], { n: 90, size: 0.02, tones: [0xbfdce0, 0x9cc4cc, 0xe6f4f6], time: 0.75, during: 3.4, width: N.half * 1.1, seed: 14900, ease: 1.8, age: (t) => cycle(t, TIME) - 10.6 });
 };
