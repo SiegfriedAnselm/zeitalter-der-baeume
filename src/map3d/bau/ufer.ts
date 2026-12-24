@@ -58,9 +58,9 @@ const riverSide = (S: Shore, a: number) => smoothstep(Math.sin(a) * S.toRiver.x 
 const reachOf = (S: Shore, R: number, a: number) => { const w = Math.sin(a) * S.toRiver.x + Math.cos(a) * S.toRiver.z; return lerp(R, Math.min(7.6, S.dist(0, 0) - 3.6) / Math.max(0.7, w), riverSide(S, a)); };
 
 /** Wie tief ein Halm an der Stelle `p` unter die Böschung reichen muss: 0 auf dem Platz; daneben fällt das Gelände der Karte ab, dort stünde Schilf sonst in der Luft. */
-export function rootDepth(S: Shore, R: number, p: V, flat = 0.74): number {
-  const a = Math.atan2(p.x, p.z), k = Math.hypot(p.x, p.z) / reachOf(S, R, a), { bank, terrain } = bankOf(S);
-  return k < lerp(flat - 0.04, 0.9, riverSide(S, a)) ? 0 : Math.max(0, bank(p.x, p.z) - terrain(p.x, p.z) + 0.25);
+export function rootDepth(S: Shore, R: number, p: V, flat = 0.74, shift = 0): number {
+  const a = Math.atan2(p.x, p.z), k = Math.hypot(p.x, p.z) / reachOf(S, R, a), { bank, terrain } = bankOf(S, shift);
+  return k < lerp(flat - 0.14, 0.8, riverSide(S, a)) ? 0 : Math.max(0, bank(p.x, p.z) - terrain(p.x, p.z) + 0.4);
 }
 /** Schilf im Wind: Die Halme neigen sich, der Fuß bleibt am Boden (beim Drehen des ganzen Gürtels höben sich die Enden). */
 export function sway(o: THREE.Object3D, x: number, z: number) {

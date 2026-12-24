@@ -13,7 +13,7 @@ import { ropeCoil, wattle } from './lager';
 import { reeds } from './natur';
 import { frame, pol, range, shade, soft, TAU, tuft, v3, type V } from './teile';
 import { basket, BONE, dressYard, fireEffects, fireplace, fish, peeled, ROPE, seat, type UrzeitBuilder } from './urzeit';
-import { bankOf, dugout, riverBank, shoreOf, WATER_Y } from './ufer';
+import { bankOf, dugout, riverBank, rootDepth, shoreOf, WATER_Y } from './ufer';
 import { buildWorkYard, yardModel, type Moving, type WorkYard } from './werkhof';
 
 const { lerp, smoothstep } = THREE.MathUtils;
@@ -25,6 +25,8 @@ const X = v3(1, 0, 0), Y = v3(0, 1, 0), Z = v3(0, 0, 1);
 /** System des Ufers: Ursprung an der Wasserkante, +Z hinaus auf den Fluss, +X von der Stadt aus gesehen nach links. */
 const RIVER = frame(S.at(S.edge, 0), HEAD), inRiver = (x: number, y: number, z: number) => v3(x, y, z).applyMatrix4(RIVER);
 const ground = (x: number, z: number) => { const p = inRiver(x, 0, z); return bank(p.x, p.z); };
+/** Wie weit etwas an der Stelle `p` unter die Böschung reichen muss, damit es neben dem Platz nicht in der Luft endet. */
+const depth = (p: V) => rootDepth(S, R, p, 0.74, SHIFT);
 const onBank = (p: V, up = 0) => p.setY(bank(p.x, p.z) + up);
 
 /** Plattform und Haus im System des Ufers; `y` = Oberkante der Dielen. */
@@ -38,16 +40,16 @@ function buildGround(t: UrzeitBuilder) {
   riverBank(t, S, R, rim, SHIFT);
   for (let i = 0; i < (hi ? 110 : 22); i++) {
     const s = 121000 + i * 4, q = lerp(-3.9, 3.9, hash01(s)), d = S.edge - 0.25 + Math.pow(hash01(s + 1), 1.6) * 1.7, p = S.at(d, q), r = (hi ? 0.05 : 0.12) + Math.pow(hash01(s + 2), 3) * 0.19;
-    if (Math.hypot(p.x, p.z) < 5.0 && Math.abs(q + JETTY.x) > 0.7) t.pebble(onBank(p, r * 0.25), r * 1.3, r * 0.75, r, s);
+    if (Math.hypot(p.x, p.z) < 5.0 && !depth(p) && Math.abs(q + JETTY.x) > 0.7) t.pebble(onBank(p, r * 0.25), r * 1.3, r * 0.75, r, s);
   }
   for (let i = 0; i < 46; i += hi ? 1 : 5) { const s = 121600 + i * 3, a = hash01(s) * TAU, r = 3.4 + hash01(s + 1) * 0.9, x = Math.sin(a) * r, z = Math.cos(a) * r, d = S.dist(x, z); if (d > 6.2 && d < 9.5) b.within(frame(v3(0, bank(x, z) - 0.05, 0)), () => tuft(b, m.parts, x, z, 0.2 + hash01(s + 2) * 0.18, s)); }
   // Schilfbüschel links und rechts am Ufer
-  reeds(t, 170, (i) => { const s = 121800 + i * 3, side = i % 2 ? 1 : -1, p = inRiver(side > 0 ? lerp(3.1, 3.9, hash01(s)) : lerp(-3.95, -3.35, hash01(s)), 0, lerp(-0.2, 1.7, hash01(s + 1))); return Math.abs(p.x) < 4.15 ? onBank(p, -0.04) : null; }, 1.5, 121700);
+  reeds(t, 170, (i) => { const s = 121800 + i * 3, side = i % 2 ? 1 : -1, p = inRiver(side > 0 ? lerp(3.1, 3.9, hash01(s)) : lerp(-3.95, -3.35, hash01(s)), 0, lerp(-0.2, 1.7, hash01(s + 1))); return Math.abs(p.x) < 4.15 ? onBank(p, -0.04) : null; }, 1.5, 121700, depth);
 }
 
 /** Pfähle, Dielen und Aufgang; danach der Steg. */
 function buildDeck(t: UrzeitBuilder, x: Ctx) {
-  const { hi } = t, post = (px: number, z: number, top: number, s: number, r = 0.1) => { log(x, v3(px, Math.min(ground(px, z), WATER_Y - 0.3) - 0.45, z), v3(px, top, z), r, r * 0.88, POLE, 122000 + s, 0.012); };
+  const { hi } = t, post = (px: number, z: number, top: number, s: number, r = 0.1) => { log(x, v3(px, Math.min(ground(px, z), WATER_Y - 0.3) - 0.45 - depth(inRiver(px, 0, z)), z), v3(px, top, z), r, r * 0.88, POLE, 122000 + s, 0.012); };
   let n = 0;
   for (const px of [D.x0 + 0.12, CX, D.x1 - 0.12]) for (const z of [D.z0 + 0.12, 0.35, D.z1 - 0.12]) { post(px, z, D.y - 0.05, n++, 0.115); lashing(x, v3(px, D.y - 0.16, z), Z, 0.125, 122050 + n, 5); }
   for (const z of [D.z0 + 0.12, 0.35, D.z1 - 0.12]) log(x, v3(D.x0 - 0.12, D.y - 0.14, z), v3(D.x1 + 0.12, D.y - 0.14, z), 0.075, 0.07, POLE, 122070 + z, 0.008, 'both');
