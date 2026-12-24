@@ -28,8 +28,17 @@ import { holzfaellerplatzModel } from '../src/map3d/bau/holzfaellerplatz';
 import { STEINSAMMLER_STUFEN } from '../src/map3d/bau/steinsammler-stufen';
 import { steinsammlerModel } from '../src/map3d/bau/steinsammler';
 import { SCHILFSAMMLER_STUFEN } from '../src/map3d/bau/schilfsammler-stufen';
+import { brunnenModel } from '../src/map3d/bau/brunnen';
+import { BRUNNEN_STUFEN } from '../src/map3d/bau/brunnen-stufen';
+import { heilerhuetteModel } from '../src/map3d/bau/heilerhuette';
+import { HEILER_STUFEN } from '../src/map3d/bau/heilerhuette-stufen';
+import { lagerhausModel } from '../src/map3d/bau/lagerhaus';
+import { LAGERHAUS_STUFEN } from '../src/map3d/bau/lagerhaus-stufen';
+import { ahnenfeuerModel } from '../src/map3d/bau/ahnenfeuer';
+import { AHNENFEUER_STUFEN } from '../src/map3d/bau/ahnenfeuer-stufen';
 import { rathausModel } from '../src/map3d/bau/rathaus';
 import { RATHAUS_STUFEN } from '../src/map3d/bau/rathaus-stufen';
+import { loadStages, missingStages, STAGE_AGES } from '../src/map3d/bau/stufen-laden';
 import { stageFor, stageModel, type Stages } from '../src/map3d/bau/stufen';
 import { vorratsgrubeModel } from '../src/map3d/bau/vorratsgrube';
 import { VORRATSGRUBE_STUFEN } from '../src/map3d/bau/vorratsgrube-stufen';
@@ -43,6 +52,9 @@ import { wohnhausModel } from '../src/map3d/bau/wohnhaus';
 import { WOHNHAUS_STUFEN } from '../src/map3d/bau/wohnhaus-stufen';
 import type { DaylightState } from '../src/map3d/grund';
 import { footprint, levelScale } from '../src/map3d/models';
+
+// Die Karte lädt die Stufen erst bei Bedarf nach; hier alle vorweg.
+await loadStages(STAGE_AGES);
 
 /** Je Gebäude: Grundmodell, Stufen, Obergrenze der Fern-Fassung; `near` = Obergrenze der Nahfassung (sonst 120000). Neue Gruppen tragen ihre Gebäude hier ein. */
 const LINES: Record<string, { first: (kit: BauKit, far?: boolean) => THREE.Group; later: Stages; far: number; near?: number }> = {
@@ -65,6 +77,10 @@ const LINES: Record<string, { first: (kit: BauKit, far?: boolean) => THREE.Group
   r_reeds: { first: schilfsammlerModel, later: SCHILFSAMMLER_STUFEN, far: 16500, near: 135000 },
   r_lumber: { first: holzfaellerplatzModel, later: HOLZFAELLER_STUFEN, far: 16500, near: 170000 },
   r_stones: { first: steinsammlerModel, later: STEINSAMMLER_STUFEN, far: 14000, near: 170000 },
+  k_ancestor: { first: ahnenfeuerModel, later: AHNENFEUER_STUFEN, far: 9000 },
+  k_hospital: { first: heilerhuetteModel, later: HEILER_STUFEN, far: 9800 },
+  s_warehouse: { first: lagerhausModel, later: LAGERHAUS_STUFEN, far: 9000 },
+  s_well: { first: brunnenModel, later: BRUNNEN_STUFEN, far: 6000 },
 };
 const kit = () => ({ mats: { iron: new THREE.MeshStandardMaterial(), glassWarm: new THREE.MeshStandardMaterial() } }) as unknown as BauKit;
 const triangles = (g: THREE.Object3D) => { let n = 0; g.traverse((o) => { const m = o as THREE.Mesh; if (m.isMesh) n += m.geometry.getAttribute('position').count / 3; }); return n; };
@@ -79,6 +95,14 @@ describe('Ausbaustufen', () => {
   it('Fehlt eine Stufe noch, bleibt die letzte fertige stehen', () => {
     const later = { 2: LAGERFEUER_STUFEN[2], 4: LAGERFEUER_STUFEN[4] };
     expect([1, 2, 3, 4, 9].map((n) => stageFor(later, n)?.key)).toEqual([undefined, 'lagerfeuer-2', 'lagerfeuer-2', 'lagerfeuer-4', 'lagerfeuer-4']);
+  });
+
+  it('Nachladen: Alle Stufen stehen danach in der Gebäudetabelle, jede genau einmal eingetragen', async () => {
+    const build = BAU_PROBE_SPECS.k_fire.build;
+    await loadStages(STAGE_AGES);
+    expect(BAU_PROBE_SPECS.k_fire.build).toBe(build);
+    expect(missingStages([{ def: { id: 'k_fire' }, status: 'built', tier: 3 }], 3)).toEqual([]);
+    for (const [id, l] of Object.entries(LINES)) expect(Object.keys(BAU_PROBE_SPECS[id].workTier ?? {}), id).toEqual(Object.keys(l.later));
   });
 
   it('Das Wohnhaus hat keine Ausbaustufen und wechselt sein Aussehen mit der Epoche', () => {

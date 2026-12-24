@@ -50,7 +50,7 @@ export function hearth(k: Kits, n: number, at: V, r: number, seed: number) {
     }
     if (n === 6) { b.lathe(mat, P([[0.86, 0.02], [0.86, 0.14], [0.66, 0.18], [0.4, 0.28], [0.34, 0.42]]), seg, (_q, i) => c(seed + i)); b.lathe(k.S.r.patina, P([[0.34, 0.42], [0.58, 0.48], [0.78, 0.6], [0.85, 0.74], [0.77, 0.74], [0.69, 0.62], [0.001, 0.58]]), seg, () => tone(0xb8e0d0)); }
   });
-  fireplace(t, at.clone().setY([0, 0, 0.1, 0.26, 0.54, 0.4, 0.58][n]), r * (n > 3 ? 0.88 : 1), seed, 70);
+  fireplace(t, at.clone().setY(at.y + [0, 0, 0.1, 0.26, 0.54, 0.4, 0.58][n]), r * (n > 3 ? 0.88 : 1), seed, 70);
 }
 
 // ── Schilde ─────────────────────────────────────────

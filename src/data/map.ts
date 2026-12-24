@@ -32,9 +32,11 @@ export interface MapSlotDef {
   size: number;
   /**
    * Radius, bis zu dem höhere Ausbaustufen in Breite und Tiefe wachsen (ohne Angabe bleibt es bei `size`). Nachbarn halten schon
-   * diesen Abstand ein; die Mitte des Platzes ändert sich nie, Spielstände bleiben also gültig. Größe je Stufe: `slotSize`.
+   * diesen Abstand ein; Winkel und Radius der ersten Stufe ändern sich nie, Spielstände bleiben also gültig. Größe je Stufe: `slotSize`.
    */
   grow?: number;
+  /** Um so viele Meter rückt die Mitte bis zur vollen Größe von der Stadtmitte weg, wenn innen ein Nachbar im Weg steht. Abstand je Stufe: `slotRadius`. */
+  shift?: number;
   /** Freier Platz (Meter) rund um den Fußabdruck, in dem kein anderes Gebäude steht (Gotteshäuser, Phase 6.5.5). */
   free?: number;
   /** Name des Gebäudes wie in docs/REZEPTE.md. */
@@ -79,7 +81,7 @@ export const mapSlots: MapSlotDef[] = [
   { id: 'k_fire', ring: 'kern', sector: 'kern', angle: 226.2, radius: 15.1, size: 2.5, name: 'Lagerfeuer', node: 'campfire', age: 1, model: 'campfire' },
   { id: 'k_house1', ring: 'kern', sector: 'kern', angle: 225.7, radius: 24.9, size: 4, name: 'Wohnhaus', node: 'house', age: 1, model: 'house' },
   { id: 'k_townhall', ring: 'kern', sector: 'kern', angle: 211.2, radius: 39.1, size: 7, name: 'Rathaus', node: 'b_townhall', age: 1, model: 'house' },
-  { id: 'k_ancestor', ring: 'kern', sector: 'kern', angle: 315, radius: 15, size: 3, name: 'Ahnenfeuer', node: 'ancestorfire', age: 2, model: 'ancestorfire' },
+  { id: 'k_ancestor', ring: 'kern', sector: 'kern', angle: 315, radius: 15, size: 3, grow: 4.2, shift: 1.2, name: 'Ahnenfeuer', node: 'ancestorfire', age: 2, model: 'ancestorfire' },
   { id: 'k_workshop', ring: 'kern', sector: 'kern', angle: 337.8, radius: 40, size: 5, name: 'Werkstatt', node: 'b_workshop', age: 4, model: 'workshop' },
   { id: 'k_university', ring: 'kern', sector: 'kern', angle: 315, radius: 55, size: 7, name: 'Lyzeum', node: 'university', age: 4, model: 'library' },
   { id: 'k_priests', ring: 'kern', sector: 'kern', angle: 48.3, radius: 39, size: 5, free: 2, name: 'Priesterhaus', node: 'priests', age: 4, model: 'temple', aka: ['Priester'] },
@@ -90,8 +92,8 @@ export const mapSlots: MapSlotDef[] = [
   { id: 'k_barracks', ring: 'kern', sector: 'kern', angle: 239.8, radius: 39.1, size: 7, name: 'Kaserne', node: 'b_barracks', age: 1, model: 'barracks' },
   { id: 'k_range', ring: 'kern', sector: 'kern', angle: 203.7, radius: 55.4, size: 5.5, name: 'Schießhaus', node: 'b_range', age: 1, model: 'range' },
   { id: 'k_camp', ring: 'kern', sector: 'kern', angle: 226.1, radius: 55.4, size: 6, name: 'Lager der Krieger', node: 'b_camp', age: 1, model: 'workshop' },
-  { id: 'k_hospital', ring: 'kern', sector: 'kern', angle: 248, radius: 55.4, size: 5, name: 'Heilerhütte', node: 'b_hospital', age: 2, model: 'hospital' },
-  { id: 's_warehouse', ring: 'kern', sector: 'kern', angle: 324.6, radius: 26, size: 6, name: 'Lagerhaus', node: 'b_warehouse', age: 2, model: 'store' },
+  { id: 'k_hospital', ring: 'kern', sector: 'kern', angle: 248, radius: 55.4, size: 5, grow: 7.5, name: 'Heilerhütte', node: 'b_hospital', age: 2, model: 'hospital' },
+  { id: 's_warehouse', ring: 'kern', sector: 'kern', angle: 324.6, radius: 26, size: 6, grow: 7.2, shift: 1.2, name: 'Lagerhaus', node: 'b_warehouse', age: 2, model: 'store' },
   { id: 'k_stable', ring: 'kern', sector: 'kern', angle: 295.1, radius: 40, size: 6, name: 'Stall', node: 'b_stable', age: 3, model: 'stable' },
   { id: 'k_smithy', ring: 'kern', sector: 'kern', angle: 317.2, radius: 40, size: 5, name: 'Kriegsschmiede', node: 'b_smithy', age: 4, model: 'smithy' },
   // ── Stadt · Stein & Baustoffe (0–45°)
@@ -166,7 +168,7 @@ export const mapSlots: MapSlotDef[] = [
   { id: 's_granary', ring: 'stadt', sector: 'nahrung', angle: 190.2, radius: 85.6, size: 4.5, name: 'Vorratsgrube', node: 'granary', age: 1, model: 'granary', aka: ['Nahrungslager', 'Speicher'] },
   { id: 's_coldstore', ring: 'stadt', sector: 'nahrung', angle: 200.3, radius: 85.6, size: 6, name: 'Kühlhaus', planned: 'coldstore', age: 8 },
   { id: 's_nahrung_res1', ring: 'stadt', sector: 'nahrung', angle: 210.8, radius: 85.6, size: 5, reserve: true, name: 'Reserve', age: 0 },
-  { id: 's_well', ring: 'stadt', sector: 'nahrung', angle: 218.5, radius: 85.6, size: 2.8, name: 'Brunnen', node: 'well', age: 2, model: 'well' },
+  { id: 's_well', ring: 'stadt', sector: 'nahrung', angle: 218.5, radius: 85.6, size: 2.8, grow: 5.2, name: 'Brunnen', node: 'well', age: 2, model: 'well' },
   { id: 's_oven', ring: 'stadt', sector: 'nahrung', angle: 186.7, radius: 113.3, size: 3, name: 'Steinofen', node: 'oven', age: 2, model: 'oven' },
   { id: 's_pickling', ring: 'stadt', sector: 'nahrung', angle: 193.1, radius: 113.3, size: 4, name: 'Pökelei', node: 'pickling', age: 3, model: 'granary' },
   { id: 's_saltworks', ring: 'stadt', sector: 'nahrung', angle: 200.5, radius: 113.3, size: 5, name: 'Salzsiederei', node: 'saltworks', age: 3, model: 'brickkiln' },
@@ -517,11 +519,14 @@ export function plotLocal(p: MapPlot, x: number, z: number): { x: number; z: num
   return { x: dx * Math.cos(a) - dz * Math.sin(a), z: dx * Math.sin(a) + dz * Math.cos(a) };
 }
 
-/** Letzte Ausbaustufe, zu der ein Platz noch wächst (Stufe 6 = Renaissance; spätere Stufen planen ihre Phasen). */
-const GROW_TIERS = 6;
-/** Radius eines Platzes in einer Ausbaustufe: Stufe 1 = `size`, danach gleichmäßig bis `grow` in Stufe 6. */
-export const slotSize = (s: Pick<MapSlotDef, 'size' | 'grow'>, tier = 1): number =>
-  s.size + ((s.grow ?? s.size) - s.size) * Math.min(1, Math.max(0, (tier - 1) / (GROW_TIERS - 1)));
+/** Bis zu dieser Epoche wächst ein Platz (6 = Renaissance; spätere Epochen planen ihre Phasen). */
+const GROW_AGE = 6;
+/** Wie weit ein Platz in einer Ausbaustufe gewachsen ist: Stufe 1 = 0, die Stufe der Renaissance = 1. */
+const grown = (age: number, tier: number): number => Math.min(1, Math.max(0, (tier - 1) / Math.max(1, GROW_AGE - age)));
+/** Radius eines Platzes in einer Ausbaustufe: Stufe 1 = `size`, danach gleichmäßig bis `grow`. */
+export const slotSize = (s: Pick<MapSlotDef, 'size' | 'grow' | 'age'>, tier = 1): number => s.size + ((s.grow ?? s.size) - s.size) * grown(s.age, tier);
+/** Abstand der Platzmitte von der Stadtmitte in einer Ausbaustufe (`shift`). */
+export const slotRadius = (s: Pick<MapSlotDef, 'radius' | 'shift' | 'age'>, tier = 1): number => s.radius + (s.shift ?? 0) * grown(s.age, tier);
 
 /** Polarkoordinaten der Karte (0° = Norden, im Uhrzeigersinn) in x/z der Szene. */
 export function polar(angleDeg: number, radius: number): { x: number; z: number } {

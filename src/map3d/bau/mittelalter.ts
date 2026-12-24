@@ -79,6 +79,8 @@ export interface Gap {
   kind?: 'window' | 'twin' | 'door' | 'slit' | 'open';
   /** Tiefe der Laibung. */
   T?: number;
+  /** Größte Breite des Gewändes, wenn der Pfeiler zum nächsten Bogen schmal ist. */
+  jamb?: number;
   /** Bogen aus Backstein statt Sandstein. */
   brick?: boolean; color?: number;
 }
@@ -121,7 +123,7 @@ function leads({ b, m }: Mittel, o: Gap, z: number) {
   }
 }
 function gapFrame(M: Mittel, o: Gap, seed: number, inside: THREE.Color) {
-  const { b, m } = M, rise = archRise(o), spring = o.h - rise, T = o.T ?? 0.42, W = o.w / 2, arch = o.arch === 'point' ? 'point' : 'round', slit = o.kind === 'slit', big = o.w > 1.6, J = slit ? 0.14 : big ? 0.38 : 0.24;
+  const { b, m } = M, rise = archRise(o), spring = o.h - rise, T = o.T ?? 0.42, W = o.w / 2, arch = o.arch === 'point' ? 'point' : 'round', slit = o.kind === 'slit', big = o.w > 1.6, J = Math.min(o.jamb !== undefined ? o.jamb / 1.26 : 9, slit ? 0.14 : big ? 0.38 : 0.24);
   if (b.far) {
     // Von weitem: Gewände als helle (oder ziegelrote) Fläche, davor Glas oder Türblatt
     if (o.kind === 'open' && o.T) { b.within(frame(v3(0, spring, 0)), () => voussoirs(M, o.w, arch, J, 0, seed, o.brick)); return; }
@@ -136,7 +138,7 @@ function gapFrame(M: Mittel, o: Gap, seed: number, inside: THREE.Color) {
   for (const s of [-1, 1]) {
     const k = [v3(s * W, 0, 0), v3(s * W, 0, -T), v3(s * W, spring, -T), v3(s * W, spring, 0)], [p0, p1, p2, p3] = s < 0 ? k : [k[1], k[0], k[3], k[2]];
     b.quad(m.stone, p0, p1, p2, p3, inside, 1.2, [seed, 0], [0.7, 0.75]);
-    for (let i = 0; i < lines; i++) { const j = J + (i % 2 ? 0.1 : 0) * (slit ? 0.4 : 1); b.slab(m.stone, s > 0 ? W : -W - j, s > 0 ? W + j : -W, i * H + 0.006, (i + 1) * H - 0.006, -0.03, 0.04, pick(QUOIN, seed + i * 3 + s), { bev: 0.012 }); }
+    for (let i = 0; i < lines; i++) { const j = J + (i % 2 ? Math.min(0.1, o.jamb !== undefined ? J * 0.26 : 1) : 0) * (slit ? 0.4 : 1); b.slab(m.stone, s > 0 ? W : -W - j, s > 0 ? W + j : -W, i * H + 0.006, (i + 1) * H - 0.006, -0.03, 0.04, pick(QUOIN, seed + i * 3 + s), { bev: 0.012 }); }
   }
   b.quad(m.stone, v3(-W, 0, 0), v3(W, 0, 0), v3(W, 0, -T), v3(-W, 0, -T), inside, 1.2);
   if (rise) b.within(frame(v3(0, spring, 0)), () => voussoirs(M, o.w, arch, J, T, seed + 40, o.brick));
@@ -151,7 +153,7 @@ function gapFrame(M: Mittel, o: Gap, seed: number, inside: THREE.Color) {
     b.slab(m.stone, -W - 0.1, W + 0.1, -0.1, 0.015, -T, 0.16, pick(QUOIN, seed + 9), { bev: 0.02 });
     return;
   }
-  b.slab(m.stone, -W - J, W + J, -0.13, 0, -0.03, 0.14, pick(QUOIN, seed + 9), { bev: 0.03, under: true });
+  b.slab(m.stone, -W - J, W + J, -0.13, 0.006, -0.03, 0.14, pick(QUOIN, seed + 9), { bev: 0.03, under: true });
   const z = -T * 0.62;
   fillArch(b, m.glow, o, z, FULL);
   leads(M, o, z + 0.02);

@@ -76,7 +76,7 @@ function edge(k: Kits, n: number, w: number, d: number, seed: number) {
   if (n > 3) for (const [i, [x0, z0]] of sides.entries()) b.within(frame(v3(x0, 0, z0)), () => { if (n === 6) { b.slab(mat, -0.17, 0.17, 0, 0.5, -0.17, 0.17, c(seed + i), { bev: 0.02 }); b.blob(x.m.plant, v3(0, 0.72, 0), 0.24, 0.24, 0.24, new THREE.Color(0x558238), seed + i, 1, 0.1, far ? 6 : 12, far ? 4 : 8); } else b.slab(mat, -0.14, 0.14, 0, 0.4, -0.14, 0.14, c(seed + i), { bev: 0.03 }); });
 }
 /** Ein Beet mit Reihen: 0 Erdbeeren, 1 Lavendel, 2 Ringelblumen und Salbei, 3 Heidelbeeren, 4 Kamille und Klatschmohn. */
-function bed(k: Kits, n: number, [cx, cz, w, d, kind]: [number, number, number, number, number], seed: number) {
+export function bed(k: Kits, n: number, [cx, cz, w, d, kind]: [number, number, number, number, number], seed: number) {
   const { b, t, x, far } = k, y = n === 2 ? 0.07 : 0.13;
   b.within(frame(v3(cx, 0, cz)), () => {
     b.grid(k.t.m.soil, range(-w / 2, w / 2, far ? 1 : 14), range(-d / 2, d / 2, far ? 1 : 16), (px, pz) => ({ p: v3(px, y + (far ? 0 : 0.045 * Math.cos((px / 0.5) * TAU)), pz), uv: [px * 0.6, pz * 0.6], c: shade(0x8a6240, Math.round(pz * 7), 0.08) }), { flip: true });

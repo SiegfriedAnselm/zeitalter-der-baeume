@@ -27,6 +27,7 @@ export interface House {
   rise?: number; porch?: number; /** Höhe eines Obergeschosses (Stufe 3, 5, 6). */ up?: number;
   /** Achsen mit Tür (von links ab 0); ohne Angabe die mittlere. In einer offenen Halle liegt die Tür an der Rückwand. */ doors?: number[];
   /** Rückwand und Seiten ohne Fenster. */ blind?: boolean;
+  /** Breite der Bögen einer offenen Halle, Anteil an der Achse (Stufe 5, 6). */ arch?: number;
 }
 const mids = (w: number, n: number) => range(0, 1, n - 1 || 1).slice(0, n).map((_, i) => -w / 2 + ((i + 0.5) * w) / n);
 const edges = (w: number, n: number) => range(-w / 2, w / 2, n);
@@ -63,7 +64,7 @@ const b2 = ({ b, x }: Kits, at: V, w: number, h: number) => { for (const s of [-
 
 function painted(k: Kits, o: House): number {
   const { b, a, far } = k, m = a.bronze, X = o.w / 2, Z = o.d / 2, P = FLOOR[3], porch = o.porch ?? 0, s0 = o.seed, q: B.Body = { x0: -X, x1: X, z0: -Z, z1: Z, top: o.H }, xs = mids(o.w, o.bays), doors = o.doors ?? [Math.floor(o.bays / 2)];
-  for (const f of ['front', 'back', 'left', 'right'] as const) B.onSide(b, { ...q, x0: -X - 0.12, x1: X + 0.12, z0: -Z - 0.12, z1: Z + 0.12 }, f, (w) => { const n = Math.round(w / (far ? 1.9 : 0.85)); for (let i = 0; i < n; i++) b.block(m.stone, -w / 2 + ((i + 0.5) * w) / n, P / 2, -0.15, w / n - 0.012, P, 0.32, pick(B.STONE_TONES, s0 + i * 5 + w * 9), 'x', 0.1); }, 0);
+  for (const f of ['front', 'back', 'left', 'right'] as const) B.onSide(b, { ...q, x0: -X - 0.12, x1: X + 0.12, z0: -Z - 0.12, z1: Z + 0.12 }, f, (w) => { const n = Math.round(w / (far ? 1.9 : 0.85)); for (let i = 0; i < n; i++) b.block(m.stone, -w / 2 + ((i + 0.5) * w) / n, P / 2 - (f === 'left' || f === 'right' ? 0.008 : 0), -0.15, w / n - 0.012, P, 0.32, pick(B.STONE_TONES, s0 + i * 5 + w * 9), 'x', 0.1); }, 0);
   const win = (px: number, y = 1.05): B.Hole => ({ x: px, y, w: 0.7, h: 0.9 }), rail = 0.32;
   B.wing(b, m, q, P, rail, s0 + 10, {
     ...(porch ? {} : { front: { doors: xs.filter((_, i) => doors.includes(i)).map((px) => ({ x: px, y: 0.02, w: 1.2, h: 2.05, open: 0 })), windows: xs.filter((_, i) => !doors.includes(i)).map((px) => win(px)) } }),
@@ -109,7 +110,7 @@ function marbled(k: Kits, o: House): number {
 function masonry(k: Kits, o: House): number {
   const { M, b } = k, { m } = M, X = o.w / 2, Z = o.d / 2, P = FLOOR[5], porch = o.porch ?? 0, s0 = o.seed, top = o.H + (o.up ?? 0), rise = o.rise ?? o.d * 0.52, q: Box = { x0: -X, x1: X, z0: -Z, z1: Z }, xs = mids(o.w, o.bays), doors = o.doors ?? [Math.floor(o.bays / 2)], bw = o.w / o.bays;
   const twin = (x: number, y: number, h = 1.25): Gap => ({ x, y, w: 0.74, h, arch: 'point', kind: 'twin' });
-  const arch = (x: number): Gap => { const w = Math.min(1.7, bw * 0.7); return { x, y: P, w, h: Math.min(o.H - 0.55, 1.35 + w * 0.866), arch: 'point', kind: 'open', T: 0.42 }; };
+  const arch = (x: number): Gap => { const w = Math.min(1.7, bw * (o.arch ?? 0.7)); return { x, y: P, w, h: Math.min(o.H - 0.55, 1.35 + w * 0.866), arch: 'point', kind: 'open', T: 0.42, jamb: (bw - w) / 2 - 0.01 }; };
   onFace(b, q, 'front', 0, (w) => wall(M, w, o.H, xs.map((x, i): Gap => (porch ? arch(x) : doors.includes(i) ? { x, y: 0.1, w: 1.15, h: 2.2, arch: 'point', kind: 'door' } : twin(x, 1.15))), s0));
   onFace(b, q, 'back', 0, (w) => wall(M, w, o.H, o.blind ? [] : xs.map((x) => twin(x, 1.15)), s0 + 3));
   for (const f of ['left', 'right'] as const) onFace(b, q, f, 0, (w) => wall(M, w, o.H, o.blind || w < 2.4 ? [] : [twin(0, 1.15)], s0 + 5));
@@ -124,13 +125,13 @@ function masonry(k: Kits, o: House): number {
 
 function palazzo(k: Kits, o: House): number {
   const { S, b } = k, { m } = S, X = o.w / 2, Z = o.d / 2, P = FLOOR[6], porch = o.porch ?? 0, s0 = o.seed, KC = CORNICE_H, top = o.H + (o.up ?? 0), q: Box = { x0: -X, x1: X, z0: -Z, z1: Z }, xs = mids(o.w, o.bays), doors = o.doors ?? [Math.floor(o.bays / 2)], bw = o.w / o.bays;
-  const low = (x: number): Bay => ({ x, y: 1.0, w: 0.62, h: 0.8, kind: 'grille' }), cross = (x: number): Bay => ({ x, y: 0.55, w: 0.82, h: 1.25, kind: 'cross', top: 'tri' }), aw = Math.min(1.7, bw * 0.7);
+  const low = (x: number): Bay => ({ x, y: 1.0, w: 0.62, h: 0.8, kind: 'grille' }), cross = (x: number): Bay => ({ x, y: 0.55, w: 0.82, h: 1.25, kind: 'cross', top: 'tri' }), aw = Math.min(1.7, bw * (o.arch ?? 0.7));
   const face = (f: 'front' | 'back' | 'left' | 'right', g: Bay[], u: Bay[]) => onFace(b, q, f, 0, (w) => {
     facade(S, w, o.H, g, s0, { mat: 'stone', tint: 0xf0d8a8 }); rustica(S, w, 0, o.H - 0.12, g, s0 + 2, 0.05);
     if (o.up) b.within(frame(v3(0, o.H, 0)), () => { facade(S, w, o.up!, u, s0 + 4); stringCourse(S, w, -0.1, s0 + 6, 0.14); });
     b.within(frame(v3(0, top, 0)), () => starCornice(S, w, 0, s0 + 8, { corner: 0.28 }));
   });
-  face('front', xs.map((x, i): Bay => (porch ? { x, y: P, w: aw, h: Math.min(o.H - 0.5, 1.75 + aw / 2), kind: 'open', T: 0.42 } : doors.includes(i) ? { x, y: 0.12, w: 1.2, h: 2.35, kind: 'leaf' } : low(x))), xs.map(cross));
+  face('front', xs.map((x, i): Bay => (porch ? { x, y: P, w: aw, h: Math.min(o.H - 0.5, 1.75 + aw / 2), kind: 'open', T: 0.42, jamb: (bw - aw) / 2 - 0.01 } : doors.includes(i) ? { x, y: 0.12, w: 1.2, h: 2.35, kind: 'leaf' } : low(x))), xs.map(cross));
   face('back', o.blind ? [] : xs.map(low), (o.blind ? xs.filter((_, i) => i % 2 === 0) : xs).map(cross));
   for (const f of ['left', 'right'] as const) face(f, o.blind || o.d < 2.4 ? [] : [low(0)], o.d < 2 ? [] : [cross(0)]);
   if (porch) { hollow(k, { x0: -X + 0.12, x1: X - 0.12, y0: P, y1: o.H - 0.2, z0: Z - porch, z1: Z - 0.36 }, m.plaster, 0xf8e8c8, { floor: new THREE.Color(0xe4d0a8) }); b.quad(m.stone, v3(-X + 0.05, P + 0.008, Z - 0.02), v3(X - 0.05, P + 0.008, Z - 0.02), v3(X - 0.05, P + 0.008, Z - 0.42), v3(-X + 0.05, P + 0.008, Z - 0.42), stone6(s0), 1.3); if (porch < o.d - 0.4) for (const i of doors) leaves(k, v3(xs[i], P, Z - porch), 1.1, 1.95, 0x4a6a9e, s0 + 35); }

@@ -6,7 +6,7 @@ import { MapControls } from 'three/examples/jsm/controls/MapControls.js';
 import { content } from '../data';
 import {
   kiModelId, mapLandscape, mapRings, mapSectors, mapSlots, mapWalls, riverDistance, roadDistance,
-  type FillStage, type MapModel, type MapRingId, type MapPlot, plotLocal, plotsAt, slotSize,
+  type FillStage, type MapModel, type MapRingId, type MapPlot, plotLocal, plotsAt, slotRadius, slotSize,
 } from '../data/map';
 import { ages } from '../data/ages';
 import { Game } from '../engine/game';
@@ -26,6 +26,7 @@ import {
   loadGrundAssets, parseMapOptions, setupGrundAtmosphere, updateSplatMask,
   type GrundAssets,
 } from './grund';
+import { loadStages, missingStages } from './bau/stufen-laden';
 import { layoutFromGame, polar, type MapLayout } from './layout';
 import { nodeLink, wantsNewBuildings } from './link';
 import { mergeStatic } from './merge';
@@ -278,6 +279,13 @@ function syncKiHolders(force = false) {
   if (requests.length) ki.request(requests);
 }
 
+/** Braucht die Karte Ausbaustufen, deren Datei noch fehlt, wird sie geladen und danach neu aufgebaut; bis dahin steht das Grundgebäude da. */
+let stagesReady: Promise<void> = Promise.resolve();
+function fetchStages(layout: MapLayout) {
+  const need = bauMode && bauSys ? missingStages(layout.slots, layout.age) : [];
+  if (need.length) stagesReady = loadStages(need).then(() => { if (current) render(current); }, () => undefined);
+}
+
 function render(rawLayout: MapLayout) {
   // Probe ?bau=1: Gebäude im Code, deren Knoten es im Spiel noch nicht gibt (`planned`), ab ihrer Epoche auf ihrem Platz zeigen
   const layout: MapLayout = bauMode
@@ -291,6 +299,7 @@ function render(rawLayout: MapLayout) {
       }
     : rawLayout;
   current = layout;
+  fetchStages(layout);
   scene.remove(world);
   disposeTree(world);
   world = new THREE.Group();
@@ -316,7 +325,7 @@ function render(rawLayout: MapLayout) {
 
   for (const s of layout.slots) {
     if (s.status === 'hidden') continue;
-    const p = polar(s.def.angle, s.def.radius);
+    const p = polar(s.def.angle, slotRadius(s.def, s.tier));
     const y = s.def.model === 'waterwheel' ? -0.32 : groundY(p.x, p.z);
 
     // Phase 6.6 Probe (?bau=1): Gebäude im Code auf ihren Plätzen statt KI-Modell
@@ -587,7 +596,10 @@ const grundReady: Promise<void> = legacyStyle
 
 const bauReady: Promise<void> = !bauMode
   ? Promise.resolve()
-  : initBauSystem(renderer, daylight, lowPower, initialLayout.age).then((sys) => { bauSys = sys; });
+  : Promise.all([
+      initBauSystem(renderer, daylight, lowPower, initialLayout.age),
+      loadStages(missingStages(initialLayout.slots, initialLayout.age)).catch(() => undefined),
+    ]).then(([sys]) => { bauSys = sys; });
 
 const kiReady: Promise<void> = kiOff
   ? Promise.resolve()
@@ -787,6 +799,7 @@ function setCamera(pos: [number, number, number], target: [number, number, numbe
 }
 async function waitReady() {
   await Promise.all([grundReady, bauReady, kiReady]);
+  await stagesReady;
   syncKiHolders(true);
   if (ki) await ki.waitForIdle();
   syncKiHolders(true);

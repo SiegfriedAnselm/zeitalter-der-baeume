@@ -97,7 +97,7 @@ function buildHall(t: UrzeitBuilder, x: Ctx) {
 }
 
 /** Kopfüber hängendes Kräuterbündel. */
-function bundle(t: UrzeitBuilder, at: V, h: number, seed: number, kind: number) {
+export function bundle(t: UrzeitBuilder, at: V, h: number, seed: number, kind: number) {
   const { b, m, hi } = t, tone = [0x7f9f48, 0xa9b45a, 0x8d7fc0, 0xd9a04a, 0x6f8f56][kind % 5];
   t.tube(m.rope, [at.clone().add(v3(0, 0.1, 0)), at], 0.012, v3(1, 0, 0), new THREE.Color(0xd8b684), { sides: 3 });
   if (!hi) { b.within(frame(at), () => b.blob(m.plant, v3(0, -h * 0.6, 0), 0.13, h * 0.45, 0.13, new THREE.Color(tone), seed, 1, 0, 6, 4)); return; }
@@ -135,7 +135,7 @@ function herb(t: UrzeitBuilder, at: V, kind: number, seed: number) {
 }
 
 /** Bienenkorb aus Strohwülsten auf einem Brett. */
-function skep(t: UrzeitBuilder, at: V, h: number, seed: number) {
+export function skep(t: UrzeitBuilder, at: V, h: number, seed: number) {
   const { b, m, hi } = t, r = h * 0.44, n = 8;
   b.within(frame(at, 0), () => {
     const prof = hi ? range(0, n * 3, n * 3).map((i): [number, number] => { const k = i / (n * 3); return [Math.max(0.001, r * Math.pow(Math.cos(k * Math.PI * 0.5), 0.62)) + (k < 0.98 ? 0.014 * Math.abs(Math.sin((i / 3) * Math.PI)) : 0), k * h]; }) : [[r, 0], [r * 0.93, h * 0.45], [r * 0.6, h * 0.85], [0.001, h]] as Array<[number, number]>;
