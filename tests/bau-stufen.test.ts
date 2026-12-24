@@ -107,7 +107,7 @@ describe('Ausbaustufen', () => {
     for (const p of spec.moving ?? []) {
       for (const g of [near, far]) expect(g.getObjectByName(p.name), p.name).toBeDefined();
       const o = new THREE.Object3D(), seen = new Set<string>();
-      for (let t = 0; t < 70; t += 0.37) { p.move(o, t); const v = [...o.position.toArray(), o.rotation.x, o.rotation.y, o.rotation.z, o.scale.y]; expect(v.every(Number.isFinite)).toBe(true); seen.add(v.map((q) => q.toFixed(3)).join()); }
+      for (let t = 0; t < 70; t += 0.37) { p.move(o, t); const v = [...o.position.toArray(), o.rotation.x, o.rotation.y, o.rotation.z, o.scale.y, ...(o.matrixAutoUpdate ? [] : o.matrix.elements)]; expect(v.every(Number.isFinite)).toBe(true); seen.add(v.map((q) => q.toFixed(3)).join()); }
       expect(seen.size, p.name).toBeGreaterThan(10);
     }
   });

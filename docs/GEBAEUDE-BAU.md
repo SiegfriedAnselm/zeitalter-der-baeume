@@ -412,7 +412,7 @@ Ausbaustufen 2–6 (**307**, Einteilung unten), übrige Mauern und Turmtypen, Uf
 | A1.2 ✅ | Kaserne, Schießhaus, Lager der Krieger | 15 |
 | A1.3 ✅ | Holzlager, Steinlager, Schilflager | 15 |
 | A1.4 ✅ | Werkzeuglager, Waffenkammer, Vorratsgrube | 15 |
-| A1.5 (gebaut, Freigabe offen) | Jagdgrund, Sammelplatz, Schilfsammler | 15 |
+| A1.5 ✅ | Jagdgrund, Sammelplatz, Schilfsammler | 15 |
 | A1.6 | Steinsammler, Holzfällerplatz | 10 |
 | A2.1 | Ahnenfeuer, Heilerhütte, Lagerhaus, Brunnen | 16 |
 | A2.2 | Förster, Feld, Pferch, Fischer | 16 |
@@ -452,11 +452,12 @@ Ausbaustufen 2–6 (**307**, Einteilung unten), übrige Mauern und Turmtypen, Uf
 
 **Stand A1.4:** Werkzeuglager, Waffenkammer und Vorratsgrube (Stufe 2–6) sind fertig und vom Spieler freigegeben (24.12., 0.14.70). Werkzeuglager: Werkzeugwand hinter offener Front, je Stufe eine Reihe mehr, davor Bogenbohrer (2, 3) oder Schleifstein mit Kurbel und Tritt (4–6); 2 Langhaus, 3 Galeriehaus mit roten Säulen, 4 Marmortempel, 5 Zunfthaus, 6 Loggia mit Kuppel. Waffenkammer: festes Haus mit Tor, Schilden an der Front und offenen Rüstböden, ein Kranbalken hebt ein Bündel Speere (6: ein Kanonenrohr) hinauf und herab, ab 3 schwingt das Tor auf und zu; 2 Langhaus mit Spitzpfählen, 3 Bau aus riesigen Blöcken, 4 Arsenal zwischen Marmortürmen, 5 Burg, 6 Zeughaus. Vorratsgrube: die Grube mit vier Fächern bleibt der Kern und wird weiter und voller, darüber wachsen Speicherböden (3–4 einer, 5–6 zwei), ein Drehkran setzt einen Korb vom Wagen auf den Stein am Grubenrand; 2 Rundbau unter Stroh, 3 rote Säulen mit Lehmkuppel, 4 Tholos, 5 achteckiger Kornturm, 6 Kuppelbau. Gemeinsames Teil neu: `trestle` in `lager-stufen.ts` (leeres Gestell für Lehnendes).
 
-**Stand A1.5:** Jagdgrund, Sammelplatz und Schilfsammler (Stufe 2–6) sind gebaut, die Freigabe des Spielers ist offen. Es sind die ersten Gebäude, die mit der Stufe auch Fläche gewinnen (Platzgröße in m: Jagdgrund 10 → 12,5, Sammelplatz 8 → 10,5, Schilfsammler 6 → 11).
+**Stand A1.5:** Jagdgrund, Sammelplatz und Schilfsammler (Stufe 2–6) sind fertig und vom Spieler freigegeben (24.12., 0.14.71). Es sind die ersten Gebäude, die mit der Stufe auch Fläche gewinnen (Platzgröße in m: Jagdgrund 10 → 12,5, Sammelplatz 8 → 10,5, Schilfsammler 6 → 11).
 - Jagdgrund: Jagdhaus links, Wildkammer rechts, Fallgrube und Feuer in der Mitte, dahinter läuft ein Strohhirsch zwischen zwei Strohscheiben hin und her; Hochsitz als Turm.
 - Sammelplatz: Garten mit Beeten, offene Obsthalle, Apfelbäume mit Korb am Seil, Bienenstand mit einem Korb mehr je Stufe, ab 3 Laubengang, ab 4 Brunnen und Turm.
 - Schilfsammler: Kai (5,6 → 12,2 m) mit Bootshaus, Trockengestelle, Halle für die Ballen. Der Kahn fährt ins Schilf und kommt beladen zurück, der Kran hebt die Garben an Land.
 - Baustil: 2 Lehm und Stroh, 3 rote Säulen, 4 Marmor, 5 Burgmauern mit Treppengiebeln, 6 Palazzo aus Marmor und Ziegeln.
+- Schilf am Ufer (Rückmeldung des Spielers: „das Schilf fliegt“): Neben dem Bauplatz fällt die Karte zum Fluss ab. Halme dort mit `rootDepth` (`ufer.ts`) bis in den Boden verlängern und im Wind mit `sway` neigen statt den ganzen Gürtel zu drehen.
 - Gemeinsame Teile neu: `haus-stufen.ts` (`house`, `tower`, `enclose`, `pier`, `way`, `roundPlaza`, `light` je Epoche), für alle weiteren Gruppen gedacht.
 - Grenzen: Diese drei haben schon in Stufe 1 bis 189.000 Dreiecke von nah (Pflanzen). Ihre Stufen dürfen deshalb mehr als der Richtwert (nah höchstens 200.000, fern 16.500, je Gebäude in `bau-stufen.test.ts`). Auf einem echten Handy nicht gemessen.
 

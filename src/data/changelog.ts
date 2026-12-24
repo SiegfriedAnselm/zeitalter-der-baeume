@@ -12,6 +12,16 @@ export interface ChangelogEntry {
 
 export const changelog: ChangelogEntry[] = [
   {
+    version: '0.14.71',
+    date: '24.12.2026',
+    title: 'Mehr Platz für Jäger und Sammler',
+    points: [
+      'Jagdgrund, Sammelplatz und Schilfsammler sehen auf der Karte nach jedem Ausbau anders aus: Stufe II bis VI, und mit jeder Stufe wird auch der Platz breiter und tiefer.',
+      'Im Jagdgrund läuft ein Hirsch aus Stroh zwischen den Zielscheiben, am Sammelplatz kommen Äpfel am Seil herunter, und beim Schilfsammler holt ein Kahn Schilf, das ein Kran an Land hebt.',
+      'Du siehst das ab der Jungsteinzeit, wenn in den Einstellungen „Gebäude auf der Karte“ auf „Neu (Probe)“ steht. Dein Spielstand bleibt erhalten.',
+    ],
+  },
+  {
     version: '0.14.70',
     date: '24.12.2026',
     title: 'Werkzeug, Waffen und Vorräte',

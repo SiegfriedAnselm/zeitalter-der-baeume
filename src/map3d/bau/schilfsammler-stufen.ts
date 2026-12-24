@@ -17,7 +17,7 @@ import { reeds } from './natur';
 import { BLUE as REN_BLUE, CORNICE_H, facade, GOLD as REN_GOLD, hipRoof, starCornice, tone, type Bay } from './renaissance';
 import type { Kits, Stages, StageSpec } from './stufen';
 import { frame, pol, range, shade, soft, TAU, v3, type V } from './teile';
-import { bankOf, dugout, riverBank, shoreOf, WATER_Y } from './ufer';
+import { bankOf, dugout, riverBank, rootDepth, shoreOf, sway, WATER_Y } from './ufer';
 import { basket, dressYard, peeled, ROPE, seat } from './urzeit';
 
 const { lerp, smoothstep } = THREE.MathUtils;
@@ -74,7 +74,7 @@ function rack(k: Kits, n: number, at: V, ry: number, m: number, seed: number) {
     const legs = m > 9 ? [-1, 0, 1] : [-1, 1];
     for (const s of legs) for (const f of [-1, 1]) { t.log(v3(s * W, -0.12, f * 0.5), v3(s * W, 2.05, -f * 0.1), 0.055, 0.045, { mat: t.m.wood, tint: n === 3 && f > 0 ? new THREE.Color(B.RED) : peeled(seed + s * 3 + f), seed: seed + s * 3 + f, seg: 8, rings: 3 }); if (n > 2) b.slab(mat, s * W - 0.16, s * W + 0.16, -0.14, 0.16, f * 0.47 - 0.14, f * 0.47 + 0.14, c(seed + s + f), { bev: 0.03 }); }
     t.log(v3(-W - 0.25, 1.8, 0), v3(W + 0.25, 1.8, 0), 0.05, 0.045, { mat: t.m.wood, tint: peeled(seed + 9), seed: seed + 9, seg: 8, rings: 4 });
-    for (let i = 0; i < m; i++) { const s = seed + 20 + i * 11; b.within(frame(v3(lerp(-W + 0.2, W - 0.2, i / (m - 1)), 1.75, (i % 2 ? 1 : -1) * 0.075), hash01(s) * 6, Math.PI + (hash01(s + 1) - 0.5) * 0.1), () => bundle(k, 1.3 + hash01(s + 2) * 0.14, 0.13, s)); }
+    for (let i = 0; i < m; i++) { const s = seed + 20 + i * 11; b.within(frame(v3(lerp(-W + 0.2, W - 0.2, i / (m - 1)), 1.86, (i % 2 ? 1 : -1) * 0.075), hash01(s) * 6, Math.PI + (hash01(s + 1) - 0.5) * 0.1), () => bundle(k, 1.3 + hash01(s + 2) * 0.14, 0.13, s)); }
   });
 }
 /** Hocke: Garben, oben aneinander gelehnt. */
@@ -91,7 +91,7 @@ function reedBed(k: Kits, n: number, i: number) {
     const s = 51200 + i * 9000 + j * 3, u = hash01(s) * 2 - 1, x = lerp(q.s0, q.s1, (u + 1) / 2), z = lerp(n < 3 ? -1.8 : -2.3 - n * 0.12, 0.9, hash01(s + 1)) * (1 - 0.25 * u * u) + 0.3 * Math.sin(u * 5 + i);
     if (i && Math.abs(z - LANE) < 0.75 && x < L + 2.9) return null;
     const p = onQuay(x, z); return p.setY(bank(p.x, p.z) - 0.05).sub(o);
-  }, 1.95 + n * 0.03, 51100 + i * 50);
+  }, 1.95 + n * 0.03, 51100 + i * 50, (p) => rootDepth(S, RADIUS[n], p.clone().add(o), 0.84));
 }
 
 // ── Ufer ────────────────────────────────────────────
@@ -231,9 +231,9 @@ const moving = (n: number): StageSpec['moving'] => {
     { name: 'ladung', at: berth, ry: 0, build: load, move: (o, t) => { sail(o, t); const c = cargo(at(t)); o.scale.setScalar(lerp(0.45, 1, c)); o.position.y -= 0.22 * (1 - c); } },
     { name: 'ausleger', at: tip, ry: 0, build: (k) => jib(k, n), move: (o, t) => { o.rotation.y = HEAD + Math.PI + swing(at(t)); } },
     { name: 'kranseil', at: tip, ry: 0, build: ({ t, far }) => t.tube(t.m.rope, [v3(0, 0, 0), v3(0, -1, 0)], 0.016, v3(0, 0, 1), shade(ROPE, 1), { sides: far ? 3 : 5 }), move: (o, t) => { const q = at(t); o.position.copy(hook(q, 0)); o.scale.set(1, cable(q), 1); } },
-    { name: 'garbe', at: tip, ry: 0, build: (k) => { k.b.within(frame(v3(0, -0.32, -0.65)), () => lying(k, v3(0, 0, 0), 0, 1.3, 0.2, 4520)); for (const s of [-1, 1]) k.t.tube(k.t.m.rope, [v3(0, 0, 0), v3(0, -0.2, s * 0.3)], 0.013, v3(1, 0, 0), shade(ROPE, 2), { sides: k.far ? 3 : 4 }); }, move: (o, t) => { const q = at(t), c = hooked(q); o.position.copy(hook(q, cable(q) - 0.02)); o.scale.setScalar(Math.max(0.12, c)); o.rotation.y = HEAD + swing(q) + 0.12 * Math.sin(t * 0.9) * c + Math.PI / 2; } },
+    { name: 'garbe', at: tip, ry: 0, build: (k) => { k.b.within(frame(v3(0, -0.32, -0.65)), () => lying(k, v3(0, 0, 0), 0, 1.3, 0.2, 4520)); for (const s of [-1, 1]) k.t.tube(k.t.m.rope, [v3(0, 0, 0), v3(0, -0.2, s * 0.3)], 0.013, v3(1, 0, 0), shade(ROPE, 2), { sides: k.far ? 3 : 4 }); }, move: (o, t) => { const q = at(t), c = hooked(q); o.position.copy(hook(q, cable(q) - 0.02)); o.scale.setScalar(Math.max(0.12, c)); o.visible = c > 0.02; o.rotation.y = HEAD + swing(q) + 0.12 * Math.sin(t * 0.9) * c + Math.PI / 2; } },
     ...MOORED(n).map((p, i) => ({ name: `boot${i}`, at: onQuay(p.x, p.z, WATER_Y), ry: 0, build: (k: Kits) => boat(k, n, i + 1), move: (o: THREE.Object3D, t: number) => { o.position.y = 0.02 * Math.sin(t * 1.2 + i * 2 + 1); o.rotation.set(0.014 * Math.sin(t + i), HEAD + Math.PI + 0.02 * Math.sin(t * 0.6 + i), 0.035 * Math.sin(t * 1.4 + i)); } })),
-    ...[0, 1].map((i) => ({ name: `schilf${i}`, at: bedAt(n, i), ry: 0, build: (k: Kits) => reedBed(k, n, i), move: (o: THREE.Object3D, t: number) => { o.rotation.set(0.018 * Math.sin(t * 1.15 + i), 0, 0.02 * Math.sin(t * 0.9 + i * 2) + 0.008 * Math.sin(t * 2.7)); } })),
+    ...[0, 1].map((i) => ({ name: `schilf${i}`, at: bedAt(n, i), ry: 0, build: (k: Kits) => reedBed(k, n, i), move: (o: THREE.Object3D, t: number) => { sway(o, 0.024 * Math.sin(t * 0.9 + i * 2) + 0.01 * Math.sin(t * 2.7), 0.02 * Math.sin(t * 1.15 + i)); } })),
   ];
 };
 const onQuayInto = (p: THREE.Vector3, x: number, z: number) => p.set(x, 0, z).applyMatrix4(QUAY);
