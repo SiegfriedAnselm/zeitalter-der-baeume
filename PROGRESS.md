@@ -2313,3 +2313,13 @@ Bisher von Gemini gebaut (Claude hat geprüft), wird ersetzt; Vergleichsbilder `
 4. Hochofen: Fließt das Eisen in die Formen, und lädt der Kran es auf den Wagen?
 5. Gehen die Tore auf, bevor die Karren kommen?
 6. Flackert etwas oder ruckelt es, wenn du nah heranzoomst?
+
+- **Pulver und Kanonen der Renaissance ✅ (0.14.66, Gruppe 6.6):** Salpetersiederei `s_saltpeter`, Pulvermühle `s_powdermill`, Pulvermagazin `s_magazine`, Kanonengießerei `s_cannonfoundry`, Büchsenmacherei `s_gunsmith` (gemeinsame Teile `kanone.ts`). Vom Spieler freigegeben (24.12., „passt“). Grundgebäude der Renaissance damit komplett. Arbeitsplätze vorgemerkt. Offen: auf einem echten Handy nicht gemessen; Laden der Karte am Rechner rund eine halbe Sekunde länger; Sim nicht gelaufen, weil nur die Karte geändert wurde.
+
+### Bitte auf dem Handy testen (Pulver und Kanonen, ab der Renaissance sichtbar)
+1. Kanonengießerei: Fließt das Eisen in die Form, und legt der Kran das Rohr auf den Wagen?
+2. Pulvermühle: Rollen die Mahlsteine, und kippt das Wasser unten aus dem Rad?
+3. Salpetersiederei: Wachsen die Kristalle in der Pfanne?
+4. Pulvermagazin: Passt der Füllstand zu deinen Vorräten?
+5. Büchsenmacherei: Gehen die Luken auf, bevor ein Lauf kommt?
+6. Flackert etwas oder ruckelt es, wenn du nah heranzoomst?

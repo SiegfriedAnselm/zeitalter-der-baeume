@@ -170,6 +170,11 @@ Plätze, Größen und `free` in `src/data/map.ts` bleiben (Ausnahme: Pferch 7 �
 | 6 | Kohlemine | `r_coal` | `kohlemine.ts` | ✅ 0.14.65 |
 | 6 | Schwefelgrube | `r_sulfur` | `schwefelgrube.ts` | ✅ 0.14.65 |
 | 6 | Hochofen | `s_blastfurnace` | `hochofen.ts` | ✅ 0.14.65 |
+| 6 | Salpetersiederei | `s_saltpeter` | `salpetersiederei.ts` | ✅ 0.14.66 |
+| 6 | Pulvermühle | `s_powdermill` | `pulvermuehle.ts` | ✅ 0.14.66 |
+| 6 | Pulvermagazin | `s_magazine` | `pulvermagazin.ts` | ✅ 0.14.66 |
+| 6 | Kanonengießerei | `s_cannonfoundry` | `kanonengiesserei.ts` | ✅ 0.14.66 |
+| 6 | Büchsenmacherei | `s_gunsmith` | `buechsenmacherei.ts` | ✅ 0.14.66 |
 | 7 | Lokwerk | `r_locoworks` | `lokwerk.ts` | ✅ 0.14.17 |
 | 8 | Kraftwerk | `r_powerplant` | `kraftwerk.ts` | ✅ 0.14.24 |
 | 9 | Fusionsreaktor | `r_fusion` | `fusionsreaktor.ts` | ✅ 0.14.19 |
@@ -349,7 +354,7 @@ Leitlinien (Feinheiten entscheidet Claude je Epoche):
 | 6.3 Druck ✅ | Papiermühle `s_papermill`, Druckerei `s_printer`, Tintenküche `s_ink` |
 | 6.4 Glas und Technik ✅ | Glashütte `s_glass`, Schleiferei `s_lens`, Pumpwerk `s_pumpworks` |
 | 6.5 Kohle und Eisen ✅ | Kohlemine `r_coal`, Schwefelgrube `r_sulfur`, Hochofen `s_blastfurnace` |
-| 6.6 Pulver | Salpetersiederei `s_saltpeter`, Pulvermühle `s_powdermill`, Pulvermagazin `s_magazine`, Kanonengießerei `s_cannonfoundry`, Büchsenmacherei `s_gunsmith` |
+| 6.6 Pulver ✅ | Salpetersiederei `s_saltpeter`, Pulvermühle `s_powdermill`, Pulvermagazin `s_magazine`, Kanonengießerei `s_cannonfoundry`, Büchsenmacherei `s_gunsmith` |
 
 **Stand 6.1:** Das Hauptgebäude Stufe 6 ist fertig und vom Spieler freigegeben (23.12., 0.14.60; `palazzo.ts`): die Burg, umgebaut zum Palazzo. Bruchsteinsockel, Tortürme, Bergfried und Hofmauer stehen noch, darüber Backstein, Kreuzfenster, Pilaster, Sternenfries, Kupferkuppeln, Arkadenhof mit Terrassen. Der Bergfried ist Uhrturm mit laufender Uhr und Glocke. Zwei Körbe an einem Seil fahren gegengleich zur Plattform (Vorbild: Brunelleschis Hebezeuge). Gemeinsame Teile der Epoche stehen in `renaissance.ts` (auch die der Sternwarte), sie geben für 6.2 bis 6.6 den Ton an.
 
@@ -378,6 +383,14 @@ Leitlinien (Feinheiten entscheidet Claude je Epoche):
 - Hochofen: Über die Gichtbrücke kippt der Karren Erz und Kohle oben hinein, das Wasserrad hebt zwei Blasebälge, unten fließt Eisen durch die Rinne ins Sandbett und erkaltet. Der Kran legt die Masseln auf den Wagen, der ins Eisenlager rollt.
 - Löcher im Gelände: 13 von höchstens 14 belegt (`MAX_HOLES` in `boden.ts`, von 12 angehoben; Ladezeit am Rechner unverändert, rund 20 s mit Software-Grafik).
 - Gemeinsames Teil: `tipBox` in `baustoff.ts` (Kippkasten auf einem kleinen Karren).
+
+**Stand 6.6:** Salpetersiederei, Pulvermühle, Pulvermagazin, Kanonengießerei und Büchsenmacherei sind fertig und vom Spieler freigegeben (24.12., 0.14.66). Damit sind alle Grundgebäude der Renaissance gebaut. Alle Abläufe laufen in Schleife und hängen nur an der Zeit `t`:
+- Salpetersiederei: Lauge läuft aus zwei Bottichen in den Kupferkessel, in der Pfanne wachsen Kristallnadeln, der Räumer schiebt sie auf den Wagen.
+- Pulvermühle: Rundbau mit Kupferkuppel, oberschlächtiges Rad (`bucketWater`), zwei rollende Läufersteine, das Pulver rutscht ins Fass und fährt ins Packhaus. Kein offenes Feuer.
+- Pulvermagazin: drei gewölbte Kammern (Papier, Bücher und Tinte; Pulverfässer; Schwefel und Salpeter) zeigen den Füllstand in fünf Stufen (`ownStock`).
+- Kanonengießerei: Flammofen mit hohem Schornstein, stehende Form aus zwei Hälften, Kran mit Laufkatze, fertiges Geschütz im Hof.
+- Büchsenmacherei: Bohrbank mit Schwungrad und Tritt, Läufe rollen durch zwei Luken heraus und hinein, offene Rüstkammer.
+- Gemeinsame Teile: `kanone.ts` (Rohr, Lafette, Kugelstapel, Muskete). Keine neuen Löcher im Gelände.
 
 (Die Gruppennummern gelten nur in dieser Datei und sind keine Plan-Phasen.)
 
