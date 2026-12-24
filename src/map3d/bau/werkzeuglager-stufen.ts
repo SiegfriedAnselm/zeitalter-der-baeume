@@ -28,7 +28,7 @@ const { lerp } = THREE.MathUtils;
 const R = 4.15;
 /** Je Stufe: halbe Breite, Sockel, hinten, vorn, Werkzeugwand, Geschosse [Boden, Decke], Oberkanten der Werkzeugreihen. */
 const D: Record<number, { X: number; P: number; ZB: number; ZF: number; ZT: number; F: Array<[number, number]>; rows: number[] }> = {
-  2: { X: 2.5, P: 0.14, ZB: -2.6, ZF: 0.35, ZT: -2.36, F: [[0.14, 3.0]], rows: [1.82, 2.72] },
+  2: { X: 2.5, P: 0.14, ZB: -2.6, ZF: 0.35, ZT: -1.45, F: [[0.14, 3.0]], rows: [1.82, 2.72] },
   3: { X: 2.7, P: 0.3, ZB: -3.1, ZF: 0.35, ZT: -1.95, F: [[0.3, 3.05], [3.65, 5.35]], rows: [1.95, 2.85, 5.0] },
   4: { X: 2.85, P: 0.5, ZB: -3.3, ZF: 0.45, ZT: -1.95, F: [[0.5, 5.1]], rows: [2.05, 2.97, 3.89, 4.81] },
   5: { X: 2.95, P: 0.3, ZB: -3.35, ZF: 0.4, ZT: -1.85, F: [[0.3, 3.75], [3.95, 6.3]], rows: [1.8, 2.65, 3.5, 5.05, 5.9] },
@@ -43,7 +43,7 @@ const outside = (x: number, z: number) => Math.hypot(x, z) > 3.3 && (z < -3.3 ||
 const KINDS: Record<number, Tool[]> = { 3: ['axe', 'sickle', 'hammer', 'saw', 'axe', 'pick', 'hammer', 'sickle'], 4: ['axe', 'hammer', 'tongs', 'pick', 'sickle', 'axe', 'saw', 'hammer'] };
 /** Ein Werkzeug hängt am Ursprung; kräftiger als in echt, damit man es von der Karte aus erkennt. */
 function hang(k: Kits, n: number, i: number, L: number, seed: number, wide = 1.7) {
-  if (n === 2) { club(k.t, v3(0, -L, 0), v3(0.01, 0.02, 0), ([1, 0, 1, 2] as const)[i % 4], seed); return; }
+  if (n === 2) { k.b.within(new THREE.Matrix4().makeScale(1.5, 1, 1.4), () => club(k.t, v3(0, -L, 0), v3(0.01, 0.02, 0), ([1, 0, 1, 2] as const)[i % 4], seed)); return; }
   const list = KINDS[Math.min(4, n)];
   k.b.within(new THREE.Matrix4().makeScale(wide, 1, 2.4), () => tool(k.b, k.a.m, new THREE.Matrix4(), list[i % list.length], L, seed, METAL[n]));
 }
@@ -60,14 +60,14 @@ const stock = (n: number) => (k: Kits, fill: number) => {
   // Im Gestell: lange Werkzeuge, dazu Stiele im Fass und Klingen auf der Werkbank
   b.within(RACK, () => { if (n === 2) { rackArms(t, RACK_W, 7400, 'ahakha', stocked(6, fill)); return; } for (let i = 0; i < stocked(5, fill); i++) b.within(frame(v3(lerp(-RACK_W + 0.18, RACK_W - 0.18, ((i * 3) % 5) / 4), 0.06, 0.34), 0, -0.24), () => b.within(frame(v3(0, 1.32, 0)), () => hang(k, n, [0, 3, 1, 5, 3][i], 1.3, 9500 + i, 0.62))); });
   for (let i = 0; i < stocked(far ? 4 : 11, fill); i++) { const a = i * 2.4, q = Math.sqrt(i / 11) * 0.17; t.log(pol(a, q * 0.8, P + 0.12).add(HANDLES(n)), pol(a, q * 1.7, P + 1.2 + hash01(i) * 0.2).add(HANDLES(n)), far ? 0.05 : 0.028, far ? 0.045 : 0.024, { mat: t.m.wood, tint: peeled(9600 + i), seed: 9600 + i, seg: 7, rings: 1 }); }
-  b.within(frame(v3(-X + 1.35, P + BENCH_Y, -0.85)), () => { for (let i = 0; i < stocked(5, fill); i++) b.within(frame(v3(-0.72 + i * 0.34, n === 2 ? 0.075 : 0.035, 0.3), 0.15 * (i % 2 ? 1 : -1), -Math.PI / 2), () => hang(k, n, i + 1, 0.5, 9700 + i)); });
+  b.within(frame(v3(-X + 1.35, P + BENCH_Y, BENCH_Z(n))), () => { for (let i = 0; i < stocked(5, fill); i++) b.within(frame(v3(-0.72 + i * 0.34, n === 2 ? 0.075 : 0.035, 0.3), 0.15 * (i % 2 ? 1 : -1), -Math.PI / 2), () => hang(k, n, i + 1, 0.5, 9700 + i)); });
 };
-const BENCH_Y = 0.8, HANDLES = (n: number) => v3(D[n].X - 0.62, 0, -0.75);
+const BENCH_Y = 0.8, BENCH_Z = (n: number) => (n === 2 ? -0.3 : -0.55), HANDLES = (n: number) => v3(D[n].X - 0.62, 0, n === 2 ? -0.3 : -0.5);
 
 /** Werkzeugwand: je Geschoss ein Raum, Leisten mit Haken, Werkbank, Fass für Stiele. */
 function rooms(k: Kits, n: number, mat: THREE.Material, c: number, floor: number) {
   const { b, x, far, t } = k, { X, ZF, ZT, F, rows, P } = D[n], wood = (s: number) => shade([0, 0, 0xc49a6a, B.OCHRE, 0xc08a56, 0xa9764a, 0x9a6a44][n], s, 0.06);
-  if (n > 2) for (const [y0, y1] of F) hollow(k, { x0: -X + 0.22, x1: X - 0.22, y0: y0 + 0.012, y1, z0: ZT, z1: ZF - 0.12 }, mat, c, { floor: new THREE.Color(floor) });
+  if (n > 2) for (const [y0, y1] of F) hollow(k, { x0: -X + 0.22, x1: X - 0.22, y0: y0 + 0.012, y1: y1 - 0.014, z0: ZT, z1: ZF - 0.12 }, mat, c, { floor: new THREE.Color(floor) });
   else {
     // Langhaus: innen offen bis unter das Stroh
     const e = X - 0.22, h = 2.7, z = ZF - 0.12, w = new THREE.Color(c), Q = (p: THREE.Vector3[]) => b.quad(mat, p[0], p[1], p[2], p[3], w, 2.4, [0, 0], [0.86, 0.72]);
@@ -80,7 +80,7 @@ function rooms(k: Kits, n: number, mat: THREE.Material, c: number, floor: number
     b.block(x.m.wood, 0, y - 0.02, ZT + 0.05, w * 2, 0.12, 0.08, wood(j), 'x', 0.1);
     if (!far) for (const px of xs) b.beam(x.m.wood, v3(px, y - 0.02, ZT + 0.07), v3(px, y + 0.03, ZT + 0.2), 0.03, 0.03, wood(j + 9), { bevel: 0.2 });
   }
-  b.within(frame(v3(-X + 1.35, P, -0.85)), () => {
+  b.within(frame(v3(-X + 1.35, P, BENCH_Z(n))), () => {
     b.block(x.m.wood, 0, BENCH_Y - 0.05, 0, 1.9, 0.1, 0.62, shade(0xe0b27c, n), 'x', 0.08);
     for (const s of [-1, 1]) { b.block(x.m.wood, s * 0.75, (BENCH_Y - 0.1) / 2, 0, 0.13, BENCH_Y - 0.1, 0.5, wood(20 + s), 'y', 0.1); }
     b.block(x.m.wood, 0, 0.28, 0, 1.4, 0.07, 0.4, wood(23), 'x', 0.05);
@@ -255,7 +255,7 @@ function temple(k: Kits) {
   for (const s of [-1, 1]) {
     b.within(frame(v3(s * X, P, zc), s * Math.PI / 2), () => stoneWall(a, hz * 2, H, [{ x: 0, y: 2.6, w: 0.66, h: 0.95 }], 442 + s));
     for (const px of [X - 0.26, 0.98]) A.column(b, m, s * px, ZF - 0.27, P, H, 0.25, 444 + s * px, far ? 12 : 18);
-    b.slab(m.marble, s > 0 ? X - 0.3 : -X, s > 0 ? X : -X + 0.3, P, P + H, ZF - 0.75, ZF - 0.55, A.marble(450 + s), { bev: 0.02 });
+    b.slab(m.marble, s > 0 ? X - 0.3 : -X + 0.02, s > 0 ? X - 0.02 : -X + 0.3, P, P + H, ZF - 0.75, ZF - 0.55, A.marble(450 + s), { bev: 0.02 });
   }
   rooms(k, 4, m.ashlar, 0xf6e8cc, 0xe6d8bd); b.band(m.paint, v3(-X + 0.24, P + 0.35, ZT + 0.006), v3(X - 0.24, P + 0.35, ZT + 0.006), v3(X - 0.24, P + 0.6, ZT + 0.006), v3(-X + 0.24, P + 0.6, ZT + 0.006), A.BAND.meander, 20);
   const top = crown(b, m, { x: 0, z: zc, hx: X + 0.06, hz: hz + 0.04, y: P + H, k: kk, axesX: axes(X - 0.2, 6), axesZ: axes(hz - 0.15, 6), slope: 0.42, seed: 450, tile: 0.5, relief: (f) => { if (f) b.within(frame(v3(0, 0.78, 0.1)), () => { b.within(frame(v3(0, 0, -0.04), 0, Math.PI / 2), () => b.lathe(m.gold, [[0.66, 0], [0.66, 0.05], [0.58, 0.07], [0.56, 0.04], [0.559, 0.04], [0.001, 0.04]], 30, (_q, i) => new THREE.Color(i > 3 ? A.BLUE : A.GOLD))); sign(k, 4, 1.05, 460); }); } });
@@ -302,7 +302,7 @@ function loggia(k: Kits) {
   onFace(b, q, 'front', F[1][0], (w) => { facade(S, w, T - F[1][0], up, 610); stringCourse(S, w + 0.1, -0.1, 612, 0.14, 0.2); for (const x of [-X + 0.17, -1.12, 1.12, X - 0.17]) pilaster(S, x, 0.1, T - F[1][0], 0.26, 614 + x); });
   const win = (x: number, y: number, top: 'tri' | 'flat'): Bay => ({ x, y, w: 0.85, h: 1.45, kind: 'cross', top });
   onFace(b, q, 'back', P, (w) => { facade(S, w, T - P, [-1.6, 0, 1.6].flatMap((x) => [win(x, 1.0, 'flat'), win(x, mid + 0.55, 'tri')]), 620); stringCourse(S, w + 0.1, mid - 0.1, 621, 0.14, 0.2); });
-  for (const f of ['left', 'right'] as const) onFace(b, q, f, P, (w) => { facade(S, w, T - P, [-0.95, 0.95].flatMap((x) => [win(x, 1.0, 'flat'), win(x, mid + 0.55, 'tri')]), 624); stringCourse(S, w + 0.1, mid - 0.1, 625, 0.14, 0.2); for (const e of [-1, 0, 1]) pilaster(S, e * (w / 2 - 0.17), mid + 0.1, T - P, 0.26, 626 + e); b.slab(m.stone, -w / 2, w / 2, 0, 0.45, -0.02, 0.1, stone(9), { bev: 0.03 }); });
+  for (const f of ['left', 'right'] as const) onFace(b, q, f, P, (w) => { facade(S, w, T - P, [-0.95, 0.95].flatMap((x) => [win(x, 1.0, 'flat'), win(x, mid + 0.55, 'tri')]), 624); stringCourse(S, w + 0.1, mid - 0.112, 625, 0.14, 0.2); for (const e of [-1, 0, 1]) pilaster(S, e * (w / 2 - 0.17), mid + 0.1, T - P, 0.26, 626 + e); b.slab(m.stone, -w / 2, w / 2, 0, 0.45, -0.02, 0.1, stone(9), { bev: 0.03 }); });
   for (const f of ['front', 'back', 'left', 'right'] as const) onFace(b, q, f, T, (w) => b.within(new THREE.Matrix4().makeScale(1, kc, kc), () => starCornice(S, w, 0, 630, { corner: 0.26, stars: 0.55 })));
   rooms(k, 6, m.plaster, 0xf6e6c4, 0xe4d0a8);
   for (const x of [0, -2.02, 2.02]) balustrade(S, v3(x - (x ? 0.77 : 0.92), F[1][0], ZF - 0.14), v3(x + (x ? 0.77 : 0.92), F[1][0], ZF - 0.14), 636 + x, { h: 0.42, ends: [false, false], gap: 0.2 });
@@ -321,7 +321,7 @@ function loggia(k: Kits) {
 
 // ── Tabelle ─────────────────────────────────────────
 const work = (job: string) => [
-  { at: [0, 3.32] as [number, number], face: Math.PI, job, path: [[0, 4.4], [0, 3.32]] as Array<[number, number]> },
+  { at: [0, 3.6] as [number, number], face: Math.PI, job, path: [[0, 4.4], [0, 3.6]] as Array<[number, number]> },
   { at: [-2.45, 2.65] as [number, number], face: Math.PI, job: 'richtet Klingen auf dem Amboss', path: [[-2.0, 4.0], [-2.45, 2.65]] as Array<[number, number]> },
   { at: [2.1, 2.72] as [number, number], face: Math.PI, job: 'gibt Werkzeug aus', path: [[1.7, 4.1], [2.1, 2.72]] as Array<[number, number]> },
 ];

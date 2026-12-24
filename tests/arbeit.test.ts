@@ -58,6 +58,9 @@ import { LAGERFEUER_STUFEN } from '../src/map3d/bau/lagerfeuer-stufen';
 import { SCHIESSHAUS_STUFEN } from '../src/map3d/bau/schiesshaus-stufen';
 import { RATHAUS_STUFEN } from '../src/map3d/bau/rathaus-stufen';
 import { stageModel, type Stages } from '../src/map3d/bau/stufen';
+import { VORRATSGRUBE_STUFEN } from '../src/map3d/bau/vorratsgrube-stufen';
+import { WAFFENKAMMER_STUFEN } from '../src/map3d/bau/waffenkammer-stufen';
+import { WERKZEUGLAGER_STUFEN } from '../src/map3d/bau/werkzeuglager-stufen';
 import { WERKPLATZ_STUFEN } from '../src/map3d/bau/werkplatz-stufen';
 import { WOHNHAUS_STUFEN } from '../src/map3d/bau/wohnhaus-stufen';
 
@@ -65,7 +68,7 @@ import { WOHNHAUS_STUFEN } from '../src/map3d/bau/wohnhaus-stufen';
 const MODELS: Record<string, (kit: BauKit) => THREE.Object3D> = { s_saltpeter: salpetersiedereiModel, s_powdermill: pulvermuehleModel, s_magazine: pulvermagazinModel, s_cannonfoundry: kanonengiessereiModel, s_gunsmith: buechsenmachereiModel, s_papermill: papiermuehleModel, s_printer: druckereiModel, s_ink: tintenkuecheModel, s_glass: glashuetteModel, s_lens: schleifereiModel, s_pumpworks: pumpwerkModel, r_coal: kohlemineModel, r_sulfur: schwefelgrubeModel, s_blastfurnace: hochofenModel, s_bakery: baeckereiModel, s_smokehouse: raeuchereiModel, s_potash: siedereiModel, s_marblestore: marmorlagerModel, s_polisher: steinschleifereiModel, s_cartwright: wagnereiModel, s_roads: wegebauModel, r_pyramid: pyramideModel, r_stud: gestuetModel, r_sheep: schaefereiModel, r_oats: haferfeldModel, s_steelworks: stahlschmiedeModel, s_hammer: hammerwerkModel, s_plater: plattnereiModel, s_steelstore: stahllagerModel, s_bellfoundry: glockengiessereiModel, r_sand: sandgrubeModel, s_limekiln: kalkofenModel, s_mortar: moertelmischerModel, s_longbow: bognerModel, s_glue: leimsiedereiModel, s_pitch: pechsiedereiModel, s_carpentry: zimmereiModel, r_cathedral: (k) => new THREE.Group().add(kathedraleModel(k), kathedralplatzModel(k)), s_fulling: walkmuehleModel, s_dyeworks: faerbereiModel, r_dyegarden: faerbergartenModel, r_dome: (k) => new THREE.Group().add(domModel(k), domplatzModel(k)) };
 const stages = (id: string, later: Stages) => Object.fromEntries(Object.entries(later).map(([n, s]) => [`${id} Stufe ${n}`, (k: BauKit) => stageModel(k, s)]));
 /** Je Stufe ein eigenes Modell: Hauptgebäude und Ausbaustufen. */
-const TIERS: Record<string, (kit: BauKit) => THREE.Object3D> = { 'k_hall Stufe 5': burgModel, 'k_hall Stufe 6': palazzoModel, ...stages('k_fire', LAGERFEUER_STUFEN), ...stages('k_townhall', RATHAUS_STUFEN), ...stages('k_house1', WOHNHAUS_STUFEN), ...stages('k_barracks', KASERNE_STUFEN), ...stages('k_range', SCHIESSHAUS_STUFEN), ...stages('k_camp', KRIEGERLAGER_STUFEN), ...stages('s_woodstore', HOLZLAGER_STUFEN), ...stages('s_stonestore', STEINLAGER_STUFEN), ...stages('s_reedstore', SCHILFLAGER_STUFEN), ...stages('s_workbench', WERKPLATZ_STUFEN) };
+const TIERS: Record<string, (kit: BauKit) => THREE.Object3D> = { 'k_hall Stufe 5': burgModel, 'k_hall Stufe 6': palazzoModel, ...stages('k_fire', LAGERFEUER_STUFEN), ...stages('k_townhall', RATHAUS_STUFEN), ...stages('k_house1', WOHNHAUS_STUFEN), ...stages('k_barracks', KASERNE_STUFEN), ...stages('k_range', SCHIESSHAUS_STUFEN), ...stages('k_camp', KRIEGERLAGER_STUFEN), ...stages('s_woodstore', HOLZLAGER_STUFEN), ...stages('s_stonestore', STEINLAGER_STUFEN), ...stages('s_reedstore', SCHILFLAGER_STUFEN), ...stages('s_toolstore', WERKZEUGLAGER_STUFEN), ...stages('s_armorystore', WAFFENKAMMER_STUFEN), ...stages('s_granary', VORRATSGRUBE_STUFEN), ...stages('s_workbench', WERKPLATZ_STUFEN) };
 const LOW = 0.25, HIGH = 1.7, HALF = 0.3;
 type P = [number, number];
 

@@ -5,6 +5,7 @@
 // 2 Langhaus unter Stroh, 3 Bau aus riesigen Blöcken (Löwentor von Mykene), 4 Arsenal zwischen Marmortürmen, 5 Burg, 6 Zeughaus (Danzig, Augsburg). Meter (Platz 5 m Radius), Vorderseite +Z.
 import * as THREE from 'three';
 import * as A from './antike';
+import type { WorkSpot } from './arbeit';
 import { axes, crown, doorLeaf, stoneWall } from './antikhof';
 import * as B from './bronze';
 import { halberd } from './buechsenmacherei';
@@ -301,9 +302,9 @@ const lift = (n: number, drop: number): NonNullable<StageSpec['moving']> => {
   const h: Hoist = { n, axle: axle(n), r: D[n].r, out: OUT, in: -0.75, end: -1.35, low: (n > 3 ? 0.05 : 0) + bedOf(n) + 0.005, high: D[n].F[0][0] + 0.03, drop, load: (k) => load(k, n, drop) };
   return hoistParts(h).map((p) => ({ ...p, at: p.at.clone().add(v3(D[n].hx, 0, 0)) }));
 };
-const work = (n: number) => [
+const work = (n: number): WorkSpot[] => [
   { at: [D[n].hx, 3.55] as [number, number], face: Math.PI, job: 'hängt die Waffen an den Haken', path: [[D[n].hx * 0.9, 4.6], [D[n].hx, 3.55]] as Array<[number, number]> },
-  { at: [2.3, 2.95] as [number, number], face: Math.PI, job: 'gibt Waffen aus', path: [[2.0, 4.4], [2.3, 2.95]] as Array<[number, number]> },
+  { at: (n === 2 ? [1.45, 2.95] : [2.3, 2.95]) as [number, number], face: Math.PI, job: 'gibt Waffen aus', path: n === 2 ? [[1.3, 4.4], [1.45, 2.95]] : [[2.0, 4.4], [2.3, 2.95]] as Array<[number, number]> },
 ];
 const flags = (x: number, z: number, y: number, top: number, c: [number, number], len = 0.95) => [-1, 1].map((s) => ({ at: v3(s * x, y, z), top, len, h: 0.46, dir: s as 1 | -1, color: c[s < 0 ? 0 : 1] }));
 const lights = (x: number, y: number, z: number, r: number) => [-1, 1].map((s) => ({ at: v3(s * x, y, z), r, h: 0.4, light: 4 }));

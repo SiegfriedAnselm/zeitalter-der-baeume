@@ -130,8 +130,8 @@ export function morsel(t: UrzeitBuilder, kind: Kind, p: V, seed: number) {
   }
 }
 
-/** Ein Viertel der Grube, `q` = Vorzeichen von x und z; der Haufen wächst in Höhe und Breite. */
-export function bay(t: UrzeitBuilder, kind: Kind, qx: number, qz: number, fill: number, seed: number) {
+/** Ein Viertel der Grube, `q` = Vorzeichen von x und z; der Haufen wächst in Höhe und Breite. `loose` > 1 = lockerer gelegt (spart Dreiecke). */
+export function bay(t: UrzeitBuilder, kind: Kind, qx: number, qz: number, fill: number, seed: number, loose = 1) {
   const { b, m, hi } = t, C = v3(qx * 0.76, 0, qz * 0.76), D = lerp(0.62, 1.32, fill), H = lerp(0.2, 0.86, fill), edge = lerp(0, 0.62, fill), { step, tones } = KINDS[kind];
   const surf = (x: number, z: number) => { const d = Math.hypot(x - C.x, z - C.z) / D; return d < 1 ? H * (edge + (1 - edge) * (1 - d * d)) : -1; };
   const core = new THREE.Color(tones[0]).lerp(new THREE.Color(tones[1]), 0.5).multiplyScalar(hi ? 0.6 : 0.95);
@@ -144,7 +144,7 @@ export function bay(t: UrzeitBuilder, kind: Kind, qx: number, qz: number, fill: 
     if (r > IN - 0.04) p.multiplyScalar((IN - 0.04) / r);
     return { p: p.setY(Math.max(0.05, surf(p.x, p.z) - (hi ? 0.035 : 0))), uv: [p.x, p.z], c: core };
   }, { closed: true, flip: true });
-  const s = hi ? step : step * 2.6, n = Math.ceil(IN / s);
+  const s = (hi ? step : step * 2.6) * loose, n = Math.ceil(IN / s);
   for (let j = 0; j <= n; j++) for (let i = 0; i <= n; i++) {
     const k = seed + j * 61 + i, x = qx * (i + (j % 2) * 0.5 + 0.55 + (hash01(k) - 0.5) * 0.4) * s, z = qz * (j * 0.88 + 0.6 + (hash01(k + 7) - 0.5) * 0.4) * s, y = surf(x, z);
     if (y > 0 && inside(x, z, step * 0.42)) morsel(t, kind, v3(x, y + (hash01(k + 3) - 0.3) * step * 0.35 + 0.02, z), k);
