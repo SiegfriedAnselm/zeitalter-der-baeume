@@ -2388,3 +2388,12 @@ Bisher von Gemini gebaut (Claude hat geprüft), wird ersetzt; Vergleichsbilder `
 3. Erkennst du von oben, wie voll das Lagerhaus ist?
 4. Laufen am Brunnen die Wasserstrahlen, und fließt das Wasser vorn wieder ab?
 5. Öffnet sich die Karte schneller oder gleich schnell wie vorher?
+
+- **Ausbaustufen, Gruppe A2.2 ✅ (0.14.74):** Förster, Feld, Pferch und Fischer mit den Stufen 2–5 (16 Modelle), alle mit wachsender Fläche. Vom Spieler freigegeben (24.12.) mit einer Korrektur: Auf Stufe 5 lief der Überlauf des Fischbeckens in ein Boot, die Liegeplätze sind versetzt und durch einen Test abgesichert. Offen: auf einem echten Handy nicht gemessen; das Feld in Stufe 5 ist mit rund 196.000 Dreiecken von nah das schwerste. Nächste Gruppe erst auf das Wort des Spielers.
+
+### Bitte auf dem Handy testen (Ausbaustufen A2.2, Schalter „Neu (Probe)“)
+1. Sehen alle vier Gebäude nach dem Ausbau auf Stufe II sofort neu aus?
+2. Hebt das Netz beim Fischer die Fische aus dem Fluss und lässt sie ins Becken?
+3. Fährt der Futterwagen im Pferch durch das offene Tor der Heuscheune?
+4. Bleibt die Karte beim Heranzoomen an das Feld flüssig?
+5. Schwebt am Ufer nichts, wenn du den Fischer flach von der Seite ansiehst?

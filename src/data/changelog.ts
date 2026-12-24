@@ -12,6 +12,16 @@ export interface ChangelogEntry {
 
 export const changelog: ChangelogEntry[] = [
   {
+    version: '0.14.74',
+    date: '24.12.2026',
+    title: 'Höfe, Felder und ein Fischerkai',
+    points: [
+      'Förster, Feld, Pferch und Fischer sehen auf der Karte nach jedem Ausbau anders aus: Stufe II bis V, und mit jeder Stufe wird auch der Platz breiter und tiefer.',
+      'Beim Fischer hebt ein Netz den Fang aus dem Fluss ins Becken, im Pferch fährt ein Futterwagen aus der Heuscheune, und am Feld wird das Korn unter einem Dach gedroschen und gereinigt.',
+      'Du siehst das ab der Bronzezeit, wenn in den Einstellungen „Gebäude auf der Karte“ auf „Neu (Probe)“ steht. Dein Spielstand bleibt erhalten.',
+    ],
+  },
+  {
     version: '0.14.73',
     date: '24.12.2026',
     title: 'Vom Brunnen zum Stadtbrunnen',
