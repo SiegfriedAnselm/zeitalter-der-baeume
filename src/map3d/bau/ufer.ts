@@ -53,15 +53,15 @@ export function bankOf(S: Shore, shift = 0) {
   };
 }
 
-/** Uferplatz mit Radius `R`: Böschung, die hinten in den Fluss taucht, darüber festgetretene Erde, die in Wiese und Sand ausläuft. */
-export function riverBank(t: UrzeitBuilder, S: Shore, R: number, rim: (a: number) => number, shift = 0) {
+/** Uferplatz mit Radius `R`: Böschung, die hinten in den Fluss taucht, darüber festgetretene Erde, die in Wiese und Sand ausläuft. Ab `flat`·R senkt sich der Rand zum Gelände. */
+export function riverBank(t: UrzeitBuilder, S: Shore, R: number, rim: (a: number) => number, shift = 0, flat = 0.74) {
   const { b, m, hi } = t, { bank, terrain } = bankOf(S, shift), sand = new THREE.Color(0xc9a572), wet = new THREE.Color(0x8d6e4a), pale = new THREE.Color(0xe0c394), grass = new THREE.Color(0x7f9a48);
   const river = (a: number) => smoothstep(Math.sin(a) * S.toRiver.x + Math.cos(a) * S.toRiver.z, 0.68, 0.86);
   const out = (a: number) => { const w = Math.sin(a) * S.toRiver.x + Math.cos(a) * S.toRiver.z; return lerp(R, Math.min(7.6, S.dist(0, 0) - 3.6) / Math.max(0.7, w), river(a)); };
   // Böschung: undurchsichtig, vorn taucht sie unter die Wiese
   b.grid(m.parts.mound, range(0, TAU, hi ? 96 : 30), hi ? range(0.001, 1, 26) : [0.001, 0.35, 0.55, 0.7, 0.82, 0.91, 1], (a, k) => {
     const r = k * out(a), x = Math.sin(a) * r, z = Math.cos(a) * r, d = S.dist(x, z), e = d + shift, n = soft(x * 1.6 + 30, z * 1.6 + 30, 393), f = soft(x * 6 + 30, z * 6 + 30, 394);
-    const side = smoothstep(k + (n - 0.5) * 0.22, 0.74, 0.98) * (1 - river(a)), top = bank(x, z) + (hi ? (f - 0.5) * 0.035 : 0) - 0.09 * smoothstep(e, 13.2, 14.4), y = lerp(top, terrain(x, z) - 0.12, side);
+    const side = smoothstep(k + (n - 0.5) * 0.22, flat, 0.98) * (1 - river(a)), top = bank(x, z) + (hi ? (f - 0.5) * 0.035 : 0) - 0.09 * smoothstep(e, 13.2, 14.4), y = lerp(top, terrain(x, z) - 0.12, side);
     const c = sand.clone().lerp(pale, f * 0.6).lerp(wet, 1 - smoothstep(d + n * 0.7, S.edge + 0.3, S.edge + 1.7)).lerp(grass, 0.85 * smoothstep(n, 0.55, 0.8) * smoothstep(e, 6.6, 8));
     // Zum Rand hin wie die Karte: am Fluss blanke Erde, weiter vorn bemoost
     c.lerp(new THREE.Color(0xb8956a).lerp(new THREE.Color(0x76a34a), smoothstep(e + n, 9, 12)), smoothstep(k + (n - 0.5) * 0.16, 0.7, 0.86) * (1 - river(a)));

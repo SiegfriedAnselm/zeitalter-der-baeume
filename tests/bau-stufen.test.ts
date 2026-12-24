@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import * as THREE from 'three';
-import { FILL_STAGES, mapSlots } from '../src/data/map';
+import { FILL_STAGES, mapSlots, slotSize } from '../src/data/map';
 import { BAU_PROBE_SPECS } from '../src/map3d/bau/buildings';
 import { DetailModel } from '../src/map3d/bau/detail';
 import type { BauKit } from '../src/map3d/bau/kit';
@@ -18,6 +18,12 @@ import { kriegerlagerModel } from '../src/map3d/bau/kriegerlager';
 import { KRIEGERLAGER_STUFEN } from '../src/map3d/bau/kriegerlager-stufen';
 import { lagerfeuerModel } from '../src/map3d/bau/lagerfeuer';
 import { LAGERFEUER_STUFEN } from '../src/map3d/bau/lagerfeuer-stufen';
+import { jagdgrundModel } from '../src/map3d/bau/jagdgrund';
+import { JAGDGRUND_STUFEN } from '../src/map3d/bau/jagdgrund-stufen';
+import { sammelplatzModel } from '../src/map3d/bau/sammelplatz';
+import { SAMMELPLATZ_STUFEN } from '../src/map3d/bau/sammelplatz-stufen';
+import { schilfsammlerModel } from '../src/map3d/bau/schilfsammler';
+import { SCHILFSAMMLER_STUFEN } from '../src/map3d/bau/schilfsammler-stufen';
 import { rathausModel } from '../src/map3d/bau/rathaus';
 import { RATHAUS_STUFEN } from '../src/map3d/bau/rathaus-stufen';
 import { stageFor, stageModel, type Stages } from '../src/map3d/bau/stufen';
@@ -34,8 +40,8 @@ import { WOHNHAUS_STUFEN } from '../src/map3d/bau/wohnhaus-stufen';
 import type { DaylightState } from '../src/map3d/grund';
 import { footprint, levelScale } from '../src/map3d/models';
 
-/** Je Gebäude: Grundmodell, Stufen, Obergrenze der Fern-Fassung. Neue Gruppen tragen ihre Gebäude hier ein. */
-const LINES: Record<string, { first: (kit: BauKit, far?: boolean) => THREE.Group; later: Stages; far: number }> = {
+/** Je Gebäude: Grundmodell, Stufen, Obergrenze der Fern-Fassung; `near` = Obergrenze der Nahfassung (sonst 120000). Neue Gruppen tragen ihre Gebäude hier ein. */
+const LINES: Record<string, { first: (kit: BauKit, far?: boolean) => THREE.Group; later: Stages; far: number; near?: number }> = {
   k_fire: { first: lagerfeuerModel, later: LAGERFEUER_STUFEN, far: 6000 },
   k_townhall: { first: rathausModel, later: RATHAUS_STUFEN, far: 9000 },
   k_house1: { first: wohnhausModel, later: WOHNHAUS_STUFEN, far: 9000 },
@@ -49,6 +55,10 @@ const LINES: Record<string, { first: (kit: BauKit, far?: boolean) => THREE.Group
   s_armorystore: { first: waffenkammerModel, later: WAFFENKAMMER_STUFEN, far: 9000 },
   s_granary: { first: vorratsgrubeModel, later: VORRATSGRUBE_STUFEN, far: 9000 },
   s_workbench: { first: werkplatzModel, later: WERKPLATZ_STUFEN, far: 7000 },
+  // Ab A1.5 wachsen die Höfe auch in der Fläche (das Doppelte und mehr). Ihre Grundmodelle voller Pflanzen haben schon 150000 bis 190000 Dreiecke von nah.
+  r_hunt: { first: jagdgrundModel, later: JAGDGRUND_STUFEN, far: 16500, near: 200000 },
+  r_bushes: { first: sammelplatzModel, later: SAMMELPLATZ_STUFEN, far: 14000, near: 190000 },
+  r_reeds: { first: schilfsammlerModel, later: SCHILFSAMMLER_STUFEN, far: 16500, near: 135000 },
 };
 const kit = () => ({ mats: { iron: new THREE.MeshStandardMaterial(), glassWarm: new THREE.MeshStandardMaterial() } }) as unknown as BauKit;
 const triangles = (g: THREE.Object3D) => { let n = 0; g.traverse((o) => { const m = o as THREE.Mesh; if (m.isMesh) n += m.geometry.getAttribute('position').count / 3; }); return n; };
@@ -83,13 +93,14 @@ describe('Ausbaustufen', () => {
 
   const all = Object.entries(LINES).flatMap(([id, l]) => Object.entries(l.later).map(([n, s]) => [`${id} Stufe ${n}`, id, l, Number(n), s] as const));
   it.each(all)('%s: passt auf den Platz, von weitem leicht und gleich groß', (_name, id, line, n, spec) => {
-    const k = kit(), size = mapSlots.find((q) => q.id === id)!.size, near = stageModel(k, spec), far = stageModel(k, spec, true), a = box(near), b = box(far);
+    const k = kit(), size = slotSize(mapSlots.find((q) => q.id === id)!, n) + (BAU_PROBE_SPECS[id].waterReach ?? 0), near = stageModel(k, spec), far = stageModel(k, spec, true), a = box(near), b = box(far);
     expect(BAU_PROBE_SPECS[id].workTier?.[n]).toBe(spec.work);
     expect(spec.key.endsWith(`-${n}`)).toBe(true);
     expect(triangles(far)).toBeLessThan(line.far);
     expect(triangles(near)).toBeGreaterThan(triangles(far) * 2);
-    expect(triangles(near)).toBeLessThan(120000);
-    for (const key of ['x', 'y', 'z'] as const) { expect(Math.abs(a.min[key] - b.min[key])).toBeLessThan(0.15); expect(Math.abs(a.max[key] - b.max[key])).toBeLessThan(0.15); }
+    expect(triangles(near)).toBeLessThan(line.near ?? 120000);
+    // Am Ufer ragt Schilf über den Rand; von weitem sind seine Halme gröber, deshalb zählt dort eine Blattlänge mehr
+    for (const key of ['x', 'y', 'z'] as const) { const d = BAU_PROBE_SPECS[id].waterReach && key !== 'y' ? 1 : 0.15; expect(Math.abs(a.min[key] - b.min[key])).toBeLessThan(d); expect(Math.abs(a.max[key] - b.max[key])).toBeLessThan(d); }
     for (const x of [a.min.x, a.max.x, a.min.z, a.max.z]) expect(Math.abs(x)).toBeLessThanOrEqual(size);
     for (const g of [near, far]) g.traverse((o) => { const m = o as THREE.Mesh; if (m.isMesh) for (const key of ['position', 'normal']) expect(m.geometry.getAttribute(key).array.every(Number.isFinite)).toBe(true); });
     // Bewegte Teile gibt es in beiden Fassungen, sie bewegen sich und bleiben endlich

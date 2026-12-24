@@ -6,6 +6,7 @@ import { buildHolzfaellerplatz } from './holzfaellerplatz';
 import { buildHolzlager } from './holzlager';
 import { HOLZLAGER_STUFEN } from './holzlager-stufen';
 import { buildJagdgrund } from './jagdgrund';
+import { JAGDGRUND_STUFEN } from './jagdgrund-stufen';
 import { buildKaserne } from './kaserne';
 import { KASERNE_STUFEN } from './kaserne-stufen';
 import { buildKriegerlager } from './kriegerlager';
@@ -15,11 +16,13 @@ import { LAGERFEUER_STUFEN } from './lagerfeuer-stufen';
 import { buildRathaus } from './rathaus';
 import { RATHAUS_STUFEN } from './rathaus-stufen';
 import { buildSammelplatz } from './sammelplatz';
+import { SAMMELPLATZ_STUFEN } from './sammelplatz-stufen';
 import { buildSchiesshaus } from './schiesshaus';
 import { SCHIESSHAUS_STUFEN } from './schiesshaus-stufen';
 import { buildSchilflager } from './schilflager';
 import { SCHILFLAGER_STUFEN } from './schilflager-stufen';
 import { buildSchilfsammler } from './schilfsammler';
+import { SCHILFSAMMLER_STUFEN } from './schilfsammler-stufen';
 import { buildSteinlager } from './steinlager';
 import { STEINLAGER_STUFEN } from './steinlager-stufen';
 import { buildSteinsammler } from './steinsammler';
@@ -50,8 +53,8 @@ export const E1_BAU_SPECS: Record<string, BauProbeSpec> = {
   s_granary: { id: 'vorratsgrube', slotId: 's_granary', age: 1, build: staged(buildVorratsgrube, VORRATSGRUBE_STUFEN), workTier: stageWork(VORRATSGRUBE_STUFEN), ownStock: true, earthYard: true },
   s_workbench: { id: 'werkplatz', slotId: 's_workbench', age: 1, build: staged(buildWerkplatz, WERKPLATZ_STUFEN), workTier: stageWork(WERKPLATZ_STUFEN), earthYard: true },
   r_lumber: { id: 'holzfaeller', slotId: 'r_lumber', age: 1, build: buildHolzfaellerplatz, earthYard: true },
-  r_hunt: { id: 'jagdgrund', slotId: 'r_hunt', age: 1, build: buildJagdgrund, earthYard: true },
-  r_bushes: { id: 'sammelplatz', slotId: 'r_bushes', age: 1, build: buildSammelplatz, earthYard: true },
+  r_hunt: { id: 'jagdgrund', slotId: 'r_hunt', age: 1, build: staged(buildJagdgrund, JAGDGRUND_STUFEN), workTier: stageWork(JAGDGRUND_STUFEN), earthYard: true },
+  r_bushes: { id: 'sammelplatz', slotId: 'r_bushes', age: 1, build: staged(buildSammelplatz, SAMMELPLATZ_STUFEN), workTier: stageWork(SAMMELPLATZ_STUFEN), earthYard: true },
   r_stones: { id: 'steinsammler', slotId: 'r_stones', age: 1, build: buildSteinsammler, earthYard: true },
-  r_reeds: { id: 'schilfsammler', slotId: 'r_reeds', age: 1, build: buildSchilfsammler, fixedScale: true, waterReach: 3, earthYard: true },
+  r_reeds: { id: 'schilfsammler', slotId: 'r_reeds', age: 1, build: staged(buildSchilfsammler, SCHILFSAMMLER_STUFEN), workTier: stageWork(SCHILFSAMMLER_STUFEN), fixedScale: true, waterReach: 3, earthYard: true },
 };

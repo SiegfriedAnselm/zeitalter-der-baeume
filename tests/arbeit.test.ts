@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import * as THREE from 'three';
-import { mapSlots } from '../src/data/map';
+import { mapSlots, slotSize } from '../src/data/map';
 import { baeckereiModel } from '../src/map3d/bau/baeckerei';
 import { BAU_PROBE_SPECS } from '../src/map3d/bau/buildings';
 import type { BauKit } from '../src/map3d/bau/kit';
@@ -61,6 +61,9 @@ import { stageModel, type Stages } from '../src/map3d/bau/stufen';
 import { VORRATSGRUBE_STUFEN } from '../src/map3d/bau/vorratsgrube-stufen';
 import { WAFFENKAMMER_STUFEN } from '../src/map3d/bau/waffenkammer-stufen';
 import { WERKZEUGLAGER_STUFEN } from '../src/map3d/bau/werkzeuglager-stufen';
+import { JAGDGRUND_STUFEN } from '../src/map3d/bau/jagdgrund-stufen';
+import { SAMMELPLATZ_STUFEN } from '../src/map3d/bau/sammelplatz-stufen';
+import { SCHILFSAMMLER_STUFEN } from '../src/map3d/bau/schilfsammler-stufen';
 import { WERKPLATZ_STUFEN } from '../src/map3d/bau/werkplatz-stufen';
 import { WOHNHAUS_STUFEN } from '../src/map3d/bau/wohnhaus-stufen';
 
@@ -68,7 +71,7 @@ import { WOHNHAUS_STUFEN } from '../src/map3d/bau/wohnhaus-stufen';
 const MODELS: Record<string, (kit: BauKit) => THREE.Object3D> = { s_saltpeter: salpetersiedereiModel, s_powdermill: pulvermuehleModel, s_magazine: pulvermagazinModel, s_cannonfoundry: kanonengiessereiModel, s_gunsmith: buechsenmachereiModel, s_papermill: papiermuehleModel, s_printer: druckereiModel, s_ink: tintenkuecheModel, s_glass: glashuetteModel, s_lens: schleifereiModel, s_pumpworks: pumpwerkModel, r_coal: kohlemineModel, r_sulfur: schwefelgrubeModel, s_blastfurnace: hochofenModel, s_bakery: baeckereiModel, s_smokehouse: raeuchereiModel, s_potash: siedereiModel, s_marblestore: marmorlagerModel, s_polisher: steinschleifereiModel, s_cartwright: wagnereiModel, s_roads: wegebauModel, r_pyramid: pyramideModel, r_stud: gestuetModel, r_sheep: schaefereiModel, r_oats: haferfeldModel, s_steelworks: stahlschmiedeModel, s_hammer: hammerwerkModel, s_plater: plattnereiModel, s_steelstore: stahllagerModel, s_bellfoundry: glockengiessereiModel, r_sand: sandgrubeModel, s_limekiln: kalkofenModel, s_mortar: moertelmischerModel, s_longbow: bognerModel, s_glue: leimsiedereiModel, s_pitch: pechsiedereiModel, s_carpentry: zimmereiModel, r_cathedral: (k) => new THREE.Group().add(kathedraleModel(k), kathedralplatzModel(k)), s_fulling: walkmuehleModel, s_dyeworks: faerbereiModel, r_dyegarden: faerbergartenModel, r_dome: (k) => new THREE.Group().add(domModel(k), domplatzModel(k)) };
 const stages = (id: string, later: Stages) => Object.fromEntries(Object.entries(later).map(([n, s]) => [`${id} Stufe ${n}`, (k: BauKit) => stageModel(k, s)]));
 /** Je Stufe ein eigenes Modell: Hauptgebäude und Ausbaustufen. */
-const TIERS: Record<string, (kit: BauKit) => THREE.Object3D> = { 'k_hall Stufe 5': burgModel, 'k_hall Stufe 6': palazzoModel, ...stages('k_fire', LAGERFEUER_STUFEN), ...stages('k_townhall', RATHAUS_STUFEN), ...stages('k_house1', WOHNHAUS_STUFEN), ...stages('k_barracks', KASERNE_STUFEN), ...stages('k_range', SCHIESSHAUS_STUFEN), ...stages('k_camp', KRIEGERLAGER_STUFEN), ...stages('s_woodstore', HOLZLAGER_STUFEN), ...stages('s_stonestore', STEINLAGER_STUFEN), ...stages('s_reedstore', SCHILFLAGER_STUFEN), ...stages('s_toolstore', WERKZEUGLAGER_STUFEN), ...stages('s_armorystore', WAFFENKAMMER_STUFEN), ...stages('s_granary', VORRATSGRUBE_STUFEN), ...stages('s_workbench', WERKPLATZ_STUFEN) };
+const TIERS: Record<string, (kit: BauKit) => THREE.Object3D> = { 'k_hall Stufe 5': burgModel, 'k_hall Stufe 6': palazzoModel, ...stages('k_fire', LAGERFEUER_STUFEN), ...stages('r_hunt', JAGDGRUND_STUFEN), ...stages('r_bushes', SAMMELPLATZ_STUFEN), ...stages('r_reeds', SCHILFSAMMLER_STUFEN), ...stages('k_townhall', RATHAUS_STUFEN), ...stages('k_house1', WOHNHAUS_STUFEN), ...stages('k_barracks', KASERNE_STUFEN), ...stages('k_range', SCHIESSHAUS_STUFEN), ...stages('k_camp', KRIEGERLAGER_STUFEN), ...stages('s_woodstore', HOLZLAGER_STUFEN), ...stages('s_stonestore', STEINLAGER_STUFEN), ...stages('s_reedstore', SCHILFLAGER_STUFEN), ...stages('s_toolstore', WERKZEUGLAGER_STUFEN), ...stages('s_armorystore', WAFFENKAMMER_STUFEN), ...stages('s_granary', VORRATSGRUBE_STUFEN), ...stages('s_workbench', WERKPLATZ_STUFEN) };
 const LOW = 0.25, HIGH = 1.7, HALF = 0.3;
 type P = [number, number];
 
@@ -137,14 +140,14 @@ describe('Vorgemerkte Arbeitsplätze (für die Menschen aus Phase 6.9)', () => {
     expect(specs.map((s) => s.slotId).sort()).toEqual(Object.keys(MODELS).sort());
   });
 
-  const tiers = Object.values(BAU_PROBE_SPECS).flatMap((s) => Object.entries(s.workTier ?? {}).map(([tier, work]) => ({ name: `${s.slotId} Stufe ${tier}`, slotId: s.slotId, work })));
+  const tiers = Object.values(BAU_PROBE_SPECS).flatMap((s) => Object.entries(s.workTier ?? {}).map(([tier, work]) => ({ name: `${s.slotId} Stufe ${tier}`, tier: Number(tier), slotId: s.slotId, work })));
   it('Jede Stufe mit Arbeitsplätzen wird hier geprüft', () => {
     expect(tiers.map((s) => s.name).sort()).toEqual(Object.keys(TIERS).sort());
   });
 
-  const all = [...specs.map((s) => ({ name: s.slotId as string, slotId: s.slotId, work: s.work!, model: MODELS[s.slotId] })), ...tiers.map((s) => ({ ...s, model: TIERS[s.name] }))];
-  it.each(all.map((s) => [s.name, s] as const))('%s: Platz und Weg sind frei und beginnen am Hofrand', (_name, { slotId, work, model }) => {
-    const size = mapSlots.find((q) => q.id === slotId)!.size, tris = trianglesOf(model(kit()));
+  const all = [...specs.map((s) => ({ name: s.slotId as string, slotId: s.slotId, work: s.work!, tier: 1, model: MODELS[s.slotId] })), ...tiers.map((s) => ({ ...s, model: TIERS[s.name] }))];
+  it.each(all.map((s) => [s.name, s] as const))('%s: Platz und Weg sind frei und beginnen am Hofrand', (_name, { slotId, work, tier, model }) => {
+    const size = slotSize(mapSlots.find((q) => q.id === slotId)!, tier), tris = trianglesOf(model(kit()));
     expect(work.length).toBeGreaterThanOrEqual(1);
     expect(work.length).toBeLessThanOrEqual(3);
     for (const w of work) {

@@ -16,7 +16,7 @@ import { morsel } from './vorratsgrube';
 const { lerp, smoothstep } = THREE.MathUtils;
 
 const R = 7.9, rim = (a: number) => 7.55 + 0.15 * Math.sin(a * 4 + 2) + (soft(Math.cos(a) * 5 + 10, Math.sin(a) * 5 + 10, 381) - 0.5) * 0.7;
-const RED = [0xd0303a, 0xe04a3c, 0xb8243c], BLUE = [0x3f4a9c, 0x5560b4, 0x343a80], BLACK = [0x4a2348, 0x6a2c56, 0x8c2f4c], NUT = [0xb8793f, 0xcf9554, 0x9d6334], CAP = [0xa8693a, 0xc48246, 0xf0ac3a];
+export const RED = [0xd0303a, 0xe04a3c, 0xb8243c], BLUE = [0x3f4a9c, 0x5560b4, 0x343a80], BLACK = [0x4a2348, 0x6a2c56, 0x8c2f4c], NUT = [0xb8793f, 0xcf9554, 0x9d6334], CAP = [0xa8693a, 0xc48246, 0xf0ac3a];
 const FLAG = v3(-3.1, 0, 5.4), TORCHES = [v3(-1.5, 0, 6.75), v3(1.6, 0, 6.75)], TREE = v3(4.0, 0, -3.5), BEES = v3(-5.0, 0, -3.9), HUT = frame(v3(-0.9, 0, -2.5), 0.12), SWING = v3(3.05, 2.32, -1.9);
 
 function buildBushes(t: UrzeitBuilder) {
@@ -201,30 +201,31 @@ export function sammelplatzModel(kit: BauKit, far = false): THREE.Group {
 }
 
 const BEE_COUNT = 9;
+/** Tagsüber schwirren `count` Bienen um das Flugloch `home`; `spread` = Reichweite. */
+export function bees(g: THREE.Object3D, kit: BauKit, daylight: DaylightState, anims: Anim[], home: V, count: number, spread = 1) {
+  if (daylight.nightGlow >= 0.3) return;
+  const b = new PartBin(), m = urzeitMaterials(kit, false), swarm: THREE.Object3D[] = [];
+  for (const [z, c] of [[-0.022, 0x3a2a1c], [0, 0xf2b632], [0.022, 0x3a2a1c]] as const) b.blob(m.plant, v3(0, 0, z), 0.017, 0.017, 0.016, new THREE.Color(c), 1, 1, 0, 6, 4);
+  for (const s of [-1, 1]) b.quad(m.plant, v3(0, 0.014, 0.012), v3(s * 0.045, 0.034, 0.012), v3(s * 0.045, 0.034, -0.02), v3(0, 0.014, -0.012), new THREE.Color(0xfdf6e6));
+  const bee = b.build([m.plant]);
+  for (let i = 0; i < count; i++) { const o = bee.clone(); live(o); swarm.push(o); g.add(o); }
+  anims.push((t) => swarm.forEach((o, i) => {
+    const q = t * (0.9 + i * 0.07) + i * 2.1, r = (0.35 + 0.55 * (0.5 + 0.5 * Math.sin(q * 0.37 + i))) * spread;
+    const x = home.x + r * Math.sin(q * 1.3), z = home.z + r * Math.cos(q * 1.1) + 0.2, y = home.y + 0.32 * Math.sin(q * 1.9 + i) + 0.02 * Math.sin(t * 30 + i);
+    o.rotation.y = Math.atan2(x - o.position.x, z - o.position.z);
+    o.position.set(x, y, z);
+  }));
+}
 /** Sammelplatz fürs Spiel: von weitem die einfache Fassung, beim Heranzoomen die volle; tagsüber schwirren Bienen um ihren Stamm. */
 export function buildSammelplatz(kit: BauKit, daylight: DaylightState, anims: Anim[]): THREE.Group {
   const g = new THREE.Group(), model = new DetailModel(kit, 'sammelplatz-1', (far) => sammelplatzModel(kit, far), 68);
   live(model);
   g.add(model);
-  const bees: THREE.Object3D[] = [];
-  if (daylight.nightGlow < 0.3) {
-    const b = new PartBin(), m = urzeitMaterials(kit, false);
-    for (const [z, c] of [[-0.022, 0x3a2a1c], [0, 0xf2b632], [0.022, 0x3a2a1c]] as const) b.blob(m.plant, v3(0, 0, z), 0.017, 0.017, 0.016, new THREE.Color(c), 1, 1, 0, 6, 4);
-    for (const s of [-1, 1]) b.quad(m.plant, v3(0, 0.014, 0.012), v3(s * 0.045, 0.034, 0.012), v3(s * 0.045, 0.034, -0.02), v3(0, 0.014, -0.012), new THREE.Color(0xfdf6e6));
-    const bee = b.build([m.plant]);
-    for (let i = 0; i < BEE_COUNT; i++) { const o = bee.clone(); live(o); bees.push(o); g.add(o); }
-  }
-  const home = v3(0.03, 1.32, 0.75).applyMatrix4(frame(BEES, 0.75));
+  bees(g, kit, daylight, anims, v3(0.03, 1.32, 0.75).applyMatrix4(frame(BEES, 0.75)), BEE_COUNT);
   anims.push((t) => {
     for (const f of model.parts('banner')) f.rotation.set(0.07 * Math.sin(t * 1.5) + 0.03 * Math.sin(t * 3.7), 0.05 * Math.sin(t * 1.1), 0);
     for (const f of model.parts('kraeuter')) f.rotation.x = 0.05 * Math.sin(t * 1.2) + 0.02 * Math.sin(t * 2.9);
     for (const f of model.parts('korb')) f.rotation.set(0.07 * Math.sin(t * 1.05), 0.2 * Math.sin(t * 0.4), 0.06 * Math.sin(t * 0.9 + 1));
-    bees.forEach((o, i) => {
-      const q = t * (0.9 + i * 0.07) + i * 2.1, r = 0.35 + 0.55 * (0.5 + 0.5 * Math.sin(q * 0.37 + i));
-      const x = home.x + r * Math.sin(q * 1.3), z = home.z + r * Math.cos(q * 1.1) + 0.2, y = home.y + 0.32 * Math.sin(q * 1.9 + i) + 0.02 * Math.sin(t * 30 + i);
-      o.rotation.y = Math.atan2(x - o.position.x, z - o.position.z);
-      o.position.set(x, y, z);
-    });
     TORCHES.forEach((_, i) => { for (const f of model.parts(`flamme${i}`)) flicker(f, t, i); });
   });
   torchGlow(g, kit, daylight, TORCHES);
