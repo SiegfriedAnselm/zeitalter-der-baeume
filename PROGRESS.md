@@ -2370,3 +2370,12 @@ Bisher von Gemini gebaut (Claude hat geprüft), wird ersetzt; Vergleichsbilder `
 3. Läuft im Jagdgrund der Strohhirsch zwischen den Zielscheiben?
 4. Kommt am Sammelplatz ab Stufe II der Apfelkorb am Seil herunter?
 5. Heran- und Wegzoomen ohne Ruckeln, auch bei den höheren Stufen?
+
+- **Ausbaustufen, Gruppe A1.6 ✅ (0.14.72):** Steinsammler und Holzfällerplatz mit den Stufen 2–6 (10 Modelle). Die Plätze wachsen auf 8,4 m und 13,5 m, der Wald hält Abstand dazu. Vom Spieler freigegeben (24.12.). Offen: auf einem echten Handy nicht gemessen. Als Nächstes: Gruppe A2.1.
+
+### Bitte auf dem Handy testen (Ausbaustufen A1.6, Schalter „Neu (Probe)“)
+1. Rutscht am Holzfällerplatz der Stamm herunter, und hebt ihn der Kran auf den Wagen?
+2. Gehen die Tore der Holzhalle auf, bevor der Wagen hineinfährt?
+3. Rollt beim Steinsammler der Wagen hinunter und kippt unten aus, ab Stufe IV zwei im Wechsel?
+4. Stehen keine Bäume oder Stümpfe im Hof des Holzfällerplatzes?
+5. Heran- und Wegzoomen ohne Ruckeln und ohne Flackern?

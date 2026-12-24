@@ -109,14 +109,16 @@ const liftAt = (t: number) => track(cycle(t, T), [[2, 0], [7.5, 1], [12.5, 1], [
 const turnAt = (t: number) => track(cycle(t, T), [[7.2, -SWING], [12.8, SWING], [25.2, SWING], [30.8, -SWING]]);
 const turned = (p: V, a: number) => p.clone().applyAxisAngle(v3(0, 1, 0), a);
 type Part = NonNullable<StageSpec['moving']>[number];
+/** Ablauf eines Krans: `lift` 0 = Last unten, 1 = oben; `turn` = Winkel des Auslegers; `low` = Höhe des Hakens, wenn die Last unten ist. */
+export interface CraneMove { lift: (t: number) => number; turn: (t: number) => number; low: number; load: (k: Kits) => void }
 /** Teil, das mit dem Kran schwenkt: `at` = Ort im Kran, `rot` = Drehung um die eigene Querachse. */
-function orbit(name: string, at: V, build: (k: Kits) => void, o: { lift?: (t: number) => number; rot?: (t: number) => number; stretch?: (t: number) => number; sway?: number } = {}): Part {
-  const p0 = turned(at, -SWING);
-  return { name, at: p0, build, move: (g, t) => { const a = turnAt(t), p = turned(at, a).sub(p0), up = o.lift?.(t) ?? 0; g.position.set(p.x, up, p.z); g.rotation.order = 'YXZ'; g.rotation.set(o.rot?.(t) ?? 0, a + (o.sway ?? 0) * Math.sin(t * 0.8) * liftAt(t), 0); if (o.stretch) g.scale.y = o.stretch(t); } };
+function orbit(mv: CraneMove, name: string, at: V, build: (k: Kits) => void, o: { lift?: (t: number) => number; rot?: (t: number) => number; stretch?: (t: number) => number; sway?: number } = {}): Part {
+  const p0 = turned(at, mv.turn(0));
+  return { name, at: p0, build, move: (g, t) => { const a = mv.turn(t), p = turned(at, a).sub(p0), up = o.lift?.(t) ?? 0; g.position.set(p.x, up, p.z); g.rotation.order = 'YXZ'; g.rotation.set(o.rot?.(t) ?? 0, a + (o.sway ?? 0) * Math.sin(t * 0.8) * mv.lift(t), 0); if (o.stretch) g.scale.y = o.stretch(t); } };
 }
 const DROP = 0.98;
 /** Findling im Seil (2, 3) oder grob behauener Block mit Schlingen; Ursprung = Haken, Unterseite bei -DROP. */
-const load = (n: number) => ({ b, t, M, far }: Kits) => {
+const stoneLoad = (n: number) => ({ b, t, M, far }: Kits) => {
   const c = new THREE.Color(ROPE), { m } = t, mid = -DROP + 0.33;
   if (n < 4) { b.blob(m.stone, v3(0, mid, 0), 0.38, 0.33, 0.38, shade(0xe0ccab, 3), 11850, 0.92, far ? 0 : 0.02, far ? 10 : 20, far ? 7 : 13); if (!far) for (let i = 0; i < 3; i++) t.tube(m.rope, range(0, TAU, 22).slice(0, -1).map((q) => pol((i / 3) * Math.PI, Math.sin(q) * 0.405, mid + Math.cos(q) * 0.355)), 0.016, v3(Math.cos((i / 3) * Math.PI), 0.01, -Math.sin((i / 3) * Math.PI)), shade(ROPE, i), { sides: 5, closed: true }); }
   else { const s = n === 4 ? A.marble(2) : pick(n === 5 ? QUOIN : ASHLAR_TONES, 5); b.within(frame(v3(0, 0, 0), 0.1), () => { b.block(t.m.stone, 0, mid, 0, 0.66, 0.62, 0.6, s, 'y', 0.06); if (!far) for (const q of [0, Math.PI / 2]) b.within(frame(v3(0, 0, 0), q), () => { const w = q ? 0.325 : 0.355; t.tube(m.rope, [v3(-w, mid + 0.33, 0), v3(w, mid + 0.33, 0), v3(w, mid - 0.32, 0), v3(-w, mid - 0.32, 0)], 0.02, v3(0, 0, 1), c, { sides: 5, closed: true }); }); }); }
@@ -125,12 +127,15 @@ const load = (n: number) => ({ b, t, M, far }: Kits) => {
 };
 const lowOf = (n: number) => (n > 3 ? 0.05 : 0) + bedOf(n) + 0.01 + DROP;
 
+const own = (n: number): CraneMove => ({ lift: liftAt, turn: turnAt, low: lowOf(n), load: stoneLoad(n) });
+
 /** Hebebaum mit Gegengewicht aus Stein (Stufe 2 und 3): der lange Arm hebt, die Gabel dreht sich mit. */
 const LEVER = { L: 1.98, p: 0.38 }, pivotOf = [0, 0, 2.95, 3.35];
-function leverParts(n: number): Part[] {
-  const { L, p } = LEVER, Y = pivotOf[n], pitch = (t: number) => lerp(-p, p, liftAt(t)), tip = (t: number) => v3(0, Y + L * Math.sin(pitch(t)), L * Math.cos(pitch(t))), tip0 = tip(0), rope = tip0.y - lowOf(n), p0 = turned(tip0, -SWING);
+const leverTip = (n: number, lift: number) => { const a = lerp(-LEVER.p, LEVER.p, lift); return v3(0, pivotOf[n] + LEVER.L * Math.sin(a), LEVER.L * Math.cos(a)); };
+function leverParts(n: number, mv: CraneMove): Part[] {
+  const { L, p } = LEVER, Y = pivotOf[n], pitch = (t: number) => lerp(-p, p, mv.lift(t)), tip = (t: number) => leverTip(n, mv.lift(t)), rope = leverTip(n, 0).y - mv.low, p0 = turned(tip(0), mv.turn(0));
   return [
-    { name: 'hebel', at: v3(0, Y, 0), move: (g, t) => { g.rotation.order = 'YXZ'; g.rotation.set(-pitch(t), turnAt(t), 0); }, build: (k) => {
+    { name: 'hebel', at: v3(0, Y, 0), move: (g, t) => { g.rotation.order = 'YXZ'; g.rotation.set(-pitch(t), mv.turn(t), 0); }, build: (k) => {
       const { b, t, a, x, far } = k, m = t.m;
       if (n === 2) t.log(v3(0, 0, -1.3), v3(0, 0, L + 0.12), 0.12, 0.07, { mat: m.wood, tint: peeled(720), seed: 720, seg: 12, rings: 8, knots: 2 });
       else { b.beam(x.m.wood, v3(0, 0, -1.35), v3(0, 0, L + 0.1), 0.17, 0.2, new THREE.Color(B.RED), { bevel: 0.2 }); for (const z of [-0.75, 0.55, 1.2, L + 0.02]) b.block(a.m.bronze, 0, 0, z, 0.2, 0.23, 0.09, new THREE.Color(B.BRONZE), 'z', 0.2); }
@@ -139,26 +144,34 @@ function leverParts(n: number): Part[] {
       if (!far) for (const z of [-1.24, -0.98]) t.tube(m.rope, range(0, TAU, 20).slice(0, -1).map((q) => v3(Math.sin(q) * 0.35, -0.26 + Math.cos(q) * 0.42, z)), 0.022, v3(0, 0, 1), shade(ROPE, z * 9), { sides: 5, closed: true });
       if (!far) t.coil(v3(0, 0, L), v3(0, 0, 1), n === 2 ? 0.085 : 0.13, 4, 0.02, 727);
     } },
-    { name: 'gabel', at: v3(0, 0, 0), move: (g, t) => { g.rotation.y = turnAt(t); }, build: ({ b, t, a, x }) => {
+    { name: 'gabel', at: v3(0, 0, 0), move: (g, t) => { g.rotation.y = mv.turn(t); }, build: ({ b, t, a, x }) => {
       if (n === 2) { for (const s of [-1, 1]) t.log(v3(s * 0.06, 0.2, 0), v3(s * 0.24, Y + 0.24, 0), 0.12, 0.085, { mat: t.m.wood, tint: peeled(730 + s), seed: 730 + s, seg: 11, rings: 6 }); t.coil(v3(0, 1.0, 0), v3(0, 1, 0), 0.23, 5, 0.024, 733); }
       else { for (const s of [-1, 1]) { b.block(x.m.wood, s * 0.24, Y / 2 + 0.2, 0, 0.16, Y + 0.02, 0.26, new THREE.Color(B.BLUE), 'y', 0.15); b.block(a.m.bronze, s * 0.24, Y, 0, 0.2, 0.24, 0.3, new THREE.Color(B.BRONZE), 'y', 0.2); b.blob(a.m.bronze, v3(s * 0.24, Y + 0.3, 0), 0.1, 0.1, 0.1, new THREE.Color(B.BRONZE), 1, 1, 0, 10, 6); } for (const y of [0.55, 1.7]) b.block(x.m.wood, 0, y, 0, 0.34, 0.16, 0.2, new THREE.Color(B.OCHRE), 'x', 0.1); }
     } },
-    { name: 'last', at: p0, move: (g, t) => { const q = turned(tip(t), turnAt(t)).sub(p0), s = liftAt(t); g.position.copy(q); g.rotation.set(0, turnAt(t) + 0.12 * s * Math.sin(t * 0.7), 0.02 * s * Math.sin(t * 1.9)); }, build: (k) => { k.b.tube(k.t.m.rope, [v3(0, 0, 0), v3(0, -rope, 0)], [k.far ? 0.03 : 0.024], new THREE.Color(ROPE), 7); k.b.within(frame(v3(0, -rope, 0)), () => load(n)(k)); } },
+    { name: 'last', at: p0, move: (g, t) => { const q = turned(tip(t), mv.turn(t)).sub(p0), s = mv.lift(t); g.position.copy(q); g.rotation.set(0, mv.turn(t) + 0.12 * s * Math.sin(t * 0.7), 0.02 * s * Math.sin(t * 1.9)); }, build: (k) => { k.b.tube(k.t.m.rope, [v3(0, 0, 0), v3(0, -rope, 0)], [k.far ? 0.03 : 0.024], new THREE.Color(ROPE), 7); k.b.within(frame(v3(0, -rope, 0)), () => mv.load(k)); } },
   ];
 }
 
 const JIB = [0, 0, 0, 0, 3.75, 4.15, 4.35], SR = [0, 0, 0, 0, 0.2, 0.22, 0.24], WINCH: Record<number, V> = { 4: v3(0, 1.0, -0.42), 5: v3(0, 1.12, -0.98), 6: v3(0, 1.05, -0.42) };
 /** Drehkran (Stufe 4 bis 6): Ständer mit Ausleger; Haspel mit Speichen, Tretrad oder Zahnrad mit Kurbel wickelt das Seil auf. */
-function jibParts(n: number): Part[] {
-  const Y = JIB[n], r = SR[n], low = lowOf(n), H = 1.4, w = WINCH[n], dr = n === 5 ? 0.15 : 0.13, len = Y - low;
+const LIFT = 1.4;
+function jibParts(n: number, mv: CraneMove): Part[] {
+  const Y = JIB[n], r = SR[n], low = mv.low, H = LIFT, w = WINCH[n], dr = n === 5 ? 0.15 : 0.13, len = Y - low;
   return [
-    { name: 'kran', at: v3(0, 0, 0), move: (g, t) => { g.rotation.y = turnAt(t); }, build: (k) => jib(k, n, Y, r, w, dr) },
-    orbit('seil', v3(0, Y, REACH), ({ b, t }) => b.tube(t.m.rope, [v3(0, 0, 0), v3(0, -len, 0)], [b.far ? 0.03 : 0.024], new THREE.Color(ROPE), 7), { stretch: (t) => (len - H * liftAt(t)) / len }),
-    orbit('last', v3(0, low, REACH), load(n), { lift: (t) => H * liftAt(t), sway: 0.08 }),
-    orbit('rolle', v3(0, Y, REACH - r), (k) => wheelOf(k, n, r), { rot: (t) => -(H * liftAt(t)) / r }),
-    orbit('haspel', w, (k) => winch(k, n, dr), { rot: (t) => -(H * liftAt(t)) / dr }),
+    { name: 'kran', at: v3(0, 0, 0), move: (g, t) => { g.rotation.y = mv.turn(t); }, build: (k) => jib(k, n, Y, r, w, dr) },
+    orbit(mv, 'seil', v3(0, Y, REACH), ({ b, t }) => b.tube(t.m.rope, [v3(0, 0, 0), v3(0, -len, 0)], [b.far ? 0.03 : 0.024], new THREE.Color(ROPE), 7), { stretch: (t) => (len - H * mv.lift(t)) / len }),
+    orbit(mv, 'last', v3(0, low, REACH), mv.load, { lift: (t) => H * mv.lift(t), sway: 0.08 }),
+    orbit(mv, 'rolle', v3(0, Y, REACH - r), (k) => wheelOf(k, n, r), { rot: (t) => -(H * mv.lift(t)) / r }),
+    orbit(mv, 'haspel', w, (k) => winch(k, n, dr), { rot: (t) => -(H * mv.lift(t)) / dr }),
   ];
 }
+/** Kran der Stufe `n` (2, 3 Hebebaum, 4 bis 6 Drehkran), Ursprung = Fuß am Boden, Ausleger bei Winkel 0 nach +Z. */
+export const craneParts = (n: number, mv: CraneMove): Part[] => (n < 4 ? leverParts(n, mv) : jibParts(n, mv));
+/** Ort des Hakens im selben System; Reichweite in Ruhe: `CRANE_REACH`. */
+export const CRANE_REACH = REACH;
+export const craneHook = (n: number, mv: CraneMove, t: number): V => turned(n < 4 ? leverTip(n, mv.lift(t)).sub(v3(0, leverTip(n, 0).y - mv.low, 0)) : v3(0, mv.low + LIFT * mv.lift(t), REACH), mv.turn(t));
+/** Setzt bewegte Teile an einen anderen Ort und auf eine andere Größe. */
+export const placed = (parts: Part[], at: V, scale: number): Part[] => parts.map((p) => ({ ...p, at: p.at.clone().multiplyScalar(scale).add(at), build: (k) => k.b.within(new THREE.Matrix4().makeScale(scale, scale, scale), () => p.build(k)), move: (o, t) => { p.move(o, t); o.position.multiplyScalar(scale); } }));
 function jib(k: Kits, n: number, Y: number, r: number, w: V, dr: number) {
   const { b, x, a, M, S, t, far } = k, wood = x.m.wood, c = (s: number) => shade([0, 0, 0, 0, A.OAK, 0x8f6440, 0x7a4a34][n], s, 0.05), met = n === 6 ? S.r.brass : n === 4 ? a.m.bronze : M.m.iron, mc = new THREE.Color(n === 6 ? REN_GOLD : n === 4 ? 0xc98d4c : 0x6d757d), y1 = Y + r + 0.16, tail = n === 5 ? -0.7 : -0.85;
   b.block(wood, 0, (y1 + 0.2) / 2 + 0.1, 0, 0.26, y1, 0.26, c(1), 'y', 0.14);
@@ -184,10 +197,12 @@ function winch(k: Kits, n: number, r: number) {
   else { b.within(frame(v3(-0.36, 0, 0), 0, 0, Math.PI / 2), () => gear(b, met, 0.4, 0.07, far ? 12 : 26, mc)); b.block(met, 0.44, 0.14, 0, 0.05, 0.36, 0.07, mc, 'y', 0.1); b.block(x.m.wood, 0.56, 0.3, 0, 0.22, 0.06, 0.06, shade(0x8a5a34, 1), 'x', 0.2); }
   for (const s of [-1, 1]) b.within(frame(v3(s * 0.3, 0, 0), 0, 0, Math.PI / 2), () => b.lathe(met, [[0.075, -0.03], [0.1, 0], [0.075, 0.03]], far ? 8 : 14, () => mc));
 }
-/** Standfuß des Krans, Wagen und Steinblock mit Klöpfel und Splittern. */
+/** Runder Steinfuß, auf dem der Kran steht. */
+export function craneFoot(k: Kits, n: number) { const { mat, c } = stoneOf(k, n); k.b.lathe(mat, [[0.62, 0], [0.62, 0.16], [0.54, 0.2], [0.42, 0.2], [0.42, 0.36], [0.36, 0.4], [0.001, 0.4]], k.far ? 8 : 20, (q) => c(Math.floor(q * 2))); }
+/** Wagen und Steinblock mit Klöpfel und Splittern. */
 function yardWork(k: Kits, n: number) {
-  const { b, x, M, a, S, far } = k, y = n > 3 ? 0.05 : 0, { mat, c } = stoneOf(k, n), bed = bedOf(n), bm = n === 3 ? a.m.bronze : n === 6 ? S.r.iron : M.m.iron;
-  b.lathe(mat, [[0.62, 0], [0.62, 0.16], [0.54, 0.2], [0.42, 0.2], [0.42, 0.36], [0.36, 0.4], [0.001, 0.4]], far ? 8 : 20, (q) => c(Math.floor(q * 2)));
+  const { b, x, M, a, S, far } = k, y = n > 3 ? 0.05 : 0, bed = bedOf(n), bm = n === 3 ? a.m.bronze : n === 6 ? S.r.iron : M.m.iron;
+  craneFoot(k, n);
   b.within(frame(v3(-SPOT.x, y, SPOT.z), 0.12), () => dray(k, n, 750));
   b.within(frame(v3(SPOT.x, y, SPOT.z), 0.1), () => {
     if (n === 2) b.blob(k.t.m.stone, v3(0, bed / 2 - 0.05, 0), 0.62, bed / 2 + 0.05, 0.56, shade(0xd8c8a8, 2), 755, 0.35, far ? 0 : 0.02, far ? 10 : 22, far ? 6 : 12); else plinth(k, n, 1.05, bed, 755);
@@ -343,9 +358,9 @@ const work = [
 const flags = (x: number, z: number, y: number, top: number, c: [number, number]) => [-1, 1].map((s) => ({ at: v3(s * x, y, z), top, len: 0.95, h: 0.46, dir: s as 1 | -1, color: c[s < 0 ? 0 : 1] }));
 const lights = (x: number, y: number, z: number, r: number) => [-1, 1].map((s) => ({ at: v3(s * x, y, z), r, h: 0.4, light: 4 }));
 export const STEINLAGER_STUFEN: Stages = {
-  2: { key: 'steinlager-2', distance: 58, build: ringfort, stock: stock(2), moving: leverParts(2), fires: lights(2.15, TORCH_H, 4.12, 0.08), flags: flags(2.6, 3.35, 0, 5.4, [0xb5482c, 0xe6a63c]), work },
-  3: { key: 'steinlager-3', distance: 60, build: tholos, stock: stock(3), moving: leverParts(3), fires: lights(2.45, 0.84, 3.78, 0.13), flags: flags(1.0, -EO + 0.1, floorOf[3] + 2.72 + 2.8, 0.9, [B.RED, B.BLUE]), work },
-  4: { key: 'steinlager-4', distance: 62, build: peristyle, stock: stock(4), moving: jibParts(4), fires: lights(2.2, 1.21, 4.0, 0.12), work },
-  5: { key: 'steinlager-5', distance: 64, build: bailey, stock: stock(5), moving: jibParts(5), fires: lights(TW.x - 0.62 * Math.sin(0.5) - 0.37 * Math.sin(0.5), 2.32, TW.z + 0.99 * Math.cos(0.5) - 0.1, 0.09), work },
-  6: { key: 'steinlager-6', distance: 66, build: rotunda, stock: stock(6), moving: jibParts(6), fires: lights(1.65, 0.74, 4.33, 0.09), work },
+  2: { key: 'steinlager-2', distance: 58, build: ringfort, stock: stock(2), moving: craneParts(2, own(2)), fires: lights(2.15, TORCH_H, 4.12, 0.08), flags: flags(2.6, 3.35, 0, 5.4, [0xb5482c, 0xe6a63c]), work },
+  3: { key: 'steinlager-3', distance: 60, build: tholos, stock: stock(3), moving: craneParts(3, own(3)), fires: lights(2.45, 0.84, 3.78, 0.13), flags: flags(1.0, -EO + 0.1, floorOf[3] + 2.72 + 2.8, 0.9, [B.RED, B.BLUE]), work },
+  4: { key: 'steinlager-4', distance: 62, build: peristyle, stock: stock(4), moving: craneParts(4, own(4)), fires: lights(2.2, 1.21, 4.0, 0.12), work },
+  5: { key: 'steinlager-5', distance: 64, build: bailey, stock: stock(5), moving: craneParts(5, own(5)), fires: lights(TW.x - 0.62 * Math.sin(0.5) - 0.37 * Math.sin(0.5), 2.32, TW.z + 0.99 * Math.cos(0.5) - 0.1, 0.09), work },
+  6: { key: 'steinlager-6', distance: 66, build: rotunda, stock: stock(6), moving: craneParts(6, own(6)), fires: lights(1.65, 0.74, 4.33, 0.09), work },
 };

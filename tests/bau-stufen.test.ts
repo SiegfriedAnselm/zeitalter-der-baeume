@@ -23,6 +23,10 @@ import { JAGDGRUND_STUFEN } from '../src/map3d/bau/jagdgrund-stufen';
 import { sammelplatzModel } from '../src/map3d/bau/sammelplatz';
 import { SAMMELPLATZ_STUFEN } from '../src/map3d/bau/sammelplatz-stufen';
 import { schilfsammlerModel } from '../src/map3d/bau/schilfsammler';
+import { HOLZFAELLER_STUFEN } from '../src/map3d/bau/holzfaellerplatz-stufen';
+import { holzfaellerplatzModel } from '../src/map3d/bau/holzfaellerplatz';
+import { STEINSAMMLER_STUFEN } from '../src/map3d/bau/steinsammler-stufen';
+import { steinsammlerModel } from '../src/map3d/bau/steinsammler';
 import { SCHILFSAMMLER_STUFEN } from '../src/map3d/bau/schilfsammler-stufen';
 import { rathausModel } from '../src/map3d/bau/rathaus';
 import { RATHAUS_STUFEN } from '../src/map3d/bau/rathaus-stufen';
@@ -59,6 +63,8 @@ const LINES: Record<string, { first: (kit: BauKit, far?: boolean) => THREE.Group
   r_hunt: { first: jagdgrundModel, later: JAGDGRUND_STUFEN, far: 16500, near: 200000 },
   r_bushes: { first: sammelplatzModel, later: SAMMELPLATZ_STUFEN, far: 14000, near: 190000 },
   r_reeds: { first: schilfsammlerModel, later: SCHILFSAMMLER_STUFEN, far: 16500, near: 135000 },
+  r_lumber: { first: holzfaellerplatzModel, later: HOLZFAELLER_STUFEN, far: 16500, near: 170000 },
+  r_stones: { first: steinsammlerModel, later: STEINSAMMLER_STUFEN, far: 14000, near: 170000 },
 };
 const kit = () => ({ mats: { iron: new THREE.MeshStandardMaterial(), glassWarm: new THREE.MeshStandardMaterial() } }) as unknown as BauKit;
 const triangles = (g: THREE.Object3D) => { let n = 0; g.traverse((o) => { const m = o as THREE.Mesh; if (m.isMesh) n += m.geometry.getAttribute('position').count / 3; }); return n; };

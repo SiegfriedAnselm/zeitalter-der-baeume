@@ -413,7 +413,7 @@ Ausbaustufen 2–6 (**307**, Einteilung unten), übrige Mauern und Turmtypen, Uf
 | A1.3 ✅ | Holzlager, Steinlager, Schilflager | 15 |
 | A1.4 ✅ | Werkzeuglager, Waffenkammer, Vorratsgrube | 15 |
 | A1.5 ✅ | Jagdgrund, Sammelplatz, Schilfsammler | 15 |
-| A1.6 | Steinsammler, Holzfällerplatz | 10 |
+| A1.6 ✅ | Steinsammler, Holzfällerplatz | 10 |
 | A2.1 | Ahnenfeuer, Heilerhütte, Lagerhaus, Brunnen | 16 |
 | A2.2 | Förster, Feld, Pferch, Fischer | 16 |
 | A2.3 | Steinbruch, Lehmgrube, Steinmetz, Sägewerk | 16 |
@@ -460,6 +460,8 @@ Ausbaustufen 2–6 (**307**, Einteilung unten), übrige Mauern und Turmtypen, Uf
 - Schilf am Ufer (Rückmeldung des Spielers: „das Schilf fliegt“): Neben dem Bauplatz fällt die Karte zum Fluss ab. Halme dort mit `rootDepth` (`ufer.ts`) bis in den Boden verlängern und im Wind mit `sway` neigen statt den ganzen Gürtel zu drehen.
 - Gemeinsame Teile neu: `haus-stufen.ts` (`house`, `tower`, `enclose`, `pier`, `way`, `roundPlaza`, `light` je Epoche), für alle weiteren Gruppen gedacht.
 - Grenzen: Diese drei haben schon in Stufe 1 bis 189.000 Dreiecke von nah (Pflanzen). Ihre Stufen dürfen deshalb mehr als der Richtwert (nah höchstens 200.000, fern 16.500, je Gebäude in `bau-stufen.test.ts`). Auf einem echten Handy nicht gemessen.
+
+**Stand A1.6:** Steinsammler und Holzfällerplatz (Stufe 2–6) sind fertig und vom Spieler freigegeben (24.12., 0.14.72). Platzgröße in m: Steinsammler 6 → 8,4, Holzfällerplatz 10 → 13,5. Beide zeigen einen geschlossenen Ablauf: Beim Holzfällerplatz rutscht ein Stamm durch die Holzrutsche, der Kran hebt ihn auf den Wagen, der fährt durch das Tor in die Holzhalle und kommt leer zurück. Beim Steinsammler laufen die Steine vom Steinberg in einen Wagen, der auf der schrägen Bahn hinunterfährt und unten auskippt; ab Stufe 4 fahren zwei Wagen gegengleich. Wiederverwendbar: der Kran aus `steinlager-stufen.ts` (`craneParts`, `craneHook`, `placed`) mit eigenem Zeitplan und eigener Last.
 
 ### Epochen 7–10
 Gebaut wird erst nach der Inhalts-Phase, in Gruppen nach denselben Regeln. Die Gruppen legt die jeweilige Phase fest. Aufwendige Gebäude zuerst, Beschreibungen in `docs/prompts-aufwendig/`.

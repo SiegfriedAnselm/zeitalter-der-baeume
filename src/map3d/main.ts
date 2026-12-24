@@ -137,9 +137,11 @@ const forestSpots = (() => {
   // Gefällt wird zuerst nahe am Holzfällerplatz: diese Bäume stehen am Ende der Liste
   const lumber = mapSlots.find((s) => s.node === 'lumberjack');
   const lp = lumber ? polar(lumber.angle, lumber.radius) : { x: 0, z: 0 };
-  const rest = out.filter((p) => belt.every((q) => Math.hypot(q.x - p.x, q.z - p.z) >= 2));
+  // Plätze, die mit ihrer Stufe wachsen (`grow`), bleiben schon vorher frei: sonst stünden Bäume und Stümpfe später im Hof
+  const clear = (p: { x: number; z: number }) => holz.every((s) => { const q = polar(s.angle, s.radius); return Math.hypot(q.x - p.x, q.z - p.z) >= (s.grow ?? s.size) + 1.2; });
+  const rest = out.filter((p) => clear(p) && belt.every((q) => Math.hypot(q.x - p.x, q.z - p.z) >= 2));
   rest.sort((p, q) => Math.hypot(q.x - lp.x, q.z - lp.z) - Math.hypot(p.x - lp.x, p.z - lp.z));
-  return { belt, rest };
+  return { belt: belt.filter(clear), rest };
 })();
 /** Bäume der Karte für einen Bestand (0–1), die stehenden zuerst: der Gürtel um den Förster bleibt, sobald er gebaut ist. */
 function forestFor(layout: MapLayout): { spots: Array<{ x: number; z: number; s: number }>; share: number } {
