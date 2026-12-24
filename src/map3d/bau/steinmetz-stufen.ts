@@ -29,10 +29,10 @@ const { lerp, smoothstep } = THREE.MathUtils;
 
 /** `hz` = Mitte der Halle, `blades` = Sägeblätter, `ya` = Höhe der Welle, `xp` = Seilscheibe, `col` = Säule (Länge, Radius), `shed` = Werkhalle, `fox` = Ort und Höhe des Fuchses. */
 const Q = [
-  { R: 5.12, hz: -3.3, o: { w: 2.9, d: 3.0, H: 3.4 }, blades: 2, ya: 0.98, xp: 1.85, col: [1.6, 0.2], shed: [3.15, -1.45], fox: [-3.0, -0.75, 1.9] },
-  { R: 5.85, hz: -3.85, o: { w: 3.1, d: 3.2, H: 3.75 }, blades: 3, ya: 1.02, xp: 1.95, col: [2.0, 0.24], shed: [3.55, -1.95], fox: [-3.7, -0.9, 2.0] },
-  { R: 6.58, hz: -4.35, o: { w: 3.2, d: 3.5, H: 3.4, up: 0.9 }, blades: 4, ya: 1.24, xp: 2.2, col: [2.4, 0.28], shed: [4.0, -2.35], fox: [-4.2, -1.1, 2.4] },
-  { R: 7.3, hz: -4.95, o: { w: 3.3, d: 3.6, H: 3.35, up: 1.3 }, blades: 5, ya: 1.32, xp: 2.35, col: [2.9, 0.33], shed: [4.4, -2.7], fox: [-4.7, -1.3, 2.9] },
+  { R: 5.12, hz: -3.3, o: { w: 2.9, d: 3.0, H: 3.4 }, blades: 2, ya: 0.98, xp: 1.85, col: [1.6, 0.2], shed: [3.02, -1.5], fox: [-3.0, -0.75, 1.9] },
+  { R: 5.85, hz: -3.85, o: { w: 3.1, d: 3.2, H: 3.75 }, blades: 3, ya: 1.02, xp: 1.95, col: [2.0, 0.24], shed: [3.62, -1.55], fox: [-3.7, -0.9, 2.0] },
+  { R: 6.58, hz: -4.35, o: { w: 3.2, d: 3.5, H: 3.4, up: 0.9 }, blades: 4, ya: 1.24, xp: 2.2, col: [2.4, 0.28], shed: [3.85, -2.2], fox: [-4.2, -1.1, 2.4] },
+  { R: 7.3, hz: -4.95, o: { w: 3.3, d: 3.6, H: 3.35, up: 1.3 }, blades: 5, ya: 1.32, xp: 2.35, col: [2.9, 0.33], shed: [4.2, -2.4], fox: [-4.7, -1.3, 2.9] },
 ] as const;
 const q = (T: number) => Q[T - 2];
 const CYCLE = 48, GAP = 2.35, HB = 1.27, ROD = 1.3, PIN = 0.15, HANG = 1.25, POST = 1.08, GH = 3.42, BLOCK = { w: 0.98, h: 0.74, L: 1.5 }, SPIN = 2.1;
@@ -171,10 +171,10 @@ function master(k: Kits, T: number) {
   });
 }
 /** Werkhalle hinten rechts: Regal mit Arbeiten, Werktisch, Werkzeug an der Wand. */
-const SHED: House[] = [{ w: 2.3, d: 1.6, H: 2.2, bays: 2, seed: 8600 }, { w: 2.7, d: 1.65, H: 2.65, rise: 0.4, bays: 2, seed: 8620 }, { w: 3.2, d: 1.75, H: 2.7, rise: 1.2, bays: 3, seed: 8640 }, { w: 3.6, d: 1.8, H: 2.85, bays: 3, seed: 8660 }];
+const SHED: House[] = [{ w: 2.1, d: 1.6, H: 2.2, bays: 2, seed: 8600 }, { w: 2.3, d: 1.65, H: 2.65, rise: 0.4, bays: 2, seed: 8620 }, { w: 2.9, d: 1.75, H: 2.7, rise: 1.2, bays: 3, seed: 8640 }, { w: 3.2, d: 1.8, H: 2.85, bays: 3, seed: 8660 }];
 function shed(k: Kits, T: number) {
   const n = style(T), o = SHED[T - 2], { b, x, a, t, far } = k, y = FLOOR[n], z = -o.d / 2 + 0.5, W = o.w - 0.8, { mat, c } = stoneOf(k, n);
-  b.within(frame(v3(q(T).shed[0], 0, q(T).shed[1]), 0.3), () => {
+  b.within(frame(v3(q(T).shed[0], 0, q(T).shed[1])), () => {
     house(k, n, { ...o, porch: o.d - 0.16, blind: true, doors: [] });
     b.slab(x.m.wood, -W / 2, W / 2, y + 1.3, y + 1.35, z - 0.2, z + 0.16, shade(0xb98d5e, 1), { bev: 0.01, under: true }); const N = far ? 3 : 4 + T;
     for (let i = 0; i < N; i++) { const px = lerp(-W / 2 + 0.2, W / 2 - 0.2, i / (N - 1)), s = 0.13 + (i % 2) * 0.03, tone = shade([0x7fa088, 0xf4ead2, 0xd8b088, 0x6f8f86][i % 4], i, 0.05); b.within(frame(v3(px, y + 1.35, z)), () => b.lathe(t.m.stone, i % 3 ? [[s * 0.5, 0], [s * 0.9, 0.05], [s, 0.16], [s * 0.6, 0.27], [s * 0.7, 0.32], [s * 0.55, 0.32], [0.001, 0.2]] : [[s, 0], [s, 0.06], [s * 0.6, 0.1], [s * 0.55, 0.28], [s * 0.95, 0.36], [s * 0.95, 0.4], [0.001, 0.4]], far ? 6 : 16, () => tone)); if (i % 2) tool(b, a.m, frame(v3(px, y + 0.5, z - 0.16), 0, -0.1), i % 4 === 1 ? 'hammer' : 'pick', 0.62, 8610 + i, T === 2 ? B.BRONZE : undefined); }
@@ -200,6 +200,8 @@ function front(k: Kits, T: number) {
   b.within(frame(v3(0, 0.014, 0)), () => { way(k, n, -0.95, 0.95, q(T).hz + q(T).o.d / 2 + 1.6, sawZ(T) + 1.15, 8790); way(k, n, PATH - 0.62, PATH + 0.62, sawZ(T) + 1.3, Math.sqrt(R * R - 4) - 0.25, 8800); });
   for (const [i, e] of PIERS(T).entries()) pier(k, n, e, 1.35 + T * 0.2, 0.32 + T * 0.03, 8810 + i); for (const [i, e] of LAMPS(T).entries()) light(k, n, e, 8820 + i);
 }
+/** Platz des Bildhauers vor dem Meisterstück. */
+const carver = (T: number): [number, number] => { const [X, Z, h] = q(T).fox, d = 0.42 + h * 0.13 + 0.62; return [X + Math.sin(0.5) * d, Z + Math.cos(0.5) * d]; };
 const PATH = -1.35, PIERS = (T: number) => [-1, 1].map((e) => { const x = PATH + e * 0.95; return v3(x, 0, Math.sqrt((q(T).R - 0.5) ** 2 - x * x)); }), LAMPS = (T: number) => [pol(0.36, q(T).R - 0.45, 0), pol(-0.72, q(T).R - 0.42, 0)];
 
 const build = (T: number) => (k: Kits) => {
@@ -218,7 +220,8 @@ const stage = (T: number, colors: [number, number]): StageSpec => {
     flags: P.map((p, i) => ({ at: p.clone().add(v3(i ? 0.38 : -0.38, 0, 0)), top: 2.7 + T * 0.25, len: 0.95, h: 0.5, dir: (i ? 1 : -1) as 1 | -1, color: colors[i] })),
     work: [
       { at: [-1.75, Z + 0.4], face: Math.PI / 2, job: 'gießt Sand und Wasser in den Sägeschnitt', path: [[PATH, zP], [PATH, Z + 1.7], [-1.85, Z + 1.2], [-1.85, Z + 0.4]].map((p) => p as [number, number]).concat([[-1.75, Z + 0.4]]) },
-      { at: [xp + 0.4 + col[0] / 2, zL + 0.85], face: Math.PI, job: 'poliert die Säule in der Drehbank', path: [[Math.sin(0.55) * (R - 0.2), Math.cos(0.55) * (R - 0.2)], [xp + 0.75, zL + 1.4], [xp + 0.4 + col[0] / 2, zL + 0.85]] },
+      { at: carver(T), face: 0.5 + Math.PI, job: 'meißelt am Fuchs, dem Zeichen des Steinmetzes', path: [[PATH, zP], [PATH, Z + 1.7], carver(T)] },
+      ...(T === 5 ? [{ at: [xp + 0.4 + col[0] / 2, zL + 0.85] as [number, number], face: Math.PI, job: 'poliert die Säule in der Drehbank', path: [[R - 1, zL + 0.85], [xp + 0.4 + col[0] / 2, zL + 0.85]] as Array<[number, number]> }] : []),
     ],
     effects: (g, _d, anims) => {
       for (const e of [-1, 1]) pour(g, anims, [v3(0, 0.82, Z + e * 0.76), v3(0, 0.6, Z + e * 0.84), v3(0, 0.07, Z + e * 0.98)], { n: 26, size: 0.024, tones: [0xf4ead2, 0xe2d2ae], time: 0.7, during: 20, width: 0.8, seed: 8830 + e, age: (t) => cycle(t, CYCLE) - 10 });

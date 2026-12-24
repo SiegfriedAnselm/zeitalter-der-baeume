@@ -9,6 +9,7 @@ import { HEILER_STUFEN } from './heilerhuette-stufen';
 import { LAGERHAUS_STUFEN } from './lagerhaus-stufen';
 import { LEHMGRUBE_STUFEN } from './lehmgrube-stufen';
 import { STEINMETZ_STUFEN } from './steinmetz-stufen';
+import { SAEGEWERK_STUFEN } from './saegewerk-stufen';
 import { STEINBRUCH_STUFEN } from './steinbruch-stufen';
 import type { Stages } from './stufen';
 
@@ -24,4 +25,5 @@ export const STAGES: Record<string, Stages> = {
   r_quarry: STEINBRUCH_STUFEN,
   r_clay: LEHMGRUBE_STUFEN,
   s_mason: STEINMETZ_STUFEN,
+  s_sawmill: SAEGEWERK_STUFEN,
 };

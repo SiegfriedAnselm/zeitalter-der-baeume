@@ -200,8 +200,8 @@ function crown(k: Kits, T: number) {
   const { t, b, far } = k, tp = topOf(T), g = 1 + (T - 2) * 0.05, up = (a: number, r: number) => land(T, a, r, -0.12);
   fir(t, up(Math.PI - 0.62, tp + 0.15), 4.6 * g, 1.35, 62000); fir(t, up(Math.PI + 0.5, tp + 0.15), 3.9 * g, 1.15, 62100); fir(t, up(-1.98, 12.2), 3.4 * g, 1.0, 62200);
   leafTree(t, up(Math.PI + 0.02, tp + 0.15), 3.9 * g, 1.45, 62300, { leaves: 1000, farLeaves: 120, tones: HAZEL_LEAF });
-  for (const [i, [a, r, w, h]] of ([[1.95, 11.3, 0.6, 0.75], [2.3, 10.6, 0.7, 0.8], [2.75, 11.9, 0.7, 0.8], [-2.9, 11.4, 0.7, 0.8], [-2.35, 11.6, 0.6, 0.75], [1.62, 11.8, 0.55, 0.7]] as const).entries()) bush(t, up(a, Math.max(r, tp + 0.2)), w, h, 62400 + i * 50, { leaves: far ? 0 : 240, fruit: i % 3 === 1 ? [0xd0303a] : undefined, fruits: 10 });
-  for (const [i, [a, r, s]] of ([[-1.86, 11.6, 0.5], [1.42, 12.0, 0.5]] as const).entries()) boulder(t, land(T, a, r, s * 0.2), s, s * 0.7, s * 0.85, 62700 + i, { moss: 1 });
+  for (const [i, [a, r, w, h]] of ([[1.95, 11.3, 0.6, 0.75], [2.3, 10.6, 0.7, 0.8], [2.75, 11.9, 0.7, 0.8], [-2.9, 11.4, 0.7, 0.8], [-2.35, 11.6, 0.6, 0.75], [1.62, 10.6, 0.5, 0.65]] as const).entries()) bush(t, up(a, Math.max(r, tp + 0.2)), w, h, 62400 + i * 50, { leaves: far ? 0 : 240, fruit: i % 3 === 1 ? [0xd0303a] : undefined, fruits: 10 });
+  for (const [i, [a, r, s]] of ([[-1.86, 11.6, 0.5], [1.42, 10.4, 0.42]] as const).entries()) boulder(t, land(T, a, r, s * 0.2), s, s * 0.7, s * 0.85, 62700 + i, { moss: 1 });
   for (let i = 0; i < 210; i += far ? 7 : 1) {
     const s = 62800 + i * 3, a = 1.5 + hash01(s) * 3.0, l = Math.max(0, benches(T).slice(q(T).low).filter((e) => lean(a) > e.from + 0.2).length), r = lerp(q(T).hole - 0.3 + 0.55 * l + 0.5, 12.8, Math.pow(hash01(s + 1), 1.4)), p = land(T, a, r, -0.04), f = hash01(s + 2);
     if (l) b.within(frame(v3(0, p.y, 0)), () => tuft(b, t.m.parts, p.x, p.z, 0.2 + hash01(s + 1) * 0.18, i * 9, f > 0.92 ? 0xe0503a : f > 0.8 ? 0xfaf4e4 : f > 0.74 ? 0x8a8ce8 : undefined));
@@ -269,8 +269,8 @@ function ground(k: Kits, T: number) {
 
 const build = (T: number) => (k: Kits) => { ground(k, T); rock(k, T); wall(k, T); crown(k, T); pit(k, T); rimGround(k, T); shuttleHouse(k, track1(T).s); };
 const spots = (): StageSpec['work'] => {
-  const h = pol(HUT_A, 10.95, 0), g = pol(0.17, 11.0, 0), e = pol(0.45, 10.7, 0), f = pol(-0.2, 11.0, 0);
-  return [{ at: [e.x, e.z], face: 0.72 + 0.6, job: 'behaut die Quader am Stapel', path: [[g.x, g.z], [e.x, e.z]] }, { at: [h.x, h.z], face: HUT_A + Math.PI, job: 'holt Werkzeug aus der Hütte', path: [[g.x, g.z], [f.x, f.z], [h.x, h.z]] }];
+  const h = pol(HUT_A, 10.95, 0), e = pol(0.45, 10.7, 0);
+  return [{ at: [e.x, e.z], face: 0.72 + 0.6, job: 'behaut die Quader am Stapel', path: [[5.7, 9.8], [e.x, e.z]] }, { at: [h.x, h.z], face: HUT_A + Math.PI, job: 'holt Werkzeug aus der Hütte', path: [[-6.35, 9.4], [h.x, h.z]] }];
 };
 const stage = (T: number, colors: [number, number]): StageSpec => ({
   key: `steinbruch-${T}`, distance: 78 + T * 3, build: build(T), moving: moving(T), work: spots(),
