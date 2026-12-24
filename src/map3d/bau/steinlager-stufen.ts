@@ -110,7 +110,7 @@ const turnAt = (t: number) => track(cycle(t, T), [[7.2, -SWING], [12.8, SWING], 
 const turned = (p: V, a: number) => p.clone().applyAxisAngle(v3(0, 1, 0), a);
 type Part = NonNullable<StageSpec['moving']>[number];
 /** Ablauf eines Krans: `lift` 0 = Last unten, 1 = oben; `turn` = Winkel des Auslegers; `low` = Höhe des Hakens, wenn die Last unten ist. */
-export interface CraneMove { lift: (t: number) => number; turn: (t: number) => number; low: number; load: (k: Kits) => void }
+export interface CraneMove { lift: (t: number) => number; turn: (t: number) => number; low: number; /** Hubhöhe des Drehkrans, ohne Angabe 1,4 m. */ high?: number; load: (k: Kits) => void }
 /** Teil, das mit dem Kran schwenkt: `at` = Ort im Kran, `rot` = Drehung um die eigene Querachse. */
 function orbit(mv: CraneMove, name: string, at: V, build: (k: Kits) => void, o: { lift?: (t: number) => number; rot?: (t: number) => number; stretch?: (t: number) => number; sway?: number } = {}): Part {
   const p0 = turned(at, mv.turn(0));
@@ -156,7 +156,7 @@ const JIB = [0, 0, 0, 0, 3.75, 4.15, 4.35], SR = [0, 0, 0, 0, 0.2, 0.22, 0.24], 
 /** Drehkran (Stufe 4 bis 6): Ständer mit Ausleger; Haspel mit Speichen, Tretrad oder Zahnrad mit Kurbel wickelt das Seil auf. */
 const LIFT = 1.4;
 function jibParts(n: number, mv: CraneMove): Part[] {
-  const Y = JIB[n], r = SR[n], low = mv.low, H = LIFT, w = WINCH[n], dr = n === 5 ? 0.15 : 0.13, len = Y - low;
+  const Y = JIB[n], r = SR[n], low = mv.low, H = mv.high ?? LIFT, w = WINCH[n], dr = n === 5 ? 0.15 : 0.13, len = Y - low;
   return [
     { name: 'kran', at: v3(0, 0, 0), move: (g, t) => { g.rotation.y = mv.turn(t); }, build: (k) => jib(k, n, Y, r, w, dr) },
     orbit(mv, 'seil', v3(0, Y, REACH), ({ b, t }) => b.tube(t.m.rope, [v3(0, 0, 0), v3(0, -len, 0)], [b.far ? 0.03 : 0.024], new THREE.Color(ROPE), 7), { stretch: (t) => (len - H * mv.lift(t)) / len }),
@@ -169,7 +169,7 @@ function jibParts(n: number, mv: CraneMove): Part[] {
 export const craneParts = (n: number, mv: CraneMove): Part[] => (n < 4 ? leverParts(n, mv) : jibParts(n, mv));
 /** Ort des Hakens im selben System; Reichweite in Ruhe: `CRANE_REACH`. */
 export const CRANE_REACH = REACH;
-export const craneHook = (n: number, mv: CraneMove, t: number): V => turned(n < 4 ? leverTip(n, mv.lift(t)).sub(v3(0, leverTip(n, 0).y - mv.low, 0)) : v3(0, mv.low + LIFT * mv.lift(t), REACH), mv.turn(t));
+export const craneHook = (n: number, mv: CraneMove, t: number): V => turned(n < 4 ? leverTip(n, mv.lift(t)).sub(v3(0, leverTip(n, 0).y - mv.low, 0)) : v3(0, mv.low + (mv.high ?? LIFT) * mv.lift(t), REACH), mv.turn(t));
 /** Setzt bewegte Teile an einen anderen Ort und auf eine andere Größe. */
 export const placed = (parts: Part[], at: V, scale: number): Part[] => parts.map((p) => ({ ...p, at: p.at.clone().multiplyScalar(scale).add(at), build: (k) => k.b.within(new THREE.Matrix4().makeScale(scale, scale, scale), () => p.build(k)), move: (o, t) => { p.move(o, t); o.position.multiplyScalar(scale); } }));
 function jib(k: Kits, n: number, Y: number, r: number, w: V, dr: number) {
