@@ -112,6 +112,15 @@ describe('Ausbaustufen', () => {
     expect(keys).toEqual(['wohnhaus-1', 'wohnhaus-2', 'wohnhaus-3', 'wohnhaus-4', 'wohnhaus-5', 'wohnhaus-6', 'wohnhaus-6']);
   });
 
+  it('Keine Stufe teilt sich den Namen mit einer anderen, sonst bliebe das alte Modell stehen', () => {
+    const owner = new Map<string, string>(), k = kit(), day = { nightGlow: 0 } as DaylightState;
+    for (const [id, line] of Object.entries(LINES)) for (const n of [1, ...Object.keys(line.later).map(Number)]) {
+      const mine = new Set<string>();
+      BAU_PROBE_SPECS[id].build(k, day, [], n, n).traverse((o) => { if (o instanceof DetailModel) mine.add(o.key); });
+      for (const key of mine) { expect(owner.get(key), `${key}: ${id} Stufe ${n}`).toBeUndefined(); owner.set(key, `${id} Stufe ${n}`); }
+    }
+  }, 120000);
+
   const stores = Object.entries(LINES).flatMap(([id, l]) => Object.entries(l.later).filter(([, s]) => s.stock).map(([n, s]) => [`${id} Stufe ${n}`, s] as const));
   it.each(stores)('%s: Die Ware wächst mit dem Füllstand, das Haus bleibt gleich groß', (_name, spec) => {
     const k = kit(), size = footprint(stageModel(k, spec, true));

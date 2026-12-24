@@ -201,7 +201,7 @@ export function heilerhuetteModel(kit: BauKit, far = false): THREE.Group {
 
 /** Heilerhütte fürs Spiel: von weitem die einfache Fassung, beim Heranzoomen die volle. */
 export function buildHeilerhuette(kit: BauKit, daylight: DaylightState, anims: Anim[]): THREE.Group {
-  const g = new THREE.Group(), model = new DetailModel(kit, 'heilerhuette-2', (far) => heilerhuetteModel(kit, far), 58);
+  const g = new THREE.Group(), model = new DetailModel(kit, 'heilerhuette-1', (far) => heilerhuetteModel(kit, far), 58);
   live(model);
   g.add(model);
   anims.push((t) => {
