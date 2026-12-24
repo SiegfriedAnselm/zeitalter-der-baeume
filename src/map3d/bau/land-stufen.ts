@@ -47,12 +47,14 @@ export interface Shuttle {
   /** Tor offen: [auf ab, offen, zu ab, geschlossen] je Fahrt. */
   gate: Array<[number, number, number, number]>;
   /** Ladung, Ursprung = Mitte der Ladefläche; Länge entlang Z. */
-  load: (k: Kits) => void;
+  load?: (k: Kits) => void;
+  /** Höhe des Geländes auf dem Weg hinter der Rampe des Hauses (Grube: negativ), 0 ohne Angabe. */
+  ground?: (z: number) => number;
 }
 /** Lichte Weite und Höhe des Tors, Abstand der Flügel vor der Hauswand. */
 const gateOf = ({ n, o }: Shuttle) => (n === 3 ? { w: o.w / 2 - 0.2, h: o.H - 1.14 - FLOOR[3], z: -0.12 } : n === 4 ? { w: o.w / 2 - 0.24, h: 2.75, z: -0.2 } : n === 5 ? { w: 0.94, h: 2.78, z: 0.09 } : { w: 0.94, h: 2.5, z: 0.12 });
-const RAMP = 1.7;
-const floorAt = (s: Shuttle, z: number) => FLOOR[s.n] * clamp((s.o.d / 2 + RAMP - z) / RAMP, 0, 1);
+export const RAMP = 1.7;
+export const floorAt = (s: Shuttle, z: number) => FLOOR[s.n] * clamp((s.o.d / 2 + RAMP - z) / RAMP, 0, 1) + (s.ground?.(z) ?? 0);
 /** Lage des Wagens (Mitte, Höhe, Neigung) im System des Hauses. */
 export function cartPose(s: Shuttle, t: number): { z: number; y: number; pitch: number } {
   const z = track(cycle(t, s.T), s.stops), f = floorAt(s, z + CART.axle), r = floorAt(s, z - CART.axle);
@@ -73,7 +75,7 @@ export function shuttleParts(s: Shuttle, name: string): Part[] {
   const { n, at, ry, o } = s, g = gateOf(s), open = (t: number) => { const q = cycle(t, s.T); return Math.max(...s.gate.map(([a, e, u, z]) => track(q, [[a, 0], [e, 1], [u, 1], [z, 0]]))); };
   const ride = (q: THREE.Object3D, t: number) => { const p = cartPose(s, t); q.position.set(0, p.y, p.z); q.rotation.x = p.pitch; };
   return [
-    { name: `${name}wagen`, at, ry, move: ride, build: (k) => { flatCart(k.M, 6210 + n); k.b.within(frame(v3(0, CART.bed, 0)), () => s.load(k)); } },
+    { name: `${name}wagen`, at, ry, move: ride, build: (k) => { flatCart(k.M, 6210 + n); k.b.within(frame(v3(0, CART.bed, 0)), () => s.load?.(k)); } },
     ...[-1, 1].map((e, i): Part => ({ name: `${name}achse${i}`, at: at.clone().setY(at.y + CART.r), ry, build: (k) => { for (const u of [-1, 1]) k.b.within(frame(v3(u * (CART.w / 2 + 0.06), 0, 0)), () => drayWheel(k, n, 6220 + i)); }, move: (q, t) => { const { z } = cartPose(s, t); q.position.set(0, floorAt(s, z + e * CART.axle), z + e * CART.axle); q.rotation.x = z / CART.r; } })),
     ...[-1, 1].map((e, i): Part => ({ name: `${name}tor${i}`, at: v3(e * g.w, FLOOR[n], o.d / 2 + g.z).applyMatrix4(frame(at, ry)), ry, move: (q, t) => { q.rotation.y = e * 1.75 * open(t); }, build: (k) => B.plankDoor(k.b, n === 3 ? k.a.bronze : { ...k.a.bronze, bronze: k.M.m.iron }, v3(0, 0, 0), e > 0 ? Math.PI : 0, g.w - 0.01, g.h, [0, 0, 0, B.BLUE, A.BLUE, 0x8f4a34, 0x3f6a9e][n], 6230 + i) })),
   ];

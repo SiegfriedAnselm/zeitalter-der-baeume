@@ -38,6 +38,14 @@ import { pferchModel } from '../src/map3d/bau/pferch';
 import { PFERCH_STUFEN } from '../src/map3d/bau/pferch-stufen';
 import { fischerModel } from '../src/map3d/bau/fischer';
 import { FISCHER_STUFEN } from '../src/map3d/bau/fischer-stufen';
+import { steinbruchModel } from '../src/map3d/bau/steinbruch';
+import { STEINBRUCH_STUFEN } from '../src/map3d/bau/steinbruch-stufen';
+import { lehmgrubeModel } from '../src/map3d/bau/lehmgrube';
+import { LEHMGRUBE_STUFEN } from '../src/map3d/bau/lehmgrube-stufen';
+import { steinmetzModel } from '../src/map3d/bau/steinmetz';
+import { STEINMETZ_STUFEN } from '../src/map3d/bau/steinmetz-stufen';
+import { saegewerkModel } from '../src/map3d/bau/saegewerk';
+import { SAEGEWERK_STUFEN } from '../src/map3d/bau/saegewerk-stufen';
 import { brunnenModel } from '../src/map3d/bau/brunnen';
 import { BRUNNEN_STUFEN } from '../src/map3d/bau/brunnen-stufen';
 import { heilerhuetteModel } from '../src/map3d/bau/heilerhuette';
@@ -96,6 +104,10 @@ const LINES: Record<string, { first: (kit: BauKit, far?: boolean) => THREE.Group
   r_field: { first: feldModel, later: FELD_STUFEN, far: 18000, near: 200000 },
   r_pen: { first: pferchModel, later: PFERCH_STUFEN, far: 16000, near: 150000 },
   r_fish: { first: fischerModel, later: FISCHER_STUFEN, far: 11500, near: 180000 },
+  r_quarry: { first: steinbruchModel, later: STEINBRUCH_STUFEN, far: 16000, near: 160000 },
+  r_clay: { first: lehmgrubeModel, later: LEHMGRUBE_STUFEN, far: 12000, near: 140000 },
+  s_mason: { first: steinmetzModel, later: STEINMETZ_STUFEN, far: 9000, near: 80000 },
+  s_sawmill: { first: saegewerkModel, later: SAEGEWERK_STUFEN, far: 9000, near: 90000 },
 };
 const kit = () => ({ mats: { iron: new THREE.MeshStandardMaterial(), glassWarm: new THREE.MeshStandardMaterial() } }) as unknown as BauKit;
 const triangles = (g: THREE.Object3D) => { let n = 0; g.traverse((o) => { const m = o as THREE.Mesh; if (m.isMesh) n += m.geometry.getAttribute('position').count / 3; }); return n; };

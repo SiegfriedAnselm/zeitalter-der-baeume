@@ -63,6 +63,14 @@ export function blockStack(t: UrzeitBuilder, x: Ctx, at: V, ry: number, rows: nu
   });
 }
 
+/** Gespaltener Block: zwei Hälften, im Riss dazwischen eine Reihe Holzkeile, obenauf ein Steinhammer. */
+export function wedgeRow(t: UrzeitBuilder, w: number, h: number, d: number, seed: number) {
+  const n = t.hi ? Math.round(d / 0.24) : 3;
+  for (const s of [-1, 1]) stoneBlock(t, frame(v3(s * (w / 2 + 0.03), h / 2, 0), 0, 0, -s * 0.02), w, h, d, new THREE.Color(0xf0e2c2), seed + s, { rough: 0.03, cell: 0.55 });
+  for (let i = 0; i < n; i++) { const z = lerp(-d / 2 + 0.16, d / 2 - 0.16, i / (n - 1)); t.b.beam(t.m.wood, v3(0, h - 0.12, z), v3(0, h + 0.2 + hash01(i) * 0.06, z), 0.035, 0.1, peeled(seed + 10 + i), { w1: 0.1, h1: 0.11, up: v3(0, 0, 1) }); }
+  maul(t, v3(w * 0.85, h + 0.07, 0.45), v3(0.35, h + 0.1, 0.15), v3(0.4, 0, 1), 0.17, seed + 20);
+}
+
 /** Halde aus Bruchstein: eckige und runde Brocken, zum Rand hin kleiner. */
 export function rubble(t: UrzeitBuilder, at: V, R: number, H: number, n: number, seed: number, tones = LIME) {
   const { b, m, hi } = t;
