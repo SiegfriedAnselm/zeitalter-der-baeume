@@ -53,15 +53,28 @@ export function bankOf(S: Shore, shift = 0) {
   };
 }
 
+/** Anteil der Flussseite in Richtung `a` und Reichweite der Böschung dort. */
+const riverSide = (S: Shore, a: number) => smoothstep(Math.sin(a) * S.toRiver.x + Math.cos(a) * S.toRiver.z, 0.68, 0.86);
+const reachOf = (S: Shore, R: number, a: number) => { const w = Math.sin(a) * S.toRiver.x + Math.cos(a) * S.toRiver.z; return lerp(R, Math.min(7.6, S.dist(0, 0) - 3.6) / Math.max(0.7, w), riverSide(S, a)); };
+
+/** Wie tief ein Halm an der Stelle `p` unter die Böschung reichen muss: 0 auf dem Platz; daneben fällt das Gelände der Karte ab, dort stünde Schilf sonst in der Luft. */
+export function rootDepth(S: Shore, R: number, p: V, flat = 0.74): number {
+  const a = Math.atan2(p.x, p.z), k = Math.hypot(p.x, p.z) / reachOf(S, R, a), { bank, terrain } = bankOf(S);
+  return k < lerp(flat - 0.04, 0.9, riverSide(S, a)) ? 0 : Math.max(0, bank(p.x, p.z) - terrain(p.x, p.z) + 0.25);
+}
+/** Schilf im Wind: Die Halme neigen sich, der Fuß bleibt am Boden (beim Drehen des ganzen Gürtels höben sich die Enden). */
+export function sway(o: THREE.Object3D, x: number, z: number) {
+  o.matrixAutoUpdate = false; o.matrix.set(1, x, 0, o.position.x, 0, 1, 0, o.position.y, 0, z, 1, o.position.z, 0, 0, 0, 1); o.matrixWorldNeedsUpdate = true;
+}
+
 /** Uferplatz mit Radius `R`: Böschung, die hinten in den Fluss taucht, darüber festgetretene Erde, die in Wiese und Sand ausläuft. Ab `flat`·R senkt sich der Rand zum Gelände. */
 export function riverBank(t: UrzeitBuilder, S: Shore, R: number, rim: (a: number) => number, shift = 0, flat = 0.74) {
   const { b, m, hi } = t, { bank, terrain } = bankOf(S, shift), sand = new THREE.Color(0xc9a572), wet = new THREE.Color(0x8d6e4a), pale = new THREE.Color(0xe0c394), grass = new THREE.Color(0x7f9a48);
-  const river = (a: number) => smoothstep(Math.sin(a) * S.toRiver.x + Math.cos(a) * S.toRiver.z, 0.68, 0.86);
-  const out = (a: number) => { const w = Math.sin(a) * S.toRiver.x + Math.cos(a) * S.toRiver.z; return lerp(R, Math.min(7.6, S.dist(0, 0) - 3.6) / Math.max(0.7, w), river(a)); };
+  const river = (a: number) => riverSide(S, a), out = (a: number) => reachOf(S, R, a);
   // Böschung: undurchsichtig, vorn taucht sie unter die Wiese
   b.grid(m.parts.mound, range(0, TAU, hi ? 96 : 30), hi ? range(0.001, 1, 26) : [0.001, 0.35, 0.55, 0.7, 0.82, 0.91, 1], (a, k) => {
     const r = k * out(a), x = Math.sin(a) * r, z = Math.cos(a) * r, d = S.dist(x, z), e = d + shift, n = soft(x * 1.6 + 30, z * 1.6 + 30, 393), f = soft(x * 6 + 30, z * 6 + 30, 394);
-    const side = smoothstep(k + (n - 0.5) * 0.22, flat, 0.98) * (1 - river(a)), top = bank(x, z) + (hi ? (f - 0.5) * 0.035 : 0) - 0.09 * smoothstep(e, 13.2, 14.4), y = lerp(top, terrain(x, z) - 0.12, side);
+    const side = smoothstep(k + (n - 0.5) * 0.22, flat, 0.98) * (1 - river(a)), top = bank(x, z) + (hi ? (f - 0.5) * 0.035 : 0) - 0.09 * smoothstep(e, 13.2, 14.4), y = lerp(lerp(top, terrain(x, z) - 0.12, side), terrain(x, z) - 0.3, smoothstep(k, 0.92, 1)); // die Kante reicht überall bis ins Gelände
     const c = sand.clone().lerp(pale, f * 0.6).lerp(wet, 1 - smoothstep(d + n * 0.7, S.edge + 0.3, S.edge + 1.7)).lerp(grass, 0.85 * smoothstep(n, 0.55, 0.8) * smoothstep(e, 6.6, 8));
     // Zum Rand hin wie die Karte: am Fluss blanke Erde, weiter vorn bemoost
     c.lerp(new THREE.Color(0xb8956a).lerp(new THREE.Color(0x76a34a), smoothstep(e + n, 9, 12)), smoothstep(k + (n - 0.5) * 0.16, 0.7, 0.86) * (1 - river(a)));

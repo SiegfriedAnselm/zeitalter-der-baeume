@@ -12,7 +12,7 @@ import { forkPost, planeRoof, pole, rafters, REED, ridge, ropeCoil, sheaf, signP
 import { reeds } from './natur';
 import { frame, pol, range, shade, soft, TAU, tuft, v3, type V } from './teile';
 import { basket, dressYard, OCHRE, peeled, ROPE, seat, thatch, UrzeitBuilder, urzeitMaterials } from './urzeit';
-import { bankOf, dugout, riverBank, shoreOf, WATER_Y } from './ufer';
+import { bankOf, dugout, riverBank, rootDepth, shoreOf, sway, WATER_Y } from './ufer';
 
 const { lerp, smoothstep } = THREE.MathUtils;
 
@@ -75,7 +75,7 @@ function buildBed(t: UrzeitBuilder, i: number) {
   reeds(t, B.n, (j) => {
     const s = 51200 + i * 9000 + j * 3, u = hash01(s) * 2 - 1, q = S.at(cd + (hash01(s + 1) * 2 - 1) * (B.d1 - B.d0) * 0.5 * (1 - 0.5 * u * u) + 0.35 * Math.sin(u * 5 + i), cs + u * (B.s1 - B.s0) * 0.5);
     return Math.hypot(q.x, q.z) < 8.6 && Math.abs(q.x) < 5.2 ? onBank(q, -0.04).sub(o) : null;
-  }, 1.95, 51100 + i * 50);
+  }, 1.95, 51100 + i * 50, (p) => rootDepth(S, R, p.clone().add(o)));
 }
 function buildStubble(t: UrzeitBuilder) {
   const { m, hi } = t;
@@ -176,7 +176,7 @@ export function buildSchilfsammler(kit: BauKit, daylight: DaylightState, anims: 
   g.add(model);
   anims.push((t) => {
     for (const o of model.parts('boot')) { o.position.y = 0.022 * Math.sin(t * 1.3); o.rotation.set(0.016 * Math.sin(t * 1.1 + 1), 0.03 * Math.sin(t * 0.5), 0.045 * Math.sin(t * 1.6)); }
-    BEDS.forEach((_, i) => { for (const o of model.parts(`schilf${i}`)) o.rotation.set(0.022 * Math.sin(t * 1.15 + i), 0, 0.03 * Math.sin(t * 0.9 + i * 2) + 0.012 * Math.sin(t * 2.7)); });
+    BEDS.forEach((_, i) => { for (const o of model.parts(`schilf${i}`)) sway(o, 0.03 * Math.sin(t * 0.9 + i * 2) + 0.012 * Math.sin(t * 2.7), 0.022 * Math.sin(t * 1.15 + i)); });
     for (const f of model.parts('banner')) f.rotation.set(0.07 * Math.sin(t * 1.5) + 0.03 * Math.sin(t * 3.7), 0.05 * Math.sin(t * 1.1), 0);
     TORCHES.forEach((_, i) => { for (const f of model.parts(`flamme${i}`)) flicker(f, t, i); });
   });

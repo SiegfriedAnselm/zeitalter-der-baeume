@@ -176,18 +176,19 @@ export function brushFence(t: UrzeitBuilder, path: (k: number) => V, len: number
 }
 
 const GREEN_REED = [0x9db552, 0x86a548, 0xb3c264, 0x76983f];
-/** Stehendes Schilf mit Rohrkolben; `spot(i)` = Fuß des Halms oder null. */
-export function reeds(t: UrzeitBuilder, n: number, spot: (i: number) => V | null, h: number, seed: number) {
+/** Stehendes Schilf mit Rohrkolben; `spot(i)` = Fuß des Halms oder null, `depth` = wie viel tiefer der Halm im Boden steckt (die Blätter bleiben oben). */
+export function reeds(t: UrzeitBuilder, n: number, spot: (i: number) => V | null, h: number, seed: number, depth?: (p: V) => number) {
   const { b, m, hi } = t;
   for (let i = 0; i < n; i += hi ? 1 : 7) {
     const p = spot(i);
     if (!p) continue;
-    const s = seed + i * 7, H = h * (0.72 + hash01(s) * 0.42), a = hash01(s + 1) * TAU, dry = hash01(s + 2) > 0.82, c = shade(dry ? REED[i % 4] : GREEN_REED[Math.floor(hash01(s + 3) * 4)], s, 0.14), out = pol(a, 1, 0);
+    const s = seed + i * 7, down = depth ? depth(p) : 0, leafy = h * (0.72 + hash01(s) * 0.42), H = leafy + down, a = hash01(s + 1) * TAU, dry = hash01(s + 2) > 0.82, c = shade(dry ? REED[i % 4] : GREEN_REED[Math.floor(hash01(s + 3) * 4)], s, 0.14), out = pol(a, 1, 0);
+    p.y -= down;
     if (!hi) { t.blade(m.plant, p, out.clone().multiplyScalar(0.12).add(v3(0, 1, 0)).normalize(), H, 0.24, out, c, 0.7, 1.15); if (i % 21 === 0) b.blob(m.stone, p.clone().add(v3(0, H * 1.02, 0)), 0.06, 0.16, 0.06, new THREE.Color(0x8a5230), 1); continue; }
     t.blade(m.plant, p, out.clone().multiplyScalar(0.07).add(v3(0, 1, 0)).normalize(), H, 0.03, out, c, 0.62, 1.1);
     for (let e = 0; e < 3; e++) {
       // lange Blätter, die oben überhängen
-      const q = pol(a + e * 2.1, 1, 0), base = p.clone().add(v3(0, H * (0.08 + e * 0.16), 0)), L = H * (0.62 - e * 0.08), w = 0.02, sd = v3(q.z, 0, -q.x).multiplyScalar(w), mid = base.clone().addScaledVector(q, L * 0.2).add(v3(0, L * 0.72, 0)), tip = base.clone().addScaledVector(q, L * (0.5 + hash01(s + e) * 0.2)).add(v3(0, L * (0.78 + hash01(s + e + 3) * 0.18), 0)), nn = q.clone().add(v3(0, 0.5, 0)).normalize();
+      const q = pol(a + e * 2.1, 1, 0), base = p.clone().add(v3(0, down + leafy * (0.08 + e * 0.16), 0)), L = leafy * (0.62 - e * 0.08), w = 0.02, sd = v3(q.z, 0, -q.x).multiplyScalar(w), mid = base.clone().addScaledVector(q, L * 0.2).add(v3(0, L * 0.72, 0)), tip = base.clone().addScaledVector(q, L * (0.5 + hash01(s + e) * 0.2)).add(v3(0, L * (0.78 + hash01(s + e + 3) * 0.18), 0)), nn = q.clone().add(v3(0, 0.5, 0)).normalize();
       for (const [u, k] of [[base.clone().sub(sd), 0.65], [base.clone().add(sd), 0.65], [mid.clone().add(sd), 0.95], [base.clone().sub(sd), 0.65], [mid.clone().add(sd), 0.95], [mid.clone().sub(sd), 0.95], [mid.clone().sub(sd), 0.95], [mid.clone().add(sd), 0.95], [tip, 1.18]] as const) b.vertex(m.plant, u, nn, 0, 0, c, k);
     }
     if (i % 9 === 0) { const e = p.clone().addScaledVector(out, 0.08).add(v3(0, H * 0.98, 0)); cattail(t, p, e, e.clone().sub(p).normalize(), s); }
