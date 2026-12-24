@@ -92,7 +92,7 @@ function huts(k: Kits) {
     const r = big ? 1.72 : 1.42, H = big ? 2.35 : 1.85, S = TAU * r, top = big ? 5.35 : 4.15, over = big ? 0.36 : 0.46, half = Math.asin(0.46 / r), O = v3(0, 0, 0), raw = roundWall(O, r), at: WallSurface = (s, y, off) => raw(s + S / 2, y, off);
     // Der Anfang der Wand liegt hinten, die Tür in der Mitte vorn
     const clan = CLAN[i], door = { s: S / 2, y: 0.02, w: 0.95, h: big ? 1.75 : 1.5, door: true }, win = (q: number) => ({ s: S / 2 + q * S, y: big ? 1.15 : 0.95, w: 0.4, h: 0.42 });
-    daubWall(x, at, { s0: 0, s1: S, closed: true, top: H, seed: 1500 + i * 9, tint: [0xfbe2b4, 0xf6dca6, 0xf4e2c0][i], posts: 0, dado: [0.5, clan], cell: 0.36, holes: [door, win(-0.2), win(0.2)] }); void half;
+    daubWall(x, at, { s0: 0, s1: S, closed: true, top: H, seed: 1500 + i * 9, tint: [0xfbe2b4, 0xf6dca6, 0xf4e2c0][i], posts: 0, dado: [0.5, clan], cell: 0.36, holes: [door, win(-0.2), win(0.2)] });
     daubStripe(x, at, 0, S, H - 0.32, 0.09, clan, () => false, 0.1, 0.36); if (!far) daubDots(x, at, 0, S, H - 0.55, 0.042, 0.28, clan); doorFrame(x, at, door, 1530 + i * 5, 0.1);
     // Vorhang aus Leder in der Tür
     b.grid(t.m.hide, range(-0.44, 0.44, far ? 3 : 14), range(0.04, door.h, far ? 2 : 5), (px, y) => ({ p: v3(px, y, Math.sqrt(r * r - px * px) - 0.06 + 0.03 * Math.sin(px * 19) * (1 - y / 3)), uv: [px, y], c: new THREE.Color(y < 0.2 ? 0xf5e3c4 : clan).lerp(new THREE.Color(0xe0ab74), 0.45) }));

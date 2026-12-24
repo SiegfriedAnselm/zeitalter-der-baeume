@@ -221,7 +221,7 @@ function guild(k: Kits) {
 // ── Stufe 6: Schützenhaus der Gilde ─────────────────
 const G6 = 3.2, U6 = 5.9, TOW6 = 8.6;
 function clubhouse(k: Kits) {
-  const { S, b, far, a } = k, { m, r } = S, stone = (s: number) => pick([0xf0d8a8, 0xe6c896, 0xf6e4bc, 0xdcbc88], 700 + s), Q: Box = { x0: -HX, x1: HX, z0: -HZ - 0.05, z1: HZ };
+  const { S, b, far } = k, { m, r } = S, stone = (s: number) => pick([0xf0d8a8, 0xe6c896, 0xf6e4bc, 0xdcbc88], 700 + s), Q: Box = { x0: -HX, x1: HX, z0: -HZ - 0.05, z1: HZ };
   ground(k, 6); court(k, 6);
   b.within(HALL, () => {
     const cross = (x: number): Bay => ({ x, y: 0.62, w: 0.8, h: 1.3, kind: 'cross', top: 'tri' }), low = (x: number): Bay => ({ x, y: 1.0, w: 0.7, h: 1.1, kind: 'cross', top: 'seg' }), upper = (w: number, xs: number[], s: number) => b.within(frame(v3(0, G6, 0)), () => { facade(S, w, U6 - G6, xs.map(cross), s); stringCourse(S, w, -0.1, s + 1, 0.16); starCornice(S, w, U6 - G6, s + 2, { corner: 0.28 }); for (const e of [-1, 1]) pilaster(S, e * (w / 2 - 0.17), 0, U6 - G6, 0.26, s + 3 + e); });
@@ -229,6 +229,7 @@ function clubhouse(k: Kits) {
     onFace(b, Q, 'front', 0, (w) => { const X = [-1.8, -0.6, 0.6, 1.8]; arcade(b, r, -w / 2 + 0.01, w / 2 - 0.01, G6, 0.34, X.map((x) => ({ x, r: 0.46 })), 1.95, 710); for (const x of [-1.2, 0, 1.2]) slimColumn(S, v3(x, 0.02, 0.14), 1.95, 0.1, 715 + x * 3); if (!far) for (const x of [-1.2, 0, 1.2]) b.blob(r.brass, v3(x, 2.68, 0.02), 0.13, 0.13, 0.05, tone(REN_GOLD), 1, 1, 0, 14, 6); upper(w, [-1.5, 0, 1.5], 720); });
     if (!far) { chamber(S, -HX + 0.05, HX - 0.05, 0.04, G6 - 0.1, Q.z1 - 0.34, 1.7, 730, { mat: m.stone, tint: 0xf0dcb0 }); b.within(frame(v3(0, 0.05, Q.z1 - 2.02)), () => { rack(k, 6, 1.9, 3210); quivers(k, 6, 3230); }); } else b.quad(m.wood, v3(-HX + 0.1, 0.03, Q.z1 - 0.7), v3(HX - 0.1, 0.03, Q.z1 - 0.7), v3(HX - 0.1, G6 - 0.1, Q.z1 - 0.7), v3(-HX + 0.1, G6 - 0.1, Q.z1 - 0.7), tone(0x8a6a4c));
     for (const f of ['back', 'right', 'left'] as const) onFace(b, Q, f, 0, (w) => { const xs = f === 'back' ? [-1.5, 0, 1.5] : f === 'right' ? [-0.95, 0.95] : [], B0 = f === 'right' ? [low(0)] : f === 'back' ? xs.map(low) : []; facade(S, w, G6, B0, 740, { mat: 'stone', tint: 0xecd09a }); rustica(S, w, 0, G6 - 0.1, B0, 742); upper(w, xs, 745); });
+    for (const s of [-1, 1]) b.within(frame(v3(HX + 0.06, 2.0, s * 1.25), Math.PI / 2), () => cresset(S));
     hipRoof(S, Q, U6 + CORNICE_H + 0.02, 1.7, 750, 0.24);
     // Giebelfeld mit dem goldenen Bogen über der Traufe zur Stadt
     b.within(frame(v3(HX, U6 + CORNICE_H + 0.02, 0), Math.PI / 2), () => { facade(S, 2.1, 1.35, [], 755); for (const e of [-1, 1]) pilaster(S, e * 0.93, 0, 1.35, 0.24, 757 + e); b.within(frame(v3(0, 0, -0.5), Math.PI), () => facade(S, 2.1, 1.35, [], 758)); for (const e of [-1, 1]) b.within(frame(v3(e * 1.05, 0, -0.25), (e * Math.PI) / 2), () => facade(S, 0.5, 1.35, [], 759)); b.slab(m.stone, -1.2, 1.2, 1.35, 1.5, -0.6, 0.14, stone(1), { bev: 0.02, under: true }); for (const s of [-1, 1]) { const P = [v3(-1.15, 1.5, s > 0 ? 0.06 : 0.52), v3(1.15, 1.5, s > 0 ? 0.06 : 0.52), v3(0, 2.2, s > 0 ? 0.06 : 0.52)]; b.within(s > 0 ? new THREE.Matrix4() : frame(v3(0, 0, 0), Math.PI), () => b.tri(m.stone, P[0], P[1], P[2], tone(REN_BLUE), 1.2)); b.beam(m.stone, v3(s * 1.26, 1.52, -0.23), v3(0, 2.28, -0.23), 0.72, 0.11, stone(2 + s), { up: v3(0, 0, 1), bevel: 0.05 }); } b.blob(far ? m.wood : r.brass, v3(0, 2.46, -0.23), 0.17, 0.2, 0.17, tone(REN_GOLD), 1, 1, 0, far ? 6 : 14, far ? 4 : 8); b.within(frame(v3(0, 0.82, 0.04)), () => emblem(k, 6, 1.5)); });
@@ -242,7 +243,7 @@ function clubhouse(k: Kits) {
   // Kugelfang als Blendbogenwand mit Balustrade
   butt(k, (L, i) => { facade(S, L + 0.06, 3.0, [], 790 + i); b.within(frame(v3(0, 0, -0.42), Math.PI), () => { facade(S, L + 0.06, 3.0, [], 795 + i); stringCourse(S, L, 2.8, 796 + i, 0.1, 0.14); }); b.slab(m.stone, -L / 2 - 0.05, L / 2 + 0.05, 0, 0.42, -0.02, 0.1, stone(800 + i), { bev: 0.03 }); b.within(frame(v3(0, 0.42, 0.16)), () => { b.quad(m.plaster, v3(-0.62, 0, -0.14), v3(0.62, 0, -0.14), v3(0.62, 2.2, -0.14), v3(-0.62, 2.2, -0.14), tone(i % 2 ? 0x7fa2d4 : 0xf2dca8), 2); arcade(b, r, -L / 2 + 0.02, L / 2 - 0.02, 2.42, 0.14, [{ x: 0, r: 0.6 }], 1.55, 805 + i); }); b.slab(m.stone, -L / 2, L / 2, 3.0, 3.18, -0.56, 0.24, stone(810 + i), { bev: 0.03, under: true }); balustrade(S, v3(-L / 2, 3.18, -0.18), v3(L / 2, 3.18, -0.18), 815 + i, { h: 0.6, ends: [false, false], gap: 0.36 }); });
   posts(k, (i, end) => { b.slab(m.stone, -0.36, 0.36, 0, 3.85, -0.36, 0.42, stone(820 + i), { bev: 0.04 }); b.slab(m.stone, -0.46, 0.46, 3.85, 4.0, -0.46, 0.52, stone(826 + i), { bev: 0.04, under: true }); b.blob(far ? m.wood : r.brass, v3(0, end ? 4.26 : 4.2, 0.02), end ? 0.26 : 0.2, end ? 0.28 : 0.2, end ? 0.26 : 0.2, tone(REN_GOLD), 1, 1, 0, far ? 6 : 14, far ? 4 : 9); });
-  gear(k, 6); b.within(frame(MAST), () => popinjay(k, 8.0, 835)); void a;
+  gear(k, 6); b.within(frame(MAST), () => popinjay(k, 8.0, 835));
   // Schützenlinie: Balustrade mit Durchgängen
   for (const [z0, z1] of [[-2.55, -0.95], [0.75, 2.1]]) balustrade(S, v3(0.56, 0, z0), v3(0.56, 0, z1), 840 + z0 * 3, { h: 0.78, ends: [true, true], gap: 0.3 });
 }
@@ -266,6 +267,6 @@ export const SCHIESSHAUS_STUFEN: Stages = {
   2: { key: 'schiesshaus-2', distance: 66, build: lodge, effects: fire(2, 53), moving: [disc(2, 4100)], fires: lights(TORCH_H, 0.08), flags: [flag(0, 4.5, OCHRE)], work },
   3: { key: 'schiesshaus-3', distance: 70, build: painted, effects: fire(3, 54), moving: [disc(3, 4110)], fires: lights(0.84, 0.13), flags: [flag(0, 5.4, B.BLUE)], work },
   4: { key: 'schiesshaus-4', distance: 74, build: stoa, effects: fire(4, 55), moving: [disc(4, 4120)], fires: lights(1.17, 0.12), flags: [flag(0, 6.2, A.RED, 1.4)], work },
-  5: { key: 'schiesshaus-5', distance: 78, build: guild, effects: fire(5, 56), moving: [disc(5, 4130)], flags: [roofFlag(TOW5 + 3.2, 0xb5392f)], work },
-  6: { key: 'schiesshaus-6', distance: 84, build: clubhouse, effects: fire(6, 57), moving: [disc(6, 4140)], work },
+  5: { key: 'schiesshaus-5', distance: 78, build: guild, effects: fire(5, 56), moving: [disc(5, 4130)], fires: [-1, 1].map((s) => ({ at: v3(0.66, 2.07, -0.55 + s * 0.78), r: 0.1, h: 0.4, light: 4 })), flags: [roofFlag(TOW5 + 3.2, 0xb5392f)], work },
+  6: { key: 'schiesshaus-6', distance: 84, build: clubhouse, effects: fire(6, 57), moving: [disc(6, 4140)], fires: [-1, 1].map((s) => ({ at: v3(2.85 + s * 1.25, 2.12, 2.33), r: 0.1, h: 0.4, light: 4 })), work },
 };

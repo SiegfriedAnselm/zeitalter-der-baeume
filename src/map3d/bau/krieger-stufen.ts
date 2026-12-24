@@ -73,9 +73,8 @@ export function epochShield(k: Kits, n: number, R: number, i: number, seed: numb
   if (n === 3) figureEight(k, R * 2.5, seed, [0x8a4a2c, 0x4a3a34, 0xa8623a][i % 3]);
   else if (n === 4) aspis(b, a.m, new THREE.Matrix4(), R, [A.RED, A.BLUE, 0xe6b24a, 0x3f7a6a][i % 4], (['tree', 'star', 'lambda', 'ring'] as const)[i % 4], i % 4 === 2 ? 0x8a3a28 : 0xffe6a8, seed);
   else if (n === 5) heater(k, R * 1.75, [0xb5392f, 0x2f5f9e, 0x3f7a4a][i % 3], seed);
-  else b.within(new THREE.Matrix4(), () => { b.within(frame(v3(0, 0, 0), 0, Math.PI / 2), () => b.lathe(far6(k), [[R, 0], [R, R * 0.08], [R * 0.86, R * 0.13], [R * 0.84, R * 0.08], [R * 0.4, R * 0.18], [0.001, R * 0.2]], b.far ? 14 : 28, (_q, j) => tone(j < 3 ? REN_GOLD : [REN_BLUE, 0xc4442e][i % 2]))); b.within(frame(v3(0, 0, R * 0.17)), () => treeShield(k.S, R * 0.72, [0x365ca6, 0xa63a30][i % 2], seed)); });
+  else { b.within(frame(v3(0, 0, 0), 0, Math.PI / 2), () => b.lathe(k.S.m.stone, [[R, 0], [R, R * 0.08], [R * 0.86, R * 0.13], [R * 0.84, R * 0.08], [R * 0.4, R * 0.18], [0.001, R * 0.2]], b.far ? 14 : 28, (_q, j) => tone(j < 3 ? REN_GOLD : [REN_BLUE, 0xc4442e][i % 2]))); b.within(frame(v3(0, 0, R * 0.17)), () => treeShield(k.S, R * 0.72, [0x365ca6, 0xa63a30][i % 2], seed)); }
 }
-const far6 = (k: Kits) => k.S.m.stone;
 
 // ── Waffen ──────────────────────────────────────────
 
@@ -145,9 +144,8 @@ export function sackFrame(k: Kits, n: number, seed: number) {
   const { mat, c } = stoneOf(k, n), w = (s: number) => shade(n === 3 ? B.RED : 0xa9764a, seed + s, 0.05);
   for (const s of [-1, 1]) { b.slab(mat, s * W - 0.2, s * W + 0.2, 0, 0.24, -0.45, 0.45, c(seed + s), { bev: 0.03 }); b.block(x.m.wood, s * W, 0.24 + (SACK_Y - 0.3) / 2, 0, 0.16, SACK_Y - 0.3, 0.18, w(s), 'y', 0.14); b.block(x.m.wood, s * W, SACK_Y - 0.12, 0, 0.3, 0.12, 0.26, new THREE.Color(n === 3 ? B.BLUE : 0xe0b868), 'x', 0.1); }
   b.block(x.m.wood, 0, SACK_Y + 0.03, 0, W * 2 + 0.55, 0.17, 0.2, w(5), 'x', 0.1);
-  for (const s of [-1, 1]) if (n === 3) B.horns(b, a3(k), v3(s * W, SACK_Y + 0.11, 0), 0.34); else b.blob(k.a.m.gold, v3(s * (W + 0.28), SACK_Y + 0.03, 0), 0.07, 0.1, 0.1, new THREE.Color(A.GOLD), 1, 1, 0, 10, 6);
+  for (const s of [-1, 1]) if (n === 3) B.horns(b, k.a.bronze, v3(s * W, SACK_Y + 0.11, 0), 0.34); else b.blob(k.a.m.gold, v3(s * (W + 0.28), SACK_Y + 0.03, 0), 0.07, 0.1, 0.1, new THREE.Color(A.GOLD), 1, 1, 0, 10, 6);
 }
-const a3 = (k: Kits) => k.a.bronze;
 /** Der Sack am Seil: wird getroffen, pendelt aus, hängt kurz still. */
 export const sackPart = (n: number, at: V, ry: number, seed: number) => ({
   name: 'sack', at: at.clone().setY(SACK_Y - 0.05), ry,
@@ -162,7 +160,7 @@ export const sackPart = (n: number, at: V, ry: number, seed: number) => ({
 
 /** Drehpuppe der Ritter (Quintana, Foligno): fester Pfahl … */
 export function quintainPost(k: Kits, n: number, seed: number) {
-  const { b, x, M } = k; b.within(new THREE.Matrix4(), () => plinth(k, n, 0.95, 0.34, seed));
+  const { b, x, M } = k; plinth(k, n, 0.95, 0.34, seed);
   b.block(x.m.wood, 0, 0.72, 0, 0.18, 0.8, 0.18, shade(OAK_DARK, seed), 'y', 0.14); b.lathe(M.m.iron, [[0.12, 1.08], [0.15, 1.09], [0.15, 1.16], [0.001, 1.17]], 14, () => new THREE.Color(0x8d8a88));
 }
 /** … und darauf der Oberkörper mit Schild links und Sandsack rechts. Ein Stoß auf den Schild dreht ihn zweimal herum. */

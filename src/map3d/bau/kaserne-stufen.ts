@@ -11,12 +11,12 @@ import { daubDots, daubSpiral, daubStripe, daubWall, doorFrame, flatWall, log, O
 import { ballStack, CARRIAGE, gunBarrel, gunCarriage } from './kanone';
 import { hash01 } from './kit';
 import { EARTH, shield, stakes, torch, TORCH_H, tuskArch } from './krieger';
-import { arms, crossed, epochShield, figure, hearth, HEARTH_Y, pike, plinth, quintainPart, quintainPost, sackFrame, sackPart, stoneOf } from './krieger-stufen';
+import { arms, epochShield, figure, hearth, HEARTH_Y, pike, plinth, quintainPart, quintainPost, sackFrame, sackPart, stoneOf } from './krieger-stufen';
 import { arcStones, ringBand, roundPaving } from './kultur';
 import { battlement, chamber, coneRoof, corbelRing, cornice, cresset, drum as roundTower, OAK, OAK_DARK, onFace, pyramidRoof, QUOIN, quoins, treeShield, wall, type Box } from './mittelalter';
 import { ASHLAR_TONES, balustrade, BLUE as REN_BLUE, CORNICE_H, dome, domeLantern, facade, GOLD as REN_GOLD, hipRoof, PAVE_TONES, pilaster, rustica, slimColumn, star, starCornice, stringCourse, tone, type Bay } from './renaissance';
 import { SLATE } from './stahl';
-import { corner, eachSide, openFire, polySlab, sideWidth, type Kits, type Stages } from './stufen';
+import { eachSide, openFire, polySlab, type Kits, type Stages } from './stufen';
 import { frame, pick, pol, range, shade, soft, TAU, v3, type V } from './teile';
 import { dressYard, OCHRE, paint, ROPE, skull, yard } from './urzeit';
 
@@ -160,7 +160,7 @@ function palace(k: Kits) {
 // ── Stufe 4: Säulenhalle zwischen Marmortürmen ──────
 const ST = { hx: 3.5, z0: -5.35, z1: -0.35, wall: -1.95, p: 0.54, H: 3.7, k: 0.8 }, TOW4 = 7.25;
 function stoa(k: Kits) {
-  const { a, b, t, far } = k, m = a.m, { hx, z0, z1, p: P, H } = ST, zc = (z0 + z1) / 2, hz = (z1 - z0) / 2;
+  const { a, b, far } = k, m = a.m, { hx, z0, z1, p: P, H } = ST, zc = (z0 + z1) / 2, hz = (z1 - z0) / 2;
   ground(k); court(k, 4); sand(k, RR + 0.02);
   for (let i = 0; i < 2; i++) b.within(frame(v3(0, 0, zc + 0.12)), () => blockRing(b, m.marble, hx + 0.3 - i * 0.22, hz + 0.42 - i * 0.26, 0.6, (i * P) / 2, ((i + 1) * P) / 2, 0.95, 40 + i * 9, A.marble));
   b.quad(m.marble, v3(-hx, P - 0.045, z1 + 0.1), v3(hx, P - 0.045, z1 + 0.1), v3(hx, P - 0.045, ST.wall - 0.3), v3(-hx, P - 0.045, ST.wall - 0.3), new THREE.Color(0xd8c8a8), 1.6); if (!far) paving(b, m, -hx, hx, ST.wall, z1 + 0.05, 0.7, P + 0.016, 50);
@@ -194,7 +194,7 @@ function stoa(k: Kits) {
   for (const s of [-1, 1]) b.within(frame(v3(s * 2.95, 0, 0.55), s * 0.1), () => { plinth(k, 4, 0.85, 0.75, 220 + s); b.within(frame(v3(0, 0.75, 0)), () => { A.figure(b, new THREE.Matrix4(), 1.75, 7 + s, { skin: new THREE.Color(0xd09050), robe: new THREE.Color(0xf0c070), cloak: new THREE.Color(0xe0a860), hair: new THREE.Color(0x8a5a34), skinMat: far ? m.wood : m.bronze, robeMat: far ? m.wood : m.bronze, pose: 'staff' }); b.within(frame(v3(-0.42, 0.95, 0.25)), () => epochShield(k, 4, 0.36, 2, 224)); }); });
   // Kampfring aus Marmor mit Mäander
   b.within(frame(RING), () => { halves((a0, a1, s) => { arcStones(b, m.marble, { r0: RR - 0.02, r1: RR + 0.3, y0: 0, y1: 0.4, a0, a1 }, 0.75, A.marble, 230 + s * 40, { outer: true, inner: true, bev: 0.02 }); ringBand(b, m, RR + 0.304, 0.08, 0.3, BAND.meander, 13, a0, a1); }); for (const s of [-1, 1]) for (const e of [0, Math.PI]) { const p = pol(e + s * GAP, RR + 0.14, 0); b.block(m.marble, p.x, 0.33, p.z, 0.42, 0.66, 0.42, A.marble(e + s), 'y', 0.06); b.blob(m.gold, v3(p.x, 0.8, p.z), 0.14, 0.14, 0.14, new THREE.Color(A.GOLD), 1, 1, 0, far ? 7 : 14, far ? 4 : 9); } });
-  gear(k, 4); void t;
+  gear(k, 4);
 }
 
 // ── Stufe 5: Burg ───────────────────────────────────
@@ -202,7 +202,7 @@ const BG: Box = { x0: -3.6, x1: 3.6, z0: -5.35, z1: -1.55 }, BH = 5.3, KP: Box =
 /** Zinnenkranz um einen Kasten. */
 function crownOf(k: Kits, q: Box, y: number, seed: number, faces: Array<'front' | 'back' | 'left' | 'right'> = ['front', 'back', 'left', 'right']) { for (const f of faces) onFace(k.b, q, f, y, (w) => { cornice(k.M, w + 0.2, -0.1, seed, true, 0.16); battlement(k.M, v3(-w / 2 - 0.02, 0.1, 0.0), v3(w / 2 + 0.02, 0.1, 0.0), seed + 3, 0.32, 0.4, 1.0); }); }
 function castle(k: Kits) {
-  const { M, b, a, far } = k, { m } = M, stone = (s: number) => pick(QUOIN, 520 + s), slab = (q: Box, y: number) => b.quad(m.stone, v3(q.x0, y, q.z1), v3(q.x1, y, q.z1), v3(q.x1, y, q.z0), v3(q.x0, y, q.z0), stone(3), 1.4);
+  const { M, b, far } = k, { m } = M, stone = (s: number) => pick(QUOIN, 520 + s), slab = (q: Box, y: number) => b.quad(m.stone, v3(q.x0, y, q.z1), v3(q.x1, y, q.z1), v3(q.x1, y, q.z0), v3(q.x0, y, q.z0), stone(3), 1.4);
   ground(k); court(k, 5); sand(k, RR + 0.02);
   const twin = (x: number, y: number, w = 0.85, h = 1.45) => ({ x, y, w, h, arch: 'point' as const, kind: 'twin' as const }), slit = (x: number, y: number) => ({ x, y, w: 0.16, h: 0.95, kind: 'slit' as const });
   // Palas mit hohen Fenstern, darüber Zinnen
@@ -240,7 +240,7 @@ function castle(k: Kits) {
   for (const s of [-1, 1]) { const w = COURSE(s); for (const i of [1, 2]) b.within(frame(w[i], s * 1.45), () => { b.slab(m.stone, -0.42, 0.42, 0, 3.35, -0.42, 0.42, stone(630 + i), { bev: 0.04 }); b.within(frame(v3(0, 3.35, 0)), () => pyramidRoof(M, 0.52, 0.55, 632 + i, { tones: SLATE, w: 0.16, e: 0.2, mat: m.stone })); }); b.within(frame(PIER(s), s * 0.5), () => { plinth(k, 5, 1.25, 0.8, 640 + s); b.slab(m.stone, -0.46, 0.46, 0.8, 3.4, -0.46, 0.46, stone(642 + s), { bev: 0.04 }); b.slab(m.stone, -0.6, 0.6, 3.4, 3.62, -0.6, 0.6, stone(644 + s), { bev: 0.04, under: true }); b.within(frame(v3(0, 2.35, 0.47)), () => epochShield(k, 5, 0.5, s > 0 ? 1 : 0, 646)); }); }
   // Turnierschranken um den Ring
   b.within(frame(RING), () => halves((a0, a1, s) => { const N = 5; for (let i = 0; i < N; i++) { const p = pol(lerp(a0, a1, i / (N - 1)), RR + 0.12, 0); b.slab(m.stone, p.x - 0.17, p.x + 0.17, 0, 0.26, p.z - 0.17, p.z + 0.17, stone(650 + i), { bev: 0.03 }); b.block(m.wood, p.x, 0.66, p.z, 0.14, 0.86, 0.14, shade(OAK_DARK, 652 + i), 'y', 0.12); b.blob(far ? m.wood : m.gold, v3(p.x, 1.14, p.z), 0.09, 0.09, 0.09, new THREE.Color(0xf0c050), 1, 1, 0, 9, 6); if (i === N - 1) continue; const q = pol(lerp(a0, a1, (i + 1) / (N - 1)), RR + 0.12, 0); for (const [y, c] of [[0.92, 0xb5392f], [0.55, 0xf0e2c0]] as const) b.beam(m.wood, p.clone().setY(y), q.clone().setY(y), 0.09, 0.2, shade(c, i + s * 5, 0.05), { bevel: 0.08 }); } }));
-  gear(k, 5); void a;
+  gear(k, 5);
 }
 
 // ── Stufe 6: Festung mit Torturm ────────────────────
@@ -293,9 +293,9 @@ function fortress(k: Kits) {
   b.within(frame(RING), () => { b.grid(m.stone, range(0, TAU, far ? 16 : 40), [0.001, 1.9], (q, e) => ({ p: pol(q, e, 0.02), uv: [Math.sin(q) * e, Math.cos(q) * e], c: shade(PAVE_TONES[3], 1) }), { closed: true, flip: true }); roundPaving(b, { ...a.m, marble: m.stone }, 0.5, RR, 0.05, 0.42, 840, (e, s) => (e > 1.35 || (e > 0.7 && e < 1.0 && s % 2) ? shade(0x5d86b8, s, 0.06) : pick(PAVE_TONES, s))); });
   b.within(frame(RING), () => halves((a0, a1) => { const N = 4; for (let i = 0; i < N; i++) balustrade(S, pol(lerp(a0, a1, i / N), RR + 0.14, 0), pol(lerp(a0, a1, (i + 1) / N), RR + 0.14, 0), 850 + i, { h: 0.74, ends: [true, i === N - 1], gap: 0.3 }); }));
   gear(k, 6);
+  for (const s of [-1, 1]) b.within(frame(v3(s * 2.2, 2.05, FZ.z1 + 0.06)), () => cresset(S));
   // Zwei Kanonen vor dem Tor, Kugeln daneben
   for (const s of [-1, 1]) { b.within(frame(v3(s * 2.7, 0, 0.65), s * 0.18), () => { if (far) farCarriage(k); else gunCarriage(S, 860 + s, 0x8a5a3a); b.within(frame(v3(0, CARRIAGE.y, 0), 0, Math.PI / 2 - 0.16), () => (far ? farBarrel(k, 0xe0ac58) : gunBarrel(b, r.brass, 0xe0ac58, { band: r.brass }))); }); }
-  void sideWidth; void corner;
 }
 
 // ── Abläufe ─────────────────────────────────────────
@@ -309,6 +309,5 @@ export const KASERNE_STUFEN: Stages = {
   3: { key: 'kaserne-3', distance: 76, build: palace, effects: fire(3, 48), moving: [sackPart(3, SACK, 0.62, 2011)], fires: [-1, 1].map((s) => ({ at: v3(s * 2.0, PP + 0.84, PAL.z1 + 1.12), r: 0.13, h: 0.5, light: 4 })), flags: flags(3.06, 2.0, B.RED, B.BLUE), work },
   4: { key: 'kaserne-4', distance: 80, build: stoa, effects: fire(4, 49), moving: [sackPart(4, SACK, 0.62, 2012)], fires: [-1, 1].map((s) => ({ at: v3(s * 2.05, 1.17, ST.z1 + 0.85), r: 0.12, h: 0.45, light: 4 })), flags: flags(3.3, 2.2, A.RED, A.BLUE), work },
   5: { key: 'kaserne-5', distance: 84, build: castle, effects: fire(5, 50), moving: [quintainPart(5, RING.clone().add(v3(0, 0, -0.1)), 2020)], fires: [-1, 1].map((s) => ({ at: v3(s * 1.08, 2.32, GT.z1 + 0.44), r: 0.1, h: 0.4, light: 4 })), flags: [...flags(3.62, 2.3, 0xb5392f, 0x2f5f9e), { at: v3(0, KH + 2.2, (KP.z0 + KP.z1) / 2), top: 2.3, len: 1.5, h: 0.7, dir: 1, color: 0xb5392f }], work },
-  6: { key: 'kaserne-6', distance: 90, build: fortress, effects: fire(6, 51), moving: [quintainPart(6, RING.clone().add(v3(0, 0, -0.1)), 2021)], flags: flags(3.8, 2.6, REN_BLUE, 0xc4442e), work },
+  6: { key: 'kaserne-6', distance: 90, build: fortress, effects: fire(6, 51), moving: [quintainPart(6, RING.clone().add(v3(0, 0, -0.1)), 2021)], fires: [-1, 1].map((s) => ({ at: v3(s * 2.2, 2.17, FZ.z1 + 0.48), r: 0.1, h: 0.4, light: 4 })), flags: flags(3.8, 2.6, REN_BLUE, 0xc4442e), work },
 };
-void crossed;
