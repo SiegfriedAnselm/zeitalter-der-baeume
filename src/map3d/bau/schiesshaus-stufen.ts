@@ -20,7 +20,7 @@ import { buildGourds } from './schiesshaus';
 import { SLATE } from './stahl';
 import { eachSide, openFire, polySlab, type Kits, type Stages } from './stufen';
 import { frame, pick, pol, range, shade, soft, TAU, v3 } from './teile';
-import { dressYard, OCHRE, ROPE, skull, UrzeitBuilder, yard } from './urzeit';
+import { dressYard, OCHRE, ROPE, skull, yard } from './urzeit';
 
 const { lerp, smoothstep } = THREE.MathUtils;
 
@@ -64,14 +64,21 @@ function stand(k: Kits, n: number, r: number, seed: number) {
   if (n === 6) { b.slab(mat, -W - 0.24, W + 0.24, H, H + 0.17, -0.26, 0.26, c(seed + 6), { bev: 0.02, under: true }); for (const s of [-1, 1]) { const P = [v3(-W - 0.24, H + 0.17, 0.22), v3(W + 0.24, H + 0.17, 0.22), v3(0, H + 0.56, 0.22)].map((p) => (s > 0 ? p : v3(-p.x, p.y, -p.z))); b.tri(mat, P[0], P[1], P[2], tone(REN_BLUE), 1.2); b.beam(mat, v3(s * (W + 0.3), H + 0.18, 0), v3(0, H + 0.62, 0), 0.56, 0.09, c(seed + 8 + s), { up: v3(0, 0, 1), bevel: 0.05 }); } if (!far) b.blob(k.S.r.brass, v3(0, H + 0.36, 0.23), 0.1, 0.1, 0.03, tone(REN_GOLD), 1, 1, 0, 12, 6); b.blob(far ? x.m.wood : k.S.r.brass, v3(0, H + 0.72, 0), 0.1, 0.12, 0.1, tone(REN_GOLD), 1, 1, 0, far ? 6 : 12, far ? 4 : 7); }
   b.within(frame(v3(0, y, 0.05)), () => { face(k, n, r, seed); if (n < 6) for (let i = 0; i < 3; i++) { const q = hash01(seed + i) * TAU, e = Math.sqrt(hash01(seed + i + 9)) * r * 0.7; arrow(t, v3(Math.sin(q) * e, Math.cos(q) * e, 0.08), v3((hash01(i + seed) - 0.5) * 0.3, -0.12, -1).normalize(), 0.62, seed + i); } });
 }
-/** Tier als Standbild auf dem Sockel: 3 bemalter Ton, 4 Bronze, 5 Sandstein, 6 Messing. */
+/** Tierziel: auf jeder Stufe aus Stroh, damit die Pfeile stecken bleiben (Spieler, 24.12.). Ab 3 steht es auf einem Sockel mit dicker Strohschicht. */
 function beast(k: Kits, n: number, kind: 'mammoth' | 'deer', seed: number) {
   if (n === 2) { strawBeast(k.t, kind, seed, 3); return; }
-  const { b, a, t, far } = k, mat = far && n !== 5 ? t.m.wood : [a.bronze.plaster, a.m.bronze, k.M.m.stone, k.S.r.brass][n - 3], h = [0.3, 0.55, 0.65, 0.8][n - 3], { mat: base, c } = stoneOf(k, n);
-  b.slab(base, -1.0, 1.0, 0, 0.16, -0.62, 0.62, c(seed), { bev: 0.03 }); b.slab(base, -0.88, 0.88, 0.16, h - 0.1, -0.5, 0.5, c(seed + 1), { bev: 0.02 }); b.slab(base, -0.96, 0.96, h - 0.1, h, -0.58, 0.58, c(seed + 2), { bev: 0.025, under: true });
-  if (n === 4) for (const s of [0, Math.PI]) b.within(frame(v3(0, 0, 0), s), () => b.band(a.m.paint, v3(-0.8, 0.2, 0.506), v3(0.8, 0.2, 0.506), v3(0.8, 0.4, 0.506), v3(-0.8, 0.4, 0.506), BAND.meander, 6));
-  const u: UrzeitBuilder = Object.create(t); Object.defineProperty(u, 'm', { value: { ...t.m, straw: mat, hide: mat } });
-  b.within(frame(v3(kind === 'deer' ? -0.12 : -0.1, h - 0.03, 0)), () => strawBeast(u, kind, seed, 0, [0xc98a58, 0xd8a058, 0xe6d6b4, 0xe0b058][n - 3]));
+  const { b, a, t, far } = k, h = [0.3, 0.4, 0.45, 0.5][n - 3], { mat: base, c } = stoneOf(k, n), straw = t.m.straw;
+  b.slab(base, -1.0, 1.0, 0, 0.12, -0.62, 0.62, c(seed), { bev: 0.03 }); b.slab(base, -0.9, 0.9, 0.12, h - 0.1, -0.52, 0.52, c(seed + 1), { bev: 0.02 });
+  if (n === 4) for (const s of [0, Math.PI]) b.within(frame(v3(0, 0, 0), s), () => b.band(a.m.paint, v3(-0.8, 0.14, 0.526), v3(0.8, 0.14, 0.526), v3(0.8, 0.28, 0.526), v3(-0.8, 0.28, 0.526), BAND.meander, 6));
+  b.slab(straw, -0.94, 0.94, h - 0.1, h, -0.56, 0.56, shade(0xffd9a4, seed, 0.05), { bev: 0.045 });
+  if (!far) for (let i = 0; i < 260; i++) {
+    // Halme hängen rundum über den Rand und liegen lose obenauf
+    const q = hash01(seed + i) * 2 - 1, e = hash01(seed + i + 400) * 2 - 1, edge = i % 3 > 0, side = i % 6 > 2, s = i % 2 ? 1 : -1;
+    const at = edge ? (side ? v3(s * 0.92, h - 0.02, q * 0.52) : v3(q * 0.9, h - 0.02, s * 0.54)) : v3(q * 0.85, h + 0.005, e * 0.48);
+    const d = edge ? (side ? v3(s * 0.7, -0.7, e * 0.6) : v3(e * 0.6, -0.7, s * 0.7)) : v3(q - e, 0.12, q + e + 0.1);
+    t.blade(straw, at, d.normalize(), 0.13 + hash01(i + 7) * 0.09, 0.016, edge ? v3(0, 1, 0.1) : v3(0.1, 1, 0), shade(0xf2d388, seed + i, 0.12), 0);
+  }
+  b.within(frame(v3(kind === 'deer' ? -0.12 : -0.1, h - 0.03, 0)), () => strawBeast(t, kind, seed, 3));
 }
 /** Bogen und Pfeil, das Zeichen der Schützen: liegender Bogen der Breite `L`, Pfeil nach oben. Ursprung = Griff, Blick nach +Z. */
 function emblem(k: Kits, n: number, L: number) {

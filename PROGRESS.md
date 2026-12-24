@@ -2333,3 +2333,12 @@ Bisher von Gemini gebaut (Claude hat geprüft), wird ersetzt; Vergleichsbilder `
 4. Rathaus und Werkplatz wechseln beim Ausbau ebenso.
 5. Heran- und Wegzoomen ohne Ruckeln.
 6. Karte lädt nicht spürbar länger.
+
+- **Ausbaustufen, Gruppe A1.2 ✅ (0.14.68):** Kaserne, Schießhaus und Lager der Krieger mit den Stufen 2–6 (15 Modelle, gemeinsame Teile `krieger-stufen.ts`). Vom Spieler freigegeben (24.12.) mit einer Änderung: Mammut und Hirsch im Schießhaus sind auf jeder Stufe Strohziele statt Standbilder. Offen: auf einem echten Handy nicht gemessen. Als Nächstes: Gruppe A1.3 (Holzlager, Steinlager, Schilflager).
+
+### Bitte auf dem Handy testen (Ausbaustufen A1.2, Schalter „Neu (Probe)“)
+1. Kaserne nach dem Ausbau auf Stufe II ist ein Langhaus mit zwei Lehmtürmen.
+2. Schießhaus auf Stufe II hat ein Schützenhaus mit Ausguck, Mammut und Hirsch sind aus Stroh.
+3. Lager der Krieger auf Stufe II hat drei Rundhütten, der Kessel schwingt über dem Feuer.
+4. Heran- und Wegzoomen ohne Ruckeln.
+5. Karte lädt nicht spürbar länger.
