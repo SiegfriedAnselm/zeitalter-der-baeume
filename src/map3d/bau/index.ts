@@ -87,8 +87,9 @@ export function buildBauSlot(
   inner.add(model);
 
   const goods = !spec.ownStock && fill !== undefined && fillKind && FILL_EXTENT[fillKind] ? buildFillGoods(fillKind, fill) : null;
-  // Lager mit eigener Ware sind klein gebaut: ganz auf den Platz gezogen wären Balken und Fackeln gröber als bei den Nachbarn
-  const share = goods ? 0.72 : spec.ownStock ? 0.86 : 1;
+  // Lager mit eigener Ware sind klein gebaut: ganz auf den Platz gezogen wären Balken und Fackeln gröber als bei den Nachbarn.
+  // Die Ausbaustufen haben mehr Grundfläche und füllen den Platz ganz, sonst wären sie auf der Karte kaum höher als das erste Lager.
+  const share = goods ? 0.72 : spec.ownStock && tier < 2 ? 0.86 : 1;
 
   let targetR = size * levelScale(level, tier);
   let buildingScale = 1;

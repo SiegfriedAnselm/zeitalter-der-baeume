@@ -70,7 +70,7 @@ function buildHeaps(t: UrzeitBuilder, fill: number) {
 }
 
 /** Gebrochene Platte: unregelmäßiges Vieleck mit rauem Rand. */
-function slab(t: UrzeitBuilder, r: number, h: number, seed: number) {
+export function slab(t: UrzeitBuilder, r: number, h: number, seed: number) {
   const { b, m, hi } = t, n = hi ? 11 : 6, c = shade([0xeec48c, 0xe2ac74, 0xf4d6a4, 0xd9a878][seed % 4], seed, 0.08);
   const rr = (a: number) => r * (0.86 + 0.24 * hash01(seed + Math.round((a / TAU) * n) % n));
   b.grid(m.stone, range(0, TAU, n), hi ? [0, 1, 2, 3, 4, 5] : [1, 4, 5], (a, k) => {

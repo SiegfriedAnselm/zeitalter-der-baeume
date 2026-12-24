@@ -1,9 +1,15 @@
 import { describe, expect, it } from 'vitest';
 import * as THREE from 'three';
-import { mapSlots } from '../src/data/map';
+import { FILL_STAGES, mapSlots } from '../src/data/map';
 import { BAU_PROBE_SPECS } from '../src/map3d/bau/buildings';
 import { DetailModel } from '../src/map3d/bau/detail';
 import type { BauKit } from '../src/map3d/bau/kit';
+import { holzlagerModel } from '../src/map3d/bau/holzlager';
+import { HOLZLAGER_STUFEN } from '../src/map3d/bau/holzlager-stufen';
+import { schilflagerModel } from '../src/map3d/bau/schilflager';
+import { SCHILFLAGER_STUFEN } from '../src/map3d/bau/schilflager-stufen';
+import { steinlagerModel } from '../src/map3d/bau/steinlager';
+import { STEINLAGER_STUFEN } from '../src/map3d/bau/steinlager-stufen';
 import { kaserneModel } from '../src/map3d/bau/kaserne';
 import { KASERNE_STUFEN } from '../src/map3d/bau/kaserne-stufen';
 import { schiesshausModel } from '../src/map3d/bau/schiesshaus';
@@ -20,7 +26,7 @@ import { WERKPLATZ_STUFEN } from '../src/map3d/bau/werkplatz-stufen';
 import { wohnhausModel } from '../src/map3d/bau/wohnhaus';
 import { WOHNHAUS_STUFEN } from '../src/map3d/bau/wohnhaus-stufen';
 import type { DaylightState } from '../src/map3d/grund';
-import { levelScale } from '../src/map3d/models';
+import { footprint, levelScale } from '../src/map3d/models';
 
 /** Je Gebäude: Grundmodell, Stufen, Obergrenze der Fern-Fassung. Neue Gruppen tragen ihre Gebäude hier ein. */
 const LINES: Record<string, { first: (kit: BauKit, far?: boolean) => THREE.Group; later: Stages; far: number }> = {
@@ -30,6 +36,9 @@ const LINES: Record<string, { first: (kit: BauKit, far?: boolean) => THREE.Group
   k_barracks: { first: kaserneModel, later: KASERNE_STUFEN, far: 9000 },
   k_range: { first: schiesshausModel, later: SCHIESSHAUS_STUFEN, far: 9000 },
   k_camp: { first: kriegerlagerModel, later: KRIEGERLAGER_STUFEN, far: 9000 },
+  s_woodstore: { first: holzlagerModel, later: HOLZLAGER_STUFEN, far: 9000 },
+  s_stonestore: { first: steinlagerModel, later: STEINLAGER_STUFEN, far: 9000 },
+  s_reedstore: { first: schilflagerModel, later: SCHILFLAGER_STUFEN, far: 9000 },
   s_workbench: { first: werkplatzModel, later: WERKPLATZ_STUFEN, far: 7000 },
 };
 const kit = () => ({ mats: { iron: new THREE.MeshStandardMaterial(), glassWarm: new THREE.MeshStandardMaterial() } }) as unknown as BauKit;
@@ -52,6 +61,15 @@ describe('Ausbaustufen', () => {
     expect(spec.tierBy).toBe('age');
     const keys = [1, 2, 3, 4, 5, 6, 7].map((age) => { const seen: string[] = []; spec.build(kit(), day, [], 1, age).traverse((o) => { if (o instanceof DetailModel) seen.push(o.key); }); return seen[0]; });
     expect(keys).toEqual(['wohnhaus-1', 'wohnhaus-2', 'wohnhaus-3', 'wohnhaus-4', 'wohnhaus-5', 'wohnhaus-6', 'wohnhaus-6']);
+  });
+
+  const stores = Object.entries(LINES).flatMap(([id, l]) => Object.entries(l.later).filter(([, s]) => s.stock).map(([n, s]) => [`${id} Stufe ${n}`, s] as const));
+  it.each(stores)('%s: Die Ware wächst mit dem Füllstand, das Haus bleibt gleich groß', (_name, spec) => {
+    const k = kit(), size = footprint(stageModel(k, spec, true));
+    for (const far of [true, false]) {
+      const n = FILL_STAGES.map((f) => { const g = stageModel(k, spec, far, f); expect(footprint(g)).toBeCloseTo(far ? size : footprint(stageModel(k, spec)), 1); return triangles(g); });
+      for (let i = 1; i < n.length; i++) expect(n[i]).toBeGreaterThan(n[i - 1]);
+    }
   });
 
   const all = Object.entries(LINES).flatMap(([id, l]) => Object.entries(l.later).map(([n, s]) => [`${id} Stufe ${n}`, id, l, Number(n), s] as const));
