@@ -2342,3 +2342,13 @@ Bisher von Gemini gebaut (Claude hat geprüft), wird ersetzt; Vergleichsbilder `
 3. Lager der Krieger auf Stufe II hat drei Rundhütten, der Kessel schwingt über dem Feuer.
 4. Heran- und Wegzoomen ohne Ruckeln.
 5. Karte lädt nicht spürbar länger.
+
+- **Ausbaustufen, Gruppe A1.3 ✅ (0.14.69):** Holzlager, Steinlager und Schilflager mit den Stufen 2–6 (15 Modelle, gemeinsame Teile `lager-stufen.ts`), jede Stufe mit sichtbarem Füllstand. Vom Spieler freigegeben (24.12.) mit einer Änderung: Mit jeder Stufe wächst auch der Vorrat selbst, nicht nur das Haus. Offen: auf einem echten Handy nicht gemessen. Als Nächstes: Gruppe A1.4 (Werkzeuglager, Waffenkammer, Vorratsgrube).
+
+### Bitte auf dem Handy testen (Ausbaustufen A1.3, Schalter „Neu (Probe)“)
+1. Holzlager nach dem Ausbau auf Stufe II ist ein Langhaus aus Lehm, ein Kranbalken hebt Bündel in den Speicher.
+2. Steinlager auf Stufe II ist ein runder Hof unter Stroh, der Hebebaum schwenkt einen Stein.
+3. Schilflager auf Stufe II ist ein Pfahlhaus voller Garben, am Webrahmen wächst eine Matte.
+4. Wird Ware verbraucht, liegt weniger im Lager.
+5. Heran- und Wegzoomen ohne Ruckeln.
+6. Karte lädt nicht spürbar länger.
