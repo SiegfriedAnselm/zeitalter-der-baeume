@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { content } from '../src/data';
 import {
   mapLandscape, mapRings, mapSectors, mapSlots, mapTowerNodes, mapTowerRows, mapPlots, plotLocal, plotsAt, mapWalls, towerSlotNode, polar, riverDistance, roadDistance,
-  towerAngles, towerMapAngles, TOWER_SIZE, TOWER_GATE_DIST, GATE_HALF, wallMaterial, fillStage, FILL_STAGES, type MapSlotDef,
+  towerAngles, towerMapAngles, TOWER_SIZE, TOWER_GATE_DIST, GATE_HALF, wallMaterial, fillStage, FILL_STAGES, slotRadius, slotSize, type MapSlotDef,
 } from '../src/data/map';
 import { layoutFromGame, placeTowers } from '../src/map3d/layout';
 import { grundHeightAt, splatKey } from '../src/map3d/grund';
@@ -58,7 +58,7 @@ describe('3D-Karte: Bebauungsplan', () => {
   it('jeder Platz liegt ganz in seinem Ring und in seinem Sektor', () => {
     for (const s of mapSlots) {
       const r = mapRings.find((x) => x.id === s.ring)!;
-      if (s.radius > 0) expect(s.radius - s.size >= r.inner && s.radius + (s.grow ?? s.size) <= r.outer, s.id).toBe(true);
+      if (s.radius > 0) expect(s.radius - s.size >= r.inner && s.radius + (s.shift ?? 0) + (s.grow ?? s.size) <= r.outer, s.id).toBe(true);
       if (s.sector === 'kern') { expect(s.ring, s.id).toBe('kern'); continue; }
       const sec = mapSectors.find((x) => x.id === s.sector)!;
       expect(s.angle >= sec.from && s.angle < sec.to, s.id).toBe(true);
@@ -67,17 +67,28 @@ describe('3D-Karte: Bebauungsplan', () => {
 
   /** Platz, den ein Gebäude mit der höchsten Ausbaustufe braucht. */
   const room = (s: MapSlotDef) => s.grow ?? s.size;
+  /** Abstand der Mitte in voller Größe. */
+  const full = (s: MapSlotDef) => slotRadius(s, 9);
+  it('Plätze, die beim Wachsen nach außen rücken, stoßen auf keiner Stufe an, egal wie weit ihre Nachbarn sind', () => {
+    for (const a of mapSlots.filter((s) => s.shift)) for (const b of mapSlots) {
+      if (a === b) continue;
+      for (let i = 1; i <= 6; i++) for (let j = 1; j <= 6; j++) {
+        const gap = dist(xy(a.angle, slotRadius(a, i)), xy(b.angle, slotRadius(b, j))) - slotSize(a, i) - slotSize(b, j) - (b.free ?? 0);
+        expect(gap, `${a.id} Stufe ${i} ↔ ${b.id} Stufe ${j}`).toBeGreaterThanOrEqual(-1e-6);
+      }
+    }
+  });
   it('keine Überlappung: Plätze, Türme, Mauern, Straßen und Fluss', () => {
     const towers = mapTowerRows.flatMap((row) => towerMapAngles(row).map((a) => ({ ...xy(a, row.radius), id: `t_${row.ring}` })));
     for (let i = 0; i < mapSlots.length; i++) {
-      const a = mapSlots[i], pa = xy(a.angle, a.radius);
+      const a = mapSlots[i], pa = xy(a.angle, full(a));
       for (let j = i + 1; j < mapSlots.length; j++) {
         const b = mapSlots[j];
         // Phase 6.5.5: um Gotteshäuser bleibt ihr freier Platz (`free`) unbebaut
-        expect(dist(pa, xy(b.angle, b.radius)) >= room(a) + room(b) + (a.free ?? 0) + (b.free ?? 0), `${a.id} ↔ ${b.id}`).toBe(true);
+        expect(dist(pa, xy(b.angle, full(b))) >= room(a) + room(b) + (a.free ?? 0) + (b.free ?? 0), `${a.id} ↔ ${b.id}`).toBe(true);
       }
       for (const t of towers) expect(dist(pa, t) >= room(a) + TOWER_SIZE, `${a.id} ↔ Turm ${t.id}`).toBe(true);
-      for (const w of mapWalls) if (a.radius > 0) expect(Math.abs(a.radius - w.radius) >= room(a) + 0.6, `${a.id} ↔ ${w.id}`).toBe(true);
+      for (const w of mapWalls) if (a.radius > 0) expect(Math.abs(full(a) - w.radius) >= room(a) + 0.6, `${a.id} ↔ ${w.id}`).toBe(true);
       const road = roadDistance(pa.x, pa.z);
       expect(road.dist >= room(a) + road.half, `${a.id} ↔ Straße`).toBe(true);
       // Wasserräder stehen im Fluss, alles andere am Ufer oder weiter weg

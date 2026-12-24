@@ -13,7 +13,7 @@ import * as THREE from 'three';
 import { Sky } from 'three/examples/jsm/objects/Sky.js';
 import {
   GATE_HALF, mapLandscape, mapRings, mapSlots, mapWalls, polar, riverDistance, roadDistance,
-  type WallMaterial, mapPlots, slotSize,
+  type WallMaterial, mapPlots, slotRadius, slotSize,
 } from '../data/map';
 import { sunTimes } from '../ui/daylight';
 import { cutLandHoles, landUniforms } from './boden';
@@ -140,9 +140,10 @@ const angleOf = (x: number, z: number) => ((Math.atan2(x, -z) * 180) / Math.PI +
 // Vorberechnete Platz-Positionen für schnelles Abflachen der Bodenwellen unter Gebäuden (inkl. freiem Hof/Platz).
 // `flat` reicht eine Zelle des Geländegitters weiter: Sonst zieht der nächste Gitterpunkt das Gras über den Hof.
 const TERRAIN_CELL = (720 * S) / 300;
+// Plätze, deren Mitte mit den Stufen wandert (`shift`), sind auf dem ganzen Weg eben.
 const flatSlots = mapSlots.map((s) => {
-  const p = polar(s.angle, s.radius);
-  return { x: p.x, z: p.z, r: (s.grow ?? s.size) + (s.free ?? 0) + 1.8, flat: (s.grow ?? s.size) + (s.free ?? 0) + TERRAIN_CELL };
+  const half = (s.shift ?? 0) / 2, p = polar(s.angle, s.radius + half), R = (s.grow ?? s.size) + half + (s.free ?? 0);
+  return { x: p.x, z: p.z, r: R + 1.8, flat: R + TERRAIN_CELL };
 });
 
 // Äcker und Koppeln liegen eben: Abstand zur nächsten Fläche in Metern (0 = darauf), Winkel und Mitten vorberechnet.
@@ -648,7 +649,7 @@ export function updateSplatMask(
   // 6. Gebaute Gebäude & Baustellen: weiches Kies-/Lehm-Umfeld + Kontakt-AO (Versteck: hidden bleibt reines Gras!)
   for (const s of layout.slots) {
     if (s.status === 'hidden') continue;
-    const p = polar(s.def.angle, s.def.radius);
+    const p = polar(s.def.angle, slotRadius(s.def, s.tier));
     if (s.status === 'built') {
       if (s.def.id === 'k_hall' && ownYard) {
         // Festgetretener Platz in derselben hellen Erde wie die Wege (0.52), am Rand ausgefranst statt kreisrund
@@ -1904,7 +1905,7 @@ export function buildGrundRoadsAndGlows(
   for (const s of layout.slots) {
     if (s.status !== 'built') continue;
     if (skipGlowSlots?.has(s.def.id)) continue;
-    const p = polar(s.def.angle, s.def.radius);
+    const p = polar(s.def.angle, slotRadius(s.def, s.tier));
     const gy = grundGroundY(p.x, p.z);
     if (s.def.model === 'campfire' || s.def.model === 'ancestorfire') {
       const flame = new THREE.Mesh(

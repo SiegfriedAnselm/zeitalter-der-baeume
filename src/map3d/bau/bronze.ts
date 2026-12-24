@@ -372,7 +372,7 @@ export function latticeWindow(b: PartBin, m: BronzeMaterials, o: Hole, seed: num
     const D = o.depth ?? 0.34, { w, h } = o, wood = shade(color, seed, 0.05), z = -0.12;
     b.quad(m.glow, v3(-w / 2, 0, -D), v3(w / 2, 0, -D), v3(w / 2, h, -D), v3(-w / 2, h, -D), FULL);
     b.block(m.wood, 0, h + 0.075, -0.02, w + 0.44, 0.17, 0.2, shade(WOOD_DARK, seed), 'x', 0.1);
-    b.block(m.stone, 0, -0.05, 0.0, w + 0.26, 0.1, 0.3, pick(STONE_TONES, seed), 'x', 0.12);
+    b.block(m.stone, 0, -0.044, 0.0, w + 0.26, 0.1, 0.3, pick(STONE_TONES, seed), 'x', 0.12);
     for (const s of [-1, 1]) b.block(m.wood, s * (w / 2 - 0.035), h / 2, z, 0.07, h, 0.1, wood);
     b.block(m.wood, 0, h - 0.035, z, w, 0.07, 0.1, wood, 'x');
     b.block(m.wood, 0, 0.035, z, w, 0.07, 0.1, wood, 'x');

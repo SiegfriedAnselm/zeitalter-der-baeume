@@ -495,6 +495,8 @@ export interface Bay {
   kind: 'cross' | 'grille' | 'leaf' | 'arch' | 'open';
   /** Verdachung über dem Kreuzfenster. */
   top?: 'tri' | 'seg' | 'flat';
+  /** Größte Breite des Gewändes, wenn der Pfeiler zum nächsten Bogen schmal ist. */
+  jamb?: number;
   /** Tiefe des Durchgangs. */
   T?: number;
 }
@@ -525,8 +527,8 @@ function passage({ b, m, r }: Ren, q: Bay, seed: number) {
     for (const s of [-1, 1]) { const e = [v3(s * W, 0, z0), v3(s * W, 0, z1), v3(s * W, spring, z1), v3(s * W, spring, z0)]; b.quad(m.stone, ...(s < 0 ? e : [e[1], e[0], e[3], e[2]]) as [V, V, V, V], c(k), 1.6, [k, 0], [0.8, 0.9]); }
     for (let i = 0; i < L.length - 1; i++) b.quad(m.stone, v3(L[i].x, spring + L[i].y, z0), v3(L[i].x, spring + L[i].y, z1), v3(L[i + 1].x, spring + L[i + 1].y, z1), v3(L[i + 1].x, spring + L[i + 1].y, z0), c(i + k), 1.6, [0, 0], [0.85, 0.85]);
   }
-  b.within(frame(v3(0, spring, 0)), () => stoneArch(b, r, W, Math.min(0.3, W * 0.4), 0.1, seed, true));
-  const n = b.far ? 1 : Math.round(spring / 0.4), t = Math.min(0.28, W * 0.38);
+  b.within(frame(v3(0, spring, 0)), () => stoneArch(b, r, W, Math.min(q.jamb ?? 1, 0.3, W * 0.4), 0.1, seed, true));
+  const n = b.far ? 1 : Math.round(spring / 0.4), t = Math.min(q.jamb ?? 1, 0.28, W * 0.38);
   for (const s of [-1, 1]) for (let i = 0; i < n; i++) b.slab(m.stone, s > 0 ? W : -W - t, s > 0 ? W + t : -W, (i * spring) / n + 0.004, ((i + 1) * spring) / n - 0.004, -0.03, i % 2 ? 0.05 : 0.07, sand(seed + i + s), { bev: 0.012 });
 }
 /** Steinernes Kreuzfenster mit Bleiruten und Verdachung bzw. kleines Fenster mit Eisengitter; Ursprung = Mitte der Sohlbank. */
@@ -545,7 +547,7 @@ function crossWindow({ b, m, r }: Ren, q: Bay, seed: number) {
   }
   for (const s of [-1, 1]) b.slab(m.stone, s > 0 ? W : -W - f, s > 0 ? W + f : -W, 0, H + f, -0.03, 0.06, sand(seed + s), { bev: 0.015 });
   b.slab(m.stone, -W, W, H, H + f, -0.03, 0.06, sand(seed + 3), { bev: 0.015, under: true });
-  b.slab(m.stone, -W - f - 0.07, W + f + 0.07, -0.11, 0, -0.03, 0.15, sand(seed + 4), { bev: 0.02, under: true });
+  b.slab(m.stone, -W - f - 0.07, W + f + 0.07, -0.11, 0.006, -0.03, 0.15, sand(seed + 4), { bev: 0.02, under: true });
   b.quad(m.glow, v3(-W, 0, z), v3(W, 0, z), v3(W, H, z), v3(-W, H, z), FULL);
   const y1 = H * 0.62;
   if (!small) { b.block(m.stone, 0, H / 2, z + 0.05, 0.075, H, 0.1, sand(seed + 5), 'y', b.far ? 0 : 0.1); b.block(m.stone, 0, y1, z + 0.05, q.w, 0.075, 0.1, sand(seed + 6), 'x', b.far ? 0 : 0.1); }

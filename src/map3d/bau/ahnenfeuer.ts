@@ -86,7 +86,7 @@ function nightSpirals(kit: BauKit, glow: number): THREE.Group {
 
 /** Ahnenfeuer fürs Spiel: Steinkreis in zwei Fassungen, dazu hohes Feuer, Funken und nachts leuchtende Zeichen. */
 export function buildAhnenfeuer(kit: BauKit, daylight: DaylightState, anims: Anim[]): THREE.Group {
-  const g = new THREE.Group(), model = new DetailModel(kit, 'ahnenfeuer-2', (far) => ahnenfeuerModel(kit, far), 48);
+  const g = new THREE.Group(), model = new DetailModel(kit, 'ahnenfeuer-1', (far) => ahnenfeuerModel(kit, far), 48);
   live(model);
   g.add(model);
   fireEffects(g, daylight, anims, FIRE, FIRE_R * 1.45, 2000, { intensity: 10, range: 9 });

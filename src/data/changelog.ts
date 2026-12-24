@@ -12,6 +12,16 @@ export interface ChangelogEntry {
 
 export const changelog: ChangelogEntry[] = [
   {
+    version: '0.14.73',
+    date: '24.12.2026',
+    title: 'Vom Brunnen zum Stadtbrunnen',
+    points: [
+      'Ahnenfeuer, Heilerhütte, Lagerhaus und Brunnen sehen auf der Karte nach jedem Ausbau anders aus: Stufe II bis V, und mit jeder Stufe wird auch der Platz breiter und tiefer.',
+      'Am Brunnen laufen Wasserstrahlen in ein Becken, am Lagerhaus hebt ein Kran die Ware vom Wagen in die Halle, und in der Heilerhütte kochen bis zu drei Kessel vor dem Krankensaal.',
+      'Du siehst das ab der Bronzezeit, wenn in den Einstellungen „Gebäude auf der Karte“ auf „Neu (Probe)“ steht. Dein Spielstand bleibt erhalten.',
+    ],
+  },
+  {
     version: '0.14.72',
     date: '24.12.2026',
     title: 'Holzrutsche und Steinberg',

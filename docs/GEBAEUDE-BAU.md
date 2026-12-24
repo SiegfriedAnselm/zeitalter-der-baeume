@@ -414,7 +414,7 @@ Ausbaustufen 2–6 (**307**, Einteilung unten), übrige Mauern und Turmtypen, Uf
 | A1.4 ✅ | Werkzeuglager, Waffenkammer, Vorratsgrube | 15 |
 | A1.5 ✅ | Jagdgrund, Sammelplatz, Schilfsammler | 15 |
 | A1.6 ✅ | Steinsammler, Holzfällerplatz | 10 |
-| A2.1 | Ahnenfeuer, Heilerhütte, Lagerhaus, Brunnen | 16 |
+| A2.1 ✅ | Ahnenfeuer, Heilerhütte, Lagerhaus, Brunnen | 16 |
 | A2.2 | Förster, Feld, Pferch, Fischer | 16 |
 | A2.3 | Steinbruch, Lehmgrube, Steinmetz, Sägewerk | 16 |
 | A2.4 | Köhlerei, Brennofen, Steinofen, Töpferei | 16 |
@@ -439,8 +439,8 @@ Ausbaustufen 2–6 (**307**, Einteilung unten), übrige Mauern und Turmtypen, Uf
 - **Mehr:** Jede Stufe ist höher und fester gebaut als die vorige und von weitem an Dach und Umriss zu erkennen. Gewachsen wird nach oben, in die Breite und in die Tiefe; den Platz dafür vorher auf der Karte einplanen („Fläche wächst mit“). Die Arbeit wird moderner (Bohrer, Bogen-, Wipp-, Tretdrehbank).
 - **Beim Aufwerten nie kleiner:** `levelScale(level, tier)` lässt spätere Stufen fast in voller Größe beginnen.
 
-**Technik:** `stufen.ts` (`staged`, `stageModel`, `stageWork`), je Gebäude eine Datei `<gebaeude>-stufen.ts` mit einer Tabelle 2–6. Stufen bauen auf den gemeinsamen Teilen ihrer Epoche und den Teilen der Stufe 1 auf. Nur das Modell der aktuellen Stufe entsteht, die Karte zeigt also nicht mehr Gebäude als bisher. Grenzen je Stufe: nah unter 120.000 Dreiecke, fern unter 9.000 (Test `bau-stufen.test.ts`; neue Gebäude dort und in `arbeit.test.ts` eintragen).
-**Ladezeit:** 15 Stufen machen die Kartendatei 62 kB größer (27 kB gepackt), alle 307 wären rund 0,5 MB gepackt mehr. Ab Gruppe A2.1 deshalb die Stufen einer Epoche als eigene Datei erst laden, wenn der Spielstand sie braucht.
+**Technik:** `stufen.ts` (`staged`, `stageModel`, `stageWork`), je Gebäude eine Datei `<gebaeude>-stufen.ts` mit einer Tabelle 2–6. Stufen bauen auf den gemeinsamen Teilen ihrer Epoche und den Teilen der Stufe 1 auf. Nur das Modell der aktuellen Stufe entsteht, die Karte zeigt also nicht mehr Gebäude als bisher. Grenzen je Stufe: nah unter 120.000 Dreiecke, fern unter 9.000 (Test `bau-stufen.test.ts`; neue Gebäude dort und in `arbeit.test.ts` eintragen; `key` = Name plus Stufe, das Grundgebäude heißt nie `name-2` bis `name-6`, sonst bleibt nach dem Ausbau das alte Modell stehen).
+**Ladezeit:** 15 Stufen machen die Kartendatei 62 kB größer (27 kB gepackt), alle 307 wären rund 0,5 MB gepackt mehr. Seit A2.1 lädt die Karte die Stufen deshalb erst, wenn der Spielstand sie braucht: `stufen-laden.ts` holt je Epoche der Gebäude eine Datei (`e1-stufen.ts`, `e2-stufen.ts`), bis dahin steht das Grundgebäude. Eine neue Gruppe trägt ihre Reihen dort in `STAGES` ein, eine neue Epoche bekommt eine eigene Datei. Gemessen: Kartendatei 1,2 MB gepackt, dazu die Stufen der Epoche 1 mit 130 kB und der Epoche 2 mit 21 kB (gemeinsame Teile 38 kB).
 
 **Regel (Spieler, 24.12.):** Keine Stufe wirkt wie ein Rückschritt, auch nicht beim Material. Nach Stein oder Marmor kommt kein Holzbau mehr.
 
@@ -462,6 +462,8 @@ Ausbaustufen 2–6 (**307**, Einteilung unten), übrige Mauern und Turmtypen, Uf
 - Grenzen: Diese drei haben schon in Stufe 1 bis 189.000 Dreiecke von nah (Pflanzen). Ihre Stufen dürfen deshalb mehr als der Richtwert (nah höchstens 200.000, fern 16.500, je Gebäude in `bau-stufen.test.ts`). Auf einem echten Handy nicht gemessen.
 
 **Stand A1.6:** Steinsammler und Holzfällerplatz (Stufe 2–6) sind fertig und vom Spieler freigegeben (24.12., 0.14.72). Platzgröße in m: Steinsammler 6 → 8,4, Holzfällerplatz 10 → 13,5. Beide zeigen einen geschlossenen Ablauf: Beim Holzfällerplatz rutscht ein Stamm durch die Holzrutsche, der Kran hebt ihn auf den Wagen, der fährt durch das Tor in die Holzhalle und kommt leer zurück. Beim Steinsammler laufen die Steine vom Steinberg in einen Wagen, der auf der schrägen Bahn hinunterfährt und unten auskippt; ab Stufe 4 fahren zwei Wagen gegengleich. Wiederverwendbar: der Kran aus `steinlager-stufen.ts` (`craneParts`, `craneHook`, `placed`) mit eigenem Zeitplan und eigener Last.
+
+**Stand A2.1:** Ahnenfeuer, Heilerhütte, Lagerhaus und Brunnen (Stufe 2–5, Bronzezeit bis Renaissance) sind fertig und vom Spieler freigegeben (24.12., 0.14.73). Die Stufen eines Gebäudes aus Epoche 2 tragen den Baustil der Epoche Stufe + 1. Platzgröße in m (Stufe 1 → 5): Ahnenfeuer 3 → 4,2, Heilerhütte 5 → 7,5, Lagerhaus 6 → 7,2, Brunnen 2,8 → 5,2; mit `shift` am Platz rückt ein Gebäude beim Wachsen nach außen, damit zum Rathausplatz Abstand bleibt. Ahnenfeuer: 2 Steinkreis mit bemalten Stelen, 3 Säulenring aus Marmor, 4 gotischer Bogenring mit Totenleuchte, 5 Bogenring mit Galerie und Kuppelschrein. Heilerhütte: offener Krankensaal mit Betten, ein bis drei Kessel, Kräutergestell, Bienenkörbe und immer mehr Beete. Lagerhaus: fünf offene Kammern mit Füllstand (Holz, Krüge, Säcke, Ziegel, Steine); ein Kran hebt die Ware vom Wagen auf die Rampe, dort rollt sie auf Schienen in die Halle, und zurück. Brunnen: Welle, Seil und Eimer über dem Schacht, aus der Brüstung laufen Strahlen in ein Becken, der Überlauf fließt durch eine Rinne in den Gully.
 
 ### Epochen 7–10
 Gebaut wird erst nach der Inhalts-Phase, in Gruppen nach denselben Regeln. Die Gruppen legt die jeweilige Phase fest. Aufwendige Gebäude zuerst, Beschreibungen in `docs/prompts-aufwendig/`.
