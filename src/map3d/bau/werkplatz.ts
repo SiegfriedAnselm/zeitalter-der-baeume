@@ -16,9 +16,9 @@ const { lerp } = THREE.MathUtils;
 
 const R = 2.93, rim = (a: number) => 2.72 + 0.08 * Math.sin(a * 3 + 2) + (soft(Math.cos(a) * 3 + 10, Math.sin(a) * 3 + 10, 341) - 0.5) * 0.35;
 const X = 1.55, ROOF = planeRoof(v3(1.95, 1.0, -2.5), v3(-1.95, 1.0, -2.5), v3(1.95, 2.62, 0.12), v3(-1.95, 2.62, 0.12), 0.08, 4);
-const ANVIL = v3(0.1, 0, 0.95), DRILL = v3(-1.62, 0, 0.98), DRILL_RY = 0.5, FIRE = v3(1.62, 0, 1.2), FIRE_R = 0.27;
+export const ANVIL = v3(0.1, 0, 0.95), DRILL = v3(-1.62, 0, 0.98), DRILL_RY = 0.5, FIRE = v3(1.62, 0, 1.2), FIRE_R = 0.27;
 /** Bohrspindel: Fuß auf dem Werkstück, Länge, Höhe des Bogens. */
-const SPIN = { y: 0.56, h: 0.72, bow: 0.34, r: 0.02 };
+export const SPIN = { y: 0.56, h: 0.72, bow: 0.34, r: 0.02 };
 
 function buildCanopy(t: UrzeitBuilder) {
   for (const s of [-1, 1]) {
@@ -52,7 +52,7 @@ function point(t: UrzeitBuilder, p: V, ry: number, L: number, seed: number) {
 }
 
 /** Werkbank unter dem Dach: gespaltener Stamm auf zwei Findlingen, darauf fertige Stücke. */
-function buildBench(t: UrzeitBuilder) {
+export function buildBench(t: UrzeitBuilder) {
   const { b, m, hi } = t, y = 0.62, W = 1.18;
   b.within(frame(v3(-0.1, 0, -1.28), -0.03), () => {
     for (const s of [-1, 1]) boulder(t, v3(s * 0.78, 0.2, 0), 0.27, 0.32, 0.27, 20100 + s, { ry: s });
@@ -93,7 +93,7 @@ function buildKnapping(t: UrzeitBuilder) {
 }
 
 /** Gestell des Bogenbohrers mit dem Werkstück; Spindel und Bogen sind eigene, bewegte Teile. */
-function buildDrillStand(t: UrzeitBuilder) {
+export function buildDrillStand(t: UrzeitBuilder) {
   const { b, m, hi } = t, top = SPIN.y + SPIN.h + 0.04;
   b.within(frame(DRILL, DRILL_RY), () => {
     for (const s of [-1, 1]) forkPost(t, v3(s * 0.76, 0, 0), top, 0.052, v3(0, 0, 1), 20300 + s, s > 0);
@@ -110,14 +110,14 @@ function buildDrillStand(t: UrzeitBuilder) {
     }
   });
 }
-function buildSpindle(t: UrzeitBuilder) {
+export function buildSpindle(t: UrzeitBuilder) {
   const { b, m } = t;
   t.log(v3(0, 0, 0), v3(0, SPIN.h, 0), 0.02, 0.02, { mat: m.wood, tint: peeled(20360), seed: 20360, seg: 9, bend: 0 });
   b.within(frame(v3(0, 0.15, 0)), () => b.lathe(m.stone, [[0.001, -0.04], [0.09, -0.035], [0.115, 0], [0.09, 0.035], [0.001, 0.04]], 20, (a) => shade(Math.floor(a / 0.7) % 2 ? 0xe9dcc2 : OCHRE, 1, 0.04)));
   t.coil(v3(0, SPIN.bow, 0), v3(0, 1, 0), 0.02, 3, 0.009, 20370);
 }
 /** Bogen des Bohrers, liegt waagrecht, Sehne läuft durch den Ursprung entlang X. */
-function buildDrillBow(t: UrzeitBuilder) {
+export function buildDrillBow(t: UrzeitBuilder) {
   const { m, hi } = t, L = 0.44;
   t.tube(m.wood, range(-1, 1, hi ? 14 : 4).map((k) => v3(k * L, 0, 0.022 + 0.2 * (1 - k * k))), (k) => 0.012 + 0.008 * Math.sin(k * Math.PI), v3(0, 1, 0), peeled(20380), { sides: hi ? 8 : 4, vScale: 1 });
   t.tube(m.rope, [v3(-L, 0, 0.022), v3(L, 0, 0.022)], 0.007, v3(0, 1, 0), shade(0xfbe6c0, 2), { sides: 4 });
@@ -125,7 +125,7 @@ function buildDrillBow(t: UrzeitBuilder) {
 }
 
 /** Feuer zum Härten: drei Speere liegen auf einer Astgabel, die Spitzen über der Glut. */
-function buildHardening(t: UrzeitBuilder) {
+export function buildHardening(t: UrzeitBuilder) {
   const { b, m, hi } = t, out = v3(0.62, 0, 0.42).normalize(), side = v3(-out.z, 0, out.x), rest = FIRE.clone().addScaledVector(out, 0.5);
   fireplace(t, FIRE, FIRE_R, 20400, 60);
   for (const s of [-1, 1]) t.log(rest.clone().addScaledVector(side, s * 0.3).setY(-0.04), rest.clone().addScaledVector(side, -s * 0.06 + s * 0.3).setY(0.52), 0.026, 0.02, { tint: bark(20410 + s), seed: 20410 + s, seg: 8 });

@@ -90,7 +90,7 @@ export function buildBauSlot(
   // Lager mit eigener Ware sind klein gebaut: ganz auf den Platz gezogen wären Balken und Fackeln gröber als bei den Nachbarn
   const share = goods ? 0.72 : spec.ownStock ? 0.86 : 1;
 
-  let targetR = size * levelScale(level);
+  let targetR = size * levelScale(level, tier);
   let buildingScale = 1;
   if (spec.fixedScale) {
     // Direkt in Weltmetern gebaut: nur sicherheitskappen, falls etwas über `size` hinausragt

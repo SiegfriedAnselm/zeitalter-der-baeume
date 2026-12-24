@@ -217,7 +217,7 @@ function buildPorch(t: UrzeitBuilder) {
 // ── Ratsplatz ───────────────────────────────────────
 
 /** Geschnitzter Ahnenpfahl: Bär unten, Eule darüber, oben ein Vogel mit ausgebreiteten Flügeln. */
-function buildTotem(t: UrzeitBuilder, at: V, ry: number) {
+export function buildTotem(t: UrzeitBuilder, at: V, ry: number) {
   const { b, m, hi } = t, ochre = new THREE.Color(OCHRE), white = new THREE.Color(PAINT_WHITE), earth = new THREE.Color(EARTH), teal = new THREE.Color(0x6f9a8c), H = 3.35;
   /** Mandelauge unter kräftiger Braue. */
   const eye = (x: number, y: number, z: number, r: number, brow: THREE.Color) => {
@@ -258,7 +258,7 @@ function buildTotem(t: UrzeitBuilder, at: V, ry: number) {
 }
 
 /** Bemalter Findling mit Jagdszene. */
-function buildMenhir(t: UrzeitBuilder, at: V, ry: number) {
+export function buildMenhir(t: UrzeitBuilder, at: V, ry: number) {
   const { b, m, hi } = t, H = 2.15;
   const surf = (a: number, k: number, lift = 0) => {
     const w = 0.68 * Math.pow(1 - Math.pow(Math.max(0, k), 3.4), 0.5) * (1 - 0.2 * k), n = soft(a * 1.6 + 5, k * 4 + 3, 181) - 0.5, seam = Math.sin(a / 2) ** 2;
@@ -286,7 +286,7 @@ function buildMenhir(t: UrzeitBuilder, at: V, ry: number) {
 }
 
 /** Ältestensitz: Lehnstuhl aus Stämmen mit hohem Rücken, Fell und Geweih; blickt auf das Feuer. */
-function buildThrone(t: UrzeitBuilder, at: V, ry: number) {
+export function buildThrone(t: UrzeitBuilder, at: V, ry: number) {
   const { b, m } = t;
   b.within(frame(at, ry), () => {
     for (const s of [-1, 1]) {

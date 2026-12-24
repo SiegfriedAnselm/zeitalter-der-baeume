@@ -1,0 +1,72 @@
+import { describe, expect, it } from 'vitest';
+import * as THREE from 'three';
+import { mapSlots } from '../src/data/map';
+import { BAU_PROBE_SPECS } from '../src/map3d/bau/buildings';
+import { DetailModel } from '../src/map3d/bau/detail';
+import type { BauKit } from '../src/map3d/bau/kit';
+import { lagerfeuerModel } from '../src/map3d/bau/lagerfeuer';
+import { LAGERFEUER_STUFEN } from '../src/map3d/bau/lagerfeuer-stufen';
+import { rathausModel } from '../src/map3d/bau/rathaus';
+import { RATHAUS_STUFEN } from '../src/map3d/bau/rathaus-stufen';
+import { stageFor, stageModel, type Stages } from '../src/map3d/bau/stufen';
+import { werkplatzModel } from '../src/map3d/bau/werkplatz';
+import { WERKPLATZ_STUFEN } from '../src/map3d/bau/werkplatz-stufen';
+import { wohnhausModel } from '../src/map3d/bau/wohnhaus';
+import { WOHNHAUS_STUFEN } from '../src/map3d/bau/wohnhaus-stufen';
+import type { DaylightState } from '../src/map3d/grund';
+import { levelScale } from '../src/map3d/models';
+
+/** Je Gebäude: Grundmodell, Stufen, Obergrenze der Fern-Fassung. Neue Gruppen tragen ihre Gebäude hier ein. */
+const LINES: Record<string, { first: (kit: BauKit, far?: boolean) => THREE.Group; later: Stages; far: number }> = {
+  k_fire: { first: lagerfeuerModel, later: LAGERFEUER_STUFEN, far: 6000 },
+  k_townhall: { first: rathausModel, later: RATHAUS_STUFEN, far: 9000 },
+  k_house1: { first: wohnhausModel, later: WOHNHAUS_STUFEN, far: 9000 },
+  s_workbench: { first: werkplatzModel, later: WERKPLATZ_STUFEN, far: 7000 },
+};
+const kit = () => ({ mats: { iron: new THREE.MeshStandardMaterial(), glassWarm: new THREE.MeshStandardMaterial() } }) as unknown as BauKit;
+const triangles = (g: THREE.Object3D) => { let n = 0; g.traverse((o) => { const m = o as THREE.Mesh; if (m.isMesh) n += m.geometry.getAttribute('position').count / 3; }); return n; };
+const box = (g: THREE.Object3D) => new THREE.Box3().setFromObject(g);
+
+describe('Ausbaustufen', () => {
+  it('Ein Ausbau schrumpft nie: neue Stufen fangen fast in voller Größe an und wachsen mit dem Level', () => {
+    expect(levelScale(1)).toBeCloseTo(0.8);
+    for (const tier of [2, 3, 6]) { expect(levelScale(1, tier)).toBeGreaterThanOrEqual(0.95); for (let l = 2; l <= 5; l++) expect(levelScale(l, tier)).toBeGreaterThan(levelScale(l - 1, tier)); expect(levelScale(5, tier)).toBeCloseTo(1); }
+  });
+
+  it('Fehlt eine Stufe noch, bleibt die letzte fertige stehen', () => {
+    const later = { 2: LAGERFEUER_STUFEN[2], 4: LAGERFEUER_STUFEN[4] };
+    expect([1, 2, 3, 4, 9].map((n) => stageFor(later, n)?.key)).toEqual([undefined, 'lagerfeuer-2', 'lagerfeuer-2', 'lagerfeuer-4', 'lagerfeuer-4']);
+  });
+
+  it('Das Wohnhaus hat keine Ausbaustufen und wechselt sein Aussehen mit der Epoche', () => {
+    const spec = BAU_PROBE_SPECS.k_house1, day = { nightGlow: 0 } as DaylightState;
+    expect(spec.tierBy).toBe('age');
+    const keys = [1, 2, 3, 4, 5, 6, 7].map((age) => { const seen: string[] = []; spec.build(kit(), day, [], 1, age).traverse((o) => { if (o instanceof DetailModel) seen.push(o.key); }); return seen[0]; });
+    expect(keys).toEqual(['wohnhaus-1', 'wohnhaus-2', 'wohnhaus-3', 'wohnhaus-4', 'wohnhaus-5', 'wohnhaus-6', 'wohnhaus-6']);
+  });
+
+  const all = Object.entries(LINES).flatMap(([id, l]) => Object.entries(l.later).map(([n, s]) => [`${id} Stufe ${n}`, id, l, Number(n), s] as const));
+  it.each(all)('%s: passt auf den Platz, von weitem leicht und gleich groß', (_name, id, line, n, spec) => {
+    const k = kit(), size = mapSlots.find((q) => q.id === id)!.size, near = stageModel(k, spec), far = stageModel(k, spec, true), a = box(near), b = box(far);
+    expect(BAU_PROBE_SPECS[id].workTier?.[n]).toBe(spec.work);
+    expect(spec.key.endsWith(`-${n}`)).toBe(true);
+    expect(triangles(far)).toBeLessThan(line.far);
+    expect(triangles(near)).toBeGreaterThan(triangles(far) * 2);
+    expect(triangles(near)).toBeLessThan(120000);
+    for (const key of ['x', 'y', 'z'] as const) { expect(Math.abs(a.min[key] - b.min[key])).toBeLessThan(0.15); expect(Math.abs(a.max[key] - b.max[key])).toBeLessThan(0.15); }
+    for (const x of [a.min.x, a.max.x, a.min.z, a.max.z]) expect(Math.abs(x)).toBeLessThanOrEqual(size);
+    for (const g of [near, far]) g.traverse((o) => { const m = o as THREE.Mesh; if (m.isMesh) for (const key of ['position', 'normal']) expect(m.geometry.getAttribute(key).array.every(Number.isFinite)).toBe(true); });
+    // Bewegte Teile gibt es in beiden Fassungen, sie bewegen sich und bleiben endlich
+    for (const p of spec.moving ?? []) {
+      for (const g of [near, far]) expect(g.getObjectByName(p.name), p.name).toBeDefined();
+      const o = new THREE.Object3D(), seen = new Set<string>();
+      for (let t = 0; t < 70; t += 0.37) { p.move(o, t); const v = [...o.position.toArray(), o.rotation.x, o.rotation.y, o.rotation.z, o.scale.y]; expect(v.every(Number.isFinite)).toBe(true); seen.add(v.map((q) => q.toFixed(3)).join()); }
+      expect(seen.size, p.name).toBeGreaterThan(10);
+    }
+  });
+
+  it.each(Object.entries(LINES))('%s: Jede Stufe ist höher als die davor', (_id, line) => {
+    const k = kit(), tops = [box(line.first(k, true)).max.y, ...Object.values(line.later).map((s) => box(stageModel(k, s, true)).max.y)];
+    for (let i = 1; i < tops.length; i++) expect(tops[i], tops.map((q) => q.toFixed(1)).join(' ')).toBeGreaterThan(tops[i - 1]);
+  });
+});

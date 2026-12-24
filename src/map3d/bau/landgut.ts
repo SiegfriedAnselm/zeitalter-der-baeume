@@ -144,7 +144,7 @@ export function timberShed(H: Hof, q: Box, eave: number, o: ShedOptions) {
   b.quad(m.plaster, v3(q.x0 + 0.12, 0, q.z0 + 0.15), v3(q.x1 - 0.12, 0, q.z0 + 0.15), v3(q.x1 - 0.12, eave, q.z0 + 0.15), v3(q.x0 + 0.12, eave, q.z0 + 0.15), new THREE.Color(0xd9c49c), 2.4, [0, 0], [0.7, 0.55]);
   for (const s of [-1, 1]) { const X = s < 0 ? q.x0 + 0.13 : q.x1 - 0.13, e = [v3(X, 0, q.z1), v3(X, 0, q.z0), v3(X, eave, q.z0), v3(X, eave, q.z1)]; b.quad(m.wood, ...(s < 0 ? e : [e[1], e[0], e[3], e[2]]) as [V, V, V, V], shade(OAK, o.seed + s), 0.9, [0, 0], [0.7, 0.5]); }
   for (let i = 0; i <= o.bays; i++) {
-    const X = lerp(q.x0 + 0.1, q.x1 - 0.1, i / o.bays);
+    const X = lerp(q.x0 + 0.115, q.x1 - 0.115, i / o.bays);
     b.block(m.wood, X, eave / 2, q.z1 - 0.1, 0.2, eave, 0.2, shade(BEAM, o.seed + i, 0.1), 'y', 0.12); b.block(m.stone, X, 0.08, q.z1 - 0.1, 0.36, 0.18, 0.36, pick(QUOIN, o.seed + i), 'y', 0.1);
     if (!b.far) for (const s of [-1, 1]) if (X + s * 0.6 > q.x0 && X + s * 0.6 < q.x1) b.beam(m.wood, v3(X, eave - 0.62, q.z1 - 0.1), v3(X + s * 0.55, eave - 0.05, q.z1 - 0.1), 0.11, 0.12, shade(BEAM, o.seed + i * 3 + s), { bevel: 0.1 });
     if (!b.far) b.beam(m.wood, v3(X, eave - 0.05, q.z0 + 0.1), v3(X, eave - 0.05, q.z1), 0.14, 0.16, shade(OAK, o.seed + 40 + i), { bevel: 0.1 });

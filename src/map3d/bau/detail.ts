@@ -38,7 +38,7 @@ export class DetailModel extends THREE.LOD {
   private pending = false;
 
   /** `distance` = Kameraabstand in Metern, ab dem die einfache Fassung reicht. */
-  constructor(owner: object, key: string, private readonly make: (far: boolean) => THREE.Group, private readonly distance: number) {
+  constructor(owner: object, readonly key: string, private readonly make: (far: boolean) => THREE.Group, private readonly distance: number) {
     super();
     let all = cache.get(owner);
     if (!all) cache.set(owner, (all = new Map()));

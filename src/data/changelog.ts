@@ -12,6 +12,16 @@ export interface ChangelogEntry {
 
 export const changelog: ChangelogEntry[] = [
   {
+    version: '0.14.67',
+    date: '24.12.2026',
+    title: 'Gebäude wachsen mit',
+    points: [
+      'Lagerfeuer, Rathaus und Werkplatz sehen auf der Karte nach jedem Ausbau anders aus: Stufe II bis VI, jede größer und prächtiger als die davor.',
+      'Das Wohnhaus wechselt sein Aussehen mit der Epoche: Lehmhaus, Haus mit Dachterrasse, Säulenhaus, Steinhaus und Stadthaus. Davor schaukelt die Kinderschaukel im Wind.',
+      'Du siehst das ab der Jungsteinzeit, wenn in den Einstellungen „Gebäude auf der Karte“ auf „Neu (Probe)“ steht. Dein Spielstand bleibt erhalten.',
+    ],
+  },
+  {
     version: '0.14.66',
     date: '24.12.2026',
     title: 'Pulver und Kanonen',
