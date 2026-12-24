@@ -229,9 +229,9 @@ export function aspis(b: AntikBin, m: AntikMaterials, local: THREE.Matrix4, R: n
 // ── Werkzeug ────────────────────────────────────────
 
 export type Tool = 'hammer' | 'tongs' | 'pick' | 'sickle' | 'saw' | 'axe';
-/** Werkzeug, hängt am Ursprung nach unten, Blick nach +Z, Länge etwa `L`. */
-export function tool(b: AntikBin, m: AntikMaterials, local: THREE.Matrix4, kind: Tool, L: number, seed: number) {
-  const iron = shade(IRON, seed, 0.06), dark = new THREE.Color(IRON_DARK), wood = shade(0xc08a56, seed + 1, 0.08), r = Math.max(0.016, L * 0.026), shaft = (y0: number, y1: number) => b.tube(m.wood, [v3(0, y0, 0), v3(0, (y0 + y1) / 2, 0), v3(0, y1, 0)], [r, r * 0.85, r * 1.05], wood, 7);
+/** Werkzeug, hängt am Ursprung nach unten, Blick nach +Z, Länge etwa `L`; `metal` = Farbe von Klinge und Kopf. */
+export function tool(b: AntikBin, m: AntikMaterials, local: THREE.Matrix4, kind: Tool, L: number, seed: number, metal = IRON) {
+  const iron = shade(metal, seed, 0.06), dark = new THREE.Color(IRON_DARK), wood = shade(0xc08a56, seed + 1, 0.08), r = Math.max(0.016, L * 0.026), shaft = (y0: number, y1: number) => b.tube(m.wood, [v3(0, y0, 0), v3(0, (y0 + y1) / 2, 0), v3(0, y1, 0)], [r, r * 0.85, r * 1.05], wood, 7);
   b.within(local, () => {
     if (b.far) b.block(m.wood, 0, -L / 2, 0, Math.max(0.05, r * 2), L, 0.04, kind === 'saw' ? iron : wood);
     else if (kind !== 'tongs' && kind !== 'saw') shaft(-L, 0);

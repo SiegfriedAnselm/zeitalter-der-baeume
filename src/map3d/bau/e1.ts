@@ -24,11 +24,14 @@ import { buildSteinlager } from './steinlager';
 import { STEINLAGER_STUFEN } from './steinlager-stufen';
 import { buildSteinsammler } from './steinsammler';
 import { buildVorratsgrube } from './vorratsgrube';
+import { VORRATSGRUBE_STUFEN } from './vorratsgrube-stufen';
 import { buildWaffenkammer } from './waffenkammer';
+import { WAFFENKAMMER_STUFEN } from './waffenkammer-stufen';
 import { staged, stageWork } from './stufen';
 import { buildWerkplatz } from './werkplatz';
 import { WERKPLATZ_STUFEN } from './werkplatz-stufen';
 import { buildWerkzeuglager } from './werkzeuglager';
+import { WERKZEUGLAGER_STUFEN } from './werkzeuglager-stufen';
 import { buildWohnhaus } from './wohnhaus';
 import { WOHNHAUS_STUFEN } from './wohnhaus-stufen';
 
@@ -40,11 +43,11 @@ export const E1_BAU_SPECS: Record<string, BauProbeSpec> = {
   k_range: { id: 'schiesshaus', slotId: 'k_range', age: 1, build: staged(buildSchiesshaus, SCHIESSHAUS_STUFEN), workTier: stageWork(SCHIESSHAUS_STUFEN), earthYard: true },
   k_camp: { id: 'kriegerlager', slotId: 'k_camp', age: 1, build: staged(buildKriegerlager, KRIEGERLAGER_STUFEN), workTier: stageWork(KRIEGERLAGER_STUFEN), earthYard: true },
   s_stonestore: { id: 'steinlager', slotId: 's_stonestore', age: 1, build: staged(buildSteinlager, STEINLAGER_STUFEN), workTier: stageWork(STEINLAGER_STUFEN), ownStock: true, earthYard: true },
-  s_toolstore: { id: 'werkzeuglager', slotId: 's_toolstore', age: 1, build: buildWerkzeuglager, ownStock: true, earthYard: true },
+  s_toolstore: { id: 'werkzeuglager', slotId: 's_toolstore', age: 1, build: staged(buildWerkzeuglager, WERKZEUGLAGER_STUFEN), workTier: stageWork(WERKZEUGLAGER_STUFEN), ownStock: true, earthYard: true },
   s_woodstore: { id: 'holzlager', slotId: 's_woodstore', age: 1, build: staged(buildHolzlager, HOLZLAGER_STUFEN), workTier: stageWork(HOLZLAGER_STUFEN), ownStock: true, earthYard: true },
   s_reedstore: { id: 'schilflager', slotId: 's_reedstore', age: 1, build: staged(buildSchilflager, SCHILFLAGER_STUFEN), workTier: stageWork(SCHILFLAGER_STUFEN), ownStock: true, earthYard: true },
-  s_armorystore: { id: 'waffenkammer', slotId: 's_armorystore', age: 1, build: buildWaffenkammer, ownStock: true, earthYard: true },
-  s_granary: { id: 'vorratsgrube', slotId: 's_granary', age: 1, build: buildVorratsgrube, ownStock: true, earthYard: true },
+  s_armorystore: { id: 'waffenkammer', slotId: 's_armorystore', age: 1, build: staged(buildWaffenkammer, WAFFENKAMMER_STUFEN), workTier: stageWork(WAFFENKAMMER_STUFEN), ownStock: true, earthYard: true },
+  s_granary: { id: 'vorratsgrube', slotId: 's_granary', age: 1, build: staged(buildVorratsgrube, VORRATSGRUBE_STUFEN), workTier: stageWork(VORRATSGRUBE_STUFEN), ownStock: true, earthYard: true },
   s_workbench: { id: 'werkplatz', slotId: 's_workbench', age: 1, build: staged(buildWerkplatz, WERKPLATZ_STUFEN), workTier: stageWork(WERKPLATZ_STUFEN), earthYard: true },
   r_lumber: { id: 'holzfaeller', slotId: 'r_lumber', age: 1, build: buildHolzfaellerplatz, earthYard: true },
   r_hunt: { id: 'jagdgrund', slotId: 'r_hunt', age: 1, build: buildJagdgrund, earthYard: true },

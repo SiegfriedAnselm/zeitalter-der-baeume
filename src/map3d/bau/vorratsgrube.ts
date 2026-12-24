@@ -131,7 +131,7 @@ export function morsel(t: UrzeitBuilder, kind: Kind, p: V, seed: number) {
 }
 
 /** Ein Viertel der Grube, `q` = Vorzeichen von x und z; der Haufen wächst in Höhe und Breite. */
-function bay(t: UrzeitBuilder, kind: Kind, qx: number, qz: number, fill: number, seed: number) {
+export function bay(t: UrzeitBuilder, kind: Kind, qx: number, qz: number, fill: number, seed: number) {
   const { b, m, hi } = t, C = v3(qx * 0.76, 0, qz * 0.76), D = lerp(0.62, 1.32, fill), H = lerp(0.2, 0.86, fill), edge = lerp(0, 0.62, fill), { step, tones } = KINDS[kind];
   const surf = (x: number, z: number) => { const d = Math.hypot(x - C.x, z - C.z) / D; return d < 1 ? H * (edge + (1 - edge) * (1 - d * d)) : -1; };
   const core = new THREE.Color(tones[0]).lerp(new THREE.Color(tones[1]), 0.5).multiplyScalar(hi ? 0.6 : 0.95);
