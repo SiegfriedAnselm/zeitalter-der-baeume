@@ -62,7 +62,7 @@ function buildLeverPit(t: UrzeitBuilder) {
   for (let i = 0; i < 6; i++) { const z = 1.75 + i * 0.36, x = LEVER.x + i * 0.1; t.log(v3(x - 0.62, 0.095, z), v3(x + 0.62, 0.095, z - 0.1 + hash01(i) * 0.1), 0.085, 0.08, { mat: i % 2 ? m.wood : m.bark, tint: i % 2 ? peeled(21910 + i) : bark(21910 + i), seed: 21910 + i, seg: 12, rings: 4 }); }
 }
 /** Findling mit zwei Hebelstangen, Ursprung = Kippkante am Boden hinten. */
-function buildLever(t: UrzeitBuilder) {
+export function buildLever(t: UrzeitBuilder) {
   boulder(t, v3(0, 0.55, 0.6), 0.74, 0.66, 0.68, 21950, { tint: 0xe6cfa4, moss: 0.35, ry: 0.4 });
   for (const s of [-1, 1]) t.log(v3(s * 0.3, 0.06, 0.95), v3(s * 0.62, 1.32, 2.12), 0.062, 0.046, { mat: t.m.wood, tint: peeled(21960 + s), seed: 21960 + s, seg: 11, rings: 9, knots: 1 });
 }

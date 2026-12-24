@@ -225,7 +225,7 @@ export const mapSlots: MapSlotDef[] = [
   { id: 's_golem', ring: 'stadt', sector: 'holz', angle: 330.9, radius: 143.3, size: 7, name: 'Golemwerk', planned: 'golemworks', age: 10 },
   { id: 's_holz_res2', ring: 'stadt', sector: 'holz', angle: 345.7, radius: 143.3, size: 5, reserve: true, name: 'Reserve', age: 0 },
   // ── Ring · Stein & Baustoffe (0–45°)
-  { id: 'r_stones', ring: 'ring', sector: 'stein', angle: 5.4, radius: 178.5, size: 6, name: 'Steinsammler', node: 'stonecollector', age: 1, model: 'stonepile' },
+  { id: 'r_stones', ring: 'ring', sector: 'stein', angle: 5.4, radius: 178.5, size: 6, grow: 8.4, name: 'Steinsammler', node: 'stonecollector', age: 1, model: 'stonepile' },
   { id: 'r_quarry', ring: 'ring', sector: 'stein', angle: 11.8, radius: 178.5, size: 11.5, name: 'Steinbruch', node: 'quarry', age: 2, model: 'quarry' },
   { id: 'r_clay', ring: 'ring', sector: 'stein', angle: 18.8, radius: 178.5, size: 9.5, name: 'Lehmgrube', node: 'claypit', age: 2, model: 'claypit' },
   { id: 'r_marble', ring: 'ring', sector: 'stein', angle: 25.8, radius: 178.5, size: 10, name: 'Marmorbruch', node: 'marblequarry', age: 4 },
@@ -314,7 +314,7 @@ export const mapSlots: MapSlotDef[] = [
   { id: 'f_wheel3', ring: 'ring', sector: 'textil', angle: 278, radius: 204.3, size: 3, name: 'Wasserrad', node: 'waterwheel3', age: 4, model: 'waterwheel' },
   { id: 'f_wheel4', ring: 'ring', sector: 'textil', angle: 290, radius: 209.2, size: 3, name: 'Wasserrad', node: 'waterwheel4', age: 4, model: 'waterwheel' },
   // ── Ring · Holz & Forst (315–360°)
-  { id: 'r_lumber', ring: 'ring', sector: 'holz', angle: 325.6, radius: 211.8, size: 10, name: 'Holzfällerplatz', node: 'lumberjack', age: 1, model: 'lumbercamp' },
+  { id: 'r_lumber', ring: 'ring', sector: 'holz', angle: 325.6, radius: 211.8, size: 10, grow: 13.5, name: 'Holzfällerplatz', node: 'lumberjack', age: 1, model: 'lumbercamp' },
   { id: 'r_forest', ring: 'ring', sector: 'holz', angle: 335.6, radius: 211.8, size: 9, name: 'Förster', node: 'forester', age: 2, model: 'forester' },
   { id: 'l_ley4', ring: 'ring', sector: 'holz', angle: 344, radius: 211.8, size: 4, name: 'Ley-Brunnen', planned: 'leywell', age: 10 },
   { id: 's_windmill', ring: 'ring', sector: 'holz', angle: 351.6, radius: 211.8, size: 6, name: 'Windmühle', node: 'b_windmill', age: 5, model: 'windmill' },

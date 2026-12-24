@@ -21,7 +21,7 @@ const TORCHES = [v3(-1.6, 0, 7.9), v3(3.3, 0, 7.7)];
 const PECK = { at: v3(0, 3.35, 0), a: 0.12 };
 
 /** Späne, frisch und hell, rund um eine Stelle. */
-function chips(t: UrzeitBuilder, at: V, r: number, n: number, seed: number) {
+export function chips(t: UrzeitBuilder, at: V, r: number, n: number, seed: number) {
   const { b, m, hi } = t;
   for (let i = 0; i < n; i += hi ? 1 : 9) {
     const s = seed + i * 4, a = hash01(s) * TAU, q = r * Math.pow(hash01(s + 1), 0.7), L = (0.06 + hash01(s + 2) * 0.12) * (hi ? 1 : 2.2);
@@ -30,40 +30,38 @@ function chips(t: UrzeitBuilder, at: V, r: number, n: number, seed: number) {
 }
 
 /** Die Eiche: tief eingekerbter Stamm, darin ein Beil; Zugseile nach vorn. */
-function buildOak(t: UrzeitBuilder) {
+export function oak(t: UrzeitBuilder, pegs: V[] = [v3(-4.5, 0.12, 1.9), v3(4.0, 0.12, 1.1)]) {
   const { b, m, hi } = t, r0 = 0.72, cutY = 0.98, H = 4.3, front = 0.35;
-  b.within(frame(OAK), () => {
-    // Fällkerbe: vorn tief, hinten flach, die Schnittflächen hell
-    const depth = (y: number, a: number) => { const k = Math.max(0, 1 - Math.abs(y - cutY) / (y > cutY ? 0.42 : 0.3)); return k * (0.16 + 0.44 * smoothstep(Math.cos(a - front), -0.35, 0.8)); };
-    const tint = shade(0xc6a07a, 2), fresh = new THREE.Color(FRESH), heart = new THREE.Color(0xe9b071);
-    const ys = hi ? [0, 0.12, 0.28, 0.45, 0.6, 0.68, 0.7, 0.78, 0.86, 0.94, 0.98, 1.04, 1.12, 1.22, 1.32, 1.4, 1.42, 1.6, 1.95, 2.4, 2.9, 3.4, 3.9, H] : [0, 0.68, cutY, 1.4, H];
-    const grid = (mat: THREE.Material, cut: boolean, vs: number[]) => b.grid(mat, range(0, TAU, hi ? 40 : 8), vs, (a, y) => {
-      const d = depth(y, a), root = 0.42 * Math.exp(-y / 0.24) * (0.6 + 0.4 * Math.cos(a * 5 + 1)), r = (lerp(r0, 0.5, y / H) + root) * (1 + (hi ? 0.04 * Math.sin(a * 3 + y * 2) + 0.035 * Math.sin(a * 7) : 0)) * (1 - d) + (cut && hi ? (hash01(Math.round(a * 14) + Math.round(y * 30) * 9) - 0.5) * 0.045 : 0);
-      return { p: pol(a, r, y).add(v3(0.12 * Math.pow(y / H, 2), 0, 0)), uv: [(a / TAU) * 5, y / 0.9], c: cut ? fresh.clone().lerp(heart, smoothstep(d, 0.2, 0.55) * 0.7).multiplyScalar(0.9 + 0.2 * hash01(Math.round(a * 14) + Math.round(y * 30))) : tint, s: 0.7 + 0.3 * smoothstep(y, 0, 0.6) };
-    }, { closed: true });
-    grid(m.bark, false, ys.filter((y) => y <= 0.69)); grid(m.wood, true, ys.filter((y) => y >= 0.68 && y <= 1.4)); grid(m.bark, false, ys.filter((y) => y >= 1.4));
-    // Krone
-    const lobes: Lobe[] = [{ p: v3(0.2, 7.1, 0), r: 1.35 }];
-    for (let i = 0; i < 7; i++) { const a = (i / 7) * TAU + 0.2; lobes.push({ p: pol(a, 1.95 + hash01(i + 60) * 0.3, 5.9 + (hash01(i + 70) - 0.4) * 1.0), r: 1.02 + hash01(i + 80) * 0.25 }); }
-    for (let i = 0; i < lobes.length; i++) t.log(v3(0.12, H - 0.3, 0), lobes[i].p.clone().add(v3(0, 0.1, 0)), i ? 0.23 : 0.34, 0.08, { tint: bark(50 + i), seed: 50 + i, seg: 9, rings: 7, bend: 0.12 });
-    foliage(t, lobes, 4600, 0.27, LEAF, 90);
-    // Beil steckt in der Kerbe
-    const o = pol(front, 1, 0), side = v3(o.z, 0, -o.x);
-    club(t, o.clone().multiplyScalar(1.12).addScaledVector(side, 0.55).setY(1.16), o.clone().multiplyScalar(0.44).addScaledVector(side, 0.04).setY(1.02), 1, 120);
-    // Zugseile mit Pflöcken
-    t.coil(v3(0.1, 3.75, 0), v3(0, 1, 0), 0.55, 5, 0.026, 130);
-    for (const [i, q] of [v3(-4.5, 0.12, 1.9), v3(4.0, 0.12, 1.1)].entries()) {
-      const p = v3(0.1 + Math.sign(q.x) * 0.35, 3.75, 0.4), n = hi ? 14 : 3;
-      t.tube(m.rope, range(0, 1, n).map((k) => p.clone().lerp(q, k).add(v3(0, -0.22 * Math.sin(k * Math.PI), 0))), hi ? 0.024 : 0.032, v3(1, 0, 0), shade(ROPE, i), { sides: hi ? 5 : 3 });
-      t.log(q.clone().add(v3(-0.05, -0.2, -0.1)), q.clone().add(v3(0.12 * Math.sign(q.x), 0.34, 0.16)), 0.07, 0.062, { mat: m.wood, tint: peeled(135 + i), seed: 135 + i, seg: 9 });
-      t.coil(q.clone().add(v3(0, 0.02, 0)), v3(0.1, 1, 0.3), 0.072, 4, 0.022, 138 + i);
-    }
-  });
-  chips(t, OAK.clone().add(pol(front, 0.95, 0)), 1.35, 130, 140);
+  // Fällkerbe: vorn tief, hinten flach, die Schnittflächen hell
+  const depth = (y: number, a: number) => { const k = Math.max(0, 1 - Math.abs(y - cutY) / (y > cutY ? 0.42 : 0.3)); return k * (0.16 + 0.44 * smoothstep(Math.cos(a - front), -0.35, 0.8)); };
+  const tint = shade(0xc6a07a, 2), fresh = new THREE.Color(FRESH), heart = new THREE.Color(0xe9b071);
+  const ys = hi ? [0, 0.12, 0.28, 0.45, 0.6, 0.68, 0.7, 0.78, 0.86, 0.94, 0.98, 1.04, 1.12, 1.22, 1.32, 1.4, 1.42, 1.6, 1.95, 2.4, 2.9, 3.4, 3.9, H] : [0, 0.68, cutY, 1.4, H];
+  const grid = (mat: THREE.Material, cut: boolean, vs: number[]) => b.grid(mat, range(0, TAU, hi ? 40 : 8), vs, (a, y) => {
+    const d = depth(y, a), root = 0.42 * Math.exp(-y / 0.24) * (0.6 + 0.4 * Math.cos(a * 5 + 1)), r = (lerp(r0, 0.5, y / H) + root) * (1 + (hi ? 0.04 * Math.sin(a * 3 + y * 2) + 0.035 * Math.sin(a * 7) : 0)) * (1 - d) + (cut && hi ? (hash01(Math.round(a * 14) + Math.round(y * 30) * 9) - 0.5) * 0.045 : 0);
+    return { p: pol(a, r, y).add(v3(0.12 * Math.pow(y / H, 2), 0, 0)), uv: [(a / TAU) * 5, y / 0.9], c: cut ? fresh.clone().lerp(heart, smoothstep(d, 0.2, 0.55) * 0.7).multiplyScalar(0.9 + 0.2 * hash01(Math.round(a * 14) + Math.round(y * 30))) : tint, s: 0.7 + 0.3 * smoothstep(y, 0, 0.6) };
+  }, { closed: true });
+  grid(m.bark, false, ys.filter((y) => y <= 0.69)); grid(m.wood, true, ys.filter((y) => y >= 0.68 && y <= 1.4)); grid(m.bark, false, ys.filter((y) => y >= 1.4));
+  // Krone
+  const lobes: Lobe[] = [{ p: v3(0.2, 7.1, 0), r: 1.35 }];
+  for (let i = 0; i < 7; i++) { const a = (i / 7) * TAU + 0.2; lobes.push({ p: pol(a, 1.95 + hash01(i + 60) * 0.3, 5.9 + (hash01(i + 70) - 0.4) * 1.0), r: 1.02 + hash01(i + 80) * 0.25 }); }
+  for (let i = 0; i < lobes.length; i++) t.log(v3(0.12, H - 0.3, 0), lobes[i].p.clone().add(v3(0, 0.1, 0)), i ? 0.23 : 0.34, 0.08, { tint: bark(50 + i), seed: 50 + i, seg: 9, rings: 7, bend: 0.12 });
+  foliage(t, lobes, 4600, 0.27, LEAF, 90);
+  // Beil steckt in der Kerbe
+  const o = pol(front, 1, 0), side = v3(o.z, 0, -o.x);
+  club(t, o.clone().multiplyScalar(1.12).addScaledVector(side, 0.55).setY(1.16), o.clone().multiplyScalar(0.44).addScaledVector(side, 0.04).setY(1.02), 1, 120);
+  // Zugseile mit Pflöcken
+  t.coil(v3(0.1, 3.75, 0), v3(0, 1, 0), 0.55, 5, 0.026, 130);
+  for (const [i, q] of pegs.entries()) {
+    const p = v3(0.1 + Math.sign(q.x) * 0.35, 3.75, 0.4), n = hi ? 14 : 3;
+    t.tube(m.rope, range(0, 1, n).map((k) => p.clone().lerp(q, k).add(v3(0, -0.22 * Math.sin(k * Math.PI), 0))), hi ? 0.024 : 0.032, v3(1, 0, 0), shade(ROPE, i), { sides: hi ? 5 : 3 });
+    t.log(q.clone().add(v3(-0.05, -0.2, -0.1)), q.clone().add(v3(0.12 * Math.sign(q.x), 0.34, 0.16)), 0.07, 0.062, { mat: m.wood, tint: peeled(135 + i), seed: 135 + i, seg: 9 });
+    t.coil(q.clone().add(v3(0, 0.02, 0)), v3(0.1, 1, 0.3), 0.072, 4, 0.022, 138 + i);
+  }
+  chips(t, pol(front, 0.95, 0), 1.35, 130, 140);
 }
 
 /** Der Specht; Ursprung = Kralle am Stamm, Schnabel nach -Z. */
-function buildWoodpecker(t: UrzeitBuilder) {
+export function woodpecker(t: UrzeitBuilder) {
   const { b, m, hi } = t, black = new THREE.Color(0x3a3536), white = new THREE.Color(0xf8f0e0), red = new THREE.Color(0xd83a28);
   if (!hi) return;
   b.blob(m.stone, v3(0, 0.06, 0.09), 0.05, 0.105, 0.055, white, 1, 1, 0, 12, 8);
@@ -76,8 +74,8 @@ function buildWoodpecker(t: UrzeitBuilder) {
 }
 
 /** Gefällter Stamm, halb geschält; Rindenstreifen hängen herab, am Ende die abgetrennte Krone. */
-function buildFelled(t: UrzeitBuilder) {
-  const { b, m, hi } = t, r = 0.4, L = 5.6, p = v3(-7.3, r + 0.12, 3.0), q = v3(-2.3, r + 0.12, 5.0), d = q.clone().sub(p).normalize(), at = (k: number) => p.clone().addScaledVector(d, k * L), side = v3(d.z, 0, -d.x);
+export function felled(t: UrzeitBuilder, p: V, q: V, r = 0.4, L = 5.6) {
+  const { b, m, hi } = t, d = q.clone().sub(p).normalize(), at = (k: number) => p.clone().addScaledVector(d, k * L), side = v3(d.z, 0, -d.x);
   for (const k of [0.12, 0.5, 0.88]) t.log(at(k).addScaledVector(side, -0.6).setY(0.07), at(k).addScaledVector(side, 0.6).setY(0.07), 0.085, 0.08, { tint: bark(200 + k * 9), seed: 200 + k * 9, seg: 9 });
   t.log(p, at(0.46), r * 1.06, r, { tint: bark(210), seed: 210, seg: 20, rings: 9, knots: 3, bend: 0.02 });
   t.log(at(0.455), at(1), r * 0.95, r * 0.84, { mat: m.wood, tint: peeled(211), seed: 210, seg: 20, rings: 9, knots: 2, bend: 0.02 });
@@ -123,10 +121,10 @@ function buildHanging(t: UrzeitBuilder) {
   for (const s of [-1, 1]) { t.tube(m.rope, [v3(0, -0.15, 0), v3(s * 0.62, y + 0.24, -s * 0.09)], 0.024, v3(0, 0, 1), shade(ROPE, s), { sides: 5 }); t.coil(v3(s * 0.62, y, -s * 0.09), v3(1, 0, -0.15), 0.24, 3, 0.026, 645 + s); }
 }
 
-/** Spaltplatz: ein Stamm mit Holzkeilen, daneben fertige Bohlen; Hackklotz und Scheite. */
-function buildSplitting(t: UrzeitBuilder) {
+/** Spaltplatz: ein Stamm mit Holzkeilen, daneben fertige Bohlen. */
+export function cleaving(t: UrzeitBuilder, at: THREE.Matrix4) {
   const { b, m, hi } = t;
-  b.within(frame(v3(1.7, 0, -1.7), 0.42), () => {
+  b.within(at, () => {
     const L = 2.7, r = 0.33;
     for (const z of [-0.9, 0.9]) t.log(v3(-0.55, 0.07, z), v3(0.55, 0.07, z), 0.075, 0.07, { tint: bark(700 + z), seed: 700 + z, seg: 8 });
     // Zwei Hälften klaffen nach vorn auseinander
@@ -140,14 +138,18 @@ function buildSplitting(t: UrzeitBuilder) {
     club(t, v3(0.95, 0.06, 0.5), v3(0.6, 0.12, -0.35), 2, 730);
     for (let i = 0; i < 6; i++) b.beam(m.wood, v3(1.15 + (i % 2) * 0.36, 0.08 + Math.floor(i / 2) * 0.09, -1.5), v3(1.17 + (i % 2) * 0.36, 0.08 + Math.floor(i / 2) * 0.09, 1.0), 0.33, 0.07, shade(FRESH, i, 0.1), { bevel: 0.25, seed: i * 3 });
   });
-  chips(t, v3(1.7, 0, -1.2), 1.4, 80, 740);
-  const B = v3(-0.7, 0, 1.0);
+}
+/** Hackklotz mit Beil bei `B`, links daneben ein Haufen Scheite. */
+export function chopping(t: UrzeitBuilder, B: V) {
+  const { b, hi } = t;
   t.log(B.clone().setY(-0.04), B.clone().setY(0.56), 0.4, 0.37, { tint: bark(760), seed: 760, seg: 22, rings: 6, ground: true, bend: 0 });
   club(t, B.clone().add(v3(0.62, 1.12, 0.28)), B.clone().add(v3(0.02, 0.62, 0.02)), 1, 765);
   chips(t, B, 1.25, 80, 770);
   // Haufen aus gespaltenen Scheiten
-  for (let i = 0; i < (hi ? 26 : 9); i++) { const s = 780 + i * 5, a = hash01(s) * TAU, q = Math.sqrt(hash01(s + 1)) * 0.75, y = 0.02 + 0.42 * (1 - q / 0.8) * hash01(s + 2); b.within(frame(v3(-1.75 + Math.sin(a) * q, y, 0.15 + Math.cos(a) * q * 0.8), hash01(s + 3) * TAU, (hash01(s + 4) - 0.5) * 0.5), () => split(t, 0, 0, -0.27, 0.27, hi ? 0.15 : 0.2, hash01(s + 5) * 2, s)); }
+  for (let i = 0; i < (hi ? 26 : 9); i++) { const s = 780 + i * 5, a = hash01(s) * TAU, q = Math.sqrt(hash01(s + 1)) * 0.75, y = 0.02 + 0.42 * (1 - q / 0.8) * hash01(s + 2); b.within(frame(v3(B.x - 1.05 + Math.sin(a) * q, y, B.z - 0.85 + Math.cos(a) * q * 0.8), hash01(s + 3) * TAU, (hash01(s + 4) - 0.5) * 0.5), () => split(t, 0, 0, -0.27, 0.27, hi ? 0.15 : 0.2, hash01(s + 5) * 2, s)); }
 }
+
+function buildSplitting(t: UrzeitBuilder) { cleaving(t, frame(v3(1.7, 0, -1.7), 0.42)); chips(t, v3(1.7, 0, -1.2), 1.4, 80, 740); chopping(t, v3(-0.7, 0, 1.0)); }
 
 /** Rindendach mit Schlafplatz und Beilen, davor das Feuer. */
 function buildShelter(t: UrzeitBuilder) {
@@ -202,7 +204,8 @@ export function holzfaellerplatzModel(kit: BauKit, far = false): THREE.Group {
     forestFloor(x, z, c, 0.8 * (1 - worn));
     c.lerp(new THREE.Color(0xe6c48e), 0.4 * near(x, z, v3(-0.7, 0, 1.0), 1.3)).lerp(new THREE.Color(0xb9aa98), 0.6 * Math.exp(-Math.pow((Math.hypot(x - FIRE.x, z - FIRE.z) - 0.5) / 0.35, 2)));
   });
-  for (const f of [buildForest, buildOak, buildFelled, buildStack, buildHoist, buildSplitting, buildShelter, buildWay]) f(t);
+  t.b.within(frame(OAK), () => oak(t)); felled(t, v3(-7.3, 0.52, 3.0), v3(-2.3, 0.52, 5.0));
+  for (const f of [buildForest, buildStack, buildHoist, buildSplitting, buildShelter, buildWay]) f(t);
   t.log(FLAG.clone().setY(-0.05), FLAG.clone().setY(4.0), 0.12, 0.08, { mat: m.wood, tint: peeled(1600), seed: 1600, seg: 14, rings: 11, knots: 2, ground: true, point: 0.35 });
   t.coil(FLAG.clone().setY(3.4), v3(0, 1, 0), 0.09, 6, 0.018, 1605);
   for (let i = 0; i < (far ? 3 : 9); i++) t.pebble(pol(i * (far ? 2.1 : 0.7), 0.25, 0.06).add(FLAG), 0.16, 0.12, 0.13, 1610 + i);
@@ -221,7 +224,7 @@ export function holzfaellerplatzModel(kit: BauKit, far = false): THREE.Group {
   };
   part('banner', FLAG.clone().add(v3(0, 3.42, 0.17)), 0, (q) => banner(q, 0.95, 1.4, { ground: 0xf0dcb4, motif: 'axe', ink: OCHRE, trim: EARTH }, 1650));
   part('last', HOIST.clone().setY(HOIST_H), 0, buildHanging);
-  part('specht', PECK.at.clone().add(OAK).add(pol(PECK.a, 0.6, 0)).add(v3(0.06, 0, 0)), PECK.a, buildWoodpecker);
+  part('specht', PECK.at.clone().add(OAK).add(pol(PECK.a, 0.6, 0)).add(v3(0.06, 0, 0)), PECK.a, woodpecker);
   if (!far) torchFlames(g, m, TORCHES);
   return g;
 }

@@ -88,12 +88,14 @@ export const bedOf = (n: number) => (n === 2 ? 0.37 : 0.46);
 export function dray(k: Kits, n: number, seed: number) {
   if (n === 2) { sled(k.t, frame(v3(0, 0, -0.05))); return; }
   flatCart(k.M, seed);
-  for (const p of CART_WHEELS) k.b.within(frame(p), () => {
-    if (k.far) { k.b.within(frame(v3(0, 0, 0), 0, 0, Math.PI / 2), () => k.b.lathe(k.x.m.wood, [[0.001, -0.04], [0.24, -0.04], [0.24, 0.04], [0.001, 0.04]], 9, () => new THREE.Color(B.WOOD))); return; }
-    if (n > 3) { cartWheel(k.M, seed); return; }
-    // Scheibenräder der Bronzezeit
-    k.b.within(frame(v3(0, 0, 0), 0, 0, Math.PI / 2), () => k.b.lathe(k.x.m.wood, [[0.001, -0.045], [0.24, -0.04], [0.24, 0.04], [0.09, 0.05], [0.08, 0.09], [0.001, 0.09]], 20, (_a, i) => new THREE.Color(i < 3 ? B.WOOD : i < 4 ? B.RED : B.BRONZE)));
-  });
+  for (const p of CART_WHEELS) k.b.within(frame(p), () => drayWheel(k, n, seed));
+}
+/** Rad des Plattenwagens, Achse X, Ursprung = Nabe. */
+export function drayWheel(k: Kits, n: number, seed: number) {
+  if (k.far) { k.b.within(frame(v3(0, 0, 0), 0, 0, Math.PI / 2), () => k.b.lathe(k.x.m.wood, [[0.001, -0.04], [0.24, -0.04], [0.24, 0.04], [0.001, 0.04]], 9, () => new THREE.Color(B.WOOD))); return; }
+  if (n > 3) { cartWheel(k.M, seed); return; }
+  // Scheibenräder der Bronzezeit
+  k.b.within(frame(v3(0, 0, 0), 0, 0, Math.PI / 2), () => k.b.lathe(k.x.m.wood, [[0.001, -0.045], [0.24, -0.04], [0.24, 0.04], [0.09, 0.05], [0.08, 0.09], [0.001, 0.09]], 20, (_a, i) => new THREE.Color(i < 3 ? B.WOOD : i < 4 ? B.RED : B.BRONZE)));
 }
 /** Aufgerolltes Seil, von weitem ein flacher Ring. */
 export const coil = (k: Kits, at: V, seed: number, r = 0.22) => ropeCoil(k.t, at, r, 4, seed);
