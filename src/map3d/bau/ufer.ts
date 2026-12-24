@@ -55,7 +55,7 @@ export function bankOf(S: Shore, shift = 0) {
 
 /** Anteil der Flussseite in Richtung `a` und Reichweite der Böschung dort. */
 const riverSide = (S: Shore, a: number) => smoothstep(Math.sin(a) * S.toRiver.x + Math.cos(a) * S.toRiver.z, 0.68, 0.86);
-const reachOf = (S: Shore, R: number, a: number) => { const w = Math.sin(a) * S.toRiver.x + Math.cos(a) * S.toRiver.z; return lerp(R, Math.min(7.6, S.dist(0, 0) - 3.6) / Math.max(0.7, w), riverSide(S, a)); };
+export const reachOf = (S: Shore, R: number, a: number) => { const w = Math.sin(a) * S.toRiver.x + Math.cos(a) * S.toRiver.z; return lerp(R, Math.min(7.6, S.dist(0, 0) - 3.6) / Math.max(0.7, w), riverSide(S, a)); };
 
 /** Wie tief ein Halm an der Stelle `p` unter die Böschung reichen muss: 0 auf dem Platz; daneben fällt das Gelände der Karte ab, dort stünde Schilf sonst in der Luft. */
 export function rootDepth(S: Shore, R: number, p: V, flat = 0.74, shift = 0): number {

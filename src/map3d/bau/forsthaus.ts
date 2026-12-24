@@ -30,7 +30,7 @@ const path = (x: number, z: number) => Math.abs(x - 0.25 - 0.35 * Math.sin(z * 0
 // ── Setzlinge ───────────────────────────────────────
 
 /** Setzling von 0,1 bis 0,8 m: `kind` 0 = Tanne, 1 = Eiche, 2 = Hasel. */
-function sapling(t: UrzeitBuilder, at: V, h: number, kind: 0 | 1 | 2, seed: number) {
+export function sapling(t: UrzeitBuilder, at: V, h: number, kind: 0 | 1 | 2, seed: number) {
   const { b, m, hi } = t, tones = kind === 0 ? FIR : kind === 1 ? LEAF : HAZEL_LEAF;
   if (!hi) {
     if (kind === 0) b.lathe(m.plant, [[h * 0.34, h * 0.1], [0.001, h]], 12, () => shade(tones[seed % 4], seed, 0.1));
@@ -71,7 +71,7 @@ function seedBed(t: UrzeitBuilder, x: Ctx, at: V, ry: number, w: number, d: numb
   });
 }
 /** Setzling an lokaler Stelle (die Fernfassung baut um den Ursprung). */
-const put = (t: UrzeitBuilder, p: V, h: number, kind: 0 | 1 | 2, s: number) => { if (t.hi || kind) sapling(t, p, h, kind, s); else t.b.within(frame(p), () => sapling(t, v3(0, 0, 0), h, kind, s)); };
+export const put = (t: UrzeitBuilder, p: V, h: number, kind: 0 | 1 | 2, s: number) => { if (t.hi || kind) sapling(t, p, h, kind, s); else t.b.within(frame(p), () => sapling(t, v3(0, 0, 0), h, kind, s)); };
 
 function buildNursery(t: UrzeitBuilder, x: Ctx) {
   const { b, m, hi } = t;
@@ -106,7 +106,7 @@ function buildNursery(t: UrzeitBuilder, x: Ctx) {
 }
 
 /** Junger Laubbaum mit dünnem Stamm. */
-function youngTree(t: UrzeitBuilder, at: V, h: number, seed: number, tones: number[]) {
+export function youngTree(t: UrzeitBuilder, at: V, h: number, seed: number, tones: number[]) {
   t.b.within(frame(at, seed), () => {
     t.log(v3(0, -0.05, 0), v3(0.02, h * 0.8, 0), 0.02 + h * 0.012, 0.014, { tint: bark(seed), seed, seg: 7, rings: 4, bend: 0.03 });
     const r = h * 0.21, lobes = [{ p: v3(0, h * 0.8, 0), r }, ...[0, 1, 2].map((i) => ({ p: pol(i * 2.1, h * 0.13, h * (0.56 + i * 0.05)), r: r * 0.88 }))];

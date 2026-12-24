@@ -33,7 +33,7 @@ const onBank = (p: V, up = 0) => p.setY(bank(p.x, p.z) + up);
 const D = { y: 0.62, x0: -3.15, x1: 0.05, z0: -1.25, z1: 2.35 }, H = { x0: -2.8, x1: -0.55, z0: -0.85, z1: 1.45, wall: 1.62, top: 2.85 }, CX = (H.x0 + H.x1) / 2;
 const JETTY = { x: 0.95, w: 0.55, z0: -1.75, z1: 3.75 }, BOAT = inRiver(2.25, WATER_Y, 2.35);
 const NET = { a: v3(-3.75, 0, 0.75), b: v3(-2.0, 0, 3.35), h: 1.95 }, FIRE = v3(0.35, 0, 1.95), FIRE_R = 0.36;
-const TROUT: [number, number, number] = [0x7f8f7c, 0xf4e3c4, 0xe08a5c], PERCH: [number, number, number] = [0x8a8a58, 0xf2dfae, 0xd9763c], SILVER: [number, number, number] = [0x8fa3a6, 0xf6f0e0, 0xbfc7c0], KINDS = [TROUT, SILVER, PERCH];
+export const TROUT: [number, number, number] = [0x7f8f7c, 0xf4e3c4, 0xe08a5c], PERCH: [number, number, number] = [0x8a8a58, 0xf2dfae, 0xd9763c], SILVER: [number, number, number] = [0x8fa3a6, 0xf6f0e0, 0xbfc7c0], KINDS = [TROUT, SILVER, PERCH];
 
 function buildGround(t: UrzeitBuilder) {
   const { b, m, hi } = t;
@@ -101,7 +101,7 @@ function buildHouse(t: UrzeitBuilder, x: Ctx) {
 }
 
 /** Korb voller Fische, Schwänze und Köpfe schauen heraus. */
-function catchBasket(t: UrzeitBuilder, at: V, r: number, h: number, seed: number) {
+export function catchBasket(t: UrzeitBuilder, at: V, r: number, h: number, seed: number) {
   t.b.within(frame(at), () => { basket(t, r, h, seed, false, 0xa9b0a4); for (let i = 0; i < (t.hi ? 9 : 2); i++) t.b.within(frame(pol(i * 2.4, r * 0.55 * Math.sqrt((i + 0.3) / 9), h * 0.92 + (i % 3) * 0.02), i * 1.9, 0.5 + hash01(seed + i) * 0.7, 0.2), () => fish(t, 0.34 + hash01(seed + i + 4) * 0.08, seed + i, KINDS[i % 3])); });
 }
 

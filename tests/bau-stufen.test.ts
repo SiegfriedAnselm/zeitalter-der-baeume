@@ -28,6 +28,14 @@ import { holzfaellerplatzModel } from '../src/map3d/bau/holzfaellerplatz';
 import { STEINSAMMLER_STUFEN } from '../src/map3d/bau/steinsammler-stufen';
 import { steinsammlerModel } from '../src/map3d/bau/steinsammler';
 import { SCHILFSAMMLER_STUFEN } from '../src/map3d/bau/schilfsammler-stufen';
+import { forsthausModel } from '../src/map3d/bau/forsthaus';
+import { FORSTHAUS_STUFEN } from '../src/map3d/bau/forsthaus-stufen';
+import { feldModel } from '../src/map3d/bau/feld';
+import { FELD_STUFEN } from '../src/map3d/bau/feld-stufen';
+import { pferchModel } from '../src/map3d/bau/pferch';
+import { PFERCH_STUFEN } from '../src/map3d/bau/pferch-stufen';
+import { fischerModel } from '../src/map3d/bau/fischer';
+import { FISCHER_STUFEN } from '../src/map3d/bau/fischer-stufen';
 import { brunnenModel } from '../src/map3d/bau/brunnen';
 import { BRUNNEN_STUFEN } from '../src/map3d/bau/brunnen-stufen';
 import { heilerhuetteModel } from '../src/map3d/bau/heilerhuette';
@@ -81,6 +89,11 @@ const LINES: Record<string, { first: (kit: BauKit, far?: boolean) => THREE.Group
   k_hospital: { first: heilerhuetteModel, later: HEILER_STUFEN, far: 9800 },
   s_warehouse: { first: lagerhausModel, later: LAGERHAUS_STUFEN, far: 9000 },
   s_well: { first: brunnenModel, later: BRUNNEN_STUFEN, far: 6000 },
+  // A2.2 wächst ebenfalls in der Fläche: Baumreihen, Getreide, Heu und Schilf brauchen die Dreiecke.
+  r_forest: { first: forsthausModel, later: FORSTHAUS_STUFEN, far: 18000, near: 160000 },
+  r_field: { first: feldModel, later: FELD_STUFEN, far: 18000, near: 200000 },
+  r_pen: { first: pferchModel, later: PFERCH_STUFEN, far: 16000, near: 150000 },
+  r_fish: { first: fischerModel, later: FISCHER_STUFEN, far: 11500, near: 180000 },
 };
 const kit = () => ({ mats: { iron: new THREE.MeshStandardMaterial(), glassWarm: new THREE.MeshStandardMaterial() } }) as unknown as BauKit;
 const triangles = (g: THREE.Object3D) => { let n = 0; g.traverse((o) => { const m = o as THREE.Mesh; if (m.isMesh) n += m.geometry.getAttribute('position').count / 3; }); return n; };

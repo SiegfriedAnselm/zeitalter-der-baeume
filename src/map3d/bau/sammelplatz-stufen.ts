@@ -60,7 +60,7 @@ function heap(k: Kits, at: V, r: number, h: number, tones: number[], fruit: numb
 }
 const SORTS: Array<[number[], number]> = [[APPLE, 0.085], [RED, 0.055], [BLUE, 0.055], [NUT, 0.06], [BLACK, 0.055], [CAP, 0.07], [HONEY, 0.075]];
 /** Kante eines Beets je Stufe: Feldsteine, Steinplatten, Marmor, Bruchstein, Buchshecke. */
-function edge(k: Kits, n: number, w: number, d: number, seed: number) {
+export function edge(k: Kits, n: number, w: number, d: number, seed: number) {
   const { b, t, x, far } = k, { mat, c } = stoneOf(k, n), sides: Array<[number, number, number, number]> = [[-w / 2, d / 2, w / 2, d / 2], [w / 2, d / 2, w / 2, -d / 2], [w / 2, -d / 2, -w / 2, -d / 2], [-w / 2, -d / 2, -w / 2, d / 2]];
   for (const [i, [x0, z0, x1, z1]] of sides.entries()) {
     const L = Math.hypot(x1 - x0, z1 - z0), e = far ? 1 : Math.max(2, Math.round(L / (n === 2 ? 0.26 : 0.62))), h = [0, 0, 0, 0.22, 0.26, 0.3, 0.16][n];
