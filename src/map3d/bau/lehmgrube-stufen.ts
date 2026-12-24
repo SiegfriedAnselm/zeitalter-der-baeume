@@ -86,7 +86,7 @@ const reach = (T: number) => CRANE_REACH * q(T).S;
 const foot = (T: number): V => { let best = v3(0, 0, 0), e = 1e9; for (let a = 0.35; a < 1.5; a += 0.01) { const p = at(T, a, q(T).hole + 0.85), d = Math.abs(p.distanceTo(basin(T)) - reach(T) - 0.35); if (d < e) { e = d; best = p; } } return best; };
 const pick = (T: number): V => { const f = foot(T), m = mid(T); return f.clone().addScaledVector(m.sub(f).normalize(), reach(T)); };
 /** Unterkante des Korbs am Absatz und über dem Becken; Haken bis Unterkante. */
-const BH = 1.2, HIGH = TOP + 0.6, PIVOT = 0.44, LEVEL = [0, 0, HIGH - 2 * 1.98 * Math.sin(0.38) * 1.95, -1.6, -1.9, -2.2];
+const BH = 1.2, HIGH = TOP + 0.6, PIVOT = 0.44, LEVEL = [0, 0, HIGH - 2 * 1.98 * Math.sin(0.38) * 1.95, -1.4, -1.6, -1.85];
 const crane = (T: number): CraneMove => {
   const f = foot(T), p = pick(T).sub(f), d = basin(T).sub(f), a0 = Math.atan2(p.x, p.z); let a1 = Math.atan2(d.x, d.z); while (a1 - a0 > Math.PI) a1 -= TAU; while (a0 - a1 > Math.PI) a1 += TAU;
   return { low: (LEVEL[T] + BH) / q(T).S, high: (HIGH - LEVEL[T]) / q(T).S, load: bail(T), lift: (t) => track(cycle(t, CYCLE), [[10, 0], [15, 1], [32, 1], [36.5, 0]]), turn: (t) => lerp(a0, a1, track(cycle(t, CYCLE), [[14.5, 0], [20, 1], [26.5, 1], [32, 0]])) };
@@ -154,15 +154,16 @@ function pit(k: Kits, T: number) {
   for (let j = 0; j < ns - 1; j++) { const e = 2.05 + j * 0.16, r = L[j][0] + wave(T, e, j); ladder(t, x, at(T, e, r - 0.6, L[j][1]), at(T, e, r + 0.1, L[j][2] + 0.4), v3(Math.cos(e), 0, -Math.sin(e)), 7240 + j * 9); }
 }
 /** Rutsche: vom Absatz über dem Korb bis über seinen Rand. */
-const chuteOf = (T: number): [V, V] => { const p = pick(T), m = mid(T), a0 = Math.atan2(p.x - m.x, p.z - m.z), y1 = LEVEL[T] + KH + 0.2; let a = a0 + 0.5, r = 0; for (r = p.distanceTo(m); r < q(T).hole - 0.6 && pitY(T, a, r) < y1 + 0.32; r += 0.05); a = a0 + 0.5; const s = at(T, a, r + 0.15); s.setY(Math.max(pitY(T, a, r + 0.15) + 0.12, y1 + 0.5)); const d = p.clone().sub(s).setY(0).normalize(); return [s, p.clone().addScaledVector(d, -KR * 0.55).setY(y1)]; };
+const chuteOf = (T: number): [V, V] => { const p = pick(T), m = mid(T), a0 = Math.atan2(p.x - m.x, p.z - m.z), y1 = LEVEL[T] + KH + 0.32; let a = a0 + 0.5, r = 0; for (r = p.distanceTo(m); r < q(T).hole - 0.6 && pitY(T, a, r) < y1 + 0.32; r += 0.05); a = a0 + 0.5; const s = at(T, a, r + 0.15); s.setY(Math.max(pitY(T, a, r + 0.15) + 0.12, y1 + 0.5)); const d = p.clone().sub(s).setY(0).normalize(); return [s, p.clone().addScaledVector(d, -KR * 1.3).setY(y1)]; };
 
 // ── Oben ────────────────────────────────────────────
 
 const SHED: House[] = [{ w: 3.4, d: 1.75, H: 2.2, bays: 3, seed: 7300 }, { w: 3.7, d: 1.75, H: 2.7, rise: 0.4, bays: 3, seed: 7320 }, { w: 4.2, d: 1.8, H: 2.75, rise: 1.3, bays: 3, seed: 7340 }, { w: 4.7, d: 1.85, H: 2.9, bays: 4, seed: 7360 }];
-const SA = 1.5, shedAt = (T: number) => pol(SA, q(T).R - [1.5, 1.5, 1.55, 1.6][T - 2], 0);
+/** Beim Mittelalter weiter hinten: Dort schwenkt das Tretrad des Krans vorbei. */
+const shedA = (T: number) => [1.5, 1.6, 1.88, 1.66][T - 2], shedAt = (T: number) => pol(shedA(T), q(T).R - [1.5, 1.5, 1.55, 1.6][T - 2], 0);
 function shed(k: Kits, T: number) {
   const n = style(T), o = SHED[T - 2], { b, x, t, far } = k, y = FLOOR[n], W = o.w - 0.9, z = -o.d / 2 + 0.55;
-  b.within(frame(shedAt(T), SA), () => {
+  b.within(frame(shedAt(T), shedA(T)), () => {
     house(k, n, { ...o, porch: o.d - 0.16, blind: true, doors: [] });
     // Regal voller Ziegel, darüber Krüge
     for (const h of [0.5, 1.05, 1.6]) { b.slab(x.m.wood, -W / 2, W / 2, y + h, y + h + 0.05, z - 0.24, z + 0.24, shade(0xb98d5e, h * 9), { bev: 0.01, under: true }); if (h < 1.2) { const m = Math.floor(W / (far ? 0.6 : 0.2)); for (let i = 0; i < m; i++) for (let j = 0; j < 2; j++) if (hash01(i * 3 + h * 7 + j) > 0.12) brick(t, frame(v3((i - (m - 1) / 2) * (W / m) * 0.96, y + h + 0.105 + j * 0.105, z), Math.PI / 2), 0.34, 0.1, far ? 0.5 : 0.155, h < 1 ? RAW_BRICK : FIRED, 7380 + i * 5 + j + h * 90); } }
@@ -180,7 +181,7 @@ function basinStone(k: Kits, T: number) {
     // Auslauf: Rinne aus der Wand bis über die Form
     b.block(mat, -RO - 0.02, OUT - 0.08, 0, 0.24, 0.42, 0.62, c(50), 'y', 0.08);
   });
-  const [p0, p1] = spout(T); chute(k.M, p0, p1, 0.36, 7440, 0.18); b.block(x.m.wood, (p0.x + p1.x) / 2 + 0.18, (OUT - 0.1) / 2, laneZ(T), 0.12, OUT - 0.16, 0.3, shade(0x9a6f48, 4), 'y', 0.1);
+  const [p0, p1] = spout(T); chute(k.M, p0, p1, 0.36, 7440, 0.18); b.block(x.m.wood, (p0.x + p1.x) / 2 + 0.32, (OUT - 0.1) / 2, laneZ(T), 0.12, OUT - 0.16, 0.3, shade(0x9a6f48, 4), 'y', 0.1);
 }
 const spout = (T: number): [V, V] => { const B0 = basin(T); return [v3(B0.x - BR - 0.18, OUT - 0.06, laneZ(T)), v3(homeX(T) + STOP + 0.42, OUT - 0.2, laneZ(T))]; };
 /** Der große Krug, das Meisterstück: Er wächst mit jeder Stufe. */
@@ -200,19 +201,19 @@ const PIERS = (T: number) => [-0.22, 0.12].map((a) => pol(a, q(T).R - 0.65, 0)),
 function above(k: Kits, T: number) {
   const { b, t, x, far } = k, n = style(T), { R, hole, S } = q(T), z = laneZ(T), X = homeX(T), F = foot(T), s = cart(T);
   shuttleHouse(k, s); shed(k, T); basinStone(k, T); jar(k, T);
-  way(k, n, X + s.o.d / 2 + 1.6, X + STOP + CART.L / 2 + 0.1, z - 0.95, z + 0.95, 7500); roundPlaza(k, n, basin(T), BR + 0.3, BR + 0.95, 7510);
+  b.within(frame(v3(0, 0.014, 0)), () => way(k, n, X + s.o.d / 2 + 1.6, X + STOP + CART.L / 2 + 0.1, z - 0.95, z + 0.95, 7500)); roundPlaza(k, n, basin(T), BR + 0.3, BR + 0.95, 7510);
   b.within(frame(F).multiply(new THREE.Matrix4().makeScale(S, S, S)), () => craneFoot(k, n));
-  b.within(frame(mid(T)), () => { const a = Math.atan2(F.x - mid(T).x, F.z - mid(T).z); ringWall(k, n, hole + 0.12, -0.98, a - 0.2, 3 + T, 7520, 0.42); ringWall(k, n, hole + 0.12, a + 0.2, 1.75, 2, 7540, 0.42); });
+  b.within(frame(mid(T)), () => { const a = Math.atan2(F.x - mid(T).x, F.z - mid(T).z); ringWall(k, n, hole + 0.12, -0.98, a - 0.2, 3 + T, 7520, 0.42); ringWall(k, n, hole + 0.12, a + (T === 4 ? 0.62 : 0.4), 1.85, T === 4 ? 1 : 2, 7540, 0.42); });
   for (const [i, p] of PIERS(T).entries()) pier(k, n, p, 1.7 + T * 0.2, 0.42 + T * 0.03, 7560 + i);
   for (const [i, p] of LAMPS(T).entries()) light(k, n, p, 7570 + i);
   // Ziegel: gebrannte Stapel wachsen, rohe liegen in der Sonne
   const rows = [5, 7, 9, 11][T - 2], g = (a: number, r: number) => pol(a, R - r, 0);
-  brickStack(t, g(0.36, 1.0), 0.36, 2 + (T > 3 ? 1 : 0), 2, rows, FIRED, 7600); brickStack(t, g(1.02, 1.0), 1.02, 2, 2, rows - 1, FIRED, 7640); if (T > 3) brickStack(t, g(-1.18, 1.1), -1.18, 3, 2, rows - 2, FIRED, 7680);
+  brickStack(t, g(0.36, 1.05), 0.36, T > 3 ? 4 : 3, 2, rows, FIRED, 7600); brickStack(t, g(1.05, 0.95), 1.05, 3, 2, rows - 1, FIRED, 7640); if (T > 3) brickStack(t, g(-1.18, 1.1), -1.18, 3, 2, rows - 2, FIRED, 7680);
   brickField(t, g(-1.42, 1.6), -1.42, 4, 4 + T, RAW_BRICK, 7720);
   way(k, n, -0.95 + PIERS(T)[0].x * 0.5 + PIERS(T)[1].x * 0.5, 0.95 + PIERS(T)[0].x * 0.5 + PIERS(T)[1].x * 0.5, z + 1.0, R - 0.55, 7740);
   // Grün auf dem Wall
   const e = 1 + (T - 2) * 0.12, up = (a: number, r: number) => at(T, a, hole + r, bank(T, a, hole + r) - 0.1);
-  fir(t, up(Math.PI - 0.42, 0.7), 3.4 * e, 1.1, 7800); fir(t, up(Math.PI + 0.58, 0.8), 2.8 * e, 0.95, 7850); if (T > 3) fir(t, up(Math.PI + 0.1, 0.75), 3.0 * e, 1.0, 7880);
+  fir(t, up(Math.PI - 0.42, 0.35), 3.4 * e, 1.1, 7800); fir(t, up(Math.PI + 0.58, 0.4), 2.8 * e, 0.95, 7850); if (T > 3) fir(t, up(Math.PI + 0.1, 0.25), 3.0 * e, 0.9, 7880);
   for (const [i, [a, r, w, h]] of ([[2.3, 0.7, 0.7, 0.85], [-2.25, 0.7, 0.65, 0.8], [3.0, 0.6, 0.6, 0.7], [-2.85, 0.6, 0.5, 0.6]] as const).entries()) bush(t, up(a, r), w, h, 7900 + i * 40, { leaves: far ? 0 : 280, fruit: i === 1 ? [0xd0303a] : undefined, fruits: 10 });
   for (let i = 0; i < 130; i += far ? 6 : 1) { const d = 8100 + i * 3, a = 1.9 + hash01(d) * (TAU - 3.8), r = hole + 0.1 + hash01(d + 1) * 1.9, p = at(T, a, r, bank(T, a, r) - 0.03), f = hash01(d + 2); if (bank(T, a, r) > 0.05 && Math.hypot(p.x, p.z) < R - 0.25) b.within(frame(v3(0, p.y, 0)), () => tuft(b, t.m.parts, p.x, p.z, 0.18 + hash01(d) * 0.16, i * 7, f > 0.9 ? 0xf2c33c : f > 0.8 ? 0xfaf4e4 : undefined)); }
   if (!far) for (let i = 0; i < 3; i++) pot(x, (['jar', 'amphora', 'jug'] as const)[i], (['band', 'plain', 'raw'] as Ware[])[i], g(0.66 + i * 0.045 - 0.02, 0.62 + (i % 2) * 0.5), 0.6 - i * 0.08, 7780 + i, { handles: 2 });

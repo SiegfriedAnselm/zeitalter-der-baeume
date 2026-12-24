@@ -74,11 +74,11 @@ const HA = -1.25, RY = HA + Math.PI, HOME = pol(HA, 9.4, 0), DIR = pol(RY, 1, 0)
 const lane = (x: number, z: number): [number, number] => { const p = v3(x, 0, z).sub(HOME); return [p.dot(DIR), p.dot(SIDE)]; };
 const track1 = (T: number): Incline => {
   const n = style(T), { D, slope } = q(T);
-  return incline({ n, at: HOME, ry: RY, T: CYCLE, o: { w: 2.7, d: 3.0, H: [3.3, 3.75, 3.4, 3.25][T - 2], bays: 1, up: [0, 0, 0.9, 1.3][T - 2] || undefined, seed: 6000 + T * 40 }, gate: [[0, 2, 5.6, 7.8], [31.6, 34, 38.2, 40.4]] }, D, slope, 1.3, [2.2, 13.5, 24.4, 37.6]);
+  return incline({ n, at: HOME, ry: RY, T: CYCLE, o: { w: 2.7, d: 3.0, H: [3.3, 3.75, 3.4, 3.25][T - 2], bays: 1, up: [0, 0, 0.9, 1.3][T - 2] || undefined, seed: 6000 + T * 40 }, gate: [[0, 2, 5.6, 7.8], [31.6, 34, 38.2, 40.4]] }, D, slope, [1.15, 1.2, 1.0, 1.0][T - 2], [2.2, 13.5, 24.4, 37.6]);
 };
 const stopAt = (T: number) => { const { s } = track1(T); return v3(0, 0, s.stops[1][1]).applyMatrix4(frame(s.at, s.ry)); };
 /** Der Block liegt vor der Wand auf einer Rollenbank in Höhe der Ladefläche. */
-const PA = 2.02, SILL = CART.bed + 0.02;
+const PA = 1.74, SILL = CART.bed + 0.02;
 const rockFace = (T: number) => at(PA, q(T).floor + bay(T, PA, 0));
 const pick0 = (T: number) => { const [, , L] = q(T).block; return at(PA, 0).lerp(rockFace(T), 1).addScaledVector(pol(PA, 1, 0), -L / 2 - 0.32); };
 /** Fuß des Krans: gleich weit von Block und Wagen, auf der Seite zum Betrachter. */
@@ -226,10 +226,10 @@ function pit(k: Kits, T: number) {
   const { b, t, x, far } = k, n = style(T), { D, floor, low } = q(T), F = -D, Fk = foot(T), gap = (p: V, r: number) => { const [z, s] = lane(p.x, p.z); return !(z > 0 && z < track1(T).s.stops[1][1] + 1.6 && Math.abs(s) < 1.15 + r); };
   inclineStone(k, track1(T), 6400, track1(T).s.stops[1][1] + CART.L / 2 + 0.25);
   b.within(frame(Fk.clone().setY(F), 0).multiply(new THREE.Matrix4().makeScale(q(T).crane, q(T).crane, q(T).crane)), () => craneFoot(k, n));
-  b.within(frame(at(-0.42, floor * 0.66, F), 0.18), () => column(k, T));
+  b.within(frame(at(T === 4 ? -0.74 : -0.42, floor * 0.66, F), T === 4 ? -0.1 : 0.18), () => column(k, T));
   // Gespaltener Block mit einer Reihe Keile, hinter der Bahn
-  b.within(frame(at(-2.62, floor * 0.6, F), 0.4), () => wedgeRow(k.t, 1.25 + T * 0.08, 1.0 + T * 0.12, 1.3 + T * 0.1, 63100));
-  rubble(t, at(2.75, floor * 0.76, F), 0.8, 0.6, far ? 24 : 34, 63300); rubble(t, at(0.9, floor * 0.84, F), 0.65, 0.45, 20, 63350);
+  b.within(frame(at(-2.55, floor * 0.68, F), 0.3), () => wedgeRow(k.t, 1.25 + T * 0.08, 1.0 + T * 0.12, 1.3 + T * 0.1, 63100));
+  rubble(t, at(2.7, floor * 0.82, F), 0.75, 0.6, far ? 24 : 34, 63300); rubble(t, at(0.9, floor * 0.84, F), 0.65, 0.45, 20, 63350);
   chips(t, 130, (i) => { const p = at(hash01(i + 635) * TAU, Math.sqrt(hash01(i + 835)) * (floor - 0.4), F); return gap(p, 0) ? p : null; }, 63500, 0.06);
   // Leitern von Stufe zu Stufe, vorn rechts
   const L = benches(T); for (let j = 0; j < low; j++) { const a = 0.42 + j * 0.2, r0 = (j ? L[j].r : floor) - 0.72 + bay(T, a, j), r1 = L[j].r + bay(T, a, j) - 0.06; ladder(t, x, at(a, r0 + (j ? 0.18 : 0), L[j].y), at(a, r1, L[j].y + L[j].h + 0.45), v3(Math.cos(a), 0, -Math.sin(a)), 63600 + j * 20); }
