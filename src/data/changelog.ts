@@ -12,6 +12,16 @@ export interface ChangelogEntry {
 
 export const changelog: ChangelogEntry[] = [
   {
+    version: '0.14.69',
+    date: '24.12.2026',
+    title: 'Größere Lager',
+    points: [
+      'Holzlager, Steinlager und Schilflager sehen auf der Karte nach jedem Ausbau anders aus: Stufe II bis VI, und mit jeder Stufe wächst auch der sichtbare Vorrat.',
+      'Du siehst, wie voll ein Lager ist. Am Holzlager hebt ein Kran Bündel in den Speicher, im Steinlager schwenkt er Steine vom Wagen, und vor dem Schilflager wächst eine Matte am Webrahmen.',
+      'Du siehst das ab der Jungsteinzeit, wenn in den Einstellungen „Gebäude auf der Karte“ auf „Neu (Probe)“ steht. Dein Spielstand bleibt erhalten.',
+    ],
+  },
+  {
     version: '0.14.68',
     date: '24.12.2026',
     title: 'Mächtigere Krieger',

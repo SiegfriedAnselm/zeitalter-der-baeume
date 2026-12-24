@@ -28,7 +28,7 @@ export interface Loom {
   pass: number; wind: number;
   /** Radius der Tuchrolle; Abstand des Litzenstabs vom Tuchbaum. */
   roll: number; heddle: number;
-  pattern: 'wool' | 'linen'; threads: number; yarn: number;
+  pattern: 'wool' | 'linen' | 'reed'; threads: number; yarn: number;
 }
 const ROWS = 40;
 export interface LoomState { /** Unterkante des Tuchs. */ fell: number; woven: number; shuttle: number; dir: number; /** Fach: −1…1. */ shed: number; turn: number; /** Anschlag nach jedem Schuss. */ beat: number }
@@ -61,6 +61,13 @@ const PATTERN = {
     else if ((r > 5.5 && r < 6.5) || (r > 12.5 && r < 13.5)) c = raw;
     else if (r > 7.5 && r < 11.5) c = abs(mod(col, 6.0) - 3.0) < (r - 7.5) * 0.7 ? blue : c;
     if (edge > 1.5 && edge < 3.5) c = blue;`,
+  // Schilfmatte: strohgelb im Körper, mit rotem Band und grünen Winkeln
+  reed: `
+    vec3 pale = vec3(0.86, 0.66, 0.30), warm = vec3(0.70, 0.46, 0.15), red = vec3(0.55, 0.13, 0.05), green = vec3(0.30, 0.36, 0.10);
+    vec3 c = mod(col + r, 4.0) < 2.0 ? pale : warm;
+    if (r > 5.5 && r < 8.5) c = red;
+    else if (r > 18.5 && r < 27.5 && mod(r + abs(mod(col, 10.0) - 5.0), 5.0) < 2.0) c = green;
+    if (edge < 1.5) c = red;`,
 };
 
 /** Bewegte Teile des Webstuhls: wachsendes Tuch samt Rolle, Kettfäden im Fach, Schiffchen mit Garn. `g` = Gruppe an der Stelle des Tuchbaums. */
@@ -104,7 +111,7 @@ export function loomWork(g: THREE.Object3D, anims: Anim[], o: Loom) {
   warp.frustumCulled = false; live(warp); g.add(warp);
 
   // Schiffchen: Holz mit Garnspule
-  const boat = new THREE.Group(), wood = new THREE.MeshStandardMaterial({ color: 0xd9a566, roughness: 0.7 }), wool = new THREE.MeshStandardMaterial({ color: o.pattern === 'wool' ? WOOL.madder : LINEN.white, roughness: 0.95 });
+  const boat = new THREE.Group(), wood = new THREE.MeshStandardMaterial({ color: 0xd9a566, roughness: 0.7 }), wool = new THREE.MeshStandardMaterial({ color: o.pattern === 'wool' ? WOOL.madder : o.pattern === 'reed' ? 0xe4c578 : LINEN.white, roughness: 0.95 });
   const hull = new THREE.Mesh(new THREE.SphereGeometry(1, 12, 8), wood), bobbin = new THREE.Mesh(new THREE.SphereGeometry(1, 10, 6), wool);
   hull.scale.set(0.2, 0.04, 0.035); bobbin.scale.set(0.095, 0.042, 0.042); bobbin.position.z = 0.014;
   for (const q of [hull, bobbin]) { q.castShadow = true; live(q); boat.add(q); }

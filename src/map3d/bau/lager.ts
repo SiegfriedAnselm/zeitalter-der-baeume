@@ -186,9 +186,9 @@ export function hideRoof(t: UrzeitBuilder, roof: RoofSurface & { nrm: V }, len: 
   }
 }
 
-/** Trockenmauer aus einzelnen Feldsteinen entlang `path(0…1)`; `side(k)` = Querrichtung, `h(k)` = Höhe. */
-export function dryWall(t: UrzeitBuilder, path: (k: number) => V, side: (k: number) => V, len: number, h: (k: number) => number, thick: number, seed: number) {
-  const { b, m, hi } = t, course = hi ? 0.185 : 0.3, step = hi ? 0.31 : 0.56, TONES = [0xdcc6a4, 0xcab698, 0xe8d0a6, 0xbdb0a0, 0xd8b890];
+/** Trockenmauer aus einzelnen Feldsteinen entlang `path(0…1)`; `side(k)` = Querrichtung, `h(k)` = Höhe, `size` = Maßstab der Steine. */
+export function dryWall(t: UrzeitBuilder, path: (k: number) => V, side: (k: number) => V, len: number, h: (k: number) => number, thick: number, seed: number, size = 1) {
+  const { b, m, hi } = t, course = (hi ? 0.185 : 0.3) * size, step = (hi ? 0.31 : 0.56) * size, TONES = [0xdcc6a4, 0xcab698, 0xe8d0a6, 0xbdb0a0, 0xd8b890];
   // dunkler Kern, damit man nicht durch die Fugen sieht
   for (const s of [-1, 1]) b.grid(m.stone, range(0, 1, Math.ceil(len / 0.5)), [0, 0.86], (k, y) => ({ p: path(k).addScaledVector(side(k), s * thick * 0.27).setY(y * h(k)), uv: [k * len, y], c: new THREE.Color(0x9a8262) }), { flip: s > 0 });
   const H = Math.max(...range(0, 1, 12).map(h));
@@ -245,29 +245,30 @@ export function split(t: UrzeitBuilder, x: number, y: number, z0: number, z1: nu
 
 export const REED = [0xf2d68c, 0xe4c578, 0xfae5aa, 0xd6c47c];
 const GRAIN = [0xffd673, 0xf4c057, 0xffe597, 0xe8ae48];
-export interface SheafOptions { plume?: boolean; cut?: boolean; heads?: number; blades?: number; ties?: number[]; /** Getreide statt Schilf: goldene Halme und Ähren. */ gold?: boolean }
+export interface SheafOptions { plume?: boolean; cut?: boolean; heads?: number; blades?: number; ties?: number[]; /** Getreide statt Schilf: goldene Halme und Ähren. */ gold?: boolean; /** Sparsam für dichte Stapel, von denen man nur die Schnittflächen sieht. */ ends?: number; lean?: boolean }
 /** Gebundene Schilfgarbe, Ursprung = Schnittfläche unten, wächst nach +Y. `heads` = Rohrkolben, `cut` zeigt die Halmenden. */
 export function sheaf(t: UrzeitBuilder, h: number, r: number, seed: number, o: SheafOptions = {}) {
   const { b, m, hi } = t, ties = o.ties ?? [0.3, 0.6], top = o.plume ? 0.74 : 1, tone = (i: number) => shade((o.gold ? GRAIN : REED)[Math.floor(hash01(seed + i) * 4)], seed + i, 0.1);
   const rad = (k: number) => r * (1 - ties.reduce((s, c) => s + 0.2 * Math.exp(-Math.pow((k - c) / 0.07, 2)), 0) + Math.max(0, k - 0.62) * (o.plume ? 0.7 : 0));
-  const ks = hi ? range(0, top, 14) : [0, top];
-  b.grid(m.straw, range(0, TAU, hi ? 16 : 6), [-1, ...ks, 2], (a, k) => {
+  const ks = hi ? range(0, top, o.lean ? 5 : 14) : [0, top];
+  b.grid(m.straw, range(0, TAU, hi ? (o.lean ? 11 : 16) : o.lean ? 5 : 6), [-1, ...ks, 2], (a, k) => {
     const end = k < 0 || k > 1, y = k < 0 ? 0 : k > 1 ? top : k, rr = end ? 0.001 : rad(y) * (hi ? 1 + 0.05 * Math.sin(a * 5 + seed) : 1);
-    return { p: v3(Math.sin(a) * rr, y * h, Math.cos(a) * rr), uv: [a * r * 1.4, y * h * 1.1 + (end ? 0.1 : 0)], c: k < 0 || (o.cut && k === 0 && hi) ? new THREE.Color(hi ? 0x9a6f3c : 0xf0d49a) : tone(Math.floor(a * 2)).multiplyScalar(k > 1 ? 0.75 : 1) };
+    return { p: v3(Math.sin(a) * rr, y * h, Math.cos(a) * rr), uv: [a * r * 1.4, y * h * 1.1 + (end ? 0.1 : 0)], c: k < 0 || (o.cut && k === 0 && hi) ? new THREE.Color(!hi ? 0xf0d49a : o.lean ? 0xb98a48 : 0x9a6f3c) : tone(Math.floor(a * 2)).multiplyScalar(k > 1 ? 0.75 : 1) };
   }, { closed: true });
   if (!hi) {
     if (o.plume) b.lathe(m.straw, [[rad(top) * 0.9, top * h], [rad(top) * 1.25, h * 0.9], [0.001, h]], 18, (a) => tone(Math.floor(a) + 9));
-    for (const c of ties) b.lathe(m.rope, [[rad(c) * 1.05, c * h - 0.03], [rad(c) * 1.05, c * h + 0.03]], 18, () => new THREE.Color(ROPE));
+    for (const c of ties) b.lathe(m.rope, [[rad(c) * 1.05, c * h - 0.03], [rad(c) * 1.05, c * h + 0.03]], o.lean ? 5 : 18, () => new THREE.Color(ROPE));
   }
   if (hi) for (const c of ties) t.coil(v3(0, c * h, 0), v3(0, 1, 0), rad(c) * 1.0, 4, 0.013, seed + c * 7);
   for (let i = 0; i < (hi ? o.blades ?? 90 : 0); i++) {
     const s = seed + 40 + i * 3, a = hash01(s) * TAU, k = hash01(s + 1) * top * 0.8, d = v3(Math.sin(a) * 0.05 + (hash01(s + 2) - 0.5) * 0.08, 1, Math.cos(a) * 0.05).normalize();
     t.blade(m.straw, pol(a, rad(k) * 1.02, k * h), d, h * 0.26, 0.016, v3(Math.sin(a), 0, Math.cos(a)), tone(i), 0.85, 1.12);
   }
-  if (hi && o.cut) for (let i = 0; i < 100; i++) {
+  const ends = o.ends ?? (o.lean ? 68 : 100), e6 = o.lean ? 5 : 6;
+  if (hi && o.cut) for (let i = 0; i < ends; i++) {
     // Halmenden: helle Ringe mit dunklem Loch
-    const a = i * 2.4, q = Math.sqrt((i + 0.5) / 100) * rad(0) * 0.95, c = pol(a, q, -0.006 - hash01(seed + i) * 0.03), rr = r * 0.092, n = v3(0, -1, 0), col = shade(0xffd890, seed + i, 0.14);
-    for (let e = 0; e < 6; e++) for (const [p, k] of [[c, 0.42], [pol((e / 6) * TAU, rr, 0).add(c), 1], [pol(((e + 1) / 6) * TAU, rr, 0).add(c), 1]] as const) b.vertex(m.plant, p, n, 0, 0, col, k);
+    const a = i * 2.4, q = Math.sqrt((i + 0.5) / ends) * rad(0) * 0.95, c = pol(a, q, -0.006 - hash01(seed + i) * 0.03), rr = r * (o.ends ? 0.99 / Math.sqrt(o.ends) : o.lean ? 0.12 : 0.092), n = v3(0, -1, 0), col = shade(0xffd890, seed + i, 0.14);
+    for (let e = 0; e < e6; e++) for (const [p, k] of [[c, 0.42], [pol((e / e6) * TAU, rr, 0).add(c), 1], [pol(((e + 1) / e6) * TAU, rr, 0).add(c), 1]] as const) b.vertex(m.plant, p, n, 0, 0, col, k);
   }
   if (hi && o.plume) for (let i = 0; i < 150; i++) {
     const s = seed + 500 + i * 4, a = hash01(s) * TAU, q = Math.sqrt(hash01(s + 1)), p = pol(a, q * rad(top), (top - 0.05) * h), d = v3(Math.sin(a) * q * 0.36, 1, Math.cos(a) * q * 0.36).normalize();

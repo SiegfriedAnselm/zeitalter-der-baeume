@@ -2,13 +2,16 @@
 // - Stufe T erscheint in der Epoche Start + T − 1 und trägt deren Bauweise; Grundriss-Idee, Mitte und Arbeitsablauf bleiben die der Stufe davor.
 // - Je Gebäude eine Datei `<name>-stufen.ts` mit einer Tabelle Stufe → `StageSpec`. Die Karte baut immer nur die aktuelle Stufe,
 //   viele Stufen kosten also weder Speicher noch Ladezeit der Szene, nur etwas Programmtext.
+// - Lager (`stock`): Die Ware ist ein eigenes Modell, bei neuem Füllstand entsteht nur sie neu. Der Umriss bleibt bei jedem Füllstand gleich.
 // - `staged(erste, spätere)` macht daraus die `build`-Funktion für die Gebäudetabelle; fehlt eine Stufe noch, bleibt die letzte fertige stehen.
 import * as THREE from 'three';
+import type { FillStage } from '../../data/map';
 import type { DaylightState } from '../grund';
-import type { Anim } from '../models';
+import { live, type Anim } from '../models';
 import type { AntikBin } from './antike';
 import { antikModel, buildAntikYard, type Antik, type AntikYard } from './antikhof';
 import type { WorkSpot } from './arbeit';
+import { DetailModel, keepOnly } from './detail';
 import { addCampfireFlames, addFireSparks, addSoftSmoke } from './effekte';
 import { gotik, type Gotik } from './gotik';
 import type { Ctx } from './jungstein';
@@ -27,6 +30,8 @@ export interface Kits { t: UrzeitBuilder; a: Antik; b: AntikBin; x: Ctx; H: Hof;
 interface StagePart { name: string; at: V; ry?: number; build: (k: Kits) => void; move: (o: THREE.Object3D, t: number) => void }
 export interface StageSpec extends Omit<AntikYard, 'fill' | 'moving'> {
   build: (k: Kits) => void;
+  /** Ware eines Lagers, `fill` = 0 (leer) … 1 (voll); bleibt innerhalb des Umrisses von `build`. */
+  stock?: (k: Kits, fill: number) => void;
   /** Bewegte Teile, hängen nur an der Zeit. */
   moving?: StagePart[];
   effects?: (g: THREE.Group, daylight: DaylightState, anims: Anim[], kit: BauKit) => void;
@@ -40,22 +45,30 @@ function kits(kit: BauKit, t: UrzeitBuilder, a: Antik): Kits {
   a.b.lean = true;
   return { t, a, b: a.b, x: a.x, H, M: H.M, far: a.b.far, get S() { return (ren ??= renaissance(kit, a)); }, get G() { return (got ??= gotik(kit, a)); } };
 }
-const asYard = (kit: BauKit, { build, moving, effects: _e, work: _w, ...rest }: StageSpec): AntikYard => ({
+const asYard = (kit: BauKit, { build, moving, stock: _s, effects: _e, work: _w, ...rest }: StageSpec): AntikYard => ({
   ...rest, fill: (t, a) => build(kits(kit, t, a)), moving: moving?.map((p) => ({ ...p, build: (t: UrzeitBuilder, a: Antik) => p.build(kits(kit, t, a)) })),
 });
 
-/** Eine Fassung einer Stufe (für Tests und Ansichten). */
-export const stageModel = (kit: BauKit, s: StageSpec, far = false): THREE.Group => antikModel(kit, far, asYard(kit, s));
+const stockModel = (kit: BauKit, s: StageSpec, far: boolean, fill: FillStage): THREE.Group => antikModel(kit, far, { key: '', distance: 0, fill: (t, a) => s.stock!(kits(kit, t, a), fill / 100) });
+/** Eine Fassung einer Stufe (für Tests und Ansichten), Lager samt Ware. */
+export function stageModel(kit: BauKit, s: StageSpec, far = false, fill: FillStage = 100): THREE.Group {
+  const house = antikModel(kit, far, asYard(kit, s));
+  return s.stock ? new THREE.Group().add(house, stockModel(kit, s, far, fill)) : house;
+}
 
-type Build = (kit: BauKit, daylight: DaylightState, anims: Anim[], tier?: number, age?: number) => THREE.Group;
+type Build = (kit: BauKit, daylight: DaylightState, anims: Anim[], tier?: number, age?: number, fill?: FillStage) => THREE.Group;
 /** Höchste fertige Stufe bis `tier`; `undefined` = Grundgebäude. */
 export const stageFor = (later: Stages, tier: number): StageSpec | undefined => later[Math.max(0, ...Object.keys(later).map(Number).filter((n) => n <= tier))];
 /** `by: 'age'` = Gebäude ohne Ausbaustufen, dessen Aussehen mit der Epoche wechselt (Wohnhaus); die Schlüssel der Tabelle sind dann Epochen. */
 export function staged(first: Build, later: Stages, by: 'tier' | 'age' = 'tier'): Build {
-  return (kit, daylight, anims, tier = 1, age = 1) => {
+  return (kit, daylight, anims, tier = 1, age = 1, fill = 100) => {
     const s = stageFor(later, by === 'age' ? age : tier);
-    if (!s) return first(kit, daylight, anims);
+    if (!s) return first(kit, daylight, anims, tier, age, fill);
     const g = buildAntikYard(kit, daylight, anims, asYard(kit, s));
+    if (s.stock) {
+      const ware = `${s.key}-ware-`, stock = new DetailModel(kit, ware + fill, (far) => stockModel(kit, s, far, fill), s.distance);
+      keepOnly(kit, ware, ware + fill); live(stock); g.add(stock);
+    }
     s.effects?.(g, daylight, anims, kit);
     return g;
   };
