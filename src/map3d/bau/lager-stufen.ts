@@ -55,7 +55,7 @@ export function logRack({ t }: Kits, q: Rack, r: number, seed: number, rind: num
   let left = stocked(rows * n - Math.floor(rows / 2), fill);
   for (let j = 0; j < rows; j++) for (let i = 0; i < n - (j % 2) && left > 0; i++, left--) {
     const s = seed + j * 23 + i * 5, x = q.x0 + dx * (i + 0.5 + (j % 2) * 0.5), y = q.y + r + j * r * 1.76, rr = r * (0.92 + hash01(s) * 0.1), b = hash01(s + 1) < rind, e = (hash01(s + 2) - 0.5) * Math.min(0.24, r * 1.3);
-    t.log(v3(x, y, q.z0), v3(x + (hash01(s + 3) - 0.5) * 0.03, y, q.z1 + e), rr, rr * 0.97, { mat: b ? m.bark : m.wood, tint: b ? bark(s) : peeled(s), seed: s, seg: r > 0.15 ? 16 : 10, rings: hi ? 3 : 1, bend: 0.01, knots: r > 0.15 && hash01(s + 4) > 0.6 ? 1 : 0, caps: [false, true] });
+    t.log(v3(x, y, q.z0), v3(x + (hash01(s + 3) - 0.5) * 0.03, y, q.z1 + e), rr, rr * 0.97, { mat: b ? m.bark : m.wood, tint: b ? bark(s) : peeled(s), seed: s, seg: r > 0.15 ? 16 : 10, rings: hi && r > 0.15 ? 3 : 1, bend: r > 0.15 ? 0.01 : 0, knots: r > 0.15 && hash01(s + 4) > 0.6 ? 1 : 0, caps: [false, true] });
   }
 }
 /** Scheite, kreuz und quer gedreht, dicht an dicht. */

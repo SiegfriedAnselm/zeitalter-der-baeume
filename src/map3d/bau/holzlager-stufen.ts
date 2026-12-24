@@ -22,11 +22,13 @@ import { bark, FRESH, peeled } from './urzeit';
 const { lerp } = THREE.MathUtils;
 
 const R = 4.5, C = 1.5, ZB = -3.55, ZF = 0, CF = 0.35, ZC = (ZB + ZF) / 2, OUT = 1.75;
-/** Je Stufe: halbe Länge, Sockel, lichte Höhe der Felder, Speicherboden, Oberkante der Luke, Radius der Rolle. */
-const D: Record<number, { X: number; P: number; H: number; L: number; O: number; r: number }> = {
-  2: { X: 3.5, P: 0.16, H: 2.05, L: 2.45, O: 4.2, r: 0.17 }, 3: { X: 3.6, P: 0.32, H: 2.3, L: 2.98, O: 4.8, r: 0.18 }, 4: { X: 3.7, P: 0.42, H: 2.45, L: 3.25, O: 5.12, r: 0.2 },
-  5: { X: 3.75, P: 0.3, H: 2.65, L: 3.4, O: 5.4, r: 0.21 }, 6: { X: 3.85, P: 0.4, H: 2.75, L: 3.7, O: 5.75, r: 0.22 },
+/** Je Stufe: halbe Länge, Sockel, lichte Höhe der Felder, Geschosse übereinander, Speicherboden, Oberkante der Luke, Radius der Rolle. Der Vorrat selbst wächst sichtbar mit (Spieler, 24.12.). */
+const D: Record<number, { X: number; P: number; H: number; F: number; L: number; O: number; r: number }> = {
+  2: { X: 3.5, P: 0.16, H: 2.65, F: 1, L: 3.05, O: 4.8, r: 0.17 }, 3: { X: 3.6, P: 0.32, H: 3.3, F: 2, L: 3.98, O: 5.8, r: 0.18 }, 4: { X: 3.7, P: 0.42, H: 3.9, F: 2, L: 4.7, O: 6.57, r: 0.2 },
+  5: { X: 3.75, P: 0.3, H: 4.55, F: 2, L: 5.3, O: 7.3, r: 0.21 }, 6: { X: 3.85, P: 0.4, H: 5.2, F: 2, L: 6.15, O: 8.2, r: 0.22 },
 };
+/** Höhe eines Geschosses und sein Boden. */
+const storey = (n: number) => D[n].H / D[n].F, deckAt = (n: number, j: number) => D[n].P + j * storey(n);
 const axle = (n: number) => D[n].O - 0.07 - BEAM.h - 0.07 - D[n].r;
 const BLOCK = v3(2.95, 0, 1.8), BOCK = v3(-2.95, 0, 1.75);
 const outside = (x: number, z: number) => Math.hypot(x, z) > 3.6 && (z < -3.2 || Math.abs(x) > 3.9 || (z > 2.6 && Math.abs(Math.abs(x) - 2.7) > 1 && Math.abs(x) > 0.8));
@@ -58,11 +60,13 @@ function gear(k: Kits, n: number, y: number) {
 
 // ── Ware ────────────────────────────────────────────
 
-const rack = (n: number, i: number): Rack => { const { X, P, H } = D[n], o = { y: P + 0.13, h: H - 0.42 - (i ? 0 : 0.05), z0: ZB + 0.4 }; return i === 0 ? { ...o, x0: -C + 0.34, x1: C - 0.34, z1: CF - 0.45 } : i < 0 ? { ...o, x0: -X + 0.36, x1: -C - 0.16, z1: ZF - 0.35 } : { ...o, x0: C + 0.16, x1: X - 0.36, z1: ZF - 0.35 }; };
+const rack = (n: number, i: number, j = 0): Rack => { const { X } = D[n], o = { y: deckAt(n, j) + (j ? 0.02 : 0.13), h: storey(n) - (j ? 0.31 : 0.42) - (i ? 0 : 0.05), z0: ZB + 0.4 }; return i === 0 ? { ...o, x0: -C + 0.34, x1: C - 0.34, z1: CF - 0.45 } : i < 0 ? { ...o, x0: -X + 0.36, x1: -C - 0.16, z1: ZF - 0.35 } : { ...o, x0: C + 0.16, x1: X - 0.36, z1: ZF - 0.35 }; };
 const stock = (n: number) => (k: Kits, fill: number) => {
-  logRack(k, rack(n, -1), 0.2, 8420, 0.85, fill); logRack(k, rack(n, 0), k.far ? 0.19 : 0.1, 8600, 0.45, fill); splitRack(k, rack(n, 1), 8900, fill);
-  // Balken auf dem Speicherboden
-  const { L } = D[n]; for (let i = 0; i < Math.round(6 * fill); i++) k.b.beam(k.t.m.wood, v3(-1.05, L + 0.1 + Math.floor(i / 3) * 0.17, -1.75 - (i % 3) * 0.19), v3(1.05, L + 0.1 + Math.floor(i / 3) * 0.17, -1.75 - (i % 3) * 0.19), 0.16, 0.15, shade(0xe9bd82, i, 0.1), { bevel: 0.08 });
+  // Geschoss für Geschoss von unten her
+  const { L, F, O } = D[n]; for (let j = 0; j < F; j++) { const q = THREE.MathUtils.clamp(fill * F - j, 0, 1); if (!q) break; logRack(k, rack(n, -1, j), 0.2, 8420 + j * 700, 0.85, q); logRack(k, rack(n, 0, j), k.far ? 0.19 : 0.105, 8600 + j * 700, 0.45, q); splitRack(k, rack(n, 1, j), 8900 + j * 700, q); }
+  // Stangen auf dem Speicherboden, hinter dem Bündel; von weitem ein Block
+  const h = O - L - 0.85, q: Rack = { x0: -1.08, x1: 1.08, y: L + 0.02, h, z0: -2.45, z1: -1.4 };
+  if (!k.far) logRack(k, q, 0.105, 8300, 0.45, fill); else if (fill) k.b.block(k.t.m.wood, 0, q.y + (h * fill) / 2, (q.z0 + q.z1) / 2, q.x1 - q.x0, h * fill, q.z1 - q.z0, shade(0xe3bb84, 2), 'z', 0);
 };
 /** Räume hinter den Öffnungen: drei Felder und der Speicher. */
 function rooms(k: Kits, n: number, mat: THREE.Material, c: number, floor: number) {
@@ -70,11 +74,13 @@ function rooms(k: Kits, n: number, mat: THREE.Material, c: number, floor: number
   hollow(k, { x0: -X + 0.24, x1: -C - 0.06, y0: P + 0.012, y1, z0: ZB + 0.24, z1: ZF - 0.02 }, mat, c, f); hollow(k, { x0: C + 0.06, x1: X - 0.24, y0: P + 0.012, y1, z0: ZB + 0.24, z1: ZF - 0.02 }, mat, c, f);
   hollow(k, { x0: -C + 0.2, x1: C - 0.2, y0: P + 0.012, y1, z0: ZB + 0.24, z1: CF - 0.02 }, mat, c, f); hollow(k, { x0: -C + 0.2, x1: C - 0.2, y0: L + 0.012, y1: O + 0.12, z0: -2.55, z1: CF - 0.02 }, mat, c);
   for (const i of [-1, 0, 1]) { const q = rack(n, i); dunnage(k, q.x0, q.x1, P, [q.z0 + 0.35, q.z1 - 0.35], 8400 + i * 5); }
+  // Zwischenböden aus Bohlen auf einem kräftigen Balken
+  for (let j = 1; j < D[n].F; j++) for (const i of [-1, 0, 1]) { const q = rack(n, i, j), w = i ? 0.14 : 0.16, x0 = q.x0 - w, x1 = q.x1 + w, y = deckAt(n, j), zf = (i ? ZF : CF) - 0.2; k.b.block(k.x.m.wood, (x0 + x1) / 2, y - 0.05, (ZB + 0.26 + zf) / 2, x1 - x0, 0.09, zf - ZB - 0.26, shade(0xcfa878, i + 3), 'x', 0); k.b.block(k.x.m.wood, (x0 + x1) / 2, y - 0.12, zf - 0.02, x1 - x0, 0.22, 0.14, shade(0xb98d5e, i + 5), 'x', 0.1); }
 }
 
 // ── Stufe 2: Langhaus aus Lehm unter Stroh ──────────
 function longhouse(k: Kits) {
-  const { t, x, b, far } = k, m = x.m, { X, P, H, L, O } = D[2], eave = 2.2, top = 3.78, W = 2.02, ce = 3.35, ct = 5.72, under = (z: number) => lerp(top, eave, Math.abs(z - ZC) / (ZF + 0.45 - ZC)) - 0.12, gable = (px: number) => lerp(ct, ce, Math.abs(px) / W) - 0.14;
+  const { t, x, b, far } = k, m = x.m, { X, P, H, L, O } = D[2], eave = 2.8, top = 4.38, W = 2.02, ce = 3.95, ct = 6.32, under = (z: number) => lerp(top, eave, Math.abs(z - ZC) / (ZF + 0.45 - ZC)) - 0.12, gable = (px: number) => lerp(ct, ce, Math.abs(px) / W) - 0.14;
   ground(k, R, outside);
   b.quad(m.daub, v3(-X - 0.12, P, CF + 0.12), v3(X + 0.12, P, CF + 0.12), v3(X + 0.12, P, ZB), v3(-X - 0.12, P, ZB), new THREE.Color(0xe6c294), 1);
   for (let i = 0, N = far ? 8 : 17; i < N; i++) { const px = lerp(-X, X, (i + 0.5) / N); t.pebble(v3(px, 0.08, CF + 0.14), (X / N) * 1.12, 0.15, 0.17, 300 + i); }
@@ -103,7 +109,7 @@ function longhouse(k: Kits) {
     const S2 = CF + 0.5 - ZB + 0.35; thatch(x, (u, q) => v3(s * W * (1 - q), lerp(ce, ct, q) - 0.12 * Math.sin(q * Math.PI), s > 0 ? CF + 0.5 - u : ZB - 0.35 + u), { S: S2, closed: false, courses: 7, run: 3.1, thick: 0.22, seed: 390 + s, density: 0.2, cell: 0.32 });
   }
   ridgeRoll(x, (q) => v3(0, ct + 0.12, lerp(ZB - 0.4, CF + 0.56, q)), v3(1, 0, 0), 0.2, 4, 396);
-  craneBeam(k, 2, axle(2), D[2].r, -2.4, OUT + 0.45, 397); b.within(frame(v3(0, 4.78, CF + 0.02)), () => trunkDisc(k, 2, 0.28, 398));
+  craneBeam(k, 2, axle(2), D[2].r, -2.4, OUT + 0.45, 397); b.within(frame(v3(0, 5.38, CF + 0.02)), () => trunkDisc(k, 2, 0.28, 398));
   gear(k, 2, 0); for (const s of [-1, 1]) torch(t, v3(s * 1.85, 0, 0.85), 1960 + s * 5);
 }
 
@@ -118,7 +124,9 @@ function magazine(k: Kits) {
     B.clayRoof(b, m, o, top, 410 + s); B.parapet(b, m, o, 0.3, 412 + s, [s < 0 ? 'left' : 'right', 'back', 'front']);
     b.within(frame(v3((o.x0 + o.x1) / 2, P + H, ZF)), () => { b.within(new THREE.Matrix4().makeScale(1, 0.79, 1), () => B.entablature(b, m, X - C + 0.02, 414 + s)); b.block(m.wood, 0, 0.02, -0.14, X - C, 0.1, 0.24, new THREE.Color(B.OCHRE), 'x', 0); });
     B.onSide(b, o, 'front', (w) => { b.quad(m.plaster, v3(-w / 2, H + 0.6, -0.02), v3(w / 2, H + 0.6, -0.02), v3(w / 2, top - P + 0.3, -0.02), v3(-w / 2, top - P + 0.3, -0.02), new THREE.Color(B.PLASTER), 2.4); }, P);
-    B.column(b, m, s * (X - 0.2), ZF - 0.12, P, P + H, 0.78, 416 + s); B.column(b, m, s * (C + 0.02), CF - 0.08, P, P + H + 0.02, 0.92, 418 + s);
+    // Zwei Säulenreihen übereinander, dazwischen ein bemalter Balken
+    const mid = deckAt(3, 1); b.block(m.wood, (o.x0 + o.x1) / 2, mid - 0.1, ZF - 0.1, X - C, 0.22, 0.24, new THREE.Color(B.BLUE), 'x', 0.06); if (s > 0) b.block(m.wood, 0, mid - 0.1, CF - 0.09, C * 2 + 0.3, 0.24, 0.26, new THREE.Color(B.BLUE), 'x', 0.06);
+    for (const [y0, y1, g] of [[P, mid - 0.2, 0], [mid + 0.01, P + H, 0.06]]) { B.column(b, m, s * (X - 0.2), ZF - 0.12, y0, y1, 0.72 - g, 416 + s + g); B.column(b, m, s * (C + 0.02), CF - 0.08, y0, y1 + (g ? 0.02 : 0), 0.84 - g, 418 + s + g); }
     B.horns(b, m, v3(s * (C + X) / 2, top + 0.36, ZF - 0.12), 0.72); B.horns(b, m, v3(s * (X - 0.14), top + 0.36, ZC), 0.66, Math.PI / 2);
   }
   rooms(k, 3, m.plaster, 0xf4dcb2, 0xe2cda2);
@@ -134,47 +142,55 @@ function magazine(k: Kits) {
 
 // ── Stufe 4: Halle aus Marmor ───────────────────────
 const clear4 = (x: number, z: number) => !(Math.abs(x) < 4 && z < 0.85 && z > -3.9);
+/** Gebälk zwischen den beiden Säulenreihen (Stoa des Attalos), Oberkante = Boden des zweiten Geschosses. */
+function tier4({ a, b }: Kits, x: number, w: number, z: number, seed: number) {
+  const { m } = a, y = deckAt(4, 1); b.slab(m.marble, x - w / 2, x + w / 2, y - 0.24, y, z - 0.4, z, A.marble(seed), { bev: 0.02, under: true });
+  b.band(m.paint, v3(x - w / 2, y - 0.2, z + 0.004), v3(x + w / 2, y - 0.2, z + 0.004), v3(x + w / 2, y - 0.05, z + 0.004), v3(x - w / 2, y - 0.05, z + 0.004), A.BAND.meander, Math.round(w / 0.15));
+}
 function stoa(k: Kits) {
   const { a, b, far } = k, { m } = a, { X, P, H, L, O } = D[4], wing = (X - C) / 2, hz = (ZF - ZB) / 2, kk = 0.42, y1 = P + H, T = O + 0.14;
   ground(k, R, outside, 30); court(k, 4, 4.05, 0.72, clear4, [[-1.1, 1.1]]);
   for (const [e, y] of [[0.42, P - 0.28], [0.26, P - 0.14], [0.1, P]] as const) b.slab(m.marble, -X - e, X + e, y - 0.14, y, ZB - e, CF + e + 0.12, A.marble(e * 40), { bev: 0.02 });
   for (const s of [-1, 1]) {
     const cx = s * (C + X) / 2;
-    b.within(frame(v3(cx, P, 0)), () => { b.within(frame(v3(0, 0, ZB), Math.PI), () => stoneWall(a, X - C, H, [], 440 + s)); b.within(frame(v3(s * (X - C) / 2, 0, ZC), s * Math.PI / 2), () => stoneWall(a, ZF - ZB, H, [{ x: 0, y: 0.85, w: 0.6, h: 0.8 }], 442 + s)); });
-    for (const px of [X - 0.2, X - 1.12]) if (px === X - 0.2 || !far) A.column(b, m, s * px, ZF - 0.2, P, H, 0.17, 444 + s * px, 16);
+    b.within(frame(v3(cx, P, 0)), () => { b.within(frame(v3(0, 0, ZB), Math.PI), () => stoneWall(a, X - C, H, [], 440 + s)); b.within(frame(v3(s * (X - C) / 2, 0, ZC), s * Math.PI / 2), () => stoneWall(a, ZF - ZB, H, [0.75, 2.6].map((y) => ({ x: 0, y, w: 0.6, h: 0.8 })), 442 + s)); });
+    for (const px of [X - 0.2, X - 1.12]) if (px === X - 0.2 || !far) for (const j of [0, 1]) A.column(b, m, s * px, ZF - 0.2, deckAt(4, j), storey(4) - (j ? 0 : 0.24), 0.17 - j * 0.02, 444 + s * px + j, 16);
+    tier4(k, cx, X - C + 0.06, ZF, 470 + s);
     b.within(frame(v3(cx, 0, ZC), s * Math.PI / 2), () => crown(b, m, { x: 0, z: 0, hx: hz + 0.04, hz: wing + 0.02, y: y1, k: kk, axesX: axes(hz - 0.2, 5), axesZ: axes(wing - 0.15, 3), slope: 0.44, seed: 450 + s * 9, sides: ['front', 'left', 'right'], sparse: s > 0 ? ['left'] : ['right'], gables: [1], tile: 0.6 }));
   }
   rooms(k, 4, m.ashlar, 0xf6e8cc, 0xe6d8bd);
+  tier4(k, 0, C * 2 + 0.1, CF + 0.08, 478);
   // Mitte: zwei starke Säulen, darüber die Speicherwand mit Luke und Giebel
-  for (const s of [-1, 1]) { A.column(b, m, s * (C - 0.16), CF - 0.12, P, H, 0.21, 460 + s, 18); b.within(frame(v3(s * C, y1, (CF + ZB) / 2), s * Math.PI / 2), () => stoneWall(a, CF - ZB, T - y1, [], 462 + s)); }
+  for (const s of [-1, 1]) { for (const j of [0, 1]) A.column(b, m, s * (C - 0.16), CF - 0.12, deckAt(4, j), storey(4) - (j ? 0 : 0.24), 0.21 - j * 0.02, 460 + s + j, 18); b.within(frame(v3(s * C, y1, (CF + ZB) / 2), s * Math.PI / 2), () => stoneWall(a, CF - ZB, T - y1, [], 462 + s)); }
   b.slab(m.marble, -C - 0.08, C + 0.08, y1 - 0.01, L - 0.02, CF - 0.35, CF + 0.12, A.marble(464), { bev: 0.02, under: true }); b.band(m.paint, v3(-C, y1 + 0.08, CF + 0.125), v3(C, y1 + 0.08, CF + 0.125), v3(C, L - 0.1, CF + 0.125), v3(-C, L - 0.1, CF + 0.125), A.BAND.meander, 14);
-  b.within(frame(v3(0, L - 0.02, CF)), () => stoneWall(a, C * 2, T - L + 0.02, [{ x: 0, y: 0.02, w: 2.04, h: O - L, open: true, door: true }], 466)); b.within(frame(v3(0, P, ZB), Math.PI), () => stoneWall(a, C * 2, T - P, [{ x: 0, y: 3.2, w: 0.7, h: 0.9 }], 468));
+  b.within(frame(v3(0, L - 0.02, CF)), () => stoneWall(a, C * 2, T - L + 0.02, [{ x: 0, y: 0.02, w: 2.04, h: O - L, open: true, door: true }], 466)); b.within(frame(v3(0, P, ZB), Math.PI), () => stoneWall(a, C * 2, T - P, [{ x: 0, y: 2.4, w: 0.7, h: 0.9 }, { x: 0, y: L - P + 0.35, w: 0.7, h: 0.9 }], 468));
   crown(b, m, { x: 0, z: (CF + ZB) / 2, hx: C + 0.06, hz: (CF - ZB) / 2 + 0.06, y: T, k: kk, axesX: axes(C - 0.1, 4), axesZ: axes(hz, 6), slope: 0.5, seed: 470, tile: 0.6, relief: (f) => { if (f) b.within(frame(v3(0, 0.85, 0.06)), () => trunkDisc(k, 4, 0.5, 471)); } });
   craneBeam(k, 4, axle(4), D[4].r, -2.4, OUT + 0.5, 472);
   gear(k, 4, 0.05); for (const s of [-1, 1]) { A.lampStand(b, m, v3(s * 2.0, 0.05, 1.05), 1.1); A.cypress(b, m, v3(s * 4.08, 0, 0.75), 2.6, 474 + s); }
 }
 
 // ── Stufe 5: Steinhaus mit Kranbalken ───────────────
-const TWR = { x: 3.72, z: -0.02, r: 0.56 };
+/** So viel höher stehen die Ecktürme über dem zweiten Geschoss. */
+const UP = 1.85, TWR = { x: 3.72, z: -0.02, r: 0.56 };
 function granary(k: Kits) {
   const { b, M, G, far } = k, { m } = M, { X, P, H, L, O } = D[5], y1 = P + H, T = O + 0.24, slate = { tones: SLATE, w: 0.2, e: 0.22 }, rise = 2.55, FULL = new THREE.Color(0xffffff), stone = (s: number) => pick(QUOIN, s);
   ground(k, R, outside, 30); court(k, 5, 4.05, 0.62, clear4, [[-1.1, 1.1]]);
-  b.slab(m.stone, -X - 0.16, X + 0.16, 0, P, ZB - 0.16, CF + 0.42, stone(3), { bev: 0.04 });
+  b.slab(m.stone, -X - 0.16, X + 0.16, 0, P - 0.012, ZB - 0.16, CF + 0.42, stone(3), { bev: 0.04 });
   for (const s of [-1, 1]) {
     const q: Box = { x0: s < 0 ? -X : C, x1: s < 0 ? -C : X, z0: ZB, z1: ZF }, w = X - C, cx = (q.x0 + q.x1) / 2, d = (ZF - ZB) / 2;
-    onFace(b, q, 'front', P, () => { wall(M, w, H + 0.2, [{ x: -s * 0.1, y: 0, w: 1.62, h: 2.42, arch: 'round', kind: 'open', T: 0.42 }], 500 + s, { dry: true }); }); onFace(b, q, 'back', P, () => wall(M, w, H + 0.2, [{ x: 0, y: 1.1, w: 0.4, h: 0.9, kind: 'slit' }], 503 + s, { dry: true })); onFace(b, q, s < 0 ? 'left' : 'right', P, (l) => { wall(M, l, H + 0.2, [-0.85, 0.85].map((px) => ({ x: px, y: 1.0, w: 0.5, h: 1.05, arch: 'round' as const, kind: 'window' as const })), 506 + s, { dry: true }); cornice(M, l, H + 0.05, 508); });
+    onFace(b, q, 'front', P, () => { wall(M, w, H + 0.2, [0, 1].map((j) => ({ x: -s * 0.1, y: j * storey(5), w: 1.66, h: storey(5) - 0.24, arch: 'round' as const, kind: 'open' as const, T: 0.42 })), 500 + s, { dry: true }); }); onFace(b, q, 'back', P, () => wall(M, w, H + 0.2, [{ x: 0, y: 1.1, w: 0.4, h: 0.9, kind: 'slit' }], 503 + s, { dry: true })); onFace(b, q, s < 0 ? 'left' : 'right', P, (l) => { wall(M, l, H + 0.2, [[-0.85, 0.9], [0.85, 0.9], [-0.85, 3.0], [0.85, 3.0]].map(([px, y]) => ({ x: px, y, w: 0.5, h: 1.05, arch: 'round' as const, kind: 'window' as const })), 506 + s, { dry: true }); cornice(M, l, H + 0.05, 508); });
     onFace(b, q, 'front', P, () => cornice(M, w, H + 0.05, 509 + s)); onFace(b, q, 'back', P, () => cornice(M, w, H + 0.05, 510 + s));
     // Giebel außen, steiles Schieferdach
     const gx = s * X, gy = y1 + 0.2; b.within(frame(v3(gx, gy, ZC), s * Math.PI / 2), () => { b.tri(m.rubble, v3(-d, 0, 0), v3(d, 0, 0), v3(0, 1.75, 0), FULL, 2.7); for (const e of [-1, 1]) b.beam(m.stone, v3(e * (d + 0.1), -0.02, -0.08), v3(0, 1.86, -0.08), 0.3, 0.13, stone(512 + e), { up: v3(e * 0.7, 0.7, 0), bevel: 0.12 }); finial(G, v3(0, 1.88, -0.08), 0.34, 514 + s); b.within(frame(v3(0, 0.62, 0.05)), () => treeShield(M, 0.42, s < 0 ? 0xb8402e : 0x2f5f9e, 516)); });
     b.within(frame(v3(cx, 0, ZC)), () => gableRoof(M, { L: w / 2, d, y: gy, rise: 1.75, over: 0.22, seed: 520 + s, ...slate }));
     // Runde Ecktürme mit Kegeldach
-    b.within(frame(v3(s * TWR.x, 0, TWR.z)), () => { drum(M, (y) => TWR.r + 0.1 * Math.max(0, 1 - y / 0.8), 0, 4.1, [{ a: 0, y: 1.3, w: 0.13, h: 0.8 }, { a: s * 1.5, y: 2.4, w: 0.13, h: 0.8 }], 530 + s); corbelRing(M, TWR.r, 0.14, 3.75, 0.3, 532 + s); b.lathe(m.rubble, [[TWR.r + 0.1, 4.15], [TWR.r + 0.1, 4.72]], far ? 14 : 24, () => FULL, 2.7); for (let i = 0; i < (far ? 0 : 6); i++) b.within(frame(v3(Math.sin((i / 6) * TAU) * (TWR.r + 0.1), 4.28, Math.cos((i / 6) * TAU) * (TWR.r + 0.1)), (i / 6) * TAU), () => { b.quad(m.glow, v3(-0.09, 0, 0.02), v3(0.09, 0, 0.02), v3(0.09, 0.32, 0.02), v3(-0.09, 0.32, 0.02), FULL); for (const e of [-1, 1]) b.slab(m.stone, e * 0.13 - 0.04, e * 0.13 + 0.04, -0.03, 0.36, -0.03, 0.05, stone(i + e), { bev: 0.01 }); }); b.within(frame(v3(0, 4.72, 0)), () => coneRoof(M, TWR.r + 0.3, 1.75, 535 + s, SLATE)); b.blob(m.gold, v3(0, 6.54, 0), 0.09, 0.09, 0.09, new THREE.Color(A.GOLD), 1, 1, 0, 10, 7); });
+    b.within(frame(v3(s * TWR.x, 0, TWR.z)), () => { drum(M, (y) => TWR.r + 0.1 * Math.max(0, 1 - y / 0.8), 0, 4.1 + UP, [{ a: 0, y: 1.3, w: 0.13, h: 0.8 }, { a: 0, y: 3.7, w: 0.13, h: 0.8 }, { a: s * 1.5, y: 2.6, w: 0.13, h: 0.8 }], 530 + s); corbelRing(M, TWR.r, 0.14, 3.75 + UP, 0.3, 532 + s); b.lathe(m.rubble, [[TWR.r + 0.1, 4.15 + UP], [TWR.r + 0.1, 4.72 + UP]], far ? 14 : 24, () => FULL, 2.7); for (let i = 0; i < (far ? 0 : 6); i++) b.within(frame(v3(Math.sin((i / 6) * TAU) * (TWR.r + 0.1), 4.28 + UP, Math.cos((i / 6) * TAU) * (TWR.r + 0.1)), (i / 6) * TAU), () => { b.quad(m.glow, v3(-0.09, 0, 0.02), v3(0.09, 0, 0.02), v3(0.09, 0.32, 0.02), v3(-0.09, 0.32, 0.02), FULL); for (const e of [-1, 1]) b.slab(m.stone, e * 0.13 - 0.04, e * 0.13 + 0.04, -0.03, 0.36, -0.03, 0.05, stone(i + e), { bev: 0.01 }); }); b.within(frame(v3(0, 4.72 + UP, 0)), () => coneRoof(M, TWR.r + 0.3, 1.75, 535 + s, SLATE)); b.blob(m.gold, v3(0, 6.54 + UP, 0), 0.09, 0.09, 0.09, new THREE.Color(A.GOLD), 1, 1, 0, 10, 7); });
   }
   rooms(k, 5, m.plaster, 0xf0dcb4, 0xd8c4a0);
   // Speicherhaus in der Mitte
   const q: Box = { x0: -C, x1: C, z0: ZB, z1: CF }, zc = (CF + ZB) / 2, d = (CF - ZB) / 2;
-  onFace(b, q, 'front', P, (w) => { wall(M, w, T - P, [{ x: 0, y: 0, w: 2.1, h: 2.55, arch: 'round', kind: 'open', T: 0.42 }, { x: 0, y: L - P, w: 2.1, h: O - L, arch: 'flat', kind: 'open', T: 0.24 }], 540, { dry: true }); b.slab(m.stone, -C - 0.06, C + 0.06, L - P - 0.16, L - P, -0.02, 0.2, stone(541), { bev: 0.03, under: true }); });
-  onFace(b, q, 'back', P, (w) => wall(M, w, T - P, [{ x: 0, y: 1.0, w: 0.7, h: 1.4, arch: 'point', kind: 'twin' }, { x: 0, y: 3.4, w: 0.9, h: 1.5, arch: 'point', kind: 'twin' }], 542, { dry: true }));
+  onFace(b, q, 'front', P, (w) => { wall(M, w, T - P, [...[0, 1].map((j) => ({ x: 0, y: j * storey(5), w: 2.1, h: storey(5) - 0.2, arch: 'round' as const, kind: 'open' as const, T: 0.42 })), { x: 0, y: L - P, w: 2.1, h: O - L, arch: 'flat', kind: 'open', T: 0.24 }], 540, { dry: true }); b.slab(m.stone, -C - 0.06, C + 0.06, L - P - 0.16, L - P, -0.02, 0.2, stone(541), { bev: 0.03, under: true }); });
+  onFace(b, q, 'back', P, (w) => wall(M, w, T - P, [{ x: 0, y: 1.0, w: 0.7, h: 1.4, arch: 'point', kind: 'twin' }, { x: 0, y: 3.1, w: 0.8, h: 1.4, arch: 'point', kind: 'twin' }, { x: 0, y: L - P + 0.2, w: 0.9, h: 1.5, arch: 'point', kind: 'twin' }], 542, { dry: true }));
   for (const s of [-1, 1]) b.slab(m.stone, s > 0 ? C - 0.17 : -C + 0.02, s > 0 ? C - 0.02 : -C + 0.17, P, y1, ZF - 0.12, CF - 0.05, stone(543 + s), { bev: 0.02 });
   for (const f of ['left', 'right'] as const) onFace(b, q, f, y1, (w) => { wall(M, w, T - y1, [], 544, { dry: true }); cornice(M, w, T - y1 - 0.16, 545); });
   for (const sx of [-1, 1]) { quoins(M, sx * C, CF, sx, 1, P, T, 546 + sx); quoins(M, sx * C, ZB, sx, -1, P, T, 548 + sx); }
@@ -191,21 +207,21 @@ function arsenal(k: Kits) {
   b.slab(m.stone, -X - 0.3, X + 0.3, 0, P - 0.18, ZB - 0.25, CF + 0.62, stone(1), { bev: 0.04 }); b.slab(m.stone, -X - 0.14, X + 0.14, P - 0.18, P, ZB - 0.12, CF + 0.36, stone(2), { bev: 0.03 });
   const corniced = (w: number, seed: number) => b.within(new THREE.Matrix4().makeScale(1, kc, kc), () => starCornice(S, w, 0, seed, { corner: 0.26, stars: 0.55 }));
   for (const s of [-1, 1]) {
-    const q: Box = { x0: s < 0 ? -X : C, x1: s < 0 ? -C : X, z0: ZB, z1: ZF }, w = X - C, open: Bay = { x: 0, y: 0, w: 1.72, h: 2.5, kind: 'open', T: 0.36 }, win = (x: number): Bay => ({ x, y: 0.9, w: 0.62, h: 1.0, kind: 'grille' });
-    onFace(b, q, 'front', P, () => { facade(S, w, H, [open], 600 + s, { mat: 'stone', tint: 0xecd09a }); rustica(S, w, 0, H - 0.02, [open], 602 + s, 0.05); });
-    onFace(b, q, 'back', P, () => { facade(S, w, H, [win(0)], 604 + s); }); onFace(b, q, s < 0 ? 'left' : 'right', P, (l) => { facade(S, l, H, [win(-0.95), win(0.95)], 606 + s); b.slab(m.stone, -l / 2, l / 2, 0, 0.4, -0.02, 0.08, stone(9), { bev: 0.03 }); for (const e of [-1, 0, 1]) pilaster(S, e * (l / 2 - 0.17), 0.4, H, 0.26, 608 + e); });
+    const q: Box = { x0: s < 0 ? -X : C, x1: s < 0 ? -C : X, z0: ZB, z1: ZF }, w = X - C, open = [0, 1].map((j): Bay => ({ x: 0, y: j * storey(6), w: 1.72, h: storey(6) - 0.24, kind: 'open', T: 0.36 })), win = (x: number, y = 0.9): Bay => ({ x, y, w: 0.62, h: 1.0, kind: 'grille' });
+    onFace(b, q, 'front', P, () => { facade(S, w, H, open, 600 + s, { mat: 'stone', tint: 0xecd09a }); rustica(S, w, 0, H - 0.02, open, 602 + s, 0.05); stringCourse(S, w, storey(6) - 0.14, 603 + s, 0.08, 0.14); });
+    onFace(b, q, 'back', P, () => { facade(S, w, H, [win(0), win(0, 3.4)], 604 + s); }); onFace(b, q, s < 0 ? 'left' : 'right', P, (l) => { facade(S, l, H, [win(-0.95), win(0.95), win(-0.95, 3.4), win(0.95, 3.4)], 606 + s); b.slab(m.stone, -l / 2, l / 2, 0, 0.4, -0.02, 0.08, stone(9), { bev: 0.03 }); for (const e of [-1, 0, 1]) pilaster(S, e * (l / 2 - 0.17), 0.4, H, 0.26, 608 + e); });
     for (const f of ['front', 'back', s < 0 ? 'left' : 'right'] as const) onFace(b, q, f, y1, (l) => corniced(l, 610 + s));
     hipRoof(S, { ...q, x0: q.x0 + (s < 0 ? 0 : 0.12), x1: q.x1 - (s < 0 ? 0.12 : 0) }, y1 + CORNICE_H * kc, 1.15, 616 + s * 3, 0.26);
   }
   rooms(k, 6, m.plaster, 0xf6e6c4, 0xe4d0a8);
   // Mittelbau: Tor mit Rustika, darüber die Speicherluke, Pilaster, Sternenfries
-  const q: Box = { x0: -C, x1: C, z0: ZB, z1: CF }, gate: Bay = { x: 0, y: 0, w: 2.0, h: 2.6, kind: 'open', T: 0.36 };
-  onFace(b, q, 'front', P, (w) => { facade(S, w, H, [gate], 620, { mat: 'stone', tint: 0xecd09a }); rustica(S, w, 0, H - 0.02, [gate], 622, 0.06); });
+  const q: Box = { x0: -C, x1: C, z0: ZB, z1: CF }, gate = [0, 1].map((j): Bay => ({ x: 0, y: j * storey(6), w: 2.0, h: storey(6) - 0.2, kind: 'open', T: 0.36 }));
+  onFace(b, q, 'front', P, (w) => { facade(S, w, H, gate, 620, { mat: 'stone', tint: 0xecd09a }); rustica(S, w, 0, H - 0.02, gate, 622, 0.06); stringCourse(S, w, storey(6) - 0.13, 623, 0.1, 0.13); });
   onFace(b, q, 'front', y1, (w) => { const h = T - y1, o: [number, number] = [L - y1, O - y1], J = 1.03; stringCourse(S, w + 0.16, -0.06, 624, 0.16, 0.2);
     // Wand neben und über der Luke, Gewände aus Sandstein
     for (const s of [-1, 1]) { b.within(frame(v3(s * (J + C) / 2, 0, 0)), () => facade(S, C - J, h, [], 626 + s)); pilaster(S, s * (C - 0.2), 0.14, h, 0.3, 628 + s); b.slab(m.stone, s > 0 ? J - 0.02 : -J - 0.12, s > 0 ? J + 0.12 : -J + 0.02, o[0], o[1], -0.24, 0.07, stone(630 + s), { bev: 0.02 }); }
     b.slab(m.stone, -J - 0.02, J + 0.02, 0, o[0], -0.2, 0.06, stone(632), { bev: 0.02 }); b.slab(m.stone, -J - 0.2, J + 0.2, o[1], h, -0.24, 0.09, stone(633), { bev: 0.02, under: true }); });
-  onFace(b, q, 'back', P, (w) => { facade(S, w, T - P, [{ x: 0, y: 0.8, w: 0.9, h: 1.5, kind: 'cross', top: 'flat' }, { x: 0, y: 3.55, w: 0.95, h: 1.35, kind: 'cross', top: 'tri' }], 634); stringCourse(S, w + 0.1, H - 0.05, 635); });
+  onFace(b, q, 'back', P, (w) => { facade(S, w, T - P, [{ x: 0, y: 0.8, w: 0.9, h: 1.5, kind: 'cross', top: 'flat' }, { x: 0, y: 3.4, w: 0.9, h: 1.4, kind: 'cross', top: 'flat' }, { x: 0, y: L - P + 0.25, w: 0.95, h: 1.35, kind: 'cross', top: 'tri' }], 634); stringCourse(S, w + 0.1, H - 0.05, 635); });
   for (const f of ['left', 'right'] as const) onFace(b, q, f, y1, (w) => facade(S, w, T - y1, [], 636));
   for (const f of ['front', 'back', 'left', 'right'] as const) onFace(b, q, f, T, (w) => corniced(w, 638));
   const yr = T + CORNICE_H * kc, zc = (CF + ZB) / 2; b.slab(m.stone, -C - 0.2, C + 0.2, yr - 0.02, yr + 0.08, ZB - 0.2, CF + 0.2, stone(640), { bev: 0.03 });
@@ -216,7 +232,7 @@ function arsenal(k: Kits) {
   });
   for (const s of [-1, 1]) b.slab(m.stone, s > 0 ? C - 0.26 : -C, s > 0 ? C : -C + 0.26, P, y1 - 0.02, ZF - 0.12, CF - 0.03, stone(656 + s), { bev: 0.02 });
   // Runde Steinscheibe mit goldenem Rand über dem Tor
-  b.within(frame(v3(0, P + 2.86, CF + 0.1)), () => trunkDisc(k, 6, 0.24, 658));
+  b.within(frame(v3(0, y1 + 0.11, CF + 0.1)), () => trunkDisc(k, 6, 0.24, 658));
   craneBeam(k, 6, axle(6), D[6].r, -2.4, OUT + 0.5, 660);
   gear(k, 6, 0.05); for (const s of [-1, 1]) b.within(frame(v3(s * 1.36, 2.5, CF + 0.07)), () => cresset(S));
 }
@@ -231,8 +247,8 @@ const work = [
 const flags = (x: number, z: number, y: number, top: number, c: [number, number]) => [-1, 1].map((s) => ({ at: v3(s * x, y, z), top, len: 0.95, h: 0.46, dir: s as 1 | -1, color: c[s < 0 ? 0 : 1] }));
 const lights = (x: number, y: number, z: number, r: number) => [-1, 1].map((s) => ({ at: v3(s * x, y, z), r, h: 0.4, light: 4 }));
 export const HOLZLAGER_STUFEN: Stages = {
-  2: { key: 'holzlager-2', distance: 58, build: longhouse, stock: stock(2), moving: hoistParts(hoist(2, 3, 0.62)), fires: lights(1.85, TORCH_H, 0.85, 0.08), flags: flags(3.55, 0.75, 0, 4.6, [EARTH_RED, 0xe6a63c]), work },
-  3: { key: 'holzlager-3', distance: 60, build: magazine, stock: stock(3), moving: hoistParts(hoist(3, 3, 0.62)), fires: lights(2.02, 0.84, 1.0, 0.13), flags: flags(3.55, 0.75, 0, 5.2, [B.RED, B.BLUE]), work },
+  2: { key: 'holzlager-2', distance: 58, build: longhouse, stock: stock(2), moving: hoistParts(hoist(2, 3, 0.62)), fires: lights(1.85, TORCH_H, 0.85, 0.08), flags: flags(3.55, 0.75, 0, 5.2, [EARTH_RED, 0xe6a63c]), work },
+  3: { key: 'holzlager-3', distance: 60, build: magazine, stock: stock(3), moving: hoistParts(hoist(3, 3, 0.62)), fires: lights(2.02, 0.84, 1.0, 0.13), flags: flags(3.55, 0.75, 0, 6.2, [B.RED, B.BLUE]), work },
   4: { key: 'holzlager-4', distance: 62, build: stoa, stock: stock(4), moving: hoistParts(hoist(4, 4, 0.66)), fires: lights(2.0, 1.22, 1.05, 0.12), work },
   5: { key: 'holzlager-5', distance: 64, build: granary, stock: stock(5), moving: hoistParts(hoist(5, 5, 0.7)), fires: lights(1.5, 2.47, 0.81, 0.09), flags: [{ at: v3(0, D[5].O + 0.24 + 2.6, -2.6), top: 1.6, len: 1.1, h: 0.5, dir: 1, color: 0xb5392f }], work },
   6: { key: 'holzlager-6', distance: 66, build: arsenal, stock: stock(6), moving: hoistParts(hoist(6, 6, 0.74)), fires: lights(1.36, 2.62, 0.84, 0.09), flags: flags(3.6, -3.3, D[6].P + D[6].H + 0.5, 2.4, [REN_BLUE, 0xc4442e]), work },

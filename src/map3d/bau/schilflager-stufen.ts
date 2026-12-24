@@ -12,7 +12,7 @@ import { stoneOf } from './krieger-stufen';
 import { ropeCoil, sheaf, stocked } from './lager';
 import { beam4, court, ground, hollow, slope } from './lager-stufen';
 import { coneRoof, corbelRing, cornice, cresset, drum, onFace, QUOIN, quoins, wall, type Box } from './mittelalter';
-import { ASHLAR_TONES, balustrade, BLUE as REN_BLUE, CORNICE_H, dome, domeLantern, facade, GOLD as REN_GOLD, pilaster, rustica, starCornice, tone, type Bay } from './renaissance';
+import { ASHLAR_TONES, balustrade, BLUE as REN_BLUE, CORNICE_H, dome, domeLantern, facade, GOLD as REN_GOLD, pilaster, rustica, starCornice, stringCourse, tone, type Bay } from './renaissance';
 import { SLATE } from './stahl';
 import { eachSide, polySlab, type Kits, type StageSpec, type Stages } from './stufen';
 import { frame, pick, pol, range, shade, TAU, v3, type V } from './teile';
@@ -22,10 +22,12 @@ import { loomWork, place, type Loom } from './weben';
 const { lerp } = THREE.MathUtils;
 
 const R = 4.3, ZB = -3.55, ZF = 0.35, ZC = (ZB + ZF) / 2;
-/** Je Stufe: halbe Breite der Halle innen, Boden, Höhe der Wand, First innen (gleich Wand = flache Decke). */
-const D: Record<number, { X: number; P: number; H: number; K: number }> = {
-  2: { X: 2.2, P: 0.85, H: 1.25, K: 3.95 }, 3: { X: 2.25, P: 1.0, H: 0.75, K: 4.0 }, 4: { X: 2.35, P: 1.15, H: 2.75, K: 2.75 }, 5: { X: 2.35, P: 1.2, H: 3.0, K: 3.0 }, 6: { X: 2.5, P: 1.3, H: 2.85, K: 2.85 },
+/** Je Stufe: halbe Breite der Halle innen, Boden, Höhe der Wand, First innen (gleich Wand = flache Decke), Geschosse, Radius der Garben. Der Vorrat wächst sichtbar mit (Spieler, 24.12.). */
+const D: Record<number, { X: number; P: number; H: number; K: number; F: number; r: number }> = {
+  2: { X: 2.3, P: 0.85, H: 1.8, K: 4.6, F: 1, r: 0.23 }, 3: { X: 2.25, P: 1.0, H: 1.4, K: 4.65, F: 1, r: 0.235 }, 4: { X: 2.35, P: 1.15, H: 3.8, K: 3.8, F: 1, r: 0.245 }, 5: { X: 2.35, P: 1.2, H: 4.9, K: 4.9, F: 1, r: 0.255 }, 6: { X: 2.5, P: 1.3, H: 5.5, K: 5.5, F: 2, r: 0.31 },
 };
+/** Um so viel stehen Türme (5) und Ringbündel (3) höher als bei der ersten Fassung. */
+const UP = 1.9;
 const FULL = new THREE.Color(0xffffff), LOOM_AT = v3(2.5, 0, 2.0), LOOM_RY = 0.25, BEAM_Y = 1.78, STAIR = 0.8;
 const outside = (x: number, z: number) => Math.hypot(x, z) > 3.3 && (z < -2.9 || Math.abs(x) > 3.5) && Math.hypot(x - 2.5, z - 2.6) > 1.1;
 const LOOM: Loom = { w: 1.05, warp: 1.45, start: 0.3, grow: 0.6, pass: 1.7, wind: 4, roll: 0.07, heddle: 1.14, pattern: 'reed', threads: 26, yarn: 0xe8cf92 };
@@ -40,9 +42,9 @@ function halfAt(n: number, y: number) {
 }
 const STOOKS: Array<[V, number, number, number]> = [[v3(-2.75, 0, 1.75), 4, 1.75, 5], [v3(-3.45, 0, -0.35), 3, 1.65, 7], [v3(3.45, 0, -0.55), 3, 1.6, 9], [v3(-3.4, 0, -1.75), 3, 1.6, 11], [v3(3.4, 0, -1.9), 3, 1.65, 13]];
 const stock = (n: number) => (k: Kits, fill: number) => {
-  const { t, b, far } = k, { P, H, K } = D[n], top = Math.max(H, K), r = 0.23, step = r * 1.8, spots: V[] = [];
-  for (let j = 0; ; j++) { const y = r + 0.04 + j * step; if (y + r > top - 0.1) break; const half = Math.min(halfAt(n, y - r * 0.5), halfAt(n, y + r * 0.8)) - r - 0.14; if (half < -0.05) break; const c = Math.max(1, Math.floor((Math.max(0, half) * 2) / (r * 2)) + 1 - (K <= H ? j % 2 : 0)); for (let i = 0; i < c; i++) spots.push(v3(c === 1 ? 0 : lerp(-half, half, (i + (K <= H ? (j % 2) * 0.5 : 0)) / (K <= H ? c - 1 + (j % 2) : c - 1)), P + y, ZF - 0.32)); }
-  spots.slice(0, stocked(spots.length, fill)).forEach((p, i) => { const s = 12200 + i * 13; b.within(frame(p.add(v3(0, 0, hash01(s) * 0.14)), (hash01(s + 1) - 0.5) * 0.04, -Math.PI / 2), () => sheaf(t, 3.1, r * (0.98 + hash01(s + 2) * 0.06), s, { cut: true, blades: 6, ties: far ? [] : [0.09], lean: true })); });
+  const { t, b, far } = k, { P, H, K, F } = D[n], r = D[n].r * (far && n > 3 ? 1.35 : 1), top = Math.max(H, K) / F, step = r * 1.8, spots: V[] = [];
+  for (let f = 0; f < F; f++) for (let j = 0; ; j++) { const y = r + 0.04 + j * step + f * top; if (y - f * top + r > top - (F > 1 && !f ? 0.24 : 0.1)) break; const half = Math.min(halfAt(n, y - r * 0.5), halfAt(n, y + r * 0.8)) - r - 0.14; if (half < -0.05) break; const c = Math.max(1, Math.floor((Math.max(0, half) * 2) / (r * 2)) + 1 - (K <= H ? j % 2 : 0)); for (let i = 0; i < c; i++) spots.push(v3(c === 1 ? 0 : lerp(-half, half, (i + (K <= H ? (j % 2) * 0.5 : 0)) / (K <= H ? c - 1 + (j % 2) : c - 1)), P + y, ZF - 0.32)); }
+  spots.slice(0, stocked(spots.length, fill)).forEach((p, i) => { const s = 12200 + i * 13; b.within(frame(p.add(v3(0, 0, hash01(s) * 0.14)), (hash01(s + 1) - 0.5) * 0.04, -Math.PI / 2), () => sheaf(t, 3.1, r * (0.98 + hash01(s + 2) * 0.06), s, { cut: true, blades: 6, ties: far ? [] : [0.09], lean: true, ends: 44 })); });
   for (const [at, m, h, seed] of STOOKS.slice(0, stocked(STOOKS.length, fill))) {
     for (let i = 0; i < m; i++) { const a = (i / m) * TAU + seed; b.within(frame(pol(a, 0.29, n > 3 ? 0.06 : 0.01).add(at), a, -0.17), () => sheaf(t, h * (0.95 + hash01(seed + i) * 0.1), 0.2, seed * 10 + i * 17, { plume: true, heads: 5, blades: 26 })); }
     t.coil(at.clone().setY(h * 0.62), v3(0, 1, 0), 0.31, 3, 0.02, seed);
@@ -96,7 +98,7 @@ function barnInside(k: Kits, n: number, mat: THREE.Material, c: number, roof: nu
 
 // ── Stufe 2: Pfahlhaus ──────────────────────────────
 function pilehouse(k: Kits) {
-  const { t, x, b, far } = k, m = x.m, { X, P, H, K } = D[2], y = P + H, XO = X + 0.14, zf = 1.0, pk = P + K + 0.12, W = 3.05, ey = 1.72;
+  const { t, x, b, far } = k, m = x.m, { X, P, H, K } = D[2], y = P + H, XO = X + 0.14, zf = 1.0, pk = P + K + 0.12, W = 3.05, ey = 2.3;
   ground(k, R, outside, 70);
   // Pfähle, Plattform aus Bohlen, Geländer
   for (const z of [-3.35, -1.95, -0.55, 0.85]) for (const px of [-2.3, -0.78, 0.78, 2.3]) t.log(v3(px, -0.05, z), v3(px, P - 0.16, z), 0.12, 0.11, { mat: z % 2 ? t.m.wood : t.m.bark, tint: peeled(850 + px * 3 + z), seed: 850 + Math.round(px * 7 + z * 3), seg: 10, rings: 3, ground: true });
@@ -110,10 +112,10 @@ function pilehouse(k: Kits) {
   // Vordere Pfosten, Riegel und gekreuzte Giebelhölzer mit geschnitzten Enden
   for (const s of [-1, 1]) { t.log(v3(s * (X + 0.02), P - 0.1, ZF + 0.05), v3(s * (X + 0.02), y + 0.12, ZF + 0.05), 0.14, 0.12, { mat: t.m.wood, tint: shade(0xe6b67c, s), seed: 910 + s, seg: 13, rings: 7, stops: far ? [] : [0.5, 0.51, 0.7, 0.71], paint: (q) => (q > 0.505 && q < 0.705 ? new THREE.Color(EARTH_RED) : null) }); }
   for (const z of [ZF + 0.24, ZB - 0.2]) for (const s of [-1, 1]) { const f = v3(s * (W - 0.15), ey - 0.02, z + s * 0.05), e = v3(-s * 0.42, pk + 0.62, z + s * 0.05); log(x, f, e, 0.095, 0.08, shade(POLE, 915 + s).getHex(), 915 + s, 0.01, 'both'); if (!far && z > 0) b.blob(m.wood, e.clone().add(v3(-s * 0.03, 0.06, 0)), 0.13, 0.15, 0.08, new THREE.Color(EARTH_RED), 1, 1, 0, 10, 7); }
-  log(x, v3(-1.72, P + 2.3, ZF + 0.12), v3(1.72, P + 2.3, ZF + 0.12), 0.08, 0.075, POLE, 920, 0.01, 'both');
+  log(x, v3(-1.72, P + 2.95, ZF + 0.12), v3(1.72, P + 2.95, ZF + 0.12), 0.08, 0.075, POLE, 920, 0.01, 'both');
   for (const s of [-1, 1]) { const S = ZF + 0.55 - ZB + 0.45; thatch(x, (u, q) => v3(s * W * (1 - q), lerp(ey, pk, q) - 0.16 * Math.sin(q * Math.PI), s > 0 ? ZF + 0.55 - u : ZB - 0.45 + u), { S, closed: false, courses: 8, run: 4.4, thick: 0.24, seed: 930 + s, density: 0.2, cell: 0.36 }); }
   ridgeRoll(x, (q) => v3(0, pk + 0.12, lerp(ZB - 0.5, ZF + 0.62, q)), v3(1, 0, 0), 0.21, 5, 935);
-  b.within(frame(v3(0, P + 2.82, ZF + 0.22)), () => emblem(k, 2, 0.42));
+  b.within(frame(v3(0, P + 3.45, ZF + 0.22)), () => emblem(k, 2, 0.42));
   stairs(k, 2, zf - 0.02); loomFrame(k, 2); for (const s of [-1, 1]) torch(t, v3(s * 1.25, 0, 2.0 + (s > 0 ? -0.55 : -0.45)), 1980 + s * 5);
 }
 
@@ -148,7 +150,7 @@ function reedhall(k: Kits) {
   const arches: Array<[number, number]> = [[ZF + 0.04, 0.24], ...range(1, 5, far ? 2 : 4).map((i): [number, number] => [lerp(ZF, ZB, i / 5), 0.13]), [ZB - 0.02, 0.17]];
   for (const [j, [z, r]] of arches.entries()) { const g = r > 0.2 ? 0.02 : 0.16, P0 = (u: number) => vault(u, W + g, top + g, y - 0.05, z); b.tube(st, [v3(W + g, P, z), ...range(0, Math.PI, far ? 7 : 22).map(P0), v3(-W - g, P, z)], [r], shade(0xf6da94, j, 0.05), far ? 5 : 10); for (const [i, e] of range(0.06, 0.94, r > 0.2 ? 10 : 6).entries()) { const u = e * Math.PI, p = P0(u), d = P0(u + 0.02).sub(p).normalize(), h = d.clone().multiplyScalar(0.075); if (far && r < 0.2) continue; b.tube(r > 0.2 && i % 2 ? a.m.bronze : a.bronze.wood, [p.clone().sub(h), p.clone().add(h)], [r * 1.13], col(r > 0.2 ? (i % 2 ? B.BRONZE : i % 4 ? B.BLUE : B.RED) : i % 2 ? B.BLUE : B.RED), far ? 5 : 11); } }
   ridgeRoll(x, (e) => v3(0, y + top + 0.2, lerp(ZB - 0.05, ZF - 0.2, e)), v3(1, 0, 0), 0.17, 3, 970);
-  for (const s of [-1, 1]) for (const [i, px] of [W + 0.02, STAIR + 0.24].entries()) ringPost(k, v3(s * px, P, ZF + (i ? 0.3 : 0.36)), i ? 2.05 : 3.9, s, 975 + i * 3 + s);
+  for (const s of [-1, 1]) for (const [i, px] of [W + 0.02, STAIR + 0.24].entries()) ringPost(k, v3(s * px, P, ZF + (i ? 0.3 : 0.36)), i ? 2.3 : 4.6, s, 975 + i * 3 + s);
   b.within(frame(v3(0, y + top + 0.5, ZF - 0.02)), () => emblem(k, 3, 0.5)); 
   stairs(k, 3, ZF + 0.48); loomFrame(k, 3); for (const s of [-1, 1]) B.brazier(b, m, v3(s * 1.36, 0, 1.45));
 }
@@ -179,11 +181,11 @@ const TX = 2.72, TZ = ZF + 0.02, TR = 0.5;
 function tithe(k: Kits) {
   const { b, M, far } = k, { m } = M, { X, P, H } = D[5], W = X + 0.36, y1 = P + H + 0.35, rise = 3.35, stone = (s: number) => pick(QUOIN, s), d = (ZF - ZB) / 2, q: Box = { x0: -W, x1: W, z0: ZB, z1: ZF };
   ground(k, R, outside, 30); court(k, 5, 4.1, 0.62, paved, [[-1.2, 1.2]]);
-  const g: Box = { x0: -W - 0.2, x1: W + 0.2, z0: ZB - 0.2, z1: ZF + 0.6 }; for (const f of ['front', 'back', 'left', 'right'] as const) onFace(b, g, f, 0, (w) => wall(M, w, P - 0.14, (f === 'front' ? [-1, 1].map((s) => s * 1.9) : range(-1, 1, 2).map((s) => s * w * 0.3)).map((px) => ({ x: px, y: 0.42, w: 0.36, h: 0.44, kind: 'window' as const, arch: 'round' as const })), 1030 + w)); b.slab(m.stone, g.x0 - 0.07, g.x1 + 0.07, P - 0.15, P, g.z0 - 0.07, g.z1 + 0.07, stone(1035), { bev: 0.04, under: true });
+  const g: Box = { x0: -W - 0.2, x1: W + 0.2, z0: ZB - 0.2, z1: ZF + 0.6 }; for (const f of ['front', 'back', 'left', 'right'] as const) onFace(b, g, f, 0, (w) => wall(M, w, P - 0.14, (f === 'front' ? [-1, 1].map((s) => s * 1.9) : range(-1, 1, 2).map((s) => s * w * 0.3)).map((px) => ({ x: px, y: 0.42, w: 0.36, h: 0.44, kind: 'window' as const, arch: 'round' as const })), 1030 + w)); b.slab(m.stone, g.x0 - 0.07, g.x1 + 0.07, P - 0.15, P - 0.012, g.z0 - 0.07, g.z1 + 0.07, stone(1035), { bev: 0.04, under: true });
   // Großes Scheunentor mit offenen Flügeln
-  onFace(b, q, 'front', P, (w) => wall(M, w, y1 - P, [{ x: 0, y: 0, w: 3.5, h: 3.0, arch: 'round', kind: 'open', T: 0.42 }], 1040, { dry: true }));
-  onFace(b, q, 'back', P, (w) => wall(M, w, y1 - P, [{ x: -1.2, y: 0.9, w: 0.5, h: 1.3, arch: 'point', kind: 'window' }, { x: 1.2, y: 0.9, w: 0.5, h: 1.3, arch: 'point', kind: 'window' }], 1042, { dry: true }));
-  for (const f of ['left', 'right'] as const) onFace(b, q, f, P, (w) => { wall(M, w, y1 - P, [-1.15, 0, 1.15].map((px) => ({ x: px, y: 1.0, w: 0.34, h: 1.3, kind: 'slit' as const })), 1044, { dry: true }); cornice(M, w, y1 - P - 0.16, 1046); for (const px of [-1.75, -0.58, 0.58]) { b.slab(m.stone, px - 0.16, px + 0.16, -P, 1.35, 0, 0.44, stone(1048 + px * 3), { bev: 0.04 }); b.slab(m.stone, px - 0.15, px + 0.15, 1.35, 2.45, 0, 0.26, stone(1050 + px * 3), { bev: 0.05 }); } });
+  onFace(b, q, 'front', P, (w) => wall(M, w, y1 - P, [{ x: 0, y: 0, w: 4.0, h: 4.85, arch: 'round', kind: 'open', T: 0.42 }], 1040, { dry: true }));
+  onFace(b, q, 'back', P, (w) => wall(M, w, y1 - P, [{ x: -1.2, y: 1.3, w: 0.6, h: 2.3, arch: 'point', kind: 'window' }, { x: 1.2, y: 1.3, w: 0.6, h: 2.3, arch: 'point', kind: 'window' }], 1042, { dry: true }));
+  for (const f of ['left', 'right'] as const) onFace(b, q, f, P, (w) => { wall(M, w, y1 - P, [-1.15, 0, 1.15].map((px) => ({ x: px, y: 1.7, w: 0.34, h: 1.9, kind: 'slit' as const })), 1044, { dry: true }); cornice(M, w, y1 - P - 0.16, 1046); for (const px of [-1.75, -0.58, 0.58]) { b.slab(m.stone, px - 0.16, px + 0.16, -P, 1.35, 0, 0.44, stone(1048 + px * 3), { bev: 0.04 }); b.slab(m.stone, px - 0.15, px + 0.15, 1.35, 3.6, 0, 0.26, stone(1050 + px * 3), { bev: 0.05 }); } });
   hollow(k, { x0: -X, x1: X, y0: P + 0.012, y1: P + H - 0.01, z0: ZB + 0.24, z1: ZF - 0.02 }, m.plaster, 0xf0dcb4);
   for (const sx of [-1, 1]) quoins(M, sx * W, ZB, sx, -1, P, y1, 1055 + sx);
   // Giebel mit Maßwerkfenster und steiles Schieferdach
@@ -193,7 +195,7 @@ function tithe(k: Kits) {
   // Dachreiter mit Glocke
   b.within(frame(v3(0, y1 + rise - 0.35, ZC - 0.1)), () => { const w = 0.36; b.slab(m.stone, -w - 0.08, w + 0.08, 0, 0.5, -w - 0.08, w + 0.08, stone(1080), { bev: 0.03 }); for (const px of [-1, 1]) for (const z of [-1, 1]) b.block(m.stone, px * w, 0.85, z * w, 0.13, 0.8, 0.13, stone(1082 + px + z), 'y', 0.05); b.slab(m.stone, -w - 0.12, w + 0.12, 1.2, 1.32, -w - 0.12, w + 0.12, stone(1086), { bev: 0.03, under: true }); b.lathe(m.gold, [[0.2, 0.62], [0.16, 0.68], [0.12, 0.88], [0.07, 0.98], [0.001, 1.0]], far ? 7 : 16, () => new THREE.Color(0xe0a840)); b.beam(m.wood, v3(-w, 1.06, 0), v3(w, 1.06, 0), 0.08, 0.1, new THREE.Color(0x7a5438), { bevel: 0.1 }); const Y = 1.32, a = w + 0.2, p = v3(0, Y + 1.35, 0); for (let i = 0; i < 4; i++) b.within(frame(v3(0, 0, 0), (i * Math.PI) / 2), () => slope(k, m.tile, [v3(-a, Y, a), v3(a, Y, a), p.clone().add(v3(0.01, 0, 0)), p.clone().add(v3(-0.01, 0, 0))], SLATE, 1090 + i * 9, 0.18, 0.2)); b.beam(m.gold, p, p.clone().add(v3(0, 0.4, 0)), 0.04, 0.04, new THREE.Color(A.GOLD), { bevel: 0 }); b.blob(m.gold, p.clone().add(v3(0, 0.42, 0)), 0.09, 0.09, 0.09, new THREE.Color(A.GOLD), 1, 1, 0, 10, 7); });
   // Rundtürme an den vorderen Ecken
-  for (const s of [-1, 1]) b.within(frame(v3(s * TX, 0, TZ)), () => { drum(M, (y) => TR + 0.1 * Math.max(0, 1 - y / 0.8), 0, 4.75, [{ a: 0, y: 2.0, w: 0.13, h: 0.8 }, { a: s * 1.4, y: 3.1, w: 0.13, h: 0.8 }], 1100 + s); corbelRing(M, TR, 0.13, 4.4, 0.3, 1102 + s); b.lathe(m.rubble, [[TR + 0.09, 4.8], [TR + 0.09, 5.35]], far ? 12 : 24, () => FULL, 2.7); for (let i = 0; i < (far ? 0 : 6); i++) b.within(frame(pol((i / 6) * TAU, TR + 0.09, 4.93), (i / 6) * TAU), () => { b.quad(m.glow, v3(-0.08, 0, 0.02), v3(0.08, 0, 0.02), v3(0.08, 0.3, 0.02), v3(-0.08, 0.3, 0.02), FULL); for (const e of [-1, 1]) b.slab(m.stone, e * 0.12 - 0.04, e * 0.12 + 0.04, -0.03, 0.34, -0.03, 0.05, stone(i + e), { bev: 0.01 }); }); b.within(frame(v3(0, 5.35, 0)), () => coneRoof(M, TR + 0.28, 1.7, 1105 + s, SLATE)); b.blob(m.gold, v3(0, 7.12, 0), 0.09, 0.09, 0.09, new THREE.Color(A.GOLD), 1, 1, 0, 10, 7); });
+  for (const s of [-1, 1]) b.within(frame(v3(s * TX, 0, TZ)), () => { drum(M, (y) => TR + 0.1 * Math.max(0, 1 - y / 0.8), 0, 4.75 + UP, [{ a: 0, y: 2.0, w: 0.13, h: 0.8 }, { a: s * 1.4, y: 3.1, w: 0.13, h: 0.8 }, { a: 0, y: 4.4, w: 0.13, h: 0.8 }], 1100 + s); corbelRing(M, TR, 0.13, 4.4 + UP, 0.3, 1102 + s); b.lathe(m.rubble, [[TR + 0.09, 4.8 + UP], [TR + 0.09, 5.35 + UP]], far ? 12 : 24, () => FULL, 2.7); for (let i = 0; i < (far ? 0 : 6); i++) b.within(frame(pol((i / 6) * TAU, TR + 0.09, 4.93 + UP), (i / 6) * TAU), () => { b.quad(m.glow, v3(-0.08, 0, 0.02), v3(0.08, 0, 0.02), v3(0.08, 0.3, 0.02), v3(-0.08, 0.3, 0.02), FULL); for (const e of [-1, 1]) b.slab(m.stone, e * 0.12 - 0.04, e * 0.12 + 0.04, -0.03, 0.34, -0.03, 0.05, stone(i + e), { bev: 0.01 }); }); b.within(frame(v3(0, 5.35 + UP, 0)), () => coneRoof(M, TR + 0.28, 1.7, 1105 + s, SLATE)); b.blob(m.gold, v3(0, 7.12 + UP, 0), 0.09, 0.09, 0.09, new THREE.Color(A.GOLD), 1, 1, 0, 10, 7); });
   stairs(k, 5, g.z1 + 0.05); loomFrame(k, 5); for (const s of [-1, 1]) b.within(frame(v3(s * 1.98, P + 1.55, ZF + 0.04)), () => cresset(M));
 }
 
@@ -203,10 +205,12 @@ function loggia(k: Kits) {
   ground(k, R, outside, 26); court(k, 6, 4.1, 0.72, paved, [[-1.2, 1.2]]);
   const grille = (x: number): Bay => ({ x, y: 0.42, w: 0.62, h: 0.5, kind: 'grille' }), corniced = (w: number, seed: number, e = kc) => b.within(new THREE.Matrix4().makeScale(1, e, e), () => starCornice(S, w, 0, seed, { corner: 0.24, stars: 0.55 }));
   for (const f of ['front', 'back', 'left', 'right'] as const) onFace(b, g, f, 0, (w) => { const bays = f === 'front' ? [grille(-1.95), grille(1.95)] : [grille(-w * 0.25), grille(w * 0.25)]; facade(S, w, P - 0.14, bays, 1120 + w, { mat: 'stone', tint: 0xecd09a }); rustica(S, w, 0, P - 0.16, bays, 1122, 0.06); }); b.slab(m.stone, g.x0 - 0.08, g.x1 + 0.08, P - 0.15, P, g.z0 - 0.08, g.z1 + 0.08, stone(1125), { bev: 0.03, under: true });
-  const arch = (x: number): Bay => ({ x, y: 0, w: 1.42, h: 2.55, kind: 'open', T: 0.3 }), cross = (x: number): Bay => ({ x, y: 0.75, w: 0.8, h: 1.45, kind: 'arch' });
-  onFace(b, q, 'front', P, (w) => { facade(S, w, H, [arch(-1.75), arch(0), arch(1.75)], 1130, { mat: 'stone', tint: 0xfbe8c0 }); for (const s of [-1, 1]) { pilaster(S, s * 0.875, 0, H, 0.24, 1132 + s); pilaster(S, s * (W - 0.15), 0, H, 0.28, 1134 + s); b.within(frame(v3(s * 0.875, H - 0.62, 0.085), 0, Math.PI / 2), () => b.lathe(r.brass, [[0.1, 0], [0.09, 0.03], [0.05, 0.025], [0.001, 0.05]], far ? 6 : 14, () => tone(REN_GOLD))); } });
-  onFace(b, q, 'back', P, (w) => { facade(S, w, H, [cross(-1.6), cross(0), cross(1.6)], 1136); for (const e of [-1, 1]) pilaster(S, e * (w / 2 - 0.16), 0, H, 0.28, 1137 + e); }); for (const f of ['left', 'right'] as const) onFace(b, q, f, P, (w) => { facade(S, w, H, [cross(-1.05), cross(0.95)], 1138); for (const e of far ? [] : [-1, 0, 1]) pilaster(S, e * (w / 2 - 0.16), 0, H, 0.28, 1140 + e); });
+  const M2 = H / 2, arch = (x: number, y = 0): Bay => ({ x, y, w: 1.48, h: M2 - 0.22, kind: 'open', T: 0.3 }), cross = (x: number, y = 0.75): Bay => ({ x, y, w: 0.8, h: 1.45, kind: 'arch' });
+  onFace(b, q, 'front', P, (w) => { facade(S, w, H, [0, M2].flatMap((y) => [arch(-1.75, y), arch(0, y), arch(1.75, y)]), 1130, { mat: 'stone', tint: 0xfbe8c0 }); stringCourse(S, w, M2 - 0.15, 1131, 0.14, 0.15); for (const s of [-1, 1]) { pilaster(S, s * 0.875, 0, H, 0.24, 1132 + s); pilaster(S, s * (W - 0.15), 0, H, 0.28, 1134 + s); b.within(frame(v3(s * 0.875, H - 0.62, 0.085), 0, Math.PI / 2), () => b.lathe(r.brass, [[0.1, 0], [0.09, 0.03], [0.05, 0.025], [0.001, 0.05]], far ? 6 : 14, () => tone(REN_GOLD))); } });
+  onFace(b, q, 'back', P, (w) => { facade(S, w, H, [0.75, 0.75 + M2].flatMap((y) => [cross(-1.6, y), cross(0, y), cross(1.6, y)]), 1136); for (const e of [-1, 1]) pilaster(S, e * (w / 2 - 0.16), 0, H, 0.28, 1137 + e); }); for (const f of ['left', 'right'] as const) onFace(b, q, f, P, (w) => { facade(S, w, H, [0.75, 0.75 + M2].flatMap((y) => [cross(-1.05, y), cross(0.95, y)]), 1138); for (const e of far ? [] : [-1, 0, 1]) pilaster(S, e * (w / 2 - 0.16), 0, H, 0.28, 1140 + e); });
   hollow(k, { x0: -X, x1: X, y0: P + 0.012, y1: y - 0.01, z0: ZB + 0.24, z1: ZF - 0.02 }, m.plaster, 0xf6e6c4);
+  // Zwischenboden aus Bohlen auf einem Balken
+  { const mid = P + H / 2; b.block(k.x.m.wood, 0, mid - 0.05, (ZB + ZF) / 2 - 0.04, X * 2 - 0.02, 0.09, ZF - ZB - 0.6, new THREE.Color(0xcfa878), 'x', 0); b.block(k.x.m.wood, 0, mid - 0.12, ZF - 0.32, X * 2 - 0.02, 0.22, 0.14, new THREE.Color(0xb98d5e), 'x', 0.1); }
   for (const f of ['front', 'back', 'left', 'right'] as const) onFace(b, q, f, y, (w) => corniced(w, 1145)); const yr = y + CORNICE_H * kc;
   for (const s of [-1, 1]) { balustrade(S, v3(s * (STAIR + 0.3), P, g.z1 - 0.1), v3(s * (W - 0.02), P, g.z1 - 0.1), 1150 + s, { h: 0.72, gap: 0.24 }); balustrade(S, v3(s * (W - 0.02), P, g.z1 - 0.1), v3(s * (W - 0.02), P, ZF + 0.12), 1152 + s, { h: 0.72, gap: 0.24, ends: [false, false] }); }
   // Steiles Walmdach, darauf Tambour, Kuppel und Laterne
@@ -226,7 +230,7 @@ const flags = (x: number, z: number, y: number, top: number, c: [number, number]
 const lights = (x: number, y: number, z: number, r: number) => [-1, 1].map((s) => ({ at: v3(s * x, y, z), r, h: 0.4, light: 4 }));
 const base = (n: number) => ({ stock: stock(n), effects: loomEffect, work });
 export const SCHILFLAGER_STUFEN: Stages = {
-  2: { key: 'schilflager-2', distance: 56, build: pilehouse, ...base(2), fires: [{ at: v3(-1.25, TORCH_H, 1.55), r: 0.08, h: 0.4, light: 4 }, { at: v3(1.25, TORCH_H, 1.45), r: 0.08, h: 0.4, light: 4 }], flags: flags(3.0, 1.0, 0, 4.6, [EARTH_RED, 0x7f9a4a]) },
+  2: { key: 'schilflager-2', distance: 56, build: pilehouse, ...base(2), fires: [{ at: v3(-1.25, TORCH_H, 1.55), r: 0.08, h: 0.4, light: 4 }, { at: v3(1.25, TORCH_H, 1.45), r: 0.08, h: 0.4, light: 4 }], flags: flags(3.0, 1.0, 0, 5.2, [EARTH_RED, 0x7f9a4a]) },
   3: { key: 'schilflager-3', distance: 58, build: reedhall, ...base(3), fires: lights(1.36, 0.84, 1.45, 0.13), flags: flags(3.05, 1.0, 0, 5.2, [B.RED, B.BLUE]) },
   4: { key: 'schilflager-4', distance: 60, build: horreum, ...base(4), fires: lights(1.36, 1.27, 1.75, 0.12) },
   5: { key: 'schilflager-5', distance: 62, build: tithe, ...base(5), fires: lights(1.98, D[5].P + 1.67, ZF + 0.41, 0.09) },

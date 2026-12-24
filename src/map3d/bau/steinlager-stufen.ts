@@ -71,13 +71,33 @@ function cairn(k: Kits, n: number, r: number) {
 // ── Ware ────────────────────────────────────────────
 
 const floorOf = [0, 0, 0.02, 0.14, 0.16, 0.14, 0.18];
+/** Schüttung je Stufe: Höhe vorn und hinten, Höhe der Plattenstapel. Der Vorrat wächst sichtbar mit (Spieler, 24.12.). */
+const BULK: Record<number, [number, number, number]> = { 2: [0, 0, 1], 3: [0.6, 1.7, 1.15], 4: [0.85, 1.95, 1.3], 5: [1.1, 2.15, 1.42], 6: [1.35, 2.4, 1.55] };
+/** Stufe 3 bis 6: lose Steine füllen die Kammer von Wand zu Wand, hinten höher als vorn; ein Brett hält sie (`curbs`). */
+function bulk({ t, b }: Kits, n: number, fill: number, size: number, core: number, put: (p: V, i: number) => void) {
+  const f = Math.sqrt(fill), hf = BULK[n][0] * f, hb = BULK[n][1] * f, z0 = EI - MID + 0.12, z1 = lerp(z0, EO - 0.4 - MID, 0.35 + 0.65 * f), half = (z: number) => (z + MID) * TAN - 0.24, top = (z: number) => lerp(hf, hb, (z - z0) / (z1 - z0)), c = new THREE.Color(core), e = size * 0.4, A0 = half(z0), A1 = half(z1);
+  b.quad(t.m.stone, v3(A0, 0, z0 + e), v3(-A0, 0, z0 + e), v3(-A0, hf - e, z0 + e), v3(A0, hf - e, z0 + e), c, 1); b.quad(t.m.stone, v3(A0, hf - e, z0 + e), v3(-A0, hf - e, z0 + e), v3(-A1, hb - e, z1), v3(A1, hb - e, z1), c, 1);
+  const step = size * 0.92, rows = Math.max(1, Math.round((hf - size * 0.5) / (step * 0.86))), deep = Math.max(2, Math.round(Math.hypot(z1 - z0, hb - hf) / step)); let i = 0;
+  const row = (y: number, z: number, shift: number) => { const w = half(z) * 2 - size * 0.5, m = Math.max(2, Math.round(w / step)); for (let q = 0; q < m; q++, i++) put(v3(lerp(-w / 2, w / 2, (q + 0.5 + (shift ? 0.22 : -0.22)) / m), y + (hash01(i) - 0.5) * 0.05, z + (hash01(i + 9) - 0.5) * 0.06), i); };
+  for (let j = 0; j < rows; j++) row(size * 0.4 + j * step * 0.86, z0 + size * 0.35, j % 2);
+  for (let j = 0; j <= deep; j++) { const z = lerp(z0 + size * 0.35, z1 - size * 0.2, j / deep); row(Math.max(size * 0.4, top(z) - size * 0.42), z, (rows + j) % 2); }
+}
+/** Bohlen vor den drei Kammern mit losen Steinen, zwischen kurzen Pfosten. */
+function curbs(k: Kits, n: number) {
+  const { b, x } = k, h = BULK[n][0] * 0.62, z = EI - MID + 0.02, w = EI * TAN - 0.2, N = k.far ? 1 : Math.max(2, Math.round(h / 0.2)), y = floorOf[n], c = [0, 0, 0, 0xc79a62, 0xb98d5e, 0x9a6f48, 0xa8794e][n];
+  for (const a of BAYS.slice(0, 3)) b.within(frame(pol(a, MID, y), a), () => { for (let i = 0; i < N; i++) b.block(x.m.wood, 0, ((i + 0.5) * h) / N, z, w * 2, h / N - 0.015, 0.07, shade(c, i + a, 0.08), 'x', 0.1); if (!k.far) for (const s of [-1, 1]) b.block(x.m.wood, s * (w - 0.12), h / 2 + 0.04, z - 0.07, 0.1, h + 0.08, 0.08, shade(c, s + 5, 0.05), 'y', 0.1); });
+}
 const stock = (n: number) => (k: Kits, fill: number) => {
   if (!fill) return;
   const { t, b } = k, { m, hi } = t, size = Math.sqrt(fill), y = floorOf[n], spin = (p: V, s: number, fn: () => void) => b.within(frame(p, hash01(s) * TAU, 0, (hash01(s + 1) - 0.5) * 0.5), fn);
   BAYS.forEach((a, j) => b.within(frame(pol(a, MID, y), a), () => {
-    if (j < 2) heap(t, v3(0, 0, 0), 0.8 * size, 1.4 * size, 0.36, 0xa89880, 1 + j * 9, (p, i, q) => spin(p, 11100 + i + j * 60, () => { const r = (hi ? 0.2 : 0.31) * (1.1 - q * 0.25) * (0.88 + hash01(i) * 0.26); b.blob(m.stone, v3(0, 0, 0), r * 1.15, r * 0.82, r, shade([...STONE, 0xd6c8b2, 0xf0e2c8][i % 6], i, 0.08), i, 0.94, hi ? 0.02 : 0, hi ? 12 : 7, hi ? 8 : 4); }));
-    else if (j === 2) heap(t, v3(0, 0, 0), 0.82 * size, 1.35 * size, 0.3, 0x6e6a68, 2, (p, i) => spin(p, 11300 + i, () => { const r = (hi ? 0.165 : 0.27) * (0.8 + hash01(i) * 0.4), chalk = i % 3 === 0; b.blob(m.stone, v3(0, 0, 0), r * 1.25, r * 0.85, r, shade(chalk ? 0xf2e9d6 : 0x7d726a, i, 0.14), i, 0.8, hi ? 0.13 : 0, 9, 6); if (chalk && hi) b.blob(m.stone, v3(r * 0.34, r * 0.12, r * 0.2), r * 0.98, r * 0.7, r * 0.8, shade(0x75695f, i, 0.12), i + 3, 0.75, 0.1, 9, 6); }));
-    else [[-0.5, 0.2, 11], [0.44, 0.24, 13], [-0.04, -0.4, 8]].forEach(([px, pz, N0], q) => { const N = stocked(hi ? N0 : Math.ceil(N0 / 2), fill), h = hi ? 0.125 : 0.25; for (let i = 0; i < N; i++) { const s = 11500 + j * 90 + q * 20 + i; b.within(frame(v3(px + (hash01(s) - 0.5) * 0.08, h * (i + 0.5) + 0.01, pz + (hash01(s + 1) - 0.5) * 0.08), hash01(s + 2) * TAU), () => slab(t, 0.37 * (0.92 + hash01(s + 3) * 0.16), h * 0.94, s)); } });
+    const river = (p: V, i: number, g = 0) => spin(p, 11100 + i + j * 60, () => { const r = (hi ? 0.2 : 0.31) * (1.1 - g * 0.25) * (0.88 + hash01(i) * 0.26); b.blob(m.stone, v3(0, 0, 0), r * 1.15, r * 0.82, r, shade([...STONE, 0xd6c8b2, 0xf0e2c8][i % 6], i, 0.08), i, 0.94, hi ? 0.02 : 0, hi ? 12 : 7, hi ? 8 : 4); });
+    const flint = (p: V, i: number) => spin(p, 11300 + i, () => { const r = (hi ? 0.165 : 0.27) * (0.8 + hash01(i) * 0.4), chalk = i % 3 === 0; b.blob(m.stone, v3(0, 0, 0), r * 1.25, r * 0.85, r, shade(chalk ? 0xf2e9d6 : 0x7d726a, i, 0.14), i, 0.8, hi ? 0.13 : 0, 9, 6); if (chalk && hi) b.blob(m.stone, v3(r * 0.34, r * 0.12, r * 0.2), r * 0.98, r * 0.7, r * 0.8, shade(0x75695f, i, 0.12), i + 3, 0.75, 0.1, 9, 6); });
+    if (n > 2 && j < 2) bulk(k, n, fill, hi ? 0.38 : 0.68, 0xa89880, river);
+    else if (n > 2 && j === 2) bulk(k, n, fill, hi ? 0.34 : 0.64, 0x6e6a68, flint);
+    else if (j < 2) heap(t, v3(0, 0, 0), 0.8 * size, 1.4 * size, 0.36, 0xa89880, 1 + j * 9, river);
+    else if (j === 2) heap(t, v3(0, 0, 0), 0.82 * size, 1.35 * size, 0.3, 0x6e6a68, 2, flint);
+    else [[-0.5, 0.2, 11], [0.44, 0.24, 13], [-0.04, -0.4, 8]].forEach(([px, pz, N0], q) => { const M0 = Math.round(N0 * BULK[n][2]), N = stocked(hi ? M0 : Math.ceil(M0 / 2), fill), h = hi ? 0.125 : 0.25; for (let i = 0; i < N; i++) { const s = 11500 + j * 90 + q * 20 + i; b.within(frame(v3(px + (hash01(s) - 0.5) * 0.08, h * (i + 0.5) + 0.01, pz + (hash01(s + 1) - 0.5) * 0.08), hash01(s + 2) * TAU), () => slab(t, 0.37 * (0.92 + hash01(s + 3) * 0.16), h * 0.94, s)); } });
   }));
 };
 
@@ -227,7 +247,7 @@ function tholos(k: Kits) {
     for (let i = 0; i < 3; i++) b.block(m.stone, 0, 0.42 + i * 0.8, 0, 0.98 - i * 0.05, 0.79, 0.98 - i * 0.05, stone(540 + i + s), 'y', 0.06);
     b.block(m.wood, 0, 2.5, 0, 1.0, 0.16, 1.0, new THREE.Color(B.BLUE), 'y', 0); b.block(m.stone, 0, 2.68, 0, 1.16, 0.2, 1.16, new THREE.Color(B.LIMESTONE), 'y', 0.06); b.within(frame(v3(0, 2.78, -0.05), s * -0.12), () => lion(k));
   });
-  yardWork(k, 3); for (const s of [-1, 1]) B.brazier(b, m, v3(s * 2.45, 0, 3.78));
+  curbs(k, 3); yardWork(k, 3); for (const s of [-1, 1]) B.brazier(b, m, v3(s * 2.45, 0, 3.78));
 }
 
 // ── Stufe 4: Säulengang aus Marmor ──────────────────
@@ -256,7 +276,7 @@ function peristyle(k: Kits) {
     for (const f of [1, -1]) { b.within(frame(v3(0, 3.2, f * 0.42), f > 0 ? 0 : Math.PI), () => { b.tri(m.marble, v3(-0.6, 0, 0.02), v3(0.6, 0, 0.02), v3(0, 0.36, 0.02), new THREE.Color(A.BLUE)); b.within(frame(v3(0, 0.14, 0.02), 0, Math.PI / 2), () => b.lathe(m.gold, [[0.08, 0], [0.07, 0.02], [0.001, 0.04]], far ? 7 : 14, () => new THREE.Color(A.GOLD))); for (const e of [-1, 1]) b.beam(m.marble, v3(e * 0.7, 0, 0.1), v3(0, 0.42, 0.1), 0.2, 0.08, A.marble(e + 9), { up: v3(e * 0.5, 0.85, 0), bevel: 0.1 }); }); slope(k, m.clay, [v3(f * 0.72, 3.2, f * 0.6), v3(f * 0.72, 3.2, -f * 0.6), v3(0, 3.64, -f * 0.6), v3(0, 3.64, f * 0.6)], clay, 660 + s, 0.24, 0.26, true); }
     b.beam(m.clay, v3(0, 3.7, -0.6), v3(0, 3.7, 0.6), 0.14, 0.1, new THREE.Color(0xc25a38), { bevel: 0.25 }); b.blob(m.gold, v3(0, 3.86, 0.52), 0.09, 0.14, 0.07, new THREE.Color(A.GOLD), 1, 1, 0, 10, 7);
   });
-  yardWork(k, 4); for (const s of [-1, 1]) A.lampStand(b, m, v3(s * 2.2, 0.04, 4.0), 1.1);
+  curbs(k, 4); yardWork(k, 4); for (const s of [-1, 1]) A.lampStand(b, m, v3(s * 2.2, 0.04, 4.0), 1.1);
 }
 
 // ── Stufe 5: Burghof ────────────────────────────────
@@ -282,7 +302,7 @@ function bailey(k: Kits) {
   // Tor zwischen zwei Rundtürmen
   for (const s of [-1, 1]) b.within(frame(v3(s * TW.x, 0, TW.z)), () => { drum(M, (y) => TW.r + 0.1 * Math.max(0, 1 - y / 0.8), 0, 3.75, [{ a: 0, y: 1.4, w: 0.13, h: 0.8 }, { a: s * 1.4, y: 2.2, w: 0.13, h: 0.8 }], 760 + s); corbelRing(M, TW.r, 0.14, 3.4, 0.3, 762 + s); b.lathe(m.rubble, [[TW.r + 0.1, 3.8], [TW.r + 0.1, 4.35]], far ? 14 : 24, () => FULL, 2.7); for (let i = 0; i < (far ? 0 : 6); i++) b.within(frame(pol((i / 6) * TAU, TW.r + 0.1, 3.93), (i / 6) * TAU), () => { b.quad(m.glow, v3(-0.09, 0, 0.02), v3(0.09, 0, 0.02), v3(0.09, 0.3, 0.02), v3(-0.09, 0.3, 0.02), FULL); for (const e of [-1, 1]) b.slab(m.stone, e * 0.13 - 0.04, e * 0.13 + 0.04, -0.03, 0.34, -0.03, 0.05, stone(i + e), { bev: 0.01 }); }); b.within(frame(v3(0, 4.35, 0)), () => coneRoof(M, TW.r + 0.3, 1.7, 765 + s, SLATE)); b.blob(m.gold, v3(0, 6.12, 0), 0.09, 0.09, 0.09, new THREE.Color(A.GOLD), 1, 1, 0, 10, 7); });
   b.within(frame(v3(0, 2.95, q.z1 + 0.02)), () => { b.slab(m.stone, -0.5, 0.5, 0, 0.14, -0.05, 0.42, stone(780), { bev: 0.04, under: true }); b.within(frame(v3(0, 0.14, 0.2)), () => cairn(k, 5, 0.32)); });
-  yardWork(k, 5); for (const s of [-1, 1]) b.within(frame(v3(s * (TW.x - 0.62 * Math.sin(0.5)), 2.2, TW.z + 0.62 * Math.cos(0.5) - 0.1), -s * 0.5), () => cresset(M));
+  curbs(k, 5); yardWork(k, 5); for (const s of [-1, 1]) b.within(frame(v3(s * (TW.x - 0.62 * Math.sin(0.5)), 2.2, TW.z + 0.62 * Math.cos(0.5) - 0.1), -s * 0.5), () => cresset(M));
 }
 
 // ── Stufe 6: Bogenhof mit Kuppel ────────────────────
@@ -313,7 +333,7 @@ function rotunda(k: Kits) {
     b.slab(m.stone, g.x0 - 0.12, g.x1 + 0.12, ga - 0.02, ga + 0.1, g.z0 - 0.12, g.z1 + 0.12, stone(890), { bev: 0.03 }); b.within(frame(v3(s * 1.65, ga + 0.2, 3.45)), () => { dome(S, 0.5, 0.62, 8, 895 + s); b.blob(r.brass, v3(0, 0.78, 0), 0.13, 0.17, 0.13, tone(REN_GOLD), 1, 1, 0, 12, 8); });
   }
   b.within(frame(v3(0, yb + 0.12, q.z1 + 0.02)), () => { b.slab(m.stone, -0.3, 0.3, 0, 0.12, -0.05, 0.4, stone(897), { bev: 0.03, under: true }); b.within(frame(v3(0, 0.12, 0.2)), () => cairn(k, 6, 0.27)); });
-  yardWork(k, 6); for (const s of [-1, 1]) b.within(frame(v3(s * 1.65, 0.62, 4.0)), () => cresset(S));
+  curbs(k, 6); yardWork(k, 6); for (const s of [-1, 1]) b.within(frame(v3(s * 1.65, 0.62, 4.0)), () => cresset(S));
 }
 
 const work = [

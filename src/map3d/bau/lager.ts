@@ -245,7 +245,7 @@ export function split(t: UrzeitBuilder, x: number, y: number, z0: number, z1: nu
 
 export const REED = [0xf2d68c, 0xe4c578, 0xfae5aa, 0xd6c47c];
 const GRAIN = [0xffd673, 0xf4c057, 0xffe597, 0xe8ae48];
-export interface SheafOptions { plume?: boolean; cut?: boolean; heads?: number; blades?: number; ties?: number[]; /** Getreide statt Schilf: goldene Halme und Ähren. */ gold?: boolean; /** Sparsam für dichte Stapel, von denen man nur die Schnittflächen sieht. */ lean?: boolean }
+export interface SheafOptions { plume?: boolean; cut?: boolean; heads?: number; blades?: number; ties?: number[]; /** Getreide statt Schilf: goldene Halme und Ähren. */ gold?: boolean; /** Sparsam für dichte Stapel, von denen man nur die Schnittflächen sieht. */ ends?: number; lean?: boolean }
 /** Gebundene Schilfgarbe, Ursprung = Schnittfläche unten, wächst nach +Y. `heads` = Rohrkolben, `cut` zeigt die Halmenden. */
 export function sheaf(t: UrzeitBuilder, h: number, r: number, seed: number, o: SheafOptions = {}) {
   const { b, m, hi } = t, ties = o.ties ?? [0.3, 0.6], top = o.plume ? 0.74 : 1, tone = (i: number) => shade((o.gold ? GRAIN : REED)[Math.floor(hash01(seed + i) * 4)], seed + i, 0.1);
@@ -264,10 +264,10 @@ export function sheaf(t: UrzeitBuilder, h: number, r: number, seed: number, o: S
     const s = seed + 40 + i * 3, a = hash01(s) * TAU, k = hash01(s + 1) * top * 0.8, d = v3(Math.sin(a) * 0.05 + (hash01(s + 2) - 0.5) * 0.08, 1, Math.cos(a) * 0.05).normalize();
     t.blade(m.straw, pol(a, rad(k) * 1.02, k * h), d, h * 0.26, 0.016, v3(Math.sin(a), 0, Math.cos(a)), tone(i), 0.85, 1.12);
   }
-  const ends = o.lean ? 68 : 100, e6 = o.lean ? 5 : 6;
+  const ends = o.ends ?? (o.lean ? 68 : 100), e6 = o.lean ? 5 : 6;
   if (hi && o.cut) for (let i = 0; i < ends; i++) {
     // Halmenden: helle Ringe mit dunklem Loch
-    const a = i * 2.4, q = Math.sqrt((i + 0.5) / ends) * rad(0) * 0.95, c = pol(a, q, -0.006 - hash01(seed + i) * 0.03), rr = r * (o.lean ? 0.12 : 0.092), n = v3(0, -1, 0), col = shade(0xffd890, seed + i, 0.14);
+    const a = i * 2.4, q = Math.sqrt((i + 0.5) / ends) * rad(0) * 0.95, c = pol(a, q, -0.006 - hash01(seed + i) * 0.03), rr = r * (o.ends ? 0.99 / Math.sqrt(o.ends) : o.lean ? 0.12 : 0.092), n = v3(0, -1, 0), col = shade(0xffd890, seed + i, 0.14);
     for (let e = 0; e < e6; e++) for (const [p, k] of [[c, 0.42], [pol((e / e6) * TAU, rr, 0).add(c), 1], [pol(((e + 1) / e6) * TAU, rr, 0).add(c), 1]] as const) b.vertex(m.plant, p, n, 0, 0, col, k);
   }
   if (hi && o.plume) for (let i = 0; i < 150; i++) {
