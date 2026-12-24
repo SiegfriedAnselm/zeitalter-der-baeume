@@ -2362,7 +2362,7 @@ Bisher von Gemini gebaut (Claude hat geprüft), wird ersetzt; Vergleichsbilder `
 4. Flackert etwas beim Heranzoomen oder Drehen?
 5. Dauert das Laden der Karte spürbar länger als vorher?
 
-- **Ausbaustufen, Gruppe A1.5 ✅ (0.14.71):** Jagdgrund, Sammelplatz und Schilfsammler mit den Stufen 2–6 (15 Modelle, gemeinsame Teile `haus-stufen.ts`). Die Plätze wachsen zum ersten Mal auch in Breite und Tiefe. Vom Spieler freigegeben (24.12.) mit einer Korrektur: Das Schilf am Ufer schwebte an den Enden und steht jetzt im Boden, auch in Stufe 1. Offen: auf einem echten Handy nicht gemessen.
+- **Ausbaustufen, Gruppe A1.5 ✅ (0.14.71):** Jagdgrund, Sammelplatz und Schilfsammler mit den Stufen 2–6 (15 Modelle, gemeinsame Teile `haus-stufen.ts`). Die Plätze wachsen zum ersten Mal auch in Breite und Tiefe. Vom Spieler freigegeben (24.12.) mit einer Korrektur: Das Schilf am Ufer schwebte an den Enden und steht jetzt im Boden, auch in Stufe 1 und beim Fischer (dort auch die Pfosten). Offen: auf einem echten Handy nicht gemessen.
 
 ### Bitte auf dem Handy testen (Ausbaustufen A1.5, Schalter „Neu (Probe)“)
 1. Steht das Schilf beim Schilfsammler überall im Boden oder im Wasser, auch von der Seite?
