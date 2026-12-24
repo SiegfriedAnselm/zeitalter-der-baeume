@@ -12,6 +12,16 @@ export interface ChangelogEntry {
 
 export const changelog: ChangelogEntry[] = [
   {
+    version: '0.14.75',
+    date: '24.12.2026',
+    title: 'Tiefere Gruben und große Sägen',
+    points: [
+      'Steinbruch, Lehmgrube, Steinmetz und Sägewerk sehen auf der Karte nach jedem Ausbau anders aus: Stufe II bis V. Die Gruben werden breiter und tiefer, die Höfe größer.',
+      'Im Steinbruch zieht eine Winde den Wagen aus der Grube, beim Steinmetz sägt eine Steinsäge ganze Blöcke in Platten, und im Sägewerk werden aus Stämmen Bretter, ab Stufe IV mit Wasserkraft.',
+      'Du siehst das ab der Bronzezeit, wenn in den Einstellungen „Gebäude auf der Karte“ auf „Neu (Probe)“ steht. Dein Spielstand bleibt erhalten.',
+    ],
+  },
+  {
     version: '0.14.74',
     date: '24.12.2026',
     title: 'Höfe, Felder und ein Fischerkai',

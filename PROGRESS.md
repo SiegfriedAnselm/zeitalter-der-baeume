@@ -2398,7 +2398,7 @@ Bisher von Gemini gebaut (Claude hat geprüft), wird ersetzt; Vergleichsbilder `
 4. Bleibt die Karte beim Heranzoomen an das Feld flüssig?
 5. Schwebt am Ufer nichts, wenn du den Fischer flach von der Seite ansiehst?
 
-- **Ausbaustufen, Gruppe A2.3 (gebaut, Freigabe offen):** Steinbruch, Lehmgrube, Steinmetz und Sägewerk mit den Stufen 2–5 (16 Modelle). Gruben werden breiter und tiefer, Höfe größer, jede Arbeit läuft als geschlossener Kreislauf mit Wagen, die durch offene Tore fahren. Offen: auf einem echten Handy nicht gemessen; der Steinbruch ist mit rund 133.000 Dreiecken von nah der schwerste der Gruppe. Nächste Gruppe erst auf das Wort des Spielers.
+- **Ausbaustufen, Gruppe A2.3 ✅ (0.14.75):** Steinbruch, Lehmgrube, Steinmetz und Sägewerk mit den Stufen 2–5 (16 Modelle). Gruben werden breiter und tiefer, Höfe größer, jede Arbeit läuft als geschlossener Kreislauf mit Wagen, die durch offene Tore fahren. Vom Spieler freigegeben (24.12.). Offen: auf einem echten Handy nicht gemessen; der Steinbruch ist mit rund 133.000 Dreiecken von nah der schwerste der Gruppe. Nächste Gruppe erst auf das Wort des Spielers.
 
 ### Bitte auf dem Handy testen (Ausbaustufen A2.3, Schalter „Neu (Probe)“)
 1. Sehen alle vier Gebäude nach dem Ausbau auf Stufe II sofort neu aus?
