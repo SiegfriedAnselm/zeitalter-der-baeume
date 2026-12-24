@@ -2397,3 +2397,13 @@ Bisher von Gemini gebaut (Claude hat geprüft), wird ersetzt; Vergleichsbilder `
 3. Fährt der Futterwagen im Pferch durch das offene Tor der Heuscheune?
 4. Bleibt die Karte beim Heranzoomen an das Feld flüssig?
 5. Schwebt am Ufer nichts, wenn du den Fischer flach von der Seite ansiehst?
+
+- **Ausbaustufen, Gruppe A2.3 (gebaut, Freigabe offen):** Steinbruch, Lehmgrube, Steinmetz und Sägewerk mit den Stufen 2–5 (16 Modelle). Gruben werden breiter und tiefer, Höfe größer, jede Arbeit läuft als geschlossener Kreislauf mit Wagen, die durch offene Tore fahren. Offen: auf einem echten Handy nicht gemessen; der Steinbruch ist mit rund 133.000 Dreiecken von nah der schwerste der Gruppe. Nächste Gruppe erst auf das Wort des Spielers.
+
+### Bitte auf dem Handy testen (Ausbaustufen A2.3, Schalter „Neu (Probe)“)
+1. Sehen alle vier Gebäude nach dem Ausbau auf Stufe II sofort neu aus?
+2. Fährt der Wagen im Steinbruch auf der Schrägbahn aus der Grube bis ins Haus?
+3. Wird die Lehmgrube mit jeder Stufe sichtbar größer und tiefer, ohne Lücken am Rand?
+4. Sägt die Steinsäge beim Steinmetz den Block von oben nach unten durch?
+5. Rollt im Sägewerk der Stamm vom Wagen auf die Bahn und kommt als Bretter zurück?
+6. Fließt das Wasser am Rad des Sägewerks (ab Stufe IV) vorn wieder ab?
