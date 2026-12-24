@@ -330,13 +330,13 @@ export function tuskArch(t: UrzeitBuilder, w: number, h: number, lean: number, s
 }
 
 /** Übungstier aus gebundenem Stroh, Kopf nach +X, bemaltes Ziel auf der Flanke +Z; `hits` steckende Pfeile. */
-export function strawBeast(t: UrzeitBuilder, kind: 'mammoth' | 'deer', seed: number, hits: number) {
-  const { b, m, hi } = t, big = kind === 'mammoth', c = (i: number) => shade(STRAW[i % 3], seed + i, 0.06), side = v3(0, 0, 1);
+export function strawBeast(t: UrzeitBuilder, kind: 'mammoth' | 'deer', seed: number, hits: number, /** Standbild in dieser Farbe: ohne Bindungen und Ziel. */ statue?: number) {
+  const { b, m, hi } = t, big = kind === 'mammoth', hay = (i: number) => statue ?? STRAW[i % 4], c = (i: number) => shade(statue ?? STRAW[i % 3], seed + i, 0.06), side = v3(0, 0, 1);
   const H = big ? 1.02 : 0.98, R = big ? 0.46 : 0.23, L = big ? 0.86 : 0.62;
   const back = (k: number) => v3(lerp(-L, L * 0.86, k), H + (big ? 0.1 * Math.sin(k * 5 - 0.6) : 0.03 * Math.cos(k * 6)), 0);
   const girth = (k: number) => R * Math.pow(Math.sin(Math.PI * clamp(k * 0.86 + 0.1, 0.02, 0.98)), 0.55) * (k < 0.01 || k > 0.99 ? 0.12 : 1);
   t.tube(m.straw, [0, 0.004, ...range(0.06, 0.94, hi ? 12 : 3), 0.996, 1].map(back), (k) => girth(k), side, (k) => c(Math.floor(k * 9)), { sides: hi ? 22 : 7, vScale: 1.3, uScale: big ? 4 : 2 });
-  const bind = (at: V, d: V, r: number, n = 3) => t.coil(at, d, r, n, 0.018, seed + r * 50);
+  const bind = (at: V, d: V, r: number, n = 3) => statue !== undefined || t.coil(at, d, r, n, 0.018, seed + r * 50);
   for (const k of [0.16, 0.35, 0.73, 0.88]) bind(back(k), back(k + 0.02).sub(back(k - 0.02)), girth(k) * 1.015, 2);
   // Beine: Strohbündel um Pfähle
   for (const x of [-0.62, 0.56]) for (const s of [-1, 1]) {
@@ -359,7 +359,7 @@ export function strawBeast(t: UrzeitBuilder, kind: 'mammoth' | 'deer', seed: num
     if (hi) for (let i = 0; i < 620; i++) {
       // zottiger Behang am Bauch und Schopf
       const s = i % 2 ? 1 : -1, k = hash01(i + seed), p = back(k), g = girth(k), top = i % 9 === 0;
-      t.blade(m.straw, top ? h.clone().add(v3(-0.04 + (hash01(i) - 0.5) * 0.2, 0.44, (hash01(i + 4) - 0.5) * 0.2)) : p.add(v3(0, -g * 0.55, s * g * 0.84)), v3((hash01(i + 1) - 0.5) * 0.4, top ? 0.8 : -1, s * (top ? 0.4 : 0.12)).normalize(), top ? 0.17 : 0.2 + hash01(i + 2) * 0.17, 0.02, v3(0, 0.1, s), shade(STRAW[i % 4], i, 0.14), 0.95, 0.85);
+      t.blade(m.straw, top ? h.clone().add(v3(-0.04 + (hash01(i) - 0.5) * 0.2, 0.44, (hash01(i + 4) - 0.5) * 0.2)) : p.add(v3(0, -g * 0.55, s * g * 0.84)), v3((hash01(i + 1) - 0.5) * 0.4, top ? 0.8 : -1, s * (top ? 0.4 : 0.12)).normalize(), top ? 0.17 : 0.2 + hash01(i + 2) * 0.17, 0.02, v3(0, 0.1, s), shade(hay(i), i, 0.14), 0.95, 0.85);
     }
   } else {
     const n0 = back(0.93), h = v3(L * 1.32, H + 0.58, 0);
@@ -369,8 +369,9 @@ export function strawBeast(t: UrzeitBuilder, kind: 'mammoth' | 'deer', seed: num
     b.blob(m.stone, h.clone().add(v3(0.315, -0.085, 0)), 0.035, 0.03, 0.035, eye, 1, 1, 0, 9, 6);
     for (const s of [-1, 1]) { b.blob(m.stone, h.clone().add(v3(0.08, 0.035, s * 0.085)), 0.02, 0.022, 0.016, eye, 1, 1, 0, 8, 5); t.blade(m.hide, h.clone().add(v3(-0.05, 0.08, s * 0.07)), v3(-0.35, 0.5, s).normalize(), 0.17, 0.075, v3(1, 0.3, 0), new THREE.Color(0xd9a066), 1, 1); }
     b.within(frame(h.clone().add(v3(-0.03, 0.09, 0)), Math.PI / 2), () => antlers(t, 0.62));
-    if (hi) for (let i = 0; i < 60; i++) t.blade(m.straw, back(0.01).add(v3(0, 0.05, 0)), v3(-1, 0.2 - hash01(i) * 0.9, (hash01(i + 3) - 0.5) * 0.7).normalize(), 0.16 + hash01(i + 5) * 0.06, 0.016, v3(0, 0.6, 0.6), shade(STRAW[i % 4], i, 0.12), 0.9, 1.1);
+    if (hi) for (let i = 0; i < 60; i++) t.blade(m.straw, back(0.01).add(v3(0, 0.05, 0)), v3(-1, 0.2 - hash01(i) * 0.9, (hash01(i + 3) - 0.5) * 0.7).normalize(), 0.16 + hash01(i + 5) * 0.06, 0.016, v3(0, 0.6, 0.6), shade(hay(i), i, 0.12), 0.9, 1.1);
   }
+  if (statue !== undefined) return;
   // Ziel auf der Flanke
   const spot = (x: number, y: number) => { const k = (x + L) / (L * 1.86), g = girth(k), c0 = back(k).y, yy = back(0.53).y + y; return v3(x, yy, Math.sqrt(Math.max(0.002, g * g - (yy - c0) ** 2)) + 0.014); };
   if (hi) for (const [r, col] of [[R * 0.62, OCHRE], [R * 0.36, PAINT_WHITE]] as const) stroke(t, range(0, TAU, 26).map((a) => spot(Math.sin(a) * r, Math.cos(a) * r)), (p) => v3(0, (p.y - H) / R, 1).normalize(), R * 0.17, col);

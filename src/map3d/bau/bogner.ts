@@ -40,7 +40,7 @@ const hookZ = (q: number) => PROD - drawn(HALF, q).hook;
 
 // ── Einzelteile ─────────────────────────────────────
 /** Langbogen, steht entlang Y, Griff im Ursprung, Rücken nach +Z. */
-function longbow(b: AntikBin, mats: { wood: THREE.Material; rope: THREE.Material }, L: number, seed: number, strung = true) {
+export function longbow(b: AntikBin, mats: { wood: THREE.Material; rope: THREE.Material }, L: number, seed: number, strung = true) {
   const h = L / 2, n = b.far ? 4 : 18, at = (k: number) => v3(0, k * h * 0.985, -0.1 * L * k * k * (strung ? 1 : 0.25)), pts = range(-1, 1, n).map(at), radii = range(-1, 1, n).map((k) => L * (0.006 + 0.0105 * Math.sqrt(1 - Math.min(1, k * k) * 0.94)) * (b.far ? 1.6 : 1));
   b.tube(mats.wood, pts, radii, shade(YEW[seed % 3], seed, 0.08), 7);
   if (b.far) return;
@@ -58,7 +58,7 @@ function crossbowStock(b: AntikBin, m: { wood: THREE.Material; iron: THREE.Mater
   b.tube(m.iron, [v3(0, -0.09, L * 0.5), v3(0, -0.17, L * 0.62), v3(0, -0.16, L * 0.86)], [0.012], iron, 5);
 }
 /** Ruhende Armbrust zum Aushängen. */
-function crossbow(b: AntikBin, m: { wood: THREE.Material; iron: THREE.Material; rope: THREE.Material }, L: number, seed: number) {
+export function crossbow(b: AntikBin, m: { wood: THREE.Material; iron: THREE.Material; rope: THREE.Material }, L: number, seed: number) {
   const d = drawn(L * 0.42, 0); crossbowStock(b, m, L, seed);
   for (const s of [-1, 1]) { b.tube(m.iron, range(0, 1, b.far ? 2 : 8).map((k) => { const p = d.at(k); return v3(p.x * s, 0, -p.y); }), range(0.024, 0.012, b.far ? 2 : 8), new THREE.Color(0xc4ccd4), 6); if (!b.far) b.tube(m.rope, [v3(d.tip.x * s, 0.0, -d.tip.y), v3(0, 0.02, -d.hook)], [0.006], new THREE.Color(0xfff6e2), 4); }
 }

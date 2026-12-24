@@ -92,7 +92,7 @@ export function cuirass({ M }: Hof, tone = STEEL) {
   b.within(new THREE.Matrix4().makeScale(1, 1, 0.8), () => { for (const [r, y] of [[0.17, 0.0], [0.222, -0.1]]) b.lathe(m.gold, [[r, y - 0.012], [r + 0.014, y], [r, y + 0.012]], 22, () => new THREE.Color(0xf0c050)); });
 }
 /** Ganzer Harnisch auf einem Holzständer; Ursprung = Fuß, Blick nach +Z. */
-function armour(h: Hof, local: THREE.Matrix4, tone: number, plume: number, seed: number, arms = 0.35) {
+export function armour(h: Hof, local: THREE.Matrix4, tone: number, plume: number, seed: number, arms = 0.35) {
   const { b, m } = h.M, c = new THREE.Color(tone), dark = c.clone().multiplyScalar(0.8), limb = (p: V, q: V, r0: number, r1: number) => b.tube(m.iron, [p, p.clone().lerp(q, 0.5), q], [r0, (r0 + r1) / 2 * 1.08, r1], c, b.far ? 5 : 12), joint = (p: V, r: number) => b.blob(m.iron, p, r, r, r, dark, 1, 1, 0, b.far ? 5 : 12, b.far ? 3 : 8);
   b.within(local, () => {
     b.slab(m.stone, -0.42, 0.42, 0, 0.16, -0.36, 0.36, pick(QUOIN, seed), { bev: 0.03 });

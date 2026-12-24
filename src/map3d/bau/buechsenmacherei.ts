@@ -82,7 +82,7 @@ function buildHall(S: Ren, h: Hof) {
   for (const s of [-1, 1]) b.within(frame(v3(HX + s * 0.63 + 0.02, 0.08, q.z1 - 0.62), s * -0.12), () => { b.block(m.wood, 0, 0.45, 0, 0.07, 0.9, 0.07, shade(OAK_DARK, 22080 + s), 'y', 0.1); for (const e of [0, Math.PI / 2]) b.within(frame(v3(0, 0.04, 0), e + 0.4), () => b.block(m.wood, 0, 0, 0, 0.5, 0.07, 0.07, shade(OAK_DARK, 22082 + s), 'x', 0.1)); b.within(frame(v3(0, 0.82, 0)), () => cuirass(h)); b.within(frame(v3(0, 1.32, 0.01)), () => helmet(h, undefined, false, s > 0 ? 0xc4442e : 0x3f72bb)); });
 }
 /** Hellebarde, Schaft entlang +Y. */
-function halberd({ b, m }: Ren, H: number, seed: number) {
+export function halberd({ b, m }: Ren, H: number, seed: number) {
   const st = tone(0xc6d0d8); b.beam(m.wood, v3(0, 0, 0), v3(0, H, 0), 0.036, 0.036, shade(0x9a5f35, seed, 0.1), { bevel: 0.25 }); b.within(frame(v3(0, H, 0)), () => { b.beam(m.iron, v3(0, -0.08, 0), v3(0, 0.42, 0), 0.05, 0.022, st, { w1: 0.004, h1: 0.004, bevel: 0 }); b.beam(m.iron, v3(0.01, -0.03, 0), v3(0.2, -0.05, 0), 0.03, 0.26, st, { up: v3(0, 1, 0), w1: 0.006, h1: 0.36, bevel: 0 }); b.beam(m.iron, v3(-0.01, -0.03, 0), v3(-0.17, -0.09, 0), 0.028, 0.1, st, { up: v3(0, 1, 0), w1: 0.005, h1: 0.01, bevel: 0 }); b.block(m.iron, 0, -0.1, 0, 0.05, 0.3, 0.05, dark(), 'y', 0.1); });
 }
 
