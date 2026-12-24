@@ -30,6 +30,11 @@ export interface MapSlotDef {
   radius: number;
   /** Fußabdruck (Radius in Metern): Das Modell wird auf diese Größe eingepasst, Plätze überlappen sich nie. */
   size: number;
+  /**
+   * Radius, bis zu dem höhere Ausbaustufen in Breite und Tiefe wachsen (ohne Angabe bleibt es bei `size`). Nachbarn halten schon
+   * diesen Abstand ein; die Mitte des Platzes ändert sich nie, Spielstände bleiben also gültig. Größe je Stufe: `slotSize`.
+   */
+  grow?: number;
   /** Freier Platz (Meter) rund um den Fußabdruck, in dem kein anderes Gebäude steht (Gotteshäuser, Phase 6.5.5). */
   free?: number;
   /** Name des Gebäudes wie in docs/REZEPTE.md. */
@@ -278,8 +283,8 @@ export const mapSlots: MapSlotDef[] = [
   { id: 'r_rockets', ring: 'ring', sector: 'waffen', angle: 150.3, radius: 247.1, size: 9, name: 'Raketenwerk', planned: 'rocketworks', age: 9 },
   { id: 'r_waffen_res3', ring: 'ring', sector: 'waffen', angle: 165.1, radius: 247.1, size: 8, reserve: true, name: 'Reserve', age: 0 },
   // ── Ring · Nahrung (180–225°)
-  { id: 'r_hunt', ring: 'ring', sector: 'nahrung', angle: 188.6, radius: 178.5, size: 10, name: 'Jagdgrund', node: 'hunter', age: 1, model: 'hunt' },
-  { id: 'r_bushes', ring: 'ring', sector: 'nahrung', angle: 196, radius: 178.5, size: 8, name: 'Sammelplatz', node: 'gatherer', age: 1, model: 'bushes' },
+  { id: 'r_hunt', ring: 'ring', sector: 'nahrung', angle: 188.6, radius: 178.5, size: 10, grow: 12.5, name: 'Jagdgrund', node: 'hunter', age: 1, model: 'hunt' },
+  { id: 'r_bushes', ring: 'ring', sector: 'nahrung', angle: 196, radius: 178.5, size: 8, grow: 10.5, name: 'Sammelplatz', node: 'gatherer', age: 1, model: 'bushes' },
   { id: 'r_field', ring: 'ring', sector: 'nahrung', angle: 203.4, radius: 178.5, size: 10, name: 'Feld', node: 'field', age: 2, model: 'field' },
   { id: 'r_oats', ring: 'ring', sector: 'nahrung', angle: 211.4, radius: 178.5, size: 10, name: 'Haferfeld', node: 'oatfield', age: 5 },
   { id: 'r_herbs', ring: 'ring', sector: 'nahrung', angle: 218.5, radius: 178.5, size: 7, name: 'Kräutergarten', planned: 'herbgarden', age: 10 },
@@ -302,7 +307,7 @@ export const mapSlots: MapSlotDef[] = [
   { id: 'r_pasture', ring: 'ring', sector: 'textil', angle: 279.9, radius: 174.8, size: 10, name: 'Schafhirte', node: 'shepherd', age: 3, model: 'pasture' },
   { id: 'r_flax', ring: 'ring', sector: 'textil', angle: 289.5, radius: 174.8, size: 10, name: 'Flachsfeld', node: 'flaxfield', age: 3, model: 'field' },
   { id: 'r_sheep', ring: 'ring', sector: 'textil', angle: 298.8, radius: 174.8, size: 9, name: 'Schäferei', node: 'sheepfarm', age: 5 },
-  { id: 'r_reeds', ring: 'ring', sector: 'textil', angle: 284, radius: 195.9, size: 6, name: 'Schilfsammler', node: 'reedcutter', age: 1, model: 'reeds' },
+  { id: 'r_reeds', ring: 'ring', sector: 'textil', angle: 284, radius: 195.9, size: 6, grow: 11, name: 'Schilfsammler', node: 'reedcutter', age: 1, model: 'reeds' },
   { id: 'r_fish', ring: 'ring', sector: 'textil', angle: 296, radius: 204.6, size: 4.5, name: 'Fischer', node: 'fisher', age: 2, model: 'dock' },
   { id: 'r_dyegarden', ring: 'ring', sector: 'textil', angle: 307, radius: 174.8, size: 7, name: 'Färbergarten', node: 'dyegarden', age: 5 },
   { id: 'f_wheel2', ring: 'ring', sector: 'vieh', angle: 265, radius: 204, size: 3, name: 'Wasserrad', node: 'waterwheel2', age: 4, model: 'waterwheel' },
@@ -511,6 +516,12 @@ export function plotLocal(p: MapPlot, x: number, z: number): { x: number; z: num
   const c = polar(p.angle, p.radius), a = (-p.angle * Math.PI) / 180, dx = x - c.x, dz = z - c.z;
   return { x: dx * Math.cos(a) - dz * Math.sin(a), z: dx * Math.sin(a) + dz * Math.cos(a) };
 }
+
+/** Letzte Ausbaustufe, zu der ein Platz noch wächst (Stufe 6 = Renaissance; spätere Stufen planen ihre Phasen). */
+const GROW_TIERS = 6;
+/** Radius eines Platzes in einer Ausbaustufe: Stufe 1 = `size`, danach gleichmäßig bis `grow` in Stufe 6. */
+export const slotSize = (s: Pick<MapSlotDef, 'size' | 'grow'>, tier = 1): number =>
+  s.size + ((s.grow ?? s.size) - s.size) * Math.min(1, Math.max(0, (tier - 1) / (GROW_TIERS - 1)));
 
 /** Polarkoordinaten der Karte (0° = Norden, im Uhrzeigersinn) in x/z der Szene. */
 export function polar(angleDeg: number, radius: number): { x: number; z: number } {

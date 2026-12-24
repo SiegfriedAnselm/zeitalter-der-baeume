@@ -6,7 +6,7 @@ import { MapControls } from 'three/examples/jsm/controls/MapControls.js';
 import { content } from '../data';
 import {
   kiModelId, mapLandscape, mapRings, mapSectors, mapSlots, mapWalls, riverDistance, roadDistance,
-  type FillStage, type MapModel, type MapRingId, type MapPlot, plotLocal, plotsAt,
+  type FillStage, type MapModel, type MapRingId, type MapPlot, plotLocal, plotsAt, slotSize,
 } from '../data/map';
 import { ages } from '../data/ages';
 import { Game } from '../engine/game';
@@ -319,8 +319,8 @@ function render(rawLayout: MapLayout) {
 
     // Phase 6.6 Probe (?bau=1): Gebäude im Code auf ihren Plätzen statt KI-Modell
     if (s.status === 'built' && bauMode && bauSys && hasBauSlot(s.def.id)) {
-      const obj = buildBauSlot(
-        bauSys, s.def.id, s.def.size, s.level, daylight, anims,
+      const size = slotSize(s.def, s.tier), obj = buildBauSlot(
+        bauSys, s.def.id, size, s.level, daylight, anims,
         s.def.free ?? 0, s.tier, layout.age, s.fill, s.def.model,
       );
       if (obj) {
@@ -329,7 +329,7 @@ function render(rawLayout: MapLayout) {
         obj.position.set(p.x, y, p.z);
         face(obj, s.def.angle, s.def.radius);
         world.add(obj);
-        pick(p.x, p.z, s.def.size, 6, { slot: s });
+        pick(p.x, p.z, size, 6, { slot: s });
         continue;
       }
     }

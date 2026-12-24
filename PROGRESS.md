@@ -2361,3 +2361,12 @@ Bisher von Gemini gebaut (Claude hat geprüft), wird ersetzt; Vergleichsbilder `
 3. Laufen Steinbohrer, Aufzug und Drehkran flüssig?
 4. Flackert etwas beim Heranzoomen oder Drehen?
 5. Dauert das Laden der Karte spürbar länger als vorher?
+
+- **Ausbaustufen, Gruppe A1.5 ✅ (0.14.71):** Jagdgrund, Sammelplatz und Schilfsammler mit den Stufen 2–6 (15 Modelle, gemeinsame Teile `haus-stufen.ts`). Die Plätze wachsen zum ersten Mal auch in Breite und Tiefe. Vom Spieler freigegeben (24.12.) mit einer Korrektur: Das Schilf am Ufer schwebte an den Enden und steht jetzt im Boden, auch in Stufe 1 und beim Fischer (dort auch die Pfosten). Offen: auf einem echten Handy nicht gemessen.
+
+### Bitte auf dem Handy testen (Ausbaustufen A1.5, Schalter „Neu (Probe)“)
+1. Steht das Schilf beim Schilfsammler überall im Boden oder im Wasser, auch von der Seite?
+2. Hebt der Kran die Garben aus dem Kahn an Land, und fährt der Kahn danach ins Schilf?
+3. Läuft im Jagdgrund der Strohhirsch zwischen den Zielscheiben?
+4. Kommt am Sammelplatz ab Stufe II der Apfelkorb am Seil herunter?
+5. Heran- und Wegzoomen ohne Ruckeln, auch bei den höheren Stufen?

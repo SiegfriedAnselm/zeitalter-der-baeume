@@ -39,26 +39,27 @@ function buildWood(t: UrzeitBuilder) {
 }
 
 /** Fallgrube: Erdwall um ein dunkles Loch mit Spitzpfählen; die Decke aus Ästen und Laub ist zur Hälfte eingebrochen. */
-function buildPit(t: UrzeitBuilder) {
+export function fallPit(t: UrzeitBuilder) {
   const { b, m, hi } = t, W = 1.32, D = 1.02, H = 0.4, dark = new THREE.Color(0x2f2118), earth = new THREE.Color(0xb98d5c), clod = new THREE.Color(0xd3ab78);
-  b.within(frame(PIT), () => {
-    // Profil von innen nach außen: Boden, Wand, Kamm, Hang
-    const prof = [[0.001, 0.09], [0.86, 0.09], [0.93, 0.24], [1, H * 0.9], [1.1, H], [1.28, H * 0.55], [1.52, 0.0]];
-    b.grid(m.parts.mound, range(0, TAU, hi ? 48 : 12), prof.map((_, i) => i), (a, i) => {
-      const [k, y] = prof[i], n = soft(Math.sin(a) * 3 + 20, Math.cos(a) * 3 + i + 20, 372), kk = i > 2 ? k + (n - 0.5) * 0.12 : k;
-      return { p: v3(Math.sin(a) * W * kk, y * (i > 2 ? 0.8 + n * 0.45 : 1), Math.cos(a) * D * kk), uv: [a * 1.2, k * 1.5], c: i < 2 ? dark : i === 2 ? dark.clone().lerp(earth, 0.4) : earth.clone().lerp(clod, n) };
-    }, { closed: true, flip: true });
-    for (let i = 0; i < (hi ? 24 : 8); i++) { const a = hash01(i + 27700) * TAU, k = 1.1 + hash01(i + 27750) * 0.4; t.pebble(v3(Math.sin(a) * W * k, H * (1.45 - k) * 0.9 + 0.05, Math.cos(a) * D * k), 0.05 + hash01(i) * 0.09, 0.05, 0.06, 27700 + i); }
-    for (let i = 0; i < 9; i++) { const x = -0.95 + (i % 5) * 0.42 + (i > 4 ? 0.2 : 0), z = i > 4 ? 0.32 : -0.28; t.log(v3(x, 0.0, z), v3(x + (hash01(i) - 0.5) * 0.12, 0.5 + hash01(i + 4) * 0.12, z), 0.05, 0.042, { mat: m.wood, tint: peeled(27800 + i), seed: 27800 + i, seg: 7, rings: 2, point: 0.2 }); }
-    // Decke: Stangen quer, links noch ganz, rechts geknickt
-    for (let i = 0; i < 11; i++) {
-      const x = -1.2 + i * 0.235, s = 27820 + i, w = D * 1.2 * Math.sqrt(Math.max(0.2, 1 - Math.pow(x / (W * 1.25), 2))), y = H + 0.05, o = { mat: i % 2 ? m.bark : m.wood, tint: i % 2 ? bark(s) : peeled(s), seed: s, seg: 7, rings: 4 };
-      if (i < 6) t.log(v3(x, y, -w), v3(x + 0.05, y, w), 0.034, 0.028, { ...o, bend: 0.03 });
-      else { t.log(v3(x, y, -w), v3(x - 0.1, 0.14, -0.12), 0.034, 0.03, o); if (i % 2) t.log(v3(x, y, w), v3(x + 0.08, 0.16, 0.2), 0.034, 0.03, o); }
-    }
-    for (const z of [-0.45, 0.05, 0.5]) t.log(v3(-1.4, H + 0.1, z), v3(0.12, H + 0.1, z + 0.06), 0.026, 0.02, { tint: bark(27840 + z), seed: 27840 + z, seg: 6, rings: 4, bend: 0.03 });
-    for (let i = 0; i < (hi ? 26 : 9); i++) { const s = 27850 + i * 4, x = lerp(-1.3, 0.05, hash01(s)), z = lerp(-0.85, 0.85, hash01(s + 1)), a = hash01(s + 2) * TAU; twig(t, v3(x, H + 0.13, z), v3(Math.sin(a), 0.12, Math.cos(a)).normalize(), 0.46, s, i % 4 ? LEAF : [0xb98a44, 0xa8703a]); }
-  });
+  // Profil von innen nach außen: Boden, Wand, Kamm, Hang
+  const prof = [[0.001, 0.09], [0.86, 0.09], [0.93, 0.24], [1, H * 0.9], [1.1, H], [1.28, H * 0.55], [1.52, 0.0]];
+  b.grid(m.parts.mound, range(0, TAU, hi ? 48 : 12), prof.map((_, i) => i), (a, i) => {
+    const [k, y] = prof[i], n = soft(Math.sin(a) * 3 + 20, Math.cos(a) * 3 + i + 20, 372), kk = i > 2 ? k + (n - 0.5) * 0.12 : k;
+    return { p: v3(Math.sin(a) * W * kk, y * (i > 2 ? 0.8 + n * 0.45 : 1), Math.cos(a) * D * kk), uv: [a * 1.2, k * 1.5], c: i < 2 ? dark : i === 2 ? dark.clone().lerp(earth, 0.4) : earth.clone().lerp(clod, n) };
+  }, { closed: true, flip: true });
+  for (let i = 0; i < (hi ? 24 : 8); i++) { const a = hash01(i + 27700) * TAU, k = 1.1 + hash01(i + 27750) * 0.4; t.pebble(v3(Math.sin(a) * W * k, H * (1.45 - k) * 0.9 + 0.05, Math.cos(a) * D * k), 0.05 + hash01(i) * 0.09, 0.05, 0.06, 27700 + i); }
+  for (let i = 0; i < 9; i++) { const x = -0.95 + (i % 5) * 0.42 + (i > 4 ? 0.2 : 0), z = i > 4 ? 0.32 : -0.28; t.log(v3(x, 0.0, z), v3(x + (hash01(i) - 0.5) * 0.12, 0.5 + hash01(i + 4) * 0.12, z), 0.05, 0.042, { mat: m.wood, tint: peeled(27800 + i), seed: 27800 + i, seg: 7, rings: 2, point: 0.2 }); }
+  // Decke: Stangen quer, links noch ganz, rechts geknickt
+  for (let i = 0; i < 11; i++) {
+    const x = -1.2 + i * 0.235, s = 27820 + i, w = D * 1.2 * Math.sqrt(Math.max(0.2, 1 - Math.pow(x / (W * 1.25), 2))), y = H + 0.05, o = { mat: i % 2 ? m.bark : m.wood, tint: i % 2 ? bark(s) : peeled(s), seed: s, seg: 7, rings: 4 };
+    if (i < 6) t.log(v3(x, y, -w), v3(x + 0.05, y, w), 0.034, 0.028, { ...o, bend: 0.03 });
+    else { t.log(v3(x, y, -w), v3(x - 0.1, 0.14, -0.12), 0.034, 0.03, o); if (i % 2) t.log(v3(x, y, w), v3(x + 0.08, 0.16, 0.2), 0.034, 0.03, o); }
+  }
+  for (const z of [-0.45, 0.05, 0.5]) t.log(v3(-1.4, H + 0.1, z), v3(0.12, H + 0.1, z + 0.06), 0.026, 0.02, { tint: bark(27840 + z), seed: 27840 + z, seg: 6, rings: 4, bend: 0.03 });
+  for (let i = 0; i < (hi ? 26 : 9); i++) { const s = 27850 + i * 4, x = lerp(-1.3, 0.05, hash01(s)), z = lerp(-0.85, 0.85, hash01(s + 1)), a = hash01(s + 2) * TAU; twig(t, v3(x, H + 0.13, z), v3(Math.sin(a), 0.12, Math.cos(a)).normalize(), 0.46, s, i % 4 ? LEAF : [0xb98a44, 0xa8703a]); }
+}
+function buildPit(t: UrzeitBuilder) {
+  t.b.within(frame(PIT), () => fallPit(t));
   brushFence(t, fenceL, 4.9, 0.95, 28000);
   brushFence(t, fenceR, 4.9, 0.95, 29000);
   tracks(t, trail, 26, 28900);

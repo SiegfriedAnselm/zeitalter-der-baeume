@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { content } from '../src/data';
 import {
   mapLandscape, mapRings, mapSectors, mapSlots, mapTowerNodes, mapTowerRows, mapPlots, plotLocal, plotsAt, mapWalls, towerSlotNode, polar, riverDistance, roadDistance,
-  towerAngles, towerMapAngles, TOWER_SIZE, TOWER_GATE_DIST, GATE_HALF, wallMaterial, fillStage, FILL_STAGES,
+  towerAngles, towerMapAngles, TOWER_SIZE, TOWER_GATE_DIST, GATE_HALF, wallMaterial, fillStage, FILL_STAGES, type MapSlotDef,
 } from '../src/data/map';
 import { layoutFromGame, placeTowers } from '../src/map3d/layout';
 import { grundHeightAt, splatKey } from '../src/map3d/grund';
@@ -58,13 +58,15 @@ describe('3D-Karte: Bebauungsplan', () => {
   it('jeder Platz liegt ganz in seinem Ring und in seinem Sektor', () => {
     for (const s of mapSlots) {
       const r = mapRings.find((x) => x.id === s.ring)!;
-      if (s.radius > 0) expect(s.radius - s.size >= r.inner && s.radius + s.size <= r.outer, s.id).toBe(true);
+      if (s.radius > 0) expect(s.radius - s.size >= r.inner && s.radius + (s.grow ?? s.size) <= r.outer, s.id).toBe(true);
       if (s.sector === 'kern') { expect(s.ring, s.id).toBe('kern'); continue; }
       const sec = mapSectors.find((x) => x.id === s.sector)!;
       expect(s.angle >= sec.from && s.angle < sec.to, s.id).toBe(true);
     }
   });
 
+  /** Platz, den ein Gebäude mit der höchsten Ausbaustufe braucht. */
+  const room = (s: MapSlotDef) => s.grow ?? s.size;
   it('keine Überlappung: Plätze, Türme, Mauern, Straßen und Fluss', () => {
     const towers = mapTowerRows.flatMap((row) => towerMapAngles(row).map((a) => ({ ...xy(a, row.radius), id: `t_${row.ring}` })));
     for (let i = 0; i < mapSlots.length; i++) {
@@ -72,12 +74,12 @@ describe('3D-Karte: Bebauungsplan', () => {
       for (let j = i + 1; j < mapSlots.length; j++) {
         const b = mapSlots[j];
         // Phase 6.5.5: um Gotteshäuser bleibt ihr freier Platz (`free`) unbebaut
-        expect(dist(pa, xy(b.angle, b.radius)) >= a.size + b.size + (a.free ?? 0) + (b.free ?? 0), `${a.id} ↔ ${b.id}`).toBe(true);
+        expect(dist(pa, xy(b.angle, b.radius)) >= room(a) + room(b) + (a.free ?? 0) + (b.free ?? 0), `${a.id} ↔ ${b.id}`).toBe(true);
       }
-      for (const t of towers) expect(dist(pa, t) >= a.size + TOWER_SIZE, `${a.id} ↔ Turm ${t.id}`).toBe(true);
-      for (const w of mapWalls) if (a.radius > 0) expect(Math.abs(a.radius - w.radius) >= a.size + 0.6, `${a.id} ↔ ${w.id}`).toBe(true);
+      for (const t of towers) expect(dist(pa, t) >= room(a) + TOWER_SIZE, `${a.id} ↔ Turm ${t.id}`).toBe(true);
+      for (const w of mapWalls) if (a.radius > 0) expect(Math.abs(a.radius - w.radius) >= room(a) + 0.6, `${a.id} ↔ ${w.id}`).toBe(true);
       const road = roadDistance(pa.x, pa.z);
-      expect(road.dist >= a.size + road.half, `${a.id} ↔ Straße`).toBe(true);
+      expect(road.dist >= room(a) + road.half, `${a.id} ↔ Straße`).toBe(true);
       // Wasserräder stehen im Fluss, alles andere am Ufer oder weiter weg
       if (a.model !== 'waterwheel') expect(riverDistance(pa.x, pa.z) >= a.size + mapLandscape.river.halfWidth, `${a.id} ↔ Fluss`).toBe(true);
       else expect(riverDistance(pa.x, pa.z) < 1, `${a.id} steht im Fluss`).toBe(true);
@@ -399,7 +401,7 @@ describe('3D-Karte: Äcker und Koppeln', () => {
   it('halten Abstand zu Gebäuden ihrer Zeit, Straßen, Mauern, Fluss und zueinander', () => {
     for (const p of mapPlots) {
       const pts = edge(p), last = (p.until ?? 11) - 1, gap = (x: number, z: number) => { const l = plotLocal(p, x, z); return Math.hypot(Math.max(0, Math.abs(l.x) - p.w / 2), Math.max(0, Math.abs(l.z) - p.d / 2)); };
-      for (const s of mapSlots) { if (s.reserve || s.age > last) continue; const c = polar(s.angle, s.radius); expect(gap(c.x, c.z) - s.size - (s.free ?? 0), `${p.kind} an ${s.id}`).toBeGreaterThan(1); }
+      for (const s of mapSlots) { if (s.reserve || s.age > last) continue; const c = polar(s.angle, s.radius); expect(gap(c.x, c.z) - (s.grow ?? s.size) - (s.free ?? 0), `${p.kind} an ${s.id}`).toBeGreaterThan(1); }
       for (const q of pts) {
         const road = roadDistance(q.x, q.z);
         expect(road.dist - road.half).toBeGreaterThan(4);

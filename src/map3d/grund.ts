@@ -13,7 +13,7 @@ import * as THREE from 'three';
 import { Sky } from 'three/examples/jsm/objects/Sky.js';
 import {
   GATE_HALF, mapLandscape, mapRings, mapSlots, mapWalls, polar, riverDistance, roadDistance,
-  type WallMaterial, mapPlots,
+  type WallMaterial, mapPlots, slotSize,
 } from '../data/map';
 import { sunTimes } from '../ui/daylight';
 import { cutLandHoles, landUniforms } from './boden';
@@ -142,7 +142,7 @@ const angleOf = (x: number, z: number) => ((Math.atan2(x, -z) * 180) / Math.PI +
 const TERRAIN_CELL = (720 * S) / 300;
 const flatSlots = mapSlots.map((s) => {
   const p = polar(s.angle, s.radius);
-  return { x: p.x, z: p.z, r: s.size + (s.free ?? 0) + 1.8, flat: s.size + (s.free ?? 0) + TERRAIN_CELL };
+  return { x: p.x, z: p.z, r: (s.grow ?? s.size) + (s.free ?? 0) + 1.8, flat: (s.grow ?? s.size) + (s.free ?? 0) + TERRAIN_CELL };
 });
 
 // Äcker und Koppeln liegen eben: Abstand zur nächsten Fläche in Metern (0 = darauf), Winkel und Mitten vorberechnet.
@@ -673,7 +673,7 @@ export function updateSplatMask(
         radial(aCtx, p.x, p.z, s.def.size * 0.5, s.def.size * 1.08, 0.1);
       } else if (bauYardSlots?.has(s.def.id) && earthYards?.has(s.def.id)) {
         // Gebäude mit eigenem Erdhof: ringsum unregelmäßig abgetreten, damit der Hof ohne Kreiskante ins Gras übergeht
-        const R = s.def.size + (s.def.free ?? 0) * 0.6;
+        const R = slotSize(s.def, s.tier) + (s.def.free ?? 0) * 0.6;
         radial(dCtx, p.x, p.z, R * 0.7, R * 1.3, 0.72);
         for (let i = 0; i < 9; i++) {
           const h = (k: number) => { const v = Math.sin(s.def.angle * 12.9898 + s.def.radius * 4.1414 + i * 78.233 + k * 37.719) * 43758.5453; return v - Math.floor(v); };

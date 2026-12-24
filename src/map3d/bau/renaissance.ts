@@ -637,8 +637,8 @@ export function post(b: PartBin, r: RenMaterials, mat: THREE.Material, at: V, h:
 }
 
 /** Dachfläche aus S-förmigen Pfannen: X entlang der Traufe, Y den Hang hinauf; `edge` = linker und rechter Rand in Höhe y (Walm). */
-export function pantiles({ b, m }: Ren, W: number, L: number, seed: number, edge: (y: number) => [number, number] = () => [-W / 2, W / 2], tones = TILE_TONES) {
-  const rows = b.far ? Math.max(2, Math.round(L / 1.2)) : Math.round(L / 0.44), cols = Math.max(1, Math.round(W / (b.far ? 1.3 : 0.33))), E = L / rows, w = W / cols, qs = b.far ? [0, 1] : [0, 0.26, 0.6, 1.04], n = v3(0, 0, 1);
+export function pantiles({ b, m }: Ren, W: number, L: number, seed: number, edge: (y: number) => [number, number] = () => [-W / 2, W / 2], tones = TILE_TONES, size = 1) {
+  const rows = b.far ? Math.max(2, Math.round(L / 1.2)) : Math.round(L / (0.44 * size)), cols = Math.max(1, Math.round(W / (b.far ? 1.3 * size : 0.33 * size))), E = L / rows, w = W / cols, qs = b.far ? [0, 1] : [0, 0.26, 0.6, 1.04], n = v3(0, 0, 1);
   const wave = (q: number) => 0.012 + 0.06 * Math.pow(Math.sin(q * Math.PI * 0.96 + 0.1), 2) - 0.014 * Math.sin(q * TAU), cl = (x: number, y: number) => { const [a, c] = edge(y); return Math.min(c, Math.max(a, x)); };
   const [l0, r0] = edge(0), [l1, r1] = edge(L);
   b.quad(m.wood, v3(l0, 0, -0.02), v3(r0, 0, -0.02), v3(r1, L, -0.02), v3(l1, L, -0.02), tone(0x6e4c36));
@@ -658,13 +658,13 @@ export function hipRidge({ b, m }: Ren, p: V, q: V, seed: number, r = 0.12, tone
   for (let i = 0; i < n; i++) { const c = pick(tones, seed + i * 3); b.grid(m.tile, range(-0.35, Math.PI + 0.35, b.far ? 2 : 6), [0, 1], (a, k) => { const R = r * (k ? 0.88 : 1.08); return { p: p.clone().lerp(q, (i + k) / n).addScaledVector(side, Math.cos(a) * R).addScaledVector(up, Math.sin(a) * R - 0.02), uv: [a * 0.2, k * 0.4 + i], c, s: 0.82 + 0.2 * Math.max(0, Math.sin(a)) }; }); }
 }
 /** Walmdach über dem Rechteck; `y` = Traufe, `over` = Überstand. First entlang der längeren Seite. Rückgabe: Firsthöhe. */
-export function hipRoof(R: Ren, q: { x0: number; x1: number; z0: number; z1: number }, y: number, rise: number, seed: number, over = 0.34): number {
+export function hipRoof(R: Ren, q: { x0: number; x1: number; z0: number; z1: number }, y: number, rise: number, seed: number, over = 0.34, tile = 1): number {
   const { b, m } = R, long = q.x1 - q.x0 >= q.z1 - q.z0, hx = (long ? q.x1 - q.x0 : q.z1 - q.z0) / 2 + over, hz = (long ? q.z1 - q.z0 : q.x1 - q.x0) / 2 + over, slope = Math.atan2(rise, hz), run = Math.hypot(rise, hz), top = hx - hz;
   b.within(frame(v3((q.x0 + q.x1) / 2, y, (q.z0 + q.z1) / 2), long ? 0 : Math.PI / 2), () => {
     for (let k = 0; k < 4; k++) {
       const end = k % 2 === 1, W = end ? hz : hx, D = end ? hx : hz;
       b.within(frame(v3(0, 0, 0), (k * Math.PI) / 2), () => {
-        b.within(frame(v3(0, 0, D), 0, slope - Math.PI / 2), () => pantiles(R, W * 2, run, seed + k * 700, (t) => { const s = (t / run) * hz; return [-W + s, W - s]; }));
+        b.within(frame(v3(0, 0, D), 0, slope - Math.PI / 2), () => pantiles(R, W * 2, run, seed + k * 700, (t) => { const s = (t / run) * hz; return [-W + s, W - s]; }, TILE_TONES, tile));
         b.beam(m.stone, v3(-W, -0.03, D - 0.03), v3(W, -0.03, D - 0.03), 0.1, 0.1, tone(0xfaeac8), { bevel: 0 });
       });
     }
