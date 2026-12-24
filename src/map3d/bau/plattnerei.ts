@@ -68,7 +68,7 @@ function buildHouse(h: Hof) {
   b.within(frame(v3(-S.x1 * 0.0, FLOOR - 0.42, S.z1 + 0.03)), () => treeShield(M, 0.5, 0xb5392f, 5));
 }
 /** Topfhelm mit Visier; Ursprung = Unterkante Mitte, Blick nach +Z, etwa 0,34 hoch. */
-function helmet({ M }: Hof, tone = STEEL, gold = false, plume?: number) {
+export function helmet({ M }: Hof, tone = STEEL, gold = false, plume?: number) {
   const { b, m } = M, c = new THREE.Color(tone), mat = gold && !b.far ? m.gold : m.iron, n = b.far ? 7 : 20;
   b.within(new THREE.Matrix4().makeScale(0.86, 1, 1), () => {
     b.lathe(mat, [[0.125, 0], [0.135, 0.03], [0.128, 0.1], [0.14, 0.2], [0.125, 0.27], [0.085, 0.325], [0.03, 0.35], [0.001, 0.352]], n, () => c);
@@ -82,7 +82,7 @@ function helmet({ M }: Hof, tone = STEEL, gold = false, plume?: number) {
   if (plume !== undefined) for (let i = 0; i < (b.far ? 1 : 7); i++) { const q = i / 6; b.blob(m.stone, b.far ? v3(0, 0.42, -0.06) : v3(0, 0.38 + 0.12 * Math.sin(q * 2.2), 0.05 - q * 0.26), b.far ? 0.06 : 0.035 + 0.02 * Math.sin(q * 3), b.far ? 0.1 : 0.06, b.far ? 0.12 : 0.05, shade(plume, i, 0.12), i, 1, 0.15, 7, 5); }
 }
 /** Brust und Rücken eines Harnischs; Ursprung = Taille, etwa 0,55 hoch. */
-function cuirass({ M }: Hof, tone = STEEL) {
+export function cuirass({ M }: Hof, tone = STEEL) {
   const { b, m } = M, c = new THREE.Color(tone), prof: Array<[number, number]> = [[0.215, -0.1], [0.165, 0], [0.17, 0.03], [0.215, 0.16], [0.225, 0.28], [0.2, 0.4], [0.12, 0.47], [0.085, 0.49]];
   const n = b.far ? 7 : 24;
   b.grid(m.iron, range(0, TAU, n), b.far ? [0, 1, 4, 7] : range(0, 7, 21), (a, i) => { const k = Math.min(6, Math.floor(i)), f = i - k, r = lerp(prof[k][0], prof[Math.min(7, k + 1)][0], f), y = lerp(prof[k][1], prof[Math.min(7, k + 1)][1], f), front = Math.max(0, Math.cos(a)), ridge = 1 + 0.16 * Math.pow(front, 12) * smoothstep(y, 0.02, 0.2) * (1 - smoothstep(y, 0.34, 0.47)); return { p: v3(Math.sin(a) * r, y, Math.cos(a) * r * 0.76 * ridge * (1 + 0.12 * front)), uv: [0.2, 0.2], c: c.clone().multiplyScalar(0.96 + 0.08 * front) }; }, { closed: true });

@@ -58,6 +58,7 @@ export type BauBuildingId =
   | 'papiermuehle' | 'druckerei' | 'tintenkueche'
   | 'glashuette' | 'schleiferei' | 'pumpwerk'
   | 'kohlemine' | 'schwefelgrube' | 'hochofen'
+  | 'salpetersiederei' | 'pulvermuehle' | 'pulvermagazin' | 'kanonengiesserei' | 'buechsenmacherei'
   | 'steinschleiferei'
   | 'wagnerei'
   | 'wegebau'
