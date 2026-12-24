@@ -89,6 +89,7 @@ export function dray(k: Kits, n: number, seed: number) {
   if (n === 2) { sled(k.t, frame(v3(0, 0, -0.05))); return; }
   flatCart(k.M, seed);
   for (const p of CART_WHEELS) k.b.within(frame(p), () => {
+    if (k.far) { k.b.within(frame(v3(0, 0, 0), 0, 0, Math.PI / 2), () => k.b.lathe(k.x.m.wood, [[0.001, -0.04], [0.24, -0.04], [0.24, 0.04], [0.001, 0.04]], 9, () => new THREE.Color(B.WOOD))); return; }
     if (n > 3) { cartWheel(k.M, seed); return; }
     // Scheibenräder der Bronzezeit
     k.b.within(frame(v3(0, 0, 0), 0, 0, Math.PI / 2), () => k.b.lathe(k.x.m.wood, [[0.001, -0.045], [0.24, -0.04], [0.24, 0.04], [0.09, 0.05], [0.08, 0.09], [0.001, 0.09]], 20, (_a, i) => new THREE.Color(i < 3 ? B.WOOD : i < 4 ? B.RED : B.BRONZE)));

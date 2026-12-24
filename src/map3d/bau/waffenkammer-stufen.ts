@@ -180,7 +180,7 @@ function cyclopean({ b, x, far }: Kits, w: number, h: number, seed: number, gap?
     for (let i = 0; i < n; i++) { const p = cut(i), q = cut(i + 1), d = 0.1 + hash01(seed + i * 3 + j * 11) * 0.08; b.block(x.m.stone, (p + q) / 2, (j + 0.5) * H, d / 2 - 0.05, q - p - 0.014, H - 0.014, d, pick(B.STONE_TONES, seed + i * 5 + j * 13), 'x', 0.14); }
   }
 }
-const TW3 = { x: 3.1, z: -0.5, h: 0.68 };
+const TW3 = { x: 3.1, z: -0.5, h: 0.72 };
 function citadel(k: Kits) {
   const { a, b } = k, m = a.bronze, { X, P, ZB, gate, F, top } = D[3], [L, O] = F[0], roof = O + 0.6, TT = 6.75, o: B.Body = { x0: -X, x1: X, z0: ZB, z1: ZF, top: roof };
   ground(k, R, outside, 50);
@@ -240,8 +240,8 @@ const TW5 = { x: 3.05, z: -0.5, r: 0.82, top: 9.0 };
 function castle(k: Kits) {
   const { b, M, G: Go, far } = k, { m } = M, { X, P, ZB, gate, F, top } = D[5], T = F[1][1] + 0.3, stone = (s: number) => pick(QUOIN, s), q: Box = { x0: -X, x1: X, z0: ZB, z1: ZF };
   ground(k, R, outside, 30); court(k, 5, 4.35, 0.62, clear(5), [[-1.15, 1.15]]); b.slab(m.stone, -X - 0.16, X + 0.16, 0, P - 0.012, ZB - 0.16, ZF + 0.34, stone(3), { bev: 0.04 });
-  const arch = (x: number, y: number, h: number): Gap => ({ x, y, w: x ? 1.2 : 1.05, h, arch: 'point', kind: 'open', T: 0.36 });
-  onFace(b, q, 'front', P, (w) => { wall(M, w, T - P, [{ x: 0, y: 0, w: G * 2, h: gate, arch: 'flat', kind: 'open', T: 0.4 }, ...F.flatMap(([y0, y1]) => [-1.6, 0, 1.6].map((x) => arch(x, y0 - P, y1 - y0 - (x ? 0 : 0.1))))], 6400, { dry: true }); cornice(M, w, top - P + 0.02, 6401); cornice(M, w, F[1][0] - P - 0.24, 6402); b.within(frame(v3(0, gate + 0.42, 0)), () => { b.slab(m.stone, -G - 0.5, G + 0.5, -0.14, 0.02, -0.02, 0.2, stone(6), { bev: 0.04, under: true }); }); });
+  const arch = (x: number, y: number, h: number): Gap => ({ x, y, w: x ? 1.14 : 1.05, h, arch: 'point', kind: 'open', T: 0.36 });
+  onFace(b, q, 'front', P, (w) => { wall(M, w, T - P, [{ x: 0, y: 0, w: G * 2, h: gate, arch: 'flat', kind: 'open', T: 0.4 }, ...F.flatMap(([y0, y1]) => [-1.68, 0, 1.68].map((x) => arch(x, y0 - P, y1 - y0 - (x ? 0 : 0.1))))], 6400, { dry: true }); cornice(M, w, top - P + 0.02, 6401); cornice(M, w, F[1][0] - P - 0.24, 6402); b.within(frame(v3(0, gate + 0.42, 0)), () => { b.slab(m.stone, -G - 0.5, G + 0.5, -0.14, 0.02, -0.02, 0.2, stone(6), { bev: 0.04, under: true }); }); });
   onFace(b, q, 'back', P, (w) => { wall(M, w, T - P, [[-1.2, 1.0], [1.2, 1.0], [-1.2, 3.9], [1.2, 3.9], [0, 6.1]].map(([x, y]) => ({ x, y, w: 0.75, h: 1.35, arch: 'point' as const, kind: 'twin' as const })), 6404, { dry: true }); cornice(M, w, top - P + 0.02, 6405); });
   for (const f of ['left', 'right'] as const) onFace(b, q, f, P, (w) => { wall(M, w, T - P, [[f === 'left' ? -0.7 : 0.7, 3.9], [f === 'left' ? -0.7 : 0.7, 6.1]].map(([x, y]) => ({ x, y, w: 0.7, h: 1.3, arch: 'point' as const, kind: 'twin' as const })), 6406, { dry: true }); cornice(M, w, top - P + 0.02, 6407); });
   for (const s of [-1, 1]) quoins(M, s * X, ZB, s, -1, P, T, 6410 + s);
@@ -272,8 +272,8 @@ function zeughaus(k: Kits) {
   for (const [j, [y0, y1]] of F.entries()) onFace(b, q, 'front', y0, (w) => { const h = (F[j + 1]?.[0] ?? T + 0.02) - y0; facade(S, w, h, loft(y0, y1), 6510 + j); stringCourse(S, w + 0.1, -0.16, 6512 + j, 0.14, 0.2); for (const x of [-X + 0.16, -0.78, 0.78, X - 0.16]) pilaster(S, x, 0.06, h - (j ? 0 : 0.14), 0.2, 6514 + x + j); });
   b.within(frame(v3(0, top - 0.02, ZF)), () => facade(S, X * 2, F[0][0] - top + 0.02, [], 6518, { mat: 'stone' }));
   const win = (x: number, y: number, t: 'tri' | 'flat'): Bay => ({ x, y, w: 0.85, h: 1.4, kind: 'cross', top: t }), bars = (x: number): Bay => ({ x, y: 1.9, w: 0.6, h: 0.9, kind: 'grille' });
-  onFace(b, q, 'back', P, (w) => { facade(S, w, T - P, [bars(-1.5), bars(0), bars(1.5), ...[-1.5, 0, 1.5].flatMap((x) => [win(x, F[0][0] - P + 0.3, 'flat'), win(x, F[1][0] - P + 0.25, 'tri')])], 6520); for (const [y0] of F) stringCourse(S, w + 0.1, y0 - P - 0.16, 6521, 0.14, 0.2); });
-  for (const f of ['left', 'right'] as const) onFace(b, q, f, P, (w) => { const e = f === 'left' ? -0.6 : 0.6; facade(S, w, T - P, [win(e, F[0][0] - P + 0.3, 'flat'), win(e, F[1][0] - P + 0.25, 'tri')], 6524); for (const [y0] of F) stringCourse(S, w + 0.1, y0 - P - 0.16, 6525, 0.14, 0.2); });
+  onFace(b, q, 'back', P, (w) => { facade(S, w, T - P, [bars(-1.5), bars(0), bars(1.5), ...[-1.5, 0, 1.5].flatMap((x) => [win(x, F[0][0] - P + 0.4, 'flat'), win(x, F[1][0] - P + 0.4, 'tri')])], 6520); for (const [y0] of F) stringCourse(S, w + 0.1, y0 - P - 0.16, 6521, 0.14, 0.2); });
+  for (const f of ['left', 'right'] as const) onFace(b, q, f, P, (w) => { const e = f === 'left' ? -0.6 : 0.6; facade(S, w, T - P, [win(e, F[0][0] - P + 0.4, 'flat'), win(e, F[1][0] - P + 0.4, 'tri')], 6524); for (const [y0] of F) stringCourse(S, w + 0.1, y0 - P - 0.172, 6525, 0.14, 0.2); });
   for (const f of ['front', 'back', 'left', 'right'] as const) onFace(b, q, f, T, (w) => b.within(new THREE.Matrix4().makeScale(1, kc, kc), () => starCornice(S, w, 0, 6530, { corner: 0.26, stars: 0.55 })));
   rooms(k, 6, m.plaster, 0xf6e6c4, 0xe4d0a8);
   // Schweifgiebel in zwei Absätzen mit Pfeilern, Kugeln und dem Zeichen der Kammer
