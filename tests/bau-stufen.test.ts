@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import * as THREE from 'three';
 import { mapSlots } from '../src/data/map';
 import { BAU_PROBE_SPECS } from '../src/map3d/bau/buildings';
+import { DetailModel } from '../src/map3d/bau/detail';
 import type { BauKit } from '../src/map3d/bau/kit';
 import { lagerfeuerModel } from '../src/map3d/bau/lagerfeuer';
 import { LAGERFEUER_STUFEN } from '../src/map3d/bau/lagerfeuer-stufen';
@@ -10,12 +11,16 @@ import { RATHAUS_STUFEN } from '../src/map3d/bau/rathaus-stufen';
 import { stageFor, stageModel, type Stages } from '../src/map3d/bau/stufen';
 import { werkplatzModel } from '../src/map3d/bau/werkplatz';
 import { WERKPLATZ_STUFEN } from '../src/map3d/bau/werkplatz-stufen';
+import { wohnhausModel } from '../src/map3d/bau/wohnhaus';
+import { WOHNHAUS_STUFEN } from '../src/map3d/bau/wohnhaus-stufen';
+import type { DaylightState } from '../src/map3d/grund';
 import { levelScale } from '../src/map3d/models';
 
 /** Je Gebäude: Grundmodell, Stufen, Obergrenze der Fern-Fassung. Neue Gruppen tragen ihre Gebäude hier ein. */
 const LINES: Record<string, { first: (kit: BauKit, far?: boolean) => THREE.Group; later: Stages; far: number }> = {
   k_fire: { first: lagerfeuerModel, later: LAGERFEUER_STUFEN, far: 6000 },
   k_townhall: { first: rathausModel, later: RATHAUS_STUFEN, far: 9000 },
+  k_house1: { first: wohnhausModel, later: WOHNHAUS_STUFEN, far: 9000 },
   s_workbench: { first: werkplatzModel, later: WERKPLATZ_STUFEN, far: 7000 },
 };
 const kit = () => ({ mats: { iron: new THREE.MeshStandardMaterial(), glassWarm: new THREE.MeshStandardMaterial() } }) as unknown as BauKit;
@@ -31,6 +36,13 @@ describe('Ausbaustufen', () => {
   it('Fehlt eine Stufe noch, bleibt die letzte fertige stehen', () => {
     const later = { 2: LAGERFEUER_STUFEN[2], 4: LAGERFEUER_STUFEN[4] };
     expect([1, 2, 3, 4, 9].map((n) => stageFor(later, n)?.key)).toEqual([undefined, 'lagerfeuer-2', 'lagerfeuer-2', 'lagerfeuer-4', 'lagerfeuer-4']);
+  });
+
+  it('Das Wohnhaus hat keine Ausbaustufen und wechselt sein Aussehen mit der Epoche', () => {
+    const spec = BAU_PROBE_SPECS.k_house1, day = { nightGlow: 0 } as DaylightState;
+    expect(spec.tierBy).toBe('age');
+    const keys = [1, 2, 3, 4, 5, 6, 7].map((age) => { const seen: string[] = []; spec.build(kit(), day, [], 1, age).traverse((o) => { if (o instanceof DetailModel) seen.push(o.key); }); return seen[0]; });
+    expect(keys).toEqual(['wohnhaus-1', 'wohnhaus-2', 'wohnhaus-3', 'wohnhaus-4', 'wohnhaus-5', 'wohnhaus-6', 'wohnhaus-6']);
   });
 
   const all = Object.entries(LINES).flatMap(([id, l]) => Object.entries(l.later).map(([n, s]) => [`${id} Stufe ${n}`, id, l, Number(n), s] as const));

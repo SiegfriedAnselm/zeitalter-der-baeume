@@ -10,8 +10,7 @@ import { shavings } from './holz';
 import { clayOven, daubDots, daubStripe, daubWall, flatWall, OCHRE as EARTH_RED, pot, ridgeRoll, thatch } from './jungstein';
 import { hash01 } from './kit';
 import { club } from './krieger';
-import { timberShed } from './landgut';
-import { chamber, OAK, OAK_DARK, OAK_LIGHT, onFace, QUOIN, quoins, type Box } from './mittelalter';
+import { chamber, cornice, gableRoof, OAK, OAK_DARK, OAK_LIGHT, onFace, QUOIN, quoins, steppedGable, wall, type Box } from './mittelalter';
 import { ASHLAR_TONES, arcade, facade, hipRoof, PAVE_TONES, slimColumn, stringCourse, tone } from './renaissance';
 import { openFire, type Kits, type Stages, type StageSpec } from './stufen';
 import { barrel, frame, pick, shade, soft, TAU, v3, type V } from './teile';
@@ -170,23 +169,37 @@ function stoa(k: Kits) {
   lathe(k, 4); hearth(k, M.m.stone, (s) => pick(QUOIN, 630 + s)); A.amphora(b, m, v3(-2.3, 0, -0.35), 0.75, 635); if (!far) A.amphora(b, m, v3(-2.22, 0, -0.85), 0.62, 636);
 }
 
-// ── Stufe 5: Fachwerk-Werkstatt ─────────────────────
-const WS: Box = { x0: -2.0, x1: 2.0, z0: -1.95, z1: -0.12 };
+// ── Stufe 5: Schmiede aus Bruchstein ────────────────
+const WS: Box = { x0: -2.12, x1: 2.12, z0: -1.95, z1: -0.12 }, H5 = 3.2, RISE5 = 1.5;
 function workshop(k: Kits) {
-  const { H, M, a, b } = k;
+  const { M, a, b } = k, { m } = M, W = WS.x1, zc = (WS.z0 + WS.z1) / 2, d = (WS.z1 - WS.z0) / 2, stone = (s: number) => pick(QUOIN, 650 + s);
   ground(k);
-  timberShed(H, WS, 2.65, { bays: 2, rise: 1.75, seed: 650, roof: 'tile' });
-  stack(b, a.m, v3(1.35, 2.75, -1.45), 0.3, 0.25, 2.1, 655, { tones: [0xc4704e, 0xb8624a, 0xce8260], soot: 0.3 });
-  bench(k, v3(0.25, 0.05, -1.4), 2.7, 660); tools(k, -1.35, 1.35, 2.0, WS.z0 + 0.2, ['hammer', 'saw', 'axe', 'tongs', 'sickle', 'hammer', 'saw']);
-  lathe(k, 5); hearth(k, M.m.rubble, (s) => (s === 1 ? new THREE.Color(0xffffff) : pick(QUOIN, 665 + s)));
-  barrel(b, M.m.parts, v3(-2.32, 0, -0.45), 0.75, 670); shield(k, v3(0.98, 1.44, WS.z1 - 0.1), true);
+  b.slab(m.stone, -W - 0.1, W + 0.1, 0, 0.108, WS.z0 - 0.08, WS.z1 + 0.22, stone(1), { bev: 0.03 });
+  // Vorn zwei gemauerte Bögen, dahinter die Werkstatt
+  onFace(b, WS, 'front', 0.1, (w) => { wall(M, w, H5 - 0.1, [-1, 1].map((s) => ({ x: s, y: 0, w: 1.3, h: 2.45, arch: 'round' as const, kind: 'open' as const, T: 0.42, brick: true })), 651, { dry: true }); cornice(M, w + 0.2, H5 - 0.26, 652, true); });
+  chamber(M, -W + 0.4, W - 0.4, 0.122, H5 - 0.1, WS.z1 - 0.42, 1.03, 653, { tint: 0xf6e0b4 });
+  onFace(b, WS, 'back', 0, (w) => { wall(M, w, H5, [-1.1, 1.1].map((x) => ({ x, y: 1.2, w: 0.75, h: 1.15, arch: 'round' as const, kind: 'twin' as const })), 654); cornice(M, w + 0.2, H5 - 0.16, 655, true); });
+  for (const f of ['left', 'right'] as const) onFace(b, WS, f, 0, (w) => { wall(M, w, H5, [{ x: 0, y: 1.2, w: 0.7, h: 1.1, arch: 'point', kind: 'window' }], 656); b.within(frame(v3(0, H5, 0)), () => steppedGable(M, d, RISE5, 4, 657, 0.42, false)); });
+  for (const s of [-1, 1]) {
+    quoins(M, s * W, WS.z0, s, -1, 0, H5, 658 + s, 0.6);
+    // Strebepfeiler vorn an den Ecken
+    const x0 = s > 0 ? W - 0.12 : -W - 0.1, x1 = x0 + 0.22;
+    b.slab(m.stone, x0, x1, 0, 1.25, WS.z1 - 0.3, WS.z1 + 0.3, stone(5 + s), { bev: 0.03 }); b.slab(m.stone, x0 - 0.02, x1 + 0.02, 1.25, 1.33, WS.z1 - 0.3, WS.z1 + 0.33, stone(8 + s), { bev: 0.05, under: true }); b.slab(m.stone, x0, x1, 1.33, 2.55, WS.z1 - 0.3, WS.z1 + 0.18, stone(11 + s), { bev: 0.03 }); b.slab(m.stone, x0 - 0.02, x1 + 0.02, 2.55, 2.63, WS.z1 - 0.3, WS.z1 + 0.2, stone(14 + s), { bev: 0.05, under: true });
+  }
+  b.within(frame(v3(0, 0, zc)), () => gableRoof(M, { L: W - 0.4, d, y: H5 + 0.02, rise: RISE5, over: 0.26, seed: 660, w: 0.24, e: 0.24 }));
+  stack(b, a.m, v3(1.2, H5 + 0.3, -1.4), 0.34, 0.28, 2.35, 665, { tones: QUOIN, soot: 0.3 });
+  bench(k, v3(0.35, 0.122, -1.2), 2.4, 668); tools(k, -1.35, 1.35, 2.05, WS.z0 + 0.42, ['hammer', 'saw', 'axe', 'tongs', 'sickle', 'hammer', 'saw']);
+  lathe(k, 5); hearth(k, m.rubble, (s) => (s === 1 ? new THREE.Color(0xffffff) : pick(QUOIN, 670 + s)));
+  barrel(b, m.parts, v3(-2.45, 0, -0.55), 0.75, 672); shield(k, v3(0, 2.0, WS.z1 + 0.07));
+  // Lager der federnden Stange, an der Decke der Werkstatt
+  const L = LATHES[5].at; b.block(m.wood, L.x + CORD, (POLE.y + H5) / 2, L.z + POLE.z, 0.14, H5 - POLE.y - 0.1, 0.14, shade(OAK_DARK, 674), 'y', 0.06); b.block(m.wood, L.x + CORD, POLE.y - 0.07, L.z + POLE.z, 0.24, 0.06, 0.18, shade(OAK, 675), 'x', 0.05);
 }
-/** Zunftzeichen: goldenes Zahnrad um einen Hammer, an der Wand oder an zwei Ketten unter dem Balken (`hung`). */
-function shield({ b, a, M }: Kits, at: V, hung = false) {
-  b.within(frame(at), () => { b.within(frame(v3(0, 0.62, 0), 0, Math.PI / 2), () => b.lathe(M.m.wood, [[0.001, -0.03], [0.3, -0.03], [0.3, 0.03], [0.001, 0.035]], 24, () => tone(0x2f5f9e))); for (let i = 0; i < 12; i++) { const q = (i / 12) * TAU; b.beam(M.m.gold, v3(Math.sin(q) * 0.27, 0.62 + Math.cos(q) * 0.27, 0.035), v3(Math.sin(q) * 0.35, 0.62 + Math.cos(q) * 0.35, 0.035), 0.08, 0.05, tone(0xffcf5a), { up: v3(0, 0, 1), bevel: 0 }); } if (hung) for (const s of [-1, 1]) b.beam(M.m.iron, v3(s * 0.2, 0.84, 0), v3(s * 0.2, 1.14, 0), 0.02, 0.02, tone(0x77726e), { bevel: 0 }); tool(b, a.m, frame(v3(0, 0.82, 0.05)), 'hammer', 0.4, 675); });
+/** Zunftzeichen: goldenes Zahnrad um einen Hammer. */
+function shield({ b, a, M }: Kits, at: V) {
+  b.within(frame(at), () => { b.within(frame(v3(0, 0.62, 0), 0, Math.PI / 2), () => b.lathe(M.m.wood, [[0.001, -0.03], [0.3, -0.03], [0.3, 0.03], [0.001, 0.035]], 24, () => tone(0x2f5f9e))); for (let i = 0; i < 12; i++) { const q = (i / 12) * TAU; b.beam(M.m.gold, v3(Math.sin(q) * 0.27, 0.62 + Math.cos(q) * 0.27, 0.035), v3(Math.sin(q) * 0.35, 0.62 + Math.cos(q) * 0.35, 0.035), 0.08, 0.05, tone(0xffcf5a), { up: v3(0, 0, 1), bevel: 0 }); } tool(b, a.m, frame(v3(0, 0.82, 0.05)), 'hammer', 0.4, 675); });
 }
 // Wippe: Der Tritt zieht die Schnur nach unten, die federnde Stange oben holt sie zurück; die Schnur läuft um das Werkstück
-const TREAD = { y: 0.4, back: -0.52 }, POLE = { z: -1.3, y: 2.3, L: 1.34 };
+const TREAD = { y: 0.4, back: -0.52 }, POLE = { z: -1.62, y: 2.28, L: 1.66 };
 const press = (t: number) => 0.06 + 0.33 * (0.5 - 0.5 * Math.cos(t * 4.4)) * busy(t), dip = (t: number) => -Math.sin(press(t)) * -TREAD.back;
 const wippe: NonNullable<StageSpec['moving']> = [
   workpiece(5, (o, t) => { o.rotation.x = dip(t) / 0.034; }),

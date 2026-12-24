@@ -10,6 +10,7 @@ import type { AntikBin } from './antike';
 import { antikModel, buildAntikYard, type Antik, type AntikYard } from './antikhof';
 import type { WorkSpot } from './arbeit';
 import { addCampfireFlames, addFireSparks, addSoftSmoke } from './effekte';
+import { gotik, type Gotik } from './gotik';
 import type { Ctx } from './jungstein';
 import type { BauKit } from './kit';
 import type { Hof } from './landgut';
@@ -22,22 +23,22 @@ import type { UrzeitBuilder } from './urzeit';
 const { lerp } = THREE.MathUtils;
 
 /** Bauteile aller Epochen über demselben Sammler: So kann eine Stufe Altes behalten und Neues dazustellen. */
-export interface Kits { t: UrzeitBuilder; a: Antik; b: AntikBin; x: Ctx; H: Hof; M: Mittel; readonly S: Ren; far: boolean }
+export interface Kits { t: UrzeitBuilder; a: Antik; b: AntikBin; x: Ctx; H: Hof; M: Mittel; readonly S: Ren; readonly G: Gotik; far: boolean }
 interface StagePart { name: string; at: V; ry?: number; build: (k: Kits) => void; move: (o: THREE.Object3D, t: number) => void }
 export interface StageSpec extends Omit<AntikYard, 'fill' | 'moving'> {
   build: (k: Kits) => void;
   /** Bewegte Teile, hängen nur an der Zeit. */
   moving?: StagePart[];
-  effects?: (g: THREE.Group, daylight: DaylightState, anims: Anim[]) => void;
+  effects?: (g: THREE.Group, daylight: DaylightState, anims: Anim[], kit: BauKit) => void;
   work: WorkSpot[];
 }
 export type Stages = Record<number, StageSpec>;
 
 function kits(kit: BauKit, t: UrzeitBuilder, a: Antik): Kits {
   const H = hofOf(kit, t, a);
-  let ren: Ren | undefined;
+  let ren: Ren | undefined, got: Gotik | undefined;
   a.b.lean = true;
-  return { t, a, b: a.b, x: a.x, H, M: H.M, far: a.b.far, get S() { return (ren ??= renaissance(kit, a)); } };
+  return { t, a, b: a.b, x: a.x, H, M: H.M, far: a.b.far, get S() { return (ren ??= renaissance(kit, a)); }, get G() { return (got ??= gotik(kit, a)); } };
 }
 const asYard = (kit: BauKit, { build, moving, effects: _e, work: _w, ...rest }: StageSpec): AntikYard => ({
   ...rest, fill: (t, a) => build(kits(kit, t, a)), moving: moving?.map((p) => ({ ...p, build: (t: UrzeitBuilder, a: Antik) => p.build(kits(kit, t, a)) })),
@@ -46,15 +47,16 @@ const asYard = (kit: BauKit, { build, moving, effects: _e, work: _w, ...rest }: 
 /** Eine Fassung einer Stufe (für Tests und Ansichten). */
 export const stageModel = (kit: BauKit, s: StageSpec, far = false): THREE.Group => antikModel(kit, far, asYard(kit, s));
 
-type Build = (kit: BauKit, daylight: DaylightState, anims: Anim[], tier?: number) => THREE.Group;
+type Build = (kit: BauKit, daylight: DaylightState, anims: Anim[], tier?: number, age?: number) => THREE.Group;
 /** Höchste fertige Stufe bis `tier`; `undefined` = Grundgebäude. */
 export const stageFor = (later: Stages, tier: number): StageSpec | undefined => later[Math.max(0, ...Object.keys(later).map(Number).filter((n) => n <= tier))];
-export function staged(first: Build, later: Stages): Build {
-  return (kit, daylight, anims, tier = 1) => {
-    const s = stageFor(later, tier);
+/** `by: 'age'` = Gebäude ohne Ausbaustufen, dessen Aussehen mit der Epoche wechselt (Wohnhaus); die Schlüssel der Tabelle sind dann Epochen. */
+export function staged(first: Build, later: Stages, by: 'tier' | 'age' = 'tier'): Build {
+  return (kit, daylight, anims, tier = 1, age = 1) => {
+    const s = stageFor(later, by === 'age' ? age : tier);
     if (!s) return first(kit, daylight, anims);
     const g = buildAntikYard(kit, daylight, anims, asYard(kit, s));
-    s.effects?.(g, daylight, anims);
+    s.effects?.(g, daylight, anims, kit);
     return g;
   };
 }

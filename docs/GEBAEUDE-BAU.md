@@ -400,7 +400,7 @@ Leitlinien (Feinheiten entscheidet Claude je Epoche):
 Ausbaustufen 2–6 (**307**, Einteilung unten), übrige Mauern und Turmtypen, Ufer und Mühlbach, Look je Epoche (Boden, Wege, Beleuchtung). Jede Ausbaustufe ist sichtbar mehr als die vorige.
 #### Ausbaustufen 2–6: Einteilung (24.12.2026)
 **Gezählt aus den Spieldaten:** Stufe T ist der eigene Knoten `<id>_t<T>` und kommt in der Epoche des Gebäudes + T − 1. Bis Epoche 6 sind das **307 Stufen an 106 Gebäuden**: 17 der Urzeit mit je 5, 20 der Jungsteinzeit mit je 4, 21 der Bronzezeit mit je 3, 31 der Antike mit je 2, 17 des Mittelalters mit je 1. Weitere 369 folgen in den Epochen 7–9 mit den Phasen 11.5 und 12.5, auch die ersten Stufen der Renaissance-Gebäude.
-**Ohne Ausbaustufen** sind Wohnhaus, Wasserräder, Windmühle, Hammerwerk und die Wunder. Das Hauptgebäude hat für jede Epoche schon ein eigenes Modell.
+**Ohne Ausbaustufen** sind Wohnhaus, Wasserräder, Windmühle, Hammerwerk und die Wunder. Das **Wohnhaus wechselt sein Aussehen mit der Epoche** (Wunsch des Spielers, 24.12.; `wohnhaus-stufen.ts`, `staged(…, 'age')`), Epochen 7–10 folgen mit ihren Phasen. Das Hauptgebäude hat für jede Epoche schon ein eigenes Modell.
 
 **Reihenfolge:** wie bei den Grundgebäuden, immer alle Stufen eines Gebäudes zusammen (eine Reihe), damit es dasselbe Gebäude bleibt. **24 Gruppen**, höchstens 16 Stufen je Gruppe.
 
@@ -440,7 +440,9 @@ Ausbaustufen 2–6 (**307**, Einteilung unten), übrige Mauern und Turmtypen, Uf
 **Technik:** `stufen.ts` (`staged`, `stageModel`, `stageWork`), je Gebäude eine Datei `<gebaeude>-stufen.ts` mit einer Tabelle 2–6. Stufen bauen auf den gemeinsamen Teilen ihrer Epoche und den Teilen der Stufe 1 auf. Nur das Modell der aktuellen Stufe entsteht, die Karte zeigt also nicht mehr Gebäude als bisher. Grenzen je Stufe: nah unter 120.000 Dreiecke, fern unter 9.000 (Test `bau-stufen.test.ts`; neue Gebäude dort und in `arbeit.test.ts` eintragen).
 **Ladezeit:** 15 Stufen machen die Kartendatei 62 kB größer (27 kB gepackt), alle 307 wären rund 0,5 MB gepackt mehr. Ab Gruppe A2.1 deshalb die Stufen einer Epoche als eigene Datei erst laden, wenn der Spielstand sie braucht.
 
-**Stand A1.1:** Lagerfeuer, Rathaus und Werkplatz (Stufe 2–6) sind gebaut und warten auf die Freigabe des Spielers. Das Wohnhaus hat keine Stufen, dafür kam der Werkplatz dazu.
+**Regel (Spieler, 24.12.):** Keine Stufe wirkt wie ein Rückschritt, auch nicht beim Material. Nach Stein oder Marmor kommt kein Holzbau mehr.
+
+**Stand A1.1:** Lagerfeuer, Rathaus und Werkplatz (Stufe 2–6) und das Wohnhaus der Epochen 2–6 sind gebaut und warten auf die Freigabe des Spielers. Lagerfeuer 5 und Werkplatz 5 sind nach seiner Rückmeldung aus Stein statt Holz neu gebaut (gotische Küchenhalle, Schmiede mit zwei Bögen). Wohnhaus: 2 rundes Lehmhaus, 3 Haus mit Dachterrasse, 4 verputztes Haus mit Säulenvorbau und Weinlaube, 5 Steinhaus mit Treppengiebel und Erker, 6 Stadthaus mit Loggia; überall Bank mit dem geschnitzten Mammut und eine Schaukel.
 
 ### Epochen 7–10
 Gebaut wird erst nach der Inhalts-Phase, in Gruppen nach denselben Regeln. Die Gruppen legt die jeweilige Phase fest. Aufwendige Gebäude zuerst, Beschreibungen in `docs/prompts-aufwendig/`.

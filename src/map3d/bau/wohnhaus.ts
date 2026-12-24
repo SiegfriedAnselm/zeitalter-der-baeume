@@ -247,6 +247,16 @@ function buildLine(t: UrzeitBuilder) {
   }
 }
 
+/** Kleines geschnitztes Mammut, Spielzeug der Kinder; steht in jeder Epoche auf der Bank. */
+export function toyMammoth(t: UrzeitBuilder) {
+  const { b, m } = t;
+  const c = shade(0xd9a05e, 5);
+  b.blob(m.wood, v3(0, 0.075, 0), 0.05, 0.042, 0.075, c, 1, 1, 0.02, 14, 9);
+  b.blob(m.wood, v3(0, 0.11, 0.065), 0.034, 0.038, 0.034, c, 2, 1, 0.02, 12, 8);
+  for (const x of [-1, 1]) { for (const z of [-1, 1]) b.beam(m.wood, v3(x * 0.026, 0, z * 0.042), v3(x * 0.026, 0.06, z * 0.04), 0.024, 0.024, c); t.tube(m.stone, range(0, 1, 6).map((k) => v3(x * 0.018, 0.085 - Math.sin(k * 2.6) * 0.03, 0.09 + k * 0.05)), 0.005, v3(1, 0, 0), new THREE.Color(0xfff0d4)); }
+  t.tube(m.wood, range(0, 1, 7).map((k) => v3(0, 0.1 - k * 0.075, 0.095 + Math.sin(k * 3) * 0.016)), (k) => 0.013 - k * 0.006, v3(1, 0, 0), c, { sides: 7 });
+}
+
 function buildYard(t: UrzeitBuilder) {
   const { b, m, hi } = t;
   yard(t, 3.96, rim, (x, z, c) => {
@@ -270,14 +280,7 @@ function buildYard(t: UrzeitBuilder) {
   sp(0.74, 2);
   if (!hi) return;
   for (let i = 0; i < 40; i++) b.blob(m.parts.plant, v3(-0.78 + (hash01(i) - 0.5) * 0.34, 0.15 - Math.abs(hash01(i) - 0.5) * 0.06, 2.92 + (hash01(i + 60) - 0.5) * 0.17), 0.009, 0.006, 0.006, shade(0xf0c368, i, 0.15), i, 1, 0, 5, 3);
-  // Kleines geschnitztes Mammut auf dem Sitzstamm: Spielzeug
-  b.within(frame(v3(-1.62, 0.33, 2.6), 0.9), () => {
-    const c = shade(0xd9a05e, 5);
-    b.blob(m.wood, v3(0, 0.075, 0), 0.05, 0.042, 0.075, c, 1, 1, 0.02, 14, 9);
-    b.blob(m.wood, v3(0, 0.11, 0.065), 0.034, 0.038, 0.034, c, 2, 1, 0.02, 12, 8);
-    for (const x of [-1, 1]) { for (const z of [-1, 1]) b.beam(m.wood, v3(x * 0.026, 0, z * 0.042), v3(x * 0.026, 0.06, z * 0.04), 0.024, 0.024, c); t.tube(m.stone, range(0, 1, 6).map((k) => v3(x * 0.018, 0.085 - Math.sin(k * 2.6) * 0.03, 0.09 + k * 0.05)), 0.005, v3(1, 0, 0), new THREE.Color(0xfff0d4)); }
-    t.tube(m.wood, range(0, 1, 7).map((k) => v3(0, 0.1 - k * 0.075, 0.095 + Math.sin(k * 3) * 0.016)), (k) => 0.013 - k * 0.006, v3(1, 0, 0), c, { sides: 7 });
-  });
+  t.b.within(frame(v3(-1.62, 0.33, 2.6), 0.9), () => toyMammoth(t));
   for (let i = 0; i < 40; i++) {
     const a = hash01(i + 9) * TAU, r = Math.sqrt(hash01(i + 70)) * 0.3;
     b.within(frame(v3(-1.35 + Math.sin(a) * r, 0.026, 2.92 + Math.cos(a) * r), hash01(i) * TAU, (hash01(i + 5) - 0.5) * 0.6), () => b.block(m.wood, 0, 0, 0, 0.013, 0.005, 0.035 + hash01(i + 6) * 0.04, shade(FRESH, i, 0.1), 'z', 0));

@@ -1,6 +1,6 @@
 // Lagerfeuer, Ausbaustufen 2–6 (k_fire). Immer dasselbe Bild: Feuer in der Mitte, darüber der Braten am Spieß, ringsum Sitzplätze, vorn offen.
 // Das Dach darüber wächst mit den Epochen: 2 Flechtwand mit Ringdach aus Stroh, 3 Säulenring um den bemalten Herd (wie im Megaron von Mykene),
-// 4 Rundtempel mit offenem Scheitel (Tholos, Herd der Hestia), 5 achteckige Küchenhalle mit Rauchlaterne (Vorbild Abbot's Kitchen, Glastonbury),
+// 4 Rundtempel mit offenem Scheitel (Tholos, Herd der Hestia), 5 achteckige gotische Küchenhalle aus Stein mit Rauchlaterne (Vorbild Abbot's Kitchen, Glastonbury),
 // 6 Loggia mit Kuppel, in der heiße Luft über einen Flügel den Spieß dreht (Bratenwender nach Leonardo). Meter (Platz 2,5 m Radius), Vorderseite +Z.
 import * as THREE from 'three';
 import { amphora, BAND, bench, column as doric, garland, GOLD, IVORY, marble, offering, PAVING, TILES } from './antike';
@@ -10,9 +10,10 @@ import { clayOven, daubSpiral, daubStripe, daubWall, log, OCHRE as EARTH_RED, PO
 import { hash01 } from './kit';
 import { arcSlab, arcStones, ringBand, ringEntablature, roundPaving } from './kultur';
 import { buildSpit } from './lagerfeuer';
-import { BEAM, OAK, OAK_DARK, QUOIN, SHINGLE, wall } from './mittelalter';
+import { crockets, finial, pinnacle } from './gotik';
+import { cornice, OAK, QUOIN, treeShield, wall } from './mittelalter';
 import { ASHLAR_TONES, arcade, balustrade, BLUE as REN_BLUE, dome, domeLantern, PAVE_TONES, slimColumn, star, starCornice, stoneArch, tone } from './renaissance';
-import { corner, eachSide, openFire, polyRoof, polySlab, type Kits, type Stages } from './stufen';
+import { corner, eachSide, openFire, polyRoof, polySlab, sideWidth, type Kits, type Stages } from './stufen';
 import { barrel, frame, pick, pol, range, shade, soft, TAU, v3 } from './teile';
 import { basket, dressYard, firewood, fireplace, seat, yard } from './urzeit';
 
@@ -150,43 +151,50 @@ function tholos(k: Kits) {
   for (const s of [-1, 1]) { amphora(b, m, pol(s * 0.85, 1.52, P), 0.55, 570 + s); if (!far) offering(b, m, pol(s * 2.42, 1.4, P), 0.13, 575 + s); }
 }
 
-// ── Stufe 5: achteckige Küchenhalle mit Rauchlaterne ─
+// ── Stufe 5: gotische Küchenhalle aus Stein ─────────
+const P5 = 0.3, H5 = 2.62, SLATE = [0x8298b4, 0x7088a8, 0x92a6be, 0x6079a0, 0x8a98b8];
 function kitchen(k: Kits) {
-  const { t, a, b, M, far } = k, { m } = M, P = 0.14, ap = 2.02, y1 = 2.5, oak = (s: number) => shade(BEAM, 600 + s, 0.1), iron = new THREE.Color(0x6e6a68);
+  const { t, a, b, M, G, far } = k, { m } = M, P = P5, H = H5, ap = 1.98, iron = new THREE.Color(0x6e6a68), stone = (s: number) => pick(QUOIN, s), y0 = P + H;
   ground(k, 26);
-  polySlab(b, m.stone, 2.24, 0, P, (i) => pick(QUOIN, 600 + i));
-  roundPaving(b, a.m, 0.82, 1.98, P + 0.012, 0.36, 610, (_r, s) => pick([0xd8c4a0, 0xc8b28c, 0xe4d2b0], s));
-  // Brüstung aus Bruchstein, vorn und hinten offen
+  polySlab(b, m.stone, 2.28, 0, 0.15, (i) => stone(600 + i)); polySlab(b, m.stone, 2.14, 0.15, P + 0.008, (i) => stone(610 + i));
+  roundPaving(b, a.m, 0.82, 1.92, P + 0.022, 0.36, 620, (r, s) => (Math.abs(r - 1.3) < 0.16 ? shade(0xc4704e, s, 0.08) : pick([0xd8c4a0, 0xc8b28c, 0xe4d2b0], s)));
+  // Acht Spitzbögen aus Bruchstein, seitlich halbhohe Mauern mit Sitzbank
+  const gap = { x: 0, y: 0, w: 0.94, h: 2.08, arch: 'point' as const, kind: 'open' as const };
   eachSide(b, ap, P, (i, w) => {
+    wall(M, w, H, [{ ...gap, T: 0.32 }], 630 + i, { dry: true }); b.within(frame(v3(0, 0, -0.32), Math.PI), () => wall(M, sideWidth(ap - 0.32), H, [{ ...gap, T: 0.01 }], 640 + i, { dry: true }));
+    cornice(M, w + 0.06, H - 0.1, 650 + i, false, 0.1);
     if (i === 0 || i === 4) return;
-    wall(M, w - 0.12, 0.8, [], 620 + i, { dry: true }); b.within(frame(v3(0, 0, -0.26), Math.PI), () => wall(M, w - 0.3, 0.8, [], 630 + i, { dry: true }));
-    b.slab(m.stone, -w / 2 + 0.05, w / 2 - 0.05, 0.8, 0.88, -0.32, 0.06, pick(QUOIN, 640 + i), { bev: 0.025, under: true });
-    // Sitzbank innen
-    b.block(m.wood, 0, 0.42, -0.45, w - 0.5, 0.06, 0.32, shade(OAK, 645 + i), 'x', 0.1); for (const s of [-1, 1]) b.block(m.wood, s * (w / 2 - 0.4), 0.2, -0.45, 0.07, 0.4, 0.26, shade(OAK_DARK, 650 + i), 'y', 0.1);
+    b.slab(m.rubble, -0.47, 0.47, 0, 0.7, -0.27, -0.07, new THREE.Color(0xffffff), { bev: 0, tile: 2.7 }); b.slab(m.stone, -0.47, 0.47, 0.7, 0.78, -0.31, -0.03, stone(655 + i), { bev: 0.02, under: true });
+    b.slab(m.stone, -0.5, 0.5, 0.36, 0.44, -0.68, -0.34, stone(660 + i), { bev: 0.02, under: true }); for (const s of [-1, 1]) b.slab(m.stone, s * 0.36 - 0.07, s * 0.36 + 0.07, 0, 0.36, -0.62, -0.36, stone(665 + s), { bev: 0 });
   });
-  // Ständer mit Steinfuß, Rähm und geschwungene Kopfbänder
-  for (let i = 0; i < 8; i++) { const c = corner(ap - 0.13, i, 0), q = ((i + 0.5) / 8) * TAU; b.within(frame(v3(c.x, 0, c.z), q), () => { b.block(m.stone, 0, P + 0.14, 0, 0.36, 0.3, 0.36, pick(QUOIN, 660 + i), 'y', 0.12); b.block(m.wood, 0, (P + 0.28 + y1) / 2, 0, 0.21, y1 - P - 0.28, 0.21, oak(i), 'y', 0.14); }); }
-  eachSide(b, ap - 0.02, y1, (i, w) => {
-    b.block(m.wood, 0, -0.02, -0.11, w + 0.04, 0.24, 0.22, oak(20 + i), 'x', 0.08);
-    for (const s of [-1, 1]) { const pts = range(0, 1, far ? 1 : 5).map((q) => v3(s * (w / 2 - 0.1 - 0.42 * Math.sin((q * Math.PI) / 2)), -0.62 + 0.52 * (1 - Math.cos((q * Math.PI) / 2)), -0.11)); for (let j = 0; j + 1 < pts.length; j++) b.beam(m.wood, pts[j], pts[j + 1], 0.12, 0.13, oak(30 + i), { up: v3(0, 0, 1), bevel: 0 }); }
+  // Giebel über jedem Bogen, abwechselnd mit blauem und rotem Wappen
+  const gw = sideWidth(ap) / 2 - 0.1, gh = 0.98;
+  eachSide(b, ap - 0.02, y0 + 0.05, (i) => {
+    b.tri(m.stone, v3(-gw, 0, 0), v3(gw, 0, 0), v3(0, gh, 0), stone(670 + i), 1.6); b.tri(m.stone, v3(gw, 0, -0.18), v3(-gw, 0, -0.18), v3(0, gh, -0.18), stone(670 + i), 1.6);
+    for (const s of [-1, 1]) { b.beam(m.stone, v3(s * gw, 0.01, -0.09), v3(0, gh + 0.03, -0.09), 0.25, 0.1, stone(680 + i + s), { up: v3(s * 0.7, 0.7, 0), bevel: 0.15 }); if (!far) crockets(G, v3(s * gw, 0.07, -0.06), v3(0, gh + 0.09, -0.06), v3(s * 0.75, 0.65, 0), 3, 0.09, 685 + i + s); }
+    finial(G, v3(0, gh + 0.03, -0.09), 0.2, 690 + i);
+    b.within(frame(v3(0, 0.36, 0.025)), () => treeShield(M, 0.2, i % 2 ? 0xb8402e : 0x2f5f9e, 695 + i));
   });
-  // Unteres Dach, Laterne mit offenen Lamellen, oberes Dach
-  const roof = { mat: m.wood, tones: SHINGLE, w: 0.2, e: 0.24 };
-  polyRoof(M, 2.3, 2.4, 0.92, 3.72, 700, roof);
-  eachSide(b, 0.86, 3.62, (i, w) => { for (const y of far ? [0.36] : [0.2, 0.36, 0.52]) b.beam(m.wood, v3(-w / 2, y, -0.05), v3(w / 2, y, -0.05), 0.03, 0.13, oak(40 + i + y), { up: v3(0, 0.8, 0.6), bevel: 0 }); b.block(m.wood, 0, 0.72, -0.04, w + 0.05, 0.1, 0.12, oak(50 + i), 'x', 0.05); });
-  for (let i = 0; i < 8; i++) { const c = corner(0.82, i, 4.0); b.block(m.wood, c.x, 3.98, c.z, 0.1, 0.8, 0.1, oak(60 + i), 'y', 0.1); }
-  polyRoof(M, 1.12, 4.36, 0.05, 5.42, 760, roof);
-  b.block(m.iron, 0, 5.6, 0, 0.035, 0.5, 0.035, iron, 'y', 0); b.blob(m.gold, v3(0, 5.5, 0), 0.08, 0.08, 0.08, new THREE.Color(GOLD), 1, 1, 0, 10, 7);
+  // Strebepfeiler mit Fialen an den Ecken
+  for (let i = 0; i < 8; i++) { const c = corner(ap - 0.02, i, 0), q = ((i + 0.5) / 8) * TAU; b.within(frame(c, q), () => { b.slab(m.stone, -0.15, 0.15, P, P + 1.0, -0.1, 0.2, stone(700 + i), { bev: 0.02 }); b.slab(m.stone, -0.18, 0.18, P + 1.0, P + 1.08, -0.1, 0.23, stone(705 + i), { bev: 0.04, under: true }); b.slab(m.stone, -0.13, 0.13, P + 1.08, y0 - 0.05, -0.1, 0.13, stone(710 + i), { bev: 0.02 }); b.slab(m.stone, -0.18, 0.18, y0 - 0.05, y0 + 0.09, -0.2, 0.19, stone(715 + i), { bev: 0.04, under: true }); pinnacle(G, v3(0, y0 + 0.09, 0), 0.24, 1.15, 720 + i); }); }
+  // Steiles Schieferdach, steinerne Rauchlaterne mit spitzem Helm
+  const y1 = y0 + 1.75, y2 = y1 + 0.66, roof = { tones: SLATE, w: 0.2, e: 0.22 };
+  polyRoof(M, 1.84, y0 + 0.02, 0.62, y1, 740, roof);
+  polySlab(b, m.stone, 0.7, y1 - 0.06, y1 + 0.08, (i) => stone(750 + i), { r0: 0.45, under: true });
+  for (let i = 0; i < 8; i++) { const c = corner(0.54, i, 0); b.within(frame(v3(c.x, y1 + 0.08, c.z)), () => b.lathe(m.stone, [[0.07, 0], [0.045, 0.06], [0.045, 0.42], [0.075, 0.5], [0.075, y2 - y1 - 0.08]], far ? 5 : 10, () => stone(755 + i))); }
+  polySlab(b, m.stone, 0.68, y2, y2 + 0.12, (i) => stone(760 + i), { r0: 0.3, under: true });
+  polyRoof(M, 0.7, y2 + 0.1, 0.04, y2 + 1.0, 770, { ...roof, e: 0.17, w: 0.15 });
+  b.block(m.iron, 0, y2 + 1.12, 0, 0.035, 0.4, 0.035, iron, 'y', 0); b.blob(m.gold, v3(0, y2 + 1.04, 0), 0.075, 0.075, 0.075, new THREE.Color(GOLD), 1, 1, 0, 10, 7);
   // Gemauerter Herd mit Feuerböcken
   const y = FIRE[5];
-  arcStones(b, m.stone, { r0: 0.4, r1: 0.76, y0: P, y1: y - 0.06, a0: 0, a1: TAU }, 0.4, (s) => pick(QUOIN, s), 670, { outer: true, inner: false, ends: false });
-  arcStones(b, m.stone, { r0: 0.55, r1: 0.82, y0: y - 0.06, y1: y + 0.07, a0: 0.2, a1: TAU + 0.2 }, 0.42, (s) => pick([0xc4704e, 0xb8624a, 0xce8260], s), 675, { outer: true, ends: false });
+  arcStones(b, m.stone, { r0: 0.4, r1: 0.76, y0: P, y1: y - 0.06, a0: 0, a1: TAU }, 0.4, stone, 780, { outer: true, inner: false, ends: false });
+  arcStones(b, m.stone, { r0: 0.55, r1: 0.82, y0: y - 0.06, y1: y + 0.07, a0: 0.2, a1: TAU + 0.2 }, 0.42, (s) => pick([0xc4704e, 0xb8624a, 0xce8260], s), 785, { outer: true, ends: false });
   b.lathe(m.stone, [[0.58, y + 0.02], [0.001, y + 0.02]], 20, () => new THREE.Color(0x9c8e80));
   fireplace(t, v3(0, y, 0), 0.46, 511, 90); stands(k, 5, y + 0.05, 'iron');
-  // Schinken und Würste unter dem Dach, Brote auf der Brüstung, Fass
-  if (!far) for (const [i, q] of [1.18, 1.57, 1.96, -1.18, -1.57, -1.96].entries()) { const p = pol(q, 1.72, 2.3); b.beam(m.iron, p, p.clone().add(v3(0, -0.16, 0)), 0.012, 0.012, iron, { bevel: 0 }); b.blob(t.m.stone, p.clone().add(v3(0, -0.32, 0)), 0.1, 0.17, 0.08, shade(0xa8482f, i, 0.12), i, 0.9, 0.05, 12, 8); }
-  for (const [i, q] of [2.2, 2.45, -2.3, -2.55].entries()) b.blob(t.m.stone, pol(q, 1.98, P + 0.95), 0.15, 0.09, 0.12, shade(0xd8944a, i, 0.1), i, 0.9, 0.04, 14, 8);
-  b.within(frame(pol(-0.92, 1.42, P)), () => barrel(b, m.parts, v3(0, 0, 0), 0.6, 690)); b.within(frame(pol(0.92, 1.42, P)), () => { for (let i = 0; i < 3; i++) b.beam(m.iron, pol(i * 2.1, 0.22, 0), pol(i * 2.1, 0.14, 0.3), 0.035, 0.035, iron, { bevel: 0 }); b.within(frame(v3(0, 0.2, 0)), () => kettle(b, m.iron, 0.22, new THREE.Color(0x5e5a5a), 0xd8a040)); });
+  // Schinken und Würste an einer Stange, Brote auf den Mauern, Fass und Kessel
+  if (!far) for (const [i, s] of [2, 6].entries()) b.within(frame(pol((s / 8) * TAU, 1.5, P + 1.78), (s / 8) * TAU), () => { b.beam(m.iron, v3(-0.62, 0, 0), v3(0.62, 0, 0), 0.025, 0.025, iron, { bevel: 0 }); for (const e of [-1, 1]) b.beam(m.iron, v3(e * 0.6, 0, 0), v3(e * 0.6, 0, 0.18), 0.025, 0.025, iron, { bevel: 0 }); for (let j = 0; j < 3; j++) { const x = (j - 1) * 0.36; b.beam(m.iron, v3(x, 0, 0), v3(x, -0.14, 0), 0.012, 0.012, iron, { bevel: 0 }); b.blob(t.m.stone, v3(x, -0.29, 0), 0.09, 0.16, 0.075, shade(0xa8482f, i * 3 + j, 0.12), j, 0.9, 0.05, 12, 8); } });
+  for (const [i, s] of [3, 5, 3, 5].entries()) b.within(frame(pol((s / 8) * TAU, ap - 0.17, P + 0.86), (s / 8) * TAU), () => b.blob(t.m.stone, v3(i < 2 ? -0.2 : 0.2, 0, 0), 0.15, 0.09, 0.12, shade(0xd8944a, i, 0.1), i, 0.9, 0.04, 14, 8));
+  b.within(frame(pol(-0.92, 1.3, P)), () => barrel(b, m.parts, v3(0, 0, 0), 0.56, 790)); b.within(frame(pol(0.92, 1.3, P)), () => { for (let i = 0; i < 3; i++) b.beam(m.iron, pol(i * 2.1, 0.22, 0), pol(i * 2.1, 0.14, 0.3), 0.035, 0.035, iron, { bevel: 0 }); b.within(frame(v3(0, 0.2, 0)), () => kettle(b, m.iron, 0.22, new THREE.Color(0x5e5a5a), 0xd8a040)); });
 }
 
 // ── Stufe 6: Loggia mit Kuppel ──────────────────────
@@ -244,10 +252,10 @@ export const LAGERFEUER_STUFEN: Stages = {
   3: { key: 'lagerfeuer-3', distance: 50, build: megaron, moving: [roast(3)], effects: openFire(v3(0, 0.38, 0), 0.42, 1.05, { light: 10 }), work: [front('Braten drehen, Glut schüren', 1.42, 0.24)] },
   4: { key: 'lagerfeuer-4', distance: 52, build: tholos, moving: [roast(4)], effects: openFire(v3(0, 0.62, 0), 0.38, 1.0, { light: 11, smoke: v3(0, 4.3, 0) }), work: [front('Herd der Hestia hüten', 1.27, 0.36)] },
   5: {
-    key: 'lagerfeuer-5', distance: 54, build: kitchen, work: [front('kochen und braten', 1.27, 0.14)], effects: openFire(v3(0, 0.62, 0), 0.38, 1.0, { light: 11, smoke: v3(0, 4.05, 0) }),
+    key: 'lagerfeuer-5', distance: 54, build: kitchen, work: [front('kochen und braten', 1.27, P5)], effects: openFire(v3(0, 0.62, 0), 0.38, 1.0, { light: 11, smoke: v3(0, P5 + H5 + 2.1, 0) }),
     moving: [roast(5), {
       // Goldener Wetterhahn auf dem Dach
-      name: 'hahn', at: v3(0, 5.86, 0),
+      name: 'hahn', at: v3(0, P5 + H5 + 3.7, 0),
       build: ({ b, M, far }) => { const g = far ? M.m.wood : M.m.gold, c = new THREE.Color(GOLD); b.beam(g, v3(-0.26, 0, 0), v3(0.24, 0, 0), 0.02, 0.03, c, { bevel: 0 }); b.blob(g, v3(0, 0.1, 0), 0.13, 0.085, 0.035, c, 1, 1, 0, 12, 7); b.beam(g, v3(0.08, 0.12, 0), v3(0.14, 0.26, 0), 0.06, 0.05, c, { bevel: 0.2, w1: 0.04 }); b.blob(g, v3(0.15, 0.27, 0), 0.045, 0.045, 0.035, c, 2, 1, 0, 9, 6); for (const [i, y] of [0.12, 0.2, 0.27].entries()) b.beam(g, v3(-0.08, 0.1, 0), v3(-0.24 + i * 0.03, y + 0.02, 0), 0.05, 0.02, c, { up: v3(0, 0, 1), w1: 0.03, bevel: 0 }); },
       move: (o, t) => { o.rotation.y = 0.5 * Math.sin(t * 0.31) + 0.22 * Math.sin(t * 0.83 + 1); },
     }],

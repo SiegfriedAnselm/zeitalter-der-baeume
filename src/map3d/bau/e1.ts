@@ -24,10 +24,11 @@ import { buildWerkplatz } from './werkplatz';
 import { WERKPLATZ_STUFEN } from './werkplatz-stufen';
 import { buildWerkzeuglager } from './werkzeuglager';
 import { buildWohnhaus } from './wohnhaus';
+import { WOHNHAUS_STUFEN } from './wohnhaus-stufen';
 
 export const E1_BAU_SPECS: Record<string, BauProbeSpec> = {
   k_fire: { id: 'lagerfeuer', slotId: 'k_fire', age: 1, build: staged(buildLagerfeuer, LAGERFEUER_STUFEN), workTier: stageWork(LAGERFEUER_STUFEN), earthYard: true },
-  k_house1: { id: 'wohnhaus', slotId: 'k_house1', age: 1, build: buildWohnhaus, earthYard: true },
+  k_house1: { id: 'wohnhaus', slotId: 'k_house1', age: 1, build: staged(buildWohnhaus, WOHNHAUS_STUFEN, 'age'), workTier: stageWork(WOHNHAUS_STUFEN), tierBy: 'age', earthYard: true },
   k_townhall: { id: 'rathaus', slotId: 'k_townhall', age: 1, build: staged(buildRathaus, RATHAUS_STUFEN), workTier: stageWork(RATHAUS_STUFEN), earthYard: true },
   k_barracks: { id: 'kaserne', slotId: 'k_barracks', age: 1, build: buildKaserne, earthYard: true },
   k_range: { id: 'schiesshaus', slotId: 'k_range', age: 1, build: buildSchiesshaus, earthYard: true },

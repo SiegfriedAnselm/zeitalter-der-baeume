@@ -164,6 +164,8 @@ export interface BauProbeSpec {
   work?: WorkSpot[];
   /** Dasselbe je Ausbaustufe, wenn jede Stufe ein eigenes Gebäude ist. */
   workTier?: Record<number, WorkSpot[]>;
+  /** 'age' = ohne Ausbaustufen im Spiel: Aussehen und `workTier` richten sich nach der Epoche. */
+  tierBy?: 'age';
 }
 
 // ── 4. Rechenzentrum (Epoche 9, Zukunft) ─────────────────────────────────────
