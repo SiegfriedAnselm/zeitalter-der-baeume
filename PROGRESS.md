@@ -2323,3 +2323,13 @@ Bisher von Gemini gebaut (Claude hat geprüft), wird ersetzt; Vergleichsbilder `
 4. Pulvermagazin: Passt der Füllstand zu deinen Vorräten?
 5. Büchsenmacherei: Gehen die Luken auf, bevor ein Lauf kommt?
 6. Flackert etwas oder ruckelt es, wenn du nah heranzoomst?
+
+- **Ausbaustufen, Gruppe A1.1 ✅ (0.14.67):** Lagerfeuer, Rathaus und Werkplatz mit den Stufen 2–6 (15 Modelle, Muster `stufen.ts`), dazu das Wohnhaus mit eigenem Aussehen je Epoche 2–6 (`wohnhaus-stufen.ts`, Auswahl nach Epoche). Vom Spieler freigegeben (24.12., „passt“). Lagerfeuer 5 und Werkplatz 5 nach Rückmeldung aus Stein. Offen: auf einem echten Handy nicht gemessen; Kartendatei 81 kB größer. Als Nächstes: Gruppe A1.2 (Kaserne, Schießhaus, Lager der Krieger).
+
+### Bitte auf dem Handy testen (Ausbaustufen A1.1, Schalter „Neu (Probe)“)
+1. Wohnhaus in der Jungsteinzeit ist das runde Lehmhaus.
+2. Schaukel und Wäsche bewegen sich.
+3. Lagerfeuer nach dem Ausbau auf Stufe II ist die Kochstelle mit Strohdach.
+4. Rathaus und Werkplatz wechseln beim Ausbau ebenso.
+5. Heran- und Wegzoomen ohne Ruckeln.
+6. Karte lädt nicht spürbar länger.

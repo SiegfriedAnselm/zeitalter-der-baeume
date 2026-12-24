@@ -406,7 +406,7 @@ Ausbaustufen 2–6 (**307**, Einteilung unten), übrige Mauern und Turmtypen, Uf
 
 | Gruppe | Gebäude | Stufen |
 |---|---|---|
-| A1.1 | Lagerfeuer, Rathaus, Werkplatz | 15 |
+| A1.1 ✅ | Lagerfeuer, Rathaus, Werkplatz | 15 |
 | A1.2 | Kaserne, Schießhaus, Lager der Krieger | 15 |
 | A1.3 | Holzlager, Steinlager, Schilflager | 15 |
 | A1.4 | Werkzeuglager, Waffenkammer, Vorratsgrube | 15 |
@@ -442,7 +442,7 @@ Ausbaustufen 2–6 (**307**, Einteilung unten), übrige Mauern und Turmtypen, Uf
 
 **Regel (Spieler, 24.12.):** Keine Stufe wirkt wie ein Rückschritt, auch nicht beim Material. Nach Stein oder Marmor kommt kein Holzbau mehr.
 
-**Stand A1.1:** Lagerfeuer, Rathaus und Werkplatz (Stufe 2–6) und das Wohnhaus der Epochen 2–6 sind gebaut und warten auf die Freigabe des Spielers. Lagerfeuer 5 und Werkplatz 5 sind nach seiner Rückmeldung aus Stein statt Holz neu gebaut (gotische Küchenhalle, Schmiede mit zwei Bögen). Wohnhaus: 2 rundes Lehmhaus, 3 Haus mit Dachterrasse, 4 verputztes Haus mit Säulenvorbau und Weinlaube, 5 Steinhaus mit Treppengiebel und Erker, 6 Stadthaus mit Loggia; überall Bank mit dem geschnitzten Mammut und eine Schaukel.
+**Stand A1.1:** Lagerfeuer, Rathaus und Werkplatz (Stufe 2–6) und das Wohnhaus der Epochen 2–6 sind fertig und vom Spieler freigegeben (24.12., 0.14.67). Lagerfeuer 5 und Werkplatz 5 sind nach seiner Rückmeldung aus Stein statt Holz neu gebaut (gotische Küchenhalle, Schmiede mit zwei Bögen). Wohnhaus: 2 rundes Lehmhaus, 3 Haus mit Dachterrasse, 4 verputztes Haus mit Säulenvorbau und Weinlaube, 5 Steinhaus mit Treppengiebel und Erker, 6 Stadthaus mit Loggia; überall Bank mit dem geschnitzten Mammut und eine Schaukel.
 
 ### Epochen 7–10
 Gebaut wird erst nach der Inhalts-Phase, in Gruppen nach denselben Regeln. Die Gruppen legt die jeweilige Phase fest. Aufwendige Gebäude zuerst, Beschreibungen in `docs/prompts-aufwendig/`.
