@@ -1,6 +1,10 @@
 // Ausbaustufen 2–5 der Gebäude aus Epoche 2: eigene Datei, die `stufen-laden.ts` erst lädt, wenn der Spielstand sie braucht.
 import { AHNENFEUER_STUFEN } from './ahnenfeuer-stufen';
 import { BRUNNEN_STUFEN } from './brunnen-stufen';
+import { FELD_STUFEN } from './feld-stufen';
+import { PFERCH_STUFEN } from './pferch-stufen';
+import { FISCHER_STUFEN } from './fischer-stufen';
+import { FORSTHAUS_STUFEN } from './forsthaus-stufen';
 import { HEILER_STUFEN } from './heilerhuette-stufen';
 import { LAGERHAUS_STUFEN } from './lagerhaus-stufen';
 import type { Stages } from './stufen';
@@ -10,4 +14,8 @@ export const STAGES: Record<string, Stages> = {
   k_hospital: HEILER_STUFEN,
   s_warehouse: LAGERHAUS_STUFEN,
   s_well: BRUNNEN_STUFEN,
+  r_forest: FORSTHAUS_STUFEN,
+  r_field: FELD_STUFEN,
+  r_pen: PFERCH_STUFEN,
+  r_fish: FISCHER_STUFEN,
 };

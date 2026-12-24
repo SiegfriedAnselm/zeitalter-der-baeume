@@ -16,8 +16,9 @@ import { gableRoof, onFace, steppedGable, wall, type Box, type Gap } from './mit
 import { reeds } from './natur';
 import { BLUE as REN_BLUE, CORNICE_H, facade, GOLD as REN_GOLD, hipRoof, starCornice, tone, type Bay } from './renaissance';
 import type { Kits, Stages, StageSpec } from './stufen';
+import { boat } from './kahn';
 import { frame, pol, range, shade, soft, TAU, v3, type V } from './teile';
-import { bankOf, dugout, riverBank, rootDepth, shoreOf, sway, WATER_Y } from './ufer';
+import { bankOf, riverBank, rootDepth, shoreOf, sway, WATER_Y } from './ufer';
 import { basket, dressYard, peeled, ROPE, seat } from './urzeit';
 
 const { lerp, smoothstep } = THREE.MathUtils;
@@ -188,15 +189,6 @@ function dock(k: Kits, n: number) {
 
 // ── Boote und Kran ──────────────────────────────────
 
-/** Kahn: Einbaum, ab Stufe 3 größer und bemalt, mit hochgezogenem Steven. Länge entlang Z. */
-const HULL = (n: number): [number, number] => [1.55 + n * 0.08, 0.42 + n * 0.02];
-function boat(k: Kits, n: number, i: number) {
-  const { b, t, x, far } = k, [L, W] = HULL(n), col = [[0xc4512c, 0x3c5c8c, 0x5a7a3c], [B.RED, B.BLUE, B.OCHRE], [A.RED, A.BLUE, 0x4f7f46], [0x8a4a34, 0x3f7a45, 0x3c5c8c], [REN_BLUE, 0xb5392f, 0x3f7a45]][n - 2][i % 3];
-  dugout(t, L, W);
-  for (const s of [-1, 1]) t.tube(x.m.wood, range(-0.86, 0.86, far ? 4 : 12).map((q) => v3(s * (W * Math.pow(1 - Math.pow(Math.abs(q), 3.2), 0.55) + 0.012), 0.33 + 0.16 * Math.pow(Math.abs(q), 3), q * L)), 0.035, v3(0, 1, 0), new THREE.Color(col), { sides: far ? 3 : 6 });
-  if (n > 2) for (const e of [-1, 1]) { t.tube(x.m.wood, [v3(0, 0.34, e * L * 0.95), v3(0, 0.62, e * (L + 0.08)), v3(0, 0.9 + n * 0.03, e * (L - 0.02))], (q) => 0.07 - 0.035 * q, v3(1, 0, 0), new THREE.Color(col), { sides: far ? 4 : 8 }); b.blob(n > 3 && !far ? k.a.m.gold : x.m.wood, v3(0, 0.95 + n * 0.03, e * (L - 0.03)), 0.065, 0.065, 0.065, new THREE.Color(n > 3 ? A.GOLD : B.CREAM), 1, 1, 0, far ? 5 : 10, far ? 3 : 7); }
-  t.log(v3(W * 0.55, 0.42, -L * 0.7), v3(W * 0.6, 0.43, L * 0.35), 0.022, 0.02, { mat: t.m.wood, tint: peeled(51040), seed: 51040, seg: 7, rings: 3 }); b.blob(x.m.wood, v3(W * 0.61, 0.43, L * 0.35 + 0.22), 0.08, 0.016, 0.24, shade(0xe6b67c, 3), 2, 0.8, 0, far ? 5 : 10, far ? 3 : 6);
-}
 const load = (k: Kits) => { for (const [i, [px, y, z]] of [[-0.18, 0.27, -0.65], [0.18, 0.27, -0.6], [0, 0.5, -0.62]].entries()) lying(k, v3(px, y, z), 0.05 * (i - 1), 1.3, 0.16, 51010 + i * 11); };
 /** Boote im Bootshaus: eins mehr je zwei Stufen, das größte Haus hat zwei Liegeplätze nebeneinander. */
 const MOORED = (n: number): V[] => { const D = DOCK_AT(n), [W] = DOCK[n - 2]; return n < 6 ? [D.clone().add(v3(0, 0, 0.1))] : [-1, 1].map((s) => D.clone().add(v3(s * W * 0.235, 0, 0.1))); };

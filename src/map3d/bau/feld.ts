@@ -82,7 +82,7 @@ function buildSoil(t: UrzeitBuilder, x: Ctx) {
 }
 
 /** Körnerhaufen: glatter Kegel, von nahem mit einzelnen Körnern. */
-function grain(t: UrzeitBuilder, at: V, r: number, h: number, seed: number) {
+export function grain(t: UrzeitBuilder, at: V, r: number, h: number, seed: number) {
   const { b, m, hi } = t, TONES = [0xf4cc6c, 0xe6b450, 0xffdf92];
   b.within(frame(at), () => {
     b.lathe(m.stone, [[r, 0], [r * 0.7, h * 0.55], [r * 0.3, h * 0.9], [0.001, h]], 18, (a, k) => shade(TONES[(Math.floor(a * 3) + k) % 3], a, 0.08));
@@ -92,7 +92,7 @@ function grain(t: UrzeitBuilder, at: V, r: number, h: number, seed: number) {
 
 // ── Ernte und Vogelscheuche ─────────────────────────
 
-function sickle(t: UrzeitBuilder, local: THREE.Matrix4, seed: number) {
+export function sickle(t: UrzeitBuilder, local: THREE.Matrix4, seed: number) {
   const { b, m, hi } = t;
   b.within(local, () => {
     const at = (k: number) => v3(0.2 * Math.sin(k * 2.7), 0, 0.42 * k + 0.02);
@@ -116,9 +116,9 @@ function buildHarvest(t: UrzeitBuilder, x: Ctx) {
 }
 
 /** Vogelscheuche: Kreuz mit Strohleib und Topfkopf; der Umhang ist ein eigenes, flatterndes Teil. */
-function buildScarecrow(t: UrzeitBuilder, x: Ctx) {
+export function buildScarecrow(t: UrzeitBuilder, x: Ctx, at = CROW, ry = 0.3) {
   const { b, m, hi } = t;
-  b.within(frame(CROW, 0.3), () => {
+  b.within(frame(at, ry), () => {
     log(x, v3(0, -0.05, 0), v3(0, 2.5, 0), 0.062, 0.05, POLE, 66600, 0.01);
     log(x, v3(-0.95, 2.0, 0), v3(0.95, 2.06, 0), 0.042, 0.036, POLE, 66601, 0.02, 'both');
     lashing(x, v3(0, 2.02, 0), v3(0, 1, 0), 0.075, 66602, 6);
@@ -134,7 +134,7 @@ function buildScarecrow(t: UrzeitBuilder, x: Ctx) {
   });
 }
 /** Umhang der Vogelscheuche, Ursprung = Querholz. */
-function buildCloak(t: UrzeitBuilder) {
+export function buildCloak(t: UrzeitBuilder) {
   const { b, m, hi } = t, tone = (k: number) => new THREE.Color(k > 0.88 ? OCHRE : k > 0.72 && k < 0.8 ? PAINT_WHITE : 0x7f8f5c);
   b.grid(m.hide, range(-1, 1, hi ? 18 : 4), hi ? [0, 0.15, 0.3, 0.45, 0.6, 0.72, 0.721, 0.8, 0.801, 0.88, 0.881, 1].reverse() : [1, 0], (q, k) => ({ p: v3(q * (0.7 + 0.12 * k), -k * (1.05 - Math.abs(q) * 0.25) + (k === 1 && hi ? 0.09 * hash01(Math.round(q * 9) + 40) : 0), -0.12 - 0.1 * k - (hi ? 0.06 * Math.cos(q * 9) * k : 0)), uv: [q, k], c: tone(k - 0.0005) }));
 }

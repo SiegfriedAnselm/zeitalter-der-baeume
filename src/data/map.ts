@@ -287,7 +287,7 @@ export const mapSlots: MapSlotDef[] = [
   // ── Ring · Nahrung (180–225°)
   { id: 'r_hunt', ring: 'ring', sector: 'nahrung', angle: 188.6, radius: 178.5, size: 10, grow: 12.5, name: 'Jagdgrund', node: 'hunter', age: 1, model: 'hunt' },
   { id: 'r_bushes', ring: 'ring', sector: 'nahrung', angle: 196, radius: 178.5, size: 8, grow: 10.5, name: 'Sammelplatz', node: 'gatherer', age: 1, model: 'bushes' },
-  { id: 'r_field', ring: 'ring', sector: 'nahrung', angle: 203.4, radius: 178.5, size: 10, name: 'Feld', node: 'field', age: 2, model: 'field' },
+  { id: 'r_field', ring: 'ring', sector: 'nahrung', angle: 203.4, radius: 178.5, size: 10, grow: 12.2, name: 'Feld', node: 'field', age: 2, model: 'field' },
   { id: 'r_oats', ring: 'ring', sector: 'nahrung', angle: 211.4, radius: 178.5, size: 10, name: 'Haferfeld', node: 'oatfield', age: 5 },
   { id: 'r_herbs', ring: 'ring', sector: 'nahrung', angle: 218.5, radius: 178.5, size: 7, name: 'Kräutergarten', planned: 'herbgarden', age: 10 },
   { id: 'r_elevator', ring: 'ring', sector: 'nahrung', angle: 189.2, radius: 211.8, size: 14, name: 'Weltraumlift (Wunder)', node: 'w_elevator', age: 9 },
@@ -299,7 +299,7 @@ export const mapSlots: MapSlotDef[] = [
   { id: 'r_solar', ring: 'ring', sector: 'nahrung', angle: 194.7, radius: 245.1, size: 8, name: 'Solarwerk', planned: 'solarworks', age: 9 },
   { id: 'r_fusion', ring: 'ring', sector: 'nahrung', angle: 209.5, radius: 245.1, size: 10, name: 'Fusionsreaktor', node: 'fusion', age: 9 },
   // ── Ring · Vieh & Felder (225–270°)
-  { id: 'r_pen', ring: 'ring', sector: 'vieh', angle: 233.4, radius: 174.8, size: 11, name: 'Pferch', node: 'pen', age: 2, model: 'pen' },
+  { id: 'r_pen', ring: 'ring', sector: 'vieh', angle: 233.4, radius: 174.8, size: 11, grow: 13.6, name: 'Pferch', node: 'pen', age: 2, model: 'pen' },
   { id: 'r_cattle', ring: 'ring', sector: 'vieh', angle: 242.3, radius: 174.8, size: 10, name: 'Viehweide', node: 'cattle', age: 3, model: 'pasture' },
   { id: 'r_chickens', ring: 'ring', sector: 'vieh', angle: 251, radius: 174.8, size: 6, name: 'Hühnerhof', node: 'chickens', age: 3 },
   { id: 'r_shipyard', ring: 'ring', sector: 'vieh', angle: 254, radius: 193.9, size: 9, name: 'Werft', planned: 'shipyard', age: 6 },
@@ -310,14 +310,14 @@ export const mapSlots: MapSlotDef[] = [
   { id: 'r_flax', ring: 'ring', sector: 'textil', angle: 289.5, radius: 174.8, size: 10, name: 'Flachsfeld', node: 'flaxfield', age: 3, model: 'field' },
   { id: 'r_sheep', ring: 'ring', sector: 'textil', angle: 298.8, radius: 174.8, size: 9, name: 'Schäferei', node: 'sheepfarm', age: 5 },
   { id: 'r_reeds', ring: 'ring', sector: 'textil', angle: 284, radius: 195.9, size: 6, grow: 11, name: 'Schilfsammler', node: 'reedcutter', age: 1, model: 'reeds' },
-  { id: 'r_fish', ring: 'ring', sector: 'textil', angle: 296, radius: 204.6, size: 4.5, name: 'Fischer', node: 'fisher', age: 2, model: 'dock' },
+  { id: 'r_fish', ring: 'ring', sector: 'textil', angle: 296, radius: 204.6, size: 4.5, grow: 9, name: 'Fischer', node: 'fisher', age: 2, model: 'dock' },
   { id: 'r_dyegarden', ring: 'ring', sector: 'textil', angle: 307, radius: 174.8, size: 7, name: 'Färbergarten', node: 'dyegarden', age: 5 },
   { id: 'f_wheel2', ring: 'ring', sector: 'vieh', angle: 265, radius: 204, size: 3, name: 'Wasserrad', node: 'waterwheel2', age: 4, model: 'waterwheel' },
   { id: 'f_wheel3', ring: 'ring', sector: 'textil', angle: 278, radius: 204.3, size: 3, name: 'Wasserrad', node: 'waterwheel3', age: 4, model: 'waterwheel' },
   { id: 'f_wheel4', ring: 'ring', sector: 'textil', angle: 290, radius: 209.2, size: 3, name: 'Wasserrad', node: 'waterwheel4', age: 4, model: 'waterwheel' },
   // ── Ring · Holz & Forst (315–360°)
   { id: 'r_lumber', ring: 'ring', sector: 'holz', angle: 325.6, radius: 211.8, size: 10, grow: 13.5, name: 'Holzfällerplatz', node: 'lumberjack', age: 1, model: 'lumbercamp' },
-  { id: 'r_forest', ring: 'ring', sector: 'holz', angle: 335.6, radius: 211.8, size: 9, name: 'Förster', node: 'forester', age: 2, model: 'forester' },
+  { id: 'r_forest', ring: 'ring', sector: 'holz', angle: 335.6, radius: 211.8, size: 9, grow: 13, name: 'Förster', node: 'forester', age: 2, model: 'forester' },
   { id: 'l_ley4', ring: 'ring', sector: 'holz', angle: 344, radius: 211.8, size: 4, name: 'Ley-Brunnen', planned: 'leywell', age: 10 },
   { id: 's_windmill', ring: 'ring', sector: 'holz', angle: 351.6, radius: 211.8, size: 6, name: 'Windmühle', node: 'b_windmill', age: 5, model: 'windmill' },
 ];

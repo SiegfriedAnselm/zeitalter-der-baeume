@@ -1,4 +1,6 @@
 import { describe, expect, it } from 'vitest';
+import { BERTHS, NET } from '../src/map3d/bau/fischer-stufen';
+import { HULL } from '../src/map3d/bau/kahn';
 import * as THREE from 'three';
 import { FILL_STAGES, mapSlots, slotSize } from '../src/data/map';
 import { BAU_PROBE_SPECS } from '../src/map3d/bau/buildings';
@@ -28,6 +30,14 @@ import { holzfaellerplatzModel } from '../src/map3d/bau/holzfaellerplatz';
 import { STEINSAMMLER_STUFEN } from '../src/map3d/bau/steinsammler-stufen';
 import { steinsammlerModel } from '../src/map3d/bau/steinsammler';
 import { SCHILFSAMMLER_STUFEN } from '../src/map3d/bau/schilfsammler-stufen';
+import { forsthausModel } from '../src/map3d/bau/forsthaus';
+import { FORSTHAUS_STUFEN } from '../src/map3d/bau/forsthaus-stufen';
+import { feldModel } from '../src/map3d/bau/feld';
+import { FELD_STUFEN } from '../src/map3d/bau/feld-stufen';
+import { pferchModel } from '../src/map3d/bau/pferch';
+import { PFERCH_STUFEN } from '../src/map3d/bau/pferch-stufen';
+import { fischerModel } from '../src/map3d/bau/fischer';
+import { FISCHER_STUFEN } from '../src/map3d/bau/fischer-stufen';
 import { brunnenModel } from '../src/map3d/bau/brunnen';
 import { BRUNNEN_STUFEN } from '../src/map3d/bau/brunnen-stufen';
 import { heilerhuetteModel } from '../src/map3d/bau/heilerhuette';
@@ -81,6 +91,11 @@ const LINES: Record<string, { first: (kit: BauKit, far?: boolean) => THREE.Group
   k_hospital: { first: heilerhuetteModel, later: HEILER_STUFEN, far: 9800 },
   s_warehouse: { first: lagerhausModel, later: LAGERHAUS_STUFEN, far: 9000 },
   s_well: { first: brunnenModel, later: BRUNNEN_STUFEN, far: 6000 },
+  // A2.2 wächst ebenfalls in der Fläche: Baumreihen, Getreide, Heu und Schilf brauchen die Dreiecke.
+  r_forest: { first: forsthausModel, later: FORSTHAUS_STUFEN, far: 18000, near: 160000 },
+  r_field: { first: feldModel, later: FELD_STUFEN, far: 18000, near: 200000 },
+  r_pen: { first: pferchModel, later: PFERCH_STUFEN, far: 16000, near: 150000 },
+  r_fish: { first: fischerModel, later: FISCHER_STUFEN, far: 11500, near: 180000 },
 };
 const kit = () => ({ mats: { iron: new THREE.MeshStandardMaterial(), glassWarm: new THREE.MeshStandardMaterial() } }) as unknown as BauKit;
 const triangles = (g: THREE.Object3D) => { let n = 0; g.traverse((o) => { const m = o as THREE.Mesh; if (m.isMesh) n += m.geometry.getAttribute('position').count / 3; }); return n; };
@@ -154,5 +169,15 @@ describe('Ausbaustufen', () => {
   it.each(Object.entries(LINES))('%s: Jede Stufe ist höher als die davor', (_id, line) => {
     const k = kit(), tops = [box(line.first(k, true)).max.y, ...Object.values(line.later).map((s) => box(stageModel(k, s, true)).max.y)];
     for (let i = 1; i < tops.length; i++) expect(tops[i], tops.map((q) => q.toFixed(1)).join(' ')).toBeGreaterThan(tops[i - 1]);
+  });
+});
+
+describe('Fischer: Boote am Kai', () => {
+  const half = (T: number, turn: number) => { const [L, W] = HULL(T + 1), s = Math.abs(Math.sin(turn)), c = Math.abs(Math.cos(turn)); return { x: (L + 0.15) * s + W * c, z: (L + 0.15) * c + W * s }; };
+  for (const T of [2, 3, 4, 5]) it(`Stufe ${T}: der Überlauf fällt in den Fluss, die Boote liegen frei`, () => {
+    const boats = BERTHS(T).map(([x, z, turn]) => ({ x, z, h: half(T, turn) }));
+    // Strahl: 0,2 m breit zu jeder Seite, trifft das Wasser 0,64 m vor dem Kai
+    for (const b of boats) expect(Math.abs(NET(T).basin.x - b.x) > b.h.x + 0.2 || Math.abs(-0.64 - b.z) > b.h.z + 0.2).toBe(true);
+    boats.forEach((a, i) => boats.slice(i + 1).forEach((b) => expect(Math.abs(a.x - b.x) > a.h.x + b.h.x || Math.abs(a.z - b.z) > a.h.z + b.h.z).toBe(true)));
   });
 });
