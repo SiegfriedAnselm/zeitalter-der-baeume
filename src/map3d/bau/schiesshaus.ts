@@ -146,11 +146,11 @@ function buildGallows(t: UrzeitBuilder) {
 }
 
 /** Kürbisse auf einem Balken: Ziele für die Schleuder. */
-function buildGourds(t: UrzeitBuilder) {
+export function buildGourds(t: UrzeitBuilder, bench = true) {
   const { b, m, hi } = t;
   b.within(frame(v3(0.45, 0, 4.45), 0.1), () => {
-    for (const s of [-1, 1]) t.log(v3(s * 0.62, -0.03, 0), v3(s * 0.62, 0.52, 0), 0.11, 0.1, { tint: bark(3750 + s), seed: 3750 + s, seg: 12, ground: true });
-    t.log(v3(-0.95, 0.6, 0), v3(0.95, 0.6, 0), 0.095, 0.09, { mat: m.wood, tint: peeled(3755), seed: 3755, seg: 13, rings: 7 });
+    if (bench) for (const s of [-1, 1]) t.log(v3(s * 0.62, -0.03, 0), v3(s * 0.62, 0.52, 0), 0.11, 0.1, { tint: bark(3750 + s), seed: 3750 + s, seg: 12, ground: true });
+    if (bench) t.log(v3(-0.95, 0.6, 0), v3(0.95, 0.6, 0), 0.095, 0.09, { mat: m.wood, tint: peeled(3755), seed: 3755, seg: 13, rings: 7 });
     for (let i = 0; i < 5; i++) {
       if (i === 3) continue;
       const x = -0.72 + i * 0.36, r = 0.12 + hash01(i + 5) * 0.035, col = [0xe08a2e, 0xd9b04a, 0xe57a28, 0, 0xcf6a2c][i];

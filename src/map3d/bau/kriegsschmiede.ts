@@ -42,7 +42,7 @@ function shell(a: number, y: number, grow = 0): V {
 const inner = (y: number) => { const f = Math.hypot(shell(0, y).z, 0); return Math.asin(clamp(faceAt(y) / Math.max(0.2, f), 0, 1)); };
 
 /** Korinthischer Helm; Ursprung = Mitte der Unterkante, Blick nach +Z. */
-function corinthian(b: AntikBin, m: AntikMaterials, rx: number, rz: number, h: number, crest: number[], fine: number) {
+export function corinthian(b: AntikBin, m: AntikMaterials, rx: number, rz: number, h: number, crest: number[], fine: number) {
   const P = (a: number, y: number, g = 0) => { const p = shell(a, y, g); return v3(p.x * rx, p.y * h, p.z * rz); };
   const skin = new THREE.Color(b.far ? 0xf2b765 : 0xd89d52), dark = new THREE.Color(0x34241a), gold = new THREE.Color(GOLD);
   const ys = b.far ? [0, 0.2, 0.39, 0.49, 0.6, 0.76, 0.92, 1] : [...range(0, 0.36, Math.round(5 * fine)), ...range(0.36, 0.62, Math.round(14 * fine)).slice(1), ...range(0.62, 1, Math.round(12 * fine)).slice(1)], n = b.far ? 6 : Math.round(24 * fine);

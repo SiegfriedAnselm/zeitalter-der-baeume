@@ -4,6 +4,12 @@ import { mapSlots } from '../src/data/map';
 import { BAU_PROBE_SPECS } from '../src/map3d/bau/buildings';
 import { DetailModel } from '../src/map3d/bau/detail';
 import type { BauKit } from '../src/map3d/bau/kit';
+import { kaserneModel } from '../src/map3d/bau/kaserne';
+import { KASERNE_STUFEN } from '../src/map3d/bau/kaserne-stufen';
+import { schiesshausModel } from '../src/map3d/bau/schiesshaus';
+import { SCHIESSHAUS_STUFEN } from '../src/map3d/bau/schiesshaus-stufen';
+import { kriegerlagerModel } from '../src/map3d/bau/kriegerlager';
+import { KRIEGERLAGER_STUFEN } from '../src/map3d/bau/kriegerlager-stufen';
 import { lagerfeuerModel } from '../src/map3d/bau/lagerfeuer';
 import { LAGERFEUER_STUFEN } from '../src/map3d/bau/lagerfeuer-stufen';
 import { rathausModel } from '../src/map3d/bau/rathaus';
@@ -21,6 +27,9 @@ const LINES: Record<string, { first: (kit: BauKit, far?: boolean) => THREE.Group
   k_fire: { first: lagerfeuerModel, later: LAGERFEUER_STUFEN, far: 6000 },
   k_townhall: { first: rathausModel, later: RATHAUS_STUFEN, far: 9000 },
   k_house1: { first: wohnhausModel, later: WOHNHAUS_STUFEN, far: 9000 },
+  k_barracks: { first: kaserneModel, later: KASERNE_STUFEN, far: 9000 },
+  k_range: { first: schiesshausModel, later: SCHIESSHAUS_STUFEN, far: 9000 },
+  k_camp: { first: kriegerlagerModel, later: KRIEGERLAGER_STUFEN, far: 9000 },
   s_workbench: { first: werkplatzModel, later: WERKPLATZ_STUFEN, far: 7000 },
 };
 const kit = () => ({ mats: { iron: new THREE.MeshStandardMaterial(), glassWarm: new THREE.MeshStandardMaterial() } }) as unknown as BauKit;

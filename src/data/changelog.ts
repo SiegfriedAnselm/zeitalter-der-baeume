@@ -12,6 +12,16 @@ export interface ChangelogEntry {
 
 export const changelog: ChangelogEntry[] = [
   {
+    version: '0.14.68',
+    date: '24.12.2026',
+    title: 'Mächtigere Krieger',
+    points: [
+      'Kaserne, Schießhaus und Lager der Krieger sehen auf der Karte nach jedem Ausbau anders aus: Stufe II bis VI, vom Lehmhaus über Marmorhallen und Burgen bis zu Kuppelbauten.',
+      'Im Schießhaus stehen auf jeder Stufe Mammut und Hirsch aus Stroh als Ziele, ab dem Mittelalter dazu der Vogel auf der hohen Stange.',
+      'Du siehst das ab der Jungsteinzeit, wenn in den Einstellungen „Gebäude auf der Karte“ auf „Neu (Probe)“ steht. Dein Spielstand bleibt erhalten.',
+    ],
+  },
+  {
     version: '0.14.67',
     date: '24.12.2026',
     title: 'Gebäude wachsen mit',

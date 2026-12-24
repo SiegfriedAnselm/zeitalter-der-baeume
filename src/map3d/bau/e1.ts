@@ -6,13 +6,16 @@ import { buildHolzfaellerplatz } from './holzfaellerplatz';
 import { buildHolzlager } from './holzlager';
 import { buildJagdgrund } from './jagdgrund';
 import { buildKaserne } from './kaserne';
+import { KASERNE_STUFEN } from './kaserne-stufen';
 import { buildKriegerlager } from './kriegerlager';
+import { KRIEGERLAGER_STUFEN } from './kriegerlager-stufen';
 import { buildLagerfeuer } from './lagerfeuer';
 import { LAGERFEUER_STUFEN } from './lagerfeuer-stufen';
 import { buildRathaus } from './rathaus';
 import { RATHAUS_STUFEN } from './rathaus-stufen';
 import { buildSammelplatz } from './sammelplatz';
 import { buildSchiesshaus } from './schiesshaus';
+import { SCHIESSHAUS_STUFEN } from './schiesshaus-stufen';
 import { buildSchilflager } from './schilflager';
 import { buildSchilfsammler } from './schilfsammler';
 import { buildSteinlager } from './steinlager';
@@ -30,9 +33,9 @@ export const E1_BAU_SPECS: Record<string, BauProbeSpec> = {
   k_fire: { id: 'lagerfeuer', slotId: 'k_fire', age: 1, build: staged(buildLagerfeuer, LAGERFEUER_STUFEN), workTier: stageWork(LAGERFEUER_STUFEN), earthYard: true },
   k_house1: { id: 'wohnhaus', slotId: 'k_house1', age: 1, build: staged(buildWohnhaus, WOHNHAUS_STUFEN, 'age'), workTier: stageWork(WOHNHAUS_STUFEN), tierBy: 'age', earthYard: true },
   k_townhall: { id: 'rathaus', slotId: 'k_townhall', age: 1, build: staged(buildRathaus, RATHAUS_STUFEN), workTier: stageWork(RATHAUS_STUFEN), earthYard: true },
-  k_barracks: { id: 'kaserne', slotId: 'k_barracks', age: 1, build: buildKaserne, earthYard: true },
-  k_range: { id: 'schiesshaus', slotId: 'k_range', age: 1, build: buildSchiesshaus, earthYard: true },
-  k_camp: { id: 'kriegerlager', slotId: 'k_camp', age: 1, build: buildKriegerlager, earthYard: true },
+  k_barracks: { id: 'kaserne', slotId: 'k_barracks', age: 1, build: staged(buildKaserne, KASERNE_STUFEN), workTier: stageWork(KASERNE_STUFEN), earthYard: true },
+  k_range: { id: 'schiesshaus', slotId: 'k_range', age: 1, build: staged(buildSchiesshaus, SCHIESSHAUS_STUFEN), workTier: stageWork(SCHIESSHAUS_STUFEN), earthYard: true },
+  k_camp: { id: 'kriegerlager', slotId: 'k_camp', age: 1, build: staged(buildKriegerlager, KRIEGERLAGER_STUFEN), workTier: stageWork(KRIEGERLAGER_STUFEN), earthYard: true },
   s_stonestore: { id: 'steinlager', slotId: 's_stonestore', age: 1, build: buildSteinlager, ownStock: true, earthYard: true },
   s_toolstore: { id: 'werkzeuglager', slotId: 's_toolstore', age: 1, build: buildWerkzeuglager, ownStock: true, earthYard: true },
   s_woodstore: { id: 'holzlager', slotId: 's_woodstore', age: 1, build: buildHolzlager, ownStock: true, earthYard: true },
