@@ -645,9 +645,10 @@ function rockMini(color: number) {
   return m;
 }
 
-/** Größe je Level: Level 1 = 80 %, Level 5 und mehr = 100 % des Platzes. */
-export function levelScale(level: number): number {
-  return 0.8 + 0.05 * (Math.max(1, Math.min(5, level)) - 1);
+/** Größe je Level: Level 1 = 80 %, Level 5 und mehr = 100 % des Platzes. Ab Stufe 2 fängt es bei 96 % an, damit ein Ausbau nie schrumpft. */
+export function levelScale(level: number, tier = 1): number {
+  const k = Math.max(1, Math.min(5, level)) - 1;
+  return tier > 1 ? 0.96 + 0.01 * k : 0.8 + 0.05 * k;
 }
 
 /** Radius eines Objekts um seinen Ursprung (x/z). */
@@ -685,7 +686,7 @@ export function buildSlotModel(
   const reserved = fill !== undefined && model ? FILL_EXTENT[model] ?? 0 : 0;
   levelDetails(inner, level, Math.max(2, Math.max(reserved, footprint(inner)) * 0.85), anims);
   const fit = Math.min(1, size / Math.max(0.1, reserved, footprint(inner)));
-  inner.scale.setScalar(fit * levelScale(level));
+  inner.scale.setScalar(fit * levelScale(level, tier));
   const g = new THREE.Group();
   g.add(inner);
   return g;

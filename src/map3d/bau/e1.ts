@@ -8,7 +8,9 @@ import { buildJagdgrund } from './jagdgrund';
 import { buildKaserne } from './kaserne';
 import { buildKriegerlager } from './kriegerlager';
 import { buildLagerfeuer } from './lagerfeuer';
+import { LAGERFEUER_STUFEN } from './lagerfeuer-stufen';
 import { buildRathaus } from './rathaus';
+import { RATHAUS_STUFEN } from './rathaus-stufen';
 import { buildSammelplatz } from './sammelplatz';
 import { buildSchiesshaus } from './schiesshaus';
 import { buildSchilflager } from './schilflager';
@@ -17,14 +19,16 @@ import { buildSteinlager } from './steinlager';
 import { buildSteinsammler } from './steinsammler';
 import { buildVorratsgrube } from './vorratsgrube';
 import { buildWaffenkammer } from './waffenkammer';
+import { staged, stageWork } from './stufen';
 import { buildWerkplatz } from './werkplatz';
+import { WERKPLATZ_STUFEN } from './werkplatz-stufen';
 import { buildWerkzeuglager } from './werkzeuglager';
 import { buildWohnhaus } from './wohnhaus';
 
 export const E1_BAU_SPECS: Record<string, BauProbeSpec> = {
-  k_fire: { id: 'lagerfeuer', slotId: 'k_fire', age: 1, build: buildLagerfeuer, earthYard: true },
+  k_fire: { id: 'lagerfeuer', slotId: 'k_fire', age: 1, build: staged(buildLagerfeuer, LAGERFEUER_STUFEN), workTier: stageWork(LAGERFEUER_STUFEN), earthYard: true },
   k_house1: { id: 'wohnhaus', slotId: 'k_house1', age: 1, build: buildWohnhaus, earthYard: true },
-  k_townhall: { id: 'rathaus', slotId: 'k_townhall', age: 1, build: buildRathaus, earthYard: true },
+  k_townhall: { id: 'rathaus', slotId: 'k_townhall', age: 1, build: staged(buildRathaus, RATHAUS_STUFEN), workTier: stageWork(RATHAUS_STUFEN), earthYard: true },
   k_barracks: { id: 'kaserne', slotId: 'k_barracks', age: 1, build: buildKaserne, earthYard: true },
   k_range: { id: 'schiesshaus', slotId: 'k_range', age: 1, build: buildSchiesshaus, earthYard: true },
   k_camp: { id: 'kriegerlager', slotId: 'k_camp', age: 1, build: buildKriegerlager, earthYard: true },
@@ -34,7 +38,7 @@ export const E1_BAU_SPECS: Record<string, BauProbeSpec> = {
   s_reedstore: { id: 'schilflager', slotId: 's_reedstore', age: 1, build: buildSchilflager, ownStock: true, earthYard: true },
   s_armorystore: { id: 'waffenkammer', slotId: 's_armorystore', age: 1, build: buildWaffenkammer, ownStock: true, earthYard: true },
   s_granary: { id: 'vorratsgrube', slotId: 's_granary', age: 1, build: buildVorratsgrube, ownStock: true, earthYard: true },
-  s_workbench: { id: 'werkplatz', slotId: 's_workbench', age: 1, build: buildWerkplatz, earthYard: true },
+  s_workbench: { id: 'werkplatz', slotId: 's_workbench', age: 1, build: staged(buildWerkplatz, WERKPLATZ_STUFEN), workTier: stageWork(WERKPLATZ_STUFEN), earthYard: true },
   r_lumber: { id: 'holzfaeller', slotId: 'r_lumber', age: 1, build: buildHolzfaellerplatz, earthYard: true },
   r_hunt: { id: 'jagdgrund', slotId: 'r_hunt', age: 1, build: buildJagdgrund, earthYard: true },
   r_bushes: { id: 'sammelplatz', slotId: 'r_bushes', age: 1, build: buildSammelplatz, earthYard: true },

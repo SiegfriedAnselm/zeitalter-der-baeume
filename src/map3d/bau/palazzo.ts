@@ -360,12 +360,12 @@ function buildCage(M: Ren, seed: number) {
   if (!b.far) for (let i = 0; i < 4; i++) { const x = (i - 1.5) * 0.23; b.block(m.wood, x, 0.77, h, 0.03, 0.5, 0.03, white, 'y', 0); }
   b.within(frame(v3(0, 2.05, 0), 0, Math.PI / 2), () => b.lathe(m.iron, [[0.05, -0.02], [0.09, -0.02], [0.09, 0.02], [0.05, 0.02]], 10, () => tone(0xa8a29c)));
 }
-function buildBell({ b, m, r }: Ren) {
+export function buildBell({ b, m, r }: Ren) {
   b.lathe(r.brass, [[0.001, -0.1], [0.16, -0.13], [0.27, -0.25], [0.32, -0.66], [0.42, -0.92], [0.52, -1.06], [0.47, -1.06], [0.28, -0.6], [0.001, -0.45]], 24, (_a, k) => tone(k === 3 ? 0xc98a34 : 0xe0a848));
   b.block(m.wood, 0, 0, 0, 0.7, 0.2, 0.2, shade(OAK_DARK, 2), 'x', 0.1);
   b.beam(m.iron, v3(0, -0.4, 0), v3(0, -1.14, 0), 0.035, 0.035, tone(0x8d8a88), { bevel: 0 }); b.blob(m.iron, v3(0, -1.14, 0), 0.08, 0.08, 0.08, tone(0x8d8a88), 1, 1, 0, 8, 5);
 }
-function buildHand({ b, r }: Ren, long: boolean) {
+export function buildHand({ b, r }: Ren, long: boolean) {
   const g = tone(0xffd460), L = long ? 0.9 : 0.6, z = long ? 0.16 : 0.13;
   b.beam(r.brass, v3(0, -0.2, z), v3(0, L, z), long ? 0.06 : 0.085, 0.02, g, { up: v3(0, 0, 1), w1: 0.02, bevel: 0 });
   b.within(frame(v3(0, L * 0.68, z)), () => (long ? star(b, r.brass, 0.12, 8, g, 0.5) : ring(b, r.brass, 0.05, 0.11, 0.012, 14, () => g)));

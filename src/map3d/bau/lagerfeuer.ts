@@ -29,7 +29,7 @@ function fork(t: UrzeitBuilder, x: number, seed: number) {
 }
 
 /** Spieß mit Braten; dreht sich um X, Ursprung = Spießachse über der Feuermitte. */
-function buildSpit(t: UrzeitBuilder) {
+export function buildSpit(t: UrzeitBuilder) {
   const { b, m, hi } = t;
   t.log(v3(-1.12, 0, 0), v3(1.06, 0, 0), 0.017, 0.015, { mat: m.wood, tint: peeled(7), seed: 7, seg: 9, bend: 0.004 });
   // Kurbel aus einem Astwinkel
