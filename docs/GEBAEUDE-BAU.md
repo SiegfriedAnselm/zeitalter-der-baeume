@@ -417,7 +417,7 @@ Ausbaustufen 2–6 (**307**, Einteilung unten), übrige Mauern und Turmtypen, Uf
 | A2.1 ✅ | Ahnenfeuer, Heilerhütte, Lagerhaus, Brunnen | 16 |
 | A2.2 ✅ | Förster, Feld, Pferch, Fischer | 16 |
 | A2.3 ✅ | Steinbruch, Lehmgrube, Steinmetz, Sägewerk | 16 |
-| A2.4 (gebaut, Freigabe offen) | Köhlerei, Brennofen, Steinofen, Töpferei | 16 |
+| A2.4 ✅ | Köhlerei, Brennofen, Steinofen, Töpferei | 16 |
 | A2.5 | Spitzenmacher, Rüstmacher, Seilerei, Gerberei | 16 |
 | A3.1 | Schreiber, Bibliothek, Stall, Scheune | 12 |
 | A3.2 | Schafhirte, Viehweide, Ochsenzucht, Hühnerhof, Flachsfeld | 15 |
@@ -471,7 +471,7 @@ Ausbaustufen 2–6 (**307**, Einteilung unten), übrige Mauern und Turmtypen, Uf
 
 **Regel aus der Rückmeldung zu A2.4 (25.12.):** Torpfeiler, Fahnenmast, Mauern und Ware stehen nebeneinander, nie ineinander (Mast: `besidePier`). Zwischen den Torpfeilern bleibt der Eingang frei, und der Weg führt bis zur Arbeit oder ins Haus (`way`, `ringWay`). Vor der Abgabe jeden Eingang aus Augenhöhe ansehen.
 
-**Stand A2.4:** Köhlerei, Brennofen, Steinofen und Töpferei (Stufe 2–5, Bronzezeit bis Renaissance) sind gebaut (24.12.), Freigabe durch den Spieler offen. Platzgröße in m (Stufe 1 → 5): Köhlerei 4,5 → 8, Brennofen 4,5 → 6,7, Steinofen 3 → 6, Töpferei 4 → 6. Köhlerei: Ein Aufzug kippt Holz von oben in den Meiler, unten geht das Schiebetor auf, die Kohle rutscht in den Wagen, der ins Kohlenhaus fährt; dazu 1, 2, 2 und 3 kleinere Meiler. Brennofen: Der Wagen bringt rohe Ziegel aus der Halle in den Ofen, das Tor schließt, rot gebrannt kommen sie zurück. Steinofen: Teigkugeln rollen vom Trog auf das Blech, das Blech fährt in den Ofen, braune Brote rutschen in den Korb; ab Stufe 3 zwei Öfen im Wechsel. Töpferei: Ein Drehtisch führt jedes Gefäß über Presse, Scheibe, Pinsel, Trockenplatz und Brennhaube zum Kran an der Strohkiste. Gemeinsame Teile: `ofen-stufen.ts` (`kiln`, `mouth`, `gateFrame`, `gateParts`), `Shuttle.fold` in `land-stufen.ts` (Falttor, das den Blick auf den Wagen frei lässt).
+**Stand A2.4:** Köhlerei, Brennofen, Steinofen und Töpferei (Stufe 2–5, Bronzezeit bis Renaissance) sind fertig und vom Spieler freigegeben (25.12., 0.14.76). Platzgröße in m (Stufe 1 → 5): Köhlerei 4,5 → 8, Brennofen 4,5 → 6,7, Steinofen 3 → 6, Töpferei 4 → 6. Köhlerei: Ein Aufzug kippt Holz von oben in den Meiler, unten geht das Schiebetor auf, die Kohle rutscht in den Wagen, der ins Kohlenhaus fährt; dazu 1, 2, 2 und 3 kleinere Meiler. Brennofen: Der Wagen bringt rohe Ziegel aus der Halle in den Ofen, das Tor schließt, rot gebrannt kommen sie zurück. Steinofen: Teigkugeln rollen vom Trog auf das Blech, das Blech fährt in den Ofen, braune Brote rutschen in den Korb; ab Stufe 3 zwei Öfen im Wechsel. Töpferei: Ein Drehtisch führt jedes Gefäß über Presse, Scheibe, Pinsel, Trockenplatz und Brennhaube zum Kran an der Strohkiste. Gemeinsame Teile: `ofen-stufen.ts` (`kiln`, `mouth`, `gateFrame`, `gateParts`), `Shuttle.fold` in `land-stufen.ts` (Falttor, das den Blick auf den Wagen frei lässt).
 
 ### Epochen 7–10
 Gebaut wird erst nach der Inhalts-Phase, in Gruppen nach denselben Regeln. Die Gruppen legt die jeweilige Phase fest. Aufwendige Gebäude zuerst, Beschreibungen in `docs/prompts-aufwendig/`.
