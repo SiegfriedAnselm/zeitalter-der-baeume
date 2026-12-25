@@ -11,7 +11,7 @@ import { addSoftSmoke } from './effekte';
 import { swarm } from './esse';
 import { cycle, track } from './fliessen';
 import { fitting } from './grube-stufen';
-import { FLOOR, house, light, lightFire, pier, way, type House } from './haus-stufen';
+import { besidePier, FLOOR, house, light, lightFire, pier, ringWay, way, type House } from './haus-stufen';
 import { pot, potteryMaterials, SHAPES, type Ctx, type PotOpts, type Ware } from './jungstein';
 import type { BauKit } from './kit';
 import { stoneOf } from './krieger-stufen';
@@ -164,7 +164,7 @@ const build = (T: number) => (k: Kits) => {
   hall(k, T); machine(k, T); k.b.within(frame(K), () => { kiln(k, n, main(T)); const o = main(T).mouths[0]; for (let i = 0; i < 3; i++) pot(k.x, P.shape, P.ware, pol(o.a, r - 0.28 - (i % 2) * 0.22, o.y! + 0.02).add(pol(o.a + Math.PI / 2, (i - 1) * 0.26, 0)), 0.36 + T * 0.03, 14650 + i, { tint: 0xffb070 }); });
   back.forEach(([x, z], i) => k.b.within(frame(v3(x, 0, z)), () => kiln(k, n, second(T, i))));
   stands.forEach((_, i) => stand(k, T, i)); big.forEach(([x, z, h], i) => { pot(k.x, 'jar', T === 5 ? 'cream' : i ? 'wave' : 'band', v3(x, 0, z), h, 14800 + i, { handles: 4, tint: T === 5 ? 0xf6f2ff : 0xffffff }); });
-  const E = PIERS(T); way(k, n, E[0].x + 0.27, E[1].x - 0.27, C.z + Rt + 1.0, E[0].z + 0.12, 14060);
+  const E = PIERS(T); way(k, n, E[0].x + 0.27, E[1].x - 0.27, C.z + Rt + 1.06, E[0].z + 0.12, 14060); ringWay(k, n, C, Rt + 0.28, Rt + 1.04, T === 2 ? -0.5 : -0.55, 0.85, 14070);
   E.forEach((p, i) => pier(k, n, p, 1.1 + T * 0.12, 0.36 + T * 0.03, 14080 + i)); LAMPS(T).forEach((p, i) => light(k, n, p, 14090 + i));
   dressYard(k.t, R, rim, 55, 60, (px, pz) => Math.hypot(px, pz) < R - 0.1 && pz > hallZ(T) + q(T).hall.d / 2 + 0.3 && Math.hypot(px - C.x, pz - C.z) > Rt + 1 && Math.hypot(px - K.x, pz - K.z) > r + 0.3 && !(Math.abs(px - C.x) < 1.1 && pz > C.z) && stands.every(([x, z, , w]) => Math.hypot(px - x, pz - z) > w / 2 + 0.3) && [...back.map(([x, z, h]) => [x, z, h]), ...big.map(([x, z, h]) => [x, z, h * 0.5])].every(([x, z, h]) => Math.hypot(px - x, pz - z) > h + 0.2));
 };
@@ -197,7 +197,7 @@ const stage = (T: number, colors: [number, number]): StageSpec => {
   const n = style(T), E = PIERS(T), { C, Rt, back } = q(T), w1 = pol(0.56, Rt + 0.85, 0).add(C), w2 = v3(C.x - 0.45, 0, C.z + Rt + 0.8);
   return {
     key: `toepferei-${T}`, distance: 36 + T * 4, build: build(T), moving: moving(T), fires: LAMPS(T).map((p) => lightFire(n, p)),
-    flags: E.map((p, i) => ({ at: p.clone().add(v3(i ? 0.34 : -0.34, 0, 0)), top: 2.3 + T * 0.25, len: 0.85, h: 0.44, dir: (i ? 1 : -1) as 1 | -1, color: colors[i] })),
+    flags: E.map((p, i) => ({ at: besidePier(p, 0.36 + T * 0.03, i ? 1 : -1), top: 2.3 + T * 0.25, len: 0.85, h: 0.44, dir: (i ? 1 : -1) as 1 | -1, color: colors[i] })),
     work: [
       { at: [w1.x, w1.z], face: Math.PI + 1.1, job: 'formt das Gefäß auf der Töpferscheibe', path: [[C.x, E[0].z], [C.x + 0.1, E[0].z - 0.65], [w1.x, w1.z]] },
       { at: [w2.x, w2.z], face: Math.PI, job: 'malt mit dem Pinsel Bänder auf das Gefäß', path: [[C.x, E[0].z], [w2.x, w2.z]] },

@@ -12,7 +12,7 @@ import { addSoftSmoke } from './effekte';
 import { steam, swarm } from './esse';
 import { cycle, track } from './fliessen';
 import { fitting } from './grube-stufen';
-import { house, light, lightFire, pier, way, type House } from './haus-stufen';
+import { besidePier, house, light, lightFire, pier, ringWay, way, type House } from './haus-stufen';
 import { hash01, type BauKit } from './kit';
 import { stoneOf } from './krieger-stufen';
 import { style } from './land-stufen';
@@ -127,7 +127,8 @@ const build = (T: number) => (k: Kits) => {
   const flour = new THREE.Color(0xe8dcc4), soot = new THREE.Color(0x7a6656);
   yard(k.t, R, rim, (px, pz, c) => { c.lerp(flour, 0.35 * (1 - smoothstep(Math.hypot(px - tx, pz - zOut(T)), 0.6, 1.5))); for (const o of ovens) c.lerp(soot, 0.4 * (1 - smoothstep(Math.hypot(px - o.x, pz - z), r, r + 0.6))); return 1.12; });
   k.b.within(frame(v3(0, 0, hallZ(T))), () => house(k, n, H));
-  way(k, n, PIERS(T)[0].x + 0.27, PIERS(T)[1].x - 0.27, zOut(T) + 0.85, R - 0.35, 13700);
+  way(k, n, PIERS(T)[0].x + 0.27, PIERS(T)[1].x - 0.27, zOut(T) + (T === 2 ? hz(T) + 0.22 : 1.18), R - 0.35, 13700);
+  if (T > 2) ringWay(k, n, v3(tx, 0, zOut(T)), 0.6, 1.14, -1.15, 1.15, 13720);
   for (const [i, o] of ovens.entries()) { k.b.within(frame(v3(o.x, 0, z)), () => kiln(k, n, oven(T, o))); gateFrame(k, gate(T, o, i)); station(k, T, o); }
   trough(k, T); stands.forEach((_, i) => stand(k, T, i));
   // Feuerholz und Mehlsäcke
@@ -178,7 +179,7 @@ const stage = (T: number, colors: [number, number]): StageSpec => {
   const n = style(T), P = PIERS(T), { ovens, tx, z, R } = q(T), mid = (P[0].x + P[1].x) / 2, zt = zOut(T), sx = T === 2 ? -0.15 : ovens[0].x + hx(T) + 0.05;
   return {
     key: `steinofen-${T}`, distance: 32 + T * 4, build: build(T), moving: moving(T), fires: LAMPS(T).map((p) => lightFire(n, p)),
-    flags: P.map((p, i) => ({ at: p.clone().add(v3(i ? 0.34 : -0.34, 0, 0)), top: 2.3 + T * 0.25, len: 0.85, h: 0.44, dir: (i ? 1 : -1) as 1 | -1, color: colors[i] })),
+    flags: P.map((p, i) => ({ at: besidePier(p, 0.36 + T * 0.03, i ? 1 : -1), top: 2.3 + T * 0.25, len: 0.85, h: 0.44, dir: (i ? 1 : -1) as 1 | -1, color: colors[i] })),
     work: [
       T === 2 ? { at: [2.0, 2.4], face: Math.atan2(tx - 2.0, zt - 2.4), job: 'dreht am Rührwerk und knetet den Teig', path: [[2.75, 2.75], [2.0, 2.4]] } : { at: [tx, zt + 1.15], face: Math.PI, job: 'dreht am Rührwerk und knetet den Teig', path: [[mid, R - 0.3], [tx, zt + 1.15]] },
       { at: [sx, zt + hz(T) + 0.45], face: Math.atan2(ovens[0].x - sx, -0.6), job: 'schiebt das Blech in den Ofen und holt das Brot heraus', path: [[mid, R - 0.3], [T === 2 ? 0.05 : -0.3, zt + hz(T) + 0.95], [sx, zt + hz(T) + 0.45]] },

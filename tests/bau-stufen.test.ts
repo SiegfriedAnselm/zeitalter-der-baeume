@@ -206,3 +206,22 @@ describe('Fischer: Boote am Kai', () => {
     boats.forEach((a, i) => boats.slice(i + 1).forEach((b) => expect(Math.abs(a.x - b.x) > a.h.x + b.h.x || Math.abs(a.z - b.z) > a.h.z + b.h.z).toBe(true)));
   });
 });
+
+describe('Fahnenmasten stehen frei', () => {
+  const STAGES: Record<string, Stages> = { STEINBRUCH_STUFEN, LEHMGRUBE_STUFEN, STEINMETZ_STUFEN, SAEGEWERK_STUFEN, KOEHLEREI_STUFEN, BRENNOFEN_STUFEN, STEINOFEN_STUFEN, TOEPFEREI_STUFEN };
+  const HEIGHTS = [0.15, 0.25, 0.5, 0.8, 1.1, 1.4, 1.7, 2, 2.5, 3];
+  it.each(Object.entries(STAGES).flatMap(([id, s]) => [2, 3, 4, 5].map((T) => [id, T, s[T]!] as const)))('%s, Stufe %i: kein Mast steckt in Pfeiler, Mauer oder Ware', (_id, _T, spec) => {
+    const g = stageModel(kit(), spec, true), v = [0, 1, 2].map(() => new THREE.Vector3()), tri = new THREE.Triangle(), q = new THREE.Vector3(), c = new THREE.Vector3(), hits = new Map<number, number>(); g.updateMatrixWorld(true);
+    g.traverse((o) => {
+      const m = o as THREE.Mesh; if (!m.isMesh || m.name.startsWith('wimpel') || m.geometry.index) return; const p = m.geometry.getAttribute('position');
+      for (let i = 0; i < p.count; i += 3) {
+        v.forEach((a, k) => a.fromBufferAttribute(p, i + k).applyMatrix4(m.matrixWorld));
+        spec.flags!.forEach((f, j) => {
+          const d = v.map((a) => Math.hypot(a.x - f.at.x, a.z - f.at.z)); if (Math.max(...d) < 0.31 || Math.min(...d) > 4) return; tri.set(v[0], v[1], v[2]);
+          if (HEIGHTS.some((y) => { if (y > f.top) return false; tri.closestPointToPoint(q.set(f.at.x, f.at.y + y, f.at.z), c); return Math.hypot(c.x - q.x, c.z - q.z) < (y < 0.3 ? 0.2 : 0.09) && Math.abs(c.y - q.y) < 0.12; })) hits.set(j, (hits.get(j) ?? 0) + 1);
+        });
+      }
+    });
+    expect([...hits]).toEqual([]);
+  });
+});

@@ -11,12 +11,12 @@ import { addSoftSmoke } from './effekte';
 import { swarm } from './esse';
 import { cycle, pour, track } from './fliessen';
 import { fitting, onCart } from './grube-stufen';
-import { light, lightFire, pier, way } from './haus-stufen';
+import { besidePier, light, lightFire, pier, way } from './haus-stufen';
 import { hash01 } from './kit';
 import { stoneOf } from './krieger-stufen';
 import { paintOf, shuttleHouse, shuttleParts, style, type Shuttle } from './land-stufen';
 import { wheelOf } from './lager-stufen';
-import { coalFill, coalHeap, coalPiece, kilnFire, rake } from './ofen';
+import { coalFill, coalHeap, coalPiece, kilnFire } from './ofen';
 import { domeAt, gateFrame, gateParts, kiln, kilnTop, mouthFire, mouthFront, rimOf, ventTop, type Gate, type Kiln, type Mouth } from './ofen-stufen';
 import { BLUE as REN_BLUE } from './renaissance';
 import { CART } from './stahl';
@@ -28,12 +28,12 @@ const { lerp, smoothstep } = THREE.MathUtils;
 
 // ── Maße je Stufe ───────────────────────────────────
 
-/** `k` = Mitte des Meilers, `r`/`h`/`cap` = Radius, Wand, Kuppel, `sill` = Höhe des Auslasses, `hz` = Mitte des Kohlenhauses, `side` = kleinere Meiler [x, z, r], `bin` = Kohlenbunker [x, z, Breite, Tiefe], `log` = Radius der Scheite. */
+/** `k` = Mitte des Meilers, `r`/`h`/`cap` = Radius, Wand, Kuppel, `sill` = Höhe des Auslasses, `hz` = Mitte des Kohlenhauses, `side` = kleinere Meiler [x, z, r], `bin` = Kohlenlager rechts am Weg [Breite, z der Rückwand, Tiefe], `log` = Radius der Scheite. */
 const Q = [
-  { R: 5.2, k: [-2.15, 0.55], r: 2.05, h: 2.35, cap: 1.0, sill: 1.32, hz: -2.6, o: { w: 2.8, d: 2.7, H: 3.3 }, side: [[3.95, 1.55, 0.98]], bin: [3.15, 3.55, 1.55, 1.2], log: 0.095, mag: [1.15, 1.15, 1.35] },
-  { R: 6.05, k: [-2.5, 0.55], r: 2.35, h: 2.55, cap: 1.2, sill: 1.4, hz: -3.25, o: { w: 3.0, d: 3.0, H: 3.75 }, side: [[4.45, 1.15, 1.18], [-2.55, -3.75, 1.25]], bin: [3.45, 4.1, 2.1, 1.4], log: 0.1, mag: [1.3, 1.25, 1.5] },
-  { R: 6.95, k: [-2.85, 0.55], r: 2.65, h: 2.75, cap: 1.45, sill: 1.45, hz: -3.95, o: { w: 3.2, d: 3.4, H: 3.4, up: 0.9 }, side: [[5.05, -0.55, 1.42], [-2.95, -4.35, 1.5]], bin: [3.8, 4.5, 2.6, 1.6], log: 0.108, mag: [1.45, 1.35, 1.65] },
-  { R: 7.8, k: [-3.2, 0.5], r: 2.95, h: 2.95, cap: 1.75, sill: 1.5, hz: -4.65, o: { w: 3.4, d: 3.7, H: 3.35, up: 1.3 }, side: [[5.65, -1.55, 1.6], [-3.3, -5.05, 1.7], [5.9, 2.0, 1.25]], bin: [3.9, 5.35, 2.9, 1.7], log: 0.115, mag: [1.6, 1.45, 1.8] },
+  { R: 5.2, k: [-2.15, 0.55], r: 2.05, h: 2.35, cap: 1.0, sill: 1.32, hz: -2.6, o: { w: 2.8, d: 2.7, H: 3.3 }, side: [[4.2, 0.3, 0.94]], bin: [1.36, 1.52, 2.05], log: 0.095, mag: [1.15, 1.15, 1.35] },
+  { R: 6.05, k: [-2.5, 0.55], r: 2.35, h: 2.55, cap: 1.2, sill: 1.4, hz: -3.25, o: { w: 3.0, d: 3.0, H: 3.75 }, side: [[4.45, 0.3, 1.18], [-2.55, -3.75, 1.25]], bin: [1.75, 1.85, 2.35], log: 0.1, mag: [1.3, 1.25, 1.5] },
+  { R: 6.95, k: [-2.85, 0.55], r: 2.65, h: 2.75, cap: 1.45, sill: 1.45, hz: -3.95, o: { w: 3.2, d: 3.4, H: 3.4, up: 0.9 }, side: [[5.05, -0.4, 1.42], [-2.95, -4.35, 1.5]], bin: [2.3, 2.25, 2.85], log: 0.108, mag: [1.45, 1.35, 1.65] },
+  { R: 7.8, k: [-3.2, 0.5], r: 2.95, h: 2.95, cap: 1.75, sill: 1.5, hz: -4.65, o: { w: 3.4, d: 3.7, H: 3.35, up: 1.3 }, side: [[5.65, -1.65, 1.6], [-3.3, -5.05, 1.7], [6.0, 1.42, 1.25]], bin: [2.8, 2.95, 3.3], log: 0.115, mag: [1.6, 1.45, 1.8] },
 ] as const;
 const q = (T: number) => Q[T - 2];
 const RAIL0 = 0.5, footZ = (R: number, x: number) => Math.sqrt((R - 0.25) ** 2 - x ** 2) - 0.25;
@@ -163,26 +163,37 @@ function magazine(k: Kits, T: number) {
     if (!far) b.quad(t.m.stone, v3(-W / 2, h * 0.86, d / 2 - T0), v3(W / 2, h * 0.86, d / 2 - T0), v3(W / 2, h * 0.86, -d / 2 + T0), v3(-W / 2, h * 0.86, -d / 2 + T0), new THREE.Color(0x6a4c34));
   });
 }
-/** Kohlenbunker: drei Mauern, dazwischen der Haufen, vorn Körbe. */
+/** Kohlenlager rechts am Weg: Seine linke Mauer endet am Torpfeiler, die rechte ist kürzer und folgt dem Rand des Platzes. Der Haufen fällt nach vorn ab. */
+const binX = (T: number) => laneX(T) + 1.05, BIN_H = (T: number) => 0.8 + T * 0.14;
+/** Tiefe des Lagers bei `u` (−1 am Weg, 1 außen). */
+const binD = (T: number, u: number) => q(T).bin[2] * (1 - 0.18 * (u + 1));
 function bunker(k: Kits, T: number) {
-  const { b, t, far } = k, n = style(T), { mat, c } = stoneOf(k, n), [X, Z, w, d] = q(T).bin, h = 0.75 + T * 0.13, col = (s: number) => (n === 3 ? shade(0xf0d6a6, s, 0.05) : c(s));
-  b.within(frame(v3(X, 0, Z), -0.25), () => {
-    const N = far ? 1 : Math.round(h / 0.3); for (let j = 0; j < N; j++) { const y0 = (h * j) / N + 0.002, y1 = (h * (j + 1)) / N - 0.002; for (let i = 0, M = far ? 1 : Math.round(w / 0.6); i < M; i++) b.slab(mat, lerp(-w / 2, w / 2, i / M) + 0.003, lerp(-w / 2, w / 2, (i + 1) / M) - 0.003, y0, y1, -d / 2 - 0.2, -d / 2, col(j * 7 + i), { bev: 0.02 }); for (const s of [-1, 1]) { const e = d * (1 - 0.35 * (j / N)); b.slab(mat, s > 0 ? w / 2 : -w / 2 - 0.2, s > 0 ? w / 2 + 0.2 : -w / 2, y0, y1, -d / 2 - 0.2, -d / 2 + e, col(j * 5 + s + 30), { bev: 0.02 }); } }
-    b.slab(mat, -w / 2 - 0.25, w / 2 + 0.25, h, h + 0.12, -d / 2 - 0.25, -d / 2 + 0.05, n === 3 ? new THREE.Color(B.RED) : c(50), { bev: 0.03, under: true });
-    // Hang aus Kohle: hinten hoch, vorn flach
-    const y = (u: number, v: number) => (h * 0.98) * Math.pow(1 - v, 0.75) * (1 - 0.22 * Math.pow(Math.abs(u), 3)) + 0.02, P = (u: number, v: number) => v3((u * w) / 2, y(u, v), lerp(-d / 2, d / 2 + 0.25, v));
-    b.grid(t.m.stone, range(-1, 1, far ? 3 : 9), range(0, 1, far ? 3 : 9), (u, v) => ({ p: P(u, v).add(v3(0, -0.03, 0)), uv: [u, v], c: new THREE.Color(0x3a373b) }), { flip: true });
-    if (!far) for (let i = 0, M = Math.round(w * d * 85); i < M; i++) { const u = (hash01(i + 933) - 0.5) * 1.92, v = hash01(i + 533) * 0.98; coalPiece(t, P(u, v), 0.06 + hash01(i + 33) * 0.07, 9600 + i * 7); }
-    for (let i = 0; i < T - 1; i++) b.within(frame(v3(lerp(-w / 2 + 0.2, w / 2 - 0.2, T === 2 ? 0.5 : i / (T - 2)), 0, d / 2 + 0.62), i), () => { basket(t, 0.24, 0.32, 9700 + i, false, 0x4a474a); coalFill(t, 0.24, 0.32, 9710 + i * 200); });
-    rake(t, v3(w / 2 - 0.1, 1.5, d / 2 + 0.62), P(0.6, 0.62).add(v3(0, 0.1, 0)), v3(1, 0, 0), 9720, 0.22);
+  const { b, t, far } = k, n = style(T), { mat, c } = stoneOf(k, n), [w, z0, d] = q(T).bin, h = BIN_H(T), TW = 0.2, col = (s: number) => (n === 3 ? shade(0xf0d6a6, s, 0.05) : c(s)), cap = (s: number) => (n === 3 ? new THREE.Color(B.RED) : c(s));
+  b.within(frame(v3(binX(T) + w / 2, 0, z0)), () => {
+    const N = far ? 1 : Math.round(h / 0.3), zP = PIERS(T)[1].z - z0 - 0.1;
+    for (let j = 0; j < N; j++) {
+      const y0 = (h * j) / N + 0.002, y1 = (h * (j + 1)) / N - 0.002;
+      for (let i = 0, M = far ? 1 : Math.round(w / 0.6); i < M; i++) b.slab(mat, lerp(-w / 2, w / 2, i / M) + 0.003, lerp(-w / 2, w / 2, (i + 1) / M) - 0.003, y0, y1, -TW, 0, col(j * 7 + i), { bev: 0.02 });
+      // links gleich hoch bis an den Pfeiler, rechts abgetreppt
+      for (const s of [-1, 1]) { const L = s < 0 ? zP : binD(T, 1) * (1 - 0.35 * (j / N)), M = far ? 1 : Math.max(1, Math.round(L / 0.7)); if (s < 0 && y0 > 0.62) continue; for (let i = 0; i < M; i++) b.slab(mat, s > 0 ? w / 2 : -w / 2 - TW, s > 0 ? w / 2 + TW : -w / 2, y0, s < 0 && y1 > 0.62 ? 0.62 : y1, (i ? (L * i) / M : -TW) + 0.003, (L * (i + 1)) / M - 0.003, col(j * 5 + s + 30 + i * 3), { bev: 0.02 }); }
+    }
+    b.slab(mat, -w / 2 - TW - 0.05, w / 2 + TW + 0.05, h, h + 0.12, -TW - 0.05, 0.05, cap(50), { bev: 0.03, under: true });
+    b.slab(mat, -w / 2 - TW - 0.05, -w / 2 + 0.05, 0.62, 0.74, 0.05, zP, cap(51), { bev: 0.03, under: true });
+    // Hang aus Kohle: hinten hoch, vorn flach; am Weg bleibt er unter der Mauerkrone
+    const y = (u: number, v: number) => Math.min(h * 0.98, lerp(0.56, h * 0.98, smoothstep(u, -1, -0.3))) * Math.pow(1 - v, 0.7) * (1 - 0.16 * Math.pow(Math.max(0, u), 3)) - 0.01, P = (u: number, v: number) => v3((u * w) / 2, y(u, v), v * (binD(T, u) + 0.1));
+    b.grid(t.m.stone, range(-1, 1, far ? 4 : 10), range(0, 1, far ? 3 : 10), (u, v) => ({ p: P(u, v).add(v3(0, -0.03, 0)), uv: [u, v], c: new THREE.Color(0x3a373b) }), { flip: true });
+    if (!far) for (let i = 0, M = Math.round(w * d * (92 - T * 7)); i < M; i++) { const u = (hash01(i + 933) - 0.5) * 1.9, v = hash01(i + 533) * 0.97; coalPiece(t, P(u, v), 0.05 + T * 0.005 + hash01(i + 33) * 0.07, 9600 + i * 7); }
+    // am Fuß liegen die Stücke dichter und decken den Rand
+    if (!far) for (let i = 0, M = Math.round(w * 46); i < M; i++) { const u = (hash01(i + 1733) - 0.5) * 1.92, v = 0.76 + 0.27 * Math.sqrt(hash01(i + 1333)); coalPiece(t, P(u, Math.min(1, v)).add(v3(0, 0.02, Math.max(0, v - 1) * 3)), 0.05 + hash01(i + 83) * 0.06, 12100 + i * 7); }
+    for (let i = 0; i < T - 1; i++) { const u = T === 2 ? 0.3 : lerp(-0.45, 0.72, i / (T - 2)); b.within(frame(v3((u * w) / 2, 0, binD(T, u) + 0.42), i), () => { basket(t, 0.24, 0.32, 9700 + i, false, 0x4a474a); coalFill(t, 0.24, 0.32, 9710 + i * 200); }); }
   });
 }
 const PIERS = (T: number) => [-1, 1].map((e) => { const x = laneX(T) + e * 0.95; return v3(x, 0, Math.sqrt((q(T).R - 0.4) ** 2 - x * x)); });
-const LAMPS = (T: number) => [v3(laneX(T) - 1.0, 0, q(T).k[1] + 2.45), v3(laneX(T) + 1.15, 0, q(T).k[1] - 0.6)];
+const LAMPS = (T: number) => [v3(laneX(T) - 1.0, 0, q(T).k[1] + 2.45), v3(laneX(T) + 1.05, 0, q(T).k[1] - 0.25)];
 
 const build = (T: number) => (k: Kits) => {
-  const n = style(T), { R, sill, side, k: [X, Z], bin } = q(T), rim = rimOf(R, 931), M = main(T), g = gate(T), lx = laneX(T), black = new THREE.Color(0x6e6058);
-  yard(k.t, R, rim, (x, z, c) => { const d = Math.max(1 - smoothstep(Math.hypot(x - bin[0], z - bin[1]), 0.9, 2.3), 0.6 * (1 - smoothstep(Math.hypot(x - X, z - Z), M.r, M.r + 0.9)), ...side.map(([a, e, r]) => 0.6 * (1 - smoothstep(Math.hypot(x - a, z - e), r, r + 0.6)))); c.lerp(black, 0.62 * d); return 1.12; });
+  const n = style(T), { R, sill, side, k: [X, Z], bin } = q(T), rim = rimOf(R, 931), M = main(T), g = gate(T), lx = laneX(T), black = new THREE.Color(0x6e6058), bx = binX(T) + bin[0] / 2, bz = bin[1] + bin[2] / 2;
+  yard(k.t, R, rim, (x, z, c) => { const d = Math.max(1 - smoothstep(Math.hypot(x - bx, z - bz), bin[2] * 0.45, bin[2] * 0.45 + 1.2), 0.6 * (1 - smoothstep(Math.hypot(x - X, z - Z), M.r, M.r + 0.9)), ...side.map(([a, e, r]) => 0.6 * (1 - smoothstep(Math.hypot(x - a, z - e), r, r + 0.6)))); c.lerp(black, 0.62 * d); return 1.12; });
   way(k, n, lx - 0.78, lx + 0.78, q(T).hz + q(T).o.d / 2 + 1.72, PIERS(T)[0].z + 0.1, 9050);
   shuttleHouse(k, cart(T));
   k.b.within(frame(v3(X, 0, Z)), () => { kiln(k, n, M); if (T < 4) sods(k, M, 0.75); });
@@ -192,7 +203,7 @@ const build = (T: number) => (k: Kits) => {
   chute(k.M, v3(x0 + 0.0, sill - 0.015, Z), v3(lx - BOX.w / 2 + 0.1, CART.bed + BOX.h + 0.12, Z), 0.8, 9070); for (const e of [-1, 1]) { const xs = lx - BOX.w / 2 - 0.32, [mt, mc] = fitting(k, n); k.b.beam(mt, v3(xs, CART.bed + BOX.h + 0.18, Z + e * 0.36), v3(xs - 0.12, 0, Z + e * 0.44), 0.06, 0.06, mc, { bevel: 0 }); }
   lift(k, T); magazine(k, T); bunker(k, T);
   PIERS(T).forEach((p, i) => pier(k, n, p, 1.3 + T * 0.14, 0.44 + T * 0.03, 9080 + i)); LAMPS(T).forEach((p, i) => light(k, n, p, 9090 + i));
-  dressYard(k.t, R, rim, 60, 70, (x, z) => Math.hypot(x, z) < R - 0.1 && Math.hypot(x - X, z - Z) > M.r + 0.3 && !(Math.abs(x - lx) < 1.7 && z < 1) && Math.abs(x - lx) > 0.9 && Math.hypot(x - bin[0], z - bin[1]) > bin[2] * 0.75 && !(Math.abs(x - X) < 2.6 && z > 1.5) && side.every(([a, e, r]) => Math.hypot(x - a, z - e) > r + 0.2));
+  dressYard(k.t, R, rim, 60, 70, (x, z) => Math.hypot(x, z) < R - 0.1 && Math.hypot(x - X, z - Z) > M.r + 0.3 && !(Math.abs(x - lx) < 1.7 && z < 1) && Math.abs(x - lx) > 0.9 && !(x > binX(T) - 0.4 && z > bin[1] - 0.4) && !(Math.abs(x - X) < 2.6 && z > 1.5) && side.every(([a, e, r]) => Math.hypot(x - a, z - e) > r + 0.2));
 };
 
 // ── Stufen ──────────────────────────────────────────
@@ -201,7 +212,7 @@ const stage = (T: number, colors: [number, number]): StageSpec => {
   const n = style(T), M = main(T), K = at(T), r = rail(T), lx = laneX(T), P = PIERS(T), zP = P[0].z, x0 = K.x + mouthFront(M, out(T)), wx = K.x - 1.3 - T * 0.03, chuteZ = K.z + 1.0;
   return {
     key: `koehlerei-${T}`, distance: 42 + T * 4, build: build(T), moving: moving(T), fires: LAMPS(T).map((p) => lightFire(n, p)),
-    flags: P.map((p, i) => ({ at: p.clone().add(v3(i ? 0.42 : -0.42, 0, 0)), top: 2.7 + T * 0.25, len: 0.95, h: 0.5, dir: (i ? 1 : -1) as 1 | -1, color: colors[i] })),
+    flags: P.map((p, i) => ({ at: i ? v3(binX(T) + q(T).bin[0] / 2, BIN_H(T) + 0.1, q(T).bin[1] - 0.1) : besidePier(p, 0.44 + T * 0.03, -1), top: i ? 1.75 + T * 0.12 : 2.7 + T * 0.25, len: 0.95, h: 0.5, dir: (i ? 1 : -1) as 1 | -1, color: colors[i] })),
     work: [
       { at: [lx - 0.95, chuteZ], face: Math.PI, job: 'harkt die Holzkohle aus dem Meiler in den Wagen', path: [[lx - 0.2, zP - 0.3], [lx - 0.2, chuteZ + 0.6], [lx - 0.95, chuteZ]] },
       { at: [wx, r.zf - 0.42], face: Math.PI / 2, job: 'dreht die Haspel und zieht das Holz nach oben', path: [[wx - 0.1, r.zf - 0.1], [wx, r.zf - 0.42]] },

@@ -9,7 +9,7 @@ import * as B from './bronze';
 import { addSoftSmoke } from './effekte';
 import { cycle } from './fliessen';
 import { fitting, onCart } from './grube-stufen';
-import { FLOOR, house, light, lightFire, pier, way, type House } from './haus-stufen';
+import { besidePier, FLOOR, house, light, lightFire, pier, way, type House } from './haus-stufen';
 import { stoneOf } from './krieger-stufen';
 import { shuttleHouse, shuttleParts, style, type Shuttle } from './land-stufen';
 import { splitRack } from './lager-stufen';
@@ -25,12 +25,12 @@ const { lerp, smoothstep } = THREE.MathUtils;
 // ── Maße je Stufe ───────────────────────────────────
 
 type Stack = [x: number, z: number, ry: number, nx: number, nz: number, rows: number];
-/** `z` = Achse von Halle und Ofen, `d` = Tiefe der Halle, `r`/`h`/`cap`/`hv` = Ofen (Radius, Wand, Kuppel, Schlot), `load` = Ladung (Felder quer, längs, Lagen), `dry` = Trockenhalle [Breite, Tiefe], `back` = weitere Öfen [x, z, r]. */
+/** `z` = Achse von Halle und Ofen, `d` = Tiefe der Halle, `r`/`h`/`cap`/`hv` = Ofen (Radius, Wand, Kuppel, Schlot), `load` = Ladung (Felder quer, längs, Lagen), `dry` = Trockenhalle [Breite, Tiefe], `back` = weitere Öfen [x, z, r], `gx` = Mitte des Eingangs, `table` = Streichtisch links am Weg. */
 const Q = [
-  { R: 4.9, z: -1.25, o: { w: 2.8, d: 2.6, H: 3.2 }, r: 1.95, h: 2.25, cap: 1.25, hv: 0.75, load: [3, 4, 4], dry: [2.5, 1.35, 2.15, 2], back: [], stacks: [[2.42, 2.25, 0.2, 4, 2, 6], [3.75, 1.5, -0.3, 2, 2, 5]] as Stack[], table: [0.05, 2.75] },
-  { R: 5.45, z: -1.3, o: { w: 3.0, d: 2.9, H: 3.6 }, r: 2.12, h: 2.4, cap: 1.5, hv: 1.15, load: [3, 4, 5], dry: [2.9, 1.45, 2.5, 2], back: [[-0.15, -3.95, 1.05]], stacks: [[2.62, 2.6, 0.2, 5, 2, 7], [4.2, 1.75, -0.3, 2, 3, 7]] as Stack[], table: [0.0, 3.1] },
-  { R: 6.0, z: -1.35, o: { w: 3.15, d: 3.3, H: 3.4, up: 0.9 }, r: 2.32, h: 2.55, cap: 1.8, hv: 1.6, load: [3, 5, 6], dry: [3.3, 1.55, 2.6, 3], back: [[0.25, -4.35, 1.28]], stacks: [[2.6, 2.75, 0.2, 5, 3, 8], [4.4, 2.3, -0.35, 3, 3, 8], [2.75, 4.4, 0.15, 3, 2, 5]] as Stack[], table: [0.0, 3.35] },
-  { R: 6.55, z: -1.45, o: { w: 3.3, d: 3.6, H: 3.35, up: 1.3 }, r: 2.52, h: 2.7, cap: 2.1, hv: 1.95, load: [3, 5, 7], dry: [3.6, 1.65, 2.8, 3], back: [[0.35, -4.75, 1.45], [-2.6, -5.1, 1.12]], stacks: [[2.9, 2.85, 0.15, 6, 3, 9], [5.05, 2.35, -0.4, 3, 4, 9], [2.8, 4.65, 0.12, 4, 2, 7], [4.4, 4.2, -0.5, 2, 2, 5]] as Stack[], table: [0.05, 3.6] },
+  { R: 4.9, z: -1.25, o: { w: 2.8, d: 2.6, H: 3.2 }, r: 1.95, h: 2.25, cap: 1.25, hv: 0.75, load: [3, 4, 4], dry: [2.5, 1.35, 2.15, 2], back: [], stacks: [[2.42, 2.25, 0.2, 4, 2, 6], [3.75, 1.5, -0.3, 2, 2, 5]] as Stack[], gx: 0.35, table: [-0.95, 2.15] },
+  { R: 5.45, z: -1.3, o: { w: 3.0, d: 2.9, H: 3.6 }, r: 2.12, h: 2.4, cap: 1.5, hv: 1.15, load: [3, 4, 5], dry: [2.9, 1.45, 2.5, 2], back: [[-0.15, -3.95, 1.05]], stacks: [[2.62, 2.6, 0.2, 5, 2, 7], [4.2, 1.75, -0.3, 2, 3, 7]] as Stack[], gx: 0.45, table: [-0.9, 2.45] },
+  { R: 6.0, z: -1.35, o: { w: 3.15, d: 3.3, H: 3.4, up: 0.9 }, r: 2.32, h: 2.55, cap: 1.8, hv: 1.6, load: [3, 5, 6], dry: [3.3, 1.55, 2.6, 3], back: [[0.25, -4.35, 1.28]], stacks: [[2.6, 2.75, 0.2, 5, 3, 8], [4.5, 2.2, -0.35, 3, 3, 8], [3.15, 4.2, 0.15, 3, 2, 5]] as Stack[], gx: 0.45, table: [-0.95, 2.75] },
+  { R: 6.55, z: -1.45, o: { w: 3.3, d: 3.6, H: 3.35, up: 1.3 }, r: 2.52, h: 2.7, cap: 2.1, hv: 1.95, load: [3, 5, 7], dry: [3.6, 1.65, 2.8, 3], back: [[0.35, -4.75, 1.45], [-2.6, -5.1, 1.12]], stacks: [[2.9, 2.85, 0.15, 6, 3, 9], [5.05, 2.35, -0.4, 3, 4, 9], [2.8, 4.65, 0.12, 4, 2, 7], [4.4, 4.2, -0.5, 2, 2, 5]] as Stack[], gx: 0.55, table: [-0.9, 3.0] },
 ] as const;
 const q = (T: number) => Q[T - 2];
 const CYCLE = 52;
@@ -72,7 +72,7 @@ function dryHall(k: Kits, T: number) {
 /** Streichtisch mit Lehmklumpen, Holzrahmen und frischen Ziegeln, daneben Bottich und Lehmhaufen. */
 function table(k: Kits, T: number) {
   const { b, t, x, far } = k, n = style(T), [X, Z] = q(T).table, { mat, c } = stoneOf(k, n), [m, mc] = fitting(k, n), L = 0.62 + T * 0.06, H = 0.8;
-  b.within(frame(v3(X, 0, Z)), () => {
+  b.within(frame(v3(X, 0, Z), Math.PI / 2), () => {
     for (const e of [-1, 1]) b.slab(mat, e * (L - 0.2) - 0.11, e * (L - 0.2) + 0.11, 0, H - 0.09, -0.27, 0.27, c(e + 4), { bev: 0.03 }); b.slab(x.m.wood, -L, L, H - 0.09, H, -0.38, 0.38, shade(0xd8ab74, 2), { bev: 0.02, under: true }); for (const e of [-1, 1]) b.block(m, e * (L - 0.03), H - 0.045, 0, 0.08, 0.1, 0.78, mc, 'z', 0);
     b.blob(t.m.stone, v3(-L + 0.3, H + 0.1, -0.05), 0.22, 0.15, 0.2, new THREE.Color(0xc0855a), 5, 0.9, 0.08, 12, 7);
     for (const e of [-1, 1]) { b.block(x.m.wood, 0.02, H + 0.05, e * 0.11, 0.44, 0.1, 0.035, shade(0xb07c4a, e), 'x', 0.05); b.block(x.m.wood, 0.02 + e * 0.2, H + 0.05, 0, 0.035, 0.1, 0.22, shade(0xb07c4a, e + 3), 'z', 0.05); } b.block(t.m.stone, 0.02, H + 0.035, 0, 0.34, 0.06, 0.16, new THREE.Color(0xd09a68), 'x', 0);
@@ -81,13 +81,13 @@ function table(k: Kits, T: number) {
   });
 }
 
-const PIERS = (T: number) => { const R = q(T).R - 0.45, x = q(T).table[0]; return [-1, 1].map((e) => { const X = x + e * 1.12; return v3(X, 0, Math.sqrt(R * R - X * X)); }); };
-const LAMPS = (T: number) => [v3(q(T).table[0] - 0.45, 0, q(T).table[1] - 1.1), v3(dryAt(T).x + q(T).dry[0] / 2 + 0.55, 0, dryAt(T).z + 0.5)];
+const PIERS = (T: number) => { const R = q(T).R - 0.45, x = q(T).gx; return [-1, 1].map((e) => { const X = x + e * 1.12; return v3(X, 0, Math.sqrt(R * R - X * X)); }); };
+const LAMPS = (T: number) => [v3(q(T).gx - 1.15, 0, q(T).z + 1.45), v3(dryAt(T).x - q(T).dry[0] * 0.4, 0, dryAt(T).z + q(T).dry[1] / 2 + 0.62)];
 
 const build = (T: number) => (k: Kits) => {
-  const n = style(T), { R, z, back, stacks, table: tb } = q(T), rim = rimOf(R, 1201), K = at(T), M = main(T), red = new THREE.Color(0xc98a62), soot = new THREE.Color(0x7a6656), D = dryAt(T);
+  const n = style(T), { R, z, back, stacks, gx } = q(T), rim = rimOf(R, 1201), K = at(T), M = main(T), red = new THREE.Color(0xc98a62), soot = new THREE.Color(0x7a6656), D = dryAt(T);
   yard(k.t, R, rim, (px, pz, c) => { c.lerp(red, 0.5 * Math.max(...stacks.map(([a, e]) => 1 - smoothstep(Math.hypot(px - a, pz - e), 0.7, 1.7)))); c.lerp(soot, 0.45 * (1 - smoothstep(Math.hypot(px - K.x, pz - K.z), M.r, M.r + 0.9))); return 1.15; });
-  const wx = hallX(T) + q(T).o.d / 2 + 1.72; way(k, n, wx, K.x - M.r + 0.1, z - 0.78, z + 0.78, 12050); way(k, n, tb[0] - 0.68, tb[0] + 0.68, tb[1] + 0.55, PIERS(T)[0].z + 0.12, 12060);
+  const wx = hallX(T) + q(T).o.d / 2 + 1.72; way(k, n, wx, K.x - M.r + 0.1, z - 0.78, z + 0.78, 12050); way(k, n, gx - 0.68, gx + 0.68, z + 0.79, PIERS(T)[0].z + 0.12, 12060);
   shuttleHouse(k, cart(T)); k.b.within(frame(K), () => kiln(k, n, M)); gateFrame(k, gate(T));
   for (const [i, [bx, bz]] of back.entries()) k.b.within(frame(v3(bx, 0, bz)), () => kiln(k, n, small(T, i)));
   dryHall(k, T); table(k, T);
@@ -96,19 +96,19 @@ const build = (T: number) => (k: Kits) => {
   // Feuerholz neben dem Schürloch
   const fx = K.x + 0.2 * M.r + 0.95; { const zz = K.z + M.r + 0.2; k.b.within(frame(v3(fx + 0.35, 0, zz), 0.55), () => splitRack(k, { x0: -0.45, x1: 0.45, y: 0.02, h: 0.5 + T * 0.07, z0: -0.3, z1: 0.28 }, 12900, 0.9)); }
   PIERS(T).forEach((p, i) => pier(k, n, p, 1.2 + T * 0.13, 0.4 + T * 0.03, 12080 + i)); LAMPS(T).forEach((p, i) => light(k, n, p, 12090 + i));
-  dressYard(k.t, R, rim, 60, 60, (px, pz) => Math.hypot(px, pz) < R - 0.1 && Math.hypot(px - K.x, pz - K.z) > M.r + 0.3 && !(px < 1 && Math.abs(pz - z) < 2) && !(Math.abs(px - D.x) < q(T).dry[0] / 2 + 0.3 && Math.abs(pz - D.z) < 1.3) && !(Math.abs(px - tb[0]) < 1.6 && pz > tb[1] - 0.8) && stacks.every(([a, e, , nx]) => Math.hypot(px - a, pz - e) > nx * 0.2 + 0.35) && back.every(([a, e, r]) => Math.hypot(px - a, pz - e) > r + 0.2));
+  dressYard(k.t, R, rim, 60, 60, (px, pz) => Math.hypot(px, pz) < R - 0.1 && Math.hypot(px - K.x, pz - K.z) > M.r + 0.3 && !(px < 1 && Math.abs(pz - z) < 2) && !(Math.abs(px - D.x) < q(T).dry[0] / 2 + 0.3 && Math.abs(pz - D.z) < 1.3) && !(px > gx - 2.2 && px < gx + 1 && pz > z) && stacks.every(([a, e, , nx]) => Math.hypot(px - a, pz - e) > nx * 0.2 + 0.35) && back.every(([a, e, r]) => Math.hypot(px - a, pz - e) > r + 0.2));
 };
 
 // ── Stufen ──────────────────────────────────────────
 
 const stage = (T: number, colors: [number, number]): StageSpec => {
-  const n = style(T), M = main(T), K = at(T), P = PIERS(T), [tx, tz] = q(T).table, fa = flues(T)[1].a, gx = tx + 0.97 + T * 0.06, stoke = v3(K.x + Math.sin(fa) * (M.r + 0.85), 0, K.z + Math.cos(fa) * (M.r + 0.85));
+  const n = style(T), M = main(T), K = at(T), P = PIERS(T), [tx, tz] = q(T).table, fa = flues(T)[1].a, gx = q(T).gx, stoke = v3(K.x + Math.sin(fa) * (M.r + 0.85), 0, K.z + Math.cos(fa) * (M.r + 0.85));
   return {
     key: `brennofen-${T}`, distance: 40 + T * 4, build: build(T), moving: moving(T), fires: LAMPS(T).map((p) => lightFire(n, p)),
-    flags: P.map((p, i) => ({ at: p.clone().add(v3(i ? 0.38 : -0.38, 0, 0)), top: 2.6 + T * 0.25, len: 0.9, h: 0.46, dir: (i ? 1 : -1) as 1 | -1, color: colors[i] })),
+    flags: P.map((p, i) => ({ at: besidePier(p, 0.4 + T * 0.03, i ? 1 : -1), top: 2.6 + T * 0.25, len: 0.9, h: 0.46, dir: (i ? 1 : -1) as 1 | -1, color: colors[i] })),
     work: [
-      { at: [tx, tz + 0.85], face: Math.PI, job: 'streicht Lehm in den Holzrahmen und formt Ziegel', path: [[tx, P[0].z], [tx, tz + 0.85]] },
-      { at: [stoke.x, stoke.z], face: fa + Math.PI, job: 'legt Holz nach und schürt das Feuer', path: [[tx, P[0].z], [tx + 0.1, P[0].z - 0.6], [gx, tz + 0.75], [gx, tz - 1.35], [stoke.x, stoke.z]] },
+      { at: [tx + 0.85, tz], face: -Math.PI / 2, job: 'streicht Lehm in den Holzrahmen und formt Ziegel', path: [[gx, P[0].z], [gx, tz + 0.6], [tx + 0.85, tz]] },
+      { at: [stoke.x, stoke.z], face: fa + Math.PI, job: 'legt Holz nach und schürt das Feuer', path: [[gx, P[0].z], [gx + 0.1, tz - 0.9], [stoke.x, stoke.z]] },
     ],
     effects: (g, day, anims, kit) => {
       kilnFire(g, kit, day, anims, [...flues(T).map((o) => mouthFire(M, o, 0.3, K)), { at: v3(K.x - mouthFront(M, door) + door.deep - 0.32, 0.02, K.z), ry: -Math.PI / 2, w: 0.42, h: 0.5, deep: 0.28, flame: 0 }, ...q(T).back.flatMap(([x, z], i) => small(T, i).mouths.map((o) => mouthFire(small(T, i), o, 0, v3(x, 0, z))))]);
