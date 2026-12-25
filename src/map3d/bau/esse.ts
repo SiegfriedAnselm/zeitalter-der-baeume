@@ -270,7 +270,7 @@ export { BLUE, BRONZE, IVORY, RED };
 // ── Viele gleiche bewegte Teile ─────────────────────
 
 /** `n` gleiche Stücke (Eimer, Münzen, Barren) mit einem Zeichenaufruf je Material; `put` setzt Lage und Größe eines Stücks, `done` schließt das Bild ab. */
-export interface Swarm { put: (i: number, at: V, q?: THREE.Quaternion | THREE.Euler, scale?: number) => void; hide: (i: number) => void; done: () => void }
+export interface Swarm { put: (i: number, at: V, q?: THREE.Quaternion | THREE.Euler, scale?: number | V) => void; hide: (i: number) => void; done: () => void }
 export function swarm(g: THREE.Object3D, n: number, build: (b: AntikBin) => void): Swarm {
   const b = new AntikBin(), all: THREE.InstancedMesh[] = [], o = new THREE.Object3D();
   build(b);
@@ -280,7 +280,7 @@ export function swarm(g: THREE.Object3D, n: number, build: (b: AntikBin) => void
   const hide = (i: number) => { o.position.set(0, -50, 0); o.scale.setScalar(0.0001); set(i); };
   for (let i = 0; i < n; i++) hide(i);
   return {
-    put: (i, at, q, scale = 1) => { o.position.copy(at); if (q instanceof THREE.Quaternion) o.quaternion.copy(q); else if (q) o.rotation.copy(q); else o.rotation.set(0, 0, 0); o.scale.setScalar(scale); set(i); },
+    put: (i, at, q, scale = 1) => { o.position.copy(at); if (q instanceof THREE.Quaternion) o.quaternion.copy(q); else if (q) o.rotation.copy(q); else o.rotation.set(0, 0, 0); if (typeof scale === 'number') o.scale.setScalar(scale); else o.scale.copy(scale); set(i); },
     hide, done: () => { for (const m of all) m.instanceMatrix.needsUpdate = true; },
   };
 }

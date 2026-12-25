@@ -60,6 +60,14 @@ import { loadStages, missingStages, STAGE_AGES } from '../src/map3d/bau/stufen-l
 import { stageFor, stageModel, type Stages } from '../src/map3d/bau/stufen';
 import { vorratsgrubeModel } from '../src/map3d/bau/vorratsgrube';
 import { VORRATSGRUBE_STUFEN } from '../src/map3d/bau/vorratsgrube-stufen';
+import { brennofenModel } from '../src/map3d/bau/brennofen';
+import { BRENNOFEN_STUFEN } from '../src/map3d/bau/brennofen-stufen';
+import { koehlereiModel } from '../src/map3d/bau/koehlerei';
+import { KOEHLEREI_STUFEN } from '../src/map3d/bau/koehlerei-stufen';
+import { steinofenModel } from '../src/map3d/bau/steinofen';
+import { STEINOFEN_STUFEN } from '../src/map3d/bau/steinofen-stufen';
+import { toepfereiModel } from '../src/map3d/bau/toepferei';
+import { TOEPFEREI_STUFEN } from '../src/map3d/bau/toepferei-stufen';
 import { waffenkammerModel } from '../src/map3d/bau/waffenkammer';
 import { WAFFENKAMMER_STUFEN } from '../src/map3d/bau/waffenkammer-stufen';
 import { werkzeuglagerModel } from '../src/map3d/bau/werkzeuglager';
@@ -108,6 +116,11 @@ const LINES: Record<string, { first: (kit: BauKit, far?: boolean) => THREE.Group
   r_clay: { first: lehmgrubeModel, later: LEHMGRUBE_STUFEN, far: 12000, near: 140000 },
   s_mason: { first: steinmetzModel, later: STEINMETZ_STUFEN, far: 9000, near: 80000 },
   s_sawmill: { first: saegewerkModel, later: SAEGEWERK_STUFEN, far: 9000, near: 90000 },
+  // Öfen: Köhlerei und Töpferei bekommen mit der Fläche weitere Öfen, Auslagen und Gefäße
+  s_charcoal: { first: koehlereiModel, later: KOEHLEREI_STUFEN, far: 11000 },
+  s_brickkiln: { first: brennofenModel, later: BRENNOFEN_STUFEN, far: 9000 },
+  s_oven: { first: steinofenModel, later: STEINOFEN_STUFEN, far: 9000 },
+  s_pottery: { first: toepfereiModel, later: TOEPFEREI_STUFEN, far: 12000 },
 };
 const kit = () => ({ mats: { iron: new THREE.MeshStandardMaterial(), glassWarm: new THREE.MeshStandardMaterial() } }) as unknown as BauKit;
 const triangles = (g: THREE.Object3D) => { let n = 0; g.traverse((o) => { const m = o as THREE.Mesh; if (m.isMesh) n += m.geometry.getAttribute('position').count / 3; }); return n; };

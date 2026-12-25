@@ -1,5 +1,8 @@
 // Ausbaustufen 2–5 der Gebäude aus Epoche 2: eigene Datei, die `stufen-laden.ts` erst lädt, wenn der Spielstand sie braucht.
 import { AHNENFEUER_STUFEN } from './ahnenfeuer-stufen';
+import { BRENNOFEN_STUFEN } from './brennofen-stufen';
+import { STEINOFEN_STUFEN } from './steinofen-stufen';
+import { TOEPFEREI_STUFEN } from './toepferei-stufen';
 import { BRUNNEN_STUFEN } from './brunnen-stufen';
 import { FELD_STUFEN } from './feld-stufen';
 import { PFERCH_STUFEN } from './pferch-stufen';
@@ -11,6 +14,7 @@ import { LEHMGRUBE_STUFEN } from './lehmgrube-stufen';
 import { STEINMETZ_STUFEN } from './steinmetz-stufen';
 import { SAEGEWERK_STUFEN } from './saegewerk-stufen';
 import { STEINBRUCH_STUFEN } from './steinbruch-stufen';
+import { KOEHLEREI_STUFEN } from './koehlerei-stufen';
 import type { Stages } from './stufen';
 
 export const STAGES: Record<string, Stages> = {
@@ -26,4 +30,8 @@ export const STAGES: Record<string, Stages> = {
   r_clay: LEHMGRUBE_STUFEN,
   s_mason: STEINMETZ_STUFEN,
   s_sawmill: SAEGEWERK_STUFEN,
+  s_charcoal: KOEHLEREI_STUFEN,
+  s_brickkiln: BRENNOFEN_STUFEN,
+  s_oven: STEINOFEN_STUFEN,
+  s_pottery: TOEPFEREI_STUFEN,
 };
