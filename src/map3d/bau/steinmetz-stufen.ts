@@ -12,7 +12,7 @@ import { tool } from './esse';
 import { cycle, pour, track } from './fliessen';
 import { pinnacle } from './gotik';
 import { fitting, onCart } from './grube-stufen';
-import { FLOOR, house, light, lightFire, pier, roundPlaza, way, type House } from './haus-stufen';
+import { besidePier, FLOOR, house, light, lightFire, pier, roundPlaza, way, type House } from './haus-stufen';
 import { hash01 } from './kit';
 import { stoneOf } from './krieger-stufen';
 import { gear } from './kultur';
@@ -217,7 +217,7 @@ const stage = (T: number, colors: [number, number]): StageSpec => {
   const n = style(T), Z = sawZ(T), P = PIERS(T), zL = latheZ(T), { R, xp, col } = q(T), zP = P[0].z;
   return {
     key: `steinmetz-${T}`, distance: 42 + T * 4, build: build(T), moving: moving(T), fires: LAMPS(T).map((p) => lightFire(n, p)),
-    flags: P.map((p, i) => ({ at: p.clone().add(v3(i ? 0.38 : -0.38, 0, 0)), top: 2.7 + T * 0.25, len: 0.95, h: 0.5, dir: (i ? 1 : -1) as 1 | -1, color: colors[i] })),
+    flags: P.map((p, i) => ({ at: besidePier(p, 0.32 + T * 0.03, i ? 1 : -1), top: 2.7 + T * 0.25, len: 0.95, h: 0.5, dir: (i ? 1 : -1) as 1 | -1, color: colors[i] })),
     work: [
       { at: [-1.75, Z + 0.4], face: Math.PI / 2, job: 'gießt Sand und Wasser in den Sägeschnitt', path: [[PATH, zP], [PATH, Z + 1.7], [-1.85, Z + 1.2], [-1.85, Z + 0.4]].map((p) => p as [number, number]).concat([[-1.75, Z + 0.4]]) },
       { at: carver(T), face: 0.5 + Math.PI, job: 'meißelt am Fuchs, dem Zeichen des Steinmetzes', path: [[PATH, zP], [PATH, Z + 1.7], carver(T)] },

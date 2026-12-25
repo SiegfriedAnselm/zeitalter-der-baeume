@@ -12,7 +12,7 @@ import * as B from './bronze';
 import { ladder } from './fels';
 import { cycle, pour, stream, streamMaterial, track } from './fliessen';
 import { fitting, onCart } from './grube-stufen';
-import { FLOOR, house, light, lightFire, pier, roundPlaza, way, type House } from './haus-stufen';
+import { besidePier, FLOOR, house, light, lightFire, pier, roundPlaza, way, type House } from './haus-stufen';
 import { log, POLE, pot, SHAPES, type Ware } from './jungstein';
 import { hash01 } from './kit';
 import { stoneOf } from './krieger-stufen';
@@ -231,7 +231,7 @@ const stage = (T: number, colors: [number, number]): StageSpec => {
   const n = style(T), B0 = basin(T), P = PIERS(T), z = laneZ(T), px = (P[0].x + P[1].x) / 2;
   return {
     key: `lehmgrube-${T}`, distance: 66 + T * 4, build: build(T), moving: moving(T), fires: LAMPS(T).map((p) => lightFire(n, p)),
-    flags: P.map((p, i) => ({ at: p.clone().add(v3(i ? 0.45 : -0.45, 0, 0)), top: 3.3 + T * 0.25, len: 1.15, h: 0.6, dir: (i ? 1 : -1) as 1 | -1, color: colors[i] })),
+    flags: P.map((p, i) => ({ at: besidePier(p, 0.42 + T * 0.03, i ? 1 : -1), top: 3.3 + T * 0.25, len: 1.15, h: 0.6, dir: (i ? 1 : -1) as 1 | -1, color: colors[i] })),
     work: [
       { at: [B0.x - 0.6, z + 1.95], face: 2.8, job: 'prüft den Lehm im Mischbecken', path: [[px, q(T).R - 0.9], [px, z + 1.7], [B0.x - 0.6, z + 1.95]] },
       { at: [px + 1.3, z + 1.45], face: Math.PI, job: 'streicht die Ziegel in der Form glatt', path: [[px, q(T).R - 0.9], [px + 1.3, z + 1.45]] },

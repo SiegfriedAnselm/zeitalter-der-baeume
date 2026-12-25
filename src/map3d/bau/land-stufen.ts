@@ -48,6 +48,8 @@ export interface Shuttle {
   gate: Array<[number, number, number, number]>;
   /** Ladung, Ursprung = Mitte der Ladefläche; Länge entlang Z. */
   load?: (k: Kits) => void;
+  /** Falttor: Jeder Flügel klappt in der Mitte zusammen und steht offen nur halb so weit vor, damit man den Wagen dahinter sieht. */
+  fold?: boolean;
   /** Höhe des Geländes auf dem Weg hinter der Rampe des Hauses (Grube: negativ), 0 ohne Angabe. */
   ground?: (z: number) => number;
 }
@@ -77,7 +79,11 @@ export function shuttleParts(s: Shuttle, name: string): Part[] {
   return [
     { name: `${name}wagen`, at, ry, move: ride, build: (k) => { flatCart(k.M, 6210 + n); k.b.within(frame(v3(0, CART.bed, 0)), () => s.load?.(k)); } },
     ...[-1, 1].map((e, i): Part => ({ name: `${name}achse${i}`, at: at.clone().setY(at.y + CART.r), ry, build: (k) => { for (const u of [-1, 1]) k.b.within(frame(v3(u * (CART.w / 2 + 0.06), 0, 0)), () => drayWheel(k, n, 6220 + i)); }, move: (q, t) => { const { z } = cartPose(s, t); q.position.set(0, floorAt(s, z + e * CART.axle), z + e * CART.axle); q.rotation.x = z / CART.r; } })),
-    ...[-1, 1].map((e, i): Part => ({ name: `${name}tor${i}`, at: v3(e * g.w, FLOOR[n], o.d / 2 + g.z).applyMatrix4(frame(at, ry)), ry, move: (q, t) => { q.rotation.y = e * 1.75 * open(t); }, build: (k) => B.plankDoor(k.b, n === 3 ? k.a.bronze : { ...k.a.bronze, bronze: k.M.m.iron }, v3(0, 0, 0), e > 0 ? Math.PI : 0, g.w - 0.01, g.h, [0, 0, 0, B.BLUE, A.BLUE, 0x8f4a34, 0x3f6a9e][n], 6230 + i) })),
+    ...[-1, 1].flatMap((e, i): Part[] => {
+      const L = s.fold ? g.w / 2 : g.w, leaf = (k: Kits) => B.plankDoor(k.b, n === 3 ? k.a.bronze : { ...k.a.bronze, bronze: k.M.m.iron }, v3(0, 0, 0), e > 0 ? Math.PI : 0, L - 0.01, g.h, [0, 0, 0, B.BLUE, A.BLUE, 0x8f4a34, 0x3f6a9e][n], 6230 + i), hinge = (x: number) => v3(e * x, FLOOR[n], o.d / 2 + g.z).applyMatrix4(frame(at, ry)), max = s.fold ? 1.42 : 1.75;
+      const half: Part = { name: `${name}tor${i}b`, at: hinge(g.w - L), ry, build: leaf, move: (q, t) => { const u = max * open(t); q.position.set(e * L * (1 - Math.cos(u)), 0, L * Math.sin(u)); q.rotation.y = -e * u; } };
+      return [{ name: `${name}tor${i}`, at: hinge(g.w), ry, build: leaf, move: (q, t) => { q.rotation.y = e * max * open(t); } }, ...(s.fold ? [half] : [])];
+    }),
   ];
 }
 

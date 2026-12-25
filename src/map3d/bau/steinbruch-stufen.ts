@@ -13,7 +13,7 @@ import { tool } from './esse';
 import { ammonite, blockStack, chips, ladder, LIME, relief, rubble, stoneBlock, wedgeRow } from './fels';
 import { cycle, pour, track } from './fliessen';
 import { fitting, incline, inclineRope, inclineStone, onCart, type Incline } from './grube-stufen';
-import { FLOOR, house, light, lightFire, pier, way, type House } from './haus-stufen';
+import { besidePier, FLOOR, house, light, lightFire, pier, way, type House } from './haus-stufen';
 import { hash01 } from './kit';
 import { stoneOf } from './krieger-stufen';
 import { ringWall, shuttleHouse, shuttleParts, style } from './land-stufen';
@@ -275,7 +275,7 @@ const spots = (): StageSpec['work'] => {
 const stage = (T: number, colors: [number, number]): StageSpec => ({
   key: `steinbruch-${T}`, distance: 78 + T * 3, build: build(T), moving: moving(T), work: spots(),
   fires: LAMPS.map((p) => lightFire(style(T), p)),
-  flags: PIERS.map((p, i) => ({ at: p.clone().add(pol(0.17, 0, 0)).add(v3(i ? 0.42 : -0.42, 0, 0)), top: 3.4 + T * 0.25, len: 1.2, h: 0.6, dir: (i ? 1 : -1) as 1 | -1, color: colors[i] })),
+  flags: PIERS.map((p, i) => ({ at: besidePier(p, 0.42 + T * 0.03, i ? 1 : -1), top: 3.4 + T * 0.25, len: 1.2, h: 0.6, dir: (i ? 1 : -1) as 1 | -1, color: colors[i] })),
   effects: (g, _d, anims) => {
     const hole = landHole(C, q(T).hole); live(hole); g.add(hole);
     // Beim Lösen des Blocks rieseln Splitter aus der Nische

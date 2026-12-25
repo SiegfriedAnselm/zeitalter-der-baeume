@@ -60,6 +60,14 @@ import { loadStages, missingStages, STAGE_AGES } from '../src/map3d/bau/stufen-l
 import { stageFor, stageModel, type Stages } from '../src/map3d/bau/stufen';
 import { vorratsgrubeModel } from '../src/map3d/bau/vorratsgrube';
 import { VORRATSGRUBE_STUFEN } from '../src/map3d/bau/vorratsgrube-stufen';
+import { brennofenModel } from '../src/map3d/bau/brennofen';
+import { BRENNOFEN_STUFEN } from '../src/map3d/bau/brennofen-stufen';
+import { koehlereiModel } from '../src/map3d/bau/koehlerei';
+import { KOEHLEREI_STUFEN } from '../src/map3d/bau/koehlerei-stufen';
+import { steinofenModel } from '../src/map3d/bau/steinofen';
+import { STEINOFEN_STUFEN } from '../src/map3d/bau/steinofen-stufen';
+import { toepfereiModel } from '../src/map3d/bau/toepferei';
+import { TOEPFEREI_STUFEN } from '../src/map3d/bau/toepferei-stufen';
 import { waffenkammerModel } from '../src/map3d/bau/waffenkammer';
 import { WAFFENKAMMER_STUFEN } from '../src/map3d/bau/waffenkammer-stufen';
 import { werkzeuglagerModel } from '../src/map3d/bau/werkzeuglager';
@@ -108,6 +116,11 @@ const LINES: Record<string, { first: (kit: BauKit, far?: boolean) => THREE.Group
   r_clay: { first: lehmgrubeModel, later: LEHMGRUBE_STUFEN, far: 12000, near: 140000 },
   s_mason: { first: steinmetzModel, later: STEINMETZ_STUFEN, far: 9000, near: 80000 },
   s_sawmill: { first: saegewerkModel, later: SAEGEWERK_STUFEN, far: 9000, near: 90000 },
+  // Öfen: Köhlerei und Töpferei bekommen mit der Fläche weitere Öfen, Auslagen und Gefäße
+  s_charcoal: { first: koehlereiModel, later: KOEHLEREI_STUFEN, far: 11000 },
+  s_brickkiln: { first: brennofenModel, later: BRENNOFEN_STUFEN, far: 9000 },
+  s_oven: { first: steinofenModel, later: STEINOFEN_STUFEN, far: 9000 },
+  s_pottery: { first: toepfereiModel, later: TOEPFEREI_STUFEN, far: 12000 },
 };
 const kit = () => ({ mats: { iron: new THREE.MeshStandardMaterial(), glassWarm: new THREE.MeshStandardMaterial() } }) as unknown as BauKit;
 const triangles = (g: THREE.Object3D) => { let n = 0; g.traverse((o) => { const m = o as THREE.Mesh; if (m.isMesh) n += m.geometry.getAttribute('position').count / 3; }); return n; };
@@ -191,5 +204,24 @@ describe('Fischer: Boote am Kai', () => {
     // Strahl: 0,2 m breit zu jeder Seite, trifft das Wasser 0,64 m vor dem Kai
     for (const b of boats) expect(Math.abs(NET(T).basin.x - b.x) > b.h.x + 0.2 || Math.abs(-0.64 - b.z) > b.h.z + 0.2).toBe(true);
     boats.forEach((a, i) => boats.slice(i + 1).forEach((b) => expect(Math.abs(a.x - b.x) > a.h.x + b.h.x || Math.abs(a.z - b.z) > a.h.z + b.h.z).toBe(true)));
+  });
+});
+
+describe('Fahnenmasten stehen frei', () => {
+  const STAGES: Record<string, Stages> = { STEINBRUCH_STUFEN, LEHMGRUBE_STUFEN, STEINMETZ_STUFEN, SAEGEWERK_STUFEN, KOEHLEREI_STUFEN, BRENNOFEN_STUFEN, STEINOFEN_STUFEN, TOEPFEREI_STUFEN };
+  const HEIGHTS = [0.15, 0.25, 0.5, 0.8, 1.1, 1.4, 1.7, 2, 2.5, 3];
+  it.each(Object.entries(STAGES).flatMap(([id, s]) => [2, 3, 4, 5].map((T) => [id, T, s[T]!] as const)))('%s, Stufe %i: kein Mast steckt in Pfeiler, Mauer oder Ware', (_id, _T, spec) => {
+    const g = stageModel(kit(), spec, true), v = [0, 1, 2].map(() => new THREE.Vector3()), tri = new THREE.Triangle(), q = new THREE.Vector3(), c = new THREE.Vector3(), hits = new Map<number, number>(); g.updateMatrixWorld(true);
+    g.traverse((o) => {
+      const m = o as THREE.Mesh; if (!m.isMesh || m.name.startsWith('wimpel') || m.geometry.index) return; const p = m.geometry.getAttribute('position');
+      for (let i = 0; i < p.count; i += 3) {
+        v.forEach((a, k) => a.fromBufferAttribute(p, i + k).applyMatrix4(m.matrixWorld));
+        spec.flags!.forEach((f, j) => {
+          const d = v.map((a) => Math.hypot(a.x - f.at.x, a.z - f.at.z)); if (Math.max(...d) < 0.31 || Math.min(...d) > 4) return; tri.set(v[0], v[1], v[2]);
+          if (HEIGHTS.some((y) => { if (y > f.top) return false; tri.closestPointToPoint(q.set(f.at.x, f.at.y + y, f.at.z), c); return Math.hypot(c.x - q.x, c.z - q.z) < (y < 0.3 ? 0.2 : 0.09) && Math.abs(c.y - q.y) < 0.12; })) hits.set(j, (hits.get(j) ?? 0) + 1);
+        });
+      }
+    });
+    expect([...hits]).toEqual([]);
   });
 });

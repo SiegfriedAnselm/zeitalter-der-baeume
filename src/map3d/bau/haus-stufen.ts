@@ -241,6 +241,12 @@ export function pier(k: Kits, n: number, at: V, h: number, w: number, seed: numb
   });
 }
 
+/** Fuß eines Fahnenmasts frei neben dem Pfeiler `p` (Breite `w`), dem Rand des Platzes entlang nach rechts (`e` = 1) oder links (−1). */
+export function besidePier(p: V, w: number, e: number): V {
+  const r = Math.hypot(p.x, p.z), x = p.z / r, z = -p.x / r, d = (w * 0.65 + 0.21 + 0.07) / Math.max(Math.abs(x), Math.abs(z));
+  return p.clone().add(v3(e * x * d, 0, e * z * d));
+}
+
 // ── Wege ────────────────────────────────────────────
 
 export const paveTones = (n: number) => [B.STONE_TONES, B.STONE_TONES, A.PAVING, QUOIN, PAVE_TONES][n - 2];
@@ -268,3 +274,13 @@ export function light(k: Kits, n: number, at: V, seed: number) {
 }
 /** Flamme dazu, für `fires`. */
 export const lightFire = (n: number, at: V) => (n > 4 ? torchFlame(at) : { at: at.clone().add(v3(0, [0, 0, TORCH_H, 0.84, 1.17][n], 0)), r: [0, 0, 0.08, 0.13, 0.12][n], h: 0.45, light: 4 });
+/** Gepflasterter Bogen um einen Arbeitsplatz `c`, damit der Weg vom Eingang dort ankommt: Halbmesser `r0`…`r1`, Winkel `a0`…`a1` ab der Vorderseite. */
+export function ringWay(k: Kits, n: number, c: V, r0: number, r1: number, a0: number, a1: number, seed: number) {
+  const { b, far } = k, { mat } = stoneOf(k, n), tones = paveTones(n), rows = far ? 1 : 2, g = far ? 0 : 0.012;
+  b.within(frame(c), () => {
+    for (let j = 0; j < rows; j++) {
+      const p = lerp(r0, r1, j / rows) + g, q = lerp(r0, r1, (j + 1) / rows) - g, m = far ? 4 : Math.max(2, Math.round(((a1 - a0) * (p + q)) / 2 / 0.62));
+      for (let i = 0; i < m; i++) { const u = lerp(a0, a1, i / m) + g / q, v = lerp(a0, a1, (i + 1) / m) - g / q, y = 0.066, col = pick(tones, seed + i * 3 + j); b.quad(mat, pol(u, q, y), pol(v, q, y), pol(v, p, y), pol(u, p, y), col, 1.4); b.quad(mat, pol(u, q, 0), pol(v, q, 0), pol(v, q, y), pol(u, q, y), col, 1.4); }
+    }
+  });
+}

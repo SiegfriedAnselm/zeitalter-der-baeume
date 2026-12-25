@@ -11,7 +11,7 @@ import * as B from './bronze';
 import { tool } from './esse';
 import { cycle, foamMaterial, poolMaterial, pour, ribbon, stream, track, waterMaterial } from './fliessen';
 import { fitting, onCart } from './grube-stufen';
-import { FLOOR, house, light, lightFire, pier, roundPlaza, way, type House } from './haus-stufen';
+import { besidePier, FLOOR, house, light, lightFire, pier, roundPlaza, way, type House } from './haus-stufen';
 import { boardRow, boardStack, sawdust, shavings } from './holz';
 import { hash01 } from './kit';
 import { stoneOf } from './krieger-stufen';
@@ -230,7 +230,7 @@ const stage = (T: number, colors: [number, number]): StageSpec => {
   const n = style(T), Z = sawZ(T), P = PIERS(T), { xc, R } = q(T), X = xs(T), zP = P[0].z, side = xw(T) + (T === 2 ? 1.3 : 1.15), zw = Z - (T === 2 ? 0 : 0.7);
   return {
     key: `saegewerk-${T}`, distance: 44 + T * 4, build: build(T), moving: moving(T), fires: LAMPS(T).map((p) => lightFire(n, p)),
-    flags: P.map((p, i) => ({ at: p.clone().add(v3(i ? 0.4 : -0.4, 0, 0)), top: 2.8 + T * 0.28, len: 1.0, h: 0.52, dir: (i ? 1 : -1) as 1 | -1, color: colors[i] })),
+    flags: P.map((p, i) => ({ at: besidePier(p, 0.34 + T * 0.03, i ? 1 : -1), top: 2.8 + T * 0.28, len: 1.0, h: 0.52, dir: (i ? 1 : -1) as 1 | -1, color: colors[i] })),
     work: [
       { at: [X - 1.15, Z + 1.75], face: Math.PI / 2, job: 'führt den Stamm und räumt Sägemehl weg', path: [[xc, zP], [xc, Z + 2.2], [X - 1.15, Z + 1.75]] },
       { at: [side, zw], face: -Math.PI / 2, job: T === 2 ? 'dreht die Kurbel am Schwungstein' : T === 3 ? 'schmiert die Welle am Tretrad' : 'schaut nach dem Wasserrad', path: [[R - 1.3, zw], [side, zw]] },
