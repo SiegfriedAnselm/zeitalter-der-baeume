@@ -13,6 +13,7 @@ import { antikModel, buildAntikYard, type Antik, type AntikYard } from './antikh
 import type { WorkSpot } from './arbeit';
 import { DetailModel, keepOnly } from './detail';
 import { addCampfireFlames, addFireSparks, addSoftSmoke } from './effekte';
+import { swarmOf, type Swarm } from './esse';
 import { gotik, type Gotik } from './gotik';
 import type { Ctx } from './jungstein';
 import type { BauKit } from './kit';
@@ -73,6 +74,8 @@ export function staged(first: Build, later: Stages, by: 'tier' | 'age' = 'tier')
     return g;
   };
 }
+/** Viele gleiche Teile mit allen Bausätzen der Epochen; Ort und Farbton je Stück setzt der Aufrufer. */
+export const kitSwarm = (g: THREE.Object3D, kit: BauKit, day: DaylightState, n: number, build: (k: Kits) => void): Swarm => swarmOf(g, n, antikModel(kit, false, { key: '', distance: 0, fill: (t, a) => build(kits(kit, t, a)) }, day));
 /** Arbeitsplätze je Stufe für die Gebäudetabelle (`workTier`). */
 export const stageWork = (later: Stages): Record<number, WorkSpot[]> => Object.fromEntries(Object.entries(later).map(([n, s]) => [n, s.work]));
 

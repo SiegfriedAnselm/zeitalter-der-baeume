@@ -15,6 +15,10 @@ import { STEINMETZ_STUFEN } from './steinmetz-stufen';
 import { SAEGEWERK_STUFEN } from './saegewerk-stufen';
 import { STEINBRUCH_STUFEN } from './steinbruch-stufen';
 import { KOEHLEREI_STUFEN } from './koehlerei-stufen';
+import { SPITZENMACHER_STUFEN } from './spitzenmacher-stufen';
+import { RUESTMACHER_STUFEN } from './ruestmacher-stufen';
+import { SEILEREI_STUFEN } from './seilerei-stufen';
+import { GERBEREI_STUFEN } from './gerberei-stufen';
 import type { Stages } from './stufen';
 
 export const STAGES: Record<string, Stages> = {
@@ -34,4 +38,8 @@ export const STAGES: Record<string, Stages> = {
   s_brickkiln: BRENNOFEN_STUFEN,
   s_oven: STEINOFEN_STUFEN,
   s_pottery: TOEPFEREI_STUFEN,
+  s_tipmaker: SPITZENMACHER_STUFEN,
+  s_armorer: RUESTMACHER_STUFEN,
+  s_ropery: SEILEREI_STUFEN,
+  s_tannery: GERBEREI_STUFEN,
 };

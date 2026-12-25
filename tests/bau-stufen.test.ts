@@ -68,6 +68,14 @@ import { steinofenModel } from '../src/map3d/bau/steinofen';
 import { STEINOFEN_STUFEN } from '../src/map3d/bau/steinofen-stufen';
 import { toepfereiModel } from '../src/map3d/bau/toepferei';
 import { TOEPFEREI_STUFEN } from '../src/map3d/bau/toepferei-stufen';
+import { spitzenmacherModel } from '../src/map3d/bau/spitzenmacher';
+import { SPITZENMACHER_STUFEN } from '../src/map3d/bau/spitzenmacher-stufen';
+import { ruestmacherModel } from '../src/map3d/bau/ruestmacher';
+import { RUESTMACHER_STUFEN } from '../src/map3d/bau/ruestmacher-stufen';
+import { seilereiModel } from '../src/map3d/bau/seilerei';
+import { SEILEREI_STUFEN } from '../src/map3d/bau/seilerei-stufen';
+import { gerbereiModel } from '../src/map3d/bau/gerberei';
+import { GERBEREI_STUFEN } from '../src/map3d/bau/gerberei-stufen';
 import { waffenkammerModel } from '../src/map3d/bau/waffenkammer';
 import { WAFFENKAMMER_STUFEN } from '../src/map3d/bau/waffenkammer-stufen';
 import { werkzeuglagerModel } from '../src/map3d/bau/werkzeuglager';
@@ -121,6 +129,10 @@ const LINES: Record<string, { first: (kit: BauKit, far?: boolean) => THREE.Group
   s_brickkiln: { first: brennofenModel, later: BRENNOFEN_STUFEN, far: 9000 },
   s_oven: { first: steinofenModel, later: STEINOFEN_STUFEN, far: 9000 },
   s_pottery: { first: toepfereiModel, later: TOEPFEREI_STUFEN, far: 12000 },
+  s_tipmaker: { first: spitzenmacherModel, later: SPITZENMACHER_STUFEN, far: 12000 },
+  s_armorer: { first: ruestmacherModel, later: RUESTMACHER_STUFEN, far: 12000 },
+  s_ropery: { first: seilereiModel, later: SEILEREI_STUFEN, far: 12000 },
+  s_tannery: { first: gerbereiModel, later: GERBEREI_STUFEN, far: 12000 },
 };
 const kit = () => ({ mats: { iron: new THREE.MeshStandardMaterial(), glassWarm: new THREE.MeshStandardMaterial() } }) as unknown as BauKit;
 const triangles = (g: THREE.Object3D) => { let n = 0; g.traverse((o) => { const m = o as THREE.Mesh; if (m.isMesh) n += m.geometry.getAttribute('position').count / 3; }); return n; };
@@ -208,7 +220,7 @@ describe('Fischer: Boote am Kai', () => {
 });
 
 describe('Fahnenmasten stehen frei', () => {
-  const STAGES: Record<string, Stages> = { STEINBRUCH_STUFEN, LEHMGRUBE_STUFEN, STEINMETZ_STUFEN, SAEGEWERK_STUFEN, KOEHLEREI_STUFEN, BRENNOFEN_STUFEN, STEINOFEN_STUFEN, TOEPFEREI_STUFEN };
+  const STAGES: Record<string, Stages> = { STEINBRUCH_STUFEN, LEHMGRUBE_STUFEN, STEINMETZ_STUFEN, SAEGEWERK_STUFEN, KOEHLEREI_STUFEN, BRENNOFEN_STUFEN, STEINOFEN_STUFEN, TOEPFEREI_STUFEN, SPITZENMACHER_STUFEN, RUESTMACHER_STUFEN, SEILEREI_STUFEN, GERBEREI_STUFEN };
   const HEIGHTS = [0.15, 0.25, 0.5, 0.8, 1.1, 1.4, 1.7, 2, 2.5, 3];
   it.each(Object.entries(STAGES).flatMap(([id, s]) => [2, 3, 4, 5].map((T) => [id, T, s[T]!] as const)))('%s, Stufe %i: kein Mast steckt in Pfeiler, Mauer oder Ware', (_id, _T, spec) => {
     const g = stageModel(kit(), spec, true), v = [0, 1, 2].map(() => new THREE.Vector3()), tri = new THREE.Triangle(), q = new THREE.Vector3(), c = new THREE.Vector3(), hits = new Map<number, number>(); g.updateMatrixWorld(true);

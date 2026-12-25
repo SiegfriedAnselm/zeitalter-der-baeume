@@ -20,15 +20,15 @@ export function laidRope(t: UrzeitBuilder, len: number, R: number, tones: [numbe
   for (const i of [0, 1, 2]) t.tube(m.rope, range(0, 1, n).map((k) => { const a = (k * len * TAU) / pitch + (i * TAU) / 3; return v3(k * len, Math.sin(a) * R * 0.53, Math.cos(a) * R * 0.53); }), R * 0.56, Y, shade(tones[i], seed + i, 0.07), { sides: 6, vScale: 0.32 / R });
 }
 
-/** Aufgeschossener Seilring am Boden: `layers` Lagen hoch, zwei Windungen breit, ein Ende läuft lose aus. */
-export function ropePile(t: UrzeitBuilder, at: V, R: number, r: number, layers: number, color: number, seed: number) {
+/** Aufgeschossener Seilring am Boden: `layers` Lagen hoch, zwei Windungen breit; mit `tail` läuft ein Ende lose aus. */
+export function ropePile(t: UrzeitBuilder, at: V, R: number, r: number, layers: number, color: number, seed: number, tail = true) {
   const { b, m, hi } = t, c = shade(color, seed, 0.05);
   b.within(frame(at, hash01(seed) * TAU), () => {
     if (!hi) { b.lathe(m.rope, [[R + r, 0], [R + r, layers * r * 1.8], [R - r * 3, layers * r * 1.8], [R - r * 3, 0.02]], 18, () => c); return; }
     for (const q of [0, 1]) {
       const n = layers * 22, RR = R - q * r * 2.02;
       const pts = range(0, n, n).map((i) => pol((i / 22) * TAU + q, RR * (1 + 0.035 * Math.sin(Math.floor(i / 22) * 2.3 + seed + q)) + 0.012 * Math.sin(i * 0.9 + q), r + (i / 22) * r * 1.8));
-      if (!q) pts.unshift(...range(0, 1, 6).slice(0, 6).map((k) => v3(R * (1 - k) * 1.1 + 0.02, r, R + (1 - k) * (1 - k) * 0.35)));
+      if (!q && tail) pts.unshift(...range(0, 1, 6).slice(0, 6).map((k) => v3(R * (1 - k) * 1.1 + 0.02, r, R + (1 - k) * (1 - k) * 0.35)));
       t.tube(m.rope, pts, r, Y, c, { sides: 6, vScale: 0.17 / r });
     }
     // Drei Bindungen halten den Ring zusammen
