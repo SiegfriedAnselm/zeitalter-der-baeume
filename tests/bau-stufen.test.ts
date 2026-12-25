@@ -220,9 +220,9 @@ describe('Fischer: Boote am Kai', () => {
 });
 
 describe('Fahnenmasten stehen frei', () => {
-  const STAGES: Record<string, Stages> = { STEINBRUCH_STUFEN, LEHMGRUBE_STUFEN, STEINMETZ_STUFEN, SAEGEWERK_STUFEN, KOEHLEREI_STUFEN, BRENNOFEN_STUFEN, STEINOFEN_STUFEN, TOEPFEREI_STUFEN, SPITZENMACHER_STUFEN, RUESTMACHER_STUFEN, SEILEREI_STUFEN, GERBEREI_STUFEN };
+  const STAGES: Record<string, Stages> = { STEINBRUCH_STUFEN, LEHMGRUBE_STUFEN, STEINMETZ_STUFEN, SAEGEWERK_STUFEN, KOEHLEREI_STUFEN, BRENNOFEN_STUFEN, STEINOFEN_STUFEN, TOEPFEREI_STUFEN, SPITZENMACHER_STUFEN, RUESTMACHER_STUFEN, SEILEREI_STUFEN, GERBEREI_STUFEN, HOLZFAELLER_STUFEN, STEINSAMMLER_STUFEN };
   const HEIGHTS = [0.15, 0.25, 0.5, 0.8, 1.1, 1.4, 1.7, 2, 2.5, 3];
-  it.each(Object.entries(STAGES).flatMap(([id, s]) => [2, 3, 4, 5].map((T) => [id, T, s[T]!] as const)))('%s, Stufe %i: kein Mast steckt in Pfeiler, Mauer oder Ware', (_id, _T, spec) => {
+  it.each(Object.entries(STAGES).flatMap(([id, s]) => Object.keys(s).map(Number).map((T) => [id, T, s[T]!] as const)))('%s, Stufe %i: kein Mast steckt in Pfeiler, Mauer oder Ware', (_id, _T, spec) => {
     const g = stageModel(kit(), spec, true), v = [0, 1, 2].map(() => new THREE.Vector3()), tri = new THREE.Triangle(), q = new THREE.Vector3(), c = new THREE.Vector3(), hits = new Map<number, number>(); g.updateMatrixWorld(true);
     g.traverse((o) => {
       const m = o as THREE.Mesh; if (!m.isMesh || m.name.startsWith('wimpel') || m.geometry.index) return; const p = m.geometry.getAttribute('position');

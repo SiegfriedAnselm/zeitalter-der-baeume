@@ -29,7 +29,7 @@ const { lerp, smoothstep } = THREE.MathUtils;
 
 /** `rows` = Bahnen (Mitte Z), `r` = halbe Dicke des Seils, `rd` = Trommel, `pile` = großer Seilring [Halbmesser, Lagen]. */
 const Q = [
-  { R: 5.35, rows: [0.95], r: 0.055, rd: 0.62, hall: { w: 6.0, d: 1.7, H: 3.2, bays: 4 }, pile: [0.72, 8] },
+  { R: 5.35, rows: [0.95], r: 0.055, rd: 0.62, hall: { w: 6.0, d: 1.7, H: 4.2, bays: 4 }, pile: [0.72, 8] },
   { R: 5.95, rows: [1.05], r: 0.07, rd: 0.78, hall: { w: 6.9, d: 1.9, H: 3.5, bays: 5 }, pile: [0.84, 9] },
   { R: 6.5, rows: [1.55, -0.55], r: 0.078, rd: 0.86, hall: { w: 7.8, d: 2.0, H: 3.4, bays: 4, up: 1.0 }, pile: [0.96, 10] },
   { R: 7.1, rows: [1.7, -0.6], r: 0.092, rd: 1.0, hall: { w: 8.8, d: 2.2, H: 3.4, bays: 6, up: 1.6 }, pile: [1.1, 11] },
@@ -62,7 +62,7 @@ function moving(T: number): NonNullable<StageSpec['moving']> {
     const e = ends(T, z), D = e.xR - e.xL, cartX = (t: number) => lerp(e.xR, e.xL, cartK(time(t, i))), wheel = 0.13;
     return [
       { name: `leitholz${i}`, at: v3(e.xR, 0, z), move: (o, t) => { o.position.x = cartX(t) - e.xR; }, build: (k) => cart(k, n, r) },
-      ...[-1, 1].map((s): NonNullable<StageSpec['moving']>[number] => ({ name: `wagenrad${i}${s}`, at: v3(e.xR + s * 0.2, 0.18 + wheel, z), move: (o, t) => { const x = cartX(t) - e.xR; o.position.x = x; o.rotation.z = -x / wheel; }, build: (k) => { const [met, mc] = fitting(k, n); for (const f of [-1, 1]) k.b.within(frame(v3(0, 0, f * 0.25), Math.PI / 2), () => flywheel(k, n, wheel, 0.05, 4, 17000 + s)); k.b.beam(met, v3(0, 0, -0.27), v3(0, 0, 0.27), 0.035, 0.035, mc, { bevel: 0 }); } })),
+      ...[-1, 1].map((s): NonNullable<StageSpec['moving']>[number] => ({ name: `wagenrad${i}${s}`, at: v3(e.xR + s * 0.2, 0.188 + wheel, z), move: (o, t) => { const x = cartX(t) - e.xR; o.position.x = x; o.rotation.z = -x / wheel; }, build: (k) => { const [met, mc] = fitting(k, n); for (const f of [-1, 1]) k.b.within(frame(v3(0, 0, f * 0.25), Math.PI / 2), () => flywheel(k, n, wheel, 0.05, 4, 17000 + s)); k.b.beam(met, v3(0, 0, -0.27), v3(0, 0, 0.27), 0.035, 0.035, mc, { bevel: 0 }); } })),
       { name: `ring${i}`, at: v3(e.hook, Y, z), move: (o, t) => { o.rotation.x = -(twist(time(t, i)) * 0.075) / RING; }, build: (k) => { const [met, mc] = fitting(k, n); k.b.within(frame(v3(0, 0, 0), 0, 0, Math.PI / 2), () => { k.b.lathe(k.x.m.wood, [[RING - 0.07, -0.06], [RING, -0.06], [RING - 0.02, 0], [RING, 0.06], [RING - 0.07, 0.06], [RING - 0.07, -0.06]], k.far ? 18 : 40, (a) => timber(n, Math.floor(a * 1.9))); k.b.lathe(met, [[RING - 0.05, 0.061], [RING - 0.015, 0.075], [RING + 0.004, 0.061]], k.far ? 18 : 40, () => mc); }); if (!k.far) for (let j = 0; j < 24; j++) { const a = (j / 24) * TAU; k.b.block(met, 0, Math.cos(a) * (RING - 0.085), Math.sin(a) * (RING - 0.085), 0.07, 0.035, 0.035, mc, 'x', 0.1); } } },
       ...[0, 1, 2].map((j): NonNullable<StageSpec['moving']>[number] => ({ name: `haken${i}${j}`, at: hookAt(T, z, j), move: (o, t) => { o.rotation.x = -twist(time(t, i)); }, build: (k) => { const [met, mc] = fitting(k, n), { b } = k; b.within(frame(v3(0, 0, 0), 0, 0, -Math.PI / 2), () => { b.lathe(met, [[0.05, -0.05], [0.105, -0.045], [0.105, 0.045], [0.05, 0.05]], k.far ? 12 : 18, () => mc); b.lathe(met, [[0.03, -0.16], [0.035, 0.12]], k.far ? 9 : 10, () => mc); }); if (!k.far) for (let m = 0; m < 9; m++) { const a = (m / 9) * TAU; b.block(met, 0, Math.cos(a) * 0.112, Math.sin(a) * 0.112, 0.07, 0.03, 0.03, mc, 'x', 0.1); } b.tube(met, [v3(0.1, 0, 0), v3(0.17, 0.035, 0), v3(0.23, 0.03, 0), v3(0.24, -0.015, 0), v3(0.2, -0.035, 0)], [0.016], mc, 6); } })),
       ...[0, 1, 2].map((j): NonNullable<StageSpec['moving']>[number] => ({ name: `garn${i}${j}`, at: spoolAt(T, z, j), move: (o, t) => { o.rotation.z = (-(1 - cartK(time(t, i))) * D) / 0.14; }, build: (k) => bobbin(k, n, 0.18, 0.42, TONES[i][j], 17020 + j) })),
@@ -191,7 +191,7 @@ const stage = (T: number, colors: [number, number]): StageSpec => {
     flags: E.map((p, i) => ({ at: besidePier(p, 0.36 + T * 0.03, i ? 1 : -1), top: 2.3 + T * 0.25, len: 0.85, h: 0.44, dir: (i ? 1 : -1) as 1 | -1, color: colors[i] })),
     work: [
       { at: [e.xL + 0.5, F], face: Math.PI, job: 'führt das Leitholz und schlägt das Seil', path: [[0.2, E[0].z], [0.2, F + 0.3], [e.xL + 0.5, F]] },
-      { at: [e.xR - 0.2, F], face: Math.PI, job: 'wickelt das Seil auf die Trommel', path: [[0.2, E[0].z], [0.2, F + 0.3], [e.xR - 0.2, F]] },
+      { at: [e.xR - 1.6, F], face: Math.PI, job: 'zieht das fertige Seil zur Trommel', path: [[0.2, E[0].z], [0.2, F + 0.3], [e.xR - 1.6, F]] },
     ],
     effects: (g, day, anims, kit) => { ropes(T, g, kit, day, anims); const w = liquid(1.15, 0.62, 0.44, 0.36, poolMaterial(anims, 0x9a9a62, 0.3)), p = vatAt(T); w.position.add(p); g.add(w); },
   };

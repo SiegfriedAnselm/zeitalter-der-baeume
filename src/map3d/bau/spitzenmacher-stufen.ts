@@ -29,7 +29,7 @@ const { lerp, smoothstep } = THREE.MathUtils;
 
 /** `L`/`W` = Länge und Breite der Spitze, `rows` = Spitzen nebeneinander, `p` = Schritt des Bands, `x0` = Stelle, an der die Knolle landet, `big` = riesige Spitze (Höhe) auf dem Sockel `foot`, `stand` = Auslage [x, z, Breite, Stufen]. */
 const Q = [
-  { R: 3.95, L: 0.46, W: 0.25, rows: 1, p: 0.66, x0: -1.35, hall: { w: 4.0, d: 1.5, H: 3.0, bays: 3 }, big: 1.45, foot: 0.62, stand: [2.35, 1.95, 1.5, 2], tint: 0x9a948c },
+  { R: 3.95, L: 0.46, W: 0.25, rows: 1, p: 0.66, x0: -1.35, hall: { w: 4.0, d: 1.5, H: 4.0, bays: 3 }, big: 1.45, foot: 0.62, stand: [2.35, 1.95, 1.5, 2], tint: 0x9a948c },
   { R: 4.55, L: 0.52, W: 0.28, rows: 1, p: 0.74, x0: -1.5, hall: { w: 4.6, d: 1.7, H: 3.4, bays: 3 }, big: 1.8, foot: 0.78, stand: [2.65, 2.3, 1.8, 2], tint: 0xb0583a },
   { R: 5.2, L: 0.5, W: 0.29, rows: 2, p: 0.8, x0: -1.6, hall: { w: 5.4, d: 1.9, H: 3.45, bays: 3, up: 0.9 }, big: 2.2, foot: 0.95, stand: [3.0, 2.7, 2.1, 3], tint: 0xd9a865 },
   { R: 5.8, L: 0.56, W: 0.32, rows: 2, p: 0.88, x0: -1.75, hall: { w: 6.2, d: 2.1, H: 3.4, bays: 5, up: 1.6 }, big: 2.7, foot: 1.15, stand: [3.35, 3.05, 2.5, 3], tint: 0x5c5a66 },

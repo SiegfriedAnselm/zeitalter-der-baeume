@@ -44,6 +44,8 @@ const HALL_O: House[] = [
 ];
 /** Holzhalle rechts, das Tor genau in der Bahn des Wagens; Haus der Holzfäller links. */
 const HALL = (n: number): Place => { const { R } = q(n), z = DROP(n).z, o = HALL_O[n - 2]; return { x: Math.sqrt(R * R - (o.w / 2 + z) ** 2) - 0.45 - o.d / 2, z, ry: -Math.PI / 2, o: { ...o, porch: o.d - 0.16, blind: true } }; };
+/** Rückt die Fahnenmasten je Stufe (2–6) frei neben Haus und Ware: [links, rechts] in x, z. */
+const MAST = [[[0.42, 0.42], [-0.14, -0.14]], [[0.08, 0.18], [-0.14, -0.14]], [[0, 0], [-0.14, -0.14]], [[0, 0], [-0.11, -0.28]], [[0, 0], [-0.28, -0.28]]];
 const LODGE: Place[] = [
   { x: -7.3, z: -1.0, ry: 1.36, o: { w: 6.0, d: 3.4, H: 2.4, bays: 4, porch: 1.5, seed: 5600 } }, { x: -7.75, z: -0.9, ry: 1.45, o: { w: 7.4, d: 3.6, H: 3.5, up: 2.0, bays: 5, porch: 1.5, seed: 5700 } },
   { x: -8.3, z: -0.8, ry: Math.PI / 2, o: { w: 8.4, d: 3.9, H: 4.4, rise: 1.05, bays: 6, porch: 1.6, seed: 5800 } }, { x: -8.7, z: -0.7, ry: Math.PI / 2, o: { w: 9.2, d: 4.0, H: 3.3, up: 2.5, bays: 5, porch: 1.6, seed: 5900 } },
@@ -243,7 +245,7 @@ const spots = (n: number): StageSpec['work'] => { const R = q(n).R - 0.4, D = DR
 ]; };
 const stage = (n: number, colors: [number, number]): StageSpec => ({
   key: `holzfaeller-${n}`, distance: 74 + n * 4, build: build(n), moving: moving(n), work: spots(n), fires: LAMPS(n).map((p) => lightFire(n, p)),
-  flags: [-1, 1].map((s, i) => { const H = HALL(n), L = LODGE[n - 2]; return i ? { at: v3(H.x - H.o.d / 2 - 0.55, 0, H.z + H.o.w / 2 + 0.2), top: 4.2 + n * 0.4, len: 1.4, h: 0.65, dir: 1, color: colors[1] } : { at: v3(L.x + L.o.d / 2 + 0.6, 0, L.z + L.o.w / 2 + 0.3), top: 4.2 + n * 0.4, len: 1.4, h: 0.65, dir: s as 1 | -1, color: colors[0] }; }),
+  flags: [-1, 1].map((s, i) => { const H = HALL(n), L = LODGE[n - 2], [dx, dz] = MAST[n - 2][i]; return i ? { at: v3(H.x - H.o.d / 2 - 0.55 + dx, 0, H.z + H.o.w / 2 + 0.2 + dz), top: 4.2 + n * 0.4, len: 1.4, h: 0.65, dir: 1, color: colors[1] } : { at: v3(L.x + L.o.d / 2 + 0.6 + dx, 0, L.z + L.o.w / 2 + 0.3 + dz), top: 4.2 + n * 0.4, len: 1.4, h: 0.65, dir: s as 1 | -1, color: colors[0] }; }),
   effects: openFire(FIRE.clone().setY(HEARTH_Y[n]), 0.48, 1.15, { light: 9, seed: 70 + n }),
 });
 export const HOLZFAELLER_STUFEN: Stages = { 2: stage(2, [0x6f8f4a, 0xc4512c]), 3: stage(3, [B.RED, B.BLUE]), 4: stage(4, [A.RED, 0x4f7f46]), 5: stage(5, [0x3f7a45, 0xb5392f]), 6: stage(6, [0x3f7a45, REN_BLUE]) };
