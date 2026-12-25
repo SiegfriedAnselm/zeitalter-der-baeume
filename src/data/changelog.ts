@@ -12,6 +12,17 @@ export interface ChangelogEntry {
 
 export const changelog: ChangelogEntry[] = [
   {
+    version: '0.14.76',
+    date: '25.12.2026',
+    title: 'Große Öfen und ein Drehtisch',
+    points: [
+      'Köhlerei, Brennofen, Steinofen und Töpferei sehen auf der Karte nach jedem Ausbau anders aus: Stufe II bis V. Öfen, Höfe und Vorräte werden größer.',
+      'In der Köhlerei kippt ein Aufzug Holz in den Meiler, der Brennofen brennt helle Ziegel rot, der Steinofen backt Brote, und in der Töpferei bringt ein Drehtisch jedes Gefäß vom Tonklumpen bis in die Strohkiste.',
+      'Bei Steinbruch, Lehmgrube, Steinmetz und Sägewerk stehen die Fahnenmasten jetzt frei neben den Torpfeilern.',
+      'Du siehst das ab der Bronzezeit, wenn in den Einstellungen „Gebäude auf der Karte“ auf „Neu (Probe)“ steht. Dein Spielstand bleibt erhalten.',
+    ],
+  },
+  {
     version: '0.14.75',
     date: '24.12.2026',
     title: 'Tiefere Gruben und große Sägen',

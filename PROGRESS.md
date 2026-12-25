@@ -2408,7 +2408,7 @@ Bisher von Gemini gebaut (Claude hat geprüft), wird ersetzt; Vergleichsbilder `
 5. Rollt im Sägewerk der Stamm vom Wagen auf die Bahn und kommt als Bretter zurück?
 6. Fließt das Wasser am Rad des Sägewerks (ab Stufe IV) vorn wieder ab?
 
-- **Ausbaustufen, Gruppe A2.4 (gebaut, Freigabe offen):** Köhlerei, Brennofen, Steinofen und Töpferei mit den Stufen 2–5 (16 Modelle). Höfe, Öfen, Ladung und Auslagen wachsen mit jeder Stufe, jede Arbeit läuft als geschlossener Kreislauf. Nach Rückmeldung (25.12.): Masten stehen frei neben den Pfeilern (auch bei A2.3), Eingänge führen bis zur Arbeit, Kohlenlager der Köhlerei neu. Offen: auf einem echten Handy nicht gemessen; am schwersten sind Töpferei und Köhlerei mit rund 100.000 Dreiecken von nah. Nächste Gruppe (A2.5) erst auf das Wort des Spielers.
+- **Ausbaustufen, Gruppe A2.4 ✅ (0.14.76):** Köhlerei, Brennofen, Steinofen und Töpferei mit den Stufen 2–5 (16 Modelle). Höfe, Öfen, Ladung und Auslagen wachsen mit jeder Stufe, jede Arbeit läuft als geschlossener Kreislauf. Nach Rückmeldung (25.12.): Masten stehen frei neben den Pfeilern (auch bei A2.3), Eingänge führen bis zur Arbeit, Kohlenlager der Köhlerei neu. Vom Spieler freigegeben (25.12.). Offen: auf einem echten Handy nicht gemessen; am schwersten sind Töpferei und Köhlerei mit rund 100.000 Dreiecken von nah. Nächste Gruppe (A2.5) erst auf das Wort des Spielers.
 
 ### Bitte auf dem Handy testen (Ausbaustufen A2.4, Schalter „Neu (Probe)“)
 1. Sehen alle vier Gebäude nach dem Ausbau auf Stufe II sofort neu aus?
