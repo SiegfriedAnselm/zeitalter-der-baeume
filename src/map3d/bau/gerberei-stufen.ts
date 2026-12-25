@@ -120,7 +120,7 @@ function hall(k: Kits, T: number) {
   });
 }
 /** Vorn links: Schabebaum mit Haut und Spannrahmen. */
-const beamAt = (T: number) => pol(-0.72, q(T).R - 1.25, 0), framesAt = (T: number): Array<[V, number]> => { const { R } = q(T), a = (v: number) => pol(v, R - 0.75, 0); return T < 4 ? [[a(-1.16), 1.0]] : [[a(-1.02), 0.9], [a(-1.3), 1.15]]; };
+const beamAt = (T: number) => pol(-0.72, q(T).R - 1.25, 0), framesAt = (T: number): Array<[V, number]> => { const { R } = q(T), a = (v: number) => pol(v, R - 0.75, 0); return T < 4 ? [[a(-1.16), 1.0]] : [[a(-1.06), 0.95], [a(-1.43), 1.25]]; };
 function front(k: Kits, T: number) {
   const { b, t } = k, n = style(T), p = beamAt(T), { mat, c } = stoneOf(k, n);
   b.within(frame(p, 0.7), () => { b.slab(mat, -0.32, 0.32, 0, 0.62, -0.72, -0.44, c(18700), { bev: 0.03 }); t.log(v3(0, 0.17, 0.72), v3(0, 0.74, -0.6), 0.2, 0.22, { mat: t.m.wood, tint: shade(0xe0b47c, 3), seed: 18701, seg: 16, rings: 4 }); b.within(frame(v3(0, 0.51, 0.0), -Math.PI / 2, 0, 0).multiply(frame(v3(0, 0, 0), 0, 0, -0.41)), () => hungSheet(t, 0.225, 0.95, 0.55, 0xf2dcb4, 18702)); });

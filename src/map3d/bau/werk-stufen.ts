@@ -70,13 +70,13 @@ export function basin(k: Kits, n: number, w: number, d: number, h: number, seed:
     const e = L / 2 + (ry === 0 || ry === Math.PI ? wall : 0), m = Math.max(1, Math.round((e * 2) / (far ? 1.6 : 0.62)));
     for (let j = 0; j < rows; j++) for (let i = 0; i < m; i++) { const o = j % 2 ? 0.5 / m : 0, a = Math.max(0, i / m - o), z = Math.min(1, (i + 1) / m - (i === m - 1 ? 0 : o)); b.slab(mat, -e + a * e * 2 + 0.004, -e + z * e * 2 - 0.004, (j / rows) * (h - 0.08), ((j + 1) / rows) * (h - 0.08) - 0.006, D, D + wall, c(seed + j * 7 + i), { bev: 0.02 }); }
     b.slab(mat, -e - 0.03, e + 0.03, h - 0.08, h, D - 0.02, D + wall + 0.03, c(seed + 40 + L), { bev: 0.025, under: true });
-    b.quad(mat, v3(L / 2, 0.06, D - 0.001), v3(-L / 2, 0.06, D - 0.001), v3(-L / 2, h - 0.08, D - 0.001), v3(L / 2, h - 0.08, D - 0.001), new THREE.Color(inner), 1.2);
+    b.quad(mat, v3(L / 2, 0.06, D - 0.012), v3(-L / 2, 0.06, D - 0.012), v3(-L / 2, h - 0.08, D - 0.012), v3(L / 2, h - 0.08, D - 0.012), new THREE.Color(inner), 1.2);
   });
   b.quad(mat, v3(-X, 0.06, Z), v3(X, 0.06, Z), v3(X, 0.06, -Z), v3(-X, 0.06, -Z), new THREE.Color(inner), 1.2);
 }
 /** Körper aus Flüssigkeit im rechteckigen Becken: Spiegel und Seiten bis zum Boden. */
 export function liquid(w: number, d: number, y: number, depth: number, mat: THREE.Material): THREE.Mesh {
-  const g = new THREE.BoxGeometry(w - 0.004, depth, d - 0.004, 6, 1, 6), o = new THREE.Mesh(g, mat), p = g.getAttribute('position'), uv = g.getAttribute('uv');
+  const g = new THREE.BoxGeometry(w - 0.04, depth, d - 0.04, 6, 1, 6), o = new THREE.Mesh(g, mat), p = g.getAttribute('position'), uv = g.getAttribute('uv');
   for (let i = 0; i < p.count; i++) uv.setXY(i, p.getX(i) + p.getY(i), p.getZ(i));
   o.position.y = y - depth / 2; o.userData.live = true; o.receiveShadow = true; return o;
 }

@@ -418,7 +418,7 @@ Ausbaustufen 2–6 (**307**, Einteilung unten), übrige Mauern und Turmtypen, Uf
 | A2.2 ✅ | Förster, Feld, Pferch, Fischer | 16 |
 | A2.3 ✅ | Steinbruch, Lehmgrube, Steinmetz, Sägewerk | 16 |
 | A2.4 ✅ | Köhlerei, Brennofen, Steinofen, Töpferei | 16 |
-| A2.5 | Spitzenmacher, Rüstmacher, Seilerei, Gerberei | 16 |
+| A2.5 (gebaut, Freigabe offen) | Spitzenmacher, Rüstmacher, Seilerei, Gerberei | 16 |
 | A3.1 | Schreiber, Bibliothek, Stall, Scheune | 12 |
 | A3.2 | Schafhirte, Viehweide, Ochsenzucht, Hühnerhof, Flachsfeld | 15 |
 | A3.3 | Kupfermine, Zinnmine, Metalllager, Schmelze, Gießerei | 15 |
@@ -472,6 +472,8 @@ Ausbaustufen 2–6 (**307**, Einteilung unten), übrige Mauern und Turmtypen, Uf
 **Regel aus der Rückmeldung zu A2.4 (25.12.):** Torpfeiler, Fahnenmast, Mauern und Ware stehen nebeneinander, nie ineinander (Mast: `besidePier`). Zwischen den Torpfeilern bleibt der Eingang frei, und der Weg führt bis zur Arbeit oder ins Haus (`way`, `ringWay`). Vor der Abgabe jeden Eingang aus Augenhöhe ansehen.
 
 **Stand A2.4:** Köhlerei, Brennofen, Steinofen und Töpferei (Stufe 2–5, Bronzezeit bis Renaissance) sind fertig und vom Spieler freigegeben (25.12., 0.14.76). Platzgröße in m (Stufe 1 → 5): Köhlerei 4,5 → 8, Brennofen 4,5 → 6,7, Steinofen 3 → 6, Töpferei 4 → 6. Köhlerei: Ein Aufzug kippt Holz von oben in den Meiler, unten geht das Schiebetor auf, die Kohle rutscht in den Wagen, der ins Kohlenhaus fährt; dazu 1, 2, 2 und 3 kleinere Meiler. Brennofen: Der Wagen bringt rohe Ziegel aus der Halle in den Ofen, das Tor schließt, rot gebrannt kommen sie zurück. Steinofen: Teigkugeln rollen vom Trog auf das Blech, das Blech fährt in den Ofen, braune Brote rutschen in den Korb; ab Stufe 3 zwei Öfen im Wechsel. Töpferei: Ein Drehtisch führt jedes Gefäß über Presse, Scheibe, Pinsel, Trockenplatz und Brennhaube zum Kran an der Strohkiste. Gemeinsame Teile: `ofen-stufen.ts` (`kiln`, `mouth`, `gateFrame`, `gateParts`), `Shuttle.fold` in `land-stufen.ts` (Falttor, das den Blick auf den Wagen frei lässt).
+
+**Stand A2.5:** Spitzenmacher, Rüstmacher, Seilerei und Gerberei (Stufe 2–5, Bronzezeit bis Renaissance) sind gebaut, die Freigabe des Spielers steht aus. Platzgröße in m (Stufe 1 → 5): Spitzenmacher 3,5 → 6, Rüstmacher 4 → 6,6, Seilerei 5 → 7,3, Gerberei 4,5 → 7. Spitzenmacher: Knollen rutschen aus dem Kasten auf ein Band, Hämmer schlagen sie zu, die Schleifwalze schärft sie, fertige Spitzen fallen in die Kiste. Rüstmacher: An einer Hängebahn wandern Panzer durch Esse, Bottich und Bürsten in die Truhe, aus Leder, Bronze oder Stahl je Epoche. Seilerei: Haken verdrehen drei Litzen, der Leitholzwagen fährt zurück und hinter ihm entsteht das Seil, dann zieht die Trommel es ein; ab Stufe 4 zwei Bahnen im Wechsel. Gerberei: Ein Hakenbalken hebt alle Häute zugleich, rückt sie ein Becken weiter und taucht sie ein (Kalk, Lohe, Farbe, ab Stufe 4 auch Spülwasser); rohe Rollen kommen links, fertiges Leder rollt sich rechts auf. Gemeinsame Teile: `werk-stufen.ts` (Holzgerüste, Schwungrad, Förderband, Steinbecken, Flüssigkeit mit Körper), `kitSwarm` in `stufen.ts` (viele gleiche bewegte Teile). Dazu stehen die Fahnenmasten bei Holzfällerplatz und Steinsammler jetzt frei; der Test prüft sie mit.
 
 ### Epochen 7–10
 Gebaut wird erst nach der Inhalts-Phase, in Gruppen nach denselben Regeln. Die Gruppen legt die jeweilige Phase fest. Aufwendige Gebäude zuerst, Beschreibungen in `docs/prompts-aufwendig/`.
