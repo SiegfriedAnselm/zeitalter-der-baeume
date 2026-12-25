@@ -2417,3 +2417,13 @@ Bisher von Gemini gebaut (Claude hat geprüft), wird ersetzt; Vergleichsbilder `
 4. Kommen beim Steinofen braune Brote aus dem Ofen und landen im Korb?
 5. Läuft der Drehtisch der Töpferei ruhig weiter, und senkt sich die Haube nur über ein stehendes Gefäß?
 6. Bleibt die Karte beim Heranzoomen an Brennofen und Töpferei flüssig?
+
+- **Ausbaustufen, Gruppe A2.5 (gebaut, Freigabe offen):** Spitzenmacher, Rüstmacher, Seilerei und Gerberei mit den Stufen 2–5 (16 Modelle). Höfe, Werkstätten, Maschinen und Auslagen wachsen mit jeder Stufe, jede Arbeit läuft als geschlossener Kreislauf. Fahnenmasten bei Holzfällerplatz und Steinsammler stehen jetzt frei. Offen: auf einem echten Handy nicht gemessen. Danach Pause (Spieler, 25.12.: „danach stop“), nächste Gruppe (A3.1) erst auf das Wort des Spielers.
+
+### Bitte auf dem Handy testen (Ausbaustufen A2.5, Schalter „Neu (Probe)“)
+1. Sehen alle vier Gebäude nach dem Ausbau auf Stufe II sofort neu aus?
+2. Rutschen beim Spitzenmacher die Knollen auf das Band, und fallen fertige Spitzen in die Kiste?
+3. Wandern beim Rüstmacher die Panzer ruhig durch Feuer, Bottich und Bürsten?
+4. Entsteht in der Seilerei hinter dem Wagen das Seil, und zieht die Trommel es danach ein?
+5. Tauchen in der Gerberei die Häute in die Becken und kommen in neuer Farbe heraus?
+6. Bleibt die Karte beim Heranzoomen an Seilerei und Gerberei flüssig?

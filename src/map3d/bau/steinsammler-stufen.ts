@@ -6,7 +6,7 @@ import * as THREE from 'three';
 import * as A from './antike';
 import * as B from './bronze';
 import { cycle, pour, track } from './fliessen';
-import { house, light, lightFire, pier, roundPlaza, tower, way, FLOOR, type House } from './haus-stufen';
+import { besidePier, house, light, lightFire, pier, roundPlaza, tower, way, FLOOR, type House } from './haus-stufen';
 import { hash01 } from './kit';
 import { stoneOf } from './krieger-stufen';
 import { arcStones } from './kultur';
@@ -39,6 +39,8 @@ const HOUSES: House[] = [
 ];
 const HOME = (n: number) => { const o = HOUSES[n - 2], { R } = q(n), z = [1.0, 1.0, 1.15, 1.25, 1.3][n - 2]; return { o: { ...o, porch: o.d - 0.16, blind: true, doors: [] }, z, x: Math.sqrt(R * R - (o.w / 2 + z) ** 2) - 0.4 - o.d / 2 }; };
 const TOWER: Array<{ r: number; H: number } | null> = [null, null, { r: 0.95, H: 5.0 }, { r: 1.05, H: 6.2 }, { r: 1.1, H: 7.0 }], TOWER_AT = (n: number) => pol(2.42, q(n).R - TOWER[n - 2]!.r - 0.5, 0);
+/** Rückt die Fahnenmasten je Stufe (2–6) frei neben Steinmann, Haus und Seile: [links, rechts]; auf den Stufen 2–4 steht der rechte am Torpfeiler, neben dem Haus ist kein Platz. */
+const MAST = [[v3(-0.14, 0, -0.14), v3(0, 0, 0)], [v3(0.07, 0, -0.07), v3(0, 0, 0)], [v3(-0.35, 0, -0.35), v3(0, 0, 0)], [v3(-0.28, 0, -0.28), v3(0, 0, 0.1)], [v3(-0.07, 0, -0.07), v3(0, 0, 0.1)]];
 const LANE = 1.75, CAIRN = (n: number) => pol(-0.5, q(n).R - 1.15, 0), PIERS = (n: number) => [-1, 1].map((s) => v3(LANE + s * 1.15, 0, Math.sqrt(q(n).R ** 2 - (LANE + s * 1.15) ** 2) - 0.75)), LAMPS = (n: number) => { const o = HOME(n); return [-1, 1].map((s) => v3(o.x - o.o.d / 2 - 0.4, 0, o.z + s * (o.o.w / 2 - 0.3))); };
 
 // ── Steine ──────────────────────────────────────────
@@ -262,6 +264,6 @@ const spots = (n: number): StageSpec['work'] => { const { R } = q(n), h = HOME(n
 ]; };
 const stage = (n: number, colors: [number, number]): StageSpec => ({
   key: `steinsammler-${n}`, distance: 62 + n * 4, build: build(n), moving: moving(n), work: spots(n), effects: pours(n), fires: LAMPS(n).map((p) => lightFire(n, p)),
-  flags: [{ at: CAIRN(n).add(pol(-0.5, -0.95 - n * 0.06, 0)), top: 3.4 + n * 0.4, len: 1.1, h: 0.55, dir: -1, color: colors[0] }, { at: v3(HOME(n).x - HOME(n).o.d / 2 - 0.4, 0, HOME(n).z + HOME(n).o.w / 2 + 0.25), top: 3.4 + n * 0.4, len: 1.1, h: 0.55, dir: 1, color: colors[1] }],
+  flags: [{ at: CAIRN(n).add(pol(-0.5, -0.95 - n * 0.06, 0)).add(MAST[n - 2][0]), top: 3.4 + n * 0.4, len: 1.1, h: 0.55, dir: -1, color: colors[0] }, { at: n < 5 ? besidePier(PIERS(n)[0], 0.4 + n * 0.03, -1) : v3(HOME(n).x - HOME(n).o.d / 2 - 0.4, 0, HOME(n).z + HOME(n).o.w / 2 + 0.25).add(MAST[n - 2][1]), top: 3.4 + n * 0.4, len: 1.1, h: 0.55, dir: 1, color: colors[1] }],
 });
 export const STEINSAMMLER_STUFEN: Stages = { 2: stage(2, [0x6f8f4a, 0xc4512c]), 3: stage(3, [B.RED, B.BLUE]), 4: stage(4, [A.RED, 0x4f7f46]), 5: stage(5, [0x3f7a45, 0xb5392f]), 6: stage(6, [0x3f7a45, REN_BLUE]) };
